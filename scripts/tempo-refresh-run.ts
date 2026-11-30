@@ -13,14 +13,13 @@ import {
   type ProjectionSubscription,
   type RefreshStateStore,
   type RefreshTempoProjectionsResult,
-  type ResolvedSchedule,
   type TariffDayRange,
 } from '../src/index.ts';
 import { isRecord } from '../src/domain/guards.ts';
-import { TEMPO_DAY_STARTS_AT, TIME_ZONE } from './tempo-live-run.ts';
+import { CACHE_POLICY, sampleSession, TEMPO_DAY_STARTS_AT, TIME_ZONE } from './tempo-cli-common.ts';
 
-/** Same policy as `tempo:live`. */
-const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
+export { sampleSession } from './tempo-cli-common.ts';
+
 /**
  * Below the cache's minimum refresh interval, a refresh of fresh data would
  * not call the source again: `--interval` is bounded by it.
@@ -228,20 +227,6 @@ export function loadSubscriptions(
 
 function fieldOf(value: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((at, key) => (isRecord(at) ? at[key] : undefined), value);
-}
-
-/** Up to two hours at 7 kW from the start of the schedule's first interval. */
-export function sampleSession(schedule: ResolvedSchedule): {
-  start: string;
-  end: string;
-  powerKw: string;
-} {
-  const first = schedule.intervals[0]!;
-  const start = Temporal.ZonedDateTime.from(first.start);
-  const intervalEnd = Temporal.ZonedDateTime.from(first.end);
-  const twoHours = start.add({ hours: 2 });
-  const end = Temporal.ZonedDateTime.compare(twoHours, intervalEnd) < 0 ? twoHours : intervalEnd;
-  return { start: start.toString(), end: end.toString(), powerKw: '7' };
 }
 
 export interface TempoRefreshDeps {

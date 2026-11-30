@@ -10,6 +10,7 @@ import {
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
 import type { UnmappedFeature, ConversionStatus } from '../domain/conversion.ts';
 import type { ResolvedSchedule } from '../domain/schedule.ts';
+import { latest } from '../domain/instants.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 import type { LocalDate } from '../domain/tariff.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
@@ -484,15 +485,6 @@ const sameRevision = (a: PublishedRevision, b: PublishedRevision) =>
   a.tariffId === b.tariffId &&
   a.contentHash === b.contentHash &&
   a.definitionVersion === b.definitionVersion;
-
-/** The latest instant, written to the second, or `undefined` for none. */
-function latest(instants: readonly string[]): string | undefined {
-  if (instants.length === 0) return undefined;
-  return instants
-    .map((at) => Temporal.Instant.from(at))
-    .reduce((max, at) => (Temporal.Instant.compare(at, max) > 0 ? at : max))
-    .toString({ smallestUnit: 'second' });
-}
 
 /**
  * The snapshot to diff the next refresh against: the previous days and

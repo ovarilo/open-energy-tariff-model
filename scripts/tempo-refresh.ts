@@ -13,7 +13,7 @@ import {
   MemoryRefreshStateStore,
   type CalendarObservations,
 } from '../src/index.ts';
-import { staticFixtureProvider } from './tempo-live-run.ts';
+import { staticFixtureProvider } from './tempo-cli-common.ts';
 import {
   loadSubscriptions,
   parseTempoRefreshArgs,
