@@ -61,6 +61,51 @@ export function json(
   });
 }
 
+/** One day of a synthetic `tempo_like_calendars` response. */
+export interface RteDay {
+  readonly day: string;
+  readonly value: string;
+  readonly fallback?: string;
+  readonly updated?: string;
+  /** Overrides of the raw interval, for malformed entries. */
+  readonly start?: string;
+  readonly end?: string;
+}
+
+/** Paris midnight of `day` as RTE writes it, `YYYY-MM-DDT00:00:00+hh:mm`. */
+export function parisMidnight(day: string): string {
+  const zoned = Temporal.PlainDate.from(day).toZonedDateTime('Europe/Paris');
+  return `${day}T00:00:00${zoned.offset}`;
+}
+
+export function nextDay(day: string): string {
+  return Temporal.PlainDate.from(day).add({ days: 1 }).toString();
+}
+
+export function entry(d: RteDay) {
+  return {
+    start_date: d.start ?? parisMidnight(d.day),
+    end_date: d.end ?? parisMidnight(nextDay(d.day)),
+    value: d.value,
+    ...(d.fallback === undefined ? {} : { fallback: d.fallback }),
+    updated_date: d.updated ?? `${d.day}T00:00:00+01:00`,
+  };
+}
+
+/** A synthetic response; entries are listed newest first, as RTE does (TLC-RG03). */
+export function calendar(days: readonly RteDay[]): Response {
+  const values = days.map(entry).reverse();
+  return json(200, {
+    tempo_like_calendars: [
+      {
+        start_date: values.at(-1)?.start_date ?? '2099-01-01T00:00:00+01:00',
+        end_date: values[0]?.end_date ?? '2099-01-02T00:00:00+01:00',
+        values,
+      },
+    ],
+  });
+}
+
 export function empty(status: number, headers: Record<string, string> = {}): Response {
   return new Response(null, { status, headers });
 }

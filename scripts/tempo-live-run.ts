@@ -259,11 +259,18 @@ export async function runTempoLive(
       'STALE days come from observations past their maximum age or expiry: refresh the source to use them.',
     );
   }
-  if (excluded.some((e) => e.reason === 'MIRROR_NOT_ACCEPTED')) {
+  const mirrorDays = new Set(
+    excluded.filter((e) => e.reason === 'MIRROR_NOT_ACCEPTED').map((e) => e.tariffDay),
+  );
+  if (mirrorDays.size > 0) {
+    // Name the sources of the refused days, not the merged snapshot's (RTE when combined).
+    const mirrors = [
+      ...new Set(snapshot.days.filter((d) => mirrorDays.has(d.tariffDay)).map((d) => d.source.id)),
+    ];
     out('status: UNSUPPORTED');
     out(
-      `${snapshot.source.id} is a mirror: its days are excluded from billing input. ` +
-        'Pass --accept-mirror to use them.',
+      `${mirrors.join(', ')} ${mirrors.length === 1 ? 'is a mirror: its' : 'are mirrors: their'} ` +
+        'days are excluded from billing input. Pass --accept-mirror to use them.',
     );
     return 2;
   }
