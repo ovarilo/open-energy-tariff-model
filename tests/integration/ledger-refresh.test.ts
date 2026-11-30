@@ -11,6 +11,7 @@ import {
   MemoryRefreshStateStore,
   refreshTempoProjections,
   splitConstantPowerSession,
+  tariffContentHash,
   type LedgerClient,
   type ObservationCache,
   type ObservationSource,
@@ -119,6 +120,24 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger: refreshed Tempo projections', () 
     const blue = new Decimal('2').times('0.1500').dividedBy('1.2');
     expect(blue.toFixed(4)).toBe('0.2500');
     expect(await exclVatOf(corrected, ledger)).toBe(blue.toFixed(4));
+
+    // The state keeps the first revision, unchanged, as history. It stores
+    // ids and content hashes, not tariffs: the tariff re-priced below is
+    // tied to the recorded revision through its id and content hash.
+    const recorded = (await state.load())?.projections[subscription.projectionId];
+    expect(recorded?.current).toMatchObject({
+      tariffId: corrected.tariffId,
+      contentHash: tariffContentHash(corrected.tariff!),
+    });
+    expect(recorded?.history).toEqual([
+      expect.objectContaining({
+        tariffId: published.tariffId,
+        contentHash: tariffContentHash(published.tariff!),
+      }),
+    ]);
+    const evidence = recorded!.history[0]!;
+    expect(published.tariff?.id).toBe(evidence.tariffId);
+    expect(tariffContentHash(published.tariff!)).toBe(evidence.contentHash);
 
     // The previous revision is evidence: it still prices the RED amount.
     expect(await exclVatOf(published, ledger)).toBe('1.0000');
