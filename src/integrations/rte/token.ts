@@ -1,4 +1,5 @@
 import type { ProviderFailure } from '../../domain/calendar-observation-provider.ts';
+import { discard } from '../http/body.ts';
 import { fetchWithRetry, type FetchWithRetryOptions } from '../http/fetch-with-retry.ts';
 
 /** RTE OAuth 2 token endpoint (`client_credentials` is the only flow offered). */
@@ -38,8 +39,8 @@ export interface RteTokenClient {
 export function createRteTokenClient(options: RteTokenClientOptions): RteTokenClient {
   const { clientId, clientSecret, http, now } = options;
   const tokenUrl = options.tokenUrl ?? RTE_TOKEN_URL;
-  const basic = Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
-  const secrets = [clientId, clientSecret, basic];
+  const basic = basicCredentials(clientId, clientSecret);
+  const secrets = redactionSecrets(clientId, clientSecret);
   let cached: { readonly accessToken: string; readonly expiresAtMs: number } | undefined;
   let inFlight: Promise<RteTokenResult> | undefined;
 
@@ -120,6 +121,20 @@ export function createRteTokenClient(options: RteTokenClientOptions): RteTokenCl
   };
 }
 
+/** `base64(clientId:clientSecret)`, the Basic credentials RTE's token endpoint expects. */
+function basicCredentials(clientId: string, clientSecret: string): string {
+  return Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
+}
+
+/**
+ * The client credentials in every form they leave this module: the id, the
+ * secret and their Basic encoding. Every failure message is redacted
+ * against this list (see {@link redactFailure}).
+ */
+export function redactionSecrets(clientId: string, clientSecret: string): readonly string[] {
+  return [clientId, clientSecret, basicCredentials(clientId, clientSecret)];
+}
+
 /**
  * Replaces every known secret in a failure message. `fetchWithRetry` copies
  * the message of a thrown fetch error verbatim, and a transport may quote
@@ -143,9 +158,7 @@ export function redactFailure(
  */
 export function readBodyOf2xxOr400(response: Response): Promise<string | undefined> {
   if (response.ok || response.status === 400) return response.text();
-  response.body?.cancel().catch(() => {
-    // The body is not needed; a failure to release it changes nothing.
-  });
+  discard(response);
   return Promise.resolve(undefined);
 }
 
