@@ -619,4 +619,44 @@ describe('createJourTempoProvider history (tempo-historique.csv)', () => {
     const result = await provider.fetchObservations(range('2027-01-11', '2027-01-12'));
     expect(result).toMatchObject({ ok: false, failure: { code: 'invalid_response', status: 304 } });
   });
+
+  test("CSV days carry the file's Last-Modified as publishedAt, kept across a 304", async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history, '"csv-1"', 'Wed, 13 Jan 2027 21:15:07 GMT'),
+      new Response(null, { status: 304 }),
+      new Response(null, { status: 304 }),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const first = snapshotOf(await provider.fetchObservations(range('2027-01-08', '2027-01-13')));
+    const second = snapshotOf(await provider.fetchObservations(range('2027-01-08', '2027-01-13')));
+
+    const csvDay = {
+      status: 'CONFIRMED',
+      value: 'RED',
+      publishedAt: '2027-01-13T21:15:07Z',
+      sourceRevision: '"csv-1"',
+    };
+    expect(first.days[0]).toMatchObject(csvDay);
+    expect(second.days[0]).toMatchObject(csvDay);
+    // tempo.json days keep the document's collecte_le.
+    expect(first.days[4]).toMatchObject({ publishedAt: '2027-01-14T10:47:00+01:00' });
+  });
+
+  test.each([
+    ['absent', undefined],
+    ['not an IMF-fixdate', '2027-01-13T21:15:07Z'],
+    ['an invalid date', 'Sat, 30 Feb 2027 21:15:07 GMT'],
+  ])('without a valid Last-Modified (%s), CSV days carry no publishedAt', async (_name, header) => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history, '"csv-1"', header),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const snapshot = snapshotOf(
+      await provider.fetchObservations(range('2027-01-08', '2027-01-09')),
+    );
+    expect(snapshot.days[0]).toMatchObject({ status: 'CONFIRMED', sourceRevision: '"csv-1"' });
+    expect(snapshot.days[0]).not.toHaveProperty('publishedAt');
+  });
 });
