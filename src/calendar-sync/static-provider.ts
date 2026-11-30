@@ -5,6 +5,7 @@ import type {
   ProviderResult,
   TariffDayRange,
 } from '../domain/calendar-observation-provider.ts';
+import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 
 export interface StaticTempoProviderOptions {
   /** Known values, for example a calendar fixture. */
@@ -26,8 +27,8 @@ export function createStaticTempoProvider(
   return {
     source,
     fetchObservations(range: TariffDayRange): Promise<ProviderResult> {
-      const bounds = parseRange(range);
-      if (bounds === undefined) {
+      const tariffDays = tariffDaysOf(range);
+      if (tariffDays === undefined) {
         return Promise.resolve({
           ok: false,
           failure: {
@@ -38,22 +39,16 @@ export function createStaticTempoProvider(
           },
         });
       }
-      const days: CalendarDayObservation[] = [];
-      for (
-        let date = bounds.from;
-        Temporal.PlainDate.compare(date, bounds.to) < 0;
-        date = date.add({ days: 1 })
-      ) {
-        const tariffDay = date.toString();
+      const days: CalendarDayObservation[] = tariffDays.map((tariffDay) => {
         const value = observations.days[tariffDay];
-        days.push({
+        return {
           calendar: observations.calendar,
           tariffDay,
           ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
           source,
           retrievedAt,
-        });
-      }
+        };
+      });
       return Promise.resolve({
         ok: true,
         notModified: false,
@@ -68,23 +63,4 @@ export function createStaticTempoProvider(
       });
     },
   };
-}
-
-function parseRange(
-  range: TariffDayRange,
-): { from: Temporal.PlainDate; to: Temporal.PlainDate } | undefined {
-  const parse = (value: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-    try {
-      return Temporal.PlainDate.from(value, { overflow: 'reject' });
-    } catch {
-      return undefined;
-    }
-  };
-  const from = parse(range.fromTariffDay);
-  const to = parse(range.toTariffDay);
-  if (from === undefined || to === undefined || Temporal.PlainDate.compare(from, to) > 0) {
-    return undefined;
-  }
-  return { from, to };
 }
