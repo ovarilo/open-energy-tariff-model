@@ -10,7 +10,8 @@
     "demo": "bun scripts/demo.ts",
     "fmt": "vp fmt",
     "test": "vp test run",
-    "test:ledger": "LEDGER_URL=${LEDGER_URL:-http://localhost:18080} vp test run tests/integration/"
+    "test:gladys-release": "GLADYS_CONTRACTS_JSON=${GLADYS_CONTRACTS_JSON:?set GLADYS_CONTRACTS_JSON to a downloaded contracts.json} vp test run tests/integration/gladys-release.test.ts",
+    "test:ledger": "LEDGER_URL=${LEDGER_URL:-http://localhost:18080} vp test run tests/integration/ledger.test.ts"
   },
   "dependencies": {
     "ajv": "8.20.0",

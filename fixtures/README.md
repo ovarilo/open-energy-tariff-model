@@ -70,6 +70,26 @@ Apache-2.0 licence; their own terms apply and are listed below.
 - **Licence:** the values are CRE data (terms above); the file layout is
   Gladys's format.
 
+#### Real-source check
+
+The importer was also run against a real Gladys release asset, which stays
+outside the repository (no licence):
+
+- **Asset:** `contracts.json` of the energy-contracts release
+  `v2026-11-18-207bf96`, SHA-256
+  `ecf48d380f3026e1bfbdaff1f40e188900abe1707fb6a63092c849cc8e4d8297`
+  (`tests/integration/gladys-release.test.ts` checks it first).
+- **Date:** 2026-11-30.
+- **Command:**
+  `GLADYS_CONTRACTS_JSON=/path/to/contracts.json mise exec -- bun run test:gladys-release`
+  (5 passed).
+- **EDF keys:** `edf-base`, `edf-peak-off-peak` and `edf-tempo` at 6 kVA import
+  `LOSSLESS`, and their 2026-02-01 and 2026-08-01 versions are equal to the
+  import of this derived fixture (components, prices, effective ranges).
+- **All keys:** 15 keys and 187 key × kVA pairs, all `LOSSLESS`; 0 `PARTIAL`,
+  0 `UNSUPPORTED`, so no reason to record. The asset needed no importer change
+  (no duplicate, unsorted or overlapping rows were found).
+
 ## Calendars
 
 ### `calendars/fr-tempo-2026-03-22_2026-04-05.json` (verbatim values)
