@@ -7,8 +7,17 @@
   "type": "module",
   "scripts": {
     "check": "vp check && tsc --noEmit",
+    "demo": "bun scripts/demo.ts",
     "fmt": "vp fmt",
-    "test": "vp test run"
+    "test": "vp test run",
+    "test:cre-source": "CRE_DATA_DIR=${CRE_DATA_DIR:?set CRE_DATA_DIR to a directory holding the downloaded CRE Option_*.csv files} vp test run tests/integration/cre-source.test.ts",
+    "test:gladys-release": "GLADYS_CONTRACTS_JSON=${GLADYS_CONTRACTS_JSON:?set GLADYS_CONTRACTS_JSON to a downloaded contracts.json} vp test run tests/integration/gladys-release.test.ts",
+    "test:ledger": "LEDGER_URL=${LEDGER_URL:-http://localhost:18080} vp test run tests/integration/ledger.test.ts"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "decimal.js": "10.6.0"
   },
   "devDependencies": {
     "@types/node": "26.0.0",

@@ -25,9 +25,16 @@ intervals, conversion status), not only JSON shape.
 
 ## Data and fixtures
 
-- Never add data whose licence does not allow redistribution. Record the source
-  URL, retrieval date, licence and attribution of every third-party value in
-  the fixture's `provenance` block and in [fixtures/README.md](fixtures/README.md).
-- Mark synthetic data as synthetic.
+- Fixtures are synthetic by default: invented values, marked as synthetic, and
+  released under CC0-1.0 ([fixtures/LICENSE.md](fixtures/LICENSE.md)).
+- Use real data only through gated tests that read files downloaded outside the
+  repository and transform them locally, in memory. Never commit those files
+  or anything derived from them. Record the source URL, version, retrieval
+  date, licence, SHA-256 and download command in
+  [fixtures/README.md](fixtures/README.md), and have the test check the SHA-256.
+- A real-data fixture is an exception that needs an explicit decision in
+  [docs/licensing.md](docs/licensing.md) and a licence that allows
+  redistribution; record its source, retrieval date, licence and attribution in
+  its `provenance` block and in [fixtures/LICENSE.md](fixtures/LICENSE.md).
 - Never add private customer contracts or negotiated commercial tariffs.
 - Keep prices as decimal strings. Never round a published value.

@@ -1,0 +1,221 @@
+// Checks the Gladys import and the OCPI pipeline against the real CRE tariff
+// CSV files. Skipped unless CRE_DATA_DIR points at a directory holding the
+// downloaded `Option_Base.csv`, `Option_HPHC.csv` and `Option_Tempo.csv`; run
+// it with `bun run test:cre-source`.
+//
+// The CSV files are never vendored: their 6 kVA rows of 2026 are transformed
+// in memory into the Gladys v1 shape, and every expected price is read from the
+// CSV at runtime. Their sha256 are pinned in docs/research/french-tariff-data.md.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Decimal } from 'decimal.js';
+import { describe, expect, test } from 'vite-plus/test';
+import type { CalendarObservations } from '../../src/domain/calendar.ts';
+import type { TariffComponent } from '../../src/domain/tariff.ts';
+import { importGladysContract, projectGladysTariffToOcpi221 } from '../../src/index.ts';
+import {
+  CRE_FILES,
+  type CreRow,
+  creRows2026At6kva,
+  creToGladysV1,
+  parseCreCsv,
+  recordedCreSha256,
+} from '../support/cre-source.ts';
+import { readFixture } from '../support/fixtures.ts';
+
+const dataDir = process.env.CRE_DATA_DIR;
+
+const euros = (value: string | undefined) => new Decimal((value ?? '').replace(',', '.'));
+/** Gladys keeps a monthly subscription: the annual CRE amount / 12, 4 decimals, half up. */
+const monthly = (annual: string | undefined) =>
+  euros(annual).dividedBy(12).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+/** OCPI prices exclude VAT (20 %), 4 decimals, half even. */
+const excludingVat = (ttc: string | undefined) =>
+  euros(ttc).dividedBy('1.2').toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN).toNumber();
+const ascending = (a: number, b: number) => a - b;
+const byValue = (prices: number[]) => [...prices].sort(ascending);
+const isoDate = (creDate: string | undefined) => {
+  const [day, month, year] = (creDate ?? '').split('/');
+  return `${year}-${month}-${day}`;
+};
+
+const ocpi = {
+  countryCode: 'FR',
+  partyId: 'OVA',
+  tariffId: 'CRE-SOURCE',
+  lastUpdated: '2026-11-30T00:00:00Z',
+  vatRatePercent: '20',
+};
+
+describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform', () => {
+  // The body of a skipped describe still runs while tests are collected.
+  const bytes = Object.fromEntries(
+    Object.entries(CRE_FILES).map(([option, file]) => [
+      option,
+      dataDir === undefined ? Buffer.alloc(0) : readFileSync(join(dataDir, file)),
+    ]),
+  ) as Record<keyof typeof CRE_FILES, Buffer>;
+  const rows = (option: keyof typeof CRE_FILES): CreRow[] =>
+    dataDir === undefined ? [] : creRows2026At6kva(parseCreCsv(bytes[option]));
+  const cre = { base: rows('base'), hphc: rows('hphc'), tempo: rows('tempo') };
+  const gladysFile = creToGladysV1(cre);
+
+  test.each(Object.entries(CRE_FILES))(
+    '%s file %s is the one recorded in docs/research/french-tariff-data.md',
+    (option, file) => {
+      const actual = createHash('sha256')
+        .update(bytes[option as keyof typeof CRE_FILES])
+        .digest('hex');
+      expect(actual, `${file} changed: download it again or record the new sha256`).toBe(
+        recordedCreSha256(file),
+      );
+    },
+  );
+
+  test.each([
+    ['base', cre.base],
+    ['hphc', cre.hphc],
+    ['tempo', cre.tempo],
+  ])('%s holds the two 2026 versions at 6 kVA', (_option, optionRows) => {
+    expect(optionRows.map((row) => [row['DATE_DEBUT'], row['DATE_FIN']])).toEqual([
+      ['01/02/2026', '31/07/2026'],
+      ['01/08/2026', ''],
+    ]);
+  });
+
+  const imported = (key: string) => {
+    const result = importGladysContract(gladysFile, key, '6');
+    expect(result.status, result.warnings.join('\n')).toBe('LOSSLESS');
+    const versions = result.data!.versions;
+    expect(versions.map((version) => version.effective.from)).toEqual(['2026-02-01', '2026-08-01']);
+    return versions;
+  };
+
+  const priceOf = (components: readonly TariffComponent[], id: string) => {
+    const component = components.find((candidate) => candidate.id === id);
+    if (component === undefined) throw new Error(`No component ${id}`);
+    return new Decimal(component.kind === 'ENERGY' ? component.pricePerKwh : component.amount);
+  };
+
+  const expectPrices = (
+    components: readonly TariffComponent[],
+    expected: Record<string, Decimal>,
+  ) => {
+    expect(components.map((component) => component.id).sort()).toEqual(
+      Object.keys(expected).sort(),
+    );
+    for (const [id, price] of Object.entries(expected)) {
+      expect(priceOf(components, id).toString(), id).toBe(price.toString());
+    }
+  };
+
+  test('edf-base imports the CRE TTC prices of both versions', () => {
+    const versions = imported('edf-base');
+    cre.base.forEach((row, i) => {
+      expect(versions[i]!.effective.from).toBe(isoDate(row['DATE_DEBUT']));
+      expectPrices(versions[i]!.components, {
+        energy: euros(row['PART_VARIABLE_TTC']),
+        subscription: monthly(row['PART_FIXE_TTC']),
+      });
+    });
+  });
+
+  test('edf-peak-off-peak imports the CRE TTC prices of both versions', () => {
+    const versions = imported('edf-peak-off-peak');
+    cre.hphc.forEach((row, i) => {
+      expect(versions[i]!.effective.from).toBe(isoDate(row['DATE_DEBUT']));
+      expectPrices(versions[i]!.components, {
+        'energy-off-peak': euros(row['PART_VARIABLE_HC_TTC']),
+        'energy-peak': euros(row['PART_VARIABLE_HP_TTC']),
+        subscription: monthly(row['PART_FIXE_TTC']),
+      });
+    });
+  });
+
+  const tempoColours = { blue: 'Bleu', white: 'Blanc', red: 'Rouge' } as const;
+
+  test('edf-tempo imports the CRE TTC prices of both versions', () => {
+    const versions = imported('edf-tempo');
+    cre.tempo.forEach((row, i) => {
+      expect(versions[i]!.effective.from).toBe(isoDate(row['DATE_DEBUT']));
+      const expected: Record<string, Decimal> = { subscription: monthly(row['PART_FIXE_TTC']) };
+      for (const [colour, creColour] of Object.entries(tempoColours)) {
+        expected[`energy-${colour}-off-peak`] = euros(row[`PART_VARIABLE_HC${creColour}_TTC`]);
+        expected[`energy-${colour}-peak`] = euros(row[`PART_VARIABLE_HP${creColour}_TTC`]);
+      }
+      expectPrices(versions[i]!.components, expected);
+    });
+  });
+
+  const ocpiPrices = (result: ReturnType<typeof projectGladysTariffToOcpi221>) =>
+    [
+      ...new Set(
+        result.data!.elements.flatMap((element) =>
+          element.price_components.map((component) => component.price),
+        ),
+      ),
+    ].sort(ascending);
+
+  /** One week of June (first version) and one of September (second version). */
+  const periods = [
+    { fromTariffDay: '2026-06-10', toTariffDay: '2026-06-17' },
+    { fromTariffDay: '2026-09-10', toTariffDay: '2026-09-17' },
+  ];
+
+  test.each([0, 1])('edf-base version %i projects its CRE price excluding VAT', (i) => {
+    const result = projectGladysTariffToOcpi221({
+      gladysFile,
+      key: 'edf-base',
+      kva: '6',
+      calendars: [],
+      period: periods[i]!,
+      ocpi,
+    });
+    expect(result.status, result.warnings.join('\n')).toBe('PARTIAL');
+    expect(ocpiPrices(result)).toEqual([excludingVat(cre.base[i]!['PART_VARIABLE_TTC'])]);
+  });
+
+  test.each([0, 1])('edf-peak-off-peak version %i projects its CRE prices excluding VAT', (i) => {
+    const result = projectGladysTariffToOcpi221({
+      gladysFile,
+      key: 'edf-peak-off-peak',
+      kva: '6',
+      contract: { subscribedPowerKva: '6', offPeakWindows: [{ start: '22:00', end: '06:00' }] },
+      calendars: [],
+      period: periods[i]!,
+      ocpi,
+    });
+    expect(result.status, result.warnings.join('\n')).toBe('PARTIAL');
+    const row = cre.hphc[i]!;
+    expect(ocpiPrices(result)).toEqual(
+      byValue([
+        excludingVat(row['PART_VARIABLE_HC_TTC']),
+        excludingVat(row['PART_VARIABLE_HP_TTC']),
+      ]),
+    );
+  });
+
+  test('edf-tempo projects the CRE prices of the three colours excluding VAT', () => {
+    // Real Tempo observations: tariff days 2026-03-23 to 2026-04-04 see every colour.
+    const calendar = readFixture(
+      'calendars',
+      'fr-tempo-2026-03-22_2026-04-05.json',
+    ) as CalendarObservations;
+    const result = projectGladysTariffToOcpi221({
+      gladysFile,
+      key: 'edf-tempo',
+      kva: '6',
+      calendars: [calendar],
+      period: { fromTariffDay: '2026-03-23', toTariffDay: '2026-04-05' },
+      ocpi,
+    });
+    expect(result.status, result.warnings.join('\n')).toBe('PARTIAL');
+    const row = cre.tempo[0]!;
+    const expected = Object.values(tempoColours).flatMap((creColour) => [
+      excludingVat(row[`PART_VARIABLE_HC${creColour}_TTC`]),
+      excludingVat(row[`PART_VARIABLE_HP${creColour}_TTC`]),
+    ]);
+    expect(ocpiPrices(result)).toEqual(byValue([...new Set(expected)]));
+  });
+});

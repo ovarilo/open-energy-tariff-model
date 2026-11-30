@@ -1,0 +1,18 @@
+{
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "days": {
+    "2026-10-24": "WHITE",
+    "2026-10-25": "BLUE",
+    "2026-10-26": "WHITE"
+  },
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "fr-tempo-autumn-dst-2026",
+    "licence": "CC0-1.0",
+    "notes": [
+      "synthetic",
+      "Autumn DST change on 2026-10-25: the 2026-10-24 tariff day (06:00 to 06:00) lasts 25 h."
+    ]
+  }
+}

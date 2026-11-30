@@ -1,0 +1,19 @@
+{
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "days": {
+    "2026-03-28": "WHITE",
+    "2026-03-29": "RED",
+    "2026-03-30": "BLUE"
+  },
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "fr-tempo-spring-dst-2026",
+    "licence": "CC0-1.0",
+    "notes": [
+      "synthetic",
+      "Colours chosen so that each tariff day around the 2026-03-29 DST change has a distinct price.",
+      "Not realistic: a real red day never falls on a weekend or holiday, and Sundays are always blue."
+    ]
+  }
+}
