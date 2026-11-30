@@ -10,8 +10,11 @@ import type { LocalDate } from '../domain/tariff.ts';
 
 /**
  * Refresh events (#31). Every id and revision derives from content (sha256 of
- * a canonical JSON), and `occurredAt` from the data: never from the clock or
- * randomness, so replaying the same inputs yields the same events.
+ * a canonical JSON), never from the clock or randomness, so replaying the same
+ * inputs against the same state yields the same ids. `occurredAt` is metadata
+ * outside the id: a day's `publishedAt`, else its `retrievedAt` (the retrieval
+ * time, for a source such as Jour Tempo's history that carries no
+ * `publishedAt`).
  */
 
 export type RefreshEventType =
