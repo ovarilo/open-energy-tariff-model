@@ -1,0 +1,28 @@
+{
+  "subscriptions": [
+    {
+      "projectionId": "synthetic-tempo-6kva-2026-w13",
+      "tariffIdBase": "syn-tempo-6kva-w13",
+      "definitionVersion": "v1",
+      "period": { "fromTariffDay": "2026-03-23", "toTariffDay": "2026-03-30" },
+      "input": {
+        "gladysFile": "../sources/gladys/contracts-v1.synthetic-6kva.json",
+        "key": "synthetic-tempo",
+        "kva": "6"
+      },
+      "ocpi": { "countryCode": "FR", "partyId": "OVA", "vatRatePercent": "20" }
+    },
+    {
+      "projectionId": "synthetic-tempo-6kva-2026-w14",
+      "tariffIdBase": "syn-tempo-6kva-w14",
+      "definitionVersion": "v1",
+      "period": { "fromTariffDay": "2026-03-30", "toTariffDay": "2026-04-05" },
+      "input": {
+        "gladysFile": "../sources/gladys/contracts-v1.synthetic-6kva.json",
+        "key": "synthetic-tempo",
+        "kva": "6"
+      },
+      "ocpi": { "countryCode": "FR", "partyId": "OVA", "vatRatePercent": "20" }
+    }
+  ]
+}
