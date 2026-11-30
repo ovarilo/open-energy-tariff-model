@@ -85,6 +85,20 @@ provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calend
   next to Jour Tempo. Several providers can feed one cache: on a day both answer, the
   authoritative source wins and a disagreement excludes the day.
 
+`src/refresh/` sits on top of the cache and the pipeline: `refreshTempoProjections` diffs each
+refreshed calendar against the previous state, regenerates only the bounded projections a changed
+day affects, and returns `calendar.updated`, `projection.updated` and `tariff.version.published`
+events. Event ids and tariff revisions derive from content, never from the clock; a published
+tariff id is never reused for other content. Its state (diffed calendar, published revisions)
+lives in a `RefreshStateStore` kept apart from the observation store.
+
+```text
+calendar-sync cache ──> diff (calendar.updated) ──> affected projections
+                                                          |
+                                                          v
+                         pipeline (Gladys -> OCPI) ──> revision policy ──> projection.updated
+```
+
 ## Temporal semantics
 
 - Dates, times and calendars are interpreted in the tariff time zone (`Europe/Paris` for French
@@ -151,10 +165,12 @@ src/resolution/    IR + contract parameters + calendars -> ResolvedSchedule
 src/exporters/     ResolvedSchedule -> OCPI
 src/validation/    OCPI schema and semantic checks
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
+src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
 src/integrations/  network code only: ledger/ (EV Charge Ledger client), http/ (fetch with
                    timeout and bounded retry), jourtempo/ (Jour Tempo provider),
                    rte/ (RTE OAuth client and Tempo provider)
-scripts/           demo (offline) and tempo:live (live Tempo projection)
+scripts/           demo (offline), tempo:live (live Tempo projection) and tempo:refresh
+                   (refresh events and projection revisions, JSON)
 schemas/           JSON Schemas mirroring the IR
 fixtures/          verbatim, derived and synthetic fixtures with provenance
 tests/             unit and integration tests
