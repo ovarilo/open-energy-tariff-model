@@ -29,7 +29,7 @@ JOURTEMPO_LIVE=1 mise exec -- bun run test:jourtempo  # gated live suite
 export RTE_CLIENT_ID=… RTE_CLIENT_SECRET=…
 mise exec -- bun run tempo:live -- --provider rte
 mise exec -- bun run tempo:live -- --provider rte,jourtempo --accept-mirror --interval 900
-mise exec -- bun run test:rte   # gated live suite
+mise exec -- bun run test:rte   # gated live suite, sets RTE_LIVE=1
 ```
 
 When either variable is unset or empty, `tempo:live --provider rte` names it and exits 64

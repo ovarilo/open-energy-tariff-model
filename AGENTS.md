@@ -25,7 +25,8 @@ Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
 `integrations/jourtempo` or `integrations/http`, see
 [docs/tempo-live.md](docs/tempo-live.md).
-Run `test:rte` (live RTE Tempo API, needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`)
+Run `test:rte` (live RTE Tempo API, sets `RTE_LIVE=1`, needs `RTE_CLIENT_ID` and
+`RTE_CLIENT_SECRET`; exported credentials alone do not run it)
 when touching `integrations/rte` or `integrations/http`; never commit the
 credentials or an RTE response.
 

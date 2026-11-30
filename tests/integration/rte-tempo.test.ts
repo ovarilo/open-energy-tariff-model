@@ -1,7 +1,8 @@
 // Live checks against RTE's Tempo Like Supply Contract API (data.rte-france.com).
-// Skipped unless RTE_CLIENT_ID is set; run them with `bun run test:rte`, with
-// RTE_CLIENT_ID and RTE_CLIENT_SECRET of an application subscribed to the API
-// (see docs/tempo-live.md).
+// Skipped unless RTE_LIVE=1 and RTE_CLIENT_ID is set, so exported credentials
+// alone never make `bun run test` call RTE; run them with `bun run test:rte`
+// (which sets RTE_LIVE=1), with RTE_CLIENT_ID and RTE_CLIENT_SECRET of an
+// application subscribed to the API (see docs/tempo-live.md).
 //
 // The colours change every day, so these tests assert only the invariants
 // the provider guarantees. No colour is asserted and no response is printed
@@ -15,7 +16,7 @@ const TIME_ZONE = 'Europe/Paris';
 const VALUES = ['BLUE', 'WHITE', 'RED'];
 const STATUSES = ['CONFIRMED', 'PROVISIONAL', 'UNKNOWN'];
 
-describe.skipIf(!clientId)('RTE Tempo live API', () => {
+describe.skipIf(process.env.RTE_LIVE !== '1' || !clientId)('RTE Tempo live API', () => {
   test('yesterday to tomorrow: every day, a valid status, never an invented value', async () => {
     const today = Temporal.Now.zonedDateTimeISO(TIME_ZONE).toPlainDate();
     const range: TariffDayRange = {
