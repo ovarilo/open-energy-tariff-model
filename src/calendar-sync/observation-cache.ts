@@ -89,6 +89,8 @@ export interface ObservationCache {
  * discards the last good data. A snapshot whose source id, calendar or time
  * zone does not match the stored state, or that holds a day outside the
  * range, is not stored and counts as an `invalid_response` failure. A day
+ * answered twice with a different status or value in one snapshot is stored
+ * as `UNKNOWN` with a `SOURCE_CONFLICT` finding. A day
  * whose status or value changes for the same source becomes a new revision;
  * the previous one is appended to the day's `history`. A day whose status
  * and value are unchanged keeps its stored revision, with its first
@@ -141,7 +143,7 @@ export function createObservationCache(options: ObservationCacheOptions): Observ
         }
         sources[id] = {
           lastAttemptAt: at,
-          lastGood: withSnapshot(stored?.lastGood, result.snapshot),
+          lastGood: withSnapshot(stored?.lastGood, withoutDuplicates(result.snapshot)),
         };
       }
 
@@ -261,6 +263,50 @@ function checked(
  */
 const sameRevision = (a: CalendarDayObservation, b: CalendarDayObservation) =>
   a.source.id === b.source.id && a.status === b.status && a.value === b.value;
+
+/**
+ * One observation per day, whatever the adapter answered. Duplicates of a day
+ * with the same status and value collapse to the first one; contradictory
+ * ones (a different status or value) make the day `UNKNOWN` with a
+ * `SOURCE_CONFLICT` finding: nothing is picked silently.
+ */
+function withoutDuplicates(snapshot: CalendarObservationSnapshot): CalendarObservationSnapshot {
+  const perDay = new Map<LocalDate, CalendarDayObservation>();
+  const conflicts = new Map<LocalDate, CalendarDayObservation[]>();
+  for (const observation of snapshot.days) {
+    const day = observation.tariffDay;
+    const kept = perDay.get(day);
+    if (kept === undefined) perDay.set(day, observation);
+    else if (!sameRevision(kept, observation)) {
+      conflicts.set(day, [...(conflicts.get(day) ?? [kept]), observation]);
+    }
+  }
+  if (perDay.size === snapshot.days.length) return snapshot;
+  const summary = (o: CalendarDayObservation) =>
+    `${o.status}${o.value === undefined ? '' : ` ${o.value}`}`;
+  return {
+    ...snapshot,
+    days: [...perDay.values()].map((o) =>
+      conflicts.has(o.tariffDay)
+        ? {
+            calendar: o.calendar,
+            tariffDay: o.tariffDay,
+            status: 'UNKNOWN',
+            source: o.source,
+            retrievedAt: o.retrievedAt,
+          }
+        : o,
+    ),
+    findings: [
+      ...snapshot.findings,
+      ...[...conflicts].map(([tariffDay, observations]) => ({
+        code: 'SOURCE_CONFLICT' as const,
+        tariffDay,
+        detail: `${snapshot.source.id} answered contradictory observations for ${tariffDay}: ${observations.map(summary).join(', ')}.`,
+      })),
+    ],
+  };
+}
 
 function withSnapshot(
   previous: StoredSourceSnapshot | undefined,

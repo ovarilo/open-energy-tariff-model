@@ -628,6 +628,90 @@ describe('createObservationCache', () => {
     });
   });
 
+  describe('duplicate observations of one day in one answer', () => {
+    /** Fake provider answering the given days as they are, duplicates included. */
+    function providerOf(
+      days: readonly [string, string | undefined][],
+    ): CalendarObservationProvider {
+      return {
+        source: mirror,
+        fetchObservations: () =>
+          Promise.resolve({
+            ok: true,
+            notModified: false,
+            snapshot: {
+              calendar: 'FR_TEMPO',
+              timeZone: 'Europe/Paris',
+              source: mirror,
+              retrievedAt: clock.value,
+              days: days.map(([tariffDay, value]) => ({
+                calendar: 'FR_TEMPO',
+                tariffDay,
+                ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
+                source: mirror,
+                retrievedAt: clock.value,
+              })),
+              findings: [],
+            },
+          }),
+      };
+    }
+
+    test('contradictory ones make the day UNKNOWN with a SOURCE_CONFLICT finding', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const store = new MemoryObservationStore();
+      const cache = makeCache(
+        [
+          providerOf([
+            ['2026-11-28', 'BLUE'],
+            ['2026-11-29', 'WHITE'],
+            ['2026-11-28', 'RED'],
+          ]),
+        ],
+        { store },
+      );
+
+      const result = await cache.refresh(range);
+
+      expect(valuesOf(result.snapshot?.days)).toEqual({
+        '2026-11-28': 'UNKNOWN',
+        '2026-11-29': 'WHITE',
+      });
+      expect(result.snapshot?.findings).toEqual([
+        expect.objectContaining({ code: 'SOURCE_CONFLICT', tariffDay: '2026-11-28' }),
+      ]);
+      const day = (await store.load())?.sources['mirror-test']?.lastGood?.days['2026-11-28'];
+      expect(day?.current.status).toBe('UNKNOWN');
+      expect(day?.current.value).toBeUndefined();
+    });
+
+    test('a status that differs is contradictory too', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const result = await makeCache([
+        providerOf([
+          ['2026-11-28', undefined],
+          ['2026-11-28', 'BLUE'],
+        ]),
+      ]).refresh(range);
+
+      expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'UNKNOWN' });
+      expect(result.snapshot?.findings.map((f) => f.code)).toEqual(['SOURCE_CONFLICT']);
+    });
+
+    test('identical ones collapse to one observation', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const result = await makeCache([
+        providerOf([
+          ['2026-11-28', 'BLUE'],
+          ['2026-11-28', 'BLUE'],
+        ]),
+      ]).refresh(range);
+
+      expect(result.snapshot?.days.map((d) => d.value)).toEqual(['BLUE']);
+      expect(result.snapshot?.findings).toEqual([]);
+    });
+  });
+
   describe('sources no longer configured', () => {
     test('take no part in the merge, and their stored history is kept', async () => {
       clock.value = '2026-11-30T08:00:00Z';
