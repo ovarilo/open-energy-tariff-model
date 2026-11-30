@@ -12,6 +12,7 @@
     "test": "vp test run",
     "test:cre-source": "CRE_DATA_DIR=${CRE_DATA_DIR:?set CRE_DATA_DIR to a directory holding the downloaded CRE Option_*.csv files} vp test run tests/integration/cre-source.test.ts",
     "test:gladys-release": "GLADYS_CONTRACTS_JSON=${GLADYS_CONTRACTS_JSON:?set GLADYS_CONTRACTS_JSON to a downloaded contracts.json} vp test run tests/integration/gladys-release.test.ts",
+    "tempo:live": "bun scripts/tempo-live.ts",
     "test:ledger": "LEDGER_URL=${LEDGER_URL:-http://localhost:18080} vp test run tests/integration/ledger.test.ts"
   },
   "dependencies": {
