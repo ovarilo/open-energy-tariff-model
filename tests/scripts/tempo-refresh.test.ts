@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import {
   DEFAULT_SUBSCRIPTIONS,
   loadSubscriptions,
+  mainTempoRefresh,
   MAX_INTERVAL_SECONDS,
   MIN_INTERVAL_SECONDS,
   parseTempoRefreshArgs,
@@ -28,6 +29,7 @@ import type {
   CalendarObservations,
   ProjectionSubscription,
 } from '../../src/index.ts';
+import { calendar as rteCalendar, rteFake, tokenResponse } from '../integrations/rte/fake-rte.ts';
 import { fixturePath, readFixture, readJson } from '../support/fixtures.ts';
 import { mirror } from '../support/observation-sources.ts';
 import { type DaySpec, gladysFile, syntheticTempoProvider } from '../support/tempo-observations.ts';
@@ -43,7 +45,7 @@ const early: ProjectionSubscription = {
 };
 
 const once: TempoRefreshOptions = {
-  provider: 'jourtempo',
+  providers: ['jourtempo'],
   acceptMirror: true,
   subscriptions: DEFAULT_SUBSCRIPTIONS,
   watch: false,
@@ -97,7 +99,7 @@ function harness(overrides: Partial<TempoRefreshDeps> = {}) {
   let now = Temporal.Instant.from('2026-04-01T08:00:00Z');
   const sleeps: number[] = [];
   const deps: TempoRefreshDeps = {
-    provider: syntheticTempoProvider(mirror),
+    providers: [syntheticTempoProvider(mirror)],
     store: new MemoryObservationStore(),
     state: new MemoryRefreshStateStore(),
     now: () => now.toString(),
@@ -120,7 +122,7 @@ describe('parseTempoRefreshArgs', () => {
     expect(parseTempoRefreshArgs([])).toEqual({
       kind: 'options',
       options: {
-        provider: 'jourtempo',
+        providers: ['jourtempo'],
         acceptMirror: false,
         subscriptions: DEFAULT_SUBSCRIPTIONS,
         watch: false,
@@ -148,7 +150,7 @@ describe('parseTempoRefreshArgs', () => {
     ).toEqual({
       kind: 'options',
       options: {
-        provider: 'static',
+        providers: ['static'],
         acceptMirror: true,
         state: 's.json',
         subscriptions: 'subs.json',
@@ -157,6 +159,15 @@ describe('parseTempoRefreshArgs', () => {
         ledgerUrl: 'http://l',
       },
     });
+  });
+
+  test.each([
+    ['rte', ['rte']],
+    ['rte,jourtempo', ['rte', 'jourtempo']],
+    ['jourtempo,static', ['jourtempo', 'static']],
+  ])('--provider %s reads the comma list in order', (value, providers) => {
+    const parsed = parseTempoRefreshArgs(['--provider', value]);
+    expect(parsed.kind === 'options' && parsed.options.providers).toEqual(providers);
   });
 
   test('--help asks for the usage, which documents the exit codes and the state files', () => {
@@ -181,7 +192,11 @@ describe('parseTempoRefreshArgs', () => {
   test.each([
     [['--bogus'], 'unknown argument --bogus.'],
     [['--state'], '--state needs a value.'],
-    [['--provider', 'rte'], '--provider must be jourtempo or static, not rte.'],
+    [
+      ['--provider', 'rte,rte'],
+      '--provider takes distinct names among jourtempo, rte, static, comma-separated, not rte,rte.',
+    ],
+    [['--provider', 'bogus'], 'not bogus.'],
     [['--interval', '600'], '--interval needs --watch.'],
     [
       ['--watch', '--interval', '299'],
@@ -321,7 +336,7 @@ describe('runTempoRefresh: one refresh', () => {
     ['missing', null],
   ])('a %s day publishes nothing and exits 2', async (_name, spec) => {
     const { deps, documents } = harness({
-      provider: syntheticTempoProvider(mirror, { '2026-03-31': spec }),
+      providers: [syntheticTempoProvider(mirror, { '2026-03-31': spec })],
     });
 
     expect(await runTempoRefresh(once, deps)).toBe(2);
@@ -341,7 +356,7 @@ describe('runTempoRefresh: one refresh', () => {
           failure: { code: 'server_error', status: 503, message: 'down', attempts: 1 },
         }),
     };
-    const { deps, documents } = harness({ provider: failing });
+    const { deps, documents } = harness({ providers: [failing] });
 
     expect(await runTempoRefresh(once, deps)).toBe(2);
 
@@ -370,7 +385,7 @@ describe('runTempoRefresh: one refresh', () => {
     // Past the cache's 6 h maximum age, in the tariff day of 2026-04-01.
     const { deps, documents } = harness({
       store,
-      provider: failing,
+      providers: [failing],
       now: () => '2026-04-01T20:00:00Z',
     });
     expect(await runTempoRefresh(once, deps)).toBe(2);
@@ -390,10 +405,10 @@ describe('runTempoRefresh: one refresh', () => {
     ) as CalendarObservations;
 
     test('without acceptMirror, publishes nothing and exits 2 (MIRROR_NOT_ACCEPTED)', async () => {
-      const { deps, documents } = harness({ provider: staticFixtureProvider(calendar) });
+      const { deps, documents } = harness({ providers: [staticFixtureProvider(calendar)] });
 
       expect(
-        await runTempoRefresh({ ...once, provider: 'static', acceptMirror: false }, deps),
+        await runTempoRefresh({ ...once, providers: ['static'], acceptMirror: false }, deps),
       ).toBe(2);
 
       const [document] = documents();
@@ -406,9 +421,9 @@ describe('runTempoRefresh: one refresh', () => {
     });
 
     test('with acceptMirror, publishes stamped with the fixture publishedAt and exits 0', async () => {
-      const { deps, documents } = harness({ provider: staticFixtureProvider(calendar) });
+      const { deps, documents } = harness({ providers: [staticFixtureProvider(calendar)] });
 
-      expect(await runTempoRefresh({ ...once, provider: 'static' }, deps)).toBe(0);
+      expect(await runTempoRefresh({ ...once, providers: ['static'] }, deps)).toBe(0);
 
       const [document] = documents();
       expect(document!.projections[0]?.status).not.toBe('UNSUPPORTED');
@@ -443,7 +458,7 @@ describe('runTempoRefresh: one refresh', () => {
   test('an invalid subscription exits 64 before any source call', async () => {
     const provider = syntheticTempoProvider(mirror);
     const { deps, out, err } = harness({
-      provider,
+      providers: [provider],
       subscriptions: [{ ...early, tariffIdBase: 'x'.repeat(24) }],
     });
 
@@ -458,7 +473,10 @@ describe('runTempoRefresh: one refresh', () => {
 describe('runTempoRefresh: --watch', () => {
   test('prints one JSON line per refresh; a correction publishes a new revision', async () => {
     const source = mutableProvider();
-    const { deps, out, sleeps, documents } = harness({ provider: source.provider, iterations: 3 });
+    const { deps, out, sleeps, documents } = harness({
+      providers: [source.provider],
+      iterations: 3,
+    });
     const watch = { ...once, watch: true, intervalSeconds: 600 };
 
     const running = runTempoRefresh(watch, {
@@ -489,7 +507,7 @@ describe('runTempoRefresh: --watch', () => {
 
   test('keeps watching after an unpublishable refresh and returns the last code', async () => {
     const source = mutableProvider({ '2026-03-31': { status: 'PROVISIONAL' } });
-    const { deps, documents } = harness({ provider: source.provider, iterations: 2 });
+    const { deps, documents } = harness({ providers: [source.provider], iterations: 2 });
 
     const running = runTempoRefresh(
       { ...once, watch: true },
@@ -610,5 +628,115 @@ describe('runTempoRefresh: --ledger-url', () => {
       end: '2026-03-30T22:00:00+02:00[Europe/Paris]',
       powerKw: '7',
     });
+  });
+});
+
+describe('mainTempoRefresh', () => {
+  const CANARY_ID = 'canary-id-7c21e9a4';
+  const CANARY_SECRET = 'canary-secret-5b08d3f1';
+  type Fetch = typeof globalThis.fetch;
+
+  /** Runs the command on a subscriptions file holding only `early`. */
+  async function main(argv: readonly string[], env: Record<string, string>, fetch: Fetch) {
+    const directory = mkdtempSync(join(tmpdir(), 'eto-tempo-refresh-main-'));
+    try {
+      const subscriptions = join(directory, 'subs.json');
+      const gladys = fixturePath('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
+      writeFileSync(
+        subscriptions,
+        JSON.stringify({
+          subscriptions: [{ ...early, input: { ...early.input, gladysFile: gladys } }],
+        }),
+      );
+      const out: string[] = [];
+      const err: string[] = [];
+      const exitCode = await mainTempoRefresh(['--subscriptions', subscriptions, ...argv], {
+        env,
+        fetch,
+        now: () => '2026-04-01T08:00:00Z',
+        staticCalendar: () =>
+          readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarObservations,
+        readJson,
+        out: (line) => out.push(line),
+        err: (line) => err.push(line),
+      });
+      return { exitCode, out: out.join('\n'), err: err.join('\n') };
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+
+  const recording = (respond: (url: string) => Response) => {
+    const urls: string[] = [];
+    const fetch = ((url: string | URL | Request) => {
+      urls.push(String(url));
+      return Promise.resolve(respond(String(url)));
+    }) as Fetch;
+    return { fetch, urls };
+  };
+
+  test.each([
+    [{}, 'RTE_CLIENT_ID, RTE_CLIENT_SECRET'],
+    [{ RTE_CLIENT_ID: CANARY_ID }, 'RTE_CLIENT_SECRET'],
+    [{ RTE_CLIENT_ID: '', RTE_CLIENT_SECRET: CANARY_SECRET }, 'RTE_CLIENT_ID'],
+  ])('--provider rte with env %j refuses before any request', async (env, missing) => {
+    const { fetch, urls } = recording(() => new Response(null, { status: 500 }));
+    for (const provider of ['rte', 'jourtempo,rte']) {
+      const result = await main(['--provider', provider], env, fetch);
+      expect(result.exitCode).toBe(64);
+      expect(result.err).toBe(`tempo:refresh: --provider rte needs ${missing} (unset or empty).`);
+      expect(result.out).toBe('');
+      expect(`${result.out}${result.err}`).not.toContain(CANARY_ID);
+      expect(`${result.out}${result.err}`).not.toContain(CANARY_SECRET);
+    }
+    expect(urls).toEqual([]);
+  });
+
+  test('--provider rte publishes from the authoritative source without --accept-mirror', async () => {
+    const updated = '2026-03-29T10:45:00+02:00';
+    const rte = rteFake(
+      [tokenResponse('tok-refresh')],
+      [
+        rteCalendar([
+          { day: '2026-03-30', value: 'RED', updated },
+          { day: '2026-03-31', value: 'RED', updated },
+          { day: '2026-04-01', value: 'WHITE', updated },
+        ]),
+      ],
+    );
+    const env = { RTE_CLIENT_ID: CANARY_ID, RTE_CLIENT_SECRET: CANARY_SECRET };
+
+    const { exitCode, out, err } = await main(['--provider', 'rte'], env, rte.fetch);
+
+    expect(rte.dataCalls.length).toBeGreaterThan(0);
+    const document = JSON.parse(out) as Document;
+    expect(document.projections[0]).toMatchObject({ projectionId: 'early', status: 'PUBLISHED' });
+    expect(document.projections[0]?.tariff).toMatchObject({ last_updated: '2026-03-29T08:45:00Z' });
+    expect(err).toBe('');
+    expect(exitCode).toBe(0);
+  });
+
+  test('--provider rte,jourtempo calls both sources through the cache', async () => {
+    const { fetch, urls } = recording(() => new Response(null, { status: 404 }));
+    const env = { RTE_CLIENT_ID: CANARY_ID, RTE_CLIENT_SECRET: CANARY_SECRET };
+
+    const { exitCode } = await main(['--provider', 'rte,jourtempo'], env, fetch);
+
+    expect(urls.some((u) => u.startsWith('https://digital.iservices.rte-france.com/'))).toBe(true);
+    expect(urls.some((u) => u.startsWith('https://jourtempo.fr/'))).toBe(true);
+    expect(exitCode).toBe(2);
+  });
+
+  test('--help prints the usage and exits 0; a bad argument exits 64', async () => {
+    const { fetch, urls } = recording(() => new Response(null, { status: 500 }));
+    const help = await main(['--help'], {}, fetch);
+    expect(help.exitCode).toBe(0);
+    expect(help.out).toBe(TEMPO_REFRESH_USAGE);
+
+    const bad = await main(['--provider', 'bogus'], {}, fetch);
+    expect(bad.exitCode).toBe(64);
+    expect(bad.err).toMatch(/^tempo:refresh: --provider takes distinct names/);
+    expect(bad.err).toContain('Run with --help for the usage.');
+    expect(urls).toEqual([]);
   });
 });

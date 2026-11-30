@@ -45,7 +45,8 @@
   other content
   ([Refresh and events](docs/tempo-live.md#refresh-and-events)).
 - Add `bun run tempo:refresh`, which prints the refresh events and projections as JSON, once or
-  in watch mode, and can price a sample session per new revision on a local Ledger.
+  in watch mode, and can price a sample session per new revision on a local Ledger. It takes
+  the same `--provider` sources as `tempo:live` (`rte`, `jourtempo`, `static`, comma lists).
 
 ### Changed
 

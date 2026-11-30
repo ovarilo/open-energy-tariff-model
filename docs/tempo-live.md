@@ -30,15 +30,18 @@ JOURTEMPO_LIVE=1 mise exec -- bun run test:jourtempo  # gated live suite
 export RTE_CLIENT_ID=… RTE_CLIENT_SECRET=…
 mise exec -- bun run tempo:live -- --provider rte
 mise exec -- bun run tempo:live -- --provider rte,jourtempo --accept-mirror --interval 900
+mise exec -- bun run tempo:refresh -- --provider rte
 mise exec -- bun run test:rte   # gated live suite, sets RTE_LIVE=1
 ```
 
-When either variable is unset or empty, `tempo:live --provider rte` names it and exits 64
-before any request. The credentials are never printed: failure messages are redacted, and the
+When either variable is unset or empty, `tempo:live --provider rte` and
+`tempo:refresh --provider rte` name it and exit 64 before any request. The credentials are never printed: failure messages are redacted, and the
 `Authorization` header is never logged. Never commit them, nor an RTE response (RTE CGU
 art. 7.1).
 
-`--provider rte,jourtempo` feeds both sources into one cache: on a day both answer, RTE
+Both commands share the provider wiring (`scripts/tempo-cli-common.ts`): the same
+`--provider` names, comma lists and cache policy. `--provider rte,jourtempo` feeds both
+sources into one cache: on a day both answer, RTE
 (`AUTHORITATIVE`) wins, and a disagreement excludes the day. Jour Tempo days still need
 `--accept-mirror` to be used alone.
 
@@ -367,7 +370,7 @@ definition version. Which change should trigger it is an open question
 ### `tempo:refresh`
 
 ```sh
-mise exec -- bun run tempo:refresh -- [--provider jourtempo|static] [--accept-mirror]
+mise exec -- bun run tempo:refresh -- [--provider NAME[,NAME…]] [--accept-mirror]
   [--subscriptions <file>] [--state <file>] [--watch [--interval <seconds>]]
   [--ledger-url http://localhost:18080]
 ```
@@ -376,22 +379,22 @@ It refreshes the range from the earliest period start to the latest period end o
 subscriptions and prints one JSON document `{ events, projections, report }`; projections
 omit their schedule.
 
-| Option            | Effect                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--provider`      | `jourtempo` (default) or `static` (the calendar fixture, a mirror: publishes only with `--accept-mirror`)                                                        |
-| `--accept-mirror` | Use `CONFIRMED` days of a mirror source such as Jour Tempo                                                                                                       |
-| `--subscriptions` | Subscriptions file `{ "subscriptions": [...] }`, default `fixtures/refresh/tempo-subscriptions.synthetic.json`; each `input.gladysFile` is a path relative to it |
-| `--state`         | Keep the observations in `<file>` and the refresh state (diffed calendar, published revisions) in `<file>.refresh.json`; otherwise both live in memory           |
-| `--watch`         | Refresh again every `--interval` seconds until stopped, one JSON line per refresh; an unexpected error ends the watch                                            |
-| `--interval`      | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                    |
-| `--ledger-url`    | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                        |
+| Option            | Effect                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--provider`      | Sources among `jourtempo` (default), `rte` and `static`, comma-separated and fed into one cache, as for `tempo:live`; `rte` needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`; `static` is the calendar fixture, a mirror: publishes only with `--accept-mirror` |
+| `--accept-mirror` | Use `CONFIRMED` days of a mirror source such as Jour Tempo                                                                                                                                                                                                   |
+| `--subscriptions` | Subscriptions file `{ "subscriptions": [...] }`, default `fixtures/refresh/tempo-subscriptions.synthetic.json`; each `input.gladysFile` is a path relative to it                                                                                             |
+| `--state`         | Keep the observations in `<file>` and the refresh state (diffed calendar, published revisions) in `<file>.refresh.json`; otherwise both live in memory                                                                                                       |
+| `--watch`         | Refresh again every `--interval` seconds until stopped, one JSON line per refresh; an unexpected error ends the watch                                                                                                                                        |
+| `--interval`      | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                                                                                                                |
+| `--ledger-url`    | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                                                                                                                    |
 
 | Exit code | Meaning                                                                                                                                                                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0         | Every projection is published or unchanged                                                                                                                                                                                                                    |
 | 1         | A Ledger sample failed or priced nothing, or an unexpected error (stack trace on stderr), such as a `--state` or refresh state file that cannot be read, is not JSON, holds another version or a malformed `calendar` or `lastEventIds`, or cannot be written |
 | 2         | No Ledger failure, but a projection could not be published (see its `reason`)                                                                                                                                                                                 |
-| 64        | Invalid arguments or subscriptions                                                                                                                                                                                                                            |
+| 64        | Invalid arguments or subscriptions, or `--provider rte` without `RTE_CLIENT_ID` or `RTE_CLIENT_SECRET` (nothing is requested)                                                                                                                                 |
 
 In watch mode the exit code is that of the last refresh; an unexpected error ends the watch at
 once with exit code 1.
