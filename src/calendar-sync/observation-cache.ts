@@ -93,13 +93,16 @@ export interface ObservationCache {
  * the previous one is appended to the day's `history`. A day whose status
  * and value are unchanged keeps its stored revision, with its first
  * `publishedAt` and `sourceRevision`; only its `retrievedAt` is updated.
- * Findings of days a new answer does not cover are kept.
+ * Findings of days a new answer does not cover are kept. Only the sources
+ * of `providers` are merged into the returned snapshots; the stored state of
+ * a source no longer configured is kept untouched, never merged nor deleted.
  *
  * There is no locking: `refresh` calls must not overlap on one store.
  * @throws RangeError on an invalid tariff day range.
  */
 export function createObservationCache(options: ObservationCacheOptions): ObservationCache {
   const { providers, store, now, policy } = options;
+  const configured = new Set(providers.map((p) => p.source.id));
 
   async function loadState(): Promise<StoredObservationState> {
     return (await store.load()) ?? { version: 1, sources: {} };
@@ -144,12 +147,12 @@ export function createObservationCache(options: ObservationCacheOptions): Observ
 
       const state: StoredObservationState = { version: 1, sources };
       await store.save(state);
-      return { snapshot: snapshotOfState(state, tariffDays), failures, skipped };
+      return { snapshot: snapshotOfState(state, configured, tariffDays), failures, skipped };
     },
 
     async current(range) {
       const tariffDays = daysOf(range);
-      return snapshotOfState(await loadState(), tariffDays);
+      return snapshotOfState(await loadState(), configured, tariffDays);
     },
   };
 }
@@ -320,12 +323,18 @@ function sourceSnapshot(
   };
 }
 
+/**
+ * The stored days of the range merged across the configured sources only.
+ * A source stored but no longer configured takes no part in the merge: it
+ * neither supplies a value nor conflicts; its stored state is left as is.
+ */
 function snapshotOfState(
   state: StoredObservationState,
+  configured: ReadonlySet<string>,
   tariffDays: readonly LocalDate[],
 ): CalendarObservationSnapshot | undefined {
-  const snapshots = Object.values(state.sources).flatMap((s) =>
-    s.lastGood === undefined ? [] : [sourceSnapshot(s.lastGood, tariffDays)],
+  const snapshots = Object.entries(state.sources).flatMap(([id, s]) =>
+    !configured.has(id) || s.lastGood === undefined ? [] : [sourceSnapshot(s.lastGood, tariffDays)],
   );
   return snapshots.length === 0 ? undefined : mergeObservationSnapshots(snapshots);
 }

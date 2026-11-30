@@ -627,4 +627,32 @@ describe('createObservationCache', () => {
       expect(day?.history.map((h) => h.value ?? h.status)).toEqual(['UNKNOWN', 'BLUE']);
     });
   });
+
+  describe('sources no longer configured', () => {
+    test('take no part in the merge, and their stored history is kept', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const store = new MemoryObservationStore();
+      await makeCache(
+        [
+          scriptedProvider(authority, [{ values: { '2026-11-28': 'BLUE' } }]),
+          scriptedProvider(mirror, [{ values: { '2026-11-28': 'RED', '2026-11-29': 'WHITE' } }]),
+        ],
+        { store },
+      ).refresh(range);
+      const stored = (await store.load())?.sources['mirror-test'];
+      expect(stored?.lastGood).toBeDefined();
+
+      clock.value = '2026-11-30T09:00:00Z';
+      const cache = makeCache(
+        [scriptedProvider(authority, [{ values: { '2026-11-28': 'BLUE' } }])],
+        { store },
+      );
+      expect(valuesOf((await cache.current(range))?.days)).toEqual({ '2026-11-28': 'BLUE' });
+      const result = await cache.refresh(range, { force: true });
+
+      expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE' });
+      expect(result.snapshot?.findings).toEqual([]);
+      expect((await store.load())?.sources['mirror-test']).toEqual(stored);
+    });
+  });
 });
