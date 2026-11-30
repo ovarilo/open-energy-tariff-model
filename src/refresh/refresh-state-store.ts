@@ -23,6 +23,11 @@ export interface ProjectionRecord {
   readonly history: readonly PublishedRevision[];
   /** Set while the last regeneration was UNSUPPORTED: retried on every refresh. */
   readonly pending?: true;
+  /**
+   * `subscriptionHash` of the subscription `current` was generated from. A
+   * different (or missing) hash makes the projection due for regeneration.
+   */
+  readonly subscriptionHash?: string;
 }
 
 export interface RefreshState {
