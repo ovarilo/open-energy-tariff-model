@@ -51,4 +51,10 @@ export interface ProviderFailure {
   readonly message: string;
   readonly attempts: number;
   readonly retryAfterSeconds?: number;
+  /**
+   * Error code documented by the source for a `rejected_request`, for
+   * example `TMPLIKSUPCON_TMPLIKCAL_F04` from RTE; only codes the adapter
+   * validated against the documented list, never raw server text.
+   */
+  readonly sourceErrorCode?: string;
 }
