@@ -4,7 +4,9 @@ import {
   fixtureRetrievedAt,
   liveTariffId,
   parseTempoLiveArgs,
+  mainTempoLive,
   runTempoLive,
+  runTempoLiveLoop,
   staticFixtureProvider,
   type TempoLiveDeps,
   type TempoLiveOptions,
@@ -72,7 +74,7 @@ function fakeMirror(
 }
 
 const explicit: TempoLiveOptions = {
-  provider: 'jourtempo',
+  providers: ['jourtempo'],
   from: '2026-03-27',
   to: '2026-03-31',
   acceptMirror: true,
@@ -89,7 +91,7 @@ async function run(
 ) {
   const lines: string[] = [];
   const exitCode = await runTempoLive(options, {
-    provider,
+    providers: [provider],
     store: new MemoryObservationStore(),
     now: () => '2026-04-03T10:00:00+02:00',
     gladysFile,
@@ -104,7 +106,7 @@ describe('parseTempoLiveArgs', () => {
   test('defaults to Jour Tempo, no mirror, no state, no Ledger', () => {
     expect(parseTempoLiveArgs([])).toEqual({
       ok: true,
-      options: { provider: 'jourtempo', acceptMirror: false },
+      options: { providers: ['jourtempo'], acceptMirror: false },
     });
   });
 
@@ -126,7 +128,7 @@ describe('parseTempoLiveArgs', () => {
     ).toEqual({
       ok: true,
       options: {
-        provider: 'static',
+        providers: ['static'],
         from: '2026-03-27',
         to: '2026-03-31',
         acceptMirror: true,
@@ -136,8 +138,26 @@ describe('parseTempoLiveArgs', () => {
     });
   });
 
+  test('reads a provider list and a refresh interval', () => {
+    expect(parseTempoLiveArgs(['--provider', 'rte,jourtempo', '--interval', '600'])).toEqual({
+      ok: true,
+      options: { providers: ['rte', 'jourtempo'], acceptMirror: false, intervalSeconds: 600 },
+    });
+    expect(parseTempoLiveArgs(['--provider', 'rte'])).toMatchObject({
+      ok: true,
+      options: { providers: ['rte'] },
+    });
+  });
+
   test.each([
-    [['--provider', 'rte']],
+    [['--provider', 'ledger']],
+    [['--provider', 'rte,rte']],
+    [['--provider', 'rte,']],
+    [['--interval', '0']],
+    [['--interval', '-5']],
+    [['--interval', '1.5']],
+    [['--interval', '60s']],
+    [['--interval']],
     [['--from', '2026-03-27']],
     [['--from', '2026-3-27', '--to', '2026-03-31']],
     [['--from', '2026-03-31', '--to', '2026-03-27']],
@@ -227,7 +247,7 @@ describe('runTempoLive', () => {
     const runAt = async (now: string) => {
       const lines: string[] = [];
       const exitCode = await runTempoLive(explicit, {
-        provider,
+        providers: [provider],
         store,
         now: () => now,
         gladysFile,
@@ -258,7 +278,7 @@ describe('runTempoLive', () => {
 
   test('defaults the range from the observations when --from/--to are absent', async () => {
     const { exitCode, output } = await run(
-      { provider: 'jourtempo', acceptMirror: true },
+      { providers: ['jourtempo'], acceptMirror: true },
       fakeMirror('2026-04-03'),
     );
     expect(exitCode).toBe(0);
@@ -304,7 +324,7 @@ describe('runTempoLive', () => {
       const exitCode = await runTempoLive(
         { ...explicit, from: '2026-03-30', to: '2026-04-05' },
         {
-          provider,
+          providers: [provider],
           store,
           now: () => now,
           gladysFile,
@@ -381,7 +401,7 @@ describe('runTempoLive', () => {
 
     test('without --accept-mirror, refuses with the excluded mirror days (exit 2)', async () => {
       const { exitCode, output } = await run(
-        { provider: 'static', ...range, acceptMirror: false },
+        { providers: ['static'], ...range, acceptMirror: false },
         staticFixtureProvider(calendar),
       );
       expect(exitCode).toBe(2);
@@ -393,7 +413,7 @@ describe('runTempoLive', () => {
 
     test('with --accept-mirror, exports offline with last_updated from the fixture (exit 0)', async () => {
       const { exitCode, output } = await run(
-        { provider: 'static', ...range, acceptMirror: true },
+        { providers: ['static'], ...range, acceptMirror: true },
         staticFixtureProvider(calendar),
         undefined,
         liveTariffId,
@@ -409,7 +429,7 @@ describe('runTempoLive', () => {
 
     test('a fixture day missing from the range is still refused, not exported', async () => {
       const { exitCode, output } = await run(
-        { provider: 'static', from: '2026-04-04', to: '2026-04-08', acceptMirror: true },
+        { providers: ['static'], from: '2026-04-04', to: '2026-04-08', acceptMirror: true },
         staticFixtureProvider(calendar),
       );
       expect(exitCode).toBe(2);
@@ -424,5 +444,208 @@ describe('runTempoLive', () => {
     const { exitCode, output } = await run(explicit, fakeMirror(), fetch);
     expect(exitCode).not.toBe(0);
     expect(output).toContain('Ledger');
+  });
+});
+
+/** Counts the calls of `inner`; optionally aborts `controller` on the given call. */
+function counted(
+  inner: CalendarObservationProvider,
+  onCall?: (call: number) => void,
+): CalendarObservationProvider & { calls: () => number } {
+  let calls = 0;
+  return {
+    source: inner.source,
+    calls: () => calls,
+    fetchObservations(range) {
+      calls += 1;
+      onCall?.(calls);
+      return inner.fetchObservations(range);
+    },
+  };
+}
+
+describe('runTempoLiveLoop (--interval)', () => {
+  /** Runs the loop; the fake sleep moves the clock and aborts on its `stopAfter`-th call. */
+  async function loop(
+    provider: CalendarObservationProvider,
+    intervalSeconds: number,
+    stopAfter: number,
+    controller = new AbortController(),
+  ) {
+    let instant = Temporal.Instant.from('2026-04-03T08:00:00Z');
+    const sleeps: number[] = [];
+    const lines: string[] = [];
+    const exitCode = await runTempoLiveLoop(
+      { ...explicit, intervalSeconds },
+      {
+        providers: [provider],
+        store: new MemoryObservationStore(),
+        now: () => instant.toString(),
+        gladysFile,
+        out: (line) => lines.push(line),
+        tariffId: shortId,
+        signal: controller.signal,
+        sleep: (ms) => {
+          sleeps.push(ms);
+          instant = instant.add({ milliseconds: ms });
+          if (sleeps.length === stopAfter) controller.abort();
+          return Promise.resolve();
+        },
+      },
+    );
+    return { exitCode, output: lines.join('\n'), sleeps };
+  }
+
+  test('repeats refresh and projection every interval until aborted', async () => {
+    const provider = counted(fakeMirror());
+    const { exitCode, output, sleeps } = await loop(provider, 600, 3);
+    expect(sleeps).toEqual([600_000, 600_000, 600_000]);
+    expect(provider.calls()).toBe(3);
+    expect(output.match(/^# tempo:live iteration \d+ at /gm)).toHaveLength(3);
+    expect(output).toContain('# tempo:live iteration 3 at 2026-04-03T08:20:00Z');
+    expect(output.match(/^status: PARTIAL$/gm)).toHaveLength(3);
+    expect(output).toContain('tempo:live: stopped after 3 iteration(s), exit code 0');
+    expect(exitCode).toBe(0);
+  });
+
+  test('an interval below minRefreshIntervalSeconds reuses the cache instead of calling', async () => {
+    const provider = counted(fakeMirror());
+    const { exitCode } = await loop(provider, 60, 3);
+    // 0 s, 60 s, 120 s: fresh data attempted under 300 s ago is not fetched again.
+    expect(provider.calls()).toBe(1);
+    expect(exitCode).toBe(0);
+  });
+
+  test('a failing source is held back by the failure backoff', async () => {
+    const failing = counted({
+      source: mirror,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'timeout', status: 0, message: 'too slow', attempts: 3 },
+        }),
+    });
+    const { exitCode, output } = await loop(failing, 60, 4);
+    // 0, 60, 120, 180, 240 s: one call, then the last failure is reported again.
+    expect(failing.calls()).toBe(1);
+    expect(output.match(/mirror-test: timeout/g)).toHaveLength(4);
+    expect(exitCode).toBe(2);
+  });
+
+  test('an abort during an iteration (SIGINT) stops after it, without sleeping', async () => {
+    const controller = new AbortController();
+    const provider = counted(fakeMirror(), (call) => {
+      if (call === 2) controller.abort();
+    });
+    const { exitCode, output, sleeps } = await loop(provider, 600, 99, controller);
+    expect(provider.calls()).toBe(2);
+    expect(sleeps).toHaveLength(1);
+    expect(output).toContain('tempo:live: stopped after 2 iteration(s), exit code 0');
+    expect(exitCode).toBe(0);
+  });
+});
+
+describe('mainTempoLive', () => {
+  const CANARY_ID = 'canary-id-3f9c1b7e';
+  const CANARY_SECRET = 'canary-secret-a41d2e88';
+
+  async function main(argv: readonly string[], env: Record<string, string>, fetch: Fetch) {
+    const out: string[] = [];
+    const err: string[] = [];
+    const exitCode = await mainTempoLive(argv, {
+      env,
+      fetch,
+      now: () => '2026-04-03T08:00:00Z',
+      sleep: () => Promise.resolve(),
+      signal: new AbortController().signal,
+      gladysFile,
+      staticCalendar: () => calendar,
+      out: (line) => out.push(line),
+      err: (line) => err.push(line),
+    });
+    return { exitCode, out: out.join('\n'), err: err.join('\n') };
+  }
+
+  type Fetch = typeof globalThis.fetch;
+  const range = ['--from', '2026-03-27', '--to', '2026-03-31'];
+  const recording = (respond: (url: string) => Response) => {
+    const urls: string[] = [];
+    const fetch = ((url: string | URL | Request) => {
+      urls.push(String(url));
+      return Promise.resolve(respond(String(url)));
+    }) as Fetch;
+    return { fetch, urls };
+  };
+
+  test.each([
+    [{}, 'RTE_CLIENT_ID, RTE_CLIENT_SECRET'],
+    [{ RTE_CLIENT_ID: CANARY_ID }, 'RTE_CLIENT_SECRET'],
+    [{ RTE_CLIENT_ID: CANARY_ID, RTE_CLIENT_SECRET: '' }, 'RTE_CLIENT_SECRET'],
+    [{ RTE_CLIENT_ID: '', RTE_CLIENT_SECRET: CANARY_SECRET }, 'RTE_CLIENT_ID'],
+  ])('--provider rte with env %j refuses before any request', async (env, missing) => {
+    const { fetch, urls } = recording(() => new Response(null, { status: 500 }));
+    for (const provider of ['rte', 'rte,jourtempo']) {
+      const result = await main(['--provider', provider, ...range], env, fetch);
+      expect(result.exitCode).toBe(64);
+      expect(result.err).toBe(`tempo:live: --provider rte needs ${missing} (unset or empty).`);
+      expect(result.out).toBe('');
+      expect(`${result.out}${result.err}`).not.toContain(CANARY_ID);
+      expect(`${result.out}${result.err}`).not.toContain(CANARY_SECRET);
+    }
+    expect(urls).toEqual([]);
+  });
+
+  test('never prints the RTE credentials, even when the token endpoint echoes them', async () => {
+    const basic = Buffer.from(`${CANARY_ID}:${CANARY_SECRET}`).toString('base64');
+    const { fetch, urls } = recording(() =>
+      Response.json(
+        {
+          error: 'invalid_client',
+          error_description: `bad ${CANARY_ID} ${CANARY_SECRET} ${basic}`,
+        },
+        { status: 400 },
+      ),
+    );
+    const env = { RTE_CLIENT_ID: CANARY_ID, RTE_CLIENT_SECRET: CANARY_SECRET };
+    const { exitCode, out, err } = await main(['--provider', 'rte', ...range], env, fetch);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(exitCode).toBe(2);
+    expect(out).toContain('source failure: rte:');
+    for (const leak of [CANARY_ID, CANARY_SECRET, basic]) {
+      expect(out).not.toContain(leak);
+      expect(err).not.toContain(leak);
+    }
+  });
+
+  test('--provider rte,jourtempo calls both sources through the cache', async () => {
+    const { fetch, urls } = recording(() => new Response(null, { status: 404 }));
+    const env = { RTE_CLIENT_ID: CANARY_ID, RTE_CLIENT_SECRET: CANARY_SECRET };
+    const { exitCode, out } = await main(['--provider', 'rte,jourtempo', ...range], env, fetch);
+    expect(urls.some((u) => u.startsWith('https://digital.iservices.rte-france.com/'))).toBe(true);
+    expect(urls.some((u) => u.startsWith('https://jourtempo.fr/'))).toBe(true);
+    expect(out).toContain('## Tempo rte+jourtempo, tariff days 2026-03-27 to 2026-03-31');
+    expect(out).toMatch(/^source failure: rte: /m);
+    expect(out).toMatch(/^source failure: jourtempo: /m);
+    expect(exitCode).toBe(2);
+  });
+
+  test('without --interval, runs once and prints no iteration line', async () => {
+    const { fetch } = recording(() => new Response(null, { status: 500 }));
+    const { exitCode, out } = await main(
+      ['--provider', 'static', '--accept-mirror', ...range],
+      {},
+      fetch,
+    );
+    expect(exitCode).toBe(0);
+    expect(out).toContain('## Tempo ');
+    expect(out).not.toContain('iteration');
+    expect(out).not.toContain('stopped');
+  });
+
+  test('an invalid argument exits 64 with the parser message', async () => {
+    const { fetch } = recording(() => new Response(null, { status: 500 }));
+    const result = await main(['--interval', '0'], {}, fetch);
+    expect(result.exitCode).toBe(64);
+    expect(result.err).toMatch(/^tempo:live: --interval/);
   });
 });
