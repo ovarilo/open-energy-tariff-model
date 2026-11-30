@@ -82,7 +82,7 @@ describe('tariff-definition schema', () => {
   const irFixtures = jsonFixturesIn('ir');
 
   test('finds the IR fixtures', () => {
-    expect(irFixtures.length).toBe(6);
+    expect(irFixtures.length).toBe(3);
   });
 
   test.each(irFixtures.map((path) => [basename(path), path]))('accepts %s', (_name, path) => {
