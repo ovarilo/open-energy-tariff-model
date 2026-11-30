@@ -30,6 +30,7 @@ const policy = { minRefreshIntervalSeconds: 600, maxAgeSeconds: 3600 };
 interface Answer {
   readonly values: Readonly<Record<string, string | undefined>>;
   readonly publishedAt?: string;
+  readonly sourceRevision?: string;
   readonly expiresAt?: string;
 }
 
@@ -53,6 +54,7 @@ function scriptedProvider(source: ObservationSource, script: (Answer | ProviderF
           source,
           retrievedAt,
           ...(step.publishedAt === undefined ? {} : { publishedAt: step.publishedAt }),
+          ...(step.sourceRevision === undefined ? {} : { sourceRevision: step.sourceRevision }),
         }));
       return Promise.resolve({
         ok: true,
@@ -620,13 +622,49 @@ describe('createObservationCache', () => {
       expect(valuesOf(result.snapshot?.days)['2026-11-28']).toBe('WHITE');
     });
 
-    test('a changed publishedAt alone becomes a new revision', async () => {
+    test('a changed publishedAt or sourceRevision alone adds no revision and keeps the first ones', async () => {
+      // Jour Tempo's publishedAt is its daily collection time, its revision the ETag.
+      const { result, day } = await twoRefreshes(
+        {
+          values: { '2026-11-28': 'BLUE' },
+          publishedAt: '2026-11-27T11:00:00+01:00',
+          sourceRevision: '"etag-1"',
+        },
+        {
+          values: { '2026-11-28': 'BLUE' },
+          publishedAt: '2026-11-28T11:00:00+01:00',
+          sourceRevision: '"etag-2"',
+        },
+      );
+      expect(day?.history).toEqual([]);
+      expect(day?.current.publishedAt).toBe('2026-11-27T11:00:00+01:00');
+      expect(day?.current.sourceRevision).toBe('"etag-1"');
+      // The retrieval time still follows the latest answer, so freshness holds.
+      expect(day?.current.retrievedAt).toBe('2026-11-30T09:00:00Z');
+      const served = result.snapshot?.days.find((d) => d.tariffDay === '2026-11-28');
+      expect(served?.publishedAt).toBe('2026-11-27T11:00:00+01:00');
+    });
+
+    test('a corrected value with a later publishedAt becomes a new revision', async () => {
       const { day } = await twoRefreshes(
         { values: { '2026-11-28': 'BLUE' }, publishedAt: '2026-11-27T11:00:00+01:00' },
-        { values: { '2026-11-28': 'BLUE' }, publishedAt: '2026-11-28T11:00:00+01:00' },
+        { values: { '2026-11-28': 'WHITE' }, publishedAt: '2026-11-28T11:00:00+01:00' },
       );
+      expect(day?.current.value).toBe('WHITE');
       expect(day?.current.publishedAt).toBe('2026-11-28T11:00:00+01:00');
-      expect(day?.history.map((h) => h.publishedAt)).toEqual(['2026-11-27T11:00:00+01:00']);
+      expect(day?.history.map((h) => [h.value, h.publishedAt])).toEqual([
+        ['BLUE', '2026-11-27T11:00:00+01:00'],
+      ]);
+    });
+
+    test('a status change from UNKNOWN to CONFIRMED becomes a new revision', async () => {
+      const { day } = await twoRefreshes(
+        { values: { '2026-11-28': undefined }, publishedAt: '2026-11-27T11:00:00+01:00' },
+        { values: { '2026-11-28': 'RED' }, publishedAt: '2026-11-27T11:00:00+01:00' },
+      );
+      expect(day?.current.status).toBe('CONFIRMED');
+      expect(day?.current.value).toBe('RED');
+      expect(day?.history.map((h) => h.status)).toEqual(['UNKNOWN']);
     });
 
     test('history is append-only across successive corrections', async () => {
