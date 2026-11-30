@@ -373,7 +373,7 @@ describe('createRteTempoProvider', () => {
     expect(statuses(empty)).toEqual([]);
   });
 
-  test('splits a range longer than 366 days into windows of at most 366 days', async () => {
+  test('splits a range longer than 365 days into windows of at most 365 days', async () => {
     const { provider, fake } = setup(
       [
         calendar([{ day: '2024-01-01', value: 'RED' }]),
@@ -387,9 +387,9 @@ describe('createRteTempoProvider', () => {
       toTariffDay: '2026-01-03',
     });
     expect(fake.dataCalls.map((c) => windowOf(c.url))).toEqual([
-      { start: '2024-01-01T00:00:00+01:00', end: '2025-01-01T00:00:00+01:00', fallback: 'true' },
-      { start: '2025-01-01T00:00:00+01:00', end: '2026-01-02T00:00:00+01:00', fallback: 'true' },
-      { start: '2026-01-02T00:00:00+01:00', end: '2026-01-03T00:00:00+01:00', fallback: 'true' },
+      { start: '2024-01-01T00:00:00+01:00', end: '2024-12-31T00:00:00+01:00', fallback: 'true' },
+      { start: '2024-12-31T00:00:00+01:00', end: '2025-12-31T00:00:00+01:00', fallback: 'true' },
+      { start: '2025-12-31T00:00:00+01:00', end: '2026-01-03T00:00:00+01:00', fallback: 'true' },
     ]);
     const days = snapshotOf(result).days;
     expect(days).toHaveLength(733);
@@ -398,6 +398,22 @@ describe('createRteTempoProvider', () => {
       '2025-01-01',
       '2026-01-02',
     ]);
+  });
+
+  test('keeps every window under 366 × 24 h across two autumn DST changes', async () => {
+    const { provider, fake } = setup([calendar([]), calendar([])], {
+      now: '2026-11-10T10:00:00Z',
+    });
+    await provider.fetchObservations({
+      fromTariffDay: '2025-10-26',
+      toTariffDay: '2026-10-28',
+    });
+    const durations = fake.dataCalls.map((c) => {
+      const { start, end } = windowOf(c.url);
+      return Temporal.Instant.from(start!).until(Temporal.Instant.from(end!)).total('hours');
+    });
+    expect(durations).toHaveLength(2);
+    for (const hours of durations) expect(hours).toBeLessThanOrEqual(366 * 24);
   });
 
   test('fails whole when one window fails', async () => {

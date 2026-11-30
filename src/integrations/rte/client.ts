@@ -104,7 +104,12 @@ export function createRteClient(options: RteClientOptions): RteClient {
         tokens.invalidate(token.accessToken);
         previousAttempts = result.attempts;
         token = await tokens.get();
-        if (!token.ok) return failed(token.failure);
+        if (!token.ok) {
+          return failed({
+            ...token.failure,
+            attempts: previousAttempts + token.failure.attempts,
+          });
+        }
         usedTokens.push(token.accessToken);
         result = await getOnce(url, token.accessToken);
       }

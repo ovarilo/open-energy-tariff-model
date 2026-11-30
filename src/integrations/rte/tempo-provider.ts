@@ -49,15 +49,21 @@ export interface RteTempoProviderOptions {
 
 const CALENDAR = 'FR_TEMPO';
 const TIME_ZONE = 'Europe/Paris';
-/** Longest period one request may cover (user guide §6.3, F03). */
-const MAX_WINDOW_DAYS = 366;
+/**
+ * Longest period one request may cover. The guide caps it at 366 days
+ * (user guide §6.3, F03) without saying whether that is calendar days or
+ * a 366 × 24 h duration (open question #45). A window of 366 Paris days
+ * spanning two autumn DST changes lasts 366 × 24 h + 1 h, so 365 days
+ * stays under the cap whichever way F03 is measured.
+ */
+const MAX_WINDOW_DAYS = 365;
 const VALUES: ReadonlySet<string> = new Set(['BLUE', 'WHITE', 'RED']);
 
 /**
  * Provider over RTE's Tempo Like Supply Contract API (`tempo_like_calendars`).
  *
  * Window: the range is requested from Paris midnight to Paris midnight,
- * split into windows of at most 366 days (F03), and clamped so `end_date`
+ * split into windows of at most 365 days (F03), and clamped so `end_date`
  * never passes today + 2 in Paris (F04); days past the clamp are `UNKNOWN`
  * without a request, and an empty window sends none (F05). Midnight bounds
  * are an assumption: the guide does not say whether others are accepted
