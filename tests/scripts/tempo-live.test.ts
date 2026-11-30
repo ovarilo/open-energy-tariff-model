@@ -197,15 +197,15 @@ describe('runTempoLive', () => {
     expect(output).toContain('end_date_time: 2026-03-31T04:00:00Z');
   });
 
-  test('the default tariff id exceeds the OCPI 36-character limit, so the export is refused', async () => {
-    expect(liveTariffId({ fromTariffDay: '2026-03-27', toTariffDay: '2026-03-31' })).toBe(
-      'synthetic-tempo-6kva-2026-03-27-2026-03-31',
-    );
+  test('the default tariff id fits the OCPI 36-character limit, so the tariff is exported', async () => {
+    const id = liveTariffId({ fromTariffDay: '2026-03-27', toTariffDay: '2026-03-31' });
+    expect(id).toBe('syn-tempo-6kva-20260327-20260331');
+    expect(id.length).toBeLessThanOrEqual(36);
     const { exitCode, output } = await run(explicit, fakeMirror(), undefined, liveTariffId);
-    expect(exitCode).not.toBe(0);
-    expect(output).toContain('status: UNSUPPORTED');
-    expect(output).toContain('/id must NOT have more than 36 characters');
-    expect(output).not.toContain('"elements"');
+    expect(exitCode).toBe(0);
+    expect(output).not.toContain('status: UNSUPPORTED');
+    expect(output).toContain(`"id": "${id}"`);
+    expect(output).toContain('"elements"');
   });
 
   test('defaults the range from the observations when --from/--to are absent', async () => {
