@@ -117,6 +117,31 @@ function toUtc(value: string): string {
   return instant.toString({ smallestUnit: 'second' });
 }
 
+/** OCPI prices carry 4 decimals; the exporter rounds half-even. */
+function roundOcpiPrice(exact: Decimal): Decimal {
+  return exact.toDecimalPlaces(OCPI_DECIMALS, Decimal.ROUND_HALF_EVEN);
+}
+
+/**
+ * The OCPI ENERGY price the exporter writes for a schedule price: VAT at
+ * `vatRatePercent` is extracted from a tax-included price, then the result is
+ * rounded like {@link exportOcpiTariff221} does.
+ *
+ * @returns the price, or `undefined` when an input is not a decimal number.
+ */
+export function exportedOcpiEnergyPrice(
+  price: DecimalString,
+  priceBasis: ResolvedSchedule['priceBasis'],
+  vatRatePercent: DecimalString,
+): Decimal | undefined {
+  const source = parseDecimal(price);
+  if (source === undefined) return undefined;
+  if (priceBasis === 'TAX_EXCLUDED') return roundOcpiPrice(source);
+  const rate = parseDecimal(vatRatePercent);
+  if (rate === undefined) return undefined;
+  return roundOcpiPrice(source.div(new Exact(1).plus(rate.div(100))));
+}
+
 interface ExportedPrices {
   /** 4-decimal OCPI price per source price string. */
   readonly byPrice: ReadonlyMap<DecimalString, number>;
@@ -145,7 +170,7 @@ function exportedPrices(
       continue;
     }
     const exact = divisor === undefined ? source : source.div(divisor);
-    const rounded = exact.toDecimalPlaces(OCPI_DECIMALS, Decimal.ROUND_HALF_EVEN);
+    const rounded = roundOcpiPrice(exact);
     const ocpiPrice = rounded.toFixed(OCPI_DECIMALS);
     byPrice.set(price, Number(ocpiPrice));
     if (!rounded.eq(exact)) {

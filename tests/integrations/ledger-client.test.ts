@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { createLedgerClient, splitConstantPowerSession } from '../../src/index.ts';
+import {
+  createLedgerClient,
+  exportOcpiTariff221,
+  splitConstantPowerSession,
+} from '../../src/index.ts';
 import type {
   LedgerEstimateRequest,
   LedgerProjectedEstimateRequest,
@@ -388,6 +392,167 @@ describe('createLedgerClient().estimateProjected', () => {
       }),
     );
     expect(result.details.reason).toBe('invalid_curve');
+  });
+
+  // Tariff/schedule correspondence: the tariff sent must price every schedule
+  // interval the session touches at the schedule's price.
+  const withPrices = (s: ResolvedSchedule, ...prices: string[]): ResolvedSchedule => ({
+    ...s,
+    intervals: s.intervals.map((interval, i) => ({ ...interval, pricePerKwh: prices[i]! })),
+  });
+  const energy = (price: number, restrictions?: Record<string, string>) => ({
+    price_components: [{ type: 'ENERGY' as const, price, step_size: 1 }],
+    ...(restrictions === undefined ? {} : { restrictions }),
+  });
+  /** A one-hour session starting at `startDateTimeUtc`. */
+  const hourAt = (startDateTimeUtc: string) => ({
+    startDateTimeUtc,
+    chargeCurve: [{ duration_hours: 1, energy_kwh: 7 }],
+  });
+
+  test('refuses a tariff whose validity ends before the session', async () => {
+    // Seven local days (UTC+2) and an unrestricted tariff at the schedule
+    // price, valid for the first day only.
+    const week = schedule(
+      ...Array.from({ length: 8 }, (_, i) =>
+        Temporal.PlainDate.from('2026-06-08').add({ days: i }).toString().concat('T00:00'),
+      ),
+    );
+    const result = await refused(
+      projected({
+        schedule: week,
+        tariff: {
+          ...tariff,
+          start_date_time: '2026-06-07T22:00:00Z',
+          end_date_time: '2026-06-08T22:00:00Z',
+        },
+        ...hourAt('2026-06-10T08:00:00Z'),
+      }),
+    );
+    expect(result.details.reason).toBe('tariff_validity');
+  });
+
+  test('refuses a tariff whose validity starts after the session', async () => {
+    const result = await refused(
+      projected({
+        tariff: { ...tariff, start_date_time: '2026-03-27T21:00:00Z' },
+        ...hourAt('2026-03-27T20:00:00Z'),
+      }),
+    );
+    expect(result.details.reason).toBe('tariff_validity');
+  });
+
+  test('refuses a tariff whose price differs from the schedule', async () => {
+    const result = await refused(
+      projected({
+        tariff: { ...tariff, elements: [energy(0.3)] },
+        ...hourAt('2026-03-27T20:00:00Z'),
+      }),
+    );
+    expect(result.details.reason).toBe('tariff_mismatch');
+    expect(result.message).toContain('0.3');
+  });
+
+  describe('a tariff whose boundary differs from the schedule', () => {
+    // Schedule: 0.2 from 06:00 to 22:00, then 0.1. Session 23:00 to 00:00,
+    // inside the 22:00-00:00 interval.
+    const hphc = withPrices(day, '0.2', '0.1', '0.1');
+    const elements = (boundary: string) => [
+      energy(0.2, { start_time: '06:00', end_time: boundary }),
+      energy(0.1, { start_time: boundary, end_time: '06:00' }),
+    ];
+
+    test('is refused when the touched interval changes price inside', async () => {
+      const result = await refused(
+        projected({
+          schedule: hphc,
+          tariff: { ...tariff, elements: elements('23:00') },
+          ...hourAt('2026-03-27T22:00:00Z'),
+        }),
+      );
+      expect(result.details.reason).toBe('tariff_mismatch');
+      expect(result.message).toContain('2026-03-27T22:00:00+01:00');
+    });
+
+    test('control: the same session is sent when the boundary matches', async () => {
+      const { fetch, calls } = fakeFetch(() => json(200, priced));
+      await createLedgerClient({ baseUrl: 'http://ledger.test', fetch }).estimateProjected(
+        projected({
+          schedule: hphc,
+          tariff: { ...tariff, elements: elements('22:00') },
+          ...hourAt('2026-03-27T22:00:00Z'),
+        }),
+      );
+      expect(calls).toHaveLength(1);
+    });
+  });
+
+  test.each([
+    // 22:00-00:00 removed: a session at 22:30 touches no interval.
+    ['a gap', day.intervals.filter((_, i) => i !== 1)],
+    // 22:00-00:00 duplicated.
+    ['an overlap', [day.intervals[0]!, day.intervals[1]!, day.intervals[1]!, day.intervals[2]!]],
+  ])('refuses a schedule whose intervals leave %s', async (_name, intervals) => {
+    const result = await refused(
+      projected({ schedule: { ...day, intervals }, ...hourAt('2026-03-27T21:30:00Z') }),
+    );
+    expect(result.details.reason).toBe('schedule_not_contiguous');
+  });
+
+  test('refuses a schedule whose intervals do not reach the period end', async () => {
+    const result = await refused(
+      projected({
+        schedule: { ...day, intervals: day.intervals.slice(0, 2) },
+        ...hourAt('2026-03-28T01:00:00Z'),
+      }),
+    );
+    expect(result.details.reason).toBe('schedule_not_contiguous');
+  });
+
+  describe('a tax-included schedule exported to OCPI', () => {
+    // 0.24 and 0.15 tax included, 20 % VAT: 0.2000 and 0.1250 in OCPI.
+    const ttc: ResolvedSchedule = {
+      ...withPrices(day, '0.24', '0.15', '0.15'),
+      priceBasis: 'TAX_INCLUDED',
+    };
+    const exported = exportOcpiTariff221(ttc, {
+      countryCode: 'FR',
+      partyId: 'ETO',
+      tariffId: 'ttc',
+      lastUpdated: '2026-03-01T00:00:00Z',
+      vatRatePercent: '20',
+    }).data!;
+    const night = () =>
+      splitConstantPowerSession(ttc, {
+        start: at('2026-03-27T21:00'),
+        end: at('2026-03-28T05:00'),
+        powerKw: '7',
+      });
+
+    test('is sent', async () => {
+      const { fetch, calls } = fakeFetch(() => json(200, priced));
+      await createLedgerClient({ baseUrl: 'http://ledger.test', fetch }).estimateProjected(
+        projected({ schedule: ttc, tariff: exported, ...night() }),
+      );
+      expect(calls).toHaveLength(1);
+    });
+
+    test('is refused when its ENERGY component carries no VAT rate', async () => {
+      const result = await refused(
+        projected({
+          schedule: ttc,
+          tariff: {
+            ...exported,
+            elements: exported.elements.map((element) => ({
+              ...element,
+              price_components: element.price_components.map(({ vat: _vat, ...rest }) => rest),
+            })),
+          },
+          ...night(),
+        }),
+      );
+      expect(result.details.reason).toBe('tariff_mismatch');
+    });
   });
 
   test('passes a split session through with the same body as estimate', async () => {

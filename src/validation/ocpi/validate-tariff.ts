@@ -41,7 +41,8 @@ export function validateOcpiTariff221Schema(tariff: unknown): OcpiValidationResu
   return { valid: false, errors };
 }
 
-const UNVERIFIABLE_RESTRICTIONS = [
+/** Restrictions that depend on the session, so coverage by local time cannot check them. */
+export const UNVERIFIABLE_RESTRICTIONS = [
   'min_kwh',
   'max_kwh',
   'min_current',
@@ -137,7 +138,7 @@ function validityWindow(
 }
 
 /** OCPI DateTime: UTC, the `Z` designator may be omitted. */
-function utcInstant(value: string): Temporal.Instant {
+export function utcInstant(value: string): Temporal.Instant {
   return Temporal.Instant.from(value.endsWith('Z') ? value : `${value}Z`);
 }
 
@@ -178,6 +179,23 @@ function energyRules(tariff: Tariff): EnergyRule[] {
       },
     ];
   });
+}
+
+/**
+ * The ENERGY element that prices a local wall-clock minute: the first one, in
+ * element order, whose `start_date`, `end_date`, `day_of_week`, `start_time`
+ * and `end_time` restrictions all match, with the semantics of
+ * {@link validateOcpiTariff221}. Other restrictions are not evaluated.
+ *
+ * @returns a function from a local date and a minute of that day (0-1439) to
+ *   the element index, or `undefined` when no ENERGY element matches.
+ */
+export function energyElementAt(
+  tariff: Tariff,
+): (date: Temporal.PlainDate, minute: number) => number | undefined {
+  const rules = energyRules(tariff);
+  return (date, minute) =>
+    rules.find((rule) => rule.appliesOn(date) && rule.appliesAt(minute))?.index;
 }
 
 function dateMatches(restrictions: TariffRestrictions, date: Temporal.PlainDate): boolean {

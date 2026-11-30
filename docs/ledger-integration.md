@@ -89,7 +89,11 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
   5.0000 (all RED peak) instead of 1.6650. `splitConstantPowerSession` splits sessions at every
   schedule boundary. `estimateProjected` refuses, before any network call, a session outside
   the schedule period, with an interval crossing a schedule boundary, or with a currency or time
-  zone that differs from the schedule; `estimate` checks nothing.
+  zone that differs from the schedule. It also refuses a tariff that does not match its
+  schedule: intervals that leave a gap or overlap in the period, a `start_date_time` /
+  `end_date_time` that does not cover the session, or, over any schedule interval the session
+  touches, an ENERGY price that differs from the exported price or changes inside the interval.
+  `estimate` checks nothing.
 - `start_time` is inclusive and `end_time` exclusive; `end_time: "00:00"` means the end of the
   day; a `22:00` → `06:00` window wraps midnight.
 - `start_date` is inclusive and `end_date` exclusive.

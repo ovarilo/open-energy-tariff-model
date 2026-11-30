@@ -1,5 +1,12 @@
 import { Decimal } from 'decimal.js';
-import type { ResolvedSchedule } from '../../domain/schedule.ts';
+import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
+import { exportedOcpiEnergyPrice } from '../../exporters/ocpi/export-tariff.ts';
+import type { Tariff221 } from '../../ocpi/v221/types.ts';
+import {
+  energyElementAt,
+  UNVERIFIABLE_RESTRICTIONS,
+  utcInstant,
+} from '../../validation/ocpi/validate-tariff.ts';
 import type { ChargeCurveInterval } from './charge-curve.ts';
 import type { LedgerEstimateRequest, LedgerFailure } from './client.ts';
 
@@ -14,7 +21,10 @@ export type LedgerUnsafeSessionReason =
   | 'invalid_start'
   | 'invalid_curve'
   | 'outside_schedule'
-  | 'crosses_boundary';
+  | 'crosses_boundary'
+  | 'schedule_not_contiguous'
+  | 'tariff_validity'
+  | 'tariff_mismatch';
 
 /** A session refused before any network call because the Ledger would misprice it. */
 export interface LedgerUnsafeSession extends LedgerFailure {
@@ -45,7 +55,17 @@ const Exact = Decimal.clone({ precision: 40 });
  * - its time zone differs from the schedule's;
  * - its curve is empty or holds a non-positive or non-finite duration;
  * - it does not lie entirely within the schedule period;
- * - one of its intervals crosses a schedule boundary strictly inside it.
+ * - one of its intervals crosses a schedule boundary strictly inside it;
+ * - the schedule intervals do not cover its period contiguously, without gap
+ *   or overlap;
+ * - the tariff `start_date_time`/`end_date_time` do not cover the session (an
+ *   absent bound is open);
+ * - for a schedule interval the session touches, the ENERGY element that
+ *   prices a local minute of it (the first matching one, see
+ *   {@link energyElementAt}) is missing, carries a session-dependent
+ *   restriction, or has another price than the one the exporter writes for
+ *   the interval ({@link exportedOcpiEnergyPrice}) at any minute of it. For a
+ *   tax-included schedule, the VAT rate is read from that ENERGY component.
  *
  * It never splits or redistributes energy: measurements are the caller's data.
  *
@@ -75,6 +95,9 @@ export function checkLedgerSession(
     );
   }
 
+  const gap = scheduleGap(schedule);
+  if (gap !== undefined) return refuse('schedule_not_contiguous', gap);
+
   let start: Temporal.Instant;
   try {
     start = Temporal.Instant.from(request.startDateTimeUtc);
@@ -102,6 +125,9 @@ export function checkLedgerSession(
     );
   }
 
+  const validity = tariffValidityError(tariff, start.epochNanoseconds, end, local);
+  if (validity !== undefined) return refuse('tariff_validity', validity);
+
   const inside = (ns: bigint, from: bigint, to: bigint) => ns > from && ns < to;
   const boundaries = [
     ...new Set(
@@ -126,6 +152,109 @@ export function checkLedgerSession(
       );
     }
     from = to;
+  }
+
+  for (const interval of schedule.intervals) {
+    const [intervalStart, intervalEnd] = [interval.start, interval.end].map(epochNs) as [
+      bigint,
+      bigint,
+    ];
+    if (intervalEnd <= start.epochNanoseconds || intervalStart >= end) continue;
+    const mismatch = tariffMismatch(tariff, schedule, interval);
+    if (mismatch !== undefined) return refuse('tariff_mismatch', mismatch);
+  }
+  return undefined;
+}
+
+const epochNs = (zoned: string) => Temporal.ZonedDateTime.from(zoned).epochNanoseconds;
+
+/** Why the intervals do not tile the schedule period, if they do not. */
+function scheduleGap(schedule: ResolvedSchedule): string | undefined {
+  let expected = schedule.period.start;
+  for (const [index, interval] of schedule.intervals.entries()) {
+    if (epochNs(interval.start) !== epochNs(expected)) {
+      return (
+        `Schedule interval ${index} starts at ${interval.start}, not at ${expected}: the ` +
+        'intervals leave a gap or overlap, so the tariff cannot be checked against them.'
+      );
+    }
+    expected = interval.end;
+  }
+  if (epochNs(expected) !== epochNs(schedule.period.end)) {
+    return `Schedule intervals end at ${expected}, not at the period end ${schedule.period.end}.`;
+  }
+  return undefined;
+}
+
+function tariffValidityError(
+  tariff: Tariff221,
+  start: bigint,
+  end: bigint,
+  local: (ns: bigint) => string,
+): string | undefined {
+  const bound = (value: string | undefined) =>
+    value === undefined ? undefined : utcInstant(value).epochNanoseconds;
+  let from: bigint | undefined;
+  let to: bigint | undefined;
+  try {
+    from = bound(tariff.start_date_time);
+    to = bound(tariff.end_date_time);
+  } catch {
+    return `Tariff validity [${tariff.start_date_time}, ${tariff.end_date_time}) is not OCPI DateTimes.`;
+  }
+  if ((from !== undefined && start < from) || (to !== undefined && end > to)) {
+    return (
+      `Session [${local(start)}, ${local(end)}) is not within the tariff validity ` +
+      `[${tariff.start_date_time ?? '-'}, ${tariff.end_date_time ?? '-'}).`
+    );
+  }
+  return undefined;
+}
+
+/**
+ * Why the tariff does not price `interval` at its schedule price at every
+ * local minute, if it does not.
+ */
+function tariffMismatch(
+  tariff: Tariff221,
+  schedule: ResolvedSchedule,
+  interval: ResolvedInterval,
+): string | undefined {
+  const elementAt = energyElementAt(tariff);
+  const date = Temporal.PlainDate.from(interval.date);
+  const zonedStart = Temporal.ZonedDateTime.from(interval.start);
+  const zonedEnd = Temporal.ZonedDateTime.from(interval.end);
+  const from = zonedStart.hour * 60 + zonedStart.minute;
+  const to = zonedEnd.toPlainDate().equals(date) ? zonedEnd.hour * 60 + zonedEnd.minute : 1440;
+  const what = `Schedule interval [${interval.start}, ${interval.end}) at ${interval.pricePerKwh}`;
+  for (let minute = from; minute < to; minute++) {
+    const at = `${interval.date} ${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+    const index = elementAt(date, minute);
+    const element = index === undefined ? undefined : tariff.elements[index];
+    const component = element?.price_components.find((c) => c.type === 'ENERGY');
+    if (element === undefined || component === undefined) {
+      return `${what}: no ENERGY element of the tariff applies at ${at}.`;
+    }
+    const restriction = UNVERIFIABLE_RESTRICTIONS.find(
+      (r) => element.restrictions?.[r] !== undefined,
+    );
+    if (restriction !== undefined) {
+      return `${what}: tariff element ${index} applies at ${at} under a ${restriction} restriction.`;
+    }
+    if (schedule.priceBasis === 'TAX_INCLUDED' && component.vat === undefined) {
+      return `${what}: tariff element ${index} has no VAT rate to extract from the tax-included price.`;
+    }
+    const expected = exportedOcpiEnergyPrice(
+      interval.pricePerKwh,
+      schedule.priceBasis,
+      String(component.vat ?? 0),
+    );
+    if (expected === undefined || !expected.eq(component.price)) {
+      return (
+        `${what}: tariff element ${index} prices ${at} at ${component.price}, ` +
+        `expected ${expected?.toFixed(4) ?? 'a decimal price'}.`
+      );
+    }
   }
   return undefined;
 }
