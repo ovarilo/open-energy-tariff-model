@@ -159,6 +159,66 @@ describe('HP/HC', () => {
   });
 });
 
+describe('DST boundaries (M0 refuses nonexistent or repeated local times)', () => {
+  const contract = (start: string, end: string): ContractParameters => ({
+    tariffId: hphc.id,
+    offPeakWindows: [{ start, end }],
+  });
+
+  test('spring: a boundary at 02:30 on 2026-03-29 does not exist and is refused', () => {
+    const result = resolve(hphc, '2026-03-28', '2026-03-31', {
+      contract: contract('02:30', '07:30'),
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.gaps.map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
+    expect(result.gaps[0]?.detail).toMatch(/Tariff day 2026-03-29/);
+    expect(result.gaps[0]?.detail).toMatch(/2026-03-29 02:30.*nonexistent/);
+    expect(result.warnings[0]).toMatch(/AMBIGUOUS_LOCAL_TIME.*DST transition/);
+  });
+
+  test('autumn: a boundary at 02:30 on 2026-10-25 is repeated and is refused', () => {
+    const result = resolve(hphc, '2026-10-24', '2026-10-27', {
+      contract: contract('01:30', '02:30'),
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.gaps.map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
+    expect(result.gaps[0]?.detail).toMatch(/Tariff day 2026-10-25/);
+    expect(result.gaps[0]?.detail).toMatch(/2026-10-25 02:30.*repeated/);
+  });
+
+  test('the same windows resolve over a period without a DST change', () => {
+    for (const [start, end] of [
+      ['02:30', '07:30'],
+      ['01:30', '02:30'],
+    ] as const) {
+      const result = resolve(hphc, '2026-08-01', '2026-08-03', { contract: contract(start, end) });
+      expect(result.status).not.toBe('UNSUPPORTED');
+      expect(result.gaps).toEqual([]);
+    }
+  });
+
+  test('a window ending on the DST date before the change is not refused', () => {
+    // 2026-03-29 is outside [2026-03-27, 2026-03-29): its 02:30 boundary is not used.
+    const result = resolve(hphc, '2026-03-27', '2026-03-29', {
+      contract: contract('02:30', '07:30'),
+    });
+    expect(result.gaps).toEqual([]);
+  });
+
+  test('22:00-06:00 still resolves across both DST nights (5 h and 7 h)', () => {
+    const spring = schedule(
+      resolve(hphc, '2026-03-28', '2026-03-30', { contract: wrappingContract }),
+    );
+    expect(hours(at(spring, '2026-03-29', '00:00'))).toBe(5);
+    const autumn = schedule(
+      resolve(hphc, '2026-10-24', '2026-10-26', { contract: wrappingContract }),
+    );
+    expect(hours(at(autumn, '2026-10-25', '00:00'))).toBe(7);
+  });
+});
+
 describe('Tempo', () => {
   test('every colour x band is priced with its IR price', () => {
     const s = schedule(resolve(tempo, '2026-03-22', '2026-04-05', { calendars: [realSample] }));

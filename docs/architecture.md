@@ -67,6 +67,10 @@ and what M1 should converge on.
 - Tempo: a tariff day runs from 06:00 to 06:00. Peak hours are 06:00–22:00 and off-peak hours
   22:00–06:00, so 00:00–06:00 on date D carries the colour of D−1. Periods are requested in tariff
   days. Daylight saving time makes the 00:00–06:00 slice 5 h (spring) or 7 h (autumn).
+- A boundary that falls in a nonexistent (spring gap) or repeated (autumn overlap) local time
+  within the requested period, such as a contract off-peak window starting at 02:30, is refused
+  in M0: resolution is `UNSUPPORTED` with an `AMBIGUOUS_LOCAL_TIME` gap rather than moving the
+  boundary or choosing one occurrence.
 - **Assumption (open question):** a contractual version takes effect at 00:00 local time on its
   effective date, including for the Tempo 00:00–06:00 slice that still carries the previous
   day's colour.

@@ -33,8 +33,8 @@ licensing review stays open: its unresolved items are listed in
 
 Follow-up candidates, drafts only (title and one line, not yet issues):
 
-- **DST-gap window boundaries**: a window boundary inside the spring DST gap (for example an
-  off-peak boundary at 02:30) is placed with `compatible` disambiguation and is untested.
+- **Resolve DST-ambiguous window boundaries**: M0 refuses a boundary in a nonexistent or
+  repeated local time (`AMBIGUOUS_LOCAL_TIME`); define how such boundaries split the day instead.
 - **Check contract parameters against the definition**: verify that `ContractParameters.tariffId`
   and the calendar time zone match the tariff definition.
 - **Validate contract-defined off-peak windows**: check delivery-point off-peak windows against

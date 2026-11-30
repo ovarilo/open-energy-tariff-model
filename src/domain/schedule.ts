@@ -49,7 +49,9 @@ export interface ResolutionGap {
     | 'NO_EFFECTIVE_VERSION'
     | 'NO_APPLICABLE_COMPONENT'
     | 'AMBIGUOUS_COMPONENTS'
-    | 'MISSING_CONTRACT_PARAMETER';
+    | 'MISSING_CONTRACT_PARAMETER'
+    /** A boundary falls in a nonexistent or repeated local time (DST change). */
+    | 'AMBIGUOUS_LOCAL_TIME';
   readonly start: string;
   readonly detail: string;
 }

@@ -136,6 +136,23 @@ export function resolveTariff(request: ResolutionRequest): ResolutionResult {
     for (const span of offPeakSpans ?? []) cuts.add(span.start).add(span.end);
     const points = [...cuts].filter((m) => m >= lower && m <= upper).sort((a, b) => a - b);
 
+    const unsafe = points
+      .map((minute) => ({ minute, kind: localTimeKind(date, minute, timeZone) }))
+      .find((p) => p.kind !== undefined);
+    if (unsafe !== undefined) {
+      const local = zonedLocal(date, unsafe.minute);
+      const tariffDay = unsafe.minute >= dayStartsAt ? date : date.subtract({ days: 1 });
+      gaps.push({
+        reason: 'AMBIGUOUS_LOCAL_TIME',
+        start: zoned(date, lower),
+        detail:
+          `Tariff day ${tariffDay}: boundary at local time ${local.toPlainDate()} ` +
+          `${formatTime(unsafe.minute % MINUTES_PER_DAY)} is ${unsafe.kind} in ${timeZone}; ` +
+          'M0 does not resolve it. Use windows whose boundaries avoid the DST transition.',
+      });
+      continue;
+    }
+
     let previous: Outcome | undefined;
     for (let k = 0; k + 1 < points.length; k++) {
       const span: Span = { start: points[k]!, end: points[k + 1]! };
@@ -357,12 +374,33 @@ function parseDate(value: string): Temporal.PlainDate | undefined {
   }
 }
 
-/** Local `date` at `minute` of the day; 1440 is 00:00 of the next date. */
-function zonedAt(date: Temporal.PlainDate, minute: number, timeZone: string) {
+/** Local date-time of `date` at `minute` of the day; 1440 is 00:00 of the next date. */
+function zonedLocal(date: Temporal.PlainDate, minute: number): Temporal.PlainDateTime {
   const day = minute === MINUTES_PER_DAY ? date.add({ days: 1 }) : date;
   const m = minute % MINUTES_PER_DAY;
-  const plainTime = new Temporal.PlainTime(Math.floor(m / 60), m % 60);
-  return day.toPlainDateTime(plainTime).toZonedDateTime(timeZone, { disambiguation: 'compatible' });
+  return day.toPlainDateTime(new Temporal.PlainTime(Math.floor(m / 60), m % 60));
+}
+
+/** Local `date` at `minute` of the day; 1440 is 00:00 of the next date. */
+function zonedAt(date: Temporal.PlainDate, minute: number, timeZone: string) {
+  return zonedLocal(date, minute).toZonedDateTime(timeZone, { disambiguation: 'compatible' });
+}
+
+/**
+ * Whether the local date-time at `minute` of `date` does not exist (spring
+ * gap) or occurs twice (autumn overlap) in `timeZone`; undefined when it maps
+ * to exactly one instant.
+ */
+function localTimeKind(
+  date: Temporal.PlainDate,
+  minute: number,
+  timeZone: string,
+): 'nonexistent' | 'repeated' | undefined {
+  const local = zonedLocal(date, minute);
+  const earlier = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' });
+  const later = local.toZonedDateTime(timeZone, { disambiguation: 'later' });
+  if (earlier.epochNanoseconds === later.epochNanoseconds) return undefined;
+  return earlier.toPlainDateTime().equals(local) ? 'repeated' : 'nonexistent';
 }
 
 function samePower(a: string, b: string): boolean {
