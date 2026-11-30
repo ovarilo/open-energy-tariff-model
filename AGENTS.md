@@ -25,6 +25,9 @@ Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
 `integrations/jourtempo` or `integrations/http`, see
 [docs/tempo-live.md](docs/tempo-live.md).
+Run `test:rte` (live RTE Tempo API, needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`)
+when touching `integrations/rte` or `integrations/http`; never commit the
+credentials or an RTE response.
 
 ## Scope guardrails
 
@@ -32,7 +35,7 @@ Read [docs/architecture.md](docs/architecture.md) before changing code.
 Layout: `src/domain` (IR, no I/O) → `importers` → `resolution` → `exporters`
 and `validation` (OCPI 2.2.1, types in `ocpi/v221`) → `pipeline`;
 `calendar-sync` caches calendar observations; network code lives only in
-`integrations` (`ledger`, `http`, `jourtempo`).
+`integrations` (`ledger`, `http`, `jourtempo`, `rte`).
 
 - Do not implement rating or billing: amounts are computed by the EV Charge
   Ledger and `ocpi-tariffs`.

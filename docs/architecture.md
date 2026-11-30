@@ -81,6 +81,9 @@ provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calend
   Every other day is listed as excluded and stays absent, so the resolver reports
   `MISSING_CALENDAR_VALUE`; a provisional or unknown colour is never billed.
 - `CalendarObservations`, its JSON Schema and `resolveTariff()` are unchanged.
+- RTE (`src/integrations/rte/`, source `rte`, `AUTHORITATIVE`) is the second network provider
+  next to Jour Tempo. Several providers can feed one cache: on a day both answer, the
+  authoritative source wins and a disagreement excludes the day.
 
 ## Temporal semantics
 
@@ -149,7 +152,8 @@ src/exporters/     ResolvedSchedule -> OCPI
 src/validation/    OCPI schema and semantic checks
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/integrations/  network code only: ledger/ (EV Charge Ledger client), http/ (fetch with
-                   timeout and bounded retry), jourtempo/ (Jour Tempo provider)
+                   timeout and bounded retry), jourtempo/ (Jour Tempo provider),
+                   rte/ (RTE OAuth client and Tempo provider)
 scripts/           demo (offline) and tempo:live (live Tempo projection)
 schemas/           JSON Schemas mirroring the IR
 fixtures/          verbatim, derived and synthetic fixtures with provenance

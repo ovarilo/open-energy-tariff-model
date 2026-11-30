@@ -59,6 +59,19 @@ From [french-tariff-data.md](research/french-tariff-data.md) §3.
 The fixture directory, its [README](../fixtures/README.md) and its [LICENSE.md](../fixtures/LICENSE.md)
 are written alongside the code; this table records the decisions they implement.
 
+## RTE Tempo API (`--provider rte`, issue #30)
+
+- The API is governed by the « CGU des API RTE ». Neither its user guide nor its catalogue page
+  names an open-data licence: RTE API data is not under the Licence Ouverte / Etalab 2.0.
+- Tempo is a public-access API, so its colours read as Public Data under CGU art. 9: reuse is
+  allowed « sous réserve de mentionner la source ». The CGU prescribe no wording; every `rte`
+  observation carries the licence `RTE CGU art. 9` and the attribution
+  « Source : RTE (data.rte-france.com) ». The final wording is tracked in #44.
+- Nothing returned by the API is committed (art. 7.1): unit tests use synthetic CC0 responses,
+  and the gated `bun run test:rte` asserts invariants only and saves nothing.
+- Each user brings their own RTE account and application; the credentials stay in the
+  environment (`RTE_CLIENT_ID`, `RTE_CLIENT_SECRET`) and are never committed.
+
 ## Decision of 2026-11-30 (PR #13, issue #3)
 
 - Distributed fixtures are synthetic data released under CC0-1.0.

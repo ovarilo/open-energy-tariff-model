@@ -30,6 +30,12 @@
   and can price a sample session on a local Ledger
   ([Live Tempo observations](docs/tempo-live.md)), and the gated live suite
   `bun run test:jourtempo`.
+- Read Tempo colours from RTE's own API, the authoritative source, with your RTE Data
+  credentials: `tempo:live --provider rte`, or `--provider rte,jourtempo` to combine both
+  sources, where RTE wins and a disagreement leaves the day out. The gated live suite is
+  `bun run test:rte` ([RTE setup](docs/tempo-live.md#rte-setup)).
+- Refresh on a schedule with `tempo:live --interval <seconds>`, which repeats the refresh and
+  projection while respecting the cache policy, until Ctrl+C.
 
 ### Changed
 
