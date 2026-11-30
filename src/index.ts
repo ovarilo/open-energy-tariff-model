@@ -29,3 +29,4 @@ export {
 export * from './integrations/ledger/charge-curve.ts';
 export * from './integrations/ledger/client.ts';
 export * from './integrations/ledger/session-guard.ts';
+export * from './integrations/http/fetch-with-retry.ts';
