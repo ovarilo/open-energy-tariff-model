@@ -117,10 +117,15 @@ Gladys separates for France.
 | Option | Assessment |
 |---|---|
 | **Adopt** an existing model as canonical | Not recommended now: no candidate carries both categorical calendars and robust versioning. tariff-core had 3 days of activity with a single maintainer; the Gladys rule engine was merged on 2026-10-08 (energy-contracts itself dates from 2025-09-29, with 6 contributors) |
-| **Extend** tariff-core | Most promising base for versioning: propose a **calendar-dependency** concept inspired by Gladys's `day_starts_at` calendars, plus a stable version identity that does not change when a version is closed, and enforcement of the documented validation rules |
-| **Collaborate** on shared fixtures and conformance tests | Recommended in all cases: French BASE / HP/HC / Tempo fixtures with DST days and missing-colour cases are useful to tariff-core, Gladys, open-energy-tariffs and this repository, whatever the model |
+| **Collaborate** on shared fixtures and conformance tests | **Recommended first, in all cases**: French BASE / HP/HC / Tempo fixtures with DST days, missing-colour cases and expected projections are useful to tariff-core, Gladys, open-energy-tariffs and this repository whatever the model, and need no one to give up their format |
+| **Extend** tariff-core | Strongest *design* for versioning (Plan / PlanVersion / Contract split, decimal strings, IANA zones), but the weakest *governance* signal: three days of activity (2026-10-08 to 10-10), idle since, single maintainer, 0 stars. Worth proposing a **calendar-dependency** concept (inspired by Gladys's `day_starts_at` calendars), a version identity that survives closing a version, and enforcement of its documented rules, **only if** the maintainer responds; otherwise reuse the design, not the project |
+| **Extend** open-energy-tariffs | Most active and best licensed per entry, with French data, but its closed v1 schema has float prices, no immutable versions and no `validTo`; adopting it as the canonical model would mean redesigning its core, not extending it. Better as a catalogue partner (M3) and a consumer of the shared fixtures |
+| **Extend** the Gladys rule engine | Most expressive calendar rules (day start, time slots, seasons, tiers), but it is the internal format of one application, its catalogue has no LICENSE file and uses only a fraction of the engine. Best treated as the reference for calendar semantics, not as the exchange format |
 
-Suggested direction for M1: keep the M0 IR experimental; draft a calendar-dependency extension
-against tariff-core's versioning model; publish the French fixtures and expected projections as a
-shared conformance set; then decide in M1 whether to adopt the extended model or converge on a
-neutral specification.
+Suggested direction for M1: keep the M0 IR experimental; publish the French fixtures and expected
+projections as a shared conformance set; write the calendar-dependency concept as a small,
+model-neutral proposal that tariff-core (versioning) and Gladys (calendars) can both map to; then
+decide, based on the maintainers' answers, whether to extend tariff-core, converge on a neutral
+specification, or keep a thin adapter layer over several models. The preliminary hypothesis
+(tariff-core for contracts and versions, Gladys for calendar rules) holds on design, not on
+governance.
