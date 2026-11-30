@@ -258,14 +258,23 @@ Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller
 2. diffs them against the calendar state of the previous refresh and emits a `calendar.updated`
    per changed day;
 3. regenerates only the projections whose period holds a changed day, that were never published,
-   whose last regeneration failed, or whose `definitionVersion` changed; every other projection is
+   whose last regeneration failed, whose `definitionVersion` changed, or whose subscription
+   changed (its `period`, `input`, `ocpi` or `tariffIdBase`); every other projection is
    `UNCHANGED`;
 4. saves the refresh state once, at the end, and only when some source ever answered.
 
+Every subscription period must lie within `range`: a period outside it, like a duplicate
+projection id or an invalid period, is refused with a `RangeError` before any source call.
+`tempo:refresh` derives the range from all the periods, so it always holds them.
+
 ### Events
 
-Every event carries an `id`, a `type`, a `subject`, optional `previous` and required `current`
-revision metadata, a `source` and an `occurredAt` taken from the data, never from the clock.
+Every event carries an `id`, a `type`, a `subject`, a `previousEventId` (the id of the previous
+event of the same type and subject; absent on the first one), optional `previous` and required
+`current` revision metadata, a `source` and an `occurredAt`. `occurredAt` is metadata, not part
+of the id: for a calendar day it is the day's `publishedAt` when the source gives one, otherwise
+its `retrievedAt`, the time the refresh retrieved it. Jour Tempo history days (its CSV) carry no
+`publishedAt`, so their events carry the retrieval time.
 
 | Type                       | Subject                  | Revision metadata                                                                      | `occurredAt`                                    |
 | -------------------------- | ------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -295,14 +304,30 @@ depth), through `node:crypto`.
 - A day revision hashes the day's source id, status and value only. A `publishedAt`,
   `retrievedAt` or `sourceRevision` that moves on every collection (Jour Tempo's `collecte_le`)
   is not a new revision.
-- An event id is `evt_` followed by the hash of its type, subject, previous revision and current
-  revision.
+- An event id is `evt_` followed by the hash of its type, subject, previous revision, current
+  revision and `previousEventId` (hashed only when present, so the first event of a subject keeps
+  the id of an unchained one). Ids are chained per type and subject: a repeat transition (`A` to
+  `B`, back to `A`, then `B` again) gets a new id each time.
 - A projection revision is the hash of the OCPI tariff without its `id`, `last_updated` included.
 
-Polling unchanged data therefore emits nothing, and the same change always yields the same
-event id. The refresh state records the diffed calendar and every published revision; with a
-`JsonFileRefreshStateStore`, a process that restarts and replays the same observations emits no
-new event.
+Ids never depend on the clock or on `occurredAt`. Polling unchanged data therefore emits
+nothing, and the same change from the same state always yields the same event id, which a
+consumer can use to deduplicate. The refresh state records the diffed calendar, every published
+revision and the last event id per type and subject. `state.calendar` keeps every day ever
+observed, about 365 entries a year; M0.1 does not prune it.
+
+### Delivery
+
+`refreshTempoProjections` saves the refresh state before it returns the events, after the
+observation cache has stored the refreshed observations. A crash can therefore repeat events or
+lose them, depending on when it happens:
+
+- A crash after the observation cache is written but before the refresh state is saved: the next
+  run diffs against the old state and emits the same events again, with the same ids (at least
+  once). Deduplicate by id.
+- A crash after the refresh state is saved but before the caller delivered the returned (or
+  printed) events: the next run sees no change and those events are lost. Persist or forward the
+  events before acting on them, or rerun against a copy of the earlier state.
 
 ### Revision policy
 
@@ -353,29 +378,33 @@ omit their schedule.
 | `--accept-mirror` | Use `CONFIRMED` days of a mirror source such as Jour Tempo                                                                                                       |
 | `--subscriptions` | Subscriptions file `{ "subscriptions": [...] }`, default `fixtures/refresh/tempo-subscriptions.synthetic.json`; each `input.gladysFile` is a path relative to it |
 | `--state`         | Keep the observations in `<file>` and the refresh state (diffed calendar, published revisions) in `<file>.refresh.json`; otherwise both live in memory           |
-| `--watch`         | Refresh again every `--interval` seconds until stopped, one JSON line per refresh                                                                                |
-| `--interval`      | With `--watch`, a whole number of seconds, at least 300 (the cache's minimum refresh interval) and 300 by default                                                |
+| `--watch`         | Refresh again every `--interval` seconds until stopped, one JSON line per refresh; an unexpected error ends the watch                                            |
+| `--interval`      | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                    |
 | `--ledger-url`    | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                        |
 
-| Exit code | Meaning                                                                       |
-| --------- | ----------------------------------------------------------------------------- |
-| 0         | Every projection is published or unchanged                                    |
-| 1         | A Ledger sample failed or priced nothing                                      |
-| 2         | No Ledger failure, but a projection could not be published (see its `reason`) |
-| 64        | Invalid arguments or subscriptions                                            |
+| Exit code | Meaning                                                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Every projection is published or unchanged                                                                                                                                                                                                                    |
+| 1         | A Ledger sample failed or priced nothing, or an unexpected error (stack trace on stderr), such as a `--state` or refresh state file that cannot be read, is not JSON, holds another version or a malformed `calendar` or `lastEventIds`, or cannot be written |
+| 2         | No Ledger failure, but a projection could not be published (see its `reason`)                                                                                                                                                                                 |
+| 64        | Invalid arguments or subscriptions                                                                                                                                                                                                                            |
 
-In watch mode the exit code is that of the last refresh.
+In watch mode the exit code is that of the last refresh; an unexpected error ends the watch at
+once with exit code 1.
 
-Example (synthetic source and subscription): tariff day 2026-03-31, first published `RED`, is
-corrected to `BLUE`. The tariff and the conversion report are elided.
+Illustrative example (synthetic source; the projection `example-w14` is not one of the shipped
+fixture subscriptions): tariff day 2026-03-31, first published `RED` by an earlier refresh, is
+corrected to `BLUE`. Both events chain to the events of that earlier refresh. The tariff and the
+conversion report are elided.
 
 ```json
 {
   "events": [
     {
-      "id": "evt_bf3befc4873a5534c5cb9560fee3961ef3bbd4c0e9cb5a7b83a21977a2414b1e",
+      "id": "evt_a7053265144ee0cfc0bc6e079fac89d12f6e01fd3a0468d5a0fdf50fed4d4e32",
       "type": "calendar.updated",
       "subject": "FR_TEMPO/2026-03-31",
+      "previousEventId": "evt_b57dee1f70d5aba5d93ddf10639e0b2655f3e70bda262b1d85134edd341acdfc",
       "calendar": "FR_TEMPO",
       "tariffDay": "2026-03-31",
       "change": "CORRECTED",
@@ -404,9 +433,10 @@ corrected to `BLUE`. The tariff and the conversion report are elided.
       "occurredAt": "2026-03-31T12:00:00Z"
     },
     {
-      "id": "evt_a622f7f1a6eeafc23d5f50b14ca5cb6c33f364828991c8f0ca15b912bde44aa9",
+      "id": "evt_b861ee20b2add22054fa660cf2e7831bccbce3db96d0b263611642040da720b8",
       "type": "projection.updated",
       "subject": "example-w14",
+      "previousEventId": "evt_075447da00628bb5e648bee8b2389cafac46fb0679ea826aebc5b7683e608de4",
       "previous": {
         "revision": "32b207e3d75e40d26eb60fced15277cd89f5ef6ebf8ed155c8675ead1e923454",
         "tariffId": "syn-tempo-6kva-w14-32b207e3d75e"

@@ -89,7 +89,8 @@ provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calend
 refreshed calendar against the previous state, regenerates only the bounded projections a changed
 day affects, and returns `calendar.updated`, `projection.updated` and `tariff.version.published`
 events. Event ids and tariff revisions derive from content, never from the clock; a published
-tariff id is never reused for other content. Its state (diffed calendar, published revisions)
+tariff id is never reused for other content. Its state (diffed calendar, published revisions,
+last event id per subject)
 lives in a `RefreshStateStore` kept apart from the observation store.
 
 ```text

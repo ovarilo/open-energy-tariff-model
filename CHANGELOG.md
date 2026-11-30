@@ -40,8 +40,9 @@
 - Refresh Tempo projections as the calendar changes: each changed day emits a
   `calendar.updated` event, only the bounded projections it affects are regenerated, and a new
   content gets a new OCPI tariff id announced by `projection.updated`. Event ids and revisions
-  derive from content, so an unchanged poll or a replay after a restart emits nothing, and a
-  published tariff id is never reused for other content
+  derive from content and event ids chain per subject, so an unchanged poll emits nothing, a
+  repeated event keeps its id for deduplication, and a published tariff id is never reused for
+  other content
   ([Refresh and events](docs/tempo-live.md#refresh-and-events)).
 - Add `bun run tempo:refresh`, which prints the refresh events and projections as JSON, once or
   in watch mode, and can price a sample session per new revision on a local Ledger.
