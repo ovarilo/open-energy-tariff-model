@@ -19,8 +19,11 @@ import {
   type ProjectionSubscription,
   type RefreshStateStore,
 } from '../../src/index.ts';
-import { readFixture } from '../support/fixtures.ts';
-import { observationCacheOf, syntheticTempoProvider } from '../support/tempo-observations.ts';
+import {
+  gladysFile,
+  observationCacheOf,
+  syntheticTempoProvider,
+} from '../support/tempo-observations.ts';
 
 const ledgerUrl = process.env.LEDGER_URL;
 const timeZone = 'Europe/Paris';
@@ -38,11 +41,7 @@ const subscription: ProjectionSubscription = {
   tariffIdBase: 'SYN-REFRESH-IT',
   definitionVersion: '2026-08',
   period: { fromTariffDay: '2026-03-30', toTariffDay: '2026-04-02' },
-  input: {
-    gladysFile: readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json'),
-    key: 'synthetic-tempo',
-    kva: '6',
-  },
+  input: { gladysFile, key: 'synthetic-tempo', kva: '6' },
   ocpi: { countryCode: 'FR', partyId: 'OVA', vatRatePercent: '20' },
 };
 

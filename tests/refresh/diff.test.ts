@@ -6,19 +6,7 @@ import type {
   ObservationSource,
   ObservationStatus,
 } from '../../src/index.ts';
-
-const mirror: ObservationSource = {
-  id: 'mirror-test',
-  authority: 'MIRROR',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
-const authority: ObservationSource = {
-  id: 'authority-test',
-  authority: 'AUTHORITATIVE',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
+import { authority, mirror } from '../support/observation-sources.ts';
 
 type DaySpec =
   | string

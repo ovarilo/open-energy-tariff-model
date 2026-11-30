@@ -26,20 +26,11 @@ import {
 import type {
   CalendarObservationProvider,
   CalendarObservations,
-  ObservationSource,
   ProjectionSubscription,
 } from '../../src/index.ts';
 import { fixturePath, readFixture, readJson } from '../support/fixtures.ts';
-import { type DaySpec, syntheticTempoProvider } from '../support/tempo-observations.ts';
-
-const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
-
-const mirror: ObservationSource = {
-  id: 'mirror-test',
-  authority: 'MIRROR',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
+import { mirror } from '../support/observation-sources.ts';
+import { type DaySpec, gladysFile, syntheticTempoProvider } from '../support/tempo-observations.ts';
 
 /** RED, RED, WHITE. */
 const early: ProjectionSubscription = {

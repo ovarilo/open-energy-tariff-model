@@ -6,17 +6,10 @@ import {
 } from '../../src/index.ts';
 import type {
   CalendarDayObservation,
-  ObservationSource,
   ProjectionSubscription,
   RefreshEvent,
 } from '../../src/index.ts';
-
-const mirror: ObservationSource = {
-  id: 'mirror-test',
-  authority: 'MIRROR',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
+import { mirror } from '../support/observation-sources.ts';
 
 function subscription(
   projectionId: string,
