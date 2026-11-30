@@ -1,0 +1,27 @@
+{
+  "description": "EJP-like tariff: 22 mobile peak days announced the day before, each with 18 peak hours from 07:00 to 01:00 the next day; normal hours otherwise.",
+  "provenance": {
+    "format": "synthetic",
+    "licence": "CC0-1.0",
+    "notes": [
+      "synthetic",
+      "Prices are invented. EDF's EJP price grid states no reuse licence and is not reproduced.",
+      "Rules follow the regulated EJP option: 22 days between 1 November and 31 March, weekends and holidays allowed."
+    ]
+  },
+  "tariff": {
+    "currency": "EUR",
+    "timeZone": "Europe/Paris",
+    "priceBasis": "TAX_INCLUDED",
+    "subscribedPowerKva": "9",
+    "monthlySubscription": "19.00",
+    "normalHoursPricePerKwh": "0.1800",
+    "mobilePeak": {
+      "daysPerSeason": 22,
+      "season": { "from": "11-01", "to": "03-31" },
+      "window": { "start": "07:00", "end": "01:00", "endsNextDay": true },
+      "pricePerKwh": "0.4300",
+      "announcement": "day before"
+    }
+  }
+}

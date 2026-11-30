@@ -1,0 +1,16 @@
+{
+  "description": "Solar feed-in tariff: a price paid per kWh exported to the grid, fixed for the contract term.",
+  "provenance": {
+    "format": "synthetic",
+    "licence": "CC0-1.0",
+    "notes": ["synthetic", "Prices are invented."]
+  },
+  "tariff": {
+    "currency": "EUR",
+    "timeZone": "Europe/Paris",
+    "direction": "EXPORT",
+    "installedPowerKwc": "6",
+    "exportPricePerKwh": "0.0400",
+    "termYears": 20
+  }
+}

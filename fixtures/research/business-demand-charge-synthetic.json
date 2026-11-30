@@ -1,0 +1,29 @@
+{
+  "description": "Business supply contract with seasonal energy prices by time band and a demand charge on the monthly peak power in kW.",
+  "provenance": {
+    "format": "synthetic",
+    "licence": "CC0-1.0",
+    "notes": ["synthetic", "Prices are invented and do not reproduce any negotiated contract."]
+  },
+  "tariff": {
+    "currency": "EUR",
+    "timeZone": "Europe/Paris",
+    "priceBasis": "TAX_EXCLUDED",
+    "seasons": [
+      {
+        "name": "winter",
+        "months": [11, 12, 1, 2, 3],
+        "energyPricesPerKwh": { "peak": "0.1820", "offPeak": "0.1240" }
+      },
+      {
+        "name": "summer",
+        "months": [4, 5, 6, 7, 8, 9, 10],
+        "energyPricesPerKwh": { "peak": "0.1410", "offPeak": "0.0980" }
+      }
+    ],
+    "demandCharge": {
+      "pricePerKwPerMonth": "8.50",
+      "measure": "maximum 10-minute average power in the month"
+    }
+  }
+}
