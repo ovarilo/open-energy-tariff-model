@@ -18,8 +18,14 @@ export interface FetchWithRetryOptions {
   readonly retry: RetryPolicy;
 }
 
-export type FetchWithRetryResult =
-  | { readonly ok: true; readonly response: Response; readonly attempts: number }
+/** `value` is what the optional `read` returned; `undefined` without one. */
+export type FetchWithRetryResult<T = undefined> =
+  | {
+      readonly ok: true;
+      readonly response: Response;
+      readonly attempts: number;
+      readonly value: T;
+    }
   | { readonly ok: false; readonly failure: ProviderFailure };
 
 export const defaultRetryPolicy: RetryPolicy = {
@@ -40,18 +46,35 @@ export const defaultRetryPolicy: RetryPolicy = {
  * Every other response (2xx, 3xx such as 304, and 4xx other than 429) is
  * returned as `ok: true` without retry: the caller maps it, for example a 401
  * to `auth_invalid` or a 304 to "not modified".
+ *
+ * `read`, when given, runs on each such response inside the same attempt and
+ * under the same timeout: a body that stalls fails as `timeout`, a body read
+ * that rejects as `network_error`, and both are retried like a failed
+ * request. It must consume or release the body of every response it gets.
  */
-export async function fetchWithRetry(
+export function fetchWithRetry(
   url: string,
   init: RequestInit,
   options: FetchWithRetryOptions,
-): Promise<FetchWithRetryResult> {
+): Promise<FetchWithRetryResult>;
+export function fetchWithRetry<T>(
+  url: string,
+  init: RequestInit,
+  options: FetchWithRetryOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<FetchWithRetryResult<T>>;
+export async function fetchWithRetry<T>(
+  url: string,
+  init: RequestInit,
+  options: FetchWithRetryOptions,
+  read?: (response: Response) => Promise<T>,
+): Promise<FetchWithRetryResult<T | undefined>> {
   const { retry } = options;
   const maxAttempts = Math.max(1, Math.floor(retry.maxAttempts));
   let failure: ProviderFailure | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const outcome = await attemptOnce(url, init, options);
+    const outcome = await attemptOnce(url, init, options, read);
     let delayMs = backoffDelay(retry, attempt);
 
     if ('error' in outcome) {
@@ -91,7 +114,7 @@ export async function fetchWithRetry(
           attempts: attempt,
         };
       } else {
-        return { ok: true, response, attempts: attempt };
+        return { ok: true, response, attempts: attempt, value: outcome.value };
       }
     }
 
@@ -100,17 +123,29 @@ export async function fetchWithRetry(
   return { ok: false, failure: failure! };
 }
 
-type AttemptOutcome = { readonly response: Response } | { error: string; timedOut: boolean };
+type AttemptOutcome<T> =
+  | { readonly response: Response; readonly value: T | undefined }
+  | { error: string; timedOut: boolean };
 
-async function attemptOnce(
+async function attemptOnce<T>(
   url: string,
   init: RequestInit,
   options: FetchWithRetryOptions,
-): Promise<AttemptOutcome> {
+  read: ((response: Response) => Promise<T>) | undefined,
+): Promise<AttemptOutcome<T>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
   try {
-    return { response: await options.fetch(url, { ...init, signal: controller.signal }) };
+    const response = await options.fetch(url, { ...init, signal: controller.signal });
+    if (read === undefined || response.status === 429 || response.status >= 500) {
+      return { response, value: undefined };
+    }
+    try {
+      return { response, value: await raceAbort(read(response), controller.signal) };
+    } catch (error) {
+      discard(response);
+      throw error;
+    }
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : String(error),
@@ -119,6 +154,19 @@ async function attemptOnce(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Settles with `work`, or rejects once `signal` aborts: a fake or a
+ * misbehaving body may ignore the abort, the attempt must not.
+ */
+function raceAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(new Error('aborted'));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new Error('aborted'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
 }
 
 function backoffDelay(retry: RetryPolicy, attempt: number): number {

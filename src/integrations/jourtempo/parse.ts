@@ -40,6 +40,9 @@ export function parseTempoDocument(body: unknown): ParseResult<TempoDocument> {
   if (collectedAt === undefined) return fail('collecte_le is not an ISO 8601 instant with offset.');
   const expiresAt = instantString(body.perime_apres);
   if (expiresAt === undefined) return fail('perime_apres is not an ISO 8601 instant with offset.');
+  if (Temporal.Instant.compare(expiresAt, collectedAt) <= 0) {
+    return fail(`perime_apres ${expiresAt} is not after collecte_le ${collectedAt}.`);
+  }
 
   const today = announcedDay(body.aujourdhui);
   const tomorrow = announcedDay(body.demain);

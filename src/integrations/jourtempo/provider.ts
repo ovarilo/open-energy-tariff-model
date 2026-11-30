@@ -172,9 +172,9 @@ function cachedResource<T>(
     async get(): Promise<Fetched<T>> {
       const headers: Record<string, string> = { Accept: accept };
       if (cached?.etag !== undefined) headers['If-None-Match'] = cached.etag;
-      const result = await fetchWithRetry(url, { headers }, http);
+      const result = await fetchWithRetry(url, { headers }, http, readSuccessBody);
       if (!result.ok) return result;
-      const { response, attempts } = result;
+      const { response, attempts, value: text } = result;
       const invalid = (message: string) => ({
         ok: false as const,
         failure: { code: 'invalid_response' as const, status: response.status, message, attempts },
@@ -185,7 +185,7 @@ function cachedResource<T>(
           return invalid(`304 Not Modified without a cached ${name}.`);
         return { ok: true, ...cached, notModified: true };
       }
-      if (!response.ok) {
+      if (text === undefined) {
         return {
           ok: false,
           failure: {
@@ -196,20 +196,25 @@ function cachedResource<T>(
           },
         };
       }
-      let text: string;
-      try {
-        text = await response.text();
-      } catch (error) {
-        return invalid(
-          `${name} body could not be read: ${error instanceof Error ? error.message : error}`,
-        );
-      }
       const parsed = parse(text);
       if (!parsed.ok) return invalid(parsed.message);
       cached = { etag: response.headers.get('ETag') ?? undefined, value: parsed.value };
       return { ok: true, ...cached, notModified: false };
     },
   };
+}
+
+/**
+ * Reads a 2xx body under the request timeout; releases any other body
+ * unread (a 304 has none, a 4xx is mapped by status alone). Not awaited:
+ * see `discard` in `fetch-with-retry.ts`.
+ */
+function readSuccessBody(response: Response): Promise<string | undefined> {
+  if (response.ok) return response.text();
+  response.body?.cancel().catch(() => {
+    // The body is not needed; a failure to release it changes nothing.
+  });
+  return Promise.resolve(undefined);
 }
 
 function withTrailingSlash(url: string): string {

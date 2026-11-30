@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { fetchWithRetry, type FetchWithRetryOptions } from '../../../src/index.ts';
 
-type Step = Response | Error | 'hang';
+/** A factory step builds a fresh response per call, for bodies that cannot be replayed. */
+type Step = Response | Error | 'hang' | (() => Response);
 
 /** Fake fetch answering each call with the next scripted step. */
 function scriptedFetch(steps: readonly Step[]) {
@@ -14,6 +15,7 @@ function scriptedFetch(steps: readonly Step[]) {
         init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
       });
     }
+    if (typeof step === 'function') return Promise.resolve(step());
     return step instanceof Error ? Promise.reject(step) : Promise.resolve(step);
   }) as typeof globalThis.fetch;
   return { fetch, calls };
@@ -207,6 +209,77 @@ describe('fetchWithRetry', () => {
     const { sleep } = recordingSleep();
     const result = await fetchWithRetry(url, {}, options(fetch, sleep, { timeoutMs: 5 }));
     expect(result.ok && result.attempts).toBe(2);
+  });
+
+  test('returns the value of read with the response', async () => {
+    const { fetch } = scriptedFetch([new Response('payload', { status: 200 })]);
+    const { sleep } = recordingSleep();
+    const result = await fetchWithRetry(url, {}, options(fetch, sleep), (response) =>
+      response.text(),
+    );
+    expect(result.ok && result.value).toBe('payload');
+    expect(result.ok && result.attempts).toBe(1);
+  });
+
+  test('bounds the body read by timeoutMs, retries it, and reports timeout when exhausted', async () => {
+    // A stream that ignores the abort, unlike a real fetch body.
+    const endless = () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"partial":'));
+          },
+        }),
+        { status: 200 },
+      );
+    const { fetch, calls } = scriptedFetch([endless]);
+    const { sleep, delays } = recordingSleep();
+    const result = await fetchWithRetry(
+      url,
+      {},
+      options(fetch, sleep, {
+        timeoutMs: 5,
+        retry: { maxAttempts: 2, baseDelayMs: 10, maxDelayMs: 10 },
+      }),
+      (response) => response.text(),
+    );
+    expect(result).toEqual({
+      ok: false,
+      failure: {
+        code: 'timeout',
+        status: 0,
+        message: expect.stringContaining('5 ms'),
+        attempts: 2,
+      },
+    });
+    expect(calls).toHaveLength(2);
+    expect(delays).toEqual([10]);
+  });
+
+  test('retries a body read that fails, then returns the value', async () => {
+    const { fetch, calls } = scriptedFetch([() => new Response('payload', { status: 200 })]);
+    const { sleep, delays } = recordingSleep();
+    let reads = 0;
+    const result = await fetchWithRetry(url, {}, options(fetch, sleep), (response) => {
+      reads++;
+      return reads === 1 ? Promise.reject(new TypeError('terminated')) : response.text();
+    });
+    expect(result.ok && result.value).toBe('payload');
+    expect(result.ok && result.attempts).toBe(2);
+    expect(calls).toHaveLength(2);
+    expect(delays).toEqual([100]);
+  });
+
+  test('reports a body read that keeps failing as network_error', async () => {
+    const { fetch } = scriptedFetch([() => new Response('payload', { status: 200 })]);
+    const { sleep } = recordingSleep();
+    const result = await fetchWithRetry(url, {}, options(fetch, sleep), () =>
+      Promise.reject(new TypeError('terminated')),
+    );
+    expect(result).toEqual({
+      ok: false,
+      failure: { code: 'network_error', status: 0, message: 'terminated', attempts: 3 },
+    });
   });
 
   test('makes a single attempt when maxAttempts is 1', async () => {
