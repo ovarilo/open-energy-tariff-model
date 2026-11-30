@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vite-plus/test';
 import {
   contentHash,
+  createObservationCache,
   JsonFileObservationStore,
   JsonFileRefreshStateStore,
   MemoryObservationStore,
@@ -16,6 +17,7 @@ import type {
   ObservationSource,
   ProjectionSubscription,
   RefreshEvent,
+  RefreshState,
   RefreshStateStore,
   RefreshTempoProjectionsInput,
   TariffDayRange,
@@ -303,6 +305,36 @@ describe('refreshTempoProjections: corrections', () => {
     ]);
   });
 
+  test('a revert A -> B -> A re-emits the A tariff id with identical content', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    // 2026-03-30 flips RED -> BLUE -> RED under the same publishedAt.
+    const poll = (days: Record<string, DaySpec>, now: string) =>
+      run(cacheOf(provider(authoritative, days), observations, now), state);
+    const a = (await poll({}, '2026-04-01T08:00:00Z')).projections[0]!;
+    const b = (await poll({ '2026-03-30': { value: 'BLUE' } }, '2026-04-01T09:00:00Z'))
+      .projections[0]!;
+    const back = await poll({}, '2026-04-01T10:00:00Z');
+    const reverted = back.projections[0]!;
+
+    expect(b.tariffId).not.toBe(a.tariffId);
+    expect(reverted).toMatchObject({
+      status: 'PUBLISHED',
+      tariffId: a.tariffId,
+      previousTariffId: b.tariffId,
+    });
+    expect(reverted.tariff).toEqual(a.tariff);
+    expect(back.events.at(-1)).toMatchObject({
+      type: 'projection.updated',
+      previous: { tariffId: b.tariffId },
+      current: { tariffId: a.tariffId },
+    });
+    const saved = (await state.load())?.projections['early'];
+    expect(saved?.current.tariffId).toBe(a.tariffId);
+    expect(saved?.history.map((r) => r.tariffId)).toEqual([a.tariffId, b.tariffId]);
+    expect(saved?.history[0]?.contentHash).toBe(saved?.current.contentHash);
+  });
+
   test('a correction outside a period leaves that projection untouched', async () => {
     const observations = new MemoryObservationStore();
     const state = new MemoryRefreshStateStore();
@@ -473,6 +505,73 @@ describe('refreshTempoProjections: nothing unresolved is published', () => {
     expect(result.report.excluded).toEqual([{ tariffDay: '2026-04-02', reason: 'UNKNOWN' }]);
   });
 
+  test('a SOURCE_CONFLICT day in the period publishes nothing and keeps the revision', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(cacheOf(provider(authoritative), observations), state);
+    const recorded = await state.load();
+
+    // A second authoritative source disagrees on 2026-03-31.
+    const other: ObservationSource = { ...authoritative, id: 'authoritative-other' };
+    const second = await run(
+      createObservationCache({
+        providers: [provider(authoritative), provider(other, { '2026-03-31': { value: 'BLUE' } })],
+        store: observations,
+        now: () => '2026-04-01T09:00:00Z',
+        policy: { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 },
+      }),
+      state,
+    );
+
+    expect(second.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'SOURCE_CONFLICT',
+      firstUnresolvedDay: '2026-03-31',
+      tariffId: first.projections[0]?.tariffId,
+    });
+    expect(second.projections[0]?.tariff).toBeUndefined();
+    expect(types(second.events)).not.toContain('projection.updated');
+    const saved = (await state.load())?.projections['early'];
+    expect(saved?.current).toEqual(recorded?.projections['early']?.current);
+    expect(saved?.history).toEqual([]);
+  });
+
+  test('a CONVERSION failure keeps the revision pending until a good refresh', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(cacheOf(provider(authoritative), observations), state);
+    const recorded = (await state.load())?.projections['early'];
+    const tariffId = first.projections[0]?.tariffId;
+
+    const broken = { ...early, input: { ...early.input, key: 'no-such-contract' } };
+    const failed = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+      { subscriptions: [broken] },
+    );
+    expect(failed.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'CONVERSION',
+      tariffId,
+      conversion: { status: 'UNSUPPORTED' },
+    });
+    expect(failed.projections[0]?.tariff).toBeUndefined();
+    expect(failed.events).toEqual([]);
+    const pending = (await state.load())?.projections['early'];
+    expect(pending).toMatchObject({ current: recorded?.current, pending: true });
+    expect(pending?.history).toEqual([]);
+
+    const repaired = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T10:00:00Z'),
+      state,
+    );
+    expect(repaired.projections[0]).toMatchObject({ status: 'UNCHANGED', tariffId });
+    expect(repaired.events).toEqual([]);
+    const cleared = (await state.load())?.projections['early'];
+    expect(cleared?.pending).toBeUndefined();
+    expect(cleared?.current).toEqual(recorded?.current);
+  });
+
   test('a tariff id already recorded with other content is refused', async () => {
     const observations = new MemoryObservationStore();
     const state = new MemoryRefreshStateStore();
@@ -640,6 +739,38 @@ describe('refreshTempoProjections: validation', () => {
         },
       ),
     ).rejects.toThrow(RangeError);
+  });
+
+  test('a failing save rejects, and the next run emits the same event ids', async () => {
+    const observations = new MemoryObservationStore();
+    const memory = new MemoryRefreshStateStore();
+    await run(cacheOf(provider(authoritative), observations), memory);
+    const before = await memory.load();
+
+    const attempted: RefreshState[] = [];
+    const failingSave: RefreshStateStore = {
+      load: () => memory.load(),
+      save: (s) => {
+        attempted.push(structuredClone(s));
+        return Promise.reject(new Error('disk full'));
+      },
+    };
+    const corrected = provider(authoritative, {
+      '2026-03-31': { value: 'BLUE', publishedAt: '2026-03-31T12:00:00Z' },
+    });
+    await expect(
+      run(cacheOf(corrected, observations, '2026-04-01T09:00:00Z'), failingSave),
+    ).rejects.toThrow('disk full');
+    expect(await memory.load()).toEqual(before);
+    expect(attempted).toHaveLength(1);
+
+    const retried = await run(cacheOf(corrected, observations, '2026-04-01T10:00:00Z'), memory);
+    expect(types(retried.events)).toEqual(['calendar.updated', 'projection.updated']);
+    const ids = (state: RefreshState | undefined) => state?.lastEventIds;
+    expect(ids(await memory.load())).toEqual(ids(attempted[0]));
+    for (const event of retried.events) {
+      expect(attempted[0]?.lastEventIds?.[event.type]?.[event.subject]).toBe(event.id);
+    }
   });
 
   test('without any observation, nothing is published and the state is kept', async () => {
