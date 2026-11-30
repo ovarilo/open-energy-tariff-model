@@ -1,0 +1,313 @@
+import { describe, expect, test } from 'vite-plus/test';
+import { createObservationCache, MemoryObservationStore } from '../../src/index.ts';
+import type {
+  CalendarDayObservation,
+  CalendarObservationProvider,
+  ObservationSource,
+  ProviderFailure,
+  ProviderResult,
+  TariffDayRange,
+} from '../../src/index.ts';
+
+const mirror: ObservationSource = {
+  id: 'mirror-test',
+  authority: 'MIRROR',
+  licence: 'CC0-1.0',
+  attribution: 'synthetic',
+};
+const authority: ObservationSource = {
+  id: 'authority-test',
+  authority: 'AUTHORITATIVE',
+  licence: 'CC0-1.0',
+  attribution: 'synthetic',
+};
+
+const range: TariffDayRange = { fromTariffDay: '2026-11-28', toTariffDay: '2026-11-30' };
+const policy = { minRefreshIntervalSeconds: 600, maxAgeSeconds: 3600 };
+
+interface Answer {
+  readonly values: Readonly<Record<string, string | undefined>>;
+  readonly publishedAt?: string;
+  readonly expiresAt?: string;
+}
+
+/** Fake provider answering from a script of answers or failures, counting calls. */
+function scriptedProvider(source: ObservationSource, script: (Answer | ProviderFailure)[]) {
+  let calls = 0;
+  const provider: CalendarObservationProvider & { readonly calls: () => number } = {
+    source,
+    calls: () => calls,
+    fetchObservations(requested: TariffDayRange): Promise<ProviderResult> {
+      const step = script[Math.min(calls, script.length - 1)]!;
+      calls += 1;
+      if ('code' in step) return Promise.resolve({ ok: false, failure: step });
+      const retrievedAt = clock.value;
+      const days: CalendarDayObservation[] = Object.entries(step.values)
+        .filter(([day]) => day >= requested.fromTariffDay && day < requested.toTariffDay)
+        .map(([tariffDay, value]) => ({
+          calendar: 'FR_TEMPO',
+          tariffDay,
+          ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
+          source,
+          retrievedAt,
+          ...(step.publishedAt === undefined ? {} : { publishedAt: step.publishedAt }),
+        }));
+      return Promise.resolve({
+        ok: true,
+        notModified: false,
+        snapshot: {
+          calendar: 'FR_TEMPO',
+          timeZone: 'Europe/Paris',
+          source,
+          retrievedAt,
+          ...(step.expiresAt === undefined ? {} : { expiresAt: step.expiresAt }),
+          days,
+          findings: [],
+        },
+      });
+    },
+  };
+  return provider;
+}
+
+const clock = { value: '2026-11-30T08:00:00Z' };
+const now = () => clock.value;
+
+const failure: ProviderFailure = {
+  code: 'server_error',
+  status: 503,
+  message: 'down',
+  attempts: 3,
+};
+
+function valuesOf(days: readonly CalendarDayObservation[] | undefined) {
+  return Object.fromEntries((days ?? []).map((d) => [d.tariffDay, d.value ?? d.status]));
+}
+
+describe('createObservationCache', () => {
+  test('refresh stores the provider snapshot and current() answers it without a call', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const provider = scriptedProvider(mirror, [
+      { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+    ]);
+    const store = new MemoryObservationStore();
+    const cache = createObservationCache({ providers: [provider], store, now, policy });
+
+    const result = await cache.refresh(range);
+
+    expect(result.failures).toEqual([]);
+    expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+    expect(valuesOf((await cache.current(range))?.days)).toEqual({
+      '2026-11-28': 'BLUE',
+      '2026-11-29': 'RED',
+    });
+    expect(provider.calls()).toBe(1);
+    expect((await store.load())?.version).toBe(1);
+  });
+
+  test('current() is undefined while nothing is stored', async () => {
+    const cache = createObservationCache({
+      providers: [scriptedProvider(mirror, [{ values: {} }])],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    expect(await cache.current(range)).toBeUndefined();
+  });
+
+  test('skips the network while fresh and within the refresh interval, unless forced', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const provider = scriptedProvider(mirror, [
+      { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+    ]);
+    const cache = createObservationCache({
+      providers: [provider],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    await cache.refresh(range);
+
+    clock.value = '2026-11-30T08:05:00Z';
+    const skipped = await cache.refresh(range);
+    expect(provider.calls()).toBe(1);
+    expect(skipped.skipped).toEqual(['mirror-test']);
+    expect(valuesOf(skipped.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+
+    await cache.refresh(range, { force: true });
+    expect(provider.calls()).toBe(2);
+  });
+
+  test('fetches again once the refresh interval has elapsed', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const provider = scriptedProvider(mirror, [{ values: { '2026-11-28': 'BLUE' } }]);
+    const cache = createObservationCache({
+      providers: [provider],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    await cache.refresh(range);
+    clock.value = '2026-11-30T08:11:00Z';
+    await cache.refresh(range);
+    expect(provider.calls()).toBe(2);
+  });
+
+  test('fetches again within the interval when the stored snapshot is stale', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const provider = scriptedProvider(mirror, [
+      { values: { '2026-11-28': 'BLUE' }, expiresAt: '2026-11-30T08:01:00Z' },
+    ]);
+    const cache = createObservationCache({
+      providers: [provider],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    await cache.refresh(range);
+    clock.value = '2026-11-30T08:02:00Z';
+    await cache.refresh(range);
+    expect(provider.calls()).toBe(2);
+  });
+
+  test('fetches again within the interval when the range is not covered by the store', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const provider = scriptedProvider(mirror, [
+      { values: { '2026-11-27': 'WHITE', '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+    ]);
+    const cache = createObservationCache({
+      providers: [provider],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    await cache.refresh(range);
+    clock.value = '2026-11-30T08:01:00Z';
+    const wider = await cache.refresh({ fromTariffDay: '2026-11-27', toTariffDay: '2026-11-30' });
+    expect(provider.calls()).toBe(2);
+    expect(valuesOf(wider.snapshot?.days)).toEqual({
+      '2026-11-27': 'WHITE',
+      '2026-11-28': 'BLUE',
+      '2026-11-29': 'RED',
+    });
+  });
+
+  test('a provider failure returns the last good snapshot with the failure and keeps it stored', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const provider = scriptedProvider(mirror, [
+      { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+      failure,
+    ]);
+    const store = new MemoryObservationStore();
+    const cache = createObservationCache({ providers: [provider], store, now, policy });
+    await cache.refresh(range);
+
+    clock.value = '2026-11-30T09:00:00Z';
+    const failed = await cache.refresh(range, { force: true });
+
+    expect(failed.failures).toEqual([{ sourceId: 'mirror-test', failure }]);
+    expect(valuesOf(failed.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+    expect(valuesOf((await cache.current(range))?.days)).toEqual({
+      '2026-11-28': 'BLUE',
+      '2026-11-29': 'RED',
+    });
+    const stored = await store.load();
+    expect(stored?.sources['mirror-test']?.lastAttemptAt).toBe('2026-11-30T09:00:00Z');
+    expect(stored?.sources['mirror-test']?.lastFailure).toEqual(failure);
+  });
+
+  test('a failure with nothing stored returns no snapshot, never invented days', async () => {
+    const cache = createObservationCache({
+      providers: [scriptedProvider(mirror, [failure])],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    const result = await cache.refresh(range);
+    expect(result.snapshot).toBeUndefined();
+    expect(result.failures).toHaveLength(1);
+  });
+
+  test('one failing provider keeps its last good days while another updates', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const failing = scriptedProvider(authority, [{ values: { '2026-11-28': 'BLUE' } }, failure]);
+    const working = scriptedProvider(mirror, [
+      { values: { '2026-11-29': 'RED' } },
+      { values: { '2026-11-29': 'RED', '2026-11-28': 'BLUE' } },
+    ]);
+    const cache = createObservationCache({
+      providers: [failing, working],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    await cache.refresh(range);
+    clock.value = '2026-11-30T09:00:00Z';
+    const result = await cache.refresh(range, { force: true });
+
+    expect(result.failures.map((f) => f.sourceId)).toEqual(['authority-test']);
+    const day28 = result.snapshot?.days.find((d) => d.tariffDay === '2026-11-28');
+    expect(day28?.source.id).toBe('authority-test');
+    expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+  });
+
+  describe('corrections', () => {
+    async function twoRefreshes(first: Answer, second: Answer) {
+      clock.value = '2026-11-30T08:00:00Z';
+      const provider = scriptedProvider(mirror, [first, second]);
+      const store = new MemoryObservationStore();
+      const cache = createObservationCache({ providers: [provider], store, now, policy });
+      await cache.refresh(range);
+      clock.value = '2026-11-30T09:00:00Z';
+      const result = await cache.refresh(range, { force: true });
+      const day = (await store.load())?.sources['mirror-test']?.lastGood?.days['2026-11-28'];
+      return { result, day };
+    }
+
+    test('an identical value and publishedAt add no revision, whatever retrievedAt', async () => {
+      const answer = { values: { '2026-11-28': 'BLUE' }, publishedAt: '2026-11-27T11:00:00+01:00' };
+      const { day } = await twoRefreshes(answer, answer);
+      expect(day?.history).toEqual([]);
+      expect(day?.current.retrievedAt).toBe('2026-11-30T09:00:00Z');
+    });
+
+    test('a changed value becomes a new revision and keeps the previous one in history', async () => {
+      const { result, day } = await twoRefreshes(
+        { values: { '2026-11-28': 'BLUE' }, publishedAt: '2026-11-27T11:00:00+01:00' },
+        { values: { '2026-11-28': 'WHITE' }, publishedAt: '2026-11-27T11:00:00+01:00' },
+      );
+      expect(day?.current.value).toBe('WHITE');
+      expect(day?.history.map((h) => [h.value, h.retrievedAt])).toEqual([
+        ['BLUE', '2026-11-30T08:00:00Z'],
+      ]);
+      expect(valuesOf(result.snapshot?.days)['2026-11-28']).toBe('WHITE');
+    });
+
+    test('a changed publishedAt alone becomes a new revision', async () => {
+      const { day } = await twoRefreshes(
+        { values: { '2026-11-28': 'BLUE' }, publishedAt: '2026-11-27T11:00:00+01:00' },
+        { values: { '2026-11-28': 'BLUE' }, publishedAt: '2026-11-28T11:00:00+01:00' },
+      );
+      expect(day?.current.publishedAt).toBe('2026-11-28T11:00:00+01:00');
+      expect(day?.history.map((h) => h.publishedAt)).toEqual(['2026-11-27T11:00:00+01:00']);
+    });
+
+    test('history is append-only across successive corrections', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const provider = scriptedProvider(mirror, [
+        { values: { '2026-11-28': undefined } },
+        { values: { '2026-11-28': 'BLUE' } },
+        { values: { '2026-11-28': 'RED' } },
+      ]);
+      const store = new MemoryObservationStore();
+      const cache = createObservationCache({ providers: [provider], store, now, policy });
+      for (const at of ['08:00', '09:00', '10:00']) {
+        clock.value = `2026-11-30T${at}:00Z`;
+        await cache.refresh(range, { force: true });
+      }
+      const day = (await store.load())?.sources['mirror-test']?.lastGood?.days['2026-11-28'];
+      expect(day?.current.value).toBe('RED');
+      expect(day?.history.map((h) => h.value ?? h.status)).toEqual(['UNKNOWN', 'BLUE']);
+    });
+  });
+});
