@@ -7,6 +7,7 @@ import type {
   SourceAuthority,
 } from '../domain/calendar-observation.ts';
 import type { LocalDate } from '../domain/tariff.ts';
+import { chained } from './event-chain.ts';
 
 /**
  * Refresh events (#31). Every id and revision derives from content (sha256 of
@@ -163,9 +164,6 @@ export type RefreshEvent =
   | ProjectionUpdatedEvent
   | TariffVersionPublishedEvent;
 
-const chained = (previousEventId: string | undefined) =>
-  previousEventId === undefined ? {} : { previousEventId };
-
 function dayMetadata(
   observation: CalendarDayObservation,
   conflict?: ObservationFindingCode,
@@ -229,22 +227,33 @@ export interface ProjectionUpdatedInput {
   readonly previousEventId?: string;
 }
 
-export function projectionUpdatedEvent(input: ProjectionUpdatedInput): ProjectionUpdatedEvent {
-  const meta = (r: { readonly tariffId: string; readonly contentHash: string }) => ({
-    revision: r.contentHash,
-    tariffId: r.tariffId,
-  });
+/** Input shared by the projection-level events, `R` being the caller's revision shape. */
+interface ProjectionEventInput<R> {
+  readonly projectionId: string;
+  readonly previous?: R;
+  readonly current: R;
+  readonly source: RefreshEventSource;
+  readonly occurredAt: string;
+  readonly previousEventId?: string;
+}
+
+/** A projection-level event of `type`, its revisions read from the input by `meta`. */
+function projectionEvent<
+  T extends 'projection.updated' | 'tariff.version.published',
+  R,
+  M extends { readonly revision: string },
+>(type: T, input: ProjectionEventInput<R>, meta: (r: R) => M) {
   const previous = input.previous === undefined ? undefined : meta(input.previous);
   const current = meta(input.current);
   return {
     id: eventId(
-      'projection.updated',
+      type,
       input.projectionId,
       previous?.revision,
       current.revision,
       input.previousEventId,
     ),
-    type: 'projection.updated',
+    type,
     subject: input.projectionId,
     ...chained(input.previousEventId),
     ...(previous === undefined ? {} : { previous }),
@@ -252,6 +261,13 @@ export function projectionUpdatedEvent(input: ProjectionUpdatedInput): Projectio
     source: input.source,
     occurredAt: input.occurredAt,
   };
+}
+
+export function projectionUpdatedEvent(input: ProjectionUpdatedInput): ProjectionUpdatedEvent {
+  return projectionEvent('projection.updated', input, (r) => ({
+    revision: r.contentHash,
+    tariffId: r.tariffId,
+  }));
 }
 
 export interface TariffVersionPublishedInput {
@@ -268,26 +284,8 @@ export interface TariffVersionPublishedInput {
 export function tariffVersionPublishedEvent(
   input: TariffVersionPublishedInput,
 ): TariffVersionPublishedEvent {
-  const meta = (r: { readonly definitionVersion: string; readonly tariffId: string }) => ({
+  return projectionEvent('tariff.version.published', input, (r) => ({
     revision: r.definitionVersion,
     tariffId: r.tariffId,
-  });
-  const previous = input.previous === undefined ? undefined : meta(input.previous);
-  const current = meta(input.current);
-  return {
-    id: eventId(
-      'tariff.version.published',
-      input.projectionId,
-      previous?.revision,
-      current.revision,
-      input.previousEventId,
-    ),
-    type: 'tariff.version.published',
-    subject: input.projectionId,
-    ...chained(input.previousEventId),
-    ...(previous === undefined ? {} : { previous }),
-    current,
-    source: input.source,
-    occurredAt: input.occurredAt,
-  };
+  }));
 }

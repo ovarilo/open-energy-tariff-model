@@ -5,6 +5,7 @@ import {
   type ObservationFindingCode,
 } from '../domain/calendar-observation.ts';
 import type { LocalDate } from '../domain/tariff.ts';
+import { chained, lastEventIdOf } from './event-chain.ts';
 import {
   type CalendarChange,
   type CalendarUpdatedEvent,
@@ -101,9 +102,6 @@ export function diffCalendarStates(
     const change = changeOf(prior?.observation, current.observation);
     if (change === undefined) continue;
     const subject = `${next.calendar}/${tariffDay}`;
-    const previousEventId = Object.hasOwn(previousEventIds, subject)
-      ? previousEventIds[subject]
-      : undefined;
     events.push(
       calendarUpdatedEvent({
         change,
@@ -111,7 +109,7 @@ export function diffCalendarStates(
         ...(current.conflict === undefined ? {} : { conflict: current.conflict }),
         ...(prior === undefined ? {} : { previous: prior.observation }),
         ...(prior?.conflict === undefined ? {} : { previousConflict: prior.conflict }),
-        ...(previousEventId === undefined ? {} : { previousEventId }),
+        ...chained(lastEventIdOf(previousEventIds, subject)),
       }),
     );
   }

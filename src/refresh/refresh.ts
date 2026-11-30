@@ -13,6 +13,7 @@ import type { LocalDate } from '../domain/tariff.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
 import { projectGladysTariffToOcpi221 } from '../pipeline/gladys-to-ocpi.ts';
 import { diffCalendarStates } from './diff.ts';
+import { chained, lastEventIdOf } from './event-chain.ts';
 import {
   contentHash,
   projectionUpdatedEvent,
@@ -192,10 +193,6 @@ export async function refreshTempoProjections(
   }
 
   const lastEventIds = state.lastEventIds ?? {};
-  const lastEventId = (type: RefreshEventType, subject: string) => {
-    const ids = lastEventIds[type];
-    return ids !== undefined && Object.hasOwn(ids, subject) ? ids[subject] : undefined;
-  };
   const calendarEvents = diffCalendarStates(
     state.calendar,
     snapshot,
@@ -307,10 +304,8 @@ export async function refreshTempoProjections(
     const previous = record?.current;
     // A new tariff id for the same content (a renamed base) is a new revision too.
     const contentChanged = previous?.contentHash !== hash || previous.tariffId !== tariffId;
-    const chainedTo = (type: RefreshEventType) => {
-      const previousEventId = lastEventId(type, projectionId);
-      return previousEventId === undefined ? {} : { previousEventId };
-    };
+    const chainedTo = (type: RefreshEventType) =>
+      chained(lastEventIdOf(lastEventIds[type], projectionId));
     if (contentChanged) {
       events.push(
         projectionUpdatedEvent({
