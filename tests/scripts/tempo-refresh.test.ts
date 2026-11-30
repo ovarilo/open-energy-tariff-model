@@ -1,18 +1,21 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import {
   DEFAULT_SUBSCRIPTIONS,
   loadSubscriptions,
+  MAX_INTERVAL_SECONDS,
   MIN_INTERVAL_SECONDS,
   parseTempoRefreshArgs,
   refreshStatePath,
   runTempoRefresh,
   sampleSession,
+  TEMPO_REFRESH_USAGE,
   type TempoRefreshDeps,
   type TempoRefreshOptions,
 } from '../../scripts/tempo-refresh-run.ts';
+import { staticFixtureProvider } from '../../scripts/tempo-live-run.ts';
 import {
   createLedgerClient,
   JsonFileObservationStore,
@@ -22,6 +25,7 @@ import {
 } from '../../src/index.ts';
 import type {
   CalendarObservationProvider,
+  CalendarObservations,
   ObservationSource,
   ProjectionSubscription,
 } from '../../src/index.ts';
@@ -169,6 +173,20 @@ describe('parseTempoRefreshArgs', () => {
     expect(parseTempoRefreshArgs(['-h'])).toEqual({ kind: 'help' });
   });
 
+  test('accepts the largest interval, one day', () => {
+    const parsed = parseTempoRefreshArgs(['--watch', '--interval', String(MAX_INTERVAL_SECONDS)]);
+    expect(MAX_INTERVAL_SECONDS).toBe(86_400);
+    expect(parsed.kind === 'options' && parsed.options.intervalSeconds).toBe(86_400);
+  });
+
+  test('the usage says an unexpected error exits 1 and ends a watch', () => {
+    expect(TEMPO_REFRESH_USAGE).toContain(
+      '1   a Ledger sample failed or priced nothing, or an unexpected error',
+    );
+    expect(TEMPO_REFRESH_USAGE).toContain('an unexpected error ends the watch');
+    expect(TEMPO_REFRESH_USAGE).toContain(`<= ${MAX_INTERVAL_SECONDS}`);
+  });
+
   test.each([
     [['--bogus'], 'unknown argument --bogus.'],
     [['--state'], '--state needs a value.'],
@@ -182,6 +200,9 @@ describe('parseTempoRefreshArgs', () => {
       ['--watch', '--interval', '1.5e3'],
       '--interval must be a whole number of seconds, at least 300',
     ],
+    // Above 2147483 s, setTimeout overflows and fires at once: a busy loop.
+    [['--watch', '--interval', '86401'], 'at most 86400'],
+    [['--watch', '--interval', '2147484'], 'at most 86400'],
   ])('refuses %j', (argv, message) => {
     const parsed = parseTempoRefreshArgs(argv);
     expect(parsed.kind).toBe('error');
@@ -320,6 +341,86 @@ describe('runTempoRefresh: one refresh', () => {
     expect(documents()[0]!.events.some((e) => e.type === 'projection.updated')).toBe(false);
   });
 
+  test('without any observation and no cache, publishes nothing and exits 2', async () => {
+    const failing: CalendarObservationProvider = {
+      source: mirror,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'server_error', status: 503, message: 'down', attempts: 1 },
+        }),
+    };
+    const { deps, documents } = harness({ provider: failing });
+
+    expect(await runTempoRefresh(once, deps)).toBe(2);
+
+    const [document] = documents();
+    expect(document!.events).toEqual([]);
+    expect(document!.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'NO_OBSERVATION',
+    });
+    expect(document!.projections[0]?.tariff).toBeUndefined();
+    expect((document!.report as { sourceFailures?: unknown[] }).sourceFailures).toHaveLength(1);
+  });
+
+  describe('--provider static over the real calendar fixture', () => {
+    const calendar = readFixture(
+      'calendars',
+      'fr-tempo-2026-03-22_2026-04-05.json',
+    ) as CalendarObservations;
+
+    test('without acceptMirror, publishes nothing and exits 2 (MIRROR_NOT_ACCEPTED)', async () => {
+      const { deps, documents } = harness({ provider: staticFixtureProvider(calendar) });
+
+      expect(
+        await runTempoRefresh({ ...once, provider: 'static', acceptMirror: false }, deps),
+      ).toBe(2);
+
+      const [document] = documents();
+      expect(document!.projections[0]).toMatchObject({
+        status: 'UNSUPPORTED',
+        reason: 'MIRROR_NOT_ACCEPTED',
+      });
+      expect(document!.projections[0]?.tariff).toBeUndefined();
+      expect(document!.events.some((e) => e.type === 'projection.updated')).toBe(false);
+    });
+
+    test('with acceptMirror, publishes stamped with the fixture publishedAt and exits 0', async () => {
+      const { deps, documents } = harness({ provider: staticFixtureProvider(calendar) });
+
+      expect(await runTempoRefresh({ ...once, provider: 'static' }, deps)).toBe(0);
+
+      const [document] = documents();
+      expect(document!.projections[0]?.status).not.toBe('UNSUPPORTED');
+      // provenance.retrievedAt 2026-11-30, start of day in Europe/Paris.
+      expect(document!.projections[0]?.tariff).toMatchObject({
+        last_updated: '2026-11-29T23:00:00Z',
+      });
+      expect(document!.events.some((e) => e.type === 'projection.updated')).toBe(true);
+    });
+  });
+
+  test('a corrupt refresh state file rejects the run and is left untouched', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'eto-tempo-refresh-'));
+    try {
+      const statePath = join(directory, 'tempo.json');
+      const corrupt = 'not json {';
+      writeFileSync(refreshStatePath(statePath), corrupt);
+      const { deps, out } = harness({
+        store: new JsonFileObservationStore(statePath),
+        state: new JsonFileRefreshStateStore(refreshStatePath(statePath)),
+      });
+
+      await expect(runTempoRefresh(once, deps)).rejects.toThrow(/is not valid JSON/);
+
+      expect(out).toEqual([]);
+      expect(readFileSync(refreshStatePath(statePath), 'utf8')).toBe(corrupt);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   test('an invalid subscription exits 64 before any source call', async () => {
     const provider = syntheticTempoProvider(mirror);
     const { deps, out, err } = harness({
@@ -384,6 +485,38 @@ describe('runTempoRefresh: --watch', () => {
 
     expect(await running).toBe(0);
     expect(documents().map((d) => d.projections[0]!.status)).toEqual(['UNSUPPORTED', 'PUBLISHED']);
+  });
+
+  test('an unexpected error ends the watch with that error', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'eto-tempo-refresh-'));
+    try {
+      const statePath = join(directory, 'tempo.json');
+      const refreshState = refreshStatePath(statePath);
+      const { deps, out, sleeps } = harness({
+        store: new JsonFileObservationStore(statePath),
+        state: new JsonFileRefreshStateStore(refreshState),
+        iterations: 3,
+      });
+
+      const running = runTempoRefresh(
+        { ...once, watch: true },
+        {
+          ...deps,
+          sleep: async (ms) => {
+            await deps.sleep!(ms);
+            // Another process overwrites the refresh state between two refreshes.
+            writeFileSync(refreshState, '[]');
+          },
+        },
+      );
+
+      await expect(running).rejects.toThrow(/does not hold a refresh state object/);
+      expect(out).toHaveLength(1);
+      expect(sleeps).toHaveLength(1);
+      expect(readFileSync(refreshState, 'utf8')).toBe('[]');
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 
