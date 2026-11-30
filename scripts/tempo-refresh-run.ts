@@ -25,6 +25,11 @@ const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 }
  * not call the source again: `--interval` is bounded by it.
  */
 export const MIN_INTERVAL_SECONDS = CACHE_POLICY.minRefreshIntervalSeconds;
+/**
+ * One day. Well below 2147483 s, above which `setTimeout` overflows and
+ * fires at once, refreshing in a loop without pause.
+ */
+export const MAX_INTERVAL_SECONDS = 86_400;
 
 /** The synthetic example subscriptions. */
 export const DEFAULT_SUBSCRIPTIONS = join(
@@ -58,9 +63,11 @@ Options:
                                in <file>.refresh.json. Without it, both live in
                                memory for the life of the process
   --watch                      refresh again every --interval seconds, until
-                               stopped; prints one JSON line per refresh
+                               stopped; prints one JSON line per refresh;
+                               an unexpected error ends the watch
   --interval <seconds>         with --watch, a whole number >= ${MIN_INTERVAL_SECONDS} (the
                                cache's minimum refresh interval; default ${MIN_INTERVAL_SECONDS})
+                               and <= ${MAX_INTERVAL_SECONDS} (one day)
   --ledger-url <url>           price a sample session (up to two hours at 7 kW
                                from the start of the period) on an EV Charge
                                Ledger with estimateProjected
@@ -68,7 +75,9 @@ Options:
 
 Exit codes (in watch mode, those of the last refresh):
   0   every projection is published or unchanged
-  1   a Ledger sample failed or priced nothing
+  1   a Ledger sample failed or priced nothing, or an unexpected error (stack
+      trace on stderr): a --state or refresh state file that cannot be read,
+      is not JSON or holds another version, or cannot be written
   2   no Ledger failure, but a projection could not be published (see its
       reason; a mirror needs --accept-mirror)
   64  invalid arguments or subscriptions
@@ -122,12 +131,12 @@ export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArg
   if (values.interval !== undefined) {
     if (!watch) return { kind: 'error', message: '--interval needs --watch.' };
     intervalSeconds = /^\d+$/.test(values.interval) ? Number(values.interval) : Number.NaN;
-    if (!(intervalSeconds >= MIN_INTERVAL_SECONDS)) {
+    if (!(intervalSeconds >= MIN_INTERVAL_SECONDS && intervalSeconds <= MAX_INTERVAL_SECONDS)) {
       return {
         kind: 'error',
         message:
           `--interval must be a whole number of seconds, at least ${MIN_INTERVAL_SECONDS} ` +
-          '(the cache does not call a source again sooner).',
+          `(the cache does not call a source again sooner) and at most ${MAX_INTERVAL_SECONDS}.`,
       };
     }
   }
@@ -281,7 +290,9 @@ export async function runTempoRefresh(
         state: deps.state,
       });
     } catch (error) {
-      // Invalid subscriptions are refused before any source call.
+      // Invalid subscriptions are refused before any source call. Any other
+      // error (state file unreadable, corrupt or not writable) is unexpected:
+      // it ends the run, and a watch, with its stack trace and exit code 1.
       if (!(error instanceof RangeError)) throw error;
       deps.err(`tempo:refresh: ${error.message}`);
       return 64;
