@@ -1,5 +1,21 @@
 import type { TariffDayRange } from './calendar-observation-provider.ts';
-import type { LocalDate } from './tariff.ts';
+import type { LocalDate, LocalTime } from './tariff.ts';
+
+/**
+ * The tariff day that holds `instant` in `timeZone`, for a calendar whose days
+ * start at `dayStartsAt` (`CalendarDependency.dayStartsAt`): before that local
+ * time, the instant belongs to the previous date, as in the resolver (Tempo:
+ * 00:00-06:00 on date D carries the value of D-1).
+ * @throws RangeError when `instant` is not an ISO 8601 instant or
+ * `dayStartsAt` is not a local time.
+ */
+export function tariffDayAt(instant: string, timeZone: string, dayStartsAt: LocalTime): LocalDate {
+  const local = Temporal.Instant.from(instant).toZonedDateTimeISO(timeZone);
+  const date = local.toPlainDate();
+  return Temporal.PlainTime.compare(local.toPlainTime(), Temporal.PlainTime.from(dayStartsAt)) >= 0
+    ? date.toString()
+    : date.subtract({ days: 1 }).toString();
+}
 
 /** Strict `YYYY-MM-DD` calendar date; `undefined` for any other string or an impossible date. */
 export function parseLocalDate(value: string): Temporal.PlainDate | undefined {

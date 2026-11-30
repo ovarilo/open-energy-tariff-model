@@ -1,6 +1,7 @@
 import type { CalendarObservations } from './calendar.ts';
 import { earliest } from './instants.ts';
-import type { LocalDate, Provenance } from './tariff.ts';
+import { tariffDayAt } from './tariff-day-range.ts';
+import type { LocalDate, LocalTime, Provenance } from './tariff.ts';
 
 /**
  * Rich, per-day observations of an external calendar (Tempo colours), before
@@ -214,33 +215,75 @@ export function mergeObservationSnapshots(
 /** Format recorded in the provenance of projected observations. */
 export const CALENDAR_OBSERVATION_FORMAT = 'calendar-observation-snapshot/v1';
 
-export type ExclusionReason = 'PROVISIONAL' | 'UNKNOWN' | 'MIRROR_NOT_ACCEPTED' | 'SOURCE_CONFLICT';
+export type ExclusionReason =
+  | 'PROVISIONAL'
+  | 'UNKNOWN'
+  | 'MIRROR_NOT_ACCEPTED'
+  | 'SOURCE_CONFLICT'
+  | 'STALE';
 
 export interface ExcludedObservation {
   readonly tariffDay: LocalDate;
   readonly reason: ExclusionReason;
 }
 
+/** Inputs of a projection for billing from `now` on, as opposed to a replay. */
+export interface ProjectionFreshness {
+  /** Current instant, ISO 8601 with offset; never read from a clock here. */
+  readonly now: string;
+  readonly policy: FreshnessPolicy;
+  /** The calendar's `CalendarDependency.dayStartsAt` (06:00 for Tempo). */
+  readonly dayStartsAt: LocalTime;
+}
+
 export interface ConfirmedProjectionOptions {
   /** Let `CONFIRMED` MIRROR days through. Off by default: only explicit opt-in. */
   readonly acceptMirror?: boolean;
+  /**
+   * Set for a new projection: operational days (the tariff day holding `now`
+   * and later ones) are kept only while the snapshot is `FRESH`, otherwise
+   * excluded as `STALE`; past days are kept whatever the freshness. Absent
+   * for a historical replay of archived observations, kept whatever their
+   * freshness.
+   */
+  readonly freshness?: ProjectionFreshness;
 }
 
 export interface ConfirmedProjection {
   readonly observations: CalendarObservations;
   readonly excluded: readonly ExcludedObservation[];
+  /** The snapshot's freshness at `freshness.now`; only for a projection. */
+  readonly freshness?: Freshness;
 }
 
 /**
  * Projects a snapshot to the `CalendarObservations` the resolver reads,
- * keeping only `CONFIRMED` days (MIRROR ones only with `acceptMirror: true`).
- * Every other day is listed in `excluded` and stays absent, so the resolver
- * reports `MISSING_CALENDAR_VALUE` for it: nothing is ever defaulted.
+ * keeping only `CONFIRMED` days (MIRROR ones only with `acceptMirror: true`,
+ * operational ones of a projection only from a `FRESH` snapshot). Every other
+ * day is listed in `excluded` and stays absent, so the resolver reports
+ * `MISSING_CALENDAR_VALUE` for it: nothing is ever defaulted, and the
+ * snapshot itself is never changed.
  */
 export function confirmedCalendarObservations(
   snapshot: CalendarObservationSnapshot,
   options: ConfirmedProjectionOptions = {},
 ): ConfirmedProjection {
+  const projection = options.freshness;
+  const freshness =
+    projection === undefined
+      ? undefined
+      : assessFreshness(snapshot, projection.now, projection.policy);
+  const firstOperationalDay =
+    projection === undefined
+      ? undefined
+      : Temporal.PlainDate.from(
+          tariffDayAt(projection.now, snapshot.timeZone, projection.dayStartsAt),
+        );
+  const staleOperational = (tariffDay: LocalDate) =>
+    freshness === 'STALE' &&
+    firstOperationalDay !== undefined &&
+    Temporal.PlainDate.compare(Temporal.PlainDate.from(tariffDay), firstOperationalDay) >= 0;
+
   const merged = mergeObservationSnapshots([snapshot]);
   const conflicting = new Set(
     merged.findings
@@ -260,7 +303,9 @@ export function confirmedCalendarObservations(
           ? 'UNKNOWN'
           : d.source.authority === 'MIRROR' && options.acceptMirror !== true
             ? 'MIRROR_NOT_ACCEPTED'
-            : undefined;
+            : staleOperational(d.tariffDay)
+              ? 'STALE'
+              : undefined;
     if (reason !== undefined) {
       excluded.push({ tariffDay: d.tariffDay, reason });
       continue;
@@ -287,5 +332,6 @@ export function confirmedCalendarObservations(
   return {
     observations: { calendar: snapshot.calendar, timeZone: snapshot.timeZone, days, provenance },
     excluded,
+    ...(freshness === undefined ? {} : { freshness }),
   };
 }

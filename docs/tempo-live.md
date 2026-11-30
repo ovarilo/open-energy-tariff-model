@@ -33,8 +33,24 @@ changes a dated `CONFIRMED` value and never fills a gap.
 
 Only `confirmedCalendarObservations` turns a snapshot into the `CalendarObservations` the
 resolver reads. It keeps `CONFIRMED` days and lists every other day in `excluded` with a reason
-(`PROVISIONAL`, `UNKNOWN`, `MIRROR_NOT_ACCEPTED`, `SOURCE_CONFLICT`). An excluded day is absent,
-so the resolver reports `MISSING_CALENDAR_VALUE`: a missing colour is never defaulted to blue.
+(`PROVISIONAL`, `UNKNOWN`, `MIRROR_NOT_ACCEPTED`, `SOURCE_CONFLICT`, `STALE`). An excluded day
+is absent, so the resolver reports `MISSING_CALENDAR_VALUE`: a missing colour is never defaulted
+to blue.
+
+### Freshness of a projection
+
+The caller states what the observations are for; the domain never reads the clock.
+
+| Use                                                          | Option                                    | Rule                                      |
+| ------------------------------------------------------------ | ----------------------------------------- | ----------------------------------------- |
+| Historical replay of archived observations                   | no `freshness`                            | Kept whatever the freshness               |
+| New projection, past tariff days                             | `freshness: { now, policy, dayStartsAt }` | Kept; the result reports `freshness`      |
+| New projection, operational days (the current one and later) | same                                      | Kept only when `FRESH`, otherwise `STALE` |
+
+The current tariff day is the one holding `now` in the snapshot's time zone, with days starting
+at `dayStartsAt` (06:00 for Tempo, from the tariff's calendar dependency): at 05:59 Europe/Paris
+it is still the previous date. A `STALE` exclusion only leaves the day missing; the stored
+observation is neither changed nor deleted, and a successful refresh makes it usable again.
 
 ## Source authority
 
@@ -140,7 +156,9 @@ prices a sample session (up to two hours at 7 kW from the first schedule interva
 | `--ledger-url`    | Price a sample session on a running EV Charge Ledger                                                 |
 
 The cache policy is fixed: no new call within 300 s of the last one, data stale after 6 h or
-after `expiresAt`.
+after `expiresAt`. The run projects with that policy and prints the snapshot freshness: once the
+stored data is stale (for example after repeated refresh failures), today's and later tariff days
+are excluded as `STALE` and the projection stops `UNSUPPORTED`; earlier days stay usable.
 
 The tariff id is `syn-tempo-6kva-<from>-<to>` with compact dates (32 characters, within the
 OCPI 36-character limit), and `last_updated` is the latest `publishedAt` of the days used. The
