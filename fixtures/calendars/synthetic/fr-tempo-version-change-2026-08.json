@@ -1,0 +1,20 @@
+{
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "days": {
+    "2026-07-30": "WHITE",
+    "2026-07-31": "RED",
+    "2026-08-01": "RED",
+    "2026-08-02": "BLUE"
+  },
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "fr-tempo-version-change-2026-08",
+    "licence": "CC0-1.0",
+    "notes": [
+      "synthetic",
+      "Spans the 2026-08-01 price version change, so the same colour is priced by two versions.",
+      "Not realistic: red days are only drawn between 1 November and 31 March, never on weekends."
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/schemas/calendar-observations.schema.json",
+  "title": "CalendarObservations",
+  "description": "Observed values of an external categorical calendar, such as Tempo colours (src/domain/calendar.ts). A missing day is unknown, not a default.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["calendar", "timeZone", "days", "provenance"],
+  "properties": {
+    "calendar": { "type": "string", "minLength": 1 },
+    "timeZone": { "type": "string", "minLength": 1 },
+    "days": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "tariff-definition.schema.json#/$defs/localDate"
+      },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "provenance": { "$ref": "tariff-definition.schema.json#/$defs/provenance" }
+  }
+}

@@ -1,0 +1,482 @@
+import { describe, expect, test } from 'vite-plus/test';
+import { resolveTariff } from '../../src/index.ts';
+import type {
+  CalendarObservations,
+  ContractParameters,
+  ResolutionRequest,
+  ResolutionResult,
+  ResolvedInterval,
+  ResolvedSchedule,
+  TariffDefinition,
+} from '../../src/index.ts';
+import { readFixture } from '../support/fixtures.ts';
+
+const base = readFixture('ir', 'synthetic-base.6kva.json') as TariffDefinition;
+const hphc = readFixture('ir', 'synthetic-peak-off-peak.6kva.json') as TariffDefinition;
+const tempo = readFixture('ir', 'synthetic-tempo.6kva.json') as TariffDefinition;
+
+const calendar = (...segments: string[]) =>
+  readFixture('calendars', ...segments) as CalendarObservations;
+const realSample = calendar('fr-tempo-2026-03-22_2026-04-05.json');
+const springDst = calendar('synthetic', 'fr-tempo-spring-dst-2026.json');
+const autumnDst = calendar('synthetic', 'fr-tempo-autumn-dst-2026.json');
+const missingDay = calendar('synthetic', 'fr-tempo-missing-day-2026-03-25.json');
+const versionChange = calendar('synthetic', 'fr-tempo-version-change-2026-08.json');
+
+const wrappingContract: ContractParameters = {
+  tariffId: hphc.id,
+  subscribedPowerKva: '6',
+  offPeakWindows: [{ start: '22:00', end: '06:00' }],
+};
+const twoWindowContract: ContractParameters = {
+  tariffId: hphc.id,
+  offPeakWindows: [
+    { start: '01:00', end: '07:00' },
+    { start: '12:30', end: '14:00' },
+  ],
+};
+
+function resolve(
+  definition: TariffDefinition,
+  fromTariffDay: string,
+  toTariffDay: string,
+  extra: Partial<ResolutionRequest> = {},
+): ResolutionResult {
+  return resolveTariff({
+    definition,
+    calendars: [],
+    period: { fromTariffDay, toTariffDay },
+    ...extra,
+  });
+}
+
+function schedule(result: ResolutionResult): ResolvedSchedule {
+  expect(result.gaps).toEqual([]);
+  if (result.data === undefined) throw new Error(`no data: ${result.warnings.join('; ')}`);
+  return result.data;
+}
+
+/** Compact view: `date startTime-endTime componentId price [value@day]`. */
+const row = (i: ResolvedInterval) =>
+  `${i.date} ${i.startTime}-${i.endTime} ${i.componentId} ${i.pricePerKwh}` +
+  (i.calendarValue ? ` ${i.calendarValue.value}@${i.calendarValue.calendarDay}` : '');
+
+function at(s: ResolvedSchedule, date: string, startTime: string): ResolvedInterval {
+  const found = s.intervals.find((i) => i.date === date && i.startTime === startTime);
+  if (found === undefined) throw new Error(`no interval at ${date} ${startTime}`);
+  return found;
+}
+
+const hours = (i: { start: string; end: string }) =>
+  Temporal.ZonedDateTime.from(i.start)
+    .until(Temporal.ZonedDateTime.from(i.end), { largestUnit: 'hours' })
+    .total('hours');
+const utc = (zoned: string) => Temporal.ZonedDateTime.from(zoned).toInstant().toString();
+
+describe('BASE', () => {
+  test('one interval per local date, priced by the 2026-08-01 version', () => {
+    const s = schedule(resolve(base, '2026-08-01', '2026-08-03'));
+    expect(s.intervals.map(row)).toEqual([
+      '2026-08-01 00:00-24:00 energy 0.2000',
+      '2026-08-02 00:00-24:00 energy 0.2000',
+    ]);
+    expect(s.intervals[0]?.start).toBe('2026-08-01T00:00:00+02:00[Europe/Paris]');
+    expect(s.intervals[0]?.end).toBe('2026-08-02T00:00:00+02:00[Europe/Paris]');
+    expect(utc(s.intervals[0]!.start)).toBe('2026-07-31T22:00:00Z');
+    expect(s.period).toEqual({
+      start: '2026-08-01T00:00:00+02:00[Europe/Paris]',
+      end: '2026-08-03T00:00:00+02:00[Europe/Paris]',
+    });
+    expect(s.versionIds).toEqual(['synthetic-base/6kVA@2026-08-01']);
+    expect(s.tariffId).toBe('synthetic-base/6kVA');
+    expect(s.currency).toBe('EUR');
+    expect(s.priceBasis).toBe('TAX_INCLUDED');
+  });
+
+  test('fixed subscription is reported as unmapped: the schedule is energy-only', () => {
+    const result = resolve(base, '2026-08-01', '2026-08-03');
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures).toEqual([
+      {
+        code: 'FIXED_SUBSCRIPTION_CHARGE',
+        source: 'subscription',
+        detail: expect.stringMatching(/synthetic-base\/6kVA@2026-08-01.*15\.5000.*MONTH/),
+      },
+    ]);
+  });
+});
+
+describe('HP/HC', () => {
+  test('off-peak window wrapping midnight (22:00-06:00)', () => {
+    const s = schedule(resolve(hphc, '2026-08-01', '2026-08-03', { contract: wrappingContract }));
+    expect(s.intervals.map(row)).toEqual([
+      '2026-08-01 00:00-06:00 energy-off-peak 0.1620',
+      '2026-08-01 06:00-22:00 energy-peak 0.2600',
+      '2026-08-01 22:00-24:00 energy-off-peak 0.1620',
+      '2026-08-02 00:00-06:00 energy-off-peak 0.1620',
+      '2026-08-02 06:00-22:00 energy-peak 0.2600',
+      '2026-08-02 22:00-24:00 energy-off-peak 0.1620',
+    ]);
+    expect(utc(at(s, '2026-08-01', '22:00').start)).toBe('2026-08-01T20:00:00Z');
+  });
+
+  test('two contract off-peak windows', () => {
+    const s = schedule(resolve(hphc, '2026-03-02', '2026-03-03', { contract: twoWindowContract }));
+    expect(s.intervals.map(row)).toEqual([
+      '2026-03-02 00:00-01:00 energy-peak 0.2400',
+      '2026-03-02 01:00-07:00 energy-off-peak 0.1500',
+      '2026-03-02 07:00-12:30 energy-peak 0.2400',
+      '2026-03-02 12:30-14:00 energy-off-peak 0.1500',
+      '2026-03-02 14:00-24:00 energy-peak 0.2400',
+    ]);
+    expect(utc(at(s, '2026-03-02', '12:30').start)).toBe('2026-03-02T11:30:00Z');
+    expect(hours(at(s, '2026-03-02', '12:30'))).toBe(1.5);
+  });
+
+  test('missing contract is UNSUPPORTED with MISSING_CONTRACT_PARAMETER', () => {
+    const result = resolve(hphc, '2026-08-01', '2026-08-02');
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.gaps[0]?.reason).toBe('MISSING_CONTRACT_PARAMETER');
+    expect(result.warnings[0]).toMatch(/2026-08-01.*MISSING_CONTRACT_PARAMETER/);
+  });
+
+  test('contract without off-peak windows is UNSUPPORTED with MISSING_CONTRACT_PARAMETER', () => {
+    const result = resolve(hphc, '2026-08-01', '2026-08-02', {
+      contract: { tariffId: hphc.id },
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.gaps.map((g) => g.reason)).toContain('MISSING_CONTRACT_PARAMETER');
+  });
+
+  test('contract subscribed power different from the version is UNSUPPORTED', () => {
+    const result = resolve(hphc, '2026-08-01', '2026-08-02', {
+      contract: { ...wrappingContract, subscribedPowerKva: '9' },
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings.join(' ')).toMatch(/9.*6|6.*9/);
+  });
+});
+
+describe('DST boundaries (M0 refuses nonexistent or repeated local times)', () => {
+  const contract = (start: string, end: string): ContractParameters => ({
+    tariffId: hphc.id,
+    offPeakWindows: [{ start, end }],
+  });
+
+  test('spring: a boundary at 02:30 on 2026-03-29 does not exist and is refused', () => {
+    const result = resolve(hphc, '2026-03-28', '2026-03-31', {
+      contract: contract('02:30', '07:30'),
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.gaps.map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
+    expect(result.gaps[0]?.detail).toMatch(/Tariff day 2026-03-29/);
+    expect(result.gaps[0]?.detail).toMatch(/2026-03-29 02:30.*nonexistent/);
+    expect(result.warnings[0]).toMatch(/AMBIGUOUS_LOCAL_TIME.*DST transition/);
+  });
+
+  test('autumn: a boundary at 02:30 on 2026-10-25 is repeated and is refused', () => {
+    const result = resolve(hphc, '2026-10-24', '2026-10-27', {
+      contract: contract('01:30', '02:30'),
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.gaps.map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
+    expect(result.gaps[0]?.detail).toMatch(/Tariff day 2026-10-25/);
+    expect(result.gaps[0]?.detail).toMatch(/2026-10-25 02:30.*repeated/);
+  });
+
+  test('the same windows resolve over a period without a DST change', () => {
+    for (const [start, end] of [
+      ['02:30', '07:30'],
+      ['01:30', '02:30'],
+    ] as const) {
+      const result = resolve(hphc, '2026-08-01', '2026-08-03', { contract: contract(start, end) });
+      expect(result.status).not.toBe('UNSUPPORTED');
+      expect(result.gaps).toEqual([]);
+    }
+  });
+
+  test('a window ending on the DST date before the change is not refused', () => {
+    // 2026-03-29 is outside [2026-03-27, 2026-03-29): its 02:30 boundary is not used.
+    const result = resolve(hphc, '2026-03-27', '2026-03-29', {
+      contract: contract('02:30', '07:30'),
+    });
+    expect(result.gaps).toEqual([]);
+  });
+
+  test('22:00-06:00 still resolves across both DST nights (5 h and 7 h)', () => {
+    const spring = schedule(
+      resolve(hphc, '2026-03-28', '2026-03-30', { contract: wrappingContract }),
+    );
+    expect(hours(at(spring, '2026-03-29', '00:00'))).toBe(5);
+    const autumn = schedule(
+      resolve(hphc, '2026-10-24', '2026-10-26', { contract: wrappingContract }),
+    );
+    expect(hours(at(autumn, '2026-10-25', '00:00'))).toBe(7);
+  });
+});
+
+describe('Tempo', () => {
+  test('every colour x band is priced with its IR price', () => {
+    const s = schedule(resolve(tempo, '2026-03-22', '2026-04-05', { calendars: [realSample] }));
+    // Tariff day 2026-03-22 BLUE, 2026-03-23 RED, 2026-04-01 WHITE (2026-02-01 version).
+    expect(row(at(s, '2026-03-22', '06:00'))).toBe(
+      '2026-03-22 06:00-22:00 energy-blue-peak 0.1500 BLUE@2026-03-22',
+    );
+    expect(row(at(s, '2026-03-22', '22:00'))).toBe(
+      '2026-03-22 22:00-24:00 energy-blue-off-peak 0.1200 BLUE@2026-03-22',
+    );
+    expect(row(at(s, '2026-04-01', '06:00'))).toBe(
+      '2026-04-01 06:00-22:00 energy-white-peak 0.1850 WHITE@2026-04-01',
+    );
+    expect(row(at(s, '2026-04-02', '00:00'))).toBe(
+      '2026-04-02 00:00-06:00 energy-white-off-peak 0.1440 WHITE@2026-04-01',
+    );
+    expect(row(at(s, '2026-03-23', '06:00'))).toBe(
+      '2026-03-23 06:00-22:00 energy-red-peak 0.6000 RED@2026-03-23',
+    );
+    expect(row(at(s, '2026-03-23', '22:00'))).toBe(
+      '2026-03-23 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-03-23',
+    );
+    expect(new Set(s.intervals.map((i) => i.pricePerKwh))).toEqual(
+      new Set(['0.1500', '0.1200', '0.1850', '0.1440', '0.6000', '0.1560']),
+    );
+  });
+
+  test('every colour x band of the 2026-08-01 version', () => {
+    const calendars: CalendarObservations[] = [
+      {
+        ...versionChange,
+        days: { '2026-08-03': 'BLUE', '2026-08-04': 'WHITE', '2026-08-05': 'RED' },
+      },
+    ];
+    const s = schedule(resolve(tempo, '2026-08-03', '2026-08-06', { calendars }));
+    expect(s.intervals.map(row)).toEqual([
+      '2026-08-03 06:00-22:00 energy-blue-peak 0.1590 BLUE@2026-08-03',
+      '2026-08-03 22:00-24:00 energy-blue-off-peak 0.1260 BLUE@2026-08-03',
+      '2026-08-04 00:00-06:00 energy-blue-off-peak 0.1260 BLUE@2026-08-03',
+      '2026-08-04 06:00-22:00 energy-white-peak 0.1900 WHITE@2026-08-04',
+      '2026-08-04 22:00-24:00 energy-white-off-peak 0.1500 WHITE@2026-08-04',
+      '2026-08-05 00:00-06:00 energy-white-off-peak 0.1500 WHITE@2026-08-04',
+      '2026-08-05 06:00-22:00 energy-red-peak 0.6300 RED@2026-08-05',
+      '2026-08-05 22:00-24:00 energy-red-off-peak 0.1650 RED@2026-08-05',
+      '2026-08-06 00:00-06:00 energy-red-off-peak 0.1650 RED@2026-08-05',
+    ]);
+  });
+
+  test('00:00-06:00 on D carries the colour of D-1', () => {
+    const s = schedule(resolve(tempo, '2026-03-27', '2026-03-29', { calendars: [realSample] }));
+    expect(row(at(s, '2026-03-28', '00:00'))).toBe(
+      '2026-03-28 00:00-06:00 energy-red-off-peak 0.1560 RED@2026-03-27',
+    );
+    expect(row(at(s, '2026-03-28', '06:00'))).toBe(
+      '2026-03-28 06:00-22:00 energy-blue-peak 0.1500 BLUE@2026-03-28',
+    );
+  });
+
+  test('transitions at exactly 06:00 and 22:00, periods bounded by tariff days', () => {
+    const s = schedule(resolve(tempo, '2026-03-23', '2026-03-24', { calendars: [realSample] }));
+    expect(s.intervals.map(row)).toEqual([
+      '2026-03-23 06:00-22:00 energy-red-peak 0.6000 RED@2026-03-23',
+      '2026-03-23 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-03-23',
+      '2026-03-24 00:00-06:00 energy-red-off-peak 0.1560 RED@2026-03-23',
+    ]);
+    expect(s.intervals.map((i) => [utc(i.start), utc(i.end)])).toEqual([
+      ['2026-03-23T05:00:00Z', '2026-03-23T21:00:00Z'],
+      ['2026-03-23T21:00:00Z', '2026-03-23T23:00:00Z'],
+      ['2026-03-23T23:00:00Z', '2026-03-24T05:00:00Z'],
+    ]);
+    expect(s.period).toEqual({
+      start: '2026-03-23T06:00:00+01:00[Europe/Paris]',
+      end: '2026-03-24T06:00:00+01:00[Europe/Paris]',
+    });
+  });
+
+  test('a period edge does not require the colour of the tariff day before it', () => {
+    // realSample has no 2026-03-21: the 2026-03-22 00:00-06:00 slice is outside the period.
+    expect(resolve(tempo, '2026-03-22', '2026-03-23', { calendars: [realSample] }).status).toBe(
+      'PARTIAL',
+    );
+  });
+
+  test('spring DST: 00:00-06:00 lasts 5 h and the 2026-03-28 tariff day lasts 23 h', () => {
+    const s = schedule(resolve(tempo, '2026-03-28', '2026-03-31', { calendars: [springDst] }));
+    const night = at(s, '2026-03-29', '00:00');
+    expect(row(night)).toBe('2026-03-29 00:00-06:00 energy-white-off-peak 0.1440 WHITE@2026-03-28');
+    expect(night.start).toBe('2026-03-29T00:00:00+01:00[Europe/Paris]');
+    expect(night.end).toBe('2026-03-29T06:00:00+02:00[Europe/Paris]');
+    expect(hours(night)).toBe(5);
+    expect(row(at(s, '2026-03-29', '22:00'))).toBe(
+      '2026-03-29 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-03-29',
+    );
+    expect(tariffDayHours(s, '2026-03-28')).toBe(23);
+    expect(tariffDayHours(s, '2026-03-29')).toBe(24);
+  });
+
+  test('autumn DST: 00:00-06:00 lasts 7 h and the 2026-10-24 tariff day lasts 25 h', () => {
+    const s = schedule(resolve(tempo, '2026-10-24', '2026-10-27', { calendars: [autumnDst] }));
+    const night = at(s, '2026-10-25', '00:00');
+    expect(row(night)).toBe('2026-10-25 00:00-06:00 energy-white-off-peak 0.1500 WHITE@2026-10-24');
+    expect(hours(night)).toBe(7);
+    expect(utc(night.start)).toBe('2026-10-24T22:00:00Z');
+    expect(utc(night.end)).toBe('2026-10-25T05:00:00Z');
+    expect(tariffDayHours(s, '2026-10-24')).toBe(25);
+    expect(tariffDayHours(s, '2026-10-25')).toBe(24);
+  });
+
+  test('missing calendar value: UNSUPPORTED, every affected slice listed, nothing defaulted', () => {
+    const result = resolve(tempo, '2026-03-24', '2026-03-27', { calendars: [missingDay] });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.gaps.map((g) => [g.reason, g.start])).toEqual([
+      ['MISSING_CALENDAR_VALUE', '2026-03-25T06:00:00+01:00[Europe/Paris]'],
+      ['MISSING_CALENDAR_VALUE', '2026-03-26T00:00:00+01:00[Europe/Paris]'],
+    ]);
+    expect(result.gaps.every((g) => g.detail.includes('2026-03-25'))).toBe(true);
+    expect(result.warnings[0]).toMatch(/2026-03-25.*MISSING_CALENDAR_VALUE/);
+    expect(JSON.stringify(result)).not.toMatch(/BLUE|0\.13|0\.16/);
+  });
+
+  test('assumption: a version takes effect at local midnight, even inside a Tempo tariff day', () => {
+    const s = schedule(resolve(tempo, '2026-07-30', '2026-08-02', { calendars: [versionChange] }));
+    expect(row(at(s, '2026-07-31', '22:00'))).toBe(
+      '2026-07-31 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-07-31',
+    );
+    expect(at(s, '2026-07-31', '22:00').versionId).toBe('synthetic-tempo/6kVA@2026-02-01');
+    const night = at(s, '2026-08-01', '00:00');
+    expect(row(night)).toBe('2026-08-01 00:00-06:00 energy-red-off-peak 0.1650 RED@2026-07-31');
+    expect(night.versionId).toBe('synthetic-tempo/6kVA@2026-08-01');
+    expect(s.versionIds).toEqual([
+      'synthetic-tempo/6kVA@2026-02-01',
+      'synthetic-tempo/6kVA@2026-08-01',
+    ]);
+  });
+
+  test('a new observation changes intervals but no version id', () => {
+    const a = schedule(resolve(tempo, '2026-08-01', '2026-08-02', { calendars: [versionChange] }));
+    const b = schedule(
+      resolve(tempo, '2026-08-01', '2026-08-02', {
+        calendars: [{ ...versionChange, days: { ...versionChange.days, '2026-08-01': 'WHITE' } }],
+      }),
+    );
+    expect(a.versionIds).toEqual(b.versionIds);
+    expect(a.intervals.map((i) => i.versionId)).toEqual(b.intervals.map((i) => i.versionId));
+    expect(a.intervals.map((i) => i.pricePerKwh)).toEqual(['0.6300', '0.1650', '0.1650']);
+    expect(b.intervals.map((i) => i.pricePerKwh)).toEqual(['0.1900', '0.1500', '0.1500']);
+  });
+});
+
+describe('gaps and rejections', () => {
+  test('date before the first version is NO_EFFECTIVE_VERSION', () => {
+    const result = resolve(base, '2026-01-31', '2026-02-02');
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.gaps).toEqual([
+      {
+        reason: 'NO_EFFECTIVE_VERSION',
+        start: '2026-01-31T00:00:00+01:00[Europe/Paris]',
+        detail: expect.stringContaining('2026-01-31'),
+      },
+    ]);
+  });
+
+  test('no applicable component is NO_APPLICABLE_COMPONENT', () => {
+    const definition = withEnergy(base, [
+      {
+        kind: 'ENERGY',
+        id: 'day',
+        pricePerKwh: '0.2',
+        applicability: { timeWindows: [{ start: '06:00', end: '22:00' }] },
+      },
+    ]);
+    const result = resolve(definition, '2026-08-01', '2026-08-02');
+    expect(result.gaps.map((g) => [g.reason, g.start])).toEqual([
+      ['NO_APPLICABLE_COMPONENT', '2026-08-01T00:00:00+02:00[Europe/Paris]'],
+      ['NO_APPLICABLE_COMPONENT', '2026-08-01T22:00:00+02:00[Europe/Paris]'],
+    ]);
+  });
+
+  test('several applicable components are AMBIGUOUS_COMPONENTS', () => {
+    const definition = withEnergy(base, [
+      { kind: 'ENERGY', id: 'a', pricePerKwh: '0.2', applicability: {} },
+      { kind: 'ENERGY', id: 'b', pricePerKwh: '0.3', applicability: {} },
+    ]);
+    const result = resolve(definition, '2026-08-01', '2026-08-02');
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.gaps[0]?.reason).toBe('AMBIGUOUS_COMPONENTS');
+    expect(result.gaps[0]?.detail).toMatch(/a.*b/);
+  });
+
+  test.each([
+    ['empty', '2026-08-01', '2026-08-01'],
+    ['inverted', '2026-08-02', '2026-08-01'],
+    ['invalid date', '2026-02-30', '2026-03-01'],
+  ])('%s period is UNSUPPORTED', (_, from, to) => {
+    const result = resolve(base, from, to);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.gaps).toEqual([]);
+  });
+
+  test('unknown time zone is UNSUPPORTED', () => {
+    expect(resolve({ ...base, timeZone: 'Mars/Olympus' }, '2026-08-01', '2026-08-02').status).toBe(
+      'UNSUPPORTED',
+    );
+  });
+
+  test('more than one calendar dependency is UNSUPPORTED (M0 limit)', () => {
+    const definition: TariffDefinition = {
+      ...tempo,
+      calendarDependencies: [
+        ...tempo.calendarDependencies,
+        { calendar: 'FR_EJP', dayStartsAt: '07:00', values: ['NORMAL', 'PEAK'] },
+      ],
+    };
+    const result = resolve(definition, '2026-08-01', '2026-08-02', { calendars: [versionChange] });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.warnings[0]).toMatch(/M0/);
+  });
+});
+
+describe('determinism and exactness', () => {
+  test('resolving twice gives deep-equal results', () => {
+    const request: ResolutionRequest = {
+      definition: tempo,
+      calendars: [realSample],
+      period: { fromTariffDay: '2026-03-22', toTariffDay: '2026-04-05' },
+    };
+    expect(resolveTariff(request)).toEqual(resolveTariff(request));
+  });
+
+  test('prices are the exact IR strings', () => {
+    const s = schedule(resolve(tempo, '2026-03-22', '2026-04-05', { calendars: [realSample] }));
+    const irPrices = new Map(
+      tempo.versions.flatMap((v) =>
+        v.components.flatMap((c) =>
+          c.kind === 'ENERGY' ? [[`${v.id}#${c.id}`, c.pricePerKwh] as const] : [],
+        ),
+      ),
+    );
+    for (const i of s.intervals) {
+      expect(i.pricePerKwh).toBe(irPrices.get(`${i.versionId}#${i.componentId}`));
+    }
+    expect(s.intervals.some((i) => i.pricePerKwh === '0.6000')).toBe(true);
+  });
+});
+
+function tariffDayHours(s: ResolvedSchedule, day: string): number {
+  return s.intervals
+    .filter((i) => i.calendarValue?.calendarDay === day)
+    .reduce((sum, i) => sum + hours(i), 0);
+}
+
+function withEnergy(
+  definition: TariffDefinition,
+  components: TariffDefinition['versions'][number]['components'],
+): TariffDefinition {
+  return {
+    ...definition,
+    versions: definition.versions.map((v) => ({ ...v, components })),
+  };
+}
