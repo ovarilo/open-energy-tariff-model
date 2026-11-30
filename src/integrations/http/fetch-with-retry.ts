@@ -67,7 +67,7 @@ export async function fetchWithRetry(
       const { response } = outcome;
       if (response.status === 429) {
         const retryAfterSeconds = parseRetryAfter(response.headers.get('Retry-After'));
-        await discard(response);
+        discard(response);
         failure = {
           code: 'rate_limited',
           status: 429,
@@ -83,7 +83,7 @@ export async function fetchWithRetry(
           delayMs = retryAfterSeconds * 1_000;
         }
       } else if (response.status >= 500) {
-        await discard(response);
+        discard(response);
         failure = {
           code: 'server_error',
           status: response.status,
@@ -130,10 +130,12 @@ function parseRetryAfter(value: string | null): number | undefined {
   return Number(value.trim());
 }
 
-async function discard(response: Response): Promise<void> {
-  try {
-    await response.body?.cancel();
-  } catch {
+/**
+ * Releases a body that will not be read. Not awaited: cancelling one branch
+ * of a teed (cloned) body only settles once the other branch is cancelled too.
+ */
+function discard(response: Response): void {
+  response.body?.cancel().catch(() => {
     // The body is not needed; a failure to release it changes nothing.
-  }
+  });
 }
