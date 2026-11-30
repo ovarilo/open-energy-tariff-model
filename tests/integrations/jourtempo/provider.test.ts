@@ -102,14 +102,19 @@ describe('createJourTempoProvider', () => {
         period: { fromTariffDay: '2027-01-15', toTariffDay: '2027-01-16' },
       });
 
-    const refused = confirmedCalendarObservations(snapshot);
+    const refused = confirmedCalendarObservations(snapshot, {
+      freshness: { mode: 'historical-replay' },
+    });
     expect(refused.observations.days).toEqual({});
     expect(refused.excluded).toEqual([
       { tariffDay: '2027-01-14', reason: 'MIRROR_NOT_ACCEPTED' },
       { tariffDay: '2027-01-15', reason: 'UNKNOWN' },
     ]);
 
-    const accepted = confirmedCalendarObservations(snapshot, { acceptMirror: true });
+    const accepted = confirmedCalendarObservations(snapshot, {
+      acceptMirror: true,
+      freshness: { mode: 'historical-replay' },
+    });
     expect(accepted.observations.days).toEqual({ '2027-01-14': 'WHITE' });
     const resolution = resolve(accepted);
     expect(resolution.gaps[0]?.reason).toBe('MISSING_CALENDAR_VALUE');

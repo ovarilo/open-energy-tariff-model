@@ -206,7 +206,12 @@ export async function runTempoLive(
 
   const { observations, excluded, freshness } = confirmedCalendarObservations(snapshot, {
     acceptMirror: options.acceptMirror,
-    freshness: { now: deps.now(), policy: CACHE_POLICY, dayStartsAt: TEMPO_DAY_STARTS_AT },
+    freshness: {
+      mode: 'projection',
+      now: deps.now(),
+      policy: CACHE_POLICY,
+      dayStartsAt: TEMPO_DAY_STARTS_AT,
+    },
   });
   out(`snapshot freshness: ${freshness} (today's and later tariff days need FRESH)`);
   out(`excluded days (${excluded.length}):`);
