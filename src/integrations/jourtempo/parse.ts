@@ -102,3 +102,47 @@ function instantString(value: unknown): string | undefined {
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+const HISTORY_HEADER = 'date,couleur,saison';
+
+/**
+ * Validates a `tempo-historique.csv` body (`date,couleur,saison`). The header
+ * must match exactly; any unexpected code, invalid date, season that does not
+ * contain its date (seasons run from 1 September to 31 August), malformed or
+ * blank row, or two rows giving one day different codes rejects the whole
+ * file. Identical duplicate rows collapse into one day.
+ */
+export function parseTempoHistory(text: string): ParseResult<ReadonlyMap<LocalDate, TempoValue>> {
+  const fail = (message: string): ParseResult<ReadonlyMap<LocalDate, TempoValue>> => ({
+    ok: false,
+    message,
+  });
+  const lines = text.split('\n').map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
+  if (lines.at(-1) === '') lines.pop();
+  if (lines[0] !== HISTORY_HEADER) {
+    return fail(`tempo-historique.csv header is ${JSON.stringify(lines[0] ?? '')}.`);
+  }
+
+  const days = new Map<LocalDate, TempoValue>();
+  for (const [index, line] of lines.entries()) {
+    if (index === 0) continue;
+    const where = `tempo-historique.csv line ${index + 1}`;
+    const fields = line.split(',');
+    if (fields.length !== 3) return fail(`${where} does not have 3 columns.`);
+    const [key, code, season] = fields as [string, string, string];
+    const date = parseLocalDate(key);
+    if (date === undefined) return fail(`${where}: ${JSON.stringify(key)} is not a date.`);
+    if (!Object.hasOwn(CODES, code))
+      return fail(`${where}: unexpected code ${JSON.stringify(code)}.`);
+    const startYear = date.month >= 9 ? date.year : date.year - 1;
+    if (season !== `${startYear}-${startYear + 1}`) {
+      return fail(`${where}: season ${JSON.stringify(season)} does not contain ${key}.`);
+    }
+    const value = CODES[code];
+    if (days.has(key) && days.get(key) !== value) {
+      return fail(`${where}: ${key} is listed with two different codes.`);
+    }
+    days.set(key, value);
+  }
+  return { ok: true, value: days };
+}

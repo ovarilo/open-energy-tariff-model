@@ -61,3 +61,15 @@ export function tempoResponse(body: unknown, etag: string): Response {
     headers: { 'Content-Type': 'application/json', ETag: etag },
   });
 }
+
+/** A `tempo-historique.csv` body: the strict header, then one `date,couleur,saison` row per line. */
+export function historyCsv(rows: readonly (readonly [string, string, string])[]): string {
+  return ['date,couleur,saison', ...rows.map((row) => row.join(','))].join('\n') + '\n';
+}
+
+export function csvResponse(text: string, etag: string): Response {
+  return new Response(text, {
+    status: 200,
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', ETag: etag },
+  });
+}

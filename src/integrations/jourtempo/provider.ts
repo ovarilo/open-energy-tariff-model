@@ -16,7 +16,7 @@ import {
   type FetchWithRetryOptions,
   type RetryPolicy,
 } from '../http/fetch-with-retry.ts';
-import { parseTempoDocument, type TempoDocument } from './parse.ts';
+import { type ParseResult, parseTempoDocument, parseTempoHistory } from './parse.ts';
 
 export const JOUR_TEMPO_BASE_URL = 'https://jourtempo.fr/api/v1/';
 
@@ -45,14 +45,19 @@ const CALENDAR = 'FR_TEMPO';
 const TIME_ZONE = 'Europe/Paris';
 
 /**
- * Provider over the Jour Tempo public API (`tempo.json`). Days it publishes
- * are `CONFIRMED` from a `MIRROR` source; `inconnu` and days it does not cover
- * are `UNKNOWN` without a value. Any inconsistent response is rejected whole
- * as `invalid_response`.
+ * Provider over the Jour Tempo public API. Days it publishes are `CONFIRMED`
+ * from a `MIRROR` source; `inconnu` and days it does not cover are `UNKNOWN`
+ * without a value. Any inconsistent response is rejected whole as
+ * `invalid_response`.
  *
- * The provider remembers the last valid body and its ETag and sends
- * `If-None-Match`; a 304 rebuilds the snapshot of the requested range from
- * that body with `notModified: true` and `retrievedAt` set to `now()`.
+ * `tempo.json` covers the current season from its first day on; days before
+ * it come from `tempo-historique.csv`, fetched only when the range starts
+ * earlier. A CSV failure fails the whole result: no partial data.
+ *
+ * The provider remembers the last valid body of each file and its ETag and
+ * sends `If-None-Match`; a 304 replays that body, and the result is
+ * `notModified` only when every file it read answered 304. `retrievedAt` is
+ * always `now()`.
  */
 export function createJourTempoProvider(
   options: JourTempoProviderOptions = {},
@@ -66,49 +71,25 @@ export function createJourTempoProvider(
     timeoutMs: options.timeoutMs ?? 10_000,
     retry: options.retry ?? defaultRetryPolicy,
   };
-  const tempoUrl = new URL('tempo.json', baseUrl).toString();
-  let cached: { readonly etag: string | undefined; readonly document: TempoDocument } | undefined;
-
-  async function fetchTempo(): Promise<
-    | { ok: true; document: TempoDocument; etag: string | undefined; notModified: boolean }
-    | { ok: false; failure: ProviderFailure }
-  > {
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    if (cached?.etag !== undefined) headers['If-None-Match'] = cached.etag;
-    const result = await fetchWithRetry(tempoUrl, { headers }, http);
-    if (!result.ok) return result;
-    const { response, attempts } = result;
-    const invalid = (message: string) => ({
-      ok: false as const,
-      failure: { code: 'invalid_response' as const, status: response.status, message, attempts },
-    });
-
-    if (response.status === 304) {
-      if (cached?.etag === undefined) return invalid('304 Not Modified without a cached body.');
-      return { ok: true, ...cached, notModified: true };
-    }
-    if (!response.ok) {
-      return {
-        ok: false,
-        failure: {
-          code: response.status >= 400 ? 'rejected_request' : 'invalid_response',
-          status: response.status,
-          message: `tempo.json answered HTTP ${response.status}.`,
-          attempts,
-        },
-      };
-    }
+  const tempo = cachedResource(baseUrl, 'tempo.json', 'application/json', http, (text) => {
     let body: unknown;
     try {
-      body = JSON.parse(await response.text());
+      body = JSON.parse(text);
     } catch (error) {
-      return invalid(`tempo.json is not JSON: ${error instanceof Error ? error.message : error}`);
+      return {
+        ok: false,
+        message: `tempo.json is not JSON: ${error instanceof Error ? error.message : error}`,
+      };
     }
-    const parsed = parseTempoDocument(body);
-    if (!parsed.ok) return invalid(parsed.message);
-    cached = { etag: response.headers.get('ETag') ?? undefined, document: parsed.value };
-    return { ok: true, ...cached, notModified: false };
-  }
+    return parseTempoDocument(body);
+  });
+  const history = cachedResource(
+    baseUrl,
+    'tempo-historique.csv',
+    'text/csv',
+    http,
+    parseTempoHistory,
+  );
 
   return {
     source,
@@ -125,19 +106,26 @@ export function createJourTempoProvider(
           },
         };
       }
-      const tempo = await fetchTempo();
-      if (!tempo.ok) return tempo;
+      const current = await tempo.get();
+      if (!current.ok) return current;
+      const document = current.value;
+      const firstDay = tariffDays[0];
+      const needsHistory = firstDay !== undefined && firstDay < document.firstDay;
+      const past = needsHistory ? await history.get() : undefined;
+      if (past !== undefined && !past.ok) return past;
 
       const retrievedAt = now();
-      const { document, etag } = tempo;
       const days = tariffDays.map((tariffDay): CalendarDayObservation => {
         const base = { calendar: CALENDAR, tariffDay, source, retrievedAt };
-        if (!document.days.has(tariffDay)) return { ...base, status: 'UNKNOWN' };
-        const value = document.days.get(tariffDay);
+        const fromHistory = tariffDay < document.firstDay;
+        const known = fromHistory ? past?.value : document.days;
+        if (known === undefined || !known.has(tariffDay)) return { ...base, status: 'UNKNOWN' };
+        const value = known.get(tariffDay);
+        const etag = fromHistory ? past?.etag : current.etag;
         return {
           ...base,
           ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
-          publishedAt: document.collectedAt,
+          ...(fromHistory ? {} : { publishedAt: document.collectedAt }),
           ...(etag === undefined ? {} : { sourceRevision: etag }),
         };
       });
@@ -150,7 +138,76 @@ export function createJourTempoProvider(
         days,
         findings: [],
       };
-      return { ok: true, notModified: tempo.notModified, snapshot };
+      const notModified = current.notModified && (past?.notModified ?? true);
+      return { ok: true, notModified, snapshot };
+    },
+  };
+}
+
+type Fetched<T> =
+  | {
+      readonly ok: true;
+      readonly value: T;
+      readonly etag: string | undefined;
+      readonly notModified: boolean;
+    }
+  | { readonly ok: false; readonly failure: ProviderFailure };
+
+/**
+ * One Jour Tempo file behind a conditional GET: remembers the last valid
+ * body and its ETag, sends `If-None-Match`, replays the body on 304. A
+ * rejected response never replaces the remembered body.
+ */
+function cachedResource<T>(
+  baseUrl: string,
+  name: string,
+  accept: string,
+  http: FetchWithRetryOptions,
+  parse: (text: string) => ParseResult<T>,
+): { get(): Promise<Fetched<T>> } {
+  const url = new URL(name, baseUrl).toString();
+  let cached: { readonly etag: string | undefined; readonly value: T } | undefined;
+
+  return {
+    async get(): Promise<Fetched<T>> {
+      const headers: Record<string, string> = { Accept: accept };
+      if (cached?.etag !== undefined) headers['If-None-Match'] = cached.etag;
+      const result = await fetchWithRetry(url, { headers }, http);
+      if (!result.ok) return result;
+      const { response, attempts } = result;
+      const invalid = (message: string) => ({
+        ok: false as const,
+        failure: { code: 'invalid_response' as const, status: response.status, message, attempts },
+      });
+
+      if (response.status === 304) {
+        if (cached?.etag === undefined)
+          return invalid(`304 Not Modified without a cached ${name}.`);
+        return { ok: true, ...cached, notModified: true };
+      }
+      if (!response.ok) {
+        return {
+          ok: false,
+          failure: {
+            code: response.status >= 400 ? 'rejected_request' : 'invalid_response',
+            status: response.status,
+            message: `${name} answered HTTP ${response.status}.`,
+            attempts,
+          },
+        };
+      }
+      let text: string;
+      try {
+        text = await response.text();
+      } catch (error) {
+        return invalid(
+          `${name} body could not be read: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+      const parsed = parse(text);
+      if (!parsed.ok) return invalid(parsed.message);
+      cached = { etag: response.headers.get('ETag') ?? undefined, value: parsed.value };
+      return { ok: true, ...cached, notModified: false };
     },
   };
 }
