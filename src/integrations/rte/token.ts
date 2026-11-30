@@ -123,16 +123,17 @@ export function createRteTokenClient(options: RteTokenClientOptions): RteTokenCl
 /**
  * Replaces every known secret in a failure message. `fetchWithRetry` copies
  * the message of a thrown fetch error verbatim, and a transport may quote
- * the request in it; every other message here is fixed text.
+ * the request in it; every other message here is fixed text. Longer
+ * secrets go first: one may contain another (a secret holding the client
+ * id), and replacing the shorter one first would leave the rest in clear.
  */
 export function redactFailure(
   failure: ProviderFailure,
   secrets: readonly string[],
 ): ProviderFailure {
   let message = failure.message;
-  for (const secret of secrets) {
-    if (secret !== '') message = message.replaceAll(secret, '[redacted]');
-  }
+  const longestFirst = secrets.filter((s) => s !== '').sort((a, b) => b.length - a.length);
+  for (const secret of longestFirst) message = message.replaceAll(secret, '[redacted]');
   return message === failure.message ? failure : { ...failure, message };
 }
 

@@ -98,6 +98,19 @@ describe('createRteClient getJson', () => {
     expect(fake.dataCalls).toHaveLength(2);
   });
 
+  test('counts the data attempts when the fresh token after a data 401 fails', async () => {
+    const { client, fake } = setup([tokenResponse('tok-1'), empty(401)], [empty(401)]);
+
+    const result = await client.getJson(URL_);
+
+    expect(result).toEqual({
+      ok: false,
+      failure: expect.objectContaining({ code: 'auth_invalid', status: 401, attempts: 2 }),
+    });
+    expect(fake.tokenCalls).toHaveLength(2);
+    expect(fake.dataCalls).toHaveLength(1);
+  });
+
   test('maps a token 400 invalid_client to auth_invalid without any data request', async () => {
     const { client, fake } = setup([json(400, { error: 'invalid_client' })], [json(200, BODY)]);
 

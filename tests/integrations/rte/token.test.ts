@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vite-plus/test';
 import type { FetchWithRetryOptions } from '../../../src/integrations/http/fetch-with-retry.ts';
-import { createRteTokenClient, RTE_TOKEN_URL } from '../../../src/integrations/rte/token.ts';
+import {
+  createRteTokenClient,
+  redactFailure,
+  RTE_TOKEN_URL,
+} from '../../../src/integrations/rte/token.ts';
 import {
   empty,
   fakeClock,
@@ -187,5 +191,24 @@ describe('createRteTokenClient', () => {
 
     expect((await client.get()).ok).toBe(false);
     expect(await client.get()).toEqual({ ok: true, accessToken: 'tok-1' });
+  });
+});
+
+describe('redactFailure', () => {
+  test('redacts a secret that contains another secret without leaving fragments', () => {
+    const clientId = 'canary-id';
+    const clientSecret = 'left-canary-id-right';
+    const failure = {
+      code: 'network_error' as const,
+      status: 0,
+      message: `connect failed: ${clientSecret}`,
+      attempts: 1,
+    };
+
+    const redacted = redactFailure(failure, ['', clientId, clientSecret]);
+
+    expect(redacted.message).toBe('connect failed: [redacted]');
+    expect(redacted.message).not.toContain('left');
+    expect(redacted.message).not.toContain('right');
   });
 });

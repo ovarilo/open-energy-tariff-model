@@ -131,8 +131,9 @@ or archive was published, is stamped on every day; without it the days carry no 
 - Source `rte`, authority `AUTHORITATIVE`: RTE publishes the Tempo colours.
 - OAuth 2 `client_credentials` on `https://digital.iservices.rte-france.com/token/oauth/`; the
   token is reused until 60 s before its `expires_in` (two hours) ends.
-- Reads `tempo_like_calendars` from Paris midnight to Paris midnight, in windows of at most 366
-  days, never past today + 2. A listed day is `CONFIRMED`, or `PROVISIONAL` when RTE flags it
+- Reads `tempo_like_calendars` from Paris midnight to Paris midnight, in windows of at most 365
+  days (one under the 366-day cap, so a window across two DST changes stays under 366 × 24 h,
+  see #45), never past today + 2. A listed day is `CONFIRMED`, or `PROVISIONAL` when RTE flags it
   as a fallback (`fallback_status=true`); a day RTE does not list is `UNKNOWN`.
 - Open questions: #41 (answer before publication), #42 (quota), #43 (fallback colour), #45
   (midnight bounds).
