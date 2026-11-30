@@ -18,6 +18,7 @@ import {
   type GladysToOcpiResult,
   type LedgerClient,
   type LedgerEstimateResult,
+  type LedgerUnsafeSession,
 } from '../../src/index.ts';
 import { readFixture } from '../support/fixtures.ts';
 
@@ -41,9 +42,10 @@ function project(
   calendars: readonly CalendarObservations[],
   period: GladysToOcpiInput['period'],
   contract?: GladysToOcpiInput['contract'],
+  file: unknown = gladysFile,
 ): GladysToOcpiResult {
   return projectGladysTariffToOcpi221({
-    gladysFile,
+    gladysFile: file,
     key,
     kva: '6',
     ...(contract === undefined ? {} : { contract }),
@@ -66,15 +68,24 @@ const tempo = () =>
     toTariffDay: '2026-04-03',
   });
 
-/** Prices the projected tariff for a session split at every schedule boundary. */
+/**
+ * Prices the projected tariff for a session split at every schedule boundary,
+ * through the guarded {@link LedgerClient.estimateProjected}.
+ */
 async function priceIfSupported(
   result: GladysToOcpiResult,
   session: { start: string; end: string; powerKw?: string },
   ledger: LedgerClient,
-): Promise<LedgerEstimateResult | undefined> {
+): Promise<LedgerEstimateResult | LedgerUnsafeSession | undefined> {
   if (result.status === 'UNSUPPORTED' || !result.data || !result.schedule) return undefined;
   const split = splitConstantPowerSession(result.schedule, { powerKw: '1', ...session });
-  return ledger.estimate({ tariff: result.data, timeZone, currency: 'EUR', ...split });
+  return ledger.estimateProjected({
+    schedule: result.schedule,
+    tariff: result.data,
+    timeZone,
+    currency: 'EUR',
+    ...split,
+  });
 }
 
 async function totalOf(
@@ -236,6 +247,55 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     expect(total?.exclVat).toBe('0.3250');
   });
 
+  describe('TTC → HT rounding: a 0.0001 EUR gap on incl_vat', () => {
+    // Every price of the synthetic fixture has at most 3 decimals, so p / 1.2
+    // is never a 4-dp tie: its rounding error is at most 1/3 of 0.0001, i.e.
+    // under 0.00005 once multiplied by 1.2, and the Ledger's 4-dp incl_vat
+    // rounds back to p (the zero deltas of the Tempo table). A 4-dp price p
+    // with p × 10000 ≡ 3 (mod 6) makes p / 1.2 a tie: half-even rounding moves
+    // it by 0.00005, i.e. 0.00006 tax included, and incl_vat keeps 0.0001.
+    // This in-memory variant of the HP/HC contract carries two such prices.
+    type Row = { price_type: string; hour_slots: string | null; price: number };
+    const source = (gladysFile as Record<string, Record<string, Row[]>>)[
+      'synthetic-peak-off-peak'
+    ]!['6']!;
+    const roundingFile = {
+      'synthetic-rounding': {
+        '6': source.map((row) =>
+          row.price_type !== 'consumption'
+            ? row
+            : { ...row, price: row.hour_slots === 'TO_REPLACE_PEAK' ? 1839 : 1833 },
+        ),
+      },
+    };
+
+    test.each([
+      // 0.1839 / 1.2 = 0.15325 → 0.1532 (half-even; half-up would give
+      // 0.1533); 0.1532 × 1.2 = 0.18384 → 0.1838; 0.1838 − 0.1839 = −0.0001
+      ['HP', '2026-06-10T10:00', '0.1532', '0.1839', '-0.0001'],
+      // 0.1833 / 1.2 = 0.15275 → 0.1528 (half-even; truncation would give
+      // 0.1527); 0.1528 × 1.2 = 0.18336 → 0.1834; 0.1834 − 0.1833 = 0.0001
+      ['HC', '2026-06-10T23:00', '0.1528', '0.1833', '0.0001'],
+    ])('%s: 1 kWh × price', async (_name, localStart, exclVat, ttc, delta) => {
+      const result = project(
+        'synthetic-rounding',
+        [],
+        june,
+        { subscribedPowerKva: '6', offPeakWindows: [{ start: '22:00', end: '06:00' }] },
+        roundingFile,
+      );
+      const start = Temporal.PlainDateTime.from(localStart).toZonedDateTime(timeZone);
+      const total = await totalOf(
+        result,
+        { start: start.toString(), end: start.add({ hours: 1 }).toString() },
+        ledger,
+      );
+
+      expect(total?.exclVat).toBe(exclVat);
+      expect(new Decimal(total!.inclVat!).minus(ttc).toString()).toBe(delta);
+    });
+  });
+
   test('a missing calendar day stops the pipeline before any Ledger request', async () => {
     const fetchSpy = vi.fn(globalThis.fetch);
     const spiedLedger = createLedgerClient({ baseUrl: ledgerUrl ?? '', fetch: fetchSpy });
@@ -262,7 +322,9 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
-  test('a native OCPI tariff passed through verbatim is priced', async () => {
+  // A native tariff has no ResolvedSchedule, so estimateProjected cannot
+  // guard it: this test calls the unguarded estimate() on purpose.
+  test('a native OCPI tariff (no schedule, unguarded estimate) is priced', async () => {
     const imported = importNativeOcpiTariff221(
       readFixture('ocpi', 'native-charging-tariff.v221.json'),
     );
@@ -321,7 +383,7 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     expect(priced.ok && priced.total?.exclVat).toBe('5.0000');
   });
 
-  test('a session starting before the tariff start_date_time fails with pricing_failed', async () => {
+  test('documents Ledger behaviour: a session before start_date_time fails with pricing_failed', async () => {
     const result = tempo();
     // The tariff starts at 2026-03-27T05:00:00Z (06:00 local); one hour before.
     const priced = await ledger.estimate({

@@ -110,9 +110,11 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
 - A `charge_curve` interval without `power_kw` matches `min_power` restrictions. Fixed on this
   side in `0427bfe`: the client now sends `power_kw` on every interval.
 - `incl_vat` is computed from the rounded excl. VAT price, so it can differ from the source TTC
-  price by the rounding delta. The synthetic prices show no delta (Tempo WHITE peak:
-  0.1850 / 1.2 → 0.1542, then 0.1542 × 1.2 = 0.18504 → 0.1850), but a TTC price of 0.1575 would
-  export as 0.1312 and come back as 0.15744 → 0.1574, a −0.0001 delta.
+  price by the rounding delta. The fixture prices have at most 3 decimals and show no delta
+  (Tempo WHITE peak: 0.1850 / 1.2 → 0.1542, then 0.1542 × 1.2 = 0.18504 → 0.1850): at 20 % VAT
+  a delta needs a 4-dp TTC price whose division by 1.2 is a tie. The integration tests pin two
+  such prices on an in-memory HP/HC variant: 0.1839 → 0.1532 → 0.1838 (−0.0001) and
+  0.1833 → 0.1528 → 0.1834 (+0.0001).
 
 ## Ledger lint of the exports
 
