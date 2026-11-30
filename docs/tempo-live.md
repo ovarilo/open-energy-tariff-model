@@ -259,8 +259,12 @@ Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller
    per changed day;
 3. regenerates only the projections whose period holds a changed day, that were never published,
    whose last regeneration failed, whose `definitionVersion` changed, or whose subscription
-   changed (its `period`, `input`, `ocpi` or `tariffIdBase`); every other projection is
-   `UNCHANGED`;
+   changed (its `period`, `input`, `ocpi` or `tariffIdBase`), or whose trust policy changed
+   (`acceptMirror` or the freshness policy; a record saved without one counts as changed);
+   every other projection is `UNCHANGED`. A projection published with `--accept-mirror` and
+   refreshed without it is re-evaluated: its mirror days are excluded, nothing is published
+   and its recorded revision stays current. Like `tempo:live`, `tempo:refresh` passes
+   `freshness`, so the current tariff day and later ones of a `STALE` snapshot are excluded;
 4. saves the refresh state once, at the end, and only when some source ever answered.
 
 Every subscription period must lie within `range`: a period outside it, like a duplicate

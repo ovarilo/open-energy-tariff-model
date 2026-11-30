@@ -29,6 +29,12 @@ export interface ProjectionRecord {
    * different (or missing) hash makes the projection due for regeneration.
    */
   readonly subscriptionHash?: string;
+  /**
+   * `trustPolicyHash` of the `acceptMirror` and freshness policy `current`
+   * was generated under. A different (or missing) hash makes the projection
+   * due for regeneration.
+   */
+  readonly trustPolicyHash?: string;
 }
 
 export interface RefreshState {

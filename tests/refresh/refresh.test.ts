@@ -722,6 +722,162 @@ describe('refreshTempoProjections: subscription changes', () => {
   });
 });
 
+describe('refreshTempoProjections: trust policy changes', () => {
+  test('a mirror no longer accepted re-evaluates the projection and keeps its revision', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(cacheOf(provider(mirror), observations), state, {
+      acceptMirror: true,
+    });
+    const published = first.projections[0]?.tariffId;
+    expect(first.projections[0]?.status).toBe('PUBLISHED');
+    const recorded = (await state.load())?.projections['early'];
+
+    // Restart without --accept-mirror; the calendar did not change.
+    const second = await run(
+      cacheOf(provider(mirror), observations, '2026-04-01T09:00:00Z'),
+      state,
+    );
+    expect(second.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'MIRROR_NOT_ACCEPTED',
+      firstUnresolvedDay: '2026-03-30',
+      tariffId: published,
+    });
+    expect(second.projections[0]?.tariff).toBeUndefined();
+    expect(second.events).toEqual([]);
+    const kept = (await state.load())?.projections['early'];
+    expect(kept?.current).toEqual(recorded?.current);
+    expect(kept?.history).toEqual(recorded?.history);
+    expect(kept?.pending).toBe(true);
+  });
+
+  test('a mirror newly accepted re-evaluates the projection and publishes it', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(cacheOf(provider(mirror), observations), state);
+    expect(first.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'MIRROR_NOT_ACCEPTED',
+    });
+
+    const second = await run(
+      cacheOf(provider(mirror), observations, '2026-04-01T09:00:00Z'),
+      state,
+      { acceptMirror: true },
+    );
+    expect(second.projections[0]?.status).toBe('PUBLISHED');
+    expect(types(second.events)).toEqual(['projection.updated']);
+  });
+
+  test('a record without a stored trust policy is re-evaluated once', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    await run(cacheOf(provider(authoritative), observations), state);
+    // A state file written before the trust policy was recorded.
+    const saved = (await state.load())!;
+    const { trustPolicyHash: _hash, ...legacy } = saved.projections['early']!;
+    await state.save({ ...saved, projections: { early: legacy } });
+
+    const second = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+    );
+    // Regenerated (a tariff is returned) to the recorded content.
+    expect(second.projections[0]?.status).toBe('UNCHANGED');
+    expect(second.projections[0]?.tariff).toBeDefined();
+    expect(second.events).toEqual([]);
+
+    const third = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T10:00:00Z'),
+      state,
+    );
+    expect(third.projections[0]?.status).toBe('UNCHANGED');
+    expect(third.projections[0]?.tariff).toBeUndefined();
+  });
+
+  test('a changed freshness policy re-evaluates the projection', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const freshness = (maxAgeSeconds: number, now: string) => ({
+      now,
+      policy: { maxAgeSeconds },
+      dayStartsAt: '06:00',
+    });
+    await run(cacheOf(provider(authoritative), observations), state, {
+      freshness: freshness(6 * 3600, '2026-04-01T08:00:00Z'),
+    });
+
+    const second = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+      { freshness: freshness(3600, '2026-04-01T09:00:00Z') },
+    );
+    expect(second.projections[0]?.status).toBe('UNCHANGED');
+    expect(second.projections[0]?.tariff).toBeDefined();
+  });
+});
+
+describe('refreshTempoProjections: freshness', () => {
+  test('operational days of a STALE snapshot are not billing input', async () => {
+    // The cache cannot refresh: the snapshot stays the one retrieved at 08:00Z.
+    const observations = new MemoryObservationStore();
+    await run(cacheOf(provider(authoritative), observations), new MemoryRefreshStateStore());
+    const failing: CalendarObservationProvider = {
+      source: authoritative,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'network_error', status: 0, message: 'down', attempts: 1 },
+        }),
+    };
+
+    const result = await run(
+      cacheOf(failing, observations, '2026-04-01T20:00:00Z'),
+      new MemoryRefreshStateStore(),
+      {
+        freshness: {
+          now: '2026-04-01T20:00:00Z',
+          policy: { maxAgeSeconds: 6 * 3600 },
+          dayStartsAt: '06:00',
+        },
+      },
+    );
+    expect(result.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'STALE',
+      firstUnresolvedDay: '2026-04-01',
+    });
+    expect(result.report.excluded).toContainEqual({ tariffDay: '2026-04-01', reason: 'STALE' });
+  });
+
+  test('past days of a STALE snapshot stay billing input', async () => {
+    const observations = new MemoryObservationStore();
+    await run(cacheOf(provider(authoritative), observations), new MemoryRefreshStateStore());
+    const failing: CalendarObservationProvider = {
+      source: authoritative,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'network_error', status: 0, message: 'down', attempts: 1 },
+        }),
+    };
+
+    const result = await run(
+      cacheOf(failing, observations, '2026-04-03T20:00:00Z'),
+      new MemoryRefreshStateStore(),
+      {
+        freshness: {
+          now: '2026-04-03T20:00:00Z',
+          policy: { maxAgeSeconds: 6 * 3600 },
+          dayStartsAt: '06:00',
+        },
+      },
+    );
+    expect(result.projections[0]?.status).toBe('PUBLISHED');
+  });
+});
+
 describe('refreshTempoProjections: validation', () => {
   test('rejects a tariff id base longer than 23 characters before any call', async () => {
     const state = new MemoryRefreshStateStore();

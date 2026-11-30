@@ -5,6 +5,7 @@ import {
   type ConfirmedProjection,
   type ExcludedObservation,
   type ExclusionReason,
+  type ProjectionFreshness,
 } from '../domain/calendar-observation.ts';
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
 import type { UnmappedFeature, ConversionStatus } from '../domain/conversion.ts';
@@ -56,6 +57,23 @@ export function subscriptionHash(subscription: ProjectionSubscription): string {
   return contentHash({ ...subscription, projectionId: undefined, definitionVersion: undefined });
 }
 
+/**
+ * Hash of the trust policy a projection is generated under: `acceptMirror`
+ * and the freshness policy (`maxAgeSeconds`, `dayStartsAt`), never `now`.
+ */
+export function trustPolicyHash(
+  acceptMirror: boolean,
+  freshness: ProjectionFreshness | undefined,
+): string {
+  return contentHash({
+    acceptMirror,
+    freshness:
+      freshness === undefined
+        ? null
+        : { maxAgeSeconds: freshness.policy.maxAgeSeconds, dayStartsAt: freshness.dayStartsAt },
+  });
+}
+
 /** Hash of an OCPI tariff without its `id`: what a tariff id stands for. */
 export function tariffContentHash(tariff: Tariff221): string {
   return contentHash({ ...tariff, id: undefined });
@@ -68,6 +86,12 @@ export interface RefreshTempoProjectionsInput {
   readonly subscriptions: readonly ProjectionSubscription[];
   /** Let `CONFIRMED` MIRROR days through as billing input. */
   readonly acceptMirror: boolean;
+  /**
+   * Set for a projection billed from `now` on: the tariff day holding `now`
+   * and later ones are billing input only while the snapshot is `FRESH`
+   * (excluded as `STALE` otherwise). Absent, freshness is not assessed.
+   */
+  readonly freshness?: ProjectionFreshness;
   /** Defaults to {@link defaultRevisionPolicy}. */
   readonly revisionPolicy?: RevisionPolicy;
   readonly state: RefreshStateStore;
@@ -146,8 +170,9 @@ export interface RefreshTempoProjectionsResult {
  * Refreshes the calendar observations of `range`, emits `calendar.updated`
  * for each day changed since the last refresh, and regenerates the
  * projections whose period holds a changed day, has no published revision
- * yet, failed last time, or whose `definitionVersion` or other subscription
- * fields (period, input, ocpi, tariffIdBase; see `subscriptionHash`) changed.
+ * yet, failed last time, or whose `definitionVersion`, other subscription
+ * fields (period, input, ocpi, tariffIdBase; see `subscriptionHash`) or trust
+ * policy (`acceptMirror`, freshness policy; see `trustPolicyHash`) changed.
  *
  * Revisions derive from content: a regenerated tariff is hashed without its
  * `id` (`last_updated` included, which is the latest `publishedAt` of the
@@ -155,7 +180,7 @@ export interface RefreshTempoProjectionsResult {
  * tariff id the revision policy gives it, announced by `projection.updated`
  * (without `previous` on a first publication). A tariff id already recorded
  * with other content is never emitted again. A period holding an unknown,
- * provisional, conflicting, missing or not-accepted mirror day publishes
+ * provisional, conflicting, missing, stale or not-accepted mirror day publishes
  * nothing and its recorded revision stays current. Replaying the same
  * observations emits nothing. Each event chains to the last one of its type
  * and subject, kept in the state, so a repeat transition gets a new id.
@@ -168,7 +193,7 @@ export interface RefreshTempoProjectionsResult {
 export async function refreshTempoProjections(
   input: RefreshTempoProjectionsInput,
 ): Promise<RefreshTempoProjectionsResult> {
-  const { cache, range, subscriptions, acceptMirror, state: store } = input;
+  const { cache, range, subscriptions, acceptMirror, freshness, state: store } = input;
   const revisionPolicy = input.revisionPolicy ?? defaultRevisionPolicy;
   const eventSource = input.eventSource ?? DEFAULT_EVENT_SOURCE;
   validate(subscriptions, range);
@@ -200,7 +225,10 @@ export async function refreshTempoProjections(
     lastEventIds['calendar.updated'],
   );
   const affected = new Set(affectedProjections(subscriptions, calendarEvents));
-  const confirmed = confirmedCalendarObservations(snapshot, { acceptMirror });
+  const confirmed = confirmedCalendarObservations(snapshot, {
+    acceptMirror,
+    ...(freshness === undefined ? {} : { freshness }),
+  });
   const excludedByDay = new Map(confirmed.excluded.map((e) => [e.tariffDay, e.reason]));
   const publishedAtByDay = new Map(
     snapshot.days.flatMap((d) =>
@@ -219,6 +247,7 @@ export async function refreshTempoProjections(
 
   const context: RegenerationContext = {
     affected,
+    trustPolicyHash: trustPolicyHash(acceptMirror, freshness),
     confirmed,
     excludedByDay,
     publishedAtByDay,
@@ -251,6 +280,8 @@ export async function refreshTempoProjections(
 interface RegenerationContext {
   /** Subscriptions whose period holds a changed calendar day. */
   readonly affected: ReadonlySet<ProjectionSubscription>;
+  /** `trustPolicyHash` of this refresh's `acceptMirror` and freshness policy. */
+  readonly trustPolicyHash: string;
   readonly confirmed: ConfirmedProjection;
   readonly excludedByDay: ReadonlyMap<LocalDate, ExclusionReason>;
   readonly publishedAtByDay: ReadonlyMap<LocalDate, string>;
@@ -286,6 +317,7 @@ function regenerate(
     record.pending === true ||
     record.current.definitionVersion !== subscription.definitionVersion ||
     record.subscriptionHash !== generatedFrom ||
+    record.trustPolicyHash !== context.trustPolicyHash ||
     context.affected.has(subscription);
   if (!due) {
     return {
@@ -399,6 +431,7 @@ function regenerate(
       history:
         record === undefined ? [] : replaced ? [...record.history, previous] : record.history,
       subscriptionHash: generatedFrom,
+      trustPolicyHash: context.trustPolicyHash,
     },
     published: revision,
   };
