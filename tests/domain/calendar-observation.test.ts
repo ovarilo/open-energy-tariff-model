@@ -32,6 +32,9 @@ const mirror: ObservationSource = {
 
 const RETRIEVED_AT = '2026-03-25T12:00:00+01:00';
 
+const REPLAY = { freshness: { mode: 'historical-replay' } } as const;
+const REPLAY_ACCEPTING_MIRROR = { ...REPLAY, acceptMirror: true } as const;
+
 function day(
   tariffDay: string,
   status: ObservationStatus,
@@ -79,6 +82,7 @@ describe('confirmedCalendarObservations', () => {
   test('keeps CONFIRMED days only and builds provenance from the source', () => {
     const result = confirmedCalendarObservations(
       snapshot([day('2026-03-23', 'CONFIRMED', 'RED'), day('2026-03-24', 'CONFIRMED', 'WHITE')]),
+      REPLAY,
     );
     expect(result.excluded).toEqual([]);
     expect(result.observations).toEqual({
@@ -102,7 +106,7 @@ describe('confirmedCalendarObservations', () => {
   test('omits uri from provenance when the source has none', () => {
     const result = confirmedCalendarObservations(
       snapshot([day('2026-03-23', 'CONFIRMED', 'RED', mirror)]),
-      { acceptMirror: true },
+      REPLAY_ACCEPTING_MIRROR,
     );
     expect(result.observations.provenance).not.toHaveProperty('uri');
     expect(validateAgainst('calendar-observations', result.observations).valid).toBe(true);
@@ -115,6 +119,7 @@ describe('confirmedCalendarObservations', () => {
         day('2026-03-24', 'PROVISIONAL', 'BLUE'),
         day('2026-03-25', 'UNKNOWN'),
       ]),
+      REPLAY,
     );
     expect(result.observations.days).toEqual({ '2026-03-23': 'RED' });
     expect(result.excluded).toEqual([
@@ -136,24 +141,27 @@ describe('confirmedCalendarObservations', () => {
   });
 
   test('a CONFIRMED day without a value is excluded as UNKNOWN', () => {
-    const result = confirmedCalendarObservations(snapshot([day('2026-03-23', 'CONFIRMED')]));
+    const result = confirmedCalendarObservations(
+      snapshot([day('2026-03-23', 'CONFIRMED')]),
+      REPLAY,
+    );
     expect(result.observations.days).toEqual({});
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-23', reason: 'UNKNOWN' }]);
   });
 
   test('MIRROR days are excluded unless acceptMirror is true', () => {
     const mirrored = snapshot([day('2026-03-23', 'CONFIRMED', 'RED', mirror)]);
-    const refused = confirmedCalendarObservations(mirrored);
+    const refused = confirmedCalendarObservations(mirrored, REPLAY);
     expect(refused.observations.days).toEqual({});
     expect(refused.excluded).toEqual([{ tariffDay: '2026-03-23', reason: 'MIRROR_NOT_ACCEPTED' }]);
     expect(resolveWith(refused, '2026-03-23', '2026-03-24').gaps[0]?.reason).toBe(
       'MISSING_CALENDAR_VALUE',
     );
     expect(
-      confirmedCalendarObservations(mirrored, { acceptMirror: false }).observations.days,
+      confirmedCalendarObservations(mirrored, { ...REPLAY, acceptMirror: false }).observations.days,
     ).toEqual({});
 
-    const accepted = confirmedCalendarObservations(mirrored, { acceptMirror: true });
+    const accepted = confirmedCalendarObservations(mirrored, REPLAY_ACCEPTING_MIRROR);
     expect(accepted.observations.days).toEqual({ '2026-03-23': 'RED' });
     expect(accepted.excluded).toEqual([]);
   });
@@ -163,15 +171,15 @@ describe('confirmedCalendarObservations', () => {
       snapshot([day('2026-03-23', 'CONFIRMED', 'RED')]),
       snapshot([day('2026-03-24', 'CONFIRMED', 'WHITE', mirror)]),
     ]);
-    const result = confirmedCalendarObservations(merged, { acceptMirror: true });
+    const result = confirmedCalendarObservations(merged, REPLAY_ACCEPTING_MIRROR);
     expect(result.observations.days).toEqual({ '2026-03-23': 'RED', '2026-03-24': 'WHITE' });
     expect(result.observations.provenance.sourceId).toBe(rte.id);
     expect(result.observations.provenance.notes).toEqual([
       'Includes days observed by jour-tempo/v1 (MIRROR; licence CC0-1.0; Synthetic mirror source).',
     ]);
-    expect(confirmedCalendarObservations(merged).observations.provenance).not.toHaveProperty(
-      'notes',
-    );
+    expect(
+      confirmedCalendarObservations(merged, REPLAY).observations.provenance,
+    ).not.toHaveProperty('notes');
   });
 
   test('a day carrying a conflict finding is excluded as SOURCE_CONFLICT', () => {
@@ -179,7 +187,7 @@ describe('confirmedCalendarObservations', () => {
       snapshot([day('2026-03-23', 'CONFIRMED', 'RED')]),
       snapshot([day('2026-03-23', 'CONFIRMED', 'WHITE', mirror)]),
     ]);
-    const result = confirmedCalendarObservations(merged, { acceptMirror: true });
+    const result = confirmedCalendarObservations(merged, REPLAY_ACCEPTING_MIRROR);
     expect(result.observations.days).toEqual({});
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-23', reason: 'SOURCE_CONFLICT' }]);
     expect(resolveWith(result, '2026-03-23', '2026-03-24').gaps[0]?.reason).toBe(
@@ -190,6 +198,7 @@ describe('confirmedCalendarObservations', () => {
   test('contradictory duplicates inside one snapshot are never picked silently', () => {
     const result = confirmedCalendarObservations(
       snapshot([day('2026-03-23', 'CONFIRMED', 'RED'), day('2026-03-23', 'CONFIRMED', 'BLUE')]),
+      REPLAY,
     );
     expect(result.observations.days).toEqual({});
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-23', reason: 'SOURCE_CONFLICT' }]);
@@ -205,6 +214,7 @@ describe('confirmedCalendarObservations', () => {
         day('2026-10-25', 'CONFIRMED', 'BLUE'),
         day('2026-10-26', 'CONFIRMED', 'WHITE'),
       ]),
+      REPLAY,
     );
     expect(Object.keys(result.observations.days)).toEqual([
       '2026-03-28',
@@ -254,7 +264,7 @@ describe('mergeObservationSnapshots', () => {
       snapshot([day('2026-03-23', 'CONFIRMED', 'RED', mirror)]),
     ]);
     expect(merged.days).toEqual([day('2026-03-23', 'CONFIRMED', 'RED', mirror)]);
-    expect(confirmedCalendarObservations(merged).excluded).toEqual([
+    expect(confirmedCalendarObservations(merged, REPLAY).excluded).toEqual([
       { tariffDay: '2026-03-23', reason: 'MIRROR_NOT_ACCEPTED' },
     ]);
   });
@@ -300,7 +310,7 @@ describe('mergeObservationSnapshots', () => {
     expect(merged.findings.map((f) => [f.code, f.tariffDay])).toEqual([
       ['DUPLICATE_OBSERVATION', '2026-03-23'],
     ]);
-    expect(confirmedCalendarObservations(merged, { acceptMirror: true }).excluded).toEqual([
+    expect(confirmedCalendarObservations(merged, REPLAY_ACCEPTING_MIRROR).excluded).toEqual([
       { tariffDay: '2026-03-23', reason: 'SOURCE_CONFLICT' },
     ]);
   });
@@ -362,7 +372,7 @@ describe('assessFreshness', () => {
   test('STALE never changes a CONFIRMED value nor fills a gap', () => {
     const s = snapshot([day('2026-03-23', 'CONFIRMED', 'RED'), day('2026-03-24', 'UNKNOWN')]);
     expect(assessFreshness(s, '2026-03-30T00:00:00+02:00', policy)).toBe('STALE');
-    const result = confirmedCalendarObservations(s);
+    const result = confirmedCalendarObservations(s, REPLAY);
     expect(result.observations.days).toEqual({ '2026-03-23': 'RED' });
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-24', reason: 'UNKNOWN' }]);
   });
@@ -377,11 +387,23 @@ describe('confirmedCalendarObservations with a projection freshness', () => {
     day('2026-03-26', 'CONFIRMED', 'BLUE'),
   ]);
   const project = (now: string) =>
-    confirmedCalendarObservations(s, { freshness: { now, policy, dayStartsAt: '06:00' } });
+    confirmedCalendarObservations(s, {
+      freshness: { mode: 'projection', now, policy, dayStartsAt: '06:00' },
+    });
 
-  test('without a freshness option (historical replay), keeps every day whatever the freshness', () => {
+  test('the freshness mode is required: no call compiles without choosing one', () => {
+    const calls = [
+      // @ts-expect-error -- options are required: replay or projection is never implied
+      () => confirmedCalendarObservations(s),
+      // @ts-expect-error -- options without freshness: the mode is never implied either
+      () => confirmedCalendarObservations(s, { acceptMirror: true }),
+    ];
+    expect(calls).toHaveLength(2);
+  });
+
+  test('a historical replay keeps every day whatever the freshness', () => {
     expect(assessFreshness(s, '2026-03-30T12:00:00+02:00', policy)).toBe('STALE');
-    const result = confirmedCalendarObservations(s);
+    const result = confirmedCalendarObservations(s, REPLAY);
     expect(Object.keys(result.observations.days)).toEqual([
       '2026-03-24',
       '2026-03-25',
@@ -433,7 +455,14 @@ describe('confirmedCalendarObservations with a projection freshness', () => {
   test('a day already excluded for another reason keeps that reason', () => {
     const result = confirmedCalendarObservations(
       snapshot([day('2026-03-26', 'PROVISIONAL', 'RED')]),
-      { freshness: { now: '2026-03-26T12:00:00+01:00', policy, dayStartsAt: '06:00' } },
+      {
+        freshness: {
+          mode: 'projection',
+          now: '2026-03-26T12:00:00+01:00',
+          policy,
+          dayStartsAt: '06:00',
+        },
+      },
     );
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-26', reason: 'PROVISIONAL' }]);
   });

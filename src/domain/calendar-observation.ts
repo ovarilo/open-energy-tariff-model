@@ -227,26 +227,32 @@ export interface ExcludedObservation {
   readonly reason: ExclusionReason;
 }
 
-/** Inputs of a projection for billing from `now` on, as opposed to a replay. */
-export interface ProjectionFreshness {
-  /** Current instant, ISO 8601 with offset; never read from a clock here. */
-  readonly now: string;
-  readonly policy: FreshnessPolicy;
-  /** The calendar's `CalendarDependency.dayStartsAt` (06:00 for Tempo). */
-  readonly dayStartsAt: LocalTime;
-}
+/**
+ * What the observations are for, always stated by the caller.
+ *
+ * - `historical-replay`: archived observations replayed as they were; every
+ *   day is kept whatever the snapshot's freshness.
+ * - `projection`: a new projection for billing from `now` on. Operational
+ *   days (the tariff day holding `now` and later ones) are kept only while
+ *   the snapshot is `FRESH`, otherwise excluded as `STALE`; past days are
+ *   kept whatever the freshness.
+ */
+export type ProjectionFreshness =
+  | { readonly mode: 'historical-replay' }
+  | {
+      readonly mode: 'projection';
+      /** Current instant, ISO 8601 with offset; never read from a clock here. */
+      readonly now: string;
+      readonly policy: FreshnessPolicy;
+      /** The calendar's `CalendarDependency.dayStartsAt` (06:00 for Tempo). */
+      readonly dayStartsAt: LocalTime;
+    };
 
 export interface ConfirmedProjectionOptions {
   /** Let `CONFIRMED` MIRROR days through. Off by default: only explicit opt-in. */
   readonly acceptMirror?: boolean;
-  /**
-   * Set for a new projection: operational days (the tariff day holding `now`
-   * and later ones) are kept only while the snapshot is `FRESH`, otherwise
-   * excluded as `STALE`; past days are kept whatever the freshness. Absent
-   * for a historical replay of archived observations, kept whatever their
-   * freshness.
-   */
-  readonly freshness?: ProjectionFreshness;
+  /** Required: a replay is never implied by a missing option. */
+  readonly freshness: ProjectionFreshness;
 }
 
 export interface ConfirmedProjection {
@@ -266,9 +272,9 @@ export interface ConfirmedProjection {
  */
 export function confirmedCalendarObservations(
   snapshot: CalendarObservationSnapshot,
-  options: ConfirmedProjectionOptions = {},
+  options: ConfirmedProjectionOptions,
 ): ConfirmedProjection {
-  const projection = options.freshness;
+  const projection = options.freshness.mode === 'projection' ? options.freshness : undefined;
   const freshness =
     projection === undefined
       ? undefined

@@ -39,13 +39,14 @@ to blue.
 
 ### Freshness of a projection
 
-The caller states what the observations are for; the domain never reads the clock.
+The caller states what the observations are for; the domain never reads the clock. The
+`freshness` option is required: no mode is ever implied by a missing option.
 
-| Use                                                          | Option                                    | Rule                                      |
-| ------------------------------------------------------------ | ----------------------------------------- | ----------------------------------------- |
-| Historical replay of archived observations                   | no `freshness`                            | Kept whatever the freshness               |
-| New projection, past tariff days                             | `freshness: { now, policy, dayStartsAt }` | Kept; the result reports `freshness`      |
-| New projection, operational days (the current one and later) | same                                      | Kept only when `FRESH`, otherwise `STALE` |
+| Use                                                          | Option                                                        | Rule                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------- |
+| Historical replay of archived observations                   | `freshness: { mode: 'historical-replay' }`                    | Kept whatever the freshness               |
+| New projection, past tariff days                             | `freshness: { mode: 'projection', now, policy, dayStartsAt }` | Kept; the result reports `freshness`      |
+| New projection, operational days (the current one and later) | same                                                          | Kept only when `FRESH`, otherwise `STALE` |
 
 The current tariff day is the one holding `now` in the snapshot's time zone, with days starting
 at `dayStartsAt` (06:00 for Tempo, from the tariff's calendar dependency): at 05:59 Europe/Paris

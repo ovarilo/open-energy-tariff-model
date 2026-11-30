@@ -120,8 +120,14 @@ describe('createStaticTempoProvider', () => {
     const snapshot = snapshotOf(
       await provider.fetchObservations({ fromTariffDay: '2026-03-22', toTariffDay: '2026-04-06' }),
     );
-    expect(confirmedCalendarObservations(snapshot).excluded).toHaveLength(15);
-    const accepted = confirmedCalendarObservations(snapshot, { acceptMirror: true });
+    expect(
+      confirmedCalendarObservations(snapshot, { freshness: { mode: 'historical-replay' } })
+        .excluded,
+    ).toHaveLength(15);
+    const accepted = confirmedCalendarObservations(snapshot, {
+      acceptMirror: true,
+      freshness: { mode: 'historical-replay' },
+    });
     expect(accepted.excluded).toEqual([]);
     expect(accepted.observations.days).toEqual(sample.days);
   });
