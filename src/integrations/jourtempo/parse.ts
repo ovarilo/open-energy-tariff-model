@@ -95,7 +95,8 @@ function announcedDay(
   return { date, code: value.code, value: CODES[value.code] };
 }
 
-function instantString(value: unknown): string | undefined {
+/** `value` itself when it is a string that parses as an ISO 8601 instant. */
+export function instantString(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   try {
     Temporal.Instant.from(value);

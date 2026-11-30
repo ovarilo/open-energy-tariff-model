@@ -11,6 +11,7 @@ import {
   parseJson,
   readBodyOf2xxOr400,
   redactFailure,
+  redactionSecrets,
 } from './token.ts';
 
 export interface RteClientOptions {
@@ -72,10 +73,7 @@ export function createRteClient(options: RteClientOptions): RteClient {
     now: options.now ?? (() => Temporal.Now.instant().toString()),
     ...(options.tokenUrl === undefined ? {} : { tokenUrl: options.tokenUrl }),
   });
-  const basic = Buffer.from(`${options.clientId}:${options.clientSecret}`, 'utf8').toString(
-    'base64',
-  );
-  const credentials = [options.clientId, options.clientSecret, basic];
+  const credentials = redactionSecrets(options.clientId, options.clientSecret);
 
   async function getOnce(url: string, accessToken: string) {
     return fetchWithRetry(

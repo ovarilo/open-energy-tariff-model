@@ -9,10 +9,11 @@ import type {
   ProviderResult,
   TariffDayRange,
 } from '../../domain/calendar-observation-provider.ts';
-import { tariffDaysOf } from '../../domain/tariff-day-range.ts';
+import { isRecord } from '../../domain/guards.ts';
+import { nextDay, tariffDaysOf } from '../../domain/tariff-day-range.ts';
 import type { LocalDate } from '../../domain/tariff.ts';
 import type { RetryPolicy } from '../http/fetch-with-retry.ts';
-import { isRecord } from '../jourtempo/parse.ts';
+import { instantString } from '../jourtempo/parse.ts';
 import { createRteClient } from './client.ts';
 
 export const RTE_DATA_BASE_URL = 'https://digital.iservices.rte-france.com';
@@ -260,20 +261,6 @@ function parisDayOf(value: unknown): LocalDate | undefined {
 function parisMidnight(day: LocalDate): string {
   const zoned = Temporal.PlainDate.from(day).toZonedDateTime(TIME_ZONE);
   return `${day}T00:00:00${zoned.offset}`;
-}
-
-function nextDay(day: LocalDate): LocalDate {
-  return Temporal.PlainDate.from(day).add({ days: 1 }).toString();
-}
-
-function instantString(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  try {
-    Temporal.Instant.from(value);
-    return value;
-  } catch {
-    return undefined;
-  }
 }
 
 function isLater(a: string, b: string): boolean {
