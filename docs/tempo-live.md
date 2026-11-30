@@ -350,6 +350,12 @@ checked too: an id that is not 1 to 36 printable ASCII characters publishes noth
 one, nothing is published (`NO_PUBLISHED_AT`). A revision replaced by a new one moves to the
 projection's `history`, which is append-only.
 
+The refresh state is not a financial archive. A revision records its tariff id, content hash,
+`definitionVersion` and `last_updated`, not the OCPI tariff itself, so a restart cannot rebuild a
+previous tariff from it. Archive the applied tariff where it is billed: in the EV Charge Ledger,
+or on the caller's side when it delivers the `projection.updated` tariff. The recorded id and
+content hash (`tariffContentHash`) tell whether an archived tariff is that revision.
+
 ### What is never published
 
 - A projection whose period holds an unknown, provisional, conflicting, missing or not-accepted
@@ -474,7 +480,9 @@ Running the same refresh again an hour later prints no event and reports the pro
 `UNCHANGED`.
 
 `bun run test:ledger` includes an end-to-end check of this flow: the refreshed revision and its
-correction are priced on a running Ledger, and the previous revision keeps its amount.
+correction are priced on a running Ledger, and the previous revision, priced again from the
+tariff the test kept from the first refresh, keeps its amount. The refresh state only ties that
+tariff to the recorded revision through its id and content hash; it does not restore it.
 
 ## Licensing
 

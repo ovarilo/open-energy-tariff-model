@@ -91,7 +91,9 @@ day affects, and returns `calendar.updated`, `projection.updated` and `tariff.ve
 events. Event ids and tariff revisions derive from content, never from the clock; a published
 tariff id is never reused for other content. Its state (diffed calendar, published revisions,
 last event id per subject)
-lives in a `RefreshStateStore` kept apart from the observation store.
+lives in a `RefreshStateStore` kept apart from the observation store. That state records tariff
+ids and content hashes, not the OCPI tariffs: it is not a financial archive, and the EV Charge
+Ledger (or the caller) archives the applied tariff.
 
 ```text
 calendar-sync cache ──> diff (calendar.updated) ──> affected projections
