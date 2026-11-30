@@ -35,9 +35,9 @@ mise exec -- bun run test:ledger
 
 | Date       | Ledger revision                      | Command               | Result                         |
 | ---------- | ------------------------------------ | --------------------- | ------------------------------ |
-| 2026-11-30 | `6d0b423` (`ocpi-tariffs` `=0.51.0`) | `bun run test:ledger` | 17 passed, 0 failed, 0 skipped |
+| 2026-11-30 | `6d0b423` (`ocpi-tariffs` `=0.51.0`) | `bun run test:ledger` | 22 passed, 0 failed, 0 skipped |
 
-**Not executed in CI.** In the default `bun run test`, `LEDGER_URL` is unset and these 17 tests
+**Not executed in CI.** In the default `bun run test`, `LEDGER_URL` is unset and these 22 tests
 are skipped. CI has no Ledger, so the results above come only from the local run recorded here.
 
 ## Scenarios
@@ -65,6 +65,10 @@ fixture unless a synthetic one is named.
 | Same session without `power_kw` (documents a Ledger limitation) | 2.9950                   |
 | Tempo night sent as one unsplit 10 h interval (limitation)      | 5.8830                   |
 | Session before the tariff `start_date_time`                     | 422 `pricing_failed`     |
+| Session running past the period end (limitation), 05:00 → 07:00 | 0.1249                   |
+| Same session, element `end_date` widened (control)              | 0.2808                   |
+| Lint of the Tempo, HP/HC and BASE exports                       | no warning               |
+| Lint of a broken control tariff                                 | 2 warnings               |
 
 For the Tempo per-band rows, the tests also check that the Ledger's incl. VAT amount stays
 within the rounding delta of the CRE TTC price (see below).
@@ -88,11 +92,30 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
 - `start_date` is inclusive and `end_date` exclusive.
 - A session that starts before the tariff `start_date_time` fails with
   `422 pricing_failed`.
+- **Periods after `end_date_time` cost 0** when the session started inside the window. The
+  Ledger checks `end_date_time` only at session start and keeps pricing later periods by element
+  restrictions; the exported elements' `end_date` stops at the period end, so nothing matches.
+  The Tempo export of tariff days 2026-03-27 to 2026-04-02 ends at 2026-04-03 06:00 local; a
+  05:00 → 07:00 session that day costs 0.1249 (the 05:00–06:00 WHITE off-peak hour only). With
+  the WHITE peak element's `end_date` moved past 2026-04-03, the same session costs 0.2808 even
+  though `end_date_time` is unchanged. Callers must export a period that covers the whole
+  session.
 - A `charge_curve` interval without `power_kw` matches `min_power` restrictions. Fixed on this
   side in `0427bfe`: the client now sends `power_kw` on every interval.
 - `incl_vat` is computed from the rounded excl. VAT price, so it can differ from the CRE TTC price
   by the rounding delta: −0.0001 for Tempo RED off-peak (0.1312 × 1.2 = 0.15744 → 0.1574,
   against 0.1575 TTC).
+
+## Ledger lint of the exports
+
+`createLedgerClient().validateTariff` posts a tariff to `POST /api/v1/tariffs/validate`
+(`{ tariff, ocpi_version: "2.2.1" }`). The endpoint always answers `valid: true` and reports
+problems only as `schema_warning` or `lint_warning` entries, so the tests assert the warning list.
+
+On 2026-11-30 against `6d0b423`, the three exports return **no warning**: Tempo over the real
+calendar (tariff days 2026-03-27 to 2026-04-02), HP/HC with off-peak 22:00–06:00 and BASE
+(2026-06-10 to 2026-06-11). A control tariff with an unknown field and `start_time: "25:00"`
+returns one `schema_warning` and one `lint_warning`, so an empty list is not a silent lint.
 
 ## Ledger-side follow-up candidates
 
@@ -101,6 +124,8 @@ maintainer's authorization.
 
 - **Warn when no tariff element matches a charging period**: an unmatched period is priced at 0
   without any signal today.
+- **Warn when a session runs past the tariff `end_date_time`**: only the session start is checked
+  against the tariff validity today.
 - **Split estimate and CDR periods at restriction boundaries, or warn**: an unsplit period is
   priced entirely with the restriction matching its start.
 - **Treat a missing power as not matching `min_power`/`max_power`, or warn**: today a curve

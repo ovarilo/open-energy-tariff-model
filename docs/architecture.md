@@ -99,6 +99,11 @@ once. Consequences:
   byte-identical output.
 - Native OCPI tariffs pass through verbatim (`LOSSLESS`). Mapping them to the energy IR is
   `PARTIAL` or `UNSUPPORTED` (TIME, PARKING_TIME, `step_size`, kWh/duration restrictions).
+- **Callers must export a period that covers the whole session.** The Ledger checks
+  `start_date_time`/`end_date_time` only at session start. The ENERGY elements' `end_date` stops
+  at the end of the period, so the part of a session that runs past it matches no element and
+  costs zero without warning. A session starting at 05:00 on the last tariff day's morning and
+  ending at 07:00 pays only its first hour.
 
 Known Ledger-side limitation: a CDR or `charge_curve` that is not split at price boundaries is
 priced with the restriction that matches the start of each period. Callers must split sessions

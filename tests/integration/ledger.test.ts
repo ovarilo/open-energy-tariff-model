@@ -322,4 +322,90 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
 
     expect(priced).toMatchObject({ ok: false, status: 422, code: 'pricing_failed' });
   });
+
+  test('documents Ledger limitation: periods after end_date_time cost 0', async () => {
+    const result = tempo();
+    const tariff = result.data!;
+    // Tariff days 2026-03-27 to 2026-04-02 (WHITE); the period ends at
+    // 2026-04-03 06:00 local (CEST), which is end_date_time 04:00Z.
+    expect(tariff.end_date_time).toBe('2026-04-03T04:00:00Z');
+    // 05:00 → 07:00 local on 2026-04-03, split by hand at 06:00: the session
+    // starts inside the window, so splitConstantPowerSession would refuse it.
+    const session = {
+      timeZone,
+      currency: 'EUR',
+      startDateTimeUtc: '2026-04-03T03:00:00Z',
+      chargeCurve: [
+        { duration_hours: 1, energy_kwh: 1, power_kw: 1 },
+        { duration_hours: 1, energy_kwh: 1, power_kw: 1 },
+      ],
+    };
+
+    const priced = await ledger.estimate({ tariff, ...session });
+    // 1 kWh × 0.1249 (WHITE off-peak of tariff day 2026-04-02, 05:00-06:00)
+    // + 1 kWh × 0 (06:00-07:00, after the period: no element matches)
+    // = 0.1249
+    expect(priced.ok && priced.total?.exclVat).toBe('0.1249');
+
+    // Control: the Ledger does not stop at end_date_time once the session has
+    // started. With the WHITE peak element's end_date moved past 2026-04-03,
+    // the same session also pays 1 kWh × 0.1559 = 0.1249 + 0.1559 = 0.2808.
+    const widened = {
+      ...tariff,
+      elements: tariff.elements.map((element) =>
+        element.restrictions?.end_date === '2026-04-03'
+          ? { ...element, restrictions: { ...element.restrictions, end_date: '2026-04-05' } }
+          : element,
+      ),
+    };
+    const control = await ledger.estimate({ tariff: widened, ...session });
+    expect(control.ok && control.total?.exclVat).toBe('0.2808');
+  });
+
+  describe('Ledger lint of the exported tariffs', () => {
+    test.each([
+      ['Tempo over the real calendar', () => tempo()],
+      [
+        'HP/HC with off-peak 22:00-06:00',
+        () =>
+          project('edf-peak-off-peak', [], june, {
+            subscribedPowerKva: '6',
+            offPeakWindows: [{ start: '22:00', end: '06:00' }],
+          }),
+      ],
+      ['BASE', () => project('edf-base', [], june)],
+    ])('%s: no warning', async (_name, exported) => {
+      const linted = await ledger.validateTariff(exported().data!);
+      if (linted.ok && linted.warnings.length > 0) console.info(linted.warnings);
+
+      expect(linted).toEqual({ ok: true, warnings: [] });
+    });
+
+    test('control: the lint reports an out-of-range time and an unknown field', async () => {
+      const base = project('edf-base', [], june).data!;
+      const broken = {
+        ...base,
+        unknown_field: 1,
+        elements: [{ ...base.elements[0]!, restrictions: { start_time: '25:00' } }],
+      };
+
+      const linted = await ledger.validateTariff(broken);
+
+      expect(linted).toEqual({
+        ok: true,
+        warnings: [
+          {
+            code: 'schema_warning',
+            message: 'field is not part of the schema',
+            path: '$.unknown_field',
+          },
+          {
+            code: 'lint_warning',
+            message: 'The value is not valid: input is out of range',
+            path: '$.elements[0].restrictions.start_time',
+          },
+        ],
+      });
+    });
+  });
 });
