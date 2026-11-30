@@ -22,6 +22,17 @@ import type {
   ProviderResult,
   TariffDayRange,
 } from '../../src/index.ts';
+import {
+  jourTempoFake,
+  tempoDocument,
+  tempoResponse,
+} from '../integrations/jourtempo/fake-jourtempo.ts';
+import {
+  calendar as rteCalendar,
+  type RteDay,
+  rteFake,
+  tokenResponse,
+} from '../integrations/rte/fake-rte.ts';
 import { readFixture } from '../support/fixtures.ts';
 import { mirror } from '../support/observation-sources.ts';
 
@@ -627,6 +638,103 @@ describe('mainTempoLive', () => {
     expect(out).toMatch(/^source failure: rte: /m);
     expect(out).toMatch(/^source failure: jourtempo: /m);
     expect(exitCode).toBe(2);
+  });
+
+  describe('--provider rte,jourtempo with both sources answering', () => {
+    // Synthetic CC0 answers: RTE lists `rteDays`, Jour Tempo confirms the
+    // fixture-range days of `jourTempoDays` (French codes) up to today.
+    const env = { RTE_CLIENT_ID: CANARY_ID, RTE_CLIENT_SECRET: CANARY_SECRET };
+    const published = (day: string) =>
+      `${Temporal.PlainDate.from(day).subtract({ days: 1 })}T10:45:00+01:00`;
+
+    function bothSources(rteDays: readonly RteDay[], jourTempoDays: Record<string, string>) {
+      const rte = rteFake([tokenResponse('tok-cli')], [rteCalendar(rteDays)]);
+      const jourTempo = jourTempoFake([
+        tempoResponse(
+          tempoDocument({
+            collecte_le: '2026-04-03T09:47:00+02:00',
+            perime_apres: '2026-04-04T12:00:00+02:00',
+            aujourdhui: { date: '2026-04-03', code: 'bleu', libelle: 'Bleu' },
+            demain: { date: '2026-04-04', code: 'inconnu', libelle: 'Pas encore annoncée' },
+            calendrier: { '2026-03-20': 'bleu', ...jourTempoDays, '2026-04-03': 'bleu' },
+          }),
+          '"etag-cli"',
+        ),
+      ]);
+      const fetch = ((url: string | URL | Request, init?: RequestInit) =>
+        String(url).startsWith('https://jourtempo.fr/')
+          ? jourTempo.fetch(url, init)
+          : rte.fetch(url, init)) as Fetch;
+      return { fetch, rte, jourTempo };
+    }
+
+    const rteDays = (values: Record<string, string>): RteDay[] =>
+      Object.entries(values).map(([day, value]) => ({ day, value, updated: published(day) }));
+
+    test('agreeing sources: the RTE days are used without --accept-mirror', async () => {
+      const { fetch, rte, jourTempo } = bothSources(
+        rteDays({
+          '2026-03-27': 'BLUE',
+          '2026-03-28': 'WHITE',
+          '2026-03-29': 'BLUE',
+          '2026-03-30': 'RED',
+        }),
+        {
+          '2026-03-27': 'bleu',
+          '2026-03-28': 'blanc',
+          '2026-03-29': 'bleu',
+          '2026-03-30': 'rouge',
+        },
+      );
+      const { exitCode, out } = await main(['--provider', 'rte,jourtempo', ...range], env, fetch);
+      expect(rte.dataCalls.length).toBeGreaterThan(0);
+      expect(jourTempo.calls.length).toBeGreaterThan(0);
+      expect(out).not.toMatch(/^source failure:/m);
+      expect(out).toContain('excluded days (0):');
+      expect(out).not.toContain('mirror');
+      expect(out).toContain('OCPI 2.2.1 validation: valid');
+      expect(exitCode).toBe(0);
+    });
+
+    test('disagreeing sources: the day is excluded as SOURCE_CONFLICT', async () => {
+      const { fetch } = bothSources(
+        rteDays({
+          '2026-03-27': 'BLUE',
+          '2026-03-28': 'WHITE',
+          '2026-03-29': 'BLUE',
+          '2026-03-30': 'RED',
+        }),
+        {
+          '2026-03-27': 'bleu',
+          '2026-03-28': 'rouge',
+          '2026-03-29': 'bleu',
+          '2026-03-30': 'rouge',
+        },
+      );
+      const { out } = await main(['--provider', 'rte,jourtempo', ...range], env, fetch);
+      expect(out).toContain('excluded days (1):\n  - 2026-03-28 SOURCE_CONFLICT\n');
+      expect(out).not.toContain('MIRROR_NOT_ACCEPTED');
+    });
+
+    test('a day only the mirror confirms is refused, naming the mirror', async () => {
+      const { fetch } = bothSources(
+        rteDays({ '2026-03-27': 'BLUE', '2026-03-28': 'WHITE', '2026-03-29': 'BLUE' }),
+        {
+          '2026-03-27': 'bleu',
+          '2026-03-28': 'blanc',
+          '2026-03-29': 'bleu',
+          '2026-03-30': 'rouge',
+        },
+      );
+      const { exitCode, out } = await main(['--provider', 'rte,jourtempo', ...range], env, fetch);
+      expect(out).toContain('excluded days (1):\n  - 2026-03-30 MIRROR_NOT_ACCEPTED\n');
+      expect(out).toContain(
+        'jourtempo is a mirror: its days are excluded from billing input. ' +
+          'Pass --accept-mirror to use them.',
+      );
+      expect(out).not.toContain('rte is a mirror');
+      expect(exitCode).toBe(2);
+    });
   });
 
   test('without --interval, runs once and prints no iteration line', async () => {

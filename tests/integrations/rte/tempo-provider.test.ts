@@ -1,57 +1,23 @@
 import { describe, expect, test } from 'vite-plus/test';
 import type { ProviderResult } from '../../../src/domain/calendar-observation-provider.ts';
 import { createRteTempoProvider, RTE_TEMPO_SOURCE } from '../../../src/index.ts';
-import { DATA_URL, fakeClock, type FakeStep, json, rteFake, tokenResponse } from './fake-rte.ts';
+import {
+  calendar,
+  DATA_URL,
+  entry,
+  fakeClock,
+  type FakeStep,
+  json,
+  nextDay,
+  rteFake,
+  tokenResponse,
+} from './fake-rte.ts';
 
 // Synthetic CC0 data shaped like the user guide sample (§5.1.1.3): every
 // colour, date and `updated_date` is invented. No real RTE response here.
 
 const CLIENT_ID = 'canary-id-5b1e07';
 const CLIENT_SECRET = 'canary-secret-9d40aa';
-
-interface Day {
-  readonly day: string;
-  readonly value: string;
-  readonly fallback?: string;
-  readonly updated?: string;
-  /** Overrides of the raw interval, for malformed entries. */
-  readonly start?: string;
-  readonly end?: string;
-}
-
-/** Paris midnight of `day` as RTE writes it, `YYYY-MM-DDT00:00:00+hh:mm`. */
-function parisMidnight(day: string): string {
-  const zoned = Temporal.PlainDate.from(day).toZonedDateTime('Europe/Paris');
-  return `${day}T00:00:00${zoned.offset}`;
-}
-
-function nextDay(day: string): string {
-  return Temporal.PlainDate.from(day).add({ days: 1 }).toString();
-}
-
-function entry(d: Day) {
-  return {
-    start_date: d.start ?? parisMidnight(d.day),
-    end_date: d.end ?? parisMidnight(nextDay(d.day)),
-    value: d.value,
-    ...(d.fallback === undefined ? {} : { fallback: d.fallback }),
-    updated_date: d.updated ?? `${d.day}T00:00:00+01:00`,
-  };
-}
-
-/** A synthetic response; entries are listed newest first, as RTE does (TLC-RG03). */
-function calendar(days: readonly Day[]): Response {
-  const values = days.map(entry).reverse();
-  return json(200, {
-    tempo_like_calendars: [
-      {
-        start_date: values.at(-1)?.start_date ?? '2099-01-01T00:00:00+01:00',
-        end_date: values[0]?.end_date ?? '2099-01-02T00:00:00+01:00',
-        values,
-      },
-    ],
-  });
-}
 
 function setup(
   dataSteps: readonly FakeStep[],
