@@ -24,3 +24,4 @@ export {
   type GladysToOcpiResult,
 } from './pipeline/gladys-to-ocpi.ts';
 export * from './integrations/ledger/charge-curve.ts';
+export * from './integrations/ledger/client.ts';
