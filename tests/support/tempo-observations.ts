@@ -17,6 +17,9 @@ export const tempoSample = readFixture(
   'fr-tempo-2026-03-22_2026-04-05.json',
 ) as CalendarObservations;
 
+/** The synthetic 6 kVA Gladys contracts file the refresh subscriptions project. */
+export const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
+
 export interface DaySpec {
   status?: ObservationStatus;
   value?: string;

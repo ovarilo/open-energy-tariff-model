@@ -22,14 +22,13 @@ import type {
   RefreshTempoProjectionsInput,
   TariffDayRange,
 } from '../../src/index.ts';
-import { readFixture } from '../support/fixtures.ts';
+import { mirror } from '../support/observation-sources.ts';
 import {
   type DaySpec,
+  gladysFile,
   observationCacheOf as cacheOf,
   syntheticTempoProvider as provider,
 } from '../support/tempo-observations.ts';
-
-const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
 
 const authoritative: ObservationSource = {
   id: 'authoritative-test',
@@ -37,7 +36,6 @@ const authoritative: ObservationSource = {
   licence: 'CC0-1.0',
   attribution: 'synthetic',
 };
-const mirror: ObservationSource = { ...authoritative, id: 'mirror-test', authority: 'MIRROR' };
 
 const range: TariffDayRange = { fromTariffDay: '2026-03-30', toTariffDay: '2026-04-03' };
 

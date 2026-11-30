@@ -9,20 +9,8 @@ import {
   projectionUpdatedEvent,
   tariffVersionPublishedEvent,
 } from '../../src/index.ts';
-import type { CalendarDayObservation, ObservationSource } from '../../src/index.ts';
-
-const mirror: ObservationSource = {
-  id: 'mirror-test',
-  authority: 'MIRROR',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
-const authority: ObservationSource = {
-  id: 'authority-test',
-  authority: 'AUTHORITATIVE',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
+import type { CalendarDayObservation } from '../../src/index.ts';
+import { authority, mirror } from '../support/observation-sources.ts';
 
 const confirmed = (value: string, extra: Partial<CalendarDayObservation> = {}) =>
   ({
