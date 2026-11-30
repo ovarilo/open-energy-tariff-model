@@ -11,7 +11,13 @@ import type {
   TariffDefinition,
 } from '../../../src/index.ts';
 import { readFixture } from '../../support/fixtures.ts';
-import { jourTempoFake, tempoDocument, tempoResponse } from './fake-jourtempo.ts';
+import {
+  csvResponse,
+  historyCsv,
+  jourTempoFake,
+  tempoDocument,
+  tempoResponse,
+} from './fake-jourtempo.ts';
 
 // Synthetic CC0 data: dates, colours, ETags and timestamps are invented.
 
@@ -354,5 +360,216 @@ describe('createJourTempoProvider', () => {
       ),
     );
     expect(snapshot.days.map((d) => [d.tariffDay, d.status])).toEqual([[day, 'CONFIRMED']]);
+  });
+});
+
+describe('createJourTempoProvider history (tempo-historique.csv)', () => {
+  // tempoDocument() starts its season calendar on 2027-01-12: earlier days need the CSV.
+  const history = historyCsv([
+    ['2027-01-08', 'rouge', '2026-2027'],
+    ['2027-01-09', 'bleu', '2026-2027'],
+    ['2027-01-10', 'inconnu', '2026-2027'],
+    ['2027-01-11', 'blanc', '2026-2027'],
+    ['2027-01-11', 'blanc', '2026-2027'],
+    ['2027-01-12', 'bleu', '2026-2027'],
+  ]);
+  const csvUrl = 'https://jourtempo.fr/api/v1/tempo-historique.csv';
+
+  test('a range before the season calendar is read from the CSV', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history, '"csv-1"'),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+
+    const snapshot = snapshotOf(
+      await provider.fetchObservations(range('2027-01-07', '2027-01-12')),
+    );
+
+    expect(fake.calls.map((c) => c.url)).toEqual([
+      'https://jourtempo.fr/api/v1/tempo.json',
+      csvUrl,
+    ]);
+    expect(fake.calls[1]!.headers.get('If-None-Match')).toBeNull();
+    const common = { calendar: 'FR_TEMPO', source: JOUR_TEMPO_SOURCE, retrievedAt: NOW };
+    expect(snapshot.days).toEqual([
+      { ...common, tariffDay: '2027-01-07', status: 'UNKNOWN' },
+      {
+        ...common,
+        tariffDay: '2027-01-08',
+        status: 'CONFIRMED',
+        value: 'RED',
+        sourceRevision: '"csv-1"',
+      },
+      {
+        ...common,
+        tariffDay: '2027-01-09',
+        status: 'CONFIRMED',
+        value: 'BLUE',
+        sourceRevision: '"csv-1"',
+      },
+      { ...common, tariffDay: '2027-01-10', status: 'UNKNOWN', sourceRevision: '"csv-1"' },
+      {
+        ...common,
+        tariffDay: '2027-01-11',
+        status: 'CONFIRMED',
+        value: 'WHITE',
+        sourceRevision: '"csv-1"',
+      },
+    ]);
+  });
+
+  test('a range spanning history and the current season reads each part from its file', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history, '"csv-1"'),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+
+    const snapshot = snapshotOf(
+      await provider.fetchObservations(range('2027-01-10', '2027-01-16')),
+    );
+
+    expect(snapshot.days.map((d) => [d.tariffDay, d.status, d.value, d.sourceRevision])).toEqual([
+      ['2027-01-10', 'UNKNOWN', undefined, '"csv-1"'],
+      ['2027-01-11', 'CONFIRMED', 'WHITE', '"csv-1"'],
+      ['2027-01-12', 'CONFIRMED', 'BLUE', '"etag-a"'],
+      ['2027-01-13', 'CONFIRMED', 'RED', '"etag-a"'],
+      ['2027-01-14', 'CONFIRMED', 'WHITE', '"etag-a"'],
+      ['2027-01-15', 'UNKNOWN', undefined, '"etag-a"'],
+    ]);
+  });
+
+  test('a range within the season calendar does not fetch the CSV', async () => {
+    const fake = jourTempoFake([tempoResponse(tempoDocument(), '"etag-a"')]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    await provider.fetchObservations(range('2027-01-12', '2027-01-14'));
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  const row = (date: string, code: string, season = '2026-2027') => [date, code, season] as const;
+  test.each<[string, string]>([
+    ['a different header', historyCsv([]).replace('date,couleur,saison', 'date,color,season')],
+    ['an empty body', ''],
+    ['an unexpected code', historyCsv([row('2027-01-09', 'vert')])],
+    ['an invalid date', historyCsv([row('2027-02-30', 'bleu')])],
+    ['a date that is not YYYY-MM-DD', historyCsv([row('09/01/2027', 'bleu')])],
+    [
+      'a contradictory duplicate',
+      historyCsv([row('2027-01-09', 'bleu'), row('2027-01-09', 'rouge')]),
+    ],
+    [
+      'a season that does not contain the date',
+      historyCsv([row('2027-01-09', 'bleu', '2027-2028')]),
+    ],
+    ['a missing column', 'date,couleur,saison\n2027-01-09,bleu\n'],
+    ['an extra column', 'date,couleur,saison\n2027-01-09,bleu,2026-2027,x\n'],
+    ['a blank line inside the body', 'date,couleur,saison\n\n2027-01-09,bleu,2026-2027\n'],
+  ])('rejects the whole result on a CSV with %s', async (_, csv) => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(csv, '"csv-bad"'),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const result = await provider.fetchObservations(range('2027-01-09', '2027-01-14'));
+    expect(result).toMatchObject({
+      ok: false,
+      failure: { code: 'invalid_response', status: 200, attempts: 1 },
+    });
+  });
+
+  test('accepts CRLF line endings', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history.replaceAll('\n', '\r\n'), '"csv-1"'),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const snapshot = snapshotOf(
+      await provider.fetchObservations(range('2027-01-08', '2027-01-09')),
+    );
+    expect(snapshot.days[0]).toMatchObject({ status: 'CONFIRMED', value: 'RED' });
+  });
+
+  test('a CSV failure fails the whole result, even for the days tempo.json covers', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      new Response('busy', { status: 503 }),
+    ]);
+    const provider = createJourTempoProvider({
+      fetch: fake.fetch,
+      now,
+      sleep: noSleep,
+      retry: { maxAttempts: 2, baseDelayMs: 1, maxDelayMs: 1 },
+    });
+    const result = await provider.fetchObservations(range('2027-01-11', '2027-01-14'));
+    expect(result).toMatchObject({
+      ok: false,
+      failure: { code: 'server_error', status: 503, attempts: 2 },
+    });
+    expect(fake.calls.map((c) => c.url)).toEqual([
+      'https://jourtempo.fr/api/v1/tempo.json',
+      csvUrl,
+      csvUrl,
+    ]);
+  });
+
+  test('a CSV 404 is a rejected request', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      new Response('not found', { status: 404 }),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now, sleep: noSleep });
+    const result = await provider.fetchObservations(range('2027-01-11', '2027-01-12'));
+    expect(result).toMatchObject({
+      ok: false,
+      failure: { code: 'rejected_request', status: 404, attempts: 1 },
+    });
+  });
+
+  test('CSV 304: conditional GET with its own ETag replays the cached history', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history, '"csv-1"'),
+      new Response(null, { status: 304 }),
+      new Response(null, { status: 304 }),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const first = await provider.fetchObservations(range('2027-01-08', '2027-01-13'));
+    const second = await provider.fetchObservations(range('2027-01-08', '2027-01-13'));
+
+    expect(fake.calls[2]!.headers.get('If-None-Match')).toBe('"etag-a"');
+    expect(fake.calls[3]!.url).toBe(csvUrl);
+    expect(fake.calls[3]!.headers.get('If-None-Match')).toBe('"csv-1"');
+    expect(first.ok && first.notModified).toBe(false);
+    expect(second.ok && second.notModified).toBe(true);
+    expect(snapshotOf(second).days).toEqual(snapshotOf(first).days);
+  });
+
+  test('a changed CSV behind an unchanged tempo.json is not reported as notModified', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      csvResponse(history, '"csv-1"'),
+      new Response(null, { status: 304 }),
+      csvResponse(history.replace('2027-01-10,inconnu', '2027-01-10,blanc'), '"csv-2"'),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    await provider.fetchObservations(range('2027-01-10', '2027-01-11'));
+    const second = await provider.fetchObservations(range('2027-01-10', '2027-01-11'));
+    expect(second.ok && second.notModified).toBe(false);
+    expect(snapshotOf(second).days[0]).toMatchObject({
+      status: 'CONFIRMED',
+      value: 'WHITE',
+      sourceRevision: '"csv-2"',
+    });
+  });
+
+  test('a CSV 304 without a cached history is an invalid response', async () => {
+    const fake = jourTempoFake([
+      tempoResponse(tempoDocument(), '"etag-a"'),
+      new Response(null, { status: 304 }),
+    ]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const result = await provider.fetchObservations(range('2027-01-11', '2027-01-12'));
+    expect(result).toMatchObject({ ok: false, failure: { code: 'invalid_response', status: 304 } });
   });
 });
