@@ -94,9 +94,11 @@ there is no server, scheduler or database.
 - Findings of days that a new answer does not cover are kept; findings without a day follow
   the latest answer.
 - `refresh` takes no lock: calls must not overlap on one store.
-- A day whose status, value or `publishedAt` changes for the same source becomes a new revision;
-  the previous one is appended to the day's `history`, which is never rewritten. Because Jour
-  Tempo's `publishedAt` is the collection time, each new collection adds a revision.
+- A day whose status or value changes for the same source becomes a new revision; the previous
+  one is appended to the day's `history`, which is never rewritten. A day whose status and value
+  are unchanged keeps its stored revision, with its first `publishedAt` and `sourceRevision`;
+  only its `retrievedAt` follows the latest answer. Jour Tempo's `publishedAt` is the collection
+  time, so a new collection of the same colours adds no revision and leaves `last_updated` as it was.
 - `current(range)` reads the stored observations without any call.
 
 Stores implement `ObservationStore`. `MemoryObservationStore` lasts as long as the process.

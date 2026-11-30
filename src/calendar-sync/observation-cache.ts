@@ -88,8 +88,10 @@ export interface ObservationCache {
  * discards the last good data. A snapshot whose source id, calendar or time
  * zone does not match the stored state, or that holds a day outside the
  * range, is not stored and counts as an `invalid_response` failure. A day
- * whose status, value or `publishedAt` changes for the same source becomes
- * a new revision; the previous one is appended to the day's `history`.
+ * whose status or value changes for the same source becomes a new revision;
+ * the previous one is appended to the day's `history`. A day whose status
+ * and value are unchanged keeps its stored revision, with its first
+ * `publishedAt` and `sourceRevision`; only its `retrievedAt` is updated.
  * Findings of days a new answer does not cover are kept.
  *
  * There is no locking: `refresh` calls must not overlap on one store.
@@ -248,8 +250,13 @@ function checked(
   };
 }
 
+/**
+ * A day's revision is identified by its source, status and value only: a
+ * source that restamps `publishedAt` or `sourceRevision` on every collection
+ * (Jour Tempo) must not create a revision, nor move `last_updated`, daily.
+ */
 const sameRevision = (a: CalendarDayObservation, b: CalendarDayObservation) =>
-  a.status === b.status && a.value === b.value && a.publishedAt === b.publishedAt;
+  a.source.id === b.source.id && a.status === b.status && a.value === b.value;
 
 function withSnapshot(
   previous: StoredSourceSnapshot | undefined,
@@ -262,12 +269,14 @@ function withSnapshot(
     days[observation.tariffDay] =
       kept === undefined
         ? { current: observation, history: [] }
-        : {
-            current: observation,
-            history: sameRevision(kept.current, observation)
-              ? kept.history
-              : [...kept.history, kept.current],
-          };
+        : sameRevision(kept.current, observation)
+          ? {
+              // Same revision: keep its first publishedAt and sourceRevision,
+              // only the retrieval time follows the latest answer.
+              current: { ...kept.current, retrievedAt: observation.retrievedAt },
+              history: kept.history,
+            }
+          : { current: observation, history: [...kept.history, kept.current] };
   }
   return {
     calendar: snapshot.calendar,

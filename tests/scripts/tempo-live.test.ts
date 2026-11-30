@@ -209,6 +209,49 @@ describe('runTempoLive', () => {
     expect(output).toContain('end_date_time: 2026-03-31T04:00:00Z');
   });
 
+  test('a later collection of the same colours keeps last_updated', async () => {
+    // The second answer is collected a day later: every publishedAt moves, no colour does.
+    const base = fakeMirror();
+    let calls = 0;
+    const provider: CalendarObservationProvider = {
+      source: mirror,
+      async fetchObservations(range) {
+        const result = await base.fetchObservations(range);
+        const shift = calls++;
+        if (!result.ok || shift === 0) return result;
+        const days = result.snapshot.days.map((d) =>
+          d.publishedAt === undefined
+            ? d
+            : {
+                ...d,
+                publishedAt: Temporal.Instant.from(d.publishedAt).add({ hours: 24 }).toString(),
+              },
+        );
+        return { ...result, snapshot: { ...result.snapshot, days } };
+      },
+    };
+    const store = new MemoryObservationStore();
+    const runAt = async (now: string) => {
+      const lines: string[] = [];
+      const exitCode = await runTempoLive(explicit, {
+        provider,
+        store,
+        now: () => now,
+        gladysFile,
+        out: (line) => lines.push(line),
+        tariffId: shortId,
+      });
+      return { exitCode, output: lines.join('\n') };
+    };
+    const first = await runAt('2026-04-03T10:00:00+02:00');
+    const second = await runAt('2026-04-04T10:00:00+02:00');
+    expect(calls).toBe(2);
+    expect(first.exitCode).toBe(0);
+    expect(second.exitCode).toBe(0);
+    expect(first.output).toContain('"last_updated": "2026-03-29T09:40:00Z"');
+    expect(second.output).toContain('"last_updated": "2026-03-29T09:40:00Z"');
+  });
+
   test('the default tariff id fits the OCPI 36-character limit, so the tariff is exported', async () => {
     const id = liveTariffId({ fromTariffDay: '2026-03-27', toTariffDay: '2026-03-31' });
     expect(id).toBe('syn-tempo-6kva-20260327-20260331');
