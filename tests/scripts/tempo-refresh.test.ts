@@ -398,6 +398,32 @@ describe('runTempoRefresh: one refresh', () => {
     });
   });
 
+  test('a published projection whose days go STALE exits 2 with the same state', async () => {
+    const store = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    expect(await runTempoRefresh(once, harness({ store, state }).deps)).toBe(0);
+    const failing: CalendarObservationProvider = {
+      source: mirror,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'server_error', status: 503, message: 'down', attempts: 1 },
+        }),
+    };
+
+    const { deps, documents } = harness({
+      store,
+      state,
+      providers: [failing],
+      now: () => '2026-04-01T20:00:00Z',
+    });
+    expect(await runTempoRefresh(once, deps)).toBe(2);
+
+    const [document] = documents();
+    expect(document!.projections[0]).toMatchObject({ status: 'UNSUPPORTED', reason: 'STALE' });
+    expect(document!.events).toEqual([]);
+  });
+
   describe('--provider static over the real calendar fixture', () => {
     const calendar = readFixture(
       'calendars',

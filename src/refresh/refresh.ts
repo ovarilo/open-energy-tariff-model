@@ -314,13 +314,17 @@ function regenerate(
   const { confirmed, excludedByDay, publishedAtByDay, publishedIds, lastEventIds } = context;
   const { projectionId } = subscription;
   const generatedFrom = subscriptionHash(subscription);
+  const days = tariffDaysOf(subscription.period)!;
   const due =
     record === undefined ||
     record.pending === true ||
     record.current.definitionVersion !== subscription.definitionVersion ||
     record.subscriptionHash !== generatedFrom ||
     record.trustPolicyHash !== context.trustPolicyHash ||
-    context.affected.has(subscription);
+    context.affected.has(subscription) ||
+    // `now` is not in the trust policy hash: a day going STALE changes no
+    // input above, yet it is no longer billing input.
+    days.some((day) => excludedByDay.get(day) === 'STALE');
   if (!due) {
     return {
       projection: { projectionId, status: 'UNCHANGED', tariffId: record.current.tariffId },
@@ -336,7 +340,6 @@ function regenerate(
   });
 
   // Every day of the period must be confirmed billing input.
-  const days = tariffDaysOf(subscription.period)!;
   const firstUnresolvedDay = days.find((day) => !(day in confirmed.observations.days));
   if (firstUnresolvedDay !== undefined) {
     return unresolved(excludedByDay.get(firstUnresolvedDay) ?? 'MISSING', { firstUnresolvedDay });

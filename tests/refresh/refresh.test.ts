@@ -924,6 +924,108 @@ describe('refreshTempoProjections: freshness', () => {
     );
     expect(result.projections[0]?.status).toBe('PUBLISHED');
   });
+
+  test('a published projection whose days go STALE is withheld, then recovers', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const freshness = (now: string) => ({
+      freshness: {
+        mode: 'projection' as const,
+        now,
+        policy: { maxAgeSeconds: 6 * 3600 },
+        dayStartsAt: '06:00',
+      },
+    });
+    const failing: CalendarObservationProvider = {
+      source: authoritative,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'network_error', status: 0, message: 'down', attempts: 1 },
+        }),
+    };
+
+    const first = await run(
+      cacheOf(provider(authoritative), observations),
+      state,
+      freshness('2026-04-01T08:00:00Z'),
+    );
+    expect(first.projections[0]?.status).toBe('PUBLISHED');
+    const published = first.projections[0]!.tariffId;
+    const recorded = (await state.load())!.projections['early']!;
+
+    // Same state store, same trust policy, no calendar change: only `now` moved.
+    const stale = await run(
+      cacheOf(failing, observations, '2026-04-01T20:00:00Z'),
+      state,
+      freshness('2026-04-01T20:00:00Z'),
+    );
+    expect(stale.projections[0]).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'STALE',
+      firstUnresolvedDay: '2026-04-01',
+      tariffId: published,
+    });
+    expect(stale.projections[0]?.tariff).toBeUndefined();
+    expect(stale.events).toEqual([]);
+    const pending = (await state.load())!.projections['early']!;
+    expect(pending.pending).toBe(true);
+    expect(pending.current).toEqual(recorded.current);
+    expect(pending.history).toEqual(recorded.history);
+
+    // The source recovers with the same days: no new revision, no event.
+    const recovered = await run(
+      cacheOf(
+        provider(authoritative, {}, { retrievedAt: '2026-04-01T21:00:00Z' }),
+        observations,
+        '2026-04-01T21:00:00Z',
+      ),
+      state,
+      freshness('2026-04-01T21:00:00Z'),
+    );
+    expect(recovered.projections[0]).toMatchObject({ status: 'UNCHANGED', tariffId: published });
+    expect(recovered.events).toEqual([]);
+    const after = (await state.load())!.projections['early']!;
+    expect(after.pending).toBeUndefined();
+    expect(after.current).toEqual(recorded.current);
+    expect(after.history).toEqual(recorded.history);
+  });
+
+  test('a STALE day outside its period does not re-evaluate a published projection', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const freshness = (now: string) => ({
+      freshness: {
+        mode: 'projection' as const,
+        now,
+        policy: { maxAgeSeconds: 6 * 3600 },
+        dayStartsAt: '06:00',
+      },
+    });
+    const failing: CalendarObservationProvider = {
+      source: authoritative,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'network_error', status: 0, message: 'down', attempts: 1 },
+        }),
+    };
+    await run(
+      cacheOf(provider(authoritative), observations),
+      state,
+      freshness('2026-04-01T08:00:00Z'),
+    );
+
+    // 2026-04-02 (the day of `late`) is excluded as STALE; `early` ends before it.
+    const stale = await run(
+      cacheOf(failing, observations, '2026-04-02T20:00:00Z'),
+      state,
+      freshness('2026-04-02T20:00:00Z'),
+    );
+    expect(stale.report.excluded).toEqual([{ tariffDay: '2026-04-02', reason: 'STALE' }]);
+    expect(stale.projections[0]?.status).toBe('UNCHANGED');
+    expect(stale.projections[0]?.tariff).toBeUndefined();
+  });
 });
 
 describe('refreshTempoProjections: validation', () => {
