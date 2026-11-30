@@ -72,7 +72,8 @@ Jour Tempo asks for at most one call every 30 minutes.
 ### Static (`createStaticTempoProvider`)
 
 Offline provider over known observations, such as a calendar fixture: a day in the fixture is
-`CONFIRMED`, any other day `UNKNOWN`. It sets no `publishedAt`.
+`CONFIRMED`, any other day `UNKNOWN`. Its optional `publishedAt` option, the instant the fixture
+or archive was published, is stamped on every day; without it the days carry no `publishedAt`.
 
 ## Cache and refresh
 
@@ -143,9 +144,10 @@ after `expiresAt`.
 
 The tariff id is `syn-tempo-6kva-<from>-<to>` with compact dates (32 characters, within the
 OCPI 36-character limit), and `last_updated` is the latest `publishedAt` of the days used. The
-clock is never used for it: when no used day carries a `publishedAt` the run is refused. The
-`static` provider sets none, so it never produces a tariff, and days before the current season
-alone can only when Jour Tempo's CSV answered with a valid `Last-Modified`.
+clock is never used for it: when no used day carries a `publishedAt` the run is refused. With
+`--provider static`, every day carries the fixture's `provenance.retrievedAt` as `publishedAt`,
+so an offline run with `--accept-mirror` exports the fixture period. Days before the current
+season alone produce a tariff only when Jour Tempo's CSV answered with a valid `Last-Modified`.
 
 | Exit code | Meaning                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------- |

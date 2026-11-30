@@ -13,6 +13,11 @@ export interface StaticTempoProviderOptions {
   readonly source: ObservationSource;
   /** When the observations were collected, ISO 8601 with offset. */
   readonly retrievedAt: string;
+  /**
+   * When the fixture or archive was published, ISO 8601 with offset; stamped
+   * as `publishedAt` on every day. Without it the days carry none.
+   */
+  readonly publishedAt?: string;
 }
 
 /**
@@ -23,15 +28,9 @@ export interface StaticTempoProviderOptions {
 export function createStaticTempoProvider(
   options: StaticTempoProviderOptions,
 ): CalendarObservationProvider {
-  const { observations, source, retrievedAt } = options;
-  try {
-    Temporal.Instant.from(retrievedAt);
-  } catch {
-    // A programmer error in the wiring, not a provider failure: fail at construction.
-    throw new Error(
-      `createStaticTempoProvider: retrievedAt must be an ISO 8601 instant with offset, not ${JSON.stringify(retrievedAt)}.`,
-    );
-  }
+  const { observations, source, retrievedAt, publishedAt } = options;
+  requireInstant('retrievedAt', retrievedAt);
+  if (publishedAt !== undefined) requireInstant('publishedAt', publishedAt);
   return {
     source,
     fetchObservations(range: TariffDayRange): Promise<ProviderResult> {
@@ -55,6 +54,7 @@ export function createStaticTempoProvider(
           ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
           source,
           retrievedAt,
+          ...(publishedAt === undefined ? {} : { publishedAt }),
         };
       });
       return Promise.resolve({
@@ -71,4 +71,15 @@ export function createStaticTempoProvider(
       });
     },
   };
+}
+
+function requireInstant(name: string, value: string): void {
+  try {
+    Temporal.Instant.from(value);
+  } catch {
+    // A programmer error in the wiring, not a provider failure: fail at construction.
+    throw new Error(
+      `createStaticTempoProvider: ${name} must be an ISO 8601 instant with offset, not ${JSON.stringify(value)}.`,
+    );
+  }
 }

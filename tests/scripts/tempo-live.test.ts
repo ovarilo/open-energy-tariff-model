@@ -358,14 +358,29 @@ describe('runTempoLive', () => {
       expect(output).not.toContain('"elements"');
     });
 
-    test('with --accept-mirror, refuses for lack of publishedAt (exit 2)', async () => {
+    test('with --accept-mirror, exports offline with last_updated from the fixture (exit 0)', async () => {
       const { exitCode, output } = await run(
         { provider: 'static', ...range, acceptMirror: true },
+        staticFixtureProvider(calendar),
+        undefined,
+        liveTariffId,
+      );
+      expect(exitCode).toBe(0);
+      expect(output).toContain('excluded days (0):');
+      expect(output).toContain('status: PARTIAL');
+      expect(output).toContain('"id": "syn-tempo-6kva-20260327-20260331"');
+      // The fixture's retrievedAt (2026-11-30) at midnight in Paris, never the clock.
+      expect(output).toContain('"last_updated": "2026-11-29T23:00:00Z"');
+      expect(output).toContain('"elements"');
+    });
+
+    test('a fixture day missing from the range is still refused, not exported', async () => {
+      const { exitCode, output } = await run(
+        { provider: 'static', from: '2026-04-04', to: '2026-04-08', acceptMirror: true },
         staticFixtureProvider(calendar),
       );
       expect(exitCode).toBe(2);
       expect(output).toContain('status: UNSUPPORTED');
-      expect(output).toContain('No used day carries a publishedAt');
       expect(output).not.toContain('"elements"');
     });
   });

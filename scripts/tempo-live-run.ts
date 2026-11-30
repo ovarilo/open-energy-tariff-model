@@ -157,6 +157,8 @@ export function staticFixtureProvider(
       attribution: provenance.attribution ?? provenance.sourceId,
     },
     retrievedAt,
+    // The fixture's retrieval is its publication: it gives OCPI `last_updated`.
+    publishedAt: retrievedAt,
   });
 }
 

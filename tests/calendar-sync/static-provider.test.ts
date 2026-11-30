@@ -40,6 +40,33 @@ describe('createStaticTempoProvider', () => {
     },
   );
 
+  test.each(['2026-11-30', 'yesterday', ''])(
+    'refuses a publishedAt that is not an instant (%j) at construction',
+    (at) => {
+      expect(() =>
+        createStaticTempoProvider({ observations: sample, source, retrievedAt, publishedAt: at }),
+      ).toThrow(/publishedAt/);
+    },
+  );
+
+  test('stamps every day with the given publishedAt, and none without it', async () => {
+    const publishedAt = '2026-11-29T23:00:00Z';
+    const published = createStaticTempoProvider({
+      observations: sample,
+      source,
+      retrievedAt,
+      publishedAt,
+    });
+    const range = { fromTariffDay: '2026-04-05', toTariffDay: '2026-04-07' };
+    const snapshot = snapshotOf(await published.fetchObservations(range));
+    expect(snapshot.days.map((d) => [d.tariffDay, d.status, d.publishedAt])).toEqual([
+      ['2026-04-05', 'CONFIRMED', publishedAt],
+      ['2026-04-06', 'UNKNOWN', publishedAt],
+    ]);
+    const bare = snapshotOf(await provider.fetchObservations(range));
+    for (const day of bare.days) expect(day).not.toHaveProperty('publishedAt');
+  });
+
   test('exposes its source', () => {
     expect(provider.source).toBe(source);
   });
