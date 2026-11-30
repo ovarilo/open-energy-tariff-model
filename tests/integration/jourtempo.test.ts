@@ -74,7 +74,7 @@ describe.skipIf(!live)('Jour Tempo live API', () => {
     }
   });
 
-  test('days before the season come from tempo-historique.csv without publishedAt', async () => {
+  test('days before the season come from tempo-historique.csv, published no later than retrieval', async () => {
     const start = Temporal.PlainDate.from(seasonStart(Temporal.Now.plainDateISO(TIME_ZONE)));
     const range = {
       fromTariffDay: start.subtract({ days: 3 }).toString(),
@@ -82,10 +82,16 @@ describe.skipIf(!live)('Jour Tempo live API', () => {
     };
     const snapshot = await observe(range);
     expectInvariants(snapshot, range);
+    const retrievedAt = Temporal.Instant.from(snapshot.retrievedAt);
     for (const day of snapshot.days) {
       if (day.tariffDay >= start.toString()) continue;
       expect(day.status, day.tariffDay).toBe('CONFIRMED');
-      expect(day.publishedAt, day.tariffDay).toBeUndefined();
+      // publishedAt comes from the CSV's Last-Modified header, when valid.
+      if (day.publishedAt === undefined) continue;
+      const publishedAt = Temporal.Instant.from(day.publishedAt);
+      expect(Temporal.Instant.compare(publishedAt, retrievedAt), day.tariffDay).toBeLessThanOrEqual(
+        0,
+      );
     }
   });
 });
