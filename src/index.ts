@@ -16,3 +16,5 @@ export {
   exportOcpiTariff221,
   type OcpiTariffExportOptions,
 } from './exporters/ocpi/export-tariff.ts';
+export { exportNativeOcpiTariff221 } from './exporters/ocpi/export-native.ts';
+export * from './importers/ocpi/index.ts';

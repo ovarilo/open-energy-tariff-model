@@ -1,0 +1,221 @@
+import { Decimal } from 'decimal.js';
+import {
+  lossless,
+  partial,
+  unsupported,
+  type ConversionResult,
+  type UnmappedFeature,
+} from '../../domain/conversion.ts';
+import type { EnergyCharge, LocalDate, TariffDefinition, TimeWindow } from '../../domain/tariff.ts';
+import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
+import { validateOcpiTariff221Schema } from '../../validation/ocpi/validate-tariff.ts';
+
+/**
+ * Native OCPI 2.2.1 tariffs (charging tariffs published by a CPO) are kept
+ * verbatim: they pass through unchanged. Mapping them to the energy IR exists
+ * to show what that IR cannot carry, not as a supported conversion.
+ */
+
+export const NATIVE_OCPI_221_FORMAT = 'ocpi/2.2.1/tariff';
+
+export interface NativeOcpiTariff221 {
+  readonly kind: 'NATIVE_OCPI_2.2.1';
+  readonly tariff: Tariff221;
+}
+
+export function importNativeOcpiTariff221(json: unknown): ConversionResult<NativeOcpiTariff221> {
+  const schema = validateOcpiTariff221Schema(json);
+  if (!schema.valid) return unsupported(schema.errors);
+  return lossless({ kind: 'NATIVE_OCPI_2.2.1', tariff: structuredClone(json as Tariff221) });
+}
+
+export interface NativeOcpiMappingOptions {
+  /** IANA time zone of the Location, used to place the validity window. */
+  readonly timeZone: string;
+  readonly offer: string;
+}
+
+const TIME_RESTRICTIONS = ['start_time', 'end_time'] as const;
+const DATE_RESTRICTIONS = ['start_date', 'end_date'] as const;
+const PRICING_RESTRICTIONS = [
+  'min_kwh',
+  'max_kwh',
+  'min_current',
+  'max_current',
+  'min_power',
+  'max_power',
+  'min_duration',
+  'max_duration',
+  'day_of_week',
+  'reservation',
+] as const satisfies readonly (keyof TariffRestrictions)[];
+const OTHER_FIELDS = [
+  'type',
+  'tariff_alt_text',
+  'tariff_alt_url',
+  'min_price',
+  'max_price',
+  'energy_mix',
+] as const satisfies readonly (keyof Tariff221)[];
+
+const OPEN_START: LocalDate = '1970-01-01';
+
+/**
+ * Maps the ENERGY components whose element is restricted by time of day only.
+ * Everything else is named in `unmappedFeatures`; date-restricted elements are
+ * left unmapped because the IR has no per-component dates.
+ */
+export function nativeOcpiToTariffDefinition(
+  native: NativeOcpiTariff221,
+  options: NativeOcpiMappingOptions,
+): ConversionResult<TariffDefinition> {
+  const { tariff } = native;
+  const unmapped: UnmappedFeature[] = [];
+  const warnings: string[] = [];
+  const components: EnergyCharge[] = [];
+
+  tariff.elements.forEach((element, i) => {
+    const restrictions = element.restrictions ?? {};
+    const restrictionPath = (key: string) => `elements[${i}].restrictions.${key}`;
+    for (const key of PRICING_RESTRICTIONS) {
+      if (restrictions[key] === undefined) continue;
+      unmapped.push({
+        code: 'PRICING_RESTRICTION',
+        source: restrictionPath(key),
+        detail: `Restriction ${key} = ${JSON.stringify(restrictions[key])} has no equivalent in the energy IR; the element is not mapped`,
+      });
+    }
+    const dated = DATE_RESTRICTIONS.filter((key) => restrictions[key] !== undefined);
+    for (const key of dated) {
+      unmapped.push({
+        code: 'EFFECTIVE_DATES',
+        source: restrictionPath(key),
+        detail: `Restriction ${key} = ${String(restrictions[key])} would need a version per date range; the element is not mapped`,
+      });
+    }
+    const mappable =
+      dated.length === 0 && PRICING_RESTRICTIONS.every((key) => restrictions[key] === undefined);
+
+    element.price_components.forEach((component, j) => {
+      const path = `elements[${i}].price_components[${j}]`;
+      if (component.type !== 'ENERGY') {
+        unmapped.push({
+          code: 'NON_ENERGY_DIMENSION',
+          source: path,
+          detail: `${component.type} price component (${component.price} per unit) is not an energy price`,
+        });
+        return;
+      }
+      if (component.step_size !== 1) {
+        unmapped.push({
+          code: 'PRICING_RESTRICTION',
+          source: `${path}.step_size`,
+          detail: `step_size ${component.step_size} Wh rounds the billed energy up; the energy IR bills every Wh`,
+        });
+      }
+      if (!mappable) return;
+      const timeWindows = timeWindowsOf(restrictions);
+      components.push({
+        kind: 'ENERGY',
+        id: path,
+        pricePerKwh: new Decimal(component.price).toFixed(),
+        applicability: timeWindows === undefined ? {} : { timeWindows },
+      });
+    });
+  });
+
+  const vatRates = [
+    ...new Set(
+      tariff.elements.flatMap((element) =>
+        element.price_components.flatMap((component) =>
+          component.vat === undefined ? [] : [component.vat],
+        ),
+      ),
+    ),
+  ];
+  if (vatRates.length > 0) {
+    unmapped.push({
+      code: 'TAXES',
+      source: 'elements[*].price_components[*].vat',
+      detail: `VAT rates ${vatRates.map((rate) => `${rate} %`).join(', ')} are dropped; prices are mapped excluding VAT`,
+    });
+  }
+  for (const field of OTHER_FIELDS) {
+    if (tariff[field] === undefined) continue;
+    unmapped.push({
+      code: 'OTHER',
+      source: field,
+      detail: `Tariff field ${field} has no equivalent in the energy IR`,
+    });
+  }
+
+  const effective = effectiveDates(tariff, options.timeZone, unmapped, warnings);
+  if (components.length === 0) {
+    return unsupported(
+      [...warnings, 'No ENERGY price component could be mapped to the energy IR'],
+      unmapped,
+    );
+  }
+  const id = `${tariff.country_code}-${tariff.party_id}-${tariff.id}`;
+  const definition: TariffDefinition = {
+    id,
+    offer: options.offer,
+    currency: tariff.currency,
+    timeZone: options.timeZone,
+    priceBasis: 'TAX_EXCLUDED',
+    calendarDependencies: [],
+    versions: [{ id: `${id}@${effective.from}`, effective, components }],
+    provenance: {
+      format: NATIVE_OCPI_221_FORMAT,
+      sourceId: id,
+      licence: 'NOASSERTION',
+      notes: ['OCPI evaluates elements in order, first match wins; the IR has no element order'],
+    },
+  };
+  return partial(definition, unmapped, warnings);
+}
+
+function timeWindowsOf(restrictions: TariffRestrictions): TimeWindow[] | undefined {
+  if (TIME_RESTRICTIONS.every((key) => restrictions[key] === undefined)) return undefined;
+  const start = restrictions.start_time ?? '00:00';
+  const end =
+    restrictions.end_time === undefined || restrictions.end_time === '00:00'
+      ? '24:00'
+      : restrictions.end_time;
+  // An end before the start wraps around midnight: split it at the end of the day.
+  return end < start
+    ? [
+        { start, end: '24:00' },
+        { start: '00:00', end },
+      ]
+    : [{ start, end }];
+}
+
+function effectiveDates(
+  tariff: Tariff221,
+  timeZone: string,
+  unmapped: UnmappedFeature[],
+  warnings: string[],
+): { from: LocalDate; to?: LocalDate } {
+  const localDate = (field: 'start_date_time' | 'end_date_time'): LocalDate | undefined => {
+    const value = tariff[field];
+    if (value === undefined) return undefined;
+    const local = Temporal.Instant.from(
+      value.endsWith('Z') ? value : `${value}Z`,
+    ).toZonedDateTimeISO(timeZone);
+    if (!local.equals(local.startOfDay())) {
+      unmapped.push({
+        code: 'EFFECTIVE_DATES',
+        source: field,
+        detail: `${value} is not a local midnight in ${timeZone}; the version uses the date ${local.toPlainDate().toString()}`,
+      });
+    }
+    return local.toPlainDate().toString();
+  };
+  const from = localDate('start_date_time');
+  const to = localDate('end_date_time');
+  if (from === undefined) {
+    warnings.push(`start_date_time is absent: the version is open from ${OPEN_START}`);
+  }
+  return { from: from ?? OPEN_START, ...(to === undefined ? {} : { to }) };
+}
