@@ -95,9 +95,12 @@ export async function fetchWithRetry<T>(
         : { code: 'network_error', status: 0, message: outcome.error, attempts: attempt };
     } else {
       const { response } = outcome;
+      if (!isRetriableStatus(response.status, options)) {
+        return { ok: true, response, attempts: attempt, value: outcome.value };
+      }
+      discard(response);
       if (response.status === 429) {
         const retryAfterSeconds = parseRetryAfter(response.headers.get('Retry-After'));
-        discard(response);
         failure = {
           code: 'rate_limited',
           status: 429,
@@ -113,24 +116,20 @@ export async function fetchWithRetry<T>(
           if (retryAfterMs > retry.maxDelayMs) return { ok: false, failure };
           delayMs = retryAfterMs;
         }
-      } else if (response.status === 408 && options.retryRequestTimeout === true) {
-        discard(response);
+      } else if (response.status === 408) {
         failure = {
           code: 'timeout',
           status: 408,
           message: 'request timeout (HTTP 408).',
           attempts: attempt,
         };
-      } else if (response.status >= 500) {
-        discard(response);
+      } else {
         failure = {
           code: 'server_error',
           status: response.status,
           message: `server error (HTTP ${response.status}).`,
           attempts: attempt,
         };
-      } else {
-        return { ok: true, response, attempts: attempt, value: outcome.value };
       }
     }
 
@@ -153,12 +152,7 @@ async function attemptOnce<T>(
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
   try {
     const response = await options.fetch(url, { ...init, signal: controller.signal });
-    if (
-      read === undefined ||
-      response.status === 429 ||
-      response.status >= 500 ||
-      (response.status === 408 && options.retryRequestTimeout === true)
-    ) {
+    if (read === undefined || isRetriableStatus(response.status, options)) {
       return { response, value: undefined };
     }
     try {
@@ -188,6 +182,13 @@ function raceAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
     signal.addEventListener('abort', onAbort, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
   });
+}
+
+/** 429, 5xx, and 408 with `retryRequestTimeout`: the statuses that are retried. */
+function isRetriableStatus(status: number, options: FetchWithRetryOptions): boolean {
+  return (
+    status === 429 || status >= 500 || (status === 408 && options.retryRequestTimeout === true)
+  );
 }
 
 function backoffDelay(retry: RetryPolicy, attempt: number): number {
