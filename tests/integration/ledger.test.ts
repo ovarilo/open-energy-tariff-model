@@ -24,14 +24,14 @@ import { readFixture } from '../support/fixtures.ts';
 const ledgerUrl = process.env.LEDGER_URL;
 const timeZone = 'Europe/Paris';
 
-const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.edf-6kva.json');
+const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
 const calendar = (...segments: string[]) =>
   readFixture('calendars', ...segments) as CalendarObservations;
 
 const ocpi = {
   countryCode: 'FR',
   partyId: 'OVA',
-  tariffId: 'EDF-LEDGER-IT',
+  tariffId: 'SYNTHETIC-LEDGER-IT',
   lastUpdated: '2026-11-30T00:00:00Z',
   vatRatePercent: '20',
 };
@@ -55,11 +55,13 @@ function project(
 
 /**
  * Real Jour Tempo colours: 2026-03-27 RED, 03-28 and 03-29 BLUE, 03-30 and
- * 03-31 RED, 04-01 and 04-02 WHITE. Exported prices (TTC / 1.2, 4 dp):
- * RED 0.5883 / 0.1312, BLUE 0.1343 / 0.1104, WHITE 0.1559 / 0.1249.
+ * 03-31 RED, 04-01 and 04-02 WHITE. Synthetic v1 prices exported as
+ * TTC / 1.2, 4 dp, half-even (peak / off-peak): RED 0.6000 / 0.1560 →
+ * 0.5000 / 0.1300, BLUE 0.1500 / 0.1200 → 0.1250 / 0.1000, WHITE
+ * 0.1850 / 0.1440 → 0.1542 (0.154166…) / 0.1200.
  */
 const tempo = () =>
-  project('edf-tempo', [calendar('fr-tempo-2026-03-22_2026-04-05.json')], {
+  project('synthetic-tempo', [calendar('fr-tempo-2026-03-22_2026-04-05.json')], {
     fromTariffDay: '2026-03-27',
     toTariffDay: '2026-04-03',
   });
@@ -90,21 +92,21 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
   const ledger = createLedgerClient({ baseUrl: ledgerUrl ?? '' });
 
   describe('Tempo: one kWh per colour and band identifies the element', () => {
-    // `ttc` is the CRE regulated price (Gladys fixture); incl_vat is the
-    // Ledger's 4-dp rounding of excl × 1.2, so it may differ from it.
+    // `ttc` is the synthetic Gladys price; incl_vat is the Ledger's 4-dp
+    // rounding of excl × 1.2, so it may differ from it.
     test.each([
-      // 0.5883 × 1.2 = 0.70596 → 0.7060; 0.7060 − 0.7060 = 0
-      ['RED peak', '2026-03-27T10:00', '0.5883', '0.706', '0'],
-      // 0.1312 × 1.2 = 0.15744 → 0.1574; 0.1574 − 0.1575 = −0.0001
-      ['RED off-peak', '2026-03-27T23:00', '0.1312', '0.1575', '-0.0001'],
-      // 0.1343 × 1.2 = 0.16116 → 0.1612; 0.1612 − 0.1612 = 0
-      ['BLUE peak', '2026-03-28T10:00', '0.1343', '0.1612', '0'],
-      // 0.1104 × 1.2 = 0.13248 → 0.1325; 0.1325 − 0.1325 = 0
-      ['BLUE off-peak', '2026-03-28T23:00', '0.1104', '0.1325', '0'],
-      // 0.1559 × 1.2 = 0.18708 → 0.1871; 0.1871 − 0.1871 = 0
-      ['WHITE peak', '2026-04-01T10:00', '0.1559', '0.1871', '0'],
-      // 0.1249 × 1.2 = 0.14988 → 0.1499; 0.1499 − 0.1499 = 0
-      ['WHITE off-peak', '2026-04-01T23:00', '0.1249', '0.1499', '0'],
+      // 0.5000 × 1.2 = 0.6000; 0.6000 − 0.6000 = 0
+      ['RED peak', '2026-03-27T10:00', '0.5000', '0.6', '0'],
+      // 0.1300 × 1.2 = 0.1560; 0.1560 − 0.1560 = 0
+      ['RED off-peak', '2026-03-27T23:00', '0.1300', '0.156', '0'],
+      // 0.1250 × 1.2 = 0.1500; 0.1500 − 0.1500 = 0
+      ['BLUE peak', '2026-03-28T10:00', '0.1250', '0.15', '0'],
+      // 0.1000 × 1.2 = 0.1200; 0.1200 − 0.1200 = 0
+      ['BLUE off-peak', '2026-03-28T23:00', '0.1000', '0.12', '0'],
+      // 0.1542 × 1.2 = 0.18504 → 0.1850; 0.1850 − 0.1850 = 0
+      ['WHITE peak', '2026-04-01T10:00', '0.1542', '0.185', '0'],
+      // 0.1200 × 1.2 = 0.1440; 0.1440 − 0.1440 = 0
+      ['WHITE off-peak', '2026-04-01T23:00', '0.1200', '0.144', '0'],
     ])('%s: 1 kWh × price', async (_name, localStart, exclVat, ttc, delta) => {
       const start = Temporal.PlainDateTime.from(localStart).toZonedDateTime(timeZone);
       const total = await totalOf(
@@ -128,18 +130,22 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       ledger,
     );
 
-    // 1 kWh × 0.5883 (RED peak) + 2 kWh × 0.1312 (RED off-peak, 22-24)
-    // + 6 kWh × 0.1312 (RED off-peak, 00-06) + 1 kWh × 0.1343 (BLUE peak)
-    // = 0.5883 + 0.2624 + 0.7872 + 0.1343 = 1.7722
-    expect(total?.exclVat).toBe('1.7722');
+    // 1 kWh × 0.5000 (RED peak) + 2 kWh × 0.1300 (RED off-peak, 22-24)
+    // + 6 kWh × 0.1300 (RED off-peak, 00-06) + 1 kWh × 0.1250 (BLUE peak)
+    // = 0.5000 + 0.2600 + 0.7800 + 0.1250 = 1.6650
+    expect(total?.exclVat).toBe('1.6650');
   });
 
   test('spring DST night: the 00:00 to 06:00 slice lasts 5 h', async () => {
-    // 2026-03-28 WHITE (0.1559 / 0.1249), 2026-03-29 RED (0.5883 / 0.1312).
-    const result = project('edf-tempo', [calendar('synthetic', 'fr-tempo-spring-dst-2026.json')], {
-      fromTariffDay: '2026-03-28',
-      toTariffDay: '2026-03-30',
-    });
+    // 2026-03-28 WHITE (0.1542 / 0.1200), 2026-03-29 RED (0.5000 / 0.1300).
+    const result = project(
+      'synthetic-tempo',
+      [calendar('synthetic', 'fr-tempo-spring-dst-2026.json')],
+      {
+        fromTariffDay: '2026-03-28',
+        toTariffDay: '2026-03-30',
+      },
+    );
     const total = await totalOf(
       result,
       {
@@ -149,18 +155,23 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       ledger,
     );
 
-    // 1 kWh × 0.1559 (WHITE peak) + 2 kWh × 0.1249 + 5 kWh × 0.1249 (WHITE
-    // off-peak) + 1 kWh × 0.5883 (RED peak)
-    // = 0.1559 + 0.2498 + 0.6245 + 0.5883 = 1.6185
-    expect(total?.exclVat).toBe('1.6185');
+    // 1 kWh × 0.1542 (WHITE peak) + 2 kWh × 0.1200 + 5 kWh × 0.1200 (WHITE
+    // off-peak) + 1 kWh × 0.5000 (RED peak)
+    // = 0.1542 + 0.2400 + 0.6000 + 0.5000 = 1.4942
+    expect(total?.exclVat).toBe('1.4942');
   });
 
   test('autumn DST night: the 00:00 to 06:00 slice lasts 7 h', async () => {
-    // From 2026-08-01: WHITE 0.1601 / 0.1280, BLUE 0.1378 / 0.1130.
-    const result = project('edf-tempo', [calendar('synthetic', 'fr-tempo-autumn-dst-2026.json')], {
-      fromTariffDay: '2026-10-24',
-      toTariffDay: '2026-10-26',
-    });
+    // From 2026-08-01: WHITE 0.1900 / 0.1500 TTC → 0.1583 (0.158333…) /
+    // 0.1250, BLUE 0.1590 / 0.1260 TTC → 0.1325 / 0.1050.
+    const result = project(
+      'synthetic-tempo',
+      [calendar('synthetic', 'fr-tempo-autumn-dst-2026.json')],
+      {
+        fromTariffDay: '2026-10-24',
+        toTariffDay: '2026-10-26',
+      },
+    );
     const total = await totalOf(
       result,
       {
@@ -170,17 +181,18 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       ledger,
     );
 
-    // 1 kWh × 0.1601 (WHITE peak) + 2 kWh × 0.128 + 7 kWh × 0.128 (WHITE
-    // off-peak) + 1 kWh × 0.1378 (BLUE peak)
-    // = 0.1601 + 0.256 + 0.896 + 0.1378 = 1.4499
-    expect(total?.exclVat).toBe('1.4499');
+    // 1 kWh × 0.1583 (WHITE peak) + 2 kWh × 0.1250 + 7 kWh × 0.1250 (WHITE
+    // off-peak) + 1 kWh × 0.1325 (BLUE peak)
+    // = 0.1583 + 0.2500 + 0.8750 + 0.1325 = 1.4158
+    expect(total?.exclVat).toBe('1.4158');
   });
 
   test('a price version change applies the new prices from 00:00', async () => {
     // 2026-07-31 and 2026-08-01 are both RED; the 2026-08-01 version moves
-    // RED peak 0.5883 → 0.6079 and RED off-peak 0.1312 → 0.1346.
+    // RED peak 0.5000 → 0.5250 (0.6300 / 1.2) and RED off-peak 0.1300 →
+    // 0.1375 (0.1650 / 1.2).
     const result = project(
-      'edf-tempo',
+      'synthetic-tempo',
       [calendar('synthetic', 'fr-tempo-version-change-2026-08.json')],
       { fromTariffDay: '2026-07-30', toTariffDay: '2026-08-02' },
     );
@@ -193,10 +205,10 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       ledger,
     );
 
-    // 1 kWh × 0.5883 (old RED peak) + 2 kWh × 0.1312 (old RED off-peak)
-    // + 6 kWh × 0.1346 (new RED off-peak) + 1 kWh × 0.6079 (new RED peak)
-    // = 0.5883 + 0.2624 + 0.8076 + 0.6079 = 2.2662
-    expect(total?.exclVat).toBe('2.2662');
+    // 1 kWh × 0.5000 (old RED peak) + 2 kWh × 0.1300 (old RED off-peak)
+    // + 6 kWh × 0.1375 (new RED off-peak) + 1 kWh × 0.5250 (new RED peak)
+    // = 0.5000 + 0.2600 + 0.8250 + 0.5250 = 2.1100
+    expect(total?.exclVat).toBe('2.1100');
   });
 
   const june = { fromTariffDay: '2026-06-10', toTariffDay: '2026-06-12' };
@@ -206,22 +218,22 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
   };
 
   test('BASE across 22:00 has a single price', async () => {
-    const total = await totalOf(project('edf-base', [], june), acrossTen, ledger);
+    const total = await totalOf(project('synthetic-base', [], june), acrossTen, ledger);
 
-    // 2 kWh × 0.1617 (BASE, 0.1940 / 1.2) = 0.3234
-    expect(total?.exclVat).toBe('0.3234');
+    // 2 kWh × 0.1500 (BASE, 0.1800 / 1.2) = 0.3000
+    expect(total?.exclVat).toBe('0.3000');
   });
 
   test('HP/HC across 22:00 switches to off-peak', async () => {
-    const result = project('edf-peak-off-peak', [], june, {
+    const result = project('synthetic-peak-off-peak', [], june, {
       subscribedPowerKva: '6',
       offPeakWindows: [{ start: '22:00', end: '06:00' }],
     });
     const total = await totalOf(result, acrossTen, ledger);
 
-    // 1 kWh × 0.1721 (HP, 0.2065 / 1.2) + 1 kWh × 0.1315 (HC, 0.1578 / 1.2)
-    // = 0.3036
-    expect(total?.exclVat).toBe('0.3036');
+    // 1 kWh × 0.2000 (HP, 0.2400 / 1.2) + 1 kWh × 0.1250 (HC, 0.1500 / 1.2)
+    // = 0.3250
+    expect(total?.exclVat).toBe('0.3250');
   });
 
   test('a missing calendar day stops the pipeline before any Ledger request', async () => {
@@ -233,7 +245,7 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     };
 
     const missing = project(
-      'edf-tempo',
+      'synthetic-tempo',
       [calendar('synthetic', 'fr-tempo-missing-day-2026-03-25.json')],
       { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' },
     );
@@ -242,7 +254,7 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
 
     // Control: the same spy sees the request once the day is observed.
-    const observed = project('edf-tempo', [calendar('fr-tempo-2026-03-22_2026-04-05.json')], {
+    const observed = project('synthetic-tempo', [calendar('fr-tempo-2026-03-22_2026-04-05.json')], {
       fromTariffDay: '2026-03-24',
       toTariffDay: '2026-03-27',
     });
@@ -304,9 +316,9 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       chargeCurve: [{ duration_hours: 10, energy_kwh: 10 }],
     });
 
-    // 10 kWh × 0.5883 (RED peak, matched at 21:00) = 5.883, instead of the
-    // 1.7722 of the split session.
-    expect(priced.ok && priced.total?.exclVat).toBe('5.8830');
+    // 10 kWh × 0.5000 (RED peak, matched at 21:00) = 5.0000, instead of the
+    // 1.6650 of the split session.
+    expect(priced.ok && priced.total?.exclVat).toBe('5.0000');
   });
 
   test('a session starting before the tariff start_date_time fails with pricing_failed', async () => {
@@ -342,14 +354,14 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     };
 
     const priced = await ledger.estimate({ tariff, ...session });
-    // 1 kWh × 0.1249 (WHITE off-peak of tariff day 2026-04-02, 05:00-06:00)
+    // 1 kWh × 0.1200 (WHITE off-peak of tariff day 2026-04-02, 05:00-06:00)
     // + 1 kWh × 0 (06:00-07:00, after the period: no element matches)
-    // = 0.1249
-    expect(priced.ok && priced.total?.exclVat).toBe('0.1249');
+    // = 0.1200
+    expect(priced.ok && priced.total?.exclVat).toBe('0.1200');
 
     // Control: the Ledger does not stop at end_date_time once the session has
     // started. With the WHITE peak element's end_date moved past 2026-04-03,
-    // the same session also pays 1 kWh × 0.1559 = 0.1249 + 0.1559 = 0.2808.
+    // the same session also pays 1 kWh × 0.1542 = 0.1200 + 0.1542 = 0.2742.
     const widened = {
       ...tariff,
       elements: tariff.elements.map((element) =>
@@ -359,7 +371,7 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       ),
     };
     const control = await ledger.estimate({ tariff: widened, ...session });
-    expect(control.ok && control.total?.exclVat).toBe('0.2808');
+    expect(control.ok && control.total?.exclVat).toBe('0.2742');
   });
 
   describe('Ledger lint of the exported tariffs', () => {
@@ -368,12 +380,12 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       [
         'HP/HC with off-peak 22:00-06:00',
         () =>
-          project('edf-peak-off-peak', [], june, {
+          project('synthetic-peak-off-peak', [], june, {
             subscribedPowerKva: '6',
             offPeakWindows: [{ start: '22:00', end: '06:00' }],
           }),
       ],
-      ['BASE', () => project('edf-base', [], june)],
+      ['BASE', () => project('synthetic-base', [], june)],
     ])('%s: no warning', async (_name, exported) => {
       const linted = await ledger.validateTariff(exported().data!);
       if (linted.ok && linted.warnings.length > 0) console.info(linted.warnings);
@@ -382,7 +394,7 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
     });
 
     test('control: the lint reports an out-of-range time and an unknown field', async () => {
-      const base = project('edf-base', [], june).data!;
+      const base = project('synthetic-base', [], june).data!;
       const broken = {
         ...base,
         unknown_field: 1,

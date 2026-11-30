@@ -43,35 +43,36 @@ are skipped. CI has no Ledger, so the results above come only from the local run
 ## Scenarios
 
 Sessions run at 1 kW over whole hours, so each `charge_curve` interval carries an integer number
-of kWh. Prices are excl. VAT (TTC / 1.2, 4 decimals). Tempo colours come from the real calendar
-fixture unless a synthetic one is named.
+of kWh. Prices come from the synthetic Gladys fixture
+(`fixtures/sources/gladys/contracts-v1.synthetic-6kva.json`) and are excl. VAT (TTC / 1.2,
+4 decimals). Tempo colours come from the real calendar fixture unless a synthetic one is named.
 
 | Scenario                                                        | Expected excl. VAT total |
 | --------------------------------------------------------------- | ------------------------ |
-| Tempo RED peak, 1 kWh                                           | 0.5883                   |
-| Tempo RED off-peak, 1 kWh                                       | 0.1312                   |
-| Tempo BLUE peak, 1 kWh                                          | 0.1343                   |
-| Tempo BLUE off-peak, 1 kWh                                      | 0.1104                   |
-| Tempo WHITE peak, 1 kWh                                         | 0.1559                   |
-| Tempo WHITE off-peak, 1 kWh                                     | 0.1249                   |
-| Tempo night 21:00 → 07:00, cut at 22:00, 00:00 and 06:00        | 1.7722                   |
-| Spring DST night (00:00–06:00 slice lasts 5 h)                  | 1.6185                   |
-| Autumn DST night (00:00–06:00 slice lasts 7 h)                  | 1.4499                   |
-| Price version change on 2026-08-01, new prices from 00:00       | 2.2662                   |
-| BASE across 22:00, 2 kWh                                        | 0.3234                   |
-| HP/HC across 22:00, 1 kWh HP + 1 kWh HC                         | 0.3036                   |
+| Tempo RED peak, 1 kWh                                           | 0.5000                   |
+| Tempo RED off-peak, 1 kWh                                       | 0.1300                   |
+| Tempo BLUE peak, 1 kWh                                          | 0.1250                   |
+| Tempo BLUE off-peak, 1 kWh                                      | 0.1000                   |
+| Tempo WHITE peak, 1 kWh                                         | 0.1542                   |
+| Tempo WHITE off-peak, 1 kWh                                     | 0.1200                   |
+| Tempo night 21:00 → 07:00, cut at 22:00, 00:00 and 06:00        | 1.6650                   |
+| Spring DST night (00:00–06:00 slice lasts 5 h)                  | 1.4942                   |
+| Autumn DST night (00:00–06:00 slice lasts 7 h)                  | 1.4158                   |
+| Price version change on 2026-08-01, new prices from 00:00       | 2.1100                   |
+| BASE across 22:00, 2 kWh                                        | 0.3000                   |
+| HP/HC across 22:00, 1 kWh HP + 1 kWh HC                         | 0.3250                   |
 | Missing calendar day: `UNSUPPORTED`, no Ledger request is sent  | none                     |
 | Native OCPI tariff passed through verbatim, 3.7 kWh at 3.7 kW   | 1.7950                   |
 | Same session without `power_kw` (documents a Ledger limitation) | 2.9950                   |
-| Tempo night sent as one unsplit 10 h interval (limitation)      | 5.8830                   |
+| Tempo night sent as one unsplit 10 h interval (limitation)      | 5.0000                   |
 | Session before the tariff `start_date_time`                     | 422 `pricing_failed`     |
-| Session running past the period end (limitation), 05:00 → 07:00 | 0.1249                   |
-| Same session, element `end_date` widened (control)              | 0.2808                   |
+| Session running past the period end (limitation), 05:00 → 07:00 | 0.1200                   |
+| Same session, element `end_date` widened (control)              | 0.2742                   |
 | Lint of the Tempo, HP/HC and BASE exports                       | no warning               |
 | Lint of a broken control tariff                                 | 2 warnings               |
 
 For the Tempo per-band rows, the tests also check that the Ledger's incl. VAT amount stays
-within the rounding delta of the CRE TTC price (see below).
+within the rounding delta of the fixture's TTC price (see below).
 
 ## Observed Ledger behaviours
 
@@ -85,7 +86,7 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
 - **Restrictions are evaluated at the start of each `charge_curve` interval**, in the request
   time zone. An interval that is not split at price boundaries is priced with the restriction
   that matches its start: the 21:00 → 07:00 Tempo night sent as one 10 h interval costs
-  5.8830 (all RED peak) instead of 1.7722. `splitConstantPowerSession` splits sessions at every
+  5.0000 (all RED peak) instead of 1.6650. `splitConstantPowerSession` splits sessions at every
   schedule boundary. `estimateProjected` refuses, before any network call, a session outside
   the schedule period, with an interval crossing a schedule boundary, or with a currency or time
   zone that differs from the schedule; `estimate` checks nothing.
@@ -98,15 +99,16 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
   Ledger checks `end_date_time` only at session start and keeps pricing later periods by element
   restrictions; the exported elements' `end_date` stops at the period end, so nothing matches.
   The Tempo export of tariff days 2026-03-27 to 2026-04-02 ends at 2026-04-03 06:00 local; a
-  05:00 → 07:00 session that day costs 0.1249 (the 05:00–06:00 WHITE off-peak hour only). With
-  the WHITE peak element's `end_date` moved past 2026-04-03, the same session costs 0.2808 even
+  05:00 → 07:00 session that day costs 0.1200 (the 05:00–06:00 WHITE off-peak hour only). With
+  the WHITE peak element's `end_date` moved past 2026-04-03, the same session costs 0.2742 even
   though `end_date_time` is unchanged. Callers must export a period that covers the whole
   session.
 - A `charge_curve` interval without `power_kw` matches `min_power` restrictions. Fixed on this
   side in `0427bfe`: the client now sends `power_kw` on every interval.
-- `incl_vat` is computed from the rounded excl. VAT price, so it can differ from the CRE TTC price
-  by the rounding delta: −0.0001 for Tempo RED off-peak (0.1312 × 1.2 = 0.15744 → 0.1574,
-  against 0.1575 TTC).
+- `incl_vat` is computed from the rounded excl. VAT price, so it can differ from the source TTC
+  price by the rounding delta. The synthetic prices show no delta (Tempo WHITE peak:
+  0.1850 / 1.2 → 0.1542, then 0.1542 × 1.2 = 0.18504 → 0.1850), but a TTC price of 0.1575 would
+  export as 0.1312 and come back as 0.15744 → 0.1574, a −0.0001 delta.
 
 ## Ledger lint of the exports
 
