@@ -56,8 +56,9 @@ Providers implement the `CalendarObservationProvider` port
 - Reads `https://jourtempo.fr/api/v1/tempo.json` for the current season (from 1 September). A day
   it lists is `CONFIRMED`, `inconnu` and days it does not cover are `UNKNOWN`. `publishedAt` is
   the document's `collecte_le`; `perime_apres` becomes the snapshot's `expiresAt`.
-- Reads `tempo-historique.csv` only when the range starts before the season. Those days carry no
-  `publishedAt`.
+- Reads `tempo-historique.csv` only when the range starts before the season. Those days take the
+  file's `Last-Modified` header (an IMF-fixdate, read strictly) as `publishedAt` and its ETag as
+  `sourceRevision`; without a valid `Last-Modified` they carry no `publishedAt`.
 - Any inconsistent response (unknown code, invalid date, `aujourdhui`/`demain` disagreeing with
   `calendrier`, a CSV day listed with two colours) is rejected whole as `invalid_response`. A CSV
   failure fails the whole result: no partial data.
@@ -144,7 +145,7 @@ The tariff id is `syn-tempo-6kva-<from>-<to>` with compact dates (32 characters,
 OCPI 36-character limit), and `last_updated` is the latest `publishedAt` of the days used. The
 clock is never used for it: when no used day carries a `publishedAt` the run is refused. The
 `static` provider sets none, so it never produces a tariff, and days before the current season
-alone cannot either.
+alone can only when Jour Tempo's CSV answered with a valid `Last-Modified`.
 
 | Exit code | Meaning                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------- |

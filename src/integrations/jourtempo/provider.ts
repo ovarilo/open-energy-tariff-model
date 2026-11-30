@@ -16,6 +16,7 @@ import {
   type FetchWithRetryOptions,
   type RetryPolicy,
 } from '../http/fetch-with-retry.ts';
+import { parseHttpDate } from '../http/http-date.ts';
 import { type ParseResult, parseTempoDocument, parseTempoHistory } from './parse.ts';
 
 export const JOUR_TEMPO_BASE_URL = 'https://jourtempo.fr/api/v1/';
@@ -52,7 +53,9 @@ const TIME_ZONE = 'Europe/Paris';
  *
  * `tempo.json` covers the current season from its first day on; days before
  * it come from `tempo-historique.csv`, fetched only when the range starts
- * earlier. A CSV failure fails the whole result: no partial data.
+ * earlier. A CSV failure fails the whole result: no partial data. CSV days
+ * carry the file's `Last-Modified` as `publishedAt`, and none when that
+ * header is absent or not a valid HTTP-date: never the clock.
  *
  * The provider remembers the last valid body of each file and its ETag and
  * sends `If-None-Match`; a 304 replays that body, and the result is
@@ -122,10 +125,11 @@ export function createJourTempoProvider(
         if (known === undefined || !known.has(tariffDay)) return { ...base, status: 'UNKNOWN' };
         const value = known.get(tariffDay);
         const etag = fromHistory ? past?.etag : current.etag;
+        const publishedAt = fromHistory ? past?.lastModified : document.collectedAt;
         return {
           ...base,
           ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
-          ...(fromHistory ? {} : { publishedAt: document.collectedAt }),
+          ...(publishedAt === undefined ? {} : { publishedAt }),
           ...(etag === undefined ? {} : { sourceRevision: etag }),
         };
       });
@@ -149,6 +153,8 @@ type Fetched<T> =
       readonly ok: true;
       readonly value: T;
       readonly etag: string | undefined;
+      /** The `Last-Modified` header as an instant; `undefined` when absent or invalid. */
+      readonly lastModified: string | undefined;
       readonly notModified: boolean;
     }
   | { readonly ok: false; readonly failure: ProviderFailure };
@@ -166,7 +172,13 @@ function cachedResource<T>(
   parse: (text: string) => ParseResult<T>,
 ): { get(): Promise<Fetched<T>> } {
   const url = new URL(name, baseUrl).toString();
-  let cached: { readonly etag: string | undefined; readonly value: T } | undefined;
+  let cached:
+    | {
+        readonly etag: string | undefined;
+        readonly lastModified: string | undefined;
+        readonly value: T;
+      }
+    | undefined;
 
   return {
     async get(): Promise<Fetched<T>> {
@@ -198,7 +210,11 @@ function cachedResource<T>(
       }
       const parsed = parse(text);
       if (!parsed.ok) return invalid(parsed.message);
-      cached = { etag: response.headers.get('ETag') ?? undefined, value: parsed.value };
+      cached = {
+        etag: response.headers.get('ETag') ?? undefined,
+        lastModified: parseHttpDate(response.headers.get('Last-Modified')),
+        value: parsed.value,
+      };
       return { ok: true, ...cached, notModified: false };
     },
   };

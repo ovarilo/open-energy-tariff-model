@@ -67,9 +67,13 @@ export function historyCsv(rows: readonly (readonly [string, string, string])[])
   return ['date,couleur,saison', ...rows.map((row) => row.join(','))].join('\n') + '\n';
 }
 
-export function csvResponse(text: string, etag: string): Response {
+export function csvResponse(text: string, etag: string, lastModified?: string): Response {
   return new Response(text, {
     status: 200,
-    headers: { 'Content-Type': 'text/csv; charset=utf-8', ETag: etag },
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      ETag: etag,
+      ...(lastModified === undefined ? {} : { 'Last-Modified': lastModified }),
+    },
   });
 }
