@@ -31,6 +31,15 @@ function snapshotOf(result: ProviderResult): CalendarObservationSnapshot {
 }
 
 describe('createStaticTempoProvider', () => {
+  test.each(['2026-11-30', 'yesterday', ''])(
+    'refuses a retrievedAt that is not an instant (%j) at construction',
+    (at) => {
+      expect(() =>
+        createStaticTempoProvider({ observations: sample, source, retrievedAt: at }),
+      ).toThrow(/retrievedAt/);
+    },
+  );
+
   test('exposes its source', () => {
     expect(provider.source).toBe(source);
   });

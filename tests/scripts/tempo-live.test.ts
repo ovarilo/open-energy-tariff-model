@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vite-plus/test';
 import {
   defaultTariffDayRange,
+  fixtureRetrievedAt,
   liveTariffId,
   parseTempoLiveArgs,
   runTempoLive,
+  staticFixtureProvider,
   type TempoLiveDeps,
   type TempoLiveOptions,
 } from '../../scripts/tempo-live-run.ts';
@@ -34,8 +36,14 @@ const mirror: ObservationSource = {
   attribution: 'synthetic',
 };
 
-/** Fixture colours up to `lastDay`, published the day before at 10:40 (+01:00). */
-function fakeMirror(lastDay = '2026-04-05'): CalendarObservationProvider {
+/**
+ * Fixture colours up to `lastDay`, published the day before at 10:40 (+01:00);
+ * the `unpublished` days are `UNKNOWN`, without a value.
+ */
+function fakeMirror(
+  lastDay = '2026-04-05',
+  unpublished: readonly string[] = [],
+): CalendarObservationProvider {
   return {
     source: mirror,
     fetchObservations(range: TariffDayRange): Promise<ProviderResult> {
@@ -44,11 +52,15 @@ function fakeMirror(lastDay = '2026-04-05'): CalendarObservationProvider {
         .map(([tariffDay, value]) => ({
           calendar: 'FR_TEMPO',
           tariffDay,
-          status: 'CONFIRMED' as const,
-          value,
           source: mirror,
           retrievedAt: '2026-04-03T08:00:00Z',
-          publishedAt: `${Temporal.PlainDate.from(tariffDay).subtract({ days: 1 })}T10:40:00+01:00`,
+          ...(unpublished.includes(tariffDay)
+            ? { status: 'UNKNOWN' as const }
+            : {
+                status: 'CONFIRMED' as const,
+                value,
+                publishedAt: `${Temporal.PlainDate.from(tariffDay).subtract({ days: 1 })}T10:40:00+01:00`,
+              }),
         }));
       return Promise.resolve({
         ok: true,
@@ -229,6 +241,26 @@ describe('runTempoLive', () => {
     expect(output).not.toContain('"elements"');
   });
 
+  test('with --accept-mirror, an unpublished day in range stops the run UNSUPPORTED before the Ledger', async () => {
+    const requests: unknown[] = [];
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      requests.push(init?.body);
+      return Response.json({ total: { excl_vat: '1.0000', incl_vat: '1.2000' }, warnings: [] });
+    }) as typeof globalThis.fetch;
+    const { exitCode, output } = await run(
+      explicit,
+      fakeMirror('2026-04-05', ['2026-03-29']),
+      fetch,
+    );
+    expect(exitCode).not.toBe(0);
+    expect(output).toContain('excluded days (1):');
+    expect(output).toContain('2026-03-29 UNKNOWN');
+    expect(output).toContain('status: UNSUPPORTED');
+    expect(output).not.toContain('"elements"');
+    expect(output).not.toContain('Ledger total');
+    expect(requests).toHaveLength(0);
+  });
+
   test('stops when the provider fails and nothing is stored', async () => {
     const failing: CalendarObservationProvider = {
       source: mirror,
@@ -253,6 +285,46 @@ describe('runTempoLive', () => {
     expect(exitCode).toBe(0);
     expect(requests).toHaveLength(1);
     expect(output).toContain('Ledger total: excl. VAT 1.0000 EUR, incl. VAT 1.2000 EUR');
+  });
+
+  describe('--provider static over the real calendar fixture', () => {
+    const range = { from: '2026-03-27', to: '2026-03-31' } as const;
+
+    test('stamps the fixture date as the start of that day in Paris, never the clock', () => {
+      expect(staticFixtureProvider(calendar).source.authority).toBe('MIRROR');
+      expect(fixtureRetrievedAt('2026-11-30')).toBe('2026-11-29T23:00:00Z');
+      expect(fixtureRetrievedAt('2026-11-30T09:00:00+01:00')).toBe('2026-11-30T08:00:00Z');
+      expect(fixtureRetrievedAt(undefined)).toBeUndefined();
+      expect(() =>
+        staticFixtureProvider({
+          ...calendar,
+          provenance: { ...calendar.provenance, retrievedAt: undefined },
+        } as unknown as CalendarObservations),
+      ).toThrow(/retrievedAt/);
+    });
+
+    test('without --accept-mirror, refuses with the excluded mirror days (exit 2)', async () => {
+      const { exitCode, output } = await run(
+        { provider: 'static', ...range, acceptMirror: false },
+        staticFixtureProvider(calendar),
+      );
+      expect(exitCode).toBe(2);
+      expect(output).toContain('excluded days (4):');
+      expect(output).toContain('2026-03-27 MIRROR_NOT_ACCEPTED');
+      expect(output).toContain('status: UNSUPPORTED');
+      expect(output).not.toContain('"elements"');
+    });
+
+    test('with --accept-mirror, refuses for lack of publishedAt (exit 2)', async () => {
+      const { exitCode, output } = await run(
+        { provider: 'static', ...range, acceptMirror: true },
+        staticFixtureProvider(calendar),
+      );
+      expect(exitCode).toBe(2);
+      expect(output).toContain('status: UNSUPPORTED');
+      expect(output).toContain('No used day carries a publishedAt');
+      expect(output).not.toContain('"elements"');
+    });
   });
 
   test('a Ledger failure makes the run fail', async () => {

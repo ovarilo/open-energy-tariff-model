@@ -3,11 +3,13 @@
 import {
   confirmedCalendarObservations,
   createObservationCache,
+  createStaticTempoProvider,
   projectGladysTariffToOcpi221,
   splitConstantPowerSession,
   validateOcpiTariff221,
   type CalendarDayObservation,
   type CalendarObservationProvider,
+  type CalendarObservations,
   type LedgerClient,
   type LocalDate,
   type ObservationStore,
@@ -121,6 +123,41 @@ export interface TempoLiveDeps {
 export function liveTariffId(range: TariffDayRange): string {
   const compact = (tariffDay: string) => tariffDay.replaceAll('-', '');
   return `syn-tempo-6kva-${compact(range.fromTariffDay)}-${compact(range.toTariffDay)}`;
+}
+
+/**
+ * The fixture's `provenance.retrievedAt` as an instant: a plain date stands for
+ * the start of that day in Paris; an instant is kept. Never reads the clock.
+ */
+export function fixtureRetrievedAt(at: string | undefined): string | undefined {
+  if (at === undefined) return undefined;
+  const day = parseLocalDate(at);
+  return day === undefined
+    ? Temporal.Instant.from(at).toString()
+    : day.toZonedDateTime({ timeZone: TIME_ZONE }).toInstant().toString();
+}
+
+/** `--provider static`: the calendar fixture, as a mirror. */
+export function staticFixtureProvider(
+  observations: CalendarObservations,
+): CalendarObservationProvider {
+  const { provenance } = observations;
+  const retrievedAt = fixtureRetrievedAt(provenance.retrievedAt);
+  if (retrievedAt === undefined) {
+    // Never the clock: a fixture without a retrieval time is refused.
+    throw new Error('the static Tempo fixture has no provenance.retrievedAt.');
+  }
+  return createStaticTempoProvider({
+    observations,
+    source: {
+      id: provenance.sourceId,
+      authority: 'MIRROR',
+      ...(provenance.uri === undefined ? {} : { uri: provenance.uri }),
+      licence: provenance.licence,
+      attribution: provenance.attribution ?? provenance.sourceId,
+    },
+    retrievedAt,
+  });
 }
 
 /** Runs one refresh and projection; resolves to the process exit code. */
