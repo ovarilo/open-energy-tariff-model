@@ -18,8 +18,8 @@ Run everything through `mise exec`: the code relies on Node 26's native
 `Temporal` (pinned in mise.toml); other runtimes are tracked in #37.
 
 Gated suites, skipped by `bun run test`; run the matching one when touching the
-exporter, the pipeline or the Ledger client: `test:ledger` (local EV Charge
-Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration.md)),
+exporter, the pipeline, `refresh` or the Ledger client: `test:ledger` (local EV
+Charge Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration.md)),
 `test:cre-source` (`CRE_DATA_DIR`) and `test:gladys-release`
 (`GLADYS_CONTRACTS_JSON`), see [fixtures/README.md](fixtures/README.md).
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
@@ -35,7 +35,8 @@ credentials or an RTE response.
 Read [docs/architecture.md](docs/architecture.md) before changing code.
 Layout: `src/domain` (IR, no I/O) → `importers` → `resolution` → `exporters`
 and `validation` (OCPI 2.2.1, types in `ocpi/v221`) → `pipeline`;
-`calendar-sync` caches calendar observations; network code lives only in
+`calendar-sync` caches calendar observations; `refresh` turns calendar changes
+into events and new projection revisions; network code lives only in
 `integrations` (`ledger`, `http`, `jourtempo`, `rte`).
 
 - Do not implement rating or billing: amounts are computed by the EV Charge
