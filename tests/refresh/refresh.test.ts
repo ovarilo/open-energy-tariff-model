@@ -614,6 +614,22 @@ describe('refreshTempoProjections: validation', () => {
     expect(ok.projections[0]?.tariffId).toHaveLength(36);
   });
 
+  test('rejects a period not contained in the range before any call', async () => {
+    const source = provider(authoritative);
+    const state = new MemoryRefreshStateStore();
+    const straddling = subscription('straddling', {
+      fromTariffDay: '2026-04-01',
+      toTariffDay: '2026-04-04',
+    });
+    await expect(
+      run(cacheOf(source, new MemoryObservationStore()), state, {
+        subscriptions: [straddling],
+      }),
+    ).rejects.toThrow(/not contained in the refresh range/);
+    expect(source.calls).toBe(0);
+    expect(await state.load()).toBeUndefined();
+  });
+
   test('rejects duplicate projection ids', async () => {
     await expect(
       run(

@@ -61,7 +61,7 @@ export function tariffContentHash(tariff: Tariff221): string {
 
 export interface RefreshTempoProjectionsInput {
   readonly cache: ObservationCache;
-  /** Tariff days to refresh; subscription periods outside it stay unresolved. */
+  /** Tariff days to refresh; must contain every subscription period. */
   readonly range: TariffDayRange;
   readonly subscriptions: readonly ProjectionSubscription[];
   /** Let `CONFIRMED` MIRROR days through as billing input. */
@@ -160,7 +160,8 @@ export interface RefreshTempoProjectionsResult {
  *
  * The state is saved once, at the end, and only when some source ever answered.
  * @throws RangeError before any call on a duplicate projection id, a
- * `tariffIdBase` longer than 23 characters or an invalid period.
+ * `tariffIdBase` longer than 23 characters, an invalid period or a period
+ * not contained in `range`.
  */
 export async function refreshTempoProjections(
   input: RefreshTempoProjectionsInput,
@@ -168,7 +169,7 @@ export async function refreshTempoProjections(
   const { cache, range, subscriptions, acceptMirror, state: store } = input;
   const revisionPolicy = input.revisionPolicy ?? defaultRevisionPolicy;
   const eventSource = input.eventSource ?? DEFAULT_EVENT_SOURCE;
-  validate(subscriptions);
+  validate(subscriptions, range);
 
   const state: RefreshState = (await store.load()) ?? { version: 1, projections: {} };
   const refreshed = await cache.refresh(range);
@@ -364,7 +365,7 @@ export async function refreshTempoProjections(
   return { events, projections, report: { ...report, excluded: confirmed.excluded } };
 }
 
-function validate(subscriptions: readonly ProjectionSubscription[]): void {
+function validate(subscriptions: readonly ProjectionSubscription[], range: TariffDayRange): void {
   const seen = new Set<string>();
   for (const { projectionId, tariffIdBase } of subscriptions) {
     if (seen.has(projectionId)) throw new RangeError(`duplicate projection id ${projectionId}.`);
@@ -378,6 +379,17 @@ function validate(subscriptions: readonly ProjectionSubscription[]): void {
   }
   // Validates every period.
   affectedProjections(subscriptions, []);
+  // Regeneration reads only the range's observations: a day outside it
+  // would stay MISSING and the projection pending forever.
+  for (const { projectionId, period } of subscriptions) {
+    // Strict YYYY-MM-DD dates order like strings.
+    if (period.fromTariffDay < range.fromTariffDay || period.toTariffDay > range.toTariffDay) {
+      throw new RangeError(
+        `period [${period.fromTariffDay}, ${period.toTariffDay}) of ${projectionId} is not ` +
+          `contained in the refresh range [${range.fromTariffDay}, ${range.toTariffDay}).`,
+      );
+    }
+  }
 }
 
 /** `lastEventIds` moved to the last of `events` per type and subject. */
