@@ -7,6 +7,7 @@ import {
 } from '../domain/calendar-observation.ts';
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
 import type { UnmappedFeature, ConversionStatus } from '../domain/conversion.ts';
+import type { ResolvedSchedule } from '../domain/schedule.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 import type { LocalDate } from '../domain/tariff.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
@@ -96,6 +97,8 @@ export interface ProjectionRefresh {
   readonly status: ProjectionRefreshStatus;
   /** Present when regenerated and resolved; its `id` is `tariffId`. */
   readonly tariff?: Tariff221;
+  /** Present with `tariff`: the schedule it was exported from (for `estimateProjected`). */
+  readonly schedule?: ResolvedSchedule;
   /** The revision in force after this refresh, if any was ever published. */
   readonly tariffId?: string;
   /** On `PUBLISHED`, the revision it replaces. */
@@ -313,6 +316,7 @@ export async function refreshTempoProjections(
       projectionId,
       status: contentChanged ? 'PUBLISHED' : 'UNCHANGED',
       tariff,
+      ...(result.schedule === undefined ? {} : { schedule: result.schedule }),
       tariffId,
       ...(contentChanged && previous !== undefined ? { previousTariffId: previous.tariffId } : {}),
       conversion,
