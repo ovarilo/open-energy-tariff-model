@@ -1,0 +1,19 @@
+{
+  "name": "energy-tariff-ocpi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Experimental interoperability layer that imports energy supply tariffs, resolves external calendars and exports OCPI tariffs.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "vp check && tsc --noEmit",
+    "fmt": "vp fmt",
+    "test": "vp test run"
+  },
+  "devDependencies": {
+    "@types/node": "26.0.0",
+    "typescript": "6.0.3",
+    "vite-plus": "1.3.0"
+  },
+  "packageManager": "bun@1.4.4"
+}
