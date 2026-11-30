@@ -167,6 +167,30 @@ describe('fetchWithRetry', () => {
     expect(delays).toEqual([100, 200]);
   });
 
+  test.each([
+    ['negative', '-5'],
+    ['NaN', 'NaN'],
+    ['Infinity', 'Infinity'],
+    ['exponent', '1e400'],
+    ['decimal', '1.5'],
+    ['400 digits', '9'.repeat(400)],
+    ['30 digits', '9'.repeat(30)],
+  ])('ignores a %s Retry-After and falls back to the backoff', async (_name, value) => {
+    const { fetch } = scriptedFetch([
+      status(429, { 'Retry-After': value }),
+      status(429, { 'Retry-After': value }),
+      status(429, { 'Retry-After': value }),
+    ]);
+    const { sleep, delays } = recordingSleep();
+    const result = await fetchWithRetry(url, {}, options(fetch, sleep));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.failure.code).toBe('rate_limited');
+    expect(result.failure.attempts).toBe(3);
+    expect(result.failure).not.toHaveProperty('retryAfterSeconds');
+    expect(delays).toEqual([100, 200]);
+  });
+
   test('retries a network error and reports network_error when exhausted', async () => {
     const { fetch, calls } = scriptedFetch([new TypeError('fetch failed')]);
     const { sleep, delays } = recordingSleep();
