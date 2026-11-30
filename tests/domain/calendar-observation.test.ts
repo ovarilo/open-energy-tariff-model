@@ -367,3 +367,74 @@ describe('assessFreshness', () => {
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-24', reason: 'UNKNOWN' }]);
   });
 });
+
+describe('confirmedCalendarObservations with a projection freshness', () => {
+  // Snapshot retrieved 2026-03-25T12:00+01:00, stale one hour later.
+  const policy = { maxAgeSeconds: 3600 };
+  const s = snapshot([
+    day('2026-03-24', 'CONFIRMED', 'RED'),
+    day('2026-03-25', 'CONFIRMED', 'WHITE'),
+    day('2026-03-26', 'CONFIRMED', 'BLUE'),
+  ]);
+  const project = (now: string) =>
+    confirmedCalendarObservations(s, { freshness: { now, policy, dayStartsAt: '06:00' } });
+
+  test('without a freshness option (historical replay), keeps every day whatever the freshness', () => {
+    expect(assessFreshness(s, '2026-03-30T12:00:00+02:00', policy)).toBe('STALE');
+    const result = confirmedCalendarObservations(s);
+    expect(Object.keys(result.observations.days)).toEqual([
+      '2026-03-24',
+      '2026-03-25',
+      '2026-03-26',
+    ]);
+    expect(result.excluded).toEqual([]);
+    expect(result).not.toHaveProperty('freshness');
+  });
+
+  test('a STALE snapshot keeps past tariff days and reports its freshness', () => {
+    const result = project('2026-03-26T12:00:00+01:00');
+    expect(result.freshness).toBe('STALE');
+    expect(result.observations.days).toEqual({ '2026-03-24': 'RED', '2026-03-25': 'WHITE' });
+    expect(result.excluded).toEqual([{ tariffDay: '2026-03-26', reason: 'STALE' }]);
+  });
+
+  test('a STALE snapshot excludes operational days, which resolve to MISSING_CALENDAR_VALUE', () => {
+    const result = project('2026-03-26T12:00:00+01:00');
+    const resolution = resolveWith(result, '2026-03-26', '2026-03-27');
+    expect(resolution.status).toBe('UNSUPPORTED');
+    expect(resolution.gaps.every((g) => g.reason === 'MISSING_CALENDAR_VALUE')).toBe(true);
+    // The snapshot itself is never changed.
+    expect(s.days.map((d) => d.status)).toEqual(['CONFIRMED', 'CONFIRMED', 'CONFIRMED']);
+  });
+
+  test('a FRESH snapshot keeps operational days', () => {
+    const result = project('2026-03-25T12:30:00+01:00');
+    expect(result.freshness).toBe('FRESH');
+    expect(result.excluded).toEqual([]);
+    expect(Object.keys(result.observations.days)).toEqual([
+      '2026-03-24',
+      '2026-03-25',
+      '2026-03-26',
+    ]);
+  });
+
+  test('the current tariff day starts at 06:00 Europe/Paris', () => {
+    // 05:59:59 on 03-26 still belongs to tariff day 03-25, which is operational.
+    expect(project('2026-03-26T05:59:59+01:00').excluded).toEqual([
+      { tariffDay: '2026-03-25', reason: 'STALE' },
+      { tariffDay: '2026-03-26', reason: 'STALE' },
+    ]);
+    // From 06:00, 03-25 is past and kept; the instant's offset does not matter.
+    expect(project('2026-03-26T05:00:00Z').excluded).toEqual([
+      { tariffDay: '2026-03-26', reason: 'STALE' },
+    ]);
+  });
+
+  test('a day already excluded for another reason keeps that reason', () => {
+    const result = confirmedCalendarObservations(
+      snapshot([day('2026-03-26', 'PROVISIONAL', 'RED')]),
+      { freshness: { now: '2026-03-26T12:00:00+01:00', policy, dayStartsAt: '06:00' } },
+    );
+    expect(result.excluded).toEqual([{ tariffDay: '2026-03-26', reason: 'PROVISIONAL' }]);
+  });
+});

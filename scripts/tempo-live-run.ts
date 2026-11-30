@@ -21,6 +21,9 @@ export const TIME_ZONE = 'Europe/Paris';
 const VAT_RATE_PERCENT = '20';
 /** Days observed before today when choosing the default range. */
 const DEFAULT_DAYS = 7;
+/** Tempo days start at 06:00, as the imported tariff's calendar dependency says. */
+const TEMPO_DAY_STARTS_AT = '06:00';
+const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
 
 export interface TempoLiveOptions {
   readonly provider: 'jourtempo' | 'static';
@@ -172,7 +175,7 @@ export async function runTempoLive(
     providers: [deps.provider],
     store: deps.store,
     now: deps.now,
-    policy: { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 },
+    policy: CACHE_POLICY,
   });
 
   let range: TariffDayRange;
@@ -201,11 +204,16 @@ export async function runTempoLive(
     return 2;
   }
 
-  const { observations, excluded } = confirmedCalendarObservations(snapshot, {
+  const { observations, excluded, freshness } = confirmedCalendarObservations(snapshot, {
     acceptMirror: options.acceptMirror,
+    freshness: { now: deps.now(), policy: CACHE_POLICY, dayStartsAt: TEMPO_DAY_STARTS_AT },
   });
+  out(`snapshot freshness: ${freshness} (today's and later tariff days need FRESH)`);
   out(`excluded days (${excluded.length}):`);
   for (const e of excluded) out(`  - ${e.tariffDay} ${e.reason}`);
+  if (excluded.some((e) => e.reason === 'STALE')) {
+    out('STALE days come from a snapshot past its maximum age: refresh the source to use them.');
+  }
   if (excluded.some((e) => e.reason === 'MIRROR_NOT_ACCEPTED')) {
     out('status: UNSUPPORTED');
     out(

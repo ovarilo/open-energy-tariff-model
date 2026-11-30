@@ -297,6 +297,46 @@ describe('runTempoLive', () => {
     expect(requests).toHaveLength(0);
   });
 
+  test('a stale cache excludes today and tomorrow as STALE, keeps past days and prints its freshness', async () => {
+    const store = new MemoryObservationStore();
+    const runAt = async (now: string, provider: CalendarObservationProvider) => {
+      const lines: string[] = [];
+      const exitCode = await runTempoLive(
+        { ...explicit, from: '2026-03-30', to: '2026-04-05' },
+        {
+          provider,
+          store,
+          now: () => now,
+          gladysFile,
+          out: (l) => lines.push(l),
+          tariffId: shortId,
+        },
+      );
+      return { exitCode, output: lines.join('\n') };
+    };
+    // Collected at 10:00 (fresh), then every refresh fails until 18:00: 8 h > 6 h.
+    const fresh = await runAt('2026-04-03T10:00:00+02:00', fakeMirror());
+    expect(fresh.exitCode).toBe(0);
+    expect(fresh.output).toContain('snapshot freshness: FRESH');
+    const failing: CalendarObservationProvider = {
+      source: mirror,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'timeout', status: 0, message: 'too slow', attempts: 3 },
+        }),
+    };
+    const { exitCode, output } = await runAt('2026-04-03T18:00:00+02:00', failing);
+    expect(output).toContain('snapshot freshness: STALE');
+    expect(output).toContain('excluded days (2):');
+    expect(output).toContain('2026-04-03 STALE');
+    expect(output).toContain('2026-04-04 STALE');
+    expect(output).not.toContain('2026-04-02 STALE');
+    expect(output).toContain('status: UNSUPPORTED');
+    expect(output).not.toContain('"elements"');
+    expect(exitCode).not.toBe(0);
+  });
+
   test('stops when the provider fails and nothing is stored', async () => {
     const failing: CalendarObservationProvider = {
       source: mirror,
