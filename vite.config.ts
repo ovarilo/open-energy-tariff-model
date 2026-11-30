@@ -6,11 +6,11 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
   },
   lint: {
-    ignorePatterns: ['dist/**', 'coverage/**'],
+    ignorePatterns: ['dist/**', 'coverage/**', '.claude/**'],
   },
   fmt: {
     singleQuote: true,
     printWidth: 100,
-    ignorePatterns: ['dist/**', 'coverage/**', 'bun.lock', 'docs/research/**'],
+    ignorePatterns: ['dist/**', 'coverage/**', '.claude/**', 'bun.lock', 'docs/research/**'],
   },
 });
