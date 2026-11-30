@@ -90,7 +90,7 @@ export interface ObservationCache {
  * zone does not match the stored state, or that holds a day outside the
  * range, is not stored and counts as an `invalid_response` failure. A day
  * answered twice with a different status or value in one snapshot is stored
- * as `UNKNOWN` with a `SOURCE_CONFLICT` finding. A day
+ * as `UNKNOWN` with a `DUPLICATE_OBSERVATION` finding. A day
  * whose status or value changes for the same source becomes a new revision;
  * the previous one is appended to the day's `history`. A day whose status
  * and value are unchanged keeps its stored revision, with its first
@@ -268,7 +268,8 @@ const sameRevision = (a: CalendarDayObservation, b: CalendarDayObservation) =>
  * One observation per day, whatever the adapter answered. Duplicates of a day
  * with the same status and value collapse to the first one; contradictory
  * ones (a different status or value) make the day `UNKNOWN` with a
- * `SOURCE_CONFLICT` finding: nothing is picked silently.
+ * `DUPLICATE_OBSERVATION` finding: nothing is picked silently.
+ * `SOURCE_CONFLICT` stays for disagreements between sources.
  */
 function withoutDuplicates(snapshot: CalendarObservationSnapshot): CalendarObservationSnapshot {
   const perDay = new Map<LocalDate, CalendarDayObservation>();
@@ -300,7 +301,7 @@ function withoutDuplicates(snapshot: CalendarObservationSnapshot): CalendarObser
     findings: [
       ...snapshot.findings,
       ...[...conflicts].map(([tariffDay, observations]) => ({
-        code: 'SOURCE_CONFLICT' as const,
+        code: 'DUPLICATE_OBSERVATION' as const,
         tariffDay,
         detail: `${snapshot.source.id} answered contradictory observations for ${tariffDay}: ${observations.map(summary).join(', ')}.`,
       })),

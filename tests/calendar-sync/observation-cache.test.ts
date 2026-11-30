@@ -657,7 +657,7 @@ describe('createObservationCache', () => {
       };
     }
 
-    test('contradictory ones make the day UNKNOWN with a SOURCE_CONFLICT finding', async () => {
+    test('contradictory ones make the day UNKNOWN with a DUPLICATE_OBSERVATION finding', async () => {
       clock.value = '2026-11-30T08:00:00Z';
       const store = new MemoryObservationStore();
       const cache = makeCache(
@@ -678,7 +678,7 @@ describe('createObservationCache', () => {
         '2026-11-29': 'WHITE',
       });
       expect(result.snapshot?.findings).toEqual([
-        expect.objectContaining({ code: 'SOURCE_CONFLICT', tariffDay: '2026-11-28' }),
+        expect.objectContaining({ code: 'DUPLICATE_OBSERVATION', tariffDay: '2026-11-28' }),
       ]);
       const day = (await store.load())?.sources['mirror-test']?.lastGood?.days['2026-11-28'];
       expect(day?.current.status).toBe('UNKNOWN');
@@ -695,7 +695,7 @@ describe('createObservationCache', () => {
       ]).refresh(range);
 
       expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'UNKNOWN' });
-      expect(result.snapshot?.findings.map((f) => f.code)).toEqual(['SOURCE_CONFLICT']);
+      expect(result.snapshot?.findings.map((f) => f.code)).toEqual(['DUPLICATE_OBSERVATION']);
     });
 
     test('identical ones collapse to one observation', async () => {
