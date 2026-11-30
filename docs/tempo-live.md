@@ -183,9 +183,9 @@ A file that is not JSON, or carries another version, is an error; it is never re
 ## `tempo:live`
 
 ```sh
-mise exec -- bun run tempo:live -- [--provider jourtempo|static] [--from YYYY-MM-DD --to YYYY-MM-DD]
+mise exec -- bun run tempo:live -- [--provider NAME[,NAME…]] [--from YYYY-MM-DD --to YYYY-MM-DD]
   [--accept-mirror] [--state state.json] [--ledger-url http://localhost:18080]
-  [--provider rte|rte,jourtempo] [--interval SECONDS]
+  [--interval SECONDS]
 ```
 
 One refresh, then the projection of the synthetic Tempo 6 kVA Gladys contract (the demo's
@@ -196,14 +196,14 @@ prices a sample session (up to two hours at 7 kW from the first schedule interva
 
 | Option            | Effect                                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `--provider`      | `jourtempo` (default) or `static` (the Tempo calendar fixture)                                       |
+| `--provider`      | `jourtempo` (default), `rte` or `static` (the Tempo calendar fixture)                                |
 | `--from`, `--to`  | Tariff days, `--to` exclusive; both or neither                                                       |
 | (no range)        | 7 tariff days ending before the first day from today that is not `CONFIRMED`, at most after tomorrow |
 | `--accept-mirror` | Use mirror days; without it, Jour Tempo days are excluded and the run stops                          |
 | `--state`         | Keep observations in a JSON file between runs; otherwise in memory                                   |
 | `--ledger-url`    | Price a sample session on a running EV Charge Ledger                                                 |
 | `--provider rte`  | RTE (see [RTE setup](#rte-setup)); a comma list such as `rte,jourtempo` feeds one cache              |
-| `--interval`      | Refresh and project again every that many seconds (positive integer), until Ctrl+C                   |
+| `--interval`      | Refresh and project again every that many seconds (integer from 1 to 86400), until Ctrl+C            |
 
 `--interval` runs in one process over the same store, so the cache policy still decides which
 source is called: an interval under 300 s reuses fresh data, and a failing source is not called
