@@ -64,5 +64,8 @@ local Ledger; see [Ledger integration](docs/ledger-integration.md).
 
 ## Licence
 
-Code is licensed under [Apache-2.0](LICENSE). Fixtures derived from third-party data keep the
-licence and attribution of their source; see [fixtures/README.md](fixtures/README.md).
+Code is licensed under [Apache-2.0](LICENSE). Fixtures are synthetic data released under
+[CC0-1.0](LICENSES/CC0-1.0.txt), except a real Tempo colour sample that keeps the Licence Ouverte 2.0
+and the attribution « RTE, via Jour Tempo »; see [fixtures/LICENSE.md](fixtures/LICENSE.md). Real
+tariff data (CRE, Gladys) is not redistributed: opt-in tests read it from downloaded files, as
+described in [fixtures/README.md](fixtures/README.md).

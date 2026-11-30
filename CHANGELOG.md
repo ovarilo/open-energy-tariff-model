@@ -19,6 +19,11 @@
   stopping on a missing calendar day.
 - Document the architecture, the benchmark of existing tariff models, licensing and the roadmap.
 
+### Changed
+
+- Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
+  files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
+
 ### Notes
 
 - Prices are decimal strings computed with `decimal.js`, never binary floating point. OCPI prices

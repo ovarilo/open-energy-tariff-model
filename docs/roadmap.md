@@ -19,7 +19,7 @@ Issues to open once a GitHub repository exists (none exists yet):
 - [x] **Repository scaffold**: TypeScript/Bun toolchain, CI, Apache-2.0 licence, DCO and Conventional Commits checks.
 - [x] **Benchmark of existing tariff models**: record the research notes and the comparison matrix, with licences and inspected revisions.
 - [ ] **Licensing review**: settle the open items of `docs/licensing.md` (CRE excerpt integrity, Tempo redistribution, Gladys data, fixture licence).
-- [x] **French fixtures**: BASE, HP/HC and Tempo 6 kVA from CRE (verbatim), a Tempo colour sample around DST changes, credited per source.
+- [x] **French fixtures**: BASE, HP/HC and Tempo 6 kVA, a Tempo colour sample around DST changes, credited per source. First stored as a verbatim CRE excerpt; now synthetic (CC0-1.0), with the real CRE files checked by a gated test (see [fixtures/README.md](../fixtures/README.md)).
 - [x] **Gladys importer**: read the v1 `contracts.json` shape into the IR, reporting TTC basis, integer scaling and inclusive end dates.
 - [x] **Tempo resolution**: resolve a tariff over a period with a 06:00 day start; a missing colour is `MISSING_CALENDAR_VALUE`, never a default.
 - [x] **OCPI exporter and validation**: one OCPI 2.2.1 tariff per period, ENERGY elements covering each local date exactly once, excl.-VAT prices from an explicit VAT rate.
