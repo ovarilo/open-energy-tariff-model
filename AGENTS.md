@@ -10,11 +10,25 @@ mise install
 mise exec -- bun install --frozen-lockfile
 mise exec -- bun run check
 mise exec -- bun run test
+mise exec -- bun run fmt    # before committing; `check` fails on unformatted files
+mise exec -- bun run demo   # Gladys -> Tempo -> OCPI projection, prints the conversion report
 ```
+
+Run everything through `mise exec`: the code relies on Node 26's native
+`Temporal` (pinned in mise.toml); other runtimes are tracked in #37.
+
+Gated suites, skipped by `bun run test`; run the matching one when touching the
+exporter, the pipeline or the Ledger client: `test:ledger` (local EV Charge
+Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration.md)),
+`test:cre-source` (`CRE_DATA_DIR`) and `test:gladys-release`
+(`GLADYS_CONTRACTS_JSON`), see [fixtures/README.md](fixtures/README.md).
 
 ## Scope guardrails
 
 Read [docs/architecture.md](docs/architecture.md) before changing code.
+Layout: `src/domain` (IR, no I/O) → `importers` → `resolution` → `exporters`
+and `validation` (OCPI 2.2.1, types in `ocpi/v221`) → `pipeline`;
+`integrations/ledger` is the only network code.
 
 - Do not implement rating or billing: amounts are computed by the EV Charge
   Ledger and `ocpi-tariffs`.
@@ -26,3 +40,6 @@ Read [docs/architecture.md](docs/architecture.md) before changing code.
 - Keep domain code free of I/O and frameworks. Use `Temporal` for dates and
   `decimal.js` for prices; never use binary floating point for money.
 - Keep tariff definitions separate from calendar observations.
+- Price projected tariffs with `estimateProjected()` (schedule and
+  `vatRatePercent` required); keep `estimate()` for native OCPI tariffs and
+  tests that document Ledger behaviour.
