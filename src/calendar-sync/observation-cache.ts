@@ -20,7 +20,10 @@ import type {
 } from './observation-store.ts';
 
 export interface ObservationCachePolicy {
-  /** Do not call a source again within this many seconds of its last attempt. */
+  /**
+   * Do not call a source again within this many seconds of its last attempt
+   * while its data is fresh, or after a failed attempt whatever the freshness.
+   */
   readonly minRefreshIntervalSeconds: number;
   /** A stored snapshot older than this is stale (see `assessFreshness`). */
   readonly maxAgeSeconds: number;
@@ -45,9 +48,15 @@ export interface ObservationRefreshResult {
    * sources; `undefined` when no source ever answered.
    */
   readonly snapshot: CalendarObservationSnapshot | undefined;
-  /** Sources that failed this time; their last good data is still in `snapshot`. */
+  /**
+   * Sources that failed this time, or whose last failure still holds them
+   * back (also listed in `skipped`); their last good data is still in `snapshot`.
+   */
   readonly failures: readonly SourceFailure[];
-  /** Sources not called: stored data fresh, covering the range, and attempted recently. */
+  /**
+   * Sources not called: stored data fresh, covering the range, and attempted
+   * recently, or a last attempt that failed too recently.
+   */
   readonly skipped: readonly string[];
 }
 
@@ -65,10 +74,18 @@ export interface ObservationCache {
  *
  * `refresh` calls each provider unless its stored data is fresh, covers every
  * day of the range and was attempted less than `minRefreshIntervalSeconds`
- * ago (`force` bypasses that). A failure is returned as a value and never
- * discards the last good data. A day whose status, value or `publishedAt`
- * changes for the same source becomes a new revision; the previous one is
- * appended to the day's `history`.
+ * ago. A source whose last attempt failed is not called again, fresh or not,
+ * until `minRefreshIntervalSeconds` (or the failure's longer
+ * `retryAfterSeconds`) has elapsed; its last failure is returned again.
+ * `force` bypasses both rules. A failure is returned as a value and never
+ * discards the last good data. A snapshot whose source id, calendar or time
+ * zone does not match the stored state, or that holds a day outside the
+ * range, is not stored and counts as an `invalid_response` failure. A day
+ * whose status, value or `publishedAt` changes for the same source becomes
+ * a new revision; the previous one is appended to the day's `history`.
+ * Findings of days a new answer does not cover are kept.
+ *
+ * There is no locking: `refresh` calls must not overlap on one store.
  * @throws RangeError on an invalid tariff day range.
  */
 export function createObservationCache(options: ObservationCacheOptions): ObservationCache {
@@ -89,11 +106,17 @@ export function createObservationCache(options: ObservationCacheOptions): Observ
         const id = provider.source.id;
         const stored = sources[id];
         const at = now();
+        if (!force && stored?.lastFailure !== undefined && inBackoff(stored, at, policy)) {
+          skipped.push(id);
+          failures.push({ sourceId: id, failure: stored.lastFailure });
+          continue;
+        }
         if (!force && stored !== undefined && canSkip(stored, tariffDays, at, policy)) {
           skipped.push(id);
           continue;
         }
-        const result = await provider.fetchObservations(range);
+        const fetched = await provider.fetchObservations(range);
+        const result = fetched.ok ? checked(fetched.snapshot, id, tariffDays, sources) : fetched;
         if (!result.ok) {
           failures.push({ sourceId: id, failure: result.failure });
           sources[id] = {
@@ -146,6 +169,61 @@ function canSkip(
   return assessFreshness(sourceSnapshot(lastGood, tariffDays), at, policy) === 'FRESH';
 }
 
+/**
+ * True while a source that failed on its last attempt must not be called:
+ * until `minRefreshIntervalSeconds`, or the failure's `retryAfterSeconds`
+ * when longer, has elapsed since that attempt, whatever the freshness.
+ */
+function inBackoff(stored: StoredSourceState, at: string, policy: ObservationCachePolicy): boolean {
+  const waitSeconds = Math.max(
+    policy.minRefreshIntervalSeconds,
+    stored.lastFailure?.retryAfterSeconds ?? 0,
+  );
+  const nextAttempt = Temporal.Instant.from(stored.lastAttemptAt).add({ seconds: waitSeconds });
+  return Temporal.Instant.compare(Temporal.Instant.from(at), nextAttempt) < 0;
+}
+
+/**
+ * The provider's snapshot when it can be stored next to what is already
+ * there, otherwise an `invalid_response` failure: its source id must be the
+ * provider's, its calendar and time zone those already stored (for this
+ * source, or any other one), and its days within the requested range.
+ */
+function checked(
+  snapshot: CalendarObservationSnapshot,
+  sourceId: string,
+  tariffDays: readonly LocalDate[],
+  sources: Readonly<Record<string, StoredSourceState>>,
+):
+  | { readonly ok: true; readonly snapshot: CalendarObservationSnapshot }
+  | { readonly ok: false; readonly failure: ProviderFailure } {
+  const reference =
+    sources[sourceId]?.lastGood ?? Object.values(sources).find((s) => s.lastGood)?.lastGood;
+  const inRange = new Set(tariffDays);
+  const problem =
+    snapshot.source.id !== sourceId
+      ? `source ${snapshot.source.id} instead of ${sourceId}`
+      : reference !== undefined &&
+          (snapshot.calendar !== reference.calendar || snapshot.timeZone !== reference.timeZone)
+        ? `${snapshot.calendar} (${snapshot.timeZone}) instead of ${reference.calendar} (${reference.timeZone})`
+        : snapshot.days.find(
+            (d) =>
+              d.calendar !== snapshot.calendar ||
+              d.source.id !== sourceId ||
+              !inRange.has(d.tariffDay),
+          )?.tariffDay;
+  if (problem === undefined) return { ok: true, snapshot };
+  return {
+    ok: false,
+    failure: {
+      code: 'invalid_response',
+      status: 0,
+      message: `inconsistent snapshot from ${sourceId}: ${problem}.`,
+      attempts: 1,
+    },
+  };
+}
+
 const sameRevision = (a: CalendarDayObservation, b: CalendarDayObservation) =>
   a.status === b.status && a.value === b.value && a.publishedAt === b.publishedAt;
 
@@ -154,6 +232,7 @@ function withSnapshot(
   snapshot: CalendarObservationSnapshot,
 ): StoredSourceSnapshot {
   const days: Record<LocalDate, StoredDay> = { ...previous?.days };
+  const answered = new Set(snapshot.days.map((d) => d.tariffDay));
   for (const observation of snapshot.days) {
     const kept = days[observation.tariffDay];
     days[observation.tariffDay] =
@@ -172,7 +251,12 @@ function withSnapshot(
     source: snapshot.source,
     retrievedAt: snapshot.retrievedAt,
     ...(snapshot.expiresAt === undefined ? {} : { expiresAt: snapshot.expiresAt }),
-    findings: snapshot.findings,
+    findings: [
+      ...(previous?.findings ?? []).filter(
+        (f) => f.tariffDay !== undefined && !answered.has(f.tariffDay),
+      ),
+      ...snapshot.findings,
+    ],
     days,
   };
 }
