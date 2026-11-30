@@ -4,28 +4,33 @@ import type {
   CalendarDayObservation,
   CalendarObservationProvider,
   CalendarObservationSnapshot,
+  ObservationCachePolicy,
   ObservationFinding,
   ObservationSource,
+  ObservationStore,
   ProviderFailure,
   ProviderResult,
   TariffDayRange,
 } from '../../src/index.ts';
-
-const mirror: ObservationSource = {
-  id: 'mirror-test',
-  authority: 'MIRROR',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
-const authority: ObservationSource = {
-  id: 'authority-test',
-  authority: 'AUTHORITATIVE',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
+import { authority, mirror } from '../support/observation-sources.ts';
 
 const range: TariffDayRange = { fromTariffDay: '2026-11-28', toTariffDay: '2026-11-30' };
 const policy = { minRefreshIntervalSeconds: 600, maxAgeSeconds: 3600 };
+
+const clock = { value: '2026-11-30T08:00:00Z' };
+const now = () => clock.value;
+
+function makeCache(
+  providers: readonly CalendarObservationProvider[],
+  options: { readonly store?: ObservationStore; readonly policy?: ObservationCachePolicy } = {},
+) {
+  return createObservationCache({
+    providers,
+    store: options.store ?? new MemoryObservationStore(),
+    now,
+    policy: options.policy ?? policy,
+  });
+}
 
 interface Answer {
   readonly values: Readonly<Record<string, string | undefined>>;
@@ -74,9 +79,6 @@ function scriptedProvider(source: ObservationSource, script: (Answer | ProviderF
   return provider;
 }
 
-const clock = { value: '2026-11-30T08:00:00Z' };
-const now = () => clock.value;
-
 const failure: ProviderFailure = {
   code: 'server_error',
   status: 503,
@@ -95,7 +97,7 @@ describe('createObservationCache', () => {
       { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
     ]);
     const store = new MemoryObservationStore();
-    const cache = createObservationCache({ providers: [provider], store, now, policy });
+    const cache = makeCache([provider], { store });
 
     const result = await cache.refresh(range);
 
@@ -110,12 +112,7 @@ describe('createObservationCache', () => {
   });
 
   test('current() is undefined while nothing is stored', async () => {
-    const cache = createObservationCache({
-      providers: [scriptedProvider(mirror, [{ values: {} }])],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([scriptedProvider(mirror, [{ values: {} }])]);
     expect(await cache.current(range)).toBeUndefined();
   });
 
@@ -124,12 +121,7 @@ describe('createObservationCache', () => {
     const provider = scriptedProvider(mirror, [
       { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
     ]);
-    const cache = createObservationCache({
-      providers: [provider],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([provider]);
     await cache.refresh(range);
 
     clock.value = '2026-11-30T08:05:00Z';
@@ -145,12 +137,7 @@ describe('createObservationCache', () => {
   test('fetches again once the refresh interval has elapsed', async () => {
     clock.value = '2026-11-30T08:00:00Z';
     const provider = scriptedProvider(mirror, [{ values: { '2026-11-28': 'BLUE' } }]);
-    const cache = createObservationCache({
-      providers: [provider],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([provider]);
     await cache.refresh(range);
     clock.value = '2026-11-30T08:11:00Z';
     await cache.refresh(range);
@@ -162,12 +149,7 @@ describe('createObservationCache', () => {
     const provider = scriptedProvider(mirror, [
       { values: { '2026-11-28': 'BLUE' }, expiresAt: '2026-11-30T08:01:00Z' },
     ]);
-    const cache = createObservationCache({
-      providers: [provider],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([provider]);
     await cache.refresh(range);
     clock.value = '2026-11-30T08:02:00Z';
     await cache.refresh(range);
@@ -179,12 +161,7 @@ describe('createObservationCache', () => {
     const provider = scriptedProvider(mirror, [
       { values: { '2026-11-27': 'WHITE', '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
     ]);
-    const cache = createObservationCache({
-      providers: [provider],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([provider]);
     await cache.refresh(range);
     clock.value = '2026-11-30T08:01:00Z';
     const wider = await cache.refresh({ fromTariffDay: '2026-11-27', toTariffDay: '2026-11-30' });
@@ -203,7 +180,7 @@ describe('createObservationCache', () => {
       failure,
     ]);
     const store = new MemoryObservationStore();
-    const cache = createObservationCache({ providers: [provider], store, now, policy });
+    const cache = makeCache([provider], { store });
     await cache.refresh(range);
 
     clock.value = '2026-11-30T09:00:00Z';
@@ -221,12 +198,7 @@ describe('createObservationCache', () => {
   });
 
   test('a failure with nothing stored returns no snapshot, never invented days', async () => {
-    const cache = createObservationCache({
-      providers: [scriptedProvider(mirror, [failure])],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([scriptedProvider(mirror, [failure])]);
     const result = await cache.refresh(range);
     expect(result.snapshot).toBeUndefined();
     expect(result.failures).toHaveLength(1);
@@ -239,12 +211,7 @@ describe('createObservationCache', () => {
       { values: { '2026-11-29': 'RED' } },
       { values: { '2026-11-29': 'RED', '2026-11-28': 'BLUE' } },
     ]);
-    const cache = createObservationCache({
-      providers: [failing, working],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([failing, working]);
     await cache.refresh(range);
     clock.value = '2026-11-30T09:00:00Z';
     const result = await cache.refresh(range, { force: true });
@@ -262,12 +229,7 @@ describe('createObservationCache', () => {
         { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
         failed,
       ]);
-      const cache = createObservationCache({
-        providers: [provider],
-        store: new MemoryObservationStore(),
-        now,
-        policy,
-      });
+      const cache = makeCache([provider]);
       await cache.refresh(range);
       // 2 h later the stored snapshot is stale (maxAgeSeconds 3600).
       clock.value = '2026-11-30T10:00:00Z';
@@ -340,12 +302,7 @@ describe('createObservationCache', () => {
       const provider = scriptedProvider(mirror, [
         { ...failure, code: 'rate_limited', status: 429, retryAfterSeconds: 7200 },
       ]);
-      const cache = createObservationCache({
-        providers: [provider],
-        store: new MemoryObservationStore(),
-        now,
-        policy: { ...policy, maxRetryAfterSeconds: 1200 },
-      });
+      const cache = makeCache([provider], { policy: { ...policy, maxRetryAfterSeconds: 1200 } });
       await cache.refresh(range);
       clock.value = '2026-11-30T08:19:00Z';
       await cache.refresh(range);
@@ -393,7 +350,7 @@ describe('createObservationCache', () => {
         { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
       ]);
       const store = new MemoryObservationStore();
-      const cache = createObservationCache({ providers: [provider], store, now, policy });
+      const cache = makeCache([provider], { store });
       await cache.refresh(range);
       const state = (await store.load())!;
       const source = state.sources['mirror-test'] as unknown as Record<string, unknown>;
@@ -489,12 +446,7 @@ describe('createObservationCache', () => {
           { values: { '2026-11-28': 'WHITE', '2026-11-29': 'WHITE' } },
         ]);
         const store = new MemoryObservationStore();
-        const cache = createObservationCache({
-          providers: [rewriting(inner, 1, rewrite)],
-          store,
-          now,
-          policy,
-        });
+        const cache = makeCache([rewriting(inner, 1, rewrite)], { store });
         await cache.refresh(range);
         const before = (await store.load())?.sources['mirror-test']?.lastGood;
 
@@ -529,12 +481,7 @@ describe('createObservationCache', () => {
           timeZone: 'UTC',
         }),
       );
-      const cache = createObservationCache({
-        providers: [first, other],
-        store: new MemoryObservationStore(),
-        now,
-        policy,
-      });
+      const cache = makeCache([first, other]);
       const result = await cache.refresh(range);
       expect(result.failures.map((f) => [f.sourceId, f.failure.code])).toEqual([
         ['authority-test', 'invalid_response'],
@@ -570,12 +517,7 @@ describe('createObservationCache', () => {
           : result;
       },
     };
-    const cache = createObservationCache({
-      providers: [provider],
-      store: new MemoryObservationStore(),
-      now,
-      policy,
-    });
+    const cache = makeCache([provider]);
     await cache.refresh(range);
     clock.value = '2026-11-30T09:00:00Z';
     const result = await cache.refresh(
@@ -595,7 +537,7 @@ describe('createObservationCache', () => {
       clock.value = '2026-11-30T08:00:00Z';
       const provider = scriptedProvider(mirror, [first, second]);
       const store = new MemoryObservationStore();
-      const cache = createObservationCache({ providers: [provider], store, now, policy });
+      const cache = makeCache([provider], { store });
       await cache.refresh(range);
       clock.value = '2026-11-30T09:00:00Z';
       const result = await cache.refresh(range, { force: true });
@@ -675,7 +617,7 @@ describe('createObservationCache', () => {
         { values: { '2026-11-28': 'RED' } },
       ]);
       const store = new MemoryObservationStore();
-      const cache = createObservationCache({ providers: [provider], store, now, policy });
+      const cache = makeCache([provider], { store });
       for (const at of ['08:00', '09:00', '10:00']) {
         clock.value = `2026-11-30T${at}:00Z`;
         await cache.refresh(range, { force: true });
