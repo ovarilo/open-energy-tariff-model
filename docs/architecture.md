@@ -60,6 +60,27 @@ and what M1 should converge on.
 | Calendar observations | `CalendarObservations`        | Separate from definitions. A new Tempo colour is an observation, not a version. A missing day is unknown.                |
 | Projection            | `ResolvedSchedule`            | Local intervals split at local midnight with the version, component and calendar value that selected each price.         |
 
+## Calendar observations
+
+Live calendars reach the resolver through a richer model kept apart from `CalendarObservations`
+(details in [Live Tempo observations](tempo-live.md)):
+
+```text
+provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calendar-sync cache + store
+                                                                          |
+                                         confirmedCalendarObservations <──┘
+                                                       |
+                                                       v
+                                  CalendarObservations ──> resolution (unchanged)
+```
+
+- Each day is `CONFIRMED`, `PROVISIONAL` or `UNKNOWN` (no value); each source is
+  `AUTHORITATIVE` or `MIRROR`; a snapshot is `FRESH` or `STALE`.
+- Only `CONFIRMED` days are projected, mirror days only with an explicit `acceptMirror`.
+  Every other day is listed as excluded and stays absent, so the resolver reports
+  `MISSING_CALENDAR_VALUE`; a provisional or unknown colour is never billed.
+- `CalendarObservations`, its JSON Schema and `resolveTariff()` are unchanged.
+
 ## Temporal semantics
 
 - Dates, times and calendars are interpreted in the tariff time zone (`Europe/Paris` for French
@@ -120,11 +141,15 @@ of sending it.
 ## Code layout
 
 ```text
-src/domain/        IR types and conversion result (no I/O)
+src/domain/        IR types, calendar observations, provider port, conversion result (no I/O)
 src/importers/     source format -> IR
 src/resolution/    IR + contract parameters + calendars -> ResolvedSchedule
 src/exporters/     ResolvedSchedule -> OCPI
 src/validation/    OCPI schema and semantic checks
+src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
+src/integrations/  network code only: ledger/ (EV Charge Ledger client), http/ (fetch with
+                   timeout and bounded retry), jourtempo/ (Jour Tempo provider)
+scripts/           demo (offline) and tempo:live (live Tempo projection)
 schemas/           JSON Schemas mirroring the IR
 fixtures/          verbatim, derived and synthetic fixtures with provenance
 tests/             unit and integration tests
