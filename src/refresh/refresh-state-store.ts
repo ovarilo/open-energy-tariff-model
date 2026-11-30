@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { writeJsonAtomic } from '../calendar-sync/json-file.ts';
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
+import { isRecord } from '../domain/guards.ts';
 import type { RefreshEventType } from './events.ts';
 
 /** One published revision of a projection. */
@@ -121,20 +122,10 @@ export class JsonFileRefreshStateStore implements RefreshStateStore {
     return state as RefreshState;
   }
 
-  async save(state: RefreshState): Promise<void> {
-    const temporary = `${this.path}.${process.pid}-${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
-      await rename(temporary, this.path);
-    } catch (error) {
-      await rm(temporary, { force: true });
-      throw error;
-    }
+  save(state: RefreshState): Promise<void> {
+    return writeJsonAtomic(this.path, state);
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The fields `diffCalendarStates` and the next save rely on. */
 function isCalendarSnapshot(value: unknown): value is CalendarObservationSnapshot {

@@ -16,8 +16,9 @@ import {
   type ResolvedSchedule,
   type TariffDayRange,
 } from '../src/index.ts';
+import { isRecord } from '../src/domain/guards.ts';
+import { TIME_ZONE } from './tempo-live-run.ts';
 
-const TIME_ZONE = 'Europe/Paris';
 /** Same policy as `tempo:live`. */
 const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
 /**
@@ -223,10 +224,6 @@ export function loadSubscriptions(
     });
   }
   return { ok: true, subscriptions };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function fieldOf(value: unknown, path: string): unknown {
