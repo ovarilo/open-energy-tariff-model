@@ -40,12 +40,6 @@ export interface RteTempoProviderOptions {
   readonly timeoutMs?: number;
   /** Data API root; defaults to {@link RTE_DATA_BASE_URL}. */
   readonly baseUrl?: string;
-  /**
-   * Sends `fallback_status=true` so degraded-mode days come back flagged
-   * and become `PROVISIONAL`. On by default: without it a fallback day
-   * cannot be told apart and would be reported `CONFIRMED`.
-   */
-  readonly includeFallback?: boolean;
 }
 
 const CALENDAR = 'FR_TEMPO';
@@ -82,7 +76,6 @@ export function createRteTempoProvider(
   const now = options.now ?? (() => Temporal.Now.instant().toString());
   const client = createRteClient({ ...options, now });
   const endpoint = `${(options.baseUrl ?? RTE_DATA_BASE_URL).replace(/\/+$/, '')}${CALENDARS_PATH}`;
-  const includeFallback = options.includeFallback ?? true;
   const source = RTE_TEMPO_SOURCE;
 
   return {
@@ -111,8 +104,10 @@ export function createRteTempoProvider(
         const params = new URLSearchParams({
           start_date: parisMidnight(window[0]!),
           end_date: parisMidnight(nextDay(window.at(-1)!)),
+          // Always sent: without it RTE omits `fallback`, and a degraded-mode
+          // day would be read as CONFIRMED instead of PROVISIONAL.
+          fallback_status: 'true',
         });
-        if (includeFallback) params.set('fallback_status', 'true');
         const result = await client.getJson(`${endpoint}?${params.toString()}`);
         if (!result.ok) return result;
         const parsed = normaliseCalendars(result.body, new Set(window));

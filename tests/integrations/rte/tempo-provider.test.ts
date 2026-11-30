@@ -21,7 +21,7 @@ const CLIENT_SECRET = 'canary-secret-9d40aa';
 
 function setup(
   dataSteps: readonly FakeStep[],
-  options: { now?: string; includeFallback?: boolean; tokenSteps?: readonly FakeStep[] } = {},
+  options: { now?: string; tokenSteps?: readonly FakeStep[] } = {},
 ) {
   const fake = rteFake(options.tokenSteps ?? [tokenResponse('tok-1')], dataSteps);
   const clock = fakeClock(options.now ?? '2027-01-14T10:00:00Z');
@@ -33,7 +33,6 @@ function setup(
     sleep: () => Promise.resolve(),
     retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 },
     timeoutMs: 1_000,
-    ...(options.includeFallback === undefined ? {} : { includeFallback: options.includeFallback }),
   });
   return { provider, fake, clock };
 }
@@ -187,10 +186,27 @@ describe('createRteTempoProvider', () => {
     ]);
   });
 
-  test('omits fallback_status when includeFallback is off', async () => {
-    const { provider, fake } = setup([calendar([])], { includeFallback: false });
-    await provider.fetchObservations({ fromTariffDay: '2027-01-14', toTariffDay: '2027-01-15' });
-    expect(new URL(fake.dataCalls[0]!.url).searchParams.has('fallback_status')).toBe(false);
+  test('requests fallback_status=true on every window, with no option to turn it off', async () => {
+    // Without the flag RTE omits `fallback`, which the normaliser reads as
+    // CONFIRMED: a degraded-mode day would pass as confirmed. A caller
+    // still passing the removed `includeFallback: false` changes nothing.
+    const fake = rteFake([tokenResponse('tok-1')], [calendar([]), calendar([])]);
+    const clock = fakeClock('2027-01-14T10:00:00Z');
+    const provider = createRteTempoProvider({
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+      fetch: fake.fetch,
+      now: clock.now,
+      sleep: () => Promise.resolve(),
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 },
+      ...({ includeFallback: false } as object),
+    });
+    // 411 days: two windows (365 + 46).
+    await provider.fetchObservations({ fromTariffDay: '2025-12-01', toTariffDay: '2027-01-16' });
+    expect(fake.dataCalls).toHaveLength(2);
+    for (const call of fake.dataCalls) {
+      expect(new URL(call.url).searchParams.getAll('fallback_status')).toEqual(['true']);
+    }
   });
 
   test.each([
