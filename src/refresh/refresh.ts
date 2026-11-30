@@ -1,0 +1,391 @@
+import type { ObservationCache, SourceFailure } from '../calendar-sync/observation-cache.ts';
+import {
+  type CalendarObservationSnapshot,
+  confirmedCalendarObservations,
+  type ExcludedObservation,
+  type ExclusionReason,
+} from '../domain/calendar-observation.ts';
+import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
+import type { UnmappedFeature, ConversionStatus } from '../domain/conversion.ts';
+import { tariffDaysOf } from '../domain/tariff-day-range.ts';
+import type { LocalDate } from '../domain/tariff.ts';
+import type { Tariff221 } from '../ocpi/v221/types.ts';
+import { projectGladysTariffToOcpi221 } from '../pipeline/gladys-to-ocpi.ts';
+import { diffCalendarStates } from './diff.ts';
+import {
+  contentHash,
+  projectionUpdatedEvent,
+  type RefreshEvent,
+  type RefreshEventSource,
+  tariffVersionPublishedEvent,
+} from './events.ts';
+import { affectedProjections, type ProjectionSubscription } from './plan.ts';
+import type {
+  ProjectionRecord,
+  PublishedRevision,
+  RefreshState,
+  RefreshStateStore,
+} from './refresh-state-store.ts';
+
+/** OCPI 2.2.1 tariff `id` is a CiString(36). */
+const MAX_TARIFF_ID_LENGTH = 36;
+/** Room left by the default policy's `-<12 hex>` suffix. */
+export const MAX_TARIFF_ID_BASE_LENGTH = MAX_TARIFF_ID_LENGTH - 13;
+/** The OCPI exporter's schema pattern, bounded to CiString(36). */
+const VALID_TARIFF_ID = /^[\x20-\x7E]{1,36}$/;
+
+const DEFAULT_EVENT_SOURCE: RefreshEventSource = { id: 'energy-tariff-ocpi/tempo-refresh' };
+
+/** Chooses the OCPI tariff id of a projection revision from its content hash. */
+export type RevisionPolicy = (subscription: ProjectionSubscription, contentHash: string) => string;
+
+/** Default revision policy: `<tariffIdBase>-<first 12 hex of the content hash>`. */
+export const defaultRevisionPolicy: RevisionPolicy = (subscription, hash) =>
+  `${subscription.tariffIdBase}-${hash.slice(0, 12)}`;
+
+/** Hash of an OCPI tariff without its `id`: what a tariff id stands for. */
+export function tariffContentHash(tariff: Tariff221): string {
+  return contentHash({ ...tariff, id: undefined });
+}
+
+export interface RefreshTempoProjectionsInput {
+  readonly cache: ObservationCache;
+  /** Tariff days to refresh; subscription periods outside it stay unresolved. */
+  readonly range: TariffDayRange;
+  readonly subscriptions: readonly ProjectionSubscription[];
+  /** Let `CONFIRMED` MIRROR days through as billing input. */
+  readonly acceptMirror: boolean;
+  /** Defaults to {@link defaultRevisionPolicy}. */
+  readonly revisionPolicy?: RevisionPolicy;
+  readonly state: RefreshStateStore;
+  /** Producer of the projection events; defaults to `energy-tariff-ocpi/tempo-refresh`. */
+  readonly eventSource?: RefreshEventSource;
+}
+
+/**
+ * Why a projection could not be published:
+ * - an `ExclusionReason` of its first unresolved day, or `MISSING` when the
+ *   day is not observed at all;
+ * - `NO_OBSERVATION`: no source ever answered;
+ * - `NO_PUBLISHED_AT`: no day used carries a `publishedAt`, so `last_updated`
+ *   could only come from the clock, which is refused;
+ * - `CONVERSION`: the pipeline returned `UNSUPPORTED` (see `conversion`);
+ * - `INVALID_TARIFF_ID`: the revision policy chose an id that is not an OCPI
+ *   CiString(36);
+ * - `TARIFF_ID_CONFLICT`: the revision policy chose a tariff id already
+ *   published with other content.
+ */
+export type UnresolvedReason =
+  | ExclusionReason
+  | 'MISSING'
+  | 'NO_OBSERVATION'
+  | 'NO_PUBLISHED_AT'
+  | 'CONVERSION'
+  | 'INVALID_TARIFF_ID'
+  | 'TARIFF_ID_CONFLICT';
+
+/**
+ * - `PUBLISHED`: a new revision (new content, so a new tariff id);
+ * - `UNCHANGED`: not regenerated, or regenerated to the recorded content;
+ * - `UNSUPPORTED`: nothing published; the recorded revision stays current.
+ */
+export type ProjectionRefreshStatus = 'PUBLISHED' | 'UNCHANGED' | 'UNSUPPORTED';
+
+export interface ProjectionRefresh {
+  readonly projectionId: string;
+  readonly status: ProjectionRefreshStatus;
+  /** Present when regenerated and resolved; its `id` is `tariffId`. */
+  readonly tariff?: Tariff221;
+  /** The revision in force after this refresh, if any was ever published. */
+  readonly tariffId?: string;
+  /** On `PUBLISHED`, the revision it replaces. */
+  readonly previousTariffId?: string;
+  readonly reason?: UnresolvedReason;
+  readonly firstUnresolvedDay?: LocalDate;
+  readonly detail?: string;
+  /** Conversion report of the regeneration, when the pipeline ran. */
+  readonly conversion?: {
+    readonly status: ConversionStatus;
+    readonly warnings: readonly string[];
+    readonly unmappedFeatures: readonly UnmappedFeature[];
+  };
+}
+
+export interface RefreshReport {
+  readonly sourceFailures: readonly SourceFailure[];
+  readonly skippedSources: readonly string[];
+  /** Days of the range kept out of billing input, with their reason. */
+  readonly excluded: readonly ExcludedObservation[];
+}
+
+export interface RefreshTempoProjectionsResult {
+  /** `calendar.updated` by tariff day, then each projection's events in subscription order. */
+  readonly events: readonly RefreshEvent[];
+  /** One entry per subscription, in order. */
+  readonly projections: readonly ProjectionRefresh[];
+  readonly report: RefreshReport;
+}
+
+/**
+ * Refreshes the calendar observations of `range`, emits `calendar.updated`
+ * for each day changed since the last refresh, and regenerates the
+ * projections whose period holds a changed day, has no published revision
+ * yet, failed last time, or whose `definitionVersion` changed.
+ *
+ * Revisions derive from content: a regenerated tariff is hashed without its
+ * `id` (`last_updated` included, which is the latest `publishedAt` of the
+ * days used, never the clock), and a new hash is a new revision with the
+ * tariff id the revision policy gives it, announced by `projection.updated`
+ * (without `previous` on a first publication). A tariff id already recorded
+ * with other content is never emitted again. A period holding an unknown,
+ * provisional, conflicting, missing or not-accepted mirror day publishes
+ * nothing and its recorded revision stays current. Replaying the same
+ * observations emits nothing.
+ *
+ * The state is saved once, at the end, and only when some source ever answered.
+ * @throws RangeError before any call on a duplicate projection id, a
+ * `tariffIdBase` longer than 23 characters or an invalid period.
+ */
+export async function refreshTempoProjections(
+  input: RefreshTempoProjectionsInput,
+): Promise<RefreshTempoProjectionsResult> {
+  const { cache, range, subscriptions, acceptMirror, state: store } = input;
+  const revisionPolicy = input.revisionPolicy ?? defaultRevisionPolicy;
+  const eventSource = input.eventSource ?? DEFAULT_EVENT_SOURCE;
+  validate(subscriptions);
+
+  const state: RefreshState = (await store.load()) ?? { version: 1, projections: {} };
+  const refreshed = await cache.refresh(range);
+  const report = {
+    sourceFailures: refreshed.failures,
+    skippedSources: refreshed.skipped,
+  };
+  const snapshot = refreshed.snapshot;
+  if (snapshot === undefined) {
+    return {
+      events: [],
+      projections: subscriptions.map((s) => ({
+        projectionId: s.projectionId,
+        status: 'UNSUPPORTED',
+        reason: 'NO_OBSERVATION',
+        ...currentOf(state.projections[s.projectionId]),
+      })),
+      report: { ...report, excluded: [] },
+    };
+  }
+
+  const calendarEvents = diffCalendarStates(state.calendar, snapshot);
+  const affected = new Set(affectedProjections(subscriptions, calendarEvents));
+  const confirmed = confirmedCalendarObservations(snapshot, { acceptMirror });
+  const excludedByDay = new Map(confirmed.excluded.map((e) => [e.tariffDay, e.reason]));
+  const publishedAtByDay = new Map(
+    snapshot.days.flatMap((d) =>
+      d.publishedAt === undefined ? [] : [[d.tariffDay, d.publishedAt]],
+    ),
+  );
+  const publishedIds = new Map(
+    Object.values(state.projections).flatMap((r) =>
+      [...r.history, r.current].map((rev) => [rev.tariffId, rev.contentHash] as const),
+    ),
+  );
+
+  const events: RefreshEvent[] = [...calendarEvents];
+  const projections: ProjectionRefresh[] = [];
+  const records: Record<string, ProjectionRecord> = { ...state.projections };
+
+  for (const subscription of subscriptions) {
+    const { projectionId } = subscription;
+    const record = records[projectionId];
+    const due =
+      record === undefined ||
+      record.pending === true ||
+      record.current.definitionVersion !== subscription.definitionVersion ||
+      affected.has(subscription);
+    if (!due) {
+      projections.push({ projectionId, status: 'UNCHANGED', tariffId: record.current.tariffId });
+      continue;
+    }
+
+    const unresolved = (
+      reason: UnresolvedReason,
+      extra: Partial<ProjectionRefresh> = {},
+    ): ProjectionRefresh => {
+      if (record !== undefined) records[projectionId] = { ...record, pending: true };
+      return { projectionId, status: 'UNSUPPORTED', reason, ...extra, ...currentOf(record) };
+    };
+
+    // Every day of the period must be confirmed billing input.
+    const days = tariffDaysOf(subscription.period)!;
+    const firstUnresolvedDay = days.find((day) => !(day in confirmed.observations.days));
+    if (firstUnresolvedDay !== undefined) {
+      projections.push(
+        unresolved(excludedByDay.get(firstUnresolvedDay) ?? 'MISSING', { firstUnresolvedDay }),
+      );
+      continue;
+    }
+    const lastUpdated = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
+    if (lastUpdated === undefined) {
+      projections.push(unresolved('NO_PUBLISHED_AT'));
+      continue;
+    }
+
+    // The id is chosen once the content is hashed (without it): export with
+    // the base as a valid placeholder.
+    const result = projectGladysTariffToOcpi221({
+      ...subscription.input,
+      calendars: [confirmed.observations],
+      period: subscription.period,
+      ocpi: { ...subscription.ocpi, tariffId: subscription.tariffIdBase, lastUpdated },
+    });
+    const conversion = {
+      status: result.status,
+      warnings: result.warnings,
+      unmappedFeatures: result.unmappedFeatures,
+    };
+    if (result.status === 'UNSUPPORTED' || result.data === undefined) {
+      projections.push(unresolved('CONVERSION', { conversion }));
+      continue;
+    }
+
+    const hash = tariffContentHash(result.data);
+    const tariffId = revisionPolicy(subscription, hash);
+    if (!VALID_TARIFF_ID.test(tariffId)) {
+      projections.push(
+        unresolved('INVALID_TARIFF_ID', {
+          conversion,
+          detail: `tariff id "${tariffId}" is not 1 to ${MAX_TARIFF_ID_LENGTH} printable ASCII characters.`,
+        }),
+      );
+      continue;
+    }
+    const recordedHash = publishedIds.get(tariffId);
+    if (recordedHash !== undefined && recordedHash !== hash) {
+      projections.push(
+        unresolved('TARIFF_ID_CONFLICT', {
+          conversion,
+          detail: `tariff id "${tariffId}" was already published with other content.`,
+        }),
+      );
+      continue;
+    }
+
+    const tariff: Tariff221 = { ...result.data, id: tariffId };
+    const revision: PublishedRevision = {
+      tariffId,
+      contentHash: hash,
+      definitionVersion: subscription.definitionVersion,
+      lastUpdated: tariff.last_updated,
+    };
+    const previous = record?.current;
+    const contentChanged = previous?.contentHash !== hash;
+    if (contentChanged) {
+      events.push(
+        projectionUpdatedEvent({
+          projectionId,
+          ...(previous === undefined ? {} : { previous }),
+          current: revision,
+          source: eventSource,
+          occurredAt: tariff.last_updated,
+        }),
+      );
+    }
+    // Nothing in Tempo triggers a new definition version: only the caller
+    // does, and never on a first publication (see #46).
+    if (previous !== undefined && previous.definitionVersion !== subscription.definitionVersion) {
+      events.push(
+        tariffVersionPublishedEvent({
+          projectionId,
+          previous,
+          current: revision,
+          source: eventSource,
+          occurredAt: tariff.last_updated,
+        }),
+      );
+    }
+    const replaced = previous !== undefined && !sameRevision(previous, revision);
+    records[projectionId] = {
+      current: revision,
+      history:
+        record === undefined ? [] : replaced ? [...record.history, previous] : record.history,
+    };
+    publishedIds.set(tariffId, hash);
+    projections.push({
+      projectionId,
+      status: contentChanged ? 'PUBLISHED' : 'UNCHANGED',
+      tariff,
+      tariffId,
+      ...(contentChanged && previous !== undefined ? { previousTariffId: previous.tariffId } : {}),
+      conversion,
+    });
+  }
+
+  await store.save({
+    version: 1,
+    calendar: accumulate(state.calendar, snapshot),
+    projections: records,
+  });
+  return { events, projections, report: { ...report, excluded: confirmed.excluded } };
+}
+
+function validate(subscriptions: readonly ProjectionSubscription[]): void {
+  const seen = new Set<string>();
+  for (const { projectionId, tariffIdBase } of subscriptions) {
+    if (seen.has(projectionId)) throw new RangeError(`duplicate projection id ${projectionId}.`);
+    seen.add(projectionId);
+    if (tariffIdBase.length === 0 || tariffIdBase.length > MAX_TARIFF_ID_BASE_LENGTH) {
+      throw new RangeError(
+        `tariffIdBase of ${projectionId} must hold 1 to ${MAX_TARIFF_ID_BASE_LENGTH} characters: ` +
+          `the OCPI tariff id (CiString(36)) appends "-<12 hex>".`,
+      );
+    }
+  }
+  // Validates every period.
+  affectedProjections(subscriptions, []);
+}
+
+function currentOf(record: ProjectionRecord | undefined): { tariffId?: string } {
+  return record === undefined ? {} : { tariffId: record.current.tariffId };
+}
+
+const sameRevision = (a: PublishedRevision, b: PublishedRevision) =>
+  a.tariffId === b.tariffId &&
+  a.contentHash === b.contentHash &&
+  a.definitionVersion === b.definitionVersion;
+
+/** The latest instant, written to the second, or `undefined` for none. */
+function latest(instants: readonly string[]): string | undefined {
+  if (instants.length === 0) return undefined;
+  return instants
+    .map((at) => Temporal.Instant.from(at))
+    .reduce((max, at) => (Temporal.Instant.compare(at, max) > 0 ? at : max))
+    .toString({ smallestUnit: 'second' });
+}
+
+/**
+ * The snapshot to diff the next refresh against: the previous days and
+ * findings that `next` does not observe again, plus everything of `next`.
+ * A day leaving a sliding range and coming back is then not re-published.
+ */
+function accumulate(
+  previous: CalendarObservationSnapshot | undefined,
+  next: CalendarObservationSnapshot,
+): CalendarObservationSnapshot {
+  if (
+    previous === undefined ||
+    previous.calendar !== next.calendar ||
+    previous.timeZone !== next.timeZone
+  ) {
+    return next;
+  }
+  const observed = new Set(next.days.map((d) => d.tariffDay));
+  return {
+    ...next,
+    days: [...previous.days.filter((d) => !observed.has(d.tariffDay)), ...next.days].sort((a, b) =>
+      a.tariffDay < b.tariffDay ? -1 : a.tariffDay > b.tariffDay ? 1 : 0,
+    ),
+    findings: [
+      ...previous.findings.filter((f) => f.tariffDay !== undefined && !observed.has(f.tariffDay)),
+      ...next.findings,
+    ],
+  };
+}
