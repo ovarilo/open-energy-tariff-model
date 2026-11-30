@@ -78,6 +78,18 @@ describe('tariff-definition schema', () => {
     };
     expect(validateAgainst('tariff-definition', tariff).valid).toBe(false);
   });
+
+  const irFixtures = jsonFixturesIn('ir');
+
+  test('finds the IR fixtures', () => {
+    expect(irFixtures.length).toBe(3);
+  });
+
+  test.each(irFixtures.map((path) => [basename(path), path]))('accepts %s', (_name, path) => {
+    const result = validateAgainst('tariff-definition', readJson(path));
+    expect(result.errors).toBe('No errors');
+    expect(result.valid).toBe(true);
+  });
 });
 
 describe('calendar-observations schema', () => {
