@@ -213,6 +213,8 @@ describe('createJourTempoProvider', () => {
     ],
     ['a collecte_le without offset', { ...base, collecte_le: '2027-01-14T10:47:00' }],
     ['a missing perime_apres', { ...base, perime_apres: undefined }],
+    ['a perime_apres equal to collecte_le', { ...base, perime_apres: '2027-01-14T09:47:00Z' }],
+    ['a perime_apres before collecte_le', { ...base, perime_apres: '2027-01-14T10:46:59+01:00' }],
     ['a body that is not an object', ['bleu']],
   ])('rejects the whole response on %s', async (_, body) => {
     const fake = jourTempoFake([tempoResponse(body, '"etag-x"')]);
@@ -302,6 +304,51 @@ describe('createJourTempoProvider', () => {
       ok: false,
       failure: { code: 'timeout', status: 0, attempts: 2 },
     });
+  });
+
+  test('a body that never ends fails as timeout once the attempts are spent', async () => {
+    let calls = 0;
+    const fetch = (() => {
+      calls++;
+      return Promise.resolve(
+        new Response(new ReadableStream({ start() {} }), {
+          status: 200,
+          headers: { ETag: '"etag-slow"' },
+        }),
+      );
+    }) as typeof globalThis.fetch;
+    const provider = createJourTempoProvider({
+      fetch,
+      now,
+      sleep: noSleep,
+      timeoutMs: 5,
+      retry: { maxAttempts: 2, baseDelayMs: 1, maxDelayMs: 1 },
+    });
+    const result = await provider.fetchObservations(range('2027-01-14', '2027-01-15'));
+    expect(result).toMatchObject({
+      ok: false,
+      failure: { code: 'timeout', status: 0, attempts: 2 },
+    });
+    expect(calls).toBe(2);
+  });
+
+  test('a 404 releases its unread body', async () => {
+    let cancelled = false;
+    const fetch = (() =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            cancel() {
+              cancelled = true;
+            },
+          }),
+          { status: 404 },
+        ),
+      )) as typeof globalThis.fetch;
+    const provider = createJourTempoProvider({ fetch, now, sleep: noSleep });
+    const result = await provider.fetchObservations(range('2027-01-14', '2027-01-15'));
+    expect(result).toMatchObject({ ok: false, failure: { code: 'rejected_request', status: 404 } });
+    expect(cancelled).toBe(true);
   });
 
   test('a 404 is a rejected request, not retried', async () => {
