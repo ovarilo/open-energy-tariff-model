@@ -17,6 +17,11 @@ export interface FetchWithRetryOptions {
   /** Per-attempt timeout; the attempt is aborted through its `signal`. */
   readonly timeoutMs: number;
   readonly retry: RetryPolicy;
+  /**
+   * Retries a 408 Request Timeout like a timed-out attempt (`timeout`,
+   * status 408, when exhausted). Off by default: a 408 is then returned.
+   */
+  readonly retryRequestTimeout?: boolean;
 }
 
 /** `value` is what the optional `read` returned; `undefined` without one. */
@@ -38,7 +43,8 @@ export const defaultRetryPolicy: RetryPolicy = {
 /**
  * `fetch` with a per-attempt timeout and bounded retries. Never throws.
  *
- * Retries network errors, timeouts, 429 and 5xx only. A 429 waits for its
+ * Retries network errors, timeouts, 429 and 5xx only (and 408 with
+ * `retryRequestTimeout`). A 429 waits for its
  * `Retry-After` (integer seconds; an HTTP-date, any other form or a missing
  * value falls back to the backoff); when that wait exceeds `maxDelayMs` it stops at once with
  * `rate_limited`. Exhausted retries give `network_error`, `timeout`,
@@ -107,6 +113,14 @@ export async function fetchWithRetry<T>(
           if (retryAfterMs > retry.maxDelayMs) return { ok: false, failure };
           delayMs = retryAfterMs;
         }
+      } else if (response.status === 408 && options.retryRequestTimeout === true) {
+        discard(response);
+        failure = {
+          code: 'timeout',
+          status: 408,
+          message: 'request timeout (HTTP 408).',
+          attempts: attempt,
+        };
       } else if (response.status >= 500) {
         discard(response);
         failure = {
@@ -139,7 +153,12 @@ async function attemptOnce<T>(
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
   try {
     const response = await options.fetch(url, { ...init, signal: controller.signal });
-    if (read === undefined || response.status === 429 || response.status >= 500) {
+    if (
+      read === undefined ||
+      response.status === 429 ||
+      response.status >= 500 ||
+      (response.status === 408 && options.retryRequestTimeout === true)
+    ) {
       return { response, value: undefined };
     }
     try {

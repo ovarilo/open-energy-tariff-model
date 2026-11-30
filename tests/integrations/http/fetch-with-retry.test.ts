@@ -278,6 +278,36 @@ describe('fetchWithRetry', () => {
     });
   });
 
+  test('returns a 408 as a response without retry by default', async () => {
+    const { fetch, calls } = scriptedFetch([status(408), status(200)]);
+    const { sleep, delays } = recordingSleep();
+    const result = await fetchWithRetry(url, {}, options(fetch, sleep));
+    expect(result.ok && result.response.status).toBe(408);
+    expect(calls).toHaveLength(1);
+    expect(delays).toEqual([]);
+  });
+
+  test('retries a 408 like a timeout when retryRequestTimeout is set', async () => {
+    const { fetch, calls } = scriptedFetch([status(408)]);
+    const { sleep, delays } = recordingSleep();
+    const result = await fetchWithRetry(
+      url,
+      {},
+      options(fetch, sleep, { retryRequestTimeout: true }),
+    );
+    expect(result).toEqual({
+      ok: false,
+      failure: {
+        code: 'timeout',
+        status: 408,
+        message: 'request timeout (HTTP 408).',
+        attempts: 3,
+      },
+    });
+    expect(calls).toHaveLength(3);
+    expect(delays).toEqual([100, 200]);
+  });
+
   test('makes a single attempt when maxAttempts is 1', async () => {
     const { fetch, calls } = scriptedFetch([status(503)]);
     const { sleep, delays } = recordingSleep();
