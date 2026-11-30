@@ -236,6 +236,19 @@ describe('diffCalendarStates', () => {
     expect(run('2026-12-03T08:00:00+01:00')).toEqual(first);
   });
 
+  test('a repeat transition gets a new id, chained to the previous event of the day', () => {
+    const confirmed = snapshot({ '2026-12-01': 'RED' });
+    const unknown = snapshot({ '2026-12-01': undefined });
+    const subject = 'FR_TEMPO/2026-12-01';
+    const [first] = diffCalendarStates(confirmed, unknown);
+    expect(first).not.toHaveProperty('previousEventId');
+    const [back] = diffCalendarStates(unknown, confirmed, { [subject]: first!.id });
+    const [again] = diffCalendarStates(confirmed, unknown, { [subject]: back!.id });
+    expect(back).toMatchObject({ change: 'PUBLISHED', previousEventId: first!.id });
+    expect(again).toMatchObject({ change: 'WITHDRAWN', previousEventId: back!.id });
+    expect(new Set([first!.id, back!.id, again!.id]).size).toBe(3);
+  });
+
   test('sorts events by tariff day', () => {
     const events = diffCalendarStates(
       undefined,

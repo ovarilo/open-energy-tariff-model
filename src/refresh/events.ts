@@ -53,14 +53,25 @@ export function dayRevision(observation: CalendarDayObservation): string {
   });
 }
 
-/** `evt_` plus the hash of the type, subject and both revisions. */
+/**
+ * `evt_` plus the hash of the type, subject, both revisions and the id of the
+ * previous event of the same type and subject (absent for the first one), so
+ * a repeat transition (A to B, back to A, then A to B again) gets a new id.
+ */
 export function eventId(
   type: RefreshEventType,
   subject: string,
   previousRevision: string | undefined,
   currentRevision: string,
+  previousEventId?: string,
 ): string {
-  return `evt_${contentHash({ type, subject, previousRevision: previousRevision ?? null, currentRevision })}`;
+  return `evt_${contentHash({
+    type,
+    subject,
+    previousRevision: previousRevision ?? null,
+    currentRevision,
+    previousEventId,
+  })}`;
 }
 
 /**
@@ -88,6 +99,8 @@ export interface CalendarUpdatedEvent {
   readonly type: 'calendar.updated';
   /** `<calendar>/<tariffDay>`. */
   readonly subject: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
   readonly calendar: string;
   readonly tariffDay: LocalDate;
   readonly change: CalendarChange;
@@ -115,6 +128,8 @@ export interface ProjectionUpdatedEvent {
   readonly type: 'projection.updated';
   /** The projection id. */
   readonly subject: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
   readonly previous?: ProjectionRevisionMetadata;
   readonly current: ProjectionRevisionMetadata;
   readonly source: RefreshEventSource;
@@ -132,6 +147,8 @@ export interface TariffVersionPublishedEvent {
   readonly type: 'tariff.version.published';
   /** The projection id. */
   readonly subject: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
   readonly previous?: DefinitionRevisionMetadata;
   readonly current: DefinitionRevisionMetadata;
   readonly source: RefreshEventSource;
@@ -142,6 +159,9 @@ export type RefreshEvent =
   | CalendarUpdatedEvent
   | ProjectionUpdatedEvent
   | TariffVersionPublishedEvent;
+
+const chained = (previousEventId: string | undefined) =>
+  previousEventId === undefined ? {} : { previousEventId };
 
 function dayMetadata(
   observation: CalendarDayObservation,
@@ -164,6 +184,8 @@ export interface CalendarUpdatedInput {
   readonly current: CalendarDayObservation;
   readonly previousConflict?: ObservationFindingCode;
   readonly conflict?: ObservationFindingCode;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
 }
 
 export function calendarUpdatedEvent(input: CalendarUpdatedInput): CalendarUpdatedEvent {
@@ -173,9 +195,16 @@ export function calendarUpdatedEvent(input: CalendarUpdatedInput): CalendarUpdat
   const previousMeta =
     previous === undefined ? undefined : dayMetadata(previous, input.previousConflict);
   return {
-    id: eventId('calendar.updated', subject, previousMeta?.revision, currentMeta.revision),
+    id: eventId(
+      'calendar.updated',
+      subject,
+      previousMeta?.revision,
+      currentMeta.revision,
+      input.previousEventId,
+    ),
     type: 'calendar.updated',
     subject,
+    ...chained(input.previousEventId),
     calendar: current.calendar,
     tariffDay: current.tariffDay,
     change,
@@ -193,6 +222,8 @@ export interface ProjectionUpdatedInput {
   readonly source: RefreshEventSource;
   /** Taken from the data, for example the tariff's `last_updated`. */
   readonly occurredAt: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
 }
 
 export function projectionUpdatedEvent(input: ProjectionUpdatedInput): ProjectionUpdatedEvent {
@@ -203,9 +234,16 @@ export function projectionUpdatedEvent(input: ProjectionUpdatedInput): Projectio
   const previous = input.previous === undefined ? undefined : meta(input.previous);
   const current = meta(input.current);
   return {
-    id: eventId('projection.updated', input.projectionId, previous?.revision, current.revision),
+    id: eventId(
+      'projection.updated',
+      input.projectionId,
+      previous?.revision,
+      current.revision,
+      input.previousEventId,
+    ),
     type: 'projection.updated',
     subject: input.projectionId,
+    ...chained(input.previousEventId),
     ...(previous === undefined ? {} : { previous }),
     current,
     source: input.source,
@@ -220,6 +258,8 @@ export interface TariffVersionPublishedInput {
   readonly source: RefreshEventSource;
   /** Taken from the data, for example the tariff's `last_updated`. */
   readonly occurredAt: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
 }
 
 export function tariffVersionPublishedEvent(
@@ -237,9 +277,11 @@ export function tariffVersionPublishedEvent(
       input.projectionId,
       previous?.revision,
       current.revision,
+      input.previousEventId,
     ),
     type: 'tariff.version.published',
     subject: input.projectionId,
+    ...chained(input.previousEventId),
     ...(previous === undefined ? {} : { previous }),
     current,
     source: input.source,

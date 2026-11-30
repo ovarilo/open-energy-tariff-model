@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
+import type { RefreshEventType } from './events.ts';
 
 /** One published revision of a projection. */
 export interface PublishedRevision {
@@ -33,7 +34,16 @@ export interface RefreshState {
   readonly calendar?: CalendarObservationSnapshot;
   /** Per projection id. */
   readonly projections: Readonly<Record<string, ProjectionRecord>>;
+  /**
+   * Id of the last event emitted, per event type then subject: the next
+   * event of that subject chains to it (`previousEventId`).
+   */
+  readonly lastEventIds?: LastEventIds;
 }
+
+export type LastEventIds = {
+  readonly [type in RefreshEventType]?: Readonly<Record<string, string>>;
+};
 
 /**
  * Persistence port of `refreshTempoProjections`. Kept apart from the

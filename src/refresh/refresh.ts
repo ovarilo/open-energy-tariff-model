@@ -18,10 +18,12 @@ import {
   projectionUpdatedEvent,
   type RefreshEvent,
   type RefreshEventSource,
+  type RefreshEventType,
   tariffVersionPublishedEvent,
 } from './events.ts';
 import { affectedProjections, type ProjectionSubscription } from './plan.ts';
 import type {
+  LastEventIds,
   ProjectionRecord,
   PublishedRevision,
   RefreshState,
@@ -143,7 +145,8 @@ export interface RefreshTempoProjectionsResult {
  * with other content is never emitted again. A period holding an unknown,
  * provisional, conflicting, missing or not-accepted mirror day publishes
  * nothing and its recorded revision stays current. Replaying the same
- * observations emits nothing.
+ * observations emits nothing. Each event chains to the last one of its type
+ * and subject, kept in the state, so a repeat transition gets a new id.
  *
  * The state is saved once, at the end, and only when some source ever answered.
  * @throws RangeError before any call on a duplicate projection id, a
@@ -177,7 +180,16 @@ export async function refreshTempoProjections(
     };
   }
 
-  const calendarEvents = diffCalendarStates(state.calendar, snapshot);
+  const lastEventIds = state.lastEventIds ?? {};
+  const lastEventId = (type: RefreshEventType, subject: string) => {
+    const ids = lastEventIds[type];
+    return ids !== undefined && Object.hasOwn(ids, subject) ? ids[subject] : undefined;
+  };
+  const calendarEvents = diffCalendarStates(
+    state.calendar,
+    snapshot,
+    lastEventIds['calendar.updated'],
+  );
   const affected = new Set(affectedProjections(subscriptions, calendarEvents));
   const confirmed = confirmedCalendarObservations(snapshot, { acceptMirror });
   const excludedByDay = new Map(confirmed.excluded.map((e) => [e.tariffDay, e.reason]));
@@ -281,10 +293,15 @@ export async function refreshTempoProjections(
     };
     const previous = record?.current;
     const contentChanged = previous?.contentHash !== hash;
+    const chainedTo = (type: RefreshEventType) => {
+      const previousEventId = lastEventId(type, projectionId);
+      return previousEventId === undefined ? {} : { previousEventId };
+    };
     if (contentChanged) {
       events.push(
         projectionUpdatedEvent({
           projectionId,
+          ...chainedTo('projection.updated'),
           ...(previous === undefined ? {} : { previous }),
           current: revision,
           source: eventSource,
@@ -298,6 +315,7 @@ export async function refreshTempoProjections(
       events.push(
         tariffVersionPublishedEvent({
           projectionId,
+          ...chainedTo('tariff.version.published'),
           previous,
           current: revision,
           source: eventSource,
@@ -327,6 +345,7 @@ export async function refreshTempoProjections(
     version: 1,
     calendar: accumulate(state.calendar, snapshot),
     projections: records,
+    lastEventIds: chainEnds(lastEventIds, events),
   });
   return { events, projections, report: { ...report, excluded: confirmed.excluded } };
 }
@@ -345,6 +364,18 @@ function validate(subscriptions: readonly ProjectionSubscription[]): void {
   }
   // Validates every period.
   affectedProjections(subscriptions, []);
+}
+
+/** `lastEventIds` moved to the last of `events` per type and subject. */
+function chainEnds(lastEventIds: LastEventIds, events: readonly RefreshEvent[]): LastEventIds {
+  const next: Partial<Record<RefreshEventType, Record<string, string>>> = {};
+  for (const [type, ids] of Object.entries(lastEventIds)) {
+    next[type as RefreshEventType] = { ...ids };
+  }
+  for (const event of events) {
+    (next[event.type] ??= {})[event.subject] = event.id;
+  }
+  return next;
 }
 
 function currentOf(record: ProjectionRecord | undefined): { tariffId?: string } {
