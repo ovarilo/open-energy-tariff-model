@@ -2,6 +2,7 @@ import type { ObservationCache, SourceFailure } from '../calendar-sync/observati
 import {
   type CalendarObservationSnapshot,
   confirmedCalendarObservations,
+  type ConfirmedProjection,
   type ExcludedObservation,
   type ExclusionReason,
 } from '../domain/calendar-observation.ts';
@@ -216,139 +217,25 @@ export async function refreshTempoProjections(
   const projections: ProjectionRefresh[] = [];
   const records: Record<string, ProjectionRecord> = { ...state.projections };
 
+  const context: RegenerationContext = {
+    affected,
+    confirmed,
+    excludedByDay,
+    publishedAtByDay,
+    publishedIds,
+    lastEventIds,
+    revisionPolicy,
+    eventSource,
+  };
   for (const subscription of subscriptions) {
     const { projectionId } = subscription;
-    const record = records[projectionId];
-    const generatedFrom = subscriptionHash(subscription);
-    const due =
-      record === undefined ||
-      record.pending === true ||
-      record.current.definitionVersion !== subscription.definitionVersion ||
-      record.subscriptionHash !== generatedFrom ||
-      affected.has(subscription);
-    if (!due) {
-      projections.push({ projectionId, status: 'UNCHANGED', tariffId: record.current.tariffId });
-      continue;
+    const outcome = regenerate(subscription, records[projectionId], context);
+    if (outcome.events !== undefined) events.push(...outcome.events);
+    if (outcome.record !== undefined) records[projectionId] = outcome.record;
+    if (outcome.published !== undefined) {
+      publishedIds.set(outcome.published.tariffId, outcome.published.contentHash);
     }
-
-    const unresolved = (
-      reason: UnresolvedReason,
-      extra: Partial<ProjectionRefresh> = {},
-    ): ProjectionRefresh => {
-      if (record !== undefined) records[projectionId] = { ...record, pending: true };
-      return { projectionId, status: 'UNSUPPORTED', reason, ...extra, ...currentOf(record) };
-    };
-
-    // Every day of the period must be confirmed billing input.
-    const days = tariffDaysOf(subscription.period)!;
-    const firstUnresolvedDay = days.find((day) => !(day in confirmed.observations.days));
-    if (firstUnresolvedDay !== undefined) {
-      projections.push(
-        unresolved(excludedByDay.get(firstUnresolvedDay) ?? 'MISSING', { firstUnresolvedDay }),
-      );
-      continue;
-    }
-    const lastUpdated = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
-    if (lastUpdated === undefined) {
-      projections.push(unresolved('NO_PUBLISHED_AT'));
-      continue;
-    }
-
-    // The id is chosen once the content is hashed (without it): export with
-    // the base as a valid placeholder.
-    const result = projectGladysTariffToOcpi221({
-      ...subscription.input,
-      calendars: [confirmed.observations],
-      period: subscription.period,
-      ocpi: { ...subscription.ocpi, tariffId: subscription.tariffIdBase, lastUpdated },
-    });
-    const conversion = {
-      status: result.status,
-      warnings: result.warnings,
-      unmappedFeatures: result.unmappedFeatures,
-    };
-    if (result.status === 'UNSUPPORTED' || result.data === undefined) {
-      projections.push(unresolved('CONVERSION', { conversion }));
-      continue;
-    }
-
-    const hash = tariffContentHash(result.data);
-    const tariffId = revisionPolicy(subscription, hash);
-    if (!VALID_TARIFF_ID.test(tariffId)) {
-      projections.push(
-        unresolved('INVALID_TARIFF_ID', {
-          conversion,
-          detail: `tariff id "${tariffId}" is not 1 to ${MAX_TARIFF_ID_LENGTH} printable ASCII characters.`,
-        }),
-      );
-      continue;
-    }
-    const recordedHash = publishedIds.get(tariffId);
-    if (recordedHash !== undefined && recordedHash !== hash) {
-      projections.push(
-        unresolved('TARIFF_ID_CONFLICT', {
-          conversion,
-          detail: `tariff id "${tariffId}" was already published with other content.`,
-        }),
-      );
-      continue;
-    }
-
-    const tariff: Tariff221 = { ...result.data, id: tariffId };
-    const revision: PublishedRevision = {
-      tariffId,
-      contentHash: hash,
-      definitionVersion: subscription.definitionVersion,
-      lastUpdated: tariff.last_updated,
-    };
-    const previous = record?.current;
-    // A new tariff id for the same content (a renamed base) is a new revision too.
-    const contentChanged = previous?.contentHash !== hash || previous.tariffId !== tariffId;
-    const chainedTo = (type: RefreshEventType) =>
-      chained(lastEventIdOf(lastEventIds[type], projectionId));
-    if (contentChanged) {
-      events.push(
-        projectionUpdatedEvent({
-          projectionId,
-          ...chainedTo('projection.updated'),
-          ...(previous === undefined ? {} : { previous }),
-          current: revision,
-          source: eventSource,
-          occurredAt: tariff.last_updated,
-        }),
-      );
-    }
-    // Nothing in Tempo triggers a new definition version: only the caller
-    // does, and never on a first publication (see #46).
-    if (previous !== undefined && previous.definitionVersion !== subscription.definitionVersion) {
-      events.push(
-        tariffVersionPublishedEvent({
-          projectionId,
-          ...chainedTo('tariff.version.published'),
-          previous,
-          current: revision,
-          source: eventSource,
-          occurredAt: tariff.last_updated,
-        }),
-      );
-    }
-    const replaced = previous !== undefined && !sameRevision(previous, revision);
-    records[projectionId] = {
-      current: revision,
-      history:
-        record === undefined ? [] : replaced ? [...record.history, previous] : record.history,
-      subscriptionHash: generatedFrom,
-    };
-    publishedIds.set(tariffId, hash);
-    projections.push({
-      projectionId,
-      status: contentChanged ? 'PUBLISHED' : 'UNCHANGED',
-      tariff,
-      ...(result.schedule === undefined ? {} : { schedule: result.schedule }),
-      tariffId,
-      ...(contentChanged && previous !== undefined ? { previousTariffId: previous.tariffId } : {}),
-      conversion,
-    });
+    projections.push(outcome.projection);
   }
 
   await store.save({
@@ -358,6 +245,163 @@ export async function refreshTempoProjections(
     lastEventIds: chainEnds(lastEventIds, events),
   });
   return { events, projections, report: { ...report, excluded: confirmed.excluded } };
+}
+
+/** What every projection of one refresh is regenerated against. */
+interface RegenerationContext {
+  /** Subscriptions whose period holds a changed calendar day. */
+  readonly affected: ReadonlySet<ProjectionSubscription>;
+  readonly confirmed: ConfirmedProjection;
+  readonly excludedByDay: ReadonlyMap<LocalDate, ExclusionReason>;
+  readonly publishedAtByDay: ReadonlyMap<LocalDate, string>;
+  /** Tariff ids published so far, previous subscriptions of this refresh included. */
+  readonly publishedIds: ReadonlyMap<string, string>;
+  /** As loaded: each projection chains to its own subject only. */
+  readonly lastEventIds: LastEventIds;
+  readonly revisionPolicy: RevisionPolicy;
+  readonly eventSource: RefreshEventSource;
+}
+
+/** One subscription's outcome, applied by the caller in subscription order. */
+interface Regeneration {
+  readonly projection: ProjectionRefresh;
+  /** Events of this projection, in emission order. */
+  readonly events?: readonly RefreshEvent[];
+  /** The projection's record after this refresh, when it changes. */
+  readonly record?: ProjectionRecord;
+  /** The revision published, to record its tariff id as taken. */
+  readonly published?: PublishedRevision;
+}
+
+function regenerate(
+  subscription: ProjectionSubscription,
+  record: ProjectionRecord | undefined,
+  context: RegenerationContext,
+): Regeneration {
+  const { confirmed, excludedByDay, publishedAtByDay, publishedIds, lastEventIds } = context;
+  const { projectionId } = subscription;
+  const generatedFrom = subscriptionHash(subscription);
+  const due =
+    record === undefined ||
+    record.pending === true ||
+    record.current.definitionVersion !== subscription.definitionVersion ||
+    record.subscriptionHash !== generatedFrom ||
+    context.affected.has(subscription);
+  if (!due) {
+    return {
+      projection: { projectionId, status: 'UNCHANGED', tariffId: record.current.tariffId },
+    };
+  }
+
+  const unresolved = (
+    reason: UnresolvedReason,
+    extra: Partial<ProjectionRefresh> = {},
+  ): Regeneration => ({
+    projection: { projectionId, status: 'UNSUPPORTED', reason, ...extra, ...currentOf(record) },
+    ...(record === undefined ? {} : { record: { ...record, pending: true } }),
+  });
+
+  // Every day of the period must be confirmed billing input.
+  const days = tariffDaysOf(subscription.period)!;
+  const firstUnresolvedDay = days.find((day) => !(day in confirmed.observations.days));
+  if (firstUnresolvedDay !== undefined) {
+    return unresolved(excludedByDay.get(firstUnresolvedDay) ?? 'MISSING', { firstUnresolvedDay });
+  }
+  const lastUpdated = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
+  if (lastUpdated === undefined) return unresolved('NO_PUBLISHED_AT');
+
+  // The id is chosen once the content is hashed (without it): export with
+  // the base as a valid placeholder.
+  const result = projectGladysTariffToOcpi221({
+    ...subscription.input,
+    calendars: [confirmed.observations],
+    period: subscription.period,
+    ocpi: { ...subscription.ocpi, tariffId: subscription.tariffIdBase, lastUpdated },
+  });
+  const conversion = {
+    status: result.status,
+    warnings: result.warnings,
+    unmappedFeatures: result.unmappedFeatures,
+  };
+  if (result.status === 'UNSUPPORTED' || result.data === undefined) {
+    return unresolved('CONVERSION', { conversion });
+  }
+
+  const hash = tariffContentHash(result.data);
+  const tariffId = context.revisionPolicy(subscription, hash);
+  if (!VALID_TARIFF_ID.test(tariffId)) {
+    return unresolved('INVALID_TARIFF_ID', {
+      conversion,
+      detail: `tariff id "${tariffId}" is not 1 to ${MAX_TARIFF_ID_LENGTH} printable ASCII characters.`,
+    });
+  }
+  const recordedHash = publishedIds.get(tariffId);
+  if (recordedHash !== undefined && recordedHash !== hash) {
+    return unresolved('TARIFF_ID_CONFLICT', {
+      conversion,
+      detail: `tariff id "${tariffId}" was already published with other content.`,
+    });
+  }
+
+  const tariff: Tariff221 = { ...result.data, id: tariffId };
+  const revision: PublishedRevision = {
+    tariffId,
+    contentHash: hash,
+    definitionVersion: subscription.definitionVersion,
+    lastUpdated: tariff.last_updated,
+  };
+  const previous = record?.current;
+  // A new tariff id for the same content (a renamed base) is a new revision too.
+  const contentChanged = previous?.contentHash !== hash || previous.tariffId !== tariffId;
+  const chainedTo = (type: RefreshEventType) =>
+    chained(lastEventIdOf(lastEventIds[type], projectionId));
+  const events: RefreshEvent[] = [];
+  if (contentChanged) {
+    events.push(
+      projectionUpdatedEvent({
+        projectionId,
+        ...chainedTo('projection.updated'),
+        ...(previous === undefined ? {} : { previous }),
+        current: revision,
+        source: context.eventSource,
+        occurredAt: tariff.last_updated,
+      }),
+    );
+  }
+  // Nothing in Tempo triggers a new definition version: only the caller
+  // does, and never on a first publication (see #46).
+  if (previous !== undefined && previous.definitionVersion !== subscription.definitionVersion) {
+    events.push(
+      tariffVersionPublishedEvent({
+        projectionId,
+        ...chainedTo('tariff.version.published'),
+        previous,
+        current: revision,
+        source: context.eventSource,
+        occurredAt: tariff.last_updated,
+      }),
+    );
+  }
+  const replaced = previous !== undefined && !sameRevision(previous, revision);
+  return {
+    projection: {
+      projectionId,
+      status: contentChanged ? 'PUBLISHED' : 'UNCHANGED',
+      tariff,
+      ...(result.schedule === undefined ? {} : { schedule: result.schedule }),
+      tariffId,
+      ...(contentChanged && previous !== undefined ? { previousTariffId: previous.tariffId } : {}),
+      conversion,
+    },
+    events,
+    record: {
+      current: revision,
+      history:
+        record === undefined ? [] : replaced ? [...record.history, previous] : record.history,
+      subscriptionHash: generatedFrom,
+    },
+    published: revision,
+  };
 }
 
 function validate(subscriptions: readonly ProjectionSubscription[], range: TariffDayRange): void {
