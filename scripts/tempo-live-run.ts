@@ -114,12 +114,13 @@ export interface TempoLiveDeps {
 }
 
 /**
- * `synthetic-tempo-6kva-<from>-<to>`. At 42 characters it exceeds the OCPI
- * 2.2.1 `id` limit (CiString(36)), so the exporter refuses the tariff
- * (UNSUPPORTED) until the format is shortened.
+ * `syn-tempo-6kva-<fromYYYYMMDD>-<toYYYYMMDD>`: 32 characters, within the
+ * OCPI 2.2.1 `id` limit (CiString(36)). Keeps the synthetic marker and both
+ * bounds, so the same range always yields the same id.
  */
 export function liveTariffId(range: TariffDayRange): string {
-  return `synthetic-tempo-6kva-${range.fromTariffDay}-${range.toTariffDay}`;
+  const compact = (tariffDay: string) => tariffDay.replaceAll('-', '');
+  return `syn-tempo-6kva-${compact(range.fromTariffDay)}-${compact(range.toTariffDay)}`;
 }
 
 /** Runs one refresh and projection; resolves to the process exit code. */
