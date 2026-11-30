@@ -18,3 +18,8 @@ export {
 } from './exporters/ocpi/export-tariff.ts';
 export { exportNativeOcpiTariff221 } from './exporters/ocpi/export-native.ts';
 export * from './importers/ocpi/index.ts';
+export {
+  projectGladysTariffToOcpi221,
+  type GladysToOcpiInput,
+  type GladysToOcpiResult,
+} from './pipeline/gladys-to-ocpi.ts';
