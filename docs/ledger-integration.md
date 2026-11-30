@@ -93,7 +93,13 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
   schedule: intervals that leave a gap or overlap in the period, a `start_date_time` /
   `end_date_time` that does not cover the session, or, over any schedule interval the session
   touches, an ENERGY price that differs from the exported price or changes inside the interval.
-  `estimate` checks nothing.
+  It only accepts the energy-only shape the exporter writes (`unsupported_profile` otherwise):
+  exactly one ENERGY price component per element, with `step_size` 1, no FLAT, TIME or
+  PARKING_TIME component, and no `min_price` or `max_price`. The VAT rate is the
+  `vatRatePercent` the projection was exported with, passed in the request: every component's
+  `vat` must equal it, and tax-included prices are checked against it, never against the rate
+  the tariff carries. Fields that do not change the amount (`energy_mix`, `type`, alt texts)
+  are not checked. `estimate` checks nothing and accepts any native OCPI tariff.
 - `start_time` is inclusive and `end_time` exclusive; `end_time: "00:00"` means the end of the
   day; a `22:00` → `06:00` window wraps midnight.
 - `start_date` is inclusive and `end_date` exclusive.

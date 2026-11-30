@@ -114,7 +114,8 @@ priced with the restriction that matches the start of each period. Callers must 
 at 06:00, 22:00, local midnight and version changes. The Ledger client's `estimateProjected`
 enforces this against the `ResolvedSchedule` and refuses an unsplit or out-of-period session, or
 a tariff that does not price the schedule intervals the session touches at their exported
-prices (`unsafe_session`), instead of sending it.
+prices, or that leaves the exporter's energy-only shape or VAT rate (`unsafe_session`), instead
+of sending it.
 
 ## Code layout
 

@@ -81,6 +81,8 @@ async function priceIfSupported(
   const split = splitConstantPowerSession(result.schedule, { powerKw: '1', ...session });
   return ledger.estimateProjected({
     schedule: result.schedule,
+    // Every projection here is exported with these options.
+    vatRatePercent: ocpi.vatRatePercent,
     tariff: result.data,
     timeZone,
     currency: 'EUR',

@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
+import type { DecimalString } from '../../domain/tariff.ts';
 import { exportedOcpiEnergyPrice } from '../../exporters/ocpi/export-tariff.ts';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
 import {
@@ -10,14 +11,23 @@ import {
 import type { ChargeCurveInterval } from './charge-curve.ts';
 import type { LedgerEstimateRequest, LedgerFailure } from './client.ts';
 
-/** An estimate request together with the schedule its tariff was projected from. */
+/**
+ * An estimate request together with the projection its tariff came from: the
+ * schedule and the VAT rate it was exported with.
+ */
 export interface LedgerProjectedEstimateRequest extends LedgerEstimateRequest {
   readonly schedule: ResolvedSchedule;
+  /**
+   * The `vatRatePercent` export option the tariff was projected with. The
+   * tariff's own `vat` must equal it; it is never read from the tariff.
+   */
+  readonly vatRatePercent: DecimalString;
 }
 
 export type LedgerUnsafeSessionReason =
   | 'currency_mismatch'
   | 'time_zone_mismatch'
+  | 'unsupported_profile'
   | 'invalid_start'
   | 'invalid_curve'
   | 'outside_schedule'
@@ -53,6 +63,11 @@ const Exact = Decimal.clone({ precision: 40 });
  *
  * - its currency differs from the schedule's or the tariff's;
  * - its time zone differs from the schedule's;
+ * - the tariff is not of the energy-only shape the exporter writes (see
+ *   {@link profileError}): one ENERGY component per element with `step_size`
+ *   1, no FLAT, TIME or PARKING_TIME component, no `min_price`/`max_price`;
+ * - a component's `vat` differs from `request.vatRatePercent`, the rate the
+ *   projection was exported with;
  * - its curve is empty or holds a non-positive or non-finite duration;
  * - it does not lie entirely within the schedule period;
  * - one of its intervals crosses a schedule boundary strictly inside it;
@@ -64,8 +79,8 @@ const Exact = Decimal.clone({ precision: 40 });
  *   prices a local minute of it (the first matching one, see
  *   {@link energyElementAt}) is missing, carries a session-dependent
  *   restriction, or has another price than the one the exporter writes for
- *   the interval ({@link exportedOcpiEnergyPrice}) at any minute of it. For a
- *   tax-included schedule, the VAT rate is read from that ENERGY component.
+ *   the interval ({@link exportedOcpiEnergyPrice}, with `request.vatRatePercent`
+ *   for a tax-included schedule) at any minute of it.
  *
  * It never splits or redistributes energy: measurements are the caller's data.
  *
@@ -94,6 +109,11 @@ export function checkLedgerSession(
       `Request time zone ${timeZone} differs from the schedule time zone ${schedule.timeZone}.`,
     );
   }
+
+  const profile = profileError(tariff);
+  if (profile !== undefined) return refuse('unsupported_profile', profile);
+  const vat = vatError(tariff, request.vatRatePercent);
+  if (vat !== undefined) return refuse('tariff_mismatch', vat);
 
   const gap = scheduleGap(schedule);
   if (gap !== undefined) return refuse('schedule_not_contiguous', gap);
@@ -160,7 +180,7 @@ export function checkLedgerSession(
       bigint,
     ];
     if (intervalEnd <= start.epochNanoseconds || intervalStart >= end) continue;
-    const mismatch = tariffMismatch(tariff, schedule, interval);
+    const mismatch = tariffMismatch(tariff, schedule, request.vatRatePercent, interval);
     if (mismatch !== undefined) return refuse('tariff_mismatch', mismatch);
   }
   return undefined;
@@ -182,6 +202,58 @@ function scheduleGap(schedule: ResolvedSchedule): string | undefined {
   }
   if (epochNs(expected) !== epochNs(schedule.period.end)) {
     return `Schedule intervals end at ${expected}, not at the period end ${schedule.period.end}.`;
+  }
+  return undefined;
+}
+
+/**
+ * Why the tariff is not of the energy-only shape the exporter writes, if it
+ * is not: every element holds exactly one price component, of type ENERGY,
+ * with `step_size` 1 (Wh), and the tariff carries no `min_price` or
+ * `max_price`. Fields that do not change the amount (`energy_mix`, `type`,
+ * alt texts) are not checked.
+ */
+function profileError(tariff: Tariff221): string | undefined {
+  for (const cap of ['min_price', 'max_price'] as const) {
+    if (tariff[cap] !== undefined) {
+      return `The tariff has a ${cap}, which the exported energy-only projection never carries.`;
+    }
+  }
+  for (const [index, element] of tariff.elements.entries()) {
+    const [component, ...others] = element.price_components;
+    if (component === undefined || others.length > 0) {
+      return (
+        `Tariff element ${index} has ${element.price_components.length} price components; ` +
+        'the exported projection has exactly one ENERGY component per element.'
+      );
+    }
+    if (component.type !== 'ENERGY') {
+      return `Tariff element ${index} has a ${component.type} component; the exported projection prices energy only.`;
+    }
+    if (component.step_size !== 1) {
+      return `Tariff element ${index} has an ENERGY step_size of ${component.step_size}; the exporter writes 1.`;
+    }
+  }
+  return undefined;
+}
+
+/** Why a component's `vat` differs from the projection's VAT rate, if one does. */
+function vatError(tariff: Tariff221, vatRatePercent: DecimalString): string | undefined {
+  let expected: Decimal;
+  try {
+    expected = new Decimal(vatRatePercent);
+  } catch {
+    return `Projection VAT rate "${vatRatePercent}" is not a decimal number.`;
+  }
+  for (const [index, element] of tariff.elements.entries()) {
+    for (const component of element.price_components) {
+      if (component.vat === undefined || !expected.eq(component.vat)) {
+        return (
+          `Tariff element ${index} has a VAT rate of ${component.vat ?? 'none'}, but the tariff ` +
+          `was projected with a VAT rate of ${vatRatePercent} %.`
+        );
+      }
+    }
   }
   return undefined;
 }
@@ -218,6 +290,7 @@ function tariffValidityError(
 function tariffMismatch(
   tariff: Tariff221,
   schedule: ResolvedSchedule,
+  vatRatePercent: DecimalString,
   interval: ResolvedInterval,
 ): string | undefined {
   const elementAt = energyElementAt(tariff);
@@ -241,13 +314,10 @@ function tariffMismatch(
     if (restriction !== undefined) {
       return `${what}: tariff element ${index} applies at ${at} under a ${restriction} restriction.`;
     }
-    if (schedule.priceBasis === 'TAX_INCLUDED' && component.vat === undefined) {
-      return `${what}: tariff element ${index} has no VAT rate to extract from the tax-included price.`;
-    }
     const expected = exportedOcpiEnergyPrice(
       interval.pricePerKwh,
       schedule.priceBasis,
-      String(component.vat ?? 0),
+      vatRatePercent,
     );
     if (expected === undefined || !expected.eq(component.price)) {
       return (

@@ -18,7 +18,7 @@ const tariff = {
   party_id: 'ETO',
   id: 'hphc',
   currency: 'EUR',
-  elements: [{ price_components: [{ type: 'ENERGY', price: 0.2, step_size: 1 }] }],
+  elements: [{ price_components: [{ type: 'ENERGY', price: 0.2, vat: 20, step_size: 1 }] }],
   last_updated: '2026-03-01T00:00:00Z',
 } as Tariff221;
 
@@ -285,6 +285,7 @@ describe('createLedgerClient().estimateProjected', () => {
     overrides: Partial<LedgerProjectedEstimateRequest> = {},
   ): LedgerProjectedEstimateRequest => ({
     schedule: day,
+    vatRatePercent: '20',
     tariff,
     timeZone,
     currency: 'EUR',
@@ -401,7 +402,7 @@ describe('createLedgerClient().estimateProjected', () => {
     intervals: s.intervals.map((interval, i) => ({ ...interval, pricePerKwh: prices[i]! })),
   });
   const energy = (price: number, restrictions?: Record<string, string>) => ({
-    price_components: [{ type: 'ENERGY' as const, price, step_size: 1 }],
+    price_components: [{ type: 'ENERGY' as const, price, vat: 20, step_size: 1 }],
     ...(restrictions === undefined ? {} : { restrictions }),
   });
   /** A one-hour session starting at `startDateTimeUtc`. */
@@ -537,6 +538,33 @@ describe('createLedgerClient().estimateProjected', () => {
       expect(calls).toHaveLength(1);
     });
 
+    test('is refused when its VAT rate and prices were altered consistently', async () => {
+      // 10 % instead of the projection's 20 %: 0.24 / 1.1 and 0.15 / 1.1.
+      const altered = new Map([
+        [0.2, 0.2182],
+        [0.125, 0.1364],
+      ]);
+      const result = await refused(
+        projected({
+          schedule: ttc,
+          tariff: {
+            ...exported,
+            elements: exported.elements.map((element) => ({
+              ...element,
+              price_components: element.price_components.map((c) => ({
+                ...c,
+                vat: 10,
+                price: altered.get(c.price)!,
+              })),
+            })),
+          },
+          ...night(),
+        }),
+      );
+      expect(result.details.reason).toBe('tariff_mismatch');
+      expect(result.message).toContain('VAT');
+    });
+
     test('is refused when its ENERGY component carries no VAT rate', async () => {
       const result = await refused(
         projected({
@@ -552,6 +580,77 @@ describe('createLedgerClient().estimateProjected', () => {
         }),
       );
       expect(result.details.reason).toBe('tariff_mismatch');
+    });
+  });
+
+  test('refuses a tax-excluded tariff whose VAT rate differs from the projection', async () => {
+    const result = await refused(
+      projected({
+        tariff: {
+          ...tariff,
+          elements: [{ price_components: [{ type: 'ENERGY', price: 0.2, vat: 10, step_size: 1 }] }],
+        },
+      }),
+    );
+    expect(result.details.reason).toBe('tariff_mismatch');
+    expect(result.message).toContain('VAT');
+  });
+
+  // The exporter emits one ENERGY component per element, with step_size 1,
+  // and no price cap: anything else changes the amount the Ledger computes.
+  describe('a tariff outside the exported energy-only profile', () => {
+    const component = (type: 'FLAT' | 'TIME' | 'PARKING_TIME' | 'ENERGY', step_size = 1) => ({
+      type,
+      price: 1,
+      vat: 20,
+      step_size,
+    });
+    const withComponents = (...extra: ReturnType<typeof component>[]): Tariff221 => ({
+      ...tariff,
+      elements: [
+        { price_components: [...energy(0.2).price_components, ...extra] },
+      ] as Tariff221['elements'],
+    });
+
+    test.each([
+      ['a FLAT component', withComponents(component('FLAT'))],
+      ['a TIME component', withComponents(component('TIME'))],
+      ['a PARKING_TIME component', withComponents(component('PARKING_TIME'))],
+      [
+        'an element with a FLAT component only',
+        {
+          ...tariff,
+          elements: [...tariff.elements, { price_components: [component('FLAT')] }],
+        } as Tariff221,
+      ],
+      ['two ENERGY components in one element', withComponents(component('ENERGY'))],
+    ])('refuses %s', async (_name, altered) => {
+      const result = await refused(projected({ tariff: altered }));
+      expect(result.details.reason).toBe('unsupported_profile');
+    });
+
+    test('refuses an ENERGY step_size other than 1 Wh', async () => {
+      const result = await refused(
+        projected({
+          tariff: {
+            ...tariff,
+            elements: [
+              { price_components: [{ type: 'ENERGY', price: 0.2, vat: 20, step_size: 1000 }] },
+            ],
+          },
+        }),
+      );
+      expect(result.details.reason).toBe('unsupported_profile');
+      expect(result.message).toContain('step_size');
+    });
+
+    test.each([
+      ['min_price', { min_price: { excl_vat: 5 } }],
+      ['max_price', { max_price: { excl_vat: 0.1 } }],
+    ])('refuses a tariff with a %s cap', async (field, cap) => {
+      const result = await refused(projected({ tariff: { ...tariff, ...cap } }));
+      expect(result.details.reason).toBe('unsupported_profile');
+      expect(result.message).toContain(field);
     });
   });
 
@@ -575,6 +674,7 @@ describe('createLedgerClient().estimateProjected', () => {
     expect(safe.calls[0]!.url).toBe(raw.calls[0]!.url);
     expect(safe.calls[0]!.init.body).toBe(raw.calls[0]!.init.body);
     expect(JSON.parse(safe.calls[0]!.init.body as string)).not.toHaveProperty('schedule');
+    expect(JSON.parse(safe.calls[0]!.init.body as string)).not.toHaveProperty('vatRatePercent');
     expect(result).toEqual({
       ok: true,
       total: { exclVat: '0.4200', inclVat: '0.5040' },
