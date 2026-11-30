@@ -46,6 +46,14 @@ export type RevisionPolicy = (subscription: ProjectionSubscription, contentHash:
 export const defaultRevisionPolicy: RevisionPolicy = (subscription, hash) =>
   `${subscription.tariffIdBase}-${hash.slice(0, 12)}`;
 
+/**
+ * Hash of what a projection is generated from: the subscription without its
+ * `projectionId` and `definitionVersion` (period, input, ocpi, tariffIdBase).
+ */
+export function subscriptionHash(subscription: ProjectionSubscription): string {
+  return contentHash({ ...subscription, projectionId: undefined, definitionVersion: undefined });
+}
+
 /** Hash of an OCPI tariff without its `id`: what a tariff id stands for. */
 export function tariffContentHash(tariff: Tariff221): string {
   return contentHash({ ...tariff, id: undefined });
@@ -88,7 +96,8 @@ export type UnresolvedReason =
   | 'TARIFF_ID_CONFLICT';
 
 /**
- * - `PUBLISHED`: a new revision (new content, so a new tariff id);
+ * - `PUBLISHED`: a new revision (new content, or a new tariff id after a
+ *   `tariffIdBase` change);
  * - `UNCHANGED`: not regenerated, or regenerated to the recorded content;
  * - `UNSUPPORTED`: nothing published; the recorded revision stays current.
  */
@@ -135,7 +144,8 @@ export interface RefreshTempoProjectionsResult {
  * Refreshes the calendar observations of `range`, emits `calendar.updated`
  * for each day changed since the last refresh, and regenerates the
  * projections whose period holds a changed day, has no published revision
- * yet, failed last time, or whose `definitionVersion` changed.
+ * yet, failed last time, or whose `definitionVersion` or other subscription
+ * fields (period, input, ocpi, tariffIdBase; see `subscriptionHash`) changed.
  *
  * Revisions derive from content: a regenerated tariff is hashed without its
  * `id` (`last_updated` included, which is the latest `publishedAt` of the
@@ -211,10 +221,12 @@ export async function refreshTempoProjections(
   for (const subscription of subscriptions) {
     const { projectionId } = subscription;
     const record = records[projectionId];
+    const generatedFrom = subscriptionHash(subscription);
     const due =
       record === undefined ||
       record.pending === true ||
       record.current.definitionVersion !== subscription.definitionVersion ||
+      record.subscriptionHash !== generatedFrom ||
       affected.has(subscription);
     if (!due) {
       projections.push({ projectionId, status: 'UNCHANGED', tariffId: record.current.tariffId });
@@ -292,7 +304,8 @@ export async function refreshTempoProjections(
       lastUpdated: tariff.last_updated,
     };
     const previous = record?.current;
-    const contentChanged = previous?.contentHash !== hash;
+    // A new tariff id for the same content (a renamed base) is a new revision too.
+    const contentChanged = previous?.contentHash !== hash || previous.tariffId !== tariffId;
     const chainedTo = (type: RefreshEventType) => {
       const previousEventId = lastEventId(type, projectionId);
       return previousEventId === undefined ? {} : { previousEventId };
@@ -328,6 +341,7 @@ export async function refreshTempoProjections(
       current: revision,
       history:
         record === undefined ? [] : replaced ? [...record.history, previous] : record.history,
+      subscriptionHash: generatedFrom,
     };
     publishedIds.set(tariffId, hash);
     projections.push({

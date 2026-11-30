@@ -539,6 +539,56 @@ describe('refreshTempoProjections: definition versions (#46)', () => {
   });
 });
 
+describe('refreshTempoProjections: subscription changes', () => {
+  test('a changed period without a new definition version regenerates the projection', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(cacheOf(provider(authoritative), observations), state);
+
+    const moved = { ...early, period: { fromTariffDay: '2026-03-31', toTariffDay: '2026-04-02' } };
+    const second = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+      { subscriptions: [moved] },
+    );
+    const previousTariffId = first.projections[0]?.tariffId;
+    expect(second.projections[0]).toMatchObject({ status: 'PUBLISHED', previousTariffId });
+    expect(second.projections[0]?.tariffId).not.toBe(previousTariffId);
+    expect(second.events).toEqual([
+      expect.objectContaining({
+        type: 'projection.updated',
+        previous: expect.objectContaining({ tariffId: previousTariffId }),
+        current: expect.objectContaining({ tariffId: second.projections[0]?.tariffId }),
+      }),
+    ]);
+
+    const third = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T10:00:00Z'),
+      state,
+      { subscriptions: [moved] },
+    );
+    expect(third.events).toEqual([]);
+    expect(third.projections[0]).toMatchObject({ status: 'UNCHANGED' });
+  });
+
+  test('a changed tariff id base publishes the same content under a new tariff id', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(cacheOf(provider(authoritative), observations), state);
+
+    const renamed = { ...early, tariffIdBase: 'syn-tempo-renamed' };
+    const second = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+      { subscriptions: [renamed] },
+    );
+    const previousTariffId = first.projections[0]?.tariffId;
+    expect(second.projections[0]).toMatchObject({ status: 'PUBLISHED', previousTariffId });
+    expect(second.projections[0]?.tariffId).toMatch(/^syn-tempo-renamed-[0-9a-f]{12}$/);
+    expect(types(second.events)).toEqual(['projection.updated']);
+  });
+});
+
 describe('refreshTempoProjections: validation', () => {
   test('rejects a tariff id base longer than 23 characters before any call', async () => {
     const state = new MemoryRefreshStateStore();
