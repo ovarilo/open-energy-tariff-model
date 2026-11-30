@@ -49,6 +49,12 @@ export type ParsedArgs =
   | { readonly ok: true; readonly options: TempoLiveOptions }
   | { readonly ok: false; readonly message: string };
 
+/**
+ * One day. Timers take at most 2³¹−1 ms (about 24.8 days) and fire at once
+ * above it, which would turn the `--interval` loop into a busy loop.
+ */
+const MAX_INTERVAL_SECONDS = 86_400;
+
 const VALUE_FLAGS = ['--provider', '--from', '--to', '--state', '--ledger-url', '--interval'];
 
 function parseProviders(value: string): readonly TempoLiveProviderName[] | undefined {
@@ -91,6 +97,12 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
     return {
       ok: false,
       message: `--interval must be a positive whole number of seconds, not ${interval}.`,
+    };
+  }
+  if (interval !== undefined && Number(interval) > MAX_INTERVAL_SECONDS) {
+    return {
+      ok: false,
+      message: `--interval must be at most ${MAX_INTERVAL_SECONDS} seconds, not ${interval}.`,
     };
   }
   const { from, to } = values;

@@ -158,6 +158,18 @@ describe('parseTempoLiveArgs', () => {
       ok: true,
       options: { providers: ['rte'] },
     });
+    expect(parseTempoLiveArgs(['--interval', '86400'])).toMatchObject({
+      ok: true,
+      options: { intervalSeconds: 86_400 },
+    });
+  });
+
+  test('names the maximum when --interval is above one day', () => {
+    // Above 2,147,483 s the delay in ms overflows a timer, which then fires at once.
+    expect(parseTempoLiveArgs(['--interval', '86401'])).toEqual({
+      ok: false,
+      message: '--interval must be at most 86400 seconds, not 86401.',
+    });
   });
 
   test.each([
@@ -168,6 +180,8 @@ describe('parseTempoLiveArgs', () => {
     [['--interval', '-5']],
     [['--interval', '1.5']],
     [['--interval', '60s']],
+    [['--interval', '86401']],
+    [['--interval', '2147484']],
     [['--interval']],
     [['--from', '2026-03-27']],
     [['--from', '2026-3-27', '--to', '2026-03-31']],
