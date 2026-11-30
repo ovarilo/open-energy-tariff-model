@@ -4,3 +4,15 @@ export type * from './domain/schedule.ts';
 export type * from './domain/tariff.ts';
 export * from './importers/gladys/index.ts';
 export * from './resolution/index.ts';
+export type * as Ocpi221 from './ocpi/v221/types.ts';
+export type { Tariff221 } from './ocpi/v221/types.ts';
+export {
+  validateOcpiTariff221,
+  validateOcpiTariff221Schema,
+  type OcpiValidationOptions,
+  type OcpiValidationResult,
+} from './validation/ocpi/validate-tariff.ts';
+export {
+  exportOcpiTariff221,
+  type OcpiTariffExportOptions,
+} from './exporters/ocpi/export-tariff.ts';

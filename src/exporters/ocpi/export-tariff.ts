@@ -1,0 +1,260 @@
+import { Decimal } from 'decimal.js';
+import {
+  lossless,
+  partial,
+  unsupported,
+  type ConversionResult,
+  type UnmappedFeature,
+} from '../../domain/conversion.ts';
+import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
+import type { DecimalString, LocalDate } from '../../domain/tariff.ts';
+import type { Tariff221, TariffElement, TariffRestrictions } from '../../ocpi/v221/types.ts';
+import { validateOcpiTariff221 } from '../../validation/ocpi/validate-tariff.ts';
+
+/**
+ * Projects a resolved schedule onto one OCPI 2.2.1 tariff bounded by the
+ * schedule period. Each element carries one ENERGY component restricted by
+ * `start_date`/`end_date` and, unless it spans the whole day, by
+ * `start_time`/`end_time`. The output is validated (exact ENERGY coverage)
+ * before it is returned. Identifiers and `last_updated` come from the options:
+ * the same inputs give byte-identical JSON.
+ */
+
+export interface OcpiTariffExportOptions {
+  readonly countryCode: string;
+  readonly partyId: string;
+  readonly tariffId: string;
+  /** OCPI DateTime written as is; never taken from the clock. */
+  readonly lastUpdated: string;
+  /** VAT percentage, for example `"20"`. Used to extract VAT from tax-included prices. */
+  readonly vatRatePercent: DecimalString;
+}
+
+/** Private decimal context: the configuration of the shared `Decimal` stays untouched. */
+const Exact = Decimal.clone({ precision: 20, rounding: Decimal.ROUND_HALF_EVEN });
+
+const OCPI_DECIMALS = 4;
+
+export function exportOcpiTariff221(
+  schedule: ResolvedSchedule,
+  options: OcpiTariffExportOptions,
+): ConversionResult<Tariff221> {
+  if (schedule.intervals.length === 0) {
+    return unsupported([`Schedule of ${schedule.tariffId} has no interval to export`]);
+  }
+  const rate = parseDecimal(options.vatRatePercent);
+  if (rate === undefined) {
+    return unsupported([`vatRatePercent "${options.vatRatePercent}" is not a decimal number`]);
+  }
+  let startDateTime: string;
+  let endDateTime: string;
+  try {
+    startDateTime = toUtc(schedule.period.start);
+    endDateTime = toUtc(schedule.period.end);
+  } catch (error) {
+    return unsupported([`Cannot convert the schedule period to UTC: ${String(error)}`]);
+  }
+
+  const divisor =
+    schedule.priceBasis === 'TAX_INCLUDED' ? new Exact(1).plus(rate.div(100)) : undefined;
+  const prices = exportedPrices(schedule.intervals, divisor);
+  if (prices.invalid.length > 0) {
+    return unsupported(prices.invalid.map((price) => `Price "${price}" is not a decimal number`));
+  }
+
+  const tariff: Tariff221 = {
+    country_code: options.countryCode,
+    party_id: options.partyId,
+    id: options.tariffId,
+    currency: schedule.currency,
+    tariff_alt_text: [
+      {
+        language: 'en',
+        text:
+          `Projection of tariff ${schedule.tariffId} (versions ${schedule.versionIds.join(', ')}) ` +
+          `from ${schedule.period.start} to ${schedule.period.end}: ` +
+          'energy prices only, subscription excluded.',
+      },
+    ],
+    elements: elementsOf(schedule.intervals, prices.byPrice, Number(options.vatRatePercent)),
+    start_date_time: startDateTime,
+    end_date_time: endDateTime,
+    last_updated: options.lastUpdated,
+  };
+
+  const unmapped: UnmappedFeature[] = [...prices.roundings];
+  if (divisor !== undefined) {
+    unmapped.push({
+      code: 'TAXES',
+      source: 'priceBasis',
+      detail:
+        `Prices are tax included; VAT at ${rate.toString()} % was extracted because OCPI prices ` +
+        'exclude VAT, but the exported price still embeds the excise (accise) and CTA: it is ' +
+        'not the CRE tax-excluded (HT) price.',
+    });
+  }
+  unmapped.push(...calendarDependencies(schedule.intervals));
+
+  const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
+  if (!validation.valid) return unsupported(validation.errors, unmapped);
+  return unmapped.length === 0 ? lossless(tariff) : partial(tariff, unmapped);
+}
+
+function parseDecimal(value: string): Decimal | undefined {
+  try {
+    const decimal = new Exact(value);
+    return decimal.isFinite() ? decimal : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** ISO zoned date-time, with or without a `[Zone]` annotation, to an OCPI UTC DateTime. */
+function toUtc(value: string): string {
+  const instant = value.includes('[')
+    ? Temporal.ZonedDateTime.from(value).toInstant()
+    : Temporal.Instant.from(value);
+  return instant.toString({ smallestUnit: 'second' });
+}
+
+interface ExportedPrices {
+  /** 4-decimal OCPI price per source price string. */
+  readonly byPrice: ReadonlyMap<DecimalString, number>;
+  readonly roundings: readonly UnmappedFeature[];
+  readonly invalid: readonly string[];
+}
+
+function exportedPrices(
+  intervals: readonly ResolvedInterval[],
+  divisor: Decimal | undefined,
+): ExportedPrices {
+  const sources = new Map<DecimalString, string[]>();
+  for (const interval of intervals) {
+    const source = `${interval.versionId}/${interval.componentId}`;
+    const known = sources.get(interval.pricePerKwh) ?? [];
+    if (!known.includes(source)) known.push(source);
+    sources.set(interval.pricePerKwh, known);
+  }
+  const byPrice = new Map<DecimalString, number>();
+  const roundings: UnmappedFeature[] = [];
+  const invalid: string[] = [];
+  for (const [price, priceSources] of sources) {
+    const source = parseDecimal(price);
+    if (source === undefined) {
+      invalid.push(price);
+      continue;
+    }
+    const exact = divisor === undefined ? source : source.div(divisor);
+    const rounded = exact.toDecimalPlaces(OCPI_DECIMALS, Decimal.ROUND_HALF_EVEN);
+    const ocpiPrice = rounded.toFixed(OCPI_DECIMALS);
+    byPrice.set(price, Number(ocpiPrice));
+    if (!rounded.eq(exact)) {
+      const computation =
+        divisor === undefined ? price : `${price} / ${divisor.toString()} = ${exact.toString()}`;
+      roundings.push({
+        code: 'PRICE_PRECISION',
+        source: priceSources.join(', '),
+        detail: `Source price ${computation} is exported as ${ocpiPrice} (delta ${rounded.minus(exact).toString()})`,
+      });
+    }
+  }
+  return { byPrice, roundings, invalid };
+}
+
+interface ElementRun {
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly price: number;
+  readonly startDate: LocalDate;
+  readonly endDate: LocalDate;
+}
+
+/**
+ * One element per maximal run of consecutive local dates carrying an interval
+ * with the same start time, end time and price.
+ */
+function elementsOf(
+  intervals: readonly ResolvedInterval[],
+  prices: ReadonlyMap<DecimalString, number>,
+  vat: number,
+): TariffElement[] {
+  const datesByKey = new Map<string, { interval: ResolvedInterval; dates: Set<LocalDate> }>();
+  for (const interval of intervals) {
+    const key = JSON.stringify([interval.startTime, interval.endTime, interval.pricePerKwh]);
+    const entry = datesByKey.get(key) ?? { interval, dates: new Set<LocalDate>() };
+    entry.dates.add(interval.date);
+    datesByKey.set(key, entry);
+  }
+
+  const runs: ElementRun[] = [];
+  for (const { interval, dates } of datesByKey.values()) {
+    const [first, ...rest] = [...dates].sort(Temporal.PlainDate.compare);
+    if (first === undefined) continue;
+    const pushRun = (startDate: LocalDate, lastDate: LocalDate) =>
+      runs.push({
+        startTime: interval.startTime,
+        endTime: interval.endTime,
+        price: prices.get(interval.pricePerKwh) ?? Number.NaN,
+        startDate,
+        endDate: nextDate(lastDate),
+      });
+    let runStart = first;
+    let previous = first;
+    for (const date of rest) {
+      if (date !== nextDate(previous)) {
+        pushRun(runStart, previous);
+        runStart = date;
+      }
+      previous = date;
+    }
+    pushRun(runStart, previous);
+  }
+
+  runs.sort(
+    (a, b) =>
+      compareStrings(a.startDate, b.startDate) ||
+      compareStrings(a.startTime, b.startTime) ||
+      compareStrings(a.endTime, b.endTime) ||
+      a.price - b.price,
+  );
+  return runs.map((run) => ({
+    price_components: [{ type: 'ENERGY', price: run.price, vat, step_size: 1 }],
+    restrictions: restrictionsOf(run),
+  }));
+}
+
+function restrictionsOf(run: ElementRun): TariffRestrictions {
+  const wholeDay = run.startTime === '00:00' && run.endTime === '24:00';
+  return {
+    ...(wholeDay
+      ? {}
+      : { start_time: run.startTime, end_time: run.endTime === '24:00' ? '00:00' : run.endTime }),
+    start_date: run.startDate,
+    end_date: run.endDate,
+  };
+}
+
+function nextDate(date: LocalDate): LocalDate {
+  return Temporal.PlainDate.from(date).add({ days: 1 }).toString();
+}
+
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function calendarDependencies(intervals: readonly ResolvedInterval[]): UnmappedFeature[] {
+  const days = new Map<string, LocalDate[]>();
+  for (const { calendarValue } of intervals) {
+    if (calendarValue === undefined) continue;
+    const known = days.get(calendarValue.calendar) ?? [];
+    if (!known.includes(calendarValue.calendarDay)) known.push(calendarValue.calendarDay);
+    days.set(calendarValue.calendar, known);
+  }
+  return [...days].map(([calendar, calendarDays]) => ({
+    code: 'EXTERNAL_CALENDAR_DEPENDENCY',
+    source: calendar,
+    detail:
+      `Prices follow the ${calendar} observations of ${calendarDays.join(', ')}; the tariff is ` +
+      'valid only for its period, and new observations require a new export.',
+  }));
+}
