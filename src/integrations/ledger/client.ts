@@ -1,6 +1,11 @@
 import { Decimal } from 'decimal.js';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
 import type { ChargeCurveInterval } from './charge-curve.ts';
+import {
+  checkLedgerSession,
+  type LedgerProjectedEstimateRequest,
+  type LedgerUnsafeSession,
+} from './session-guard.ts';
 
 /**
  * Adapter for the EV Charge Ledger pricing API. It is the only module of this
@@ -56,7 +61,22 @@ export type LedgerValidateResult =
   | LedgerFailure;
 
 export interface LedgerClient {
+  /**
+   * Low-level `POST /api/v1/prices/estimate`. It performs **no safety check**:
+   * the Ledger prices a period no element matches at zero without warning, and
+   * an interval crossing a price boundary at its start price. Prefer
+   * {@link LedgerClient.estimateProjected} for a tariff projected from a
+   * {@link ResolvedSchedule}.
+   */
   estimate(request: LedgerEstimateRequest): Promise<LedgerEstimateResult>;
+  /**
+   * Same call as {@link LedgerClient.estimate}, sent only after
+   * {@link checkLedgerSession} accepts the session against `request.schedule`;
+   * otherwise resolves to an `unsafe_session` refusal without any network call.
+   */
+  estimateProjected(
+    request: LedgerProjectedEstimateRequest,
+  ): Promise<LedgerEstimateResult | LedgerUnsafeSession>;
   /** Lints an OCPI 2.2.1 tariff with `POST /api/v1/tariffs/validate`. */
   validateTariff(tariff: Tariff221): Promise<LedgerValidateResult>;
 }
@@ -84,13 +104,18 @@ export function createLedgerClient(options: LedgerClientOptions): LedgerClient {
     }
   }
 
+  async function estimate(request: LedgerEstimateRequest): Promise<LedgerEstimateResult> {
+    const response = await post('/api/v1/prices/estimate', estimateBody(request));
+    if (!(response instanceof Response)) return response;
+    const body = await readJson(response);
+    if (!response.ok) return failure(response, body);
+    return success(response, body);
+  }
+
   return {
-    async estimate(request) {
-      const response = await post('/api/v1/prices/estimate', estimateBody(request));
-      if (!(response instanceof Response)) return response;
-      const body = await readJson(response);
-      if (!response.ok) return failure(response, body);
-      return success(response, body);
+    estimate,
+    async estimateProjected(request) {
+      return checkLedgerSession(request) ?? estimate(request);
     },
     async validateTariff(tariff) {
       const response = await post('/api/v1/tariffs/validate', { tariff, ocpi_version: '2.2.1' });

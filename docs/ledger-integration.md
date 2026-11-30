@@ -86,7 +86,9 @@ Each was verified live on 2026-11-30 against Ledger `6d0b423`.
   time zone. An interval that is not split at price boundaries is priced with the restriction
   that matches its start: the 21:00 → 07:00 Tempo night sent as one 10 h interval costs
   5.8830 (all RED peak) instead of 1.7722. `splitConstantPowerSession` splits sessions at every
-  schedule boundary.
+  schedule boundary. `estimateProjected` refuses, before any network call, a session outside
+  the schedule period, with an interval crossing a schedule boundary, or with a currency or time
+  zone that differs from the schedule; `estimate` checks nothing.
 - `start_time` is inclusive and `end_time` exclusive; `end_time: "00:00"` means the end of the
   day; a `22:00` → `06:00` window wraps midnight.
 - `start_date` is inclusive and `end_date` exclusive.

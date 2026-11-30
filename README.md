@@ -42,7 +42,8 @@ local Ledger; see [Ledger integration](docs/ledger-integration.md).
   once.
 - **Native OCPI passthrough**: OCPI 2.2.1 tariffs accepted verbatim (`LOSSLESS`).
 - **Live Ledger pricing**: exported tariffs priced by the EV Charge Ledger estimate API, with
-  sessions split at every price boundary.
+  sessions split at every price boundary; `estimateProjected` refuses a session that would be
+  mispriced.
 
 ## Known limitations
 
