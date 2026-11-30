@@ -15,7 +15,7 @@
     "tempo:live": "bun scripts/tempo-live.ts",
     "tempo:refresh": "bun scripts/tempo-refresh.ts",
     "test:jourtempo": "JOURTEMPO_LIVE=1 vp test run tests/integration/jourtempo.test.ts",
-    "test:ledger": "LEDGER_URL=${LEDGER_URL:-http://localhost:18080} vp test run tests/integration/ledger.test.ts",
+    "test:ledger": "LEDGER_URL=${LEDGER_URL:-http://localhost:18080} vp test run tests/integration/ledger.test.ts tests/integration/ledger-refresh.test.ts",
     "test:rte": "RTE_LIVE=1 RTE_CLIENT_ID=${RTE_CLIENT_ID:?set RTE_CLIENT_ID and RTE_CLIENT_SECRET of an application subscribed to the RTE Tempo API} RTE_CLIENT_SECRET=${RTE_CLIENT_SECRET:?set RTE_CLIENT_SECRET} vp test run tests/integration/rte-tempo.test.ts"
   },
   "dependencies": {
