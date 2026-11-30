@@ -79,10 +79,17 @@ Offline provider over known observations, such as a calendar fixture: a day in t
 there is no server, scheduler or database.
 
 - `refresh(range, { force })` calls each provider unless its stored data covers every day of the
-  range, is fresh and was attempted less than `minRefreshIntervalSeconds` ago. `force` bypasses
-  that check.
+  range, is fresh and was attempted less than `minRefreshIntervalSeconds` ago. A provider whose
+  last attempt failed is not called again, fresh or stale, until `minRefreshIntervalSeconds`
+  (or the failure's `retryAfterSeconds`, when longer) has elapsed; it is listed in `skipped`
+  and its last failure in `failures`. `force` bypasses both checks.
 - A provider failure is returned in `failures` with the source id; the last good data stays in
-  the snapshot and in the store.
+  the snapshot and in the store. A snapshot whose source id, calendar or time zone differs from
+  the stored data, or that holds a day outside the range, is not stored: it is an
+  `invalid_response` failure.
+- Findings of days that a new answer does not cover are kept; findings without a day follow
+  the latest answer.
+- `refresh` takes no lock: calls must not overlap on one store.
 - A day whose status, value or `publishedAt` changes for the same source becomes a new revision;
   the previous one is appended to the day's `history`, which is never rewritten. Because Jour
   Tempo's `publishedAt` is the collection time, each new collection adds a revision.

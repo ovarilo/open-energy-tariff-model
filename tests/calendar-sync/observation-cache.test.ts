@@ -3,6 +3,8 @@ import { createObservationCache, MemoryObservationStore } from '../../src/index.
 import type {
   CalendarDayObservation,
   CalendarObservationProvider,
+  CalendarObservationSnapshot,
+  ObservationFinding,
   ObservationSource,
   ProviderFailure,
   ProviderResult,
@@ -249,6 +251,212 @@ describe('createObservationCache', () => {
     const day28 = result.snapshot?.days.find((d) => d.tariffDay === '2026-11-28');
     expect(day28?.source.id).toBe('authority-test');
     expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+  });
+
+  describe('after a failure', () => {
+    async function staleThenFailing(failed: ProviderFailure) {
+      clock.value = '2026-11-30T08:00:00Z';
+      const provider = scriptedProvider(mirror, [
+        { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+        failed,
+      ]);
+      const cache = createObservationCache({
+        providers: [provider],
+        store: new MemoryObservationStore(),
+        now,
+        policy,
+      });
+      await cache.refresh(range);
+      // 2 h later the stored snapshot is stale (maxAgeSeconds 3600).
+      clock.value = '2026-11-30T10:00:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(2);
+      return { provider, cache };
+    }
+
+    test('a stale cache does not call a failing source again within the refresh interval', async () => {
+      const { provider, cache } = await staleThenFailing(failure);
+
+      clock.value = '2026-11-30T10:05:00Z';
+      const result = await cache.refresh(range);
+
+      expect(provider.calls()).toBe(2);
+      expect(result.skipped).toEqual(['mirror-test']);
+      expect(result.failures).toEqual([{ sourceId: 'mirror-test', failure }]);
+      expect(valuesOf(result.snapshot?.days)).toEqual({
+        '2026-11-28': 'BLUE',
+        '2026-11-29': 'RED',
+      });
+
+      clock.value = '2026-11-30T10:10:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(3);
+    });
+
+    test('a rate_limited failure is not retried before its retryAfterSeconds elapses', async () => {
+      const rateLimited: ProviderFailure = {
+        code: 'rate_limited',
+        status: 429,
+        message: 'slow down',
+        attempts: 1,
+        retryAfterSeconds: 1800,
+      };
+      const { provider, cache } = await staleThenFailing(rateLimited);
+
+      clock.value = '2026-11-30T10:20:00Z';
+      const result = await cache.refresh(range);
+      expect(provider.calls()).toBe(2);
+      expect(result.failures).toEqual([{ sourceId: 'mirror-test', failure: rateLimited }]);
+
+      clock.value = '2026-11-30T10:30:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(3);
+    });
+
+    test('force still calls a source that failed within the refresh interval', async () => {
+      const { provider, cache } = await staleThenFailing(failure);
+      clock.value = '2026-11-30T10:01:00Z';
+      await cache.refresh(range, { force: true });
+      expect(provider.calls()).toBe(3);
+    });
+  });
+
+  describe('inconsistent provider answers', () => {
+    /** Wraps a scripted provider and rewrites the snapshot of its n-th call (0-based). */
+    function rewriting(
+      inner: ReturnType<typeof scriptedProvider>,
+      callIndex: number,
+      rewrite: (s: CalendarObservationSnapshot) => CalendarObservationSnapshot,
+    ): CalendarObservationProvider {
+      return {
+        source: inner.source,
+        async fetchObservations(requested) {
+          const index = inner.calls();
+          const result = await inner.fetchObservations(requested);
+          return result.ok && index === callIndex
+            ? { ...result, snapshot: rewrite(result.snapshot) }
+            : result;
+        },
+      };
+    }
+
+    const cases: [string, (s: CalendarObservationSnapshot) => CalendarObservationSnapshot][] = [
+      ['another calendar', (s) => ({ ...s, calendar: 'OTHER' })],
+      ['another time zone', (s) => ({ ...s, timeZone: 'UTC' })],
+      ['another source id', (s) => ({ ...s, source: authority })],
+      [
+        'a day outside the requested range',
+        (s) => ({ ...s, days: s.days.map((d) => ({ ...d, tariffDay: '2026-12-25' })) }),
+      ],
+    ];
+
+    for (const [name, rewrite] of cases) {
+      test(`an answer with ${name} is an invalid_response failure and is not stored`, async () => {
+        clock.value = '2026-11-30T08:00:00Z';
+        const inner = scriptedProvider(mirror, [
+          { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+          { values: { '2026-11-28': 'WHITE', '2026-11-29': 'WHITE' } },
+        ]);
+        const store = new MemoryObservationStore();
+        const cache = createObservationCache({
+          providers: [rewriting(inner, 1, rewrite)],
+          store,
+          now,
+          policy,
+        });
+        await cache.refresh(range);
+        const before = (await store.load())?.sources['mirror-test']?.lastGood;
+
+        clock.value = '2026-11-30T09:00:00Z';
+        const result = await cache.refresh(range, { force: true });
+
+        expect(result.failures.map((f) => [f.sourceId, f.failure.code])).toEqual([
+          ['mirror-test', 'invalid_response'],
+        ]);
+        expect(valuesOf(result.snapshot?.days)).toEqual({
+          '2026-11-28': 'BLUE',
+          '2026-11-29': 'RED',
+        });
+        const stored = (await store.load())?.sources['mirror-test'];
+        expect(stored?.lastGood).toEqual(before);
+        expect(stored?.lastFailure?.code).toBe('invalid_response');
+        expect(valuesOf((await cache.current(range))?.days)).toEqual({
+          '2026-11-28': 'BLUE',
+          '2026-11-29': 'RED',
+        });
+      });
+    }
+
+    test('a first answer whose calendar differs from another source is not stored', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const first = scriptedProvider(mirror, [{ values: { '2026-11-28': 'BLUE' } }]);
+      const other = rewriting(
+        scriptedProvider(authority, [{ values: { '2026-11-29': 'RED' } }]),
+        0,
+        (s) => ({
+          ...s,
+          timeZone: 'UTC',
+        }),
+      );
+      const cache = createObservationCache({
+        providers: [first, other],
+        store: new MemoryObservationStore(),
+        now,
+        policy,
+      });
+      const result = await cache.refresh(range);
+      expect(result.failures.map((f) => [f.sourceId, f.failure.code])).toEqual([
+        ['authority-test', 'invalid_response'],
+      ]);
+      expect(valuesOf((await cache.current(range))?.days)).toEqual({ '2026-11-28': 'BLUE' });
+    });
+  });
+
+  test('findings of days the new answer does not cover are kept', async () => {
+    clock.value = '2026-11-30T08:00:00Z';
+    const inner = scriptedProvider(mirror, [
+      { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+      { values: { '2026-11-29': 'RED' } },
+    ]);
+    const findingsByCall: ObservationFinding[][] = [
+      [
+        { code: 'UNEXPECTED_VALUE', tariffDay: '2026-11-28', detail: 'old 28' },
+        { code: 'UNEXPECTED_VALUE', tariffDay: '2026-11-29', detail: 'old 29' },
+        { code: 'UNEXPECTED_VALUE', detail: 'old global' },
+      ],
+      [
+        { code: 'UNEXPECTED_VALUE', tariffDay: '2026-11-29', detail: 'new 29' },
+        { code: 'UNEXPECTED_VALUE', detail: 'new global' },
+      ],
+    ];
+    const provider: CalendarObservationProvider = {
+      source: mirror,
+      async fetchObservations(requested) {
+        const index = inner.calls();
+        const result = await inner.fetchObservations(requested);
+        return result.ok
+          ? { ...result, snapshot: { ...result.snapshot, findings: findingsByCall[index]! } }
+          : result;
+      },
+    };
+    const cache = createObservationCache({
+      providers: [provider],
+      store: new MemoryObservationStore(),
+      now,
+      policy,
+    });
+    await cache.refresh(range);
+    clock.value = '2026-11-30T09:00:00Z';
+    const result = await cache.refresh(
+      { fromTariffDay: '2026-11-29', toTariffDay: '2026-11-30' },
+      {
+        force: true,
+      },
+    );
+    expect(result.snapshot?.findings.map((f) => f.detail)).toEqual(['new 29', 'new global']);
+
+    const all = await cache.current(range);
+    expect(all?.findings.map((f) => f.detail).sort()).toEqual(['new 29', 'new global', 'old 28']);
   });
 
   describe('corrections', () => {
