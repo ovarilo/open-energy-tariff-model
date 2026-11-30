@@ -1,4 +1,5 @@
 import type { ProviderFailure } from '../../domain/calendar-observation-provider.ts';
+import { discard } from './body.ts';
 
 /** Bounded, deterministic retry policy (exponential backoff, no jitter). */
 export interface RetryPolicy {
@@ -102,8 +103,9 @@ export async function fetchWithRetry<T>(
           ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
         };
         if (retryAfterSeconds !== undefined) {
-          if (retryAfterSeconds * 1_000 > retry.maxDelayMs) return { ok: false, failure };
-          delayMs = retryAfterSeconds * 1_000;
+          const retryAfterMs = retryAfterSeconds * 1_000;
+          if (retryAfterMs > retry.maxDelayMs) return { ok: false, failure };
+          delayMs = retryAfterMs;
         }
       } else if (response.status >= 500) {
         discard(response);
@@ -182,14 +184,4 @@ function parseRetryAfter(value: string | null): number | undefined {
   if (value === null || !/^\s*\d+\s*$/.test(value)) return undefined;
   const seconds = Number(value.trim());
   return Number.isSafeInteger(seconds) ? seconds : undefined;
-}
-
-/**
- * Releases a body that will not be read. Not awaited: cancelling one branch
- * of a teed (cloned) body only settles once the other branch is cancelled too.
- */
-function discard(response: Response): void {
-  response.body?.cancel().catch(() => {
-    // The body is not needed; a failure to release it changes nothing.
-  });
 }

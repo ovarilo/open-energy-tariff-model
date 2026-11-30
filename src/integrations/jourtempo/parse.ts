@@ -1,5 +1,8 @@
+import { isRecord } from '../../domain/guards.ts';
 import { parseLocalDate } from '../../domain/tariff-day-range.ts';
 import type { LocalDate } from '../../domain/tariff.ts';
+
+export { isRecord } from '../../domain/guards.ts';
 
 /** A Tempo colour as the IR names it; `undefined` stands for Jour Tempo's `inconnu`. */
 export type TempoValue = 'BLUE' | 'WHITE' | 'RED' | undefined;
@@ -100,10 +103,6 @@ function instantString(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 const HISTORY_HEADER = 'date,couleur,saison';
