@@ -17,7 +17,7 @@ import {
   type TariffDayRange,
 } from '../src/index.ts';
 import { isRecord } from '../src/domain/guards.ts';
-import { TIME_ZONE } from './tempo-live-run.ts';
+import { TEMPO_DAY_STARTS_AT, TIME_ZONE } from './tempo-live-run.ts';
 
 /** Same policy as `tempo:live`. */
 const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
@@ -284,6 +284,8 @@ export async function runTempoRefresh(
         range,
         subscriptions: deps.subscriptions,
         acceptMirror: options.acceptMirror,
+        // As tempo:live: operational days need a FRESH snapshot.
+        freshness: { now: deps.now(), policy: CACHE_POLICY, dayStartsAt: TEMPO_DAY_STARTS_AT },
         state: deps.state,
       });
     } catch (error) {

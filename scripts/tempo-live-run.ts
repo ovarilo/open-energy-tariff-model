@@ -27,7 +27,7 @@ const VAT_RATE_PERCENT = '20';
 /** Days observed before today when choosing the default range. */
 const DEFAULT_DAYS = 7;
 /** Tempo days start at 06:00, as the imported tariff's calendar dependency says. */
-const TEMPO_DAY_STARTS_AT = '06:00';
+export const TEMPO_DAY_STARTS_AT = '06:00';
 const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
 
 export const TEMPO_LIVE_PROVIDERS = ['jourtempo', 'rte', 'static'] as const;

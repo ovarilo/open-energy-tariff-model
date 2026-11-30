@@ -355,6 +355,34 @@ describe('runTempoRefresh: one refresh', () => {
     expect((document!.report as { sourceFailures?: unknown[] }).sourceFailures).toHaveLength(1);
   });
 
+  test('operational days of a STALE snapshot are not billing input, like tempo:live', async () => {
+    const store = new MemoryObservationStore();
+    expect(await runTempoRefresh(once, harness({ store }).deps)).toBe(0);
+    const failing: CalendarObservationProvider = {
+      source: mirror,
+      fetchObservations: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { code: 'server_error', status: 503, message: 'down', attempts: 1 },
+        }),
+    };
+
+    // Past the cache's 6 h maximum age, in the tariff day of 2026-04-01.
+    const { deps, documents } = harness({
+      store,
+      provider: failing,
+      now: () => '2026-04-01T20:00:00Z',
+    });
+    expect(await runTempoRefresh(once, deps)).toBe(2);
+
+    const [projection] = documents()[0]!.projections;
+    expect(projection).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: 'STALE',
+      firstUnresolvedDay: '2026-04-01',
+    });
+  });
+
   describe('--provider static over the real calendar fixture', () => {
     const calendar = readFixture(
       'calendars',
