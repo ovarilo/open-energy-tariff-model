@@ -38,8 +38,8 @@ export const defaultRetryPolicy: RetryPolicy = {
  * `fetch` with a per-attempt timeout and bounded retries. Never throws.
  *
  * Retries network errors, timeouts, 429 and 5xx only. A 429 waits for its
- * `Retry-After` (integer seconds; an HTTP-date or a missing value falls back
- * to the backoff); when that wait exceeds `maxDelayMs` it stops at once with
+ * `Retry-After` (integer seconds; an HTTP-date, any other form or a missing
+ * value falls back to the backoff); when that wait exceeds `maxDelayMs` it stops at once with
  * `rate_limited`. Exhausted retries give `network_error`, `timeout`,
  * `rate_limited` or `server_error`.
  *
@@ -173,9 +173,15 @@ function backoffDelay(retry: RetryPolicy, attempt: number): number {
   return Math.min(retry.baseDelayMs * 2 ** (attempt - 1), retry.maxDelayMs);
 }
 
+/**
+ * `Retry-After` as whole seconds: digits only, and a safe integer. Anything
+ * else (an HTTP-date, a sign, a fraction, an exponent, a value too large to
+ * be exact) is ignored and the caller falls back to the backoff.
+ */
 function parseRetryAfter(value: string | null): number | undefined {
   if (value === null || !/^\s*\d+\s*$/.test(value)) return undefined;
-  return Number(value.trim());
+  const seconds = Number(value.trim());
+  return Number.isSafeInteger(seconds) ? seconds : undefined;
 }
 
 /**

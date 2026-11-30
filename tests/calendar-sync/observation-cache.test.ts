@@ -313,11 +313,140 @@ describe('createObservationCache', () => {
       expect(provider.calls()).toBe(3);
     });
 
+    test('a huge retryAfterSeconds is clamped to maxRetryAfterSeconds (6 h by default)', async () => {
+      const rateLimited: ProviderFailure = {
+        code: 'rate_limited',
+        status: 429,
+        message: 'slow down',
+        attempts: 1,
+        retryAfterSeconds: 1e15,
+      };
+      const { provider, cache } = await staleThenFailing(rateLimited);
+
+      clock.value = '2026-11-30T15:59:00Z';
+      const held = await cache.refresh(range);
+      expect(provider.calls()).toBe(2);
+      expect(held.skipped).toEqual(['mirror-test']);
+
+      clock.value = '2026-11-30T16:00:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(3);
+    });
+
+    test('maxRetryAfterSeconds in the policy sets the clamp', async () => {
+      clock.value = '2026-11-30T08:00:00Z';
+      const provider = scriptedProvider(mirror, [
+        { ...failure, code: 'rate_limited', status: 429, retryAfterSeconds: 7200 },
+      ]);
+      const cache = createObservationCache({
+        providers: [provider],
+        store: new MemoryObservationStore(),
+        now,
+        policy: { ...policy, maxRetryAfterSeconds: 1200 },
+      });
+      await cache.refresh(range);
+      clock.value = '2026-11-30T08:19:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(1);
+      clock.value = '2026-11-30T08:20:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(2);
+    });
+
+    test.each([
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['negative', -3600],
+      ['a string', '3600'],
+    ])(
+      'an invalid retryAfterSeconds (%s) is ignored: the refresh interval applies',
+      async (_name, value) => {
+        const odd = { ...failure, retryAfterSeconds: value } as unknown as ProviderFailure;
+        const { provider, cache } = await staleThenFailing(odd);
+
+        clock.value = '2026-11-30T10:09:00Z';
+        await cache.refresh(range);
+        expect(provider.calls()).toBe(2);
+        clock.value = '2026-11-30T10:10:00Z';
+        await cache.refresh(range);
+        expect(provider.calls()).toBe(3);
+      },
+    );
+
     test('force still calls a source that failed within the refresh interval', async () => {
       const { provider, cache } = await staleThenFailing(failure);
       clock.value = '2026-11-30T10:01:00Z';
       await cache.refresh(range, { force: true });
       expect(provider.calls()).toBe(3);
+    });
+  });
+
+  describe('corrupted stored state', () => {
+    /** Stores one good answer, then rewrites the stored source state. */
+    async function storedThenCorrupted(
+      corrupt: (source: Record<string, unknown>) => Record<string, unknown>,
+    ) {
+      clock.value = '2026-11-30T08:00:00Z';
+      const provider = scriptedProvider(mirror, [
+        { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+      ]);
+      const store = new MemoryObservationStore();
+      const cache = createObservationCache({ providers: [provider], store, now, policy });
+      await cache.refresh(range);
+      const state = (await store.load())!;
+      const source = state.sources['mirror-test'] as unknown as Record<string, unknown>;
+      await store.save({
+        ...state,
+        sources: { 'mirror-test': corrupt(source) as never },
+      });
+      return { provider, cache };
+    }
+
+    test('an invalid lastAttemptAt does not throw and lets the source be called', async () => {
+      const { provider, cache } = await storedThenCorrupted((s) => ({
+        ...s,
+        lastAttemptAt: 'not-an-instant',
+        lastFailure: failure,
+      }));
+      clock.value = '2026-11-30T08:01:00Z';
+
+      const result = await cache.refresh(range);
+
+      expect(provider.calls()).toBe(2);
+      expect(result.failures).toEqual([]);
+      expect(valuesOf(result.snapshot?.days)).toEqual({
+        '2026-11-28': 'BLUE',
+        '2026-11-29': 'RED',
+      });
+      expect(valuesOf((await cache.current(range))?.days)).toEqual({
+        '2026-11-28': 'BLUE',
+        '2026-11-29': 'RED',
+      });
+    });
+
+    test('an invalid lastAttemptAt without a failure does not throw on fresh data', async () => {
+      const { provider, cache } = await storedThenCorrupted((s) => ({
+        ...s,
+        lastAttemptAt: 42,
+      }));
+      clock.value = '2026-11-30T08:01:00Z';
+      await expect(cache.refresh(range)).resolves.toMatchObject({ failures: [] });
+      expect(provider.calls()).toBe(2);
+    });
+
+    test('a stored retryAfterSeconds out of Temporal range does not throw', async () => {
+      const { provider, cache } = await storedThenCorrupted((s) => ({
+        ...s,
+        lastFailure: { ...failure, retryAfterSeconds: 1e300 },
+      }));
+      clock.value = '2026-11-30T08:05:00Z';
+      const held = await cache.refresh(range);
+      expect(held.skipped).toEqual(['mirror-test']);
+      expect(provider.calls()).toBe(1);
+
+      clock.value = '2026-11-30T14:00:00Z';
+      await cache.refresh(range);
+      expect(provider.calls()).toBe(2);
     });
   });
 

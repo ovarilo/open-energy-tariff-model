@@ -27,7 +27,14 @@ export interface ObservationCachePolicy {
   readonly minRefreshIntervalSeconds: number;
   /** A stored snapshot older than this is stale (see `assessFreshness`). */
   readonly maxAgeSeconds: number;
+  /**
+   * Upper bound of a failure's `retryAfterSeconds`, which comes from upstream
+   * or from the store; defaults to 21600 (6 h).
+   */
+  readonly maxRetryAfterSeconds?: number;
 }
+
+const DEFAULT_MAX_RETRY_AFTER_SECONDS = 6 * 3600;
 
 export interface ObservationCacheOptions {
   readonly providers: readonly CalendarObservationProvider[];
@@ -162,10 +169,7 @@ function canSkip(
 ): boolean {
   const { lastGood } = stored;
   if (lastGood === undefined || !tariffDays.every((day) => day in lastGood.days)) return false;
-  const nextAttempt = Temporal.Instant.from(stored.lastAttemptAt).add({
-    seconds: policy.minRefreshIntervalSeconds,
-  });
-  if (Temporal.Instant.compare(Temporal.Instant.from(at), nextAttempt) >= 0) return false;
+  if (!before(at, stored.lastAttemptAt, policy.minRefreshIntervalSeconds)) return false;
   return assessFreshness(sourceSnapshot(lastGood, tariffDays), at, policy) === 'FRESH';
 }
 
@@ -173,14 +177,34 @@ function canSkip(
  * True while a source that failed on its last attempt must not be called:
  * until `minRefreshIntervalSeconds`, or the failure's `retryAfterSeconds`
  * when longer, has elapsed since that attempt, whatever the freshness.
+ * `retryAfterSeconds` is capped at `maxRetryAfterSeconds` and ignored unless
+ * it is a finite non-negative number; the stored state may be tampered with.
  */
 function inBackoff(stored: StoredSourceState, at: string, policy: ObservationCachePolicy): boolean {
+  const retryAfter: unknown = stored.lastFailure?.retryAfterSeconds;
   const waitSeconds = Math.max(
     policy.minRefreshIntervalSeconds,
-    stored.lastFailure?.retryAfterSeconds ?? 0,
+    typeof retryAfter === 'number' && Number.isFinite(retryAfter) && retryAfter >= 0
+      ? Math.min(retryAfter, policy.maxRetryAfterSeconds ?? DEFAULT_MAX_RETRY_AFTER_SECONDS)
+      : 0,
   );
-  const nextAttempt = Temporal.Instant.from(stored.lastAttemptAt).add({ seconds: waitSeconds });
-  return Temporal.Instant.compare(Temporal.Instant.from(at), nextAttempt) < 0;
+  return before(at, stored.lastAttemptAt, waitSeconds);
+}
+
+/**
+ * True when `at` is earlier than `waitSeconds` after `since`. False, so the
+ * source may be called, when `since` is not a valid instant (a corrupted
+ * store) or the sum is out of range: the check never throws.
+ */
+function before(at: string, since: unknown, waitSeconds: number): boolean {
+  const now = Temporal.Instant.from(at);
+  let nextAttempt: Temporal.Instant;
+  try {
+    nextAttempt = Temporal.Instant.from(since as string).add({ seconds: Math.trunc(waitSeconds) });
+  } catch {
+    return false;
+  }
+  return Temporal.Instant.compare(now, nextAttempt) < 0;
 }
 
 /**

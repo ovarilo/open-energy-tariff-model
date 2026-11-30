@@ -82,7 +82,11 @@ there is no server, scheduler or database.
   range, is fresh and was attempted less than `minRefreshIntervalSeconds` ago. A provider whose
   last attempt failed is not called again, fresh or stale, until `minRefreshIntervalSeconds`
   (or the failure's `retryAfterSeconds`, when longer) has elapsed; it is listed in `skipped`
-  and its last failure in `failures`. `force` bypasses both checks.
+  and its last failure in `failures`. `force` bypasses both checks. `retryAfterSeconds` is
+  capped at the policy's `maxRetryAfterSeconds` (default 21600, 6 h) and ignored unless it is a
+  finite non-negative number; a stored `lastAttemptAt` that is not a valid instant puts no
+  constraint on the next call. `fetchWithRetry` only reads a `Retry-After` made of digits that
+  fit a safe integer.
 - A provider failure is returned in `failures` with the source id; the last good data stays in
   the snapshot and in the store. A snapshot whose source id, calendar or time zone differs from
   the stored data, or that holds a day outside the range, is not stored: it is an
