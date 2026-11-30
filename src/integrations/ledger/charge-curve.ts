@@ -6,6 +6,11 @@ import type { DecimalString } from '../../domain/tariff.ts';
 export interface ChargeCurveInterval {
   readonly duration_hours: number;
   readonly energy_kwh: number;
+  /**
+   * Charging power during the interval (OCPI 2.2.1 only). Without it the Ledger
+   * treats `min_power`/`max_power` restrictions as matched.
+   */
+  readonly power_kw?: number;
 }
 
 export interface ConstantPowerSession {
@@ -83,7 +88,11 @@ export function splitConstantPowerSession(
 
   const chargeCurve = points.slice(1).map((to, i) => {
     const hours = new Decimal((to - points[i]!).toString()).div(NANOSECONDS_PER_HOUR);
-    return { duration_hours: hours.toNumber(), energy_kwh: power.times(hours).toNumber() };
+    return {
+      duration_hours: hours.toNumber(),
+      energy_kwh: power.times(hours).toNumber(),
+      power_kw: power.toNumber(),
+    };
   });
   return { startDateTimeUtc: start.toString(), chargeCurve };
 }

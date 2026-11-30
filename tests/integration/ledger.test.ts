@@ -263,18 +263,33 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger integration', () => {
       timeZone,
       currency: 'EUR',
       startDateTimeUtc: '2026-06-10T08:00:00Z',
-      chargeCurve: [{ duration_hours: 1, energy_kwh: 3.7 }],
+      chargeCurve: [{ duration_hours: 1, energy_kwh: 3.7, power_kw: 3.7 }],
     });
 
     // FLAT 0.50 (unrestricted session fee)
     // + ENERGY 3.7 kWh × 0.35 (weekday element: the 22:00-06:00 element does
     //   not match at 10:00, the weekend one not on a Wednesday; step_size
     //   100 Wh leaves 3.7 kWh unchanged)
-    // + TIME 1 h × 1.20: the charge_curve carries no power, and the Ledger
-    //   then treats `min_power: 7.4` as matched (a probe adding
-    //   `power_kw: 3.7` to the interval drops it to 1.7950)
+    // + no TIME: 3.7 kW does not satisfy `min_power: 7.4`
     // + no PARKING_TIME (no parking period, and 1 h < min_duration 4 h)
-    // = 0.50 + 1.295 + 1.20 = 2.995
+    // = 0.50 + 1.295 = 1.795
+    expect(priced.ok && priced.total?.exclVat).toBe('1.7950');
+  });
+
+  test('documents Ledger limitation: a curve without power matches min_power', async () => {
+    const imported = importNativeOcpiTariff221(
+      readFixture('ocpi', 'native-charging-tariff.v221.json'),
+    );
+    const priced = await ledger.estimate({
+      tariff: exportNativeOcpiTariff221(imported.data!).data!,
+      timeZone,
+      currency: 'EUR',
+      startDateTimeUtc: '2026-06-10T08:00:00Z',
+      chargeCurve: [{ duration_hours: 1, energy_kwh: 3.7 }],
+    });
+
+    // Same session without `power_kw`: the Ledger treats `min_power: 7.4` as
+    // matched and adds TIME 1 h × 1.20 = 1.795 + 1.20 = 2.995
     expect(priced.ok && priced.total?.exclVat).toBe('2.9950');
   });
 

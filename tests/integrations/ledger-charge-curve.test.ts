@@ -54,10 +54,10 @@ describe('splitConstantPowerSession', () => {
     expect(result).toEqual({
       startDateTimeUtc: '2026-03-27T20:00:00Z',
       chargeCurve: [
-        { duration_hours: 1, energy_kwh: 7 },
-        { duration_hours: 2, energy_kwh: 14 },
-        { duration_hours: 6, energy_kwh: 42 },
-        { duration_hours: 1.5, energy_kwh: 10.5 },
+        { duration_hours: 1, energy_kwh: 7, power_kw: 7 },
+        { duration_hours: 2, energy_kwh: 14, power_kw: 7 },
+        { duration_hours: 6, energy_kwh: 42, power_kw: 7 },
+        { duration_hours: 1.5, energy_kwh: 10.5, power_kw: 7 },
       ],
     });
   });
@@ -69,7 +69,7 @@ describe('splitConstantPowerSession', () => {
       powerKw: '7',
     });
     expect(result.startDateTimeUtc).toBe('2026-03-28T23:00:00Z');
-    expect(result.chargeCurve).toEqual([{ duration_hours: 5, energy_kwh: 35 }]);
+    expect(result.chargeCurve).toEqual([{ duration_hours: 5, energy_kwh: 35, power_kw: 7 }]);
   });
 
   test('an autumn DST night slice lasts 7 real hours', () => {
@@ -81,8 +81,8 @@ describe('splitConstantPowerSession', () => {
     });
     expect(result.startDateTimeUtc).toBe('2026-10-24T21:00:00Z');
     expect(result.chargeCurve).toEqual([
-      { duration_hours: 1, energy_kwh: 7 },
-      { duration_hours: 7, energy_kwh: 49 },
+      { duration_hours: 1, energy_kwh: 7, power_kw: 7 },
+      { duration_hours: 7, energy_kwh: 49, power_kw: 7 },
     ]);
   });
 
@@ -103,7 +103,7 @@ describe('splitConstantPowerSession', () => {
       end: at('2026-03-28T13:00'),
       powerKw: '0.1',
     });
-    expect(result.chargeCurve).toEqual([{ duration_hours: 3, energy_kwh: 0.3 }]);
+    expect(result.chargeCurve).toEqual([{ duration_hours: 3, energy_kwh: 0.3, power_kw: 0.1 }]);
   });
 
   test('also cuts at a version change inside a day', () => {
@@ -127,8 +127,8 @@ describe('splitConstantPowerSession', () => {
       powerKw: '2',
     });
     expect(result.chargeCurve).toEqual([
-      { duration_hours: 1, energy_kwh: 2 },
-      { duration_hours: 1, energy_kwh: 2 },
+      { duration_hours: 1, energy_kwh: 2, power_kw: 2 },
+      { duration_hours: 1, energy_kwh: 2, power_kw: 2 },
     ]);
   });
 
