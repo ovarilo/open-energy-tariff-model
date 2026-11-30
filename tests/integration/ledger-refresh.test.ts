@@ -58,6 +58,7 @@ function refresh(cache: ObservationCache, state: RefreshStateStore) {
     range: { fromTariffDay: '2026-03-30', toTariffDay: '2026-04-03' },
     subscriptions: [subscription],
     acceptMirror: false,
+    freshness: { mode: 'historical-replay' },
     state,
   });
 }

@@ -10,6 +10,7 @@ import {
   MemoryObservationStore,
   MemoryRefreshStateStore,
   refreshTempoProjections,
+  trustPolicyHash,
 } from '../../src/index.ts';
 import type {
   CalendarObservationProvider,
@@ -70,6 +71,7 @@ function run(
     range,
     subscriptions: [early],
     acceptMirror: false,
+    freshness: { mode: 'historical-replay' },
     state,
     ...overrides,
   });
@@ -800,6 +802,7 @@ describe('refreshTempoProjections: trust policy changes', () => {
     const observations = new MemoryObservationStore();
     const state = new MemoryRefreshStateStore();
     const freshness = (maxAgeSeconds: number, now: string) => ({
+      mode: 'projection' as const,
       now,
       policy: { maxAgeSeconds },
       dayStartsAt: '06:00',
@@ -815,6 +818,49 @@ describe('refreshTempoProjections: trust policy changes', () => {
     );
     expect(second.projections[0]?.status).toBe('UNCHANGED');
     expect(second.projections[0]?.tariff).toBeDefined();
+  });
+
+  test('the same freshness policy at a later now does not re-evaluate the projection', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const freshness = (now: string) => ({
+      mode: 'projection' as const,
+      now,
+      policy: { maxAgeSeconds: 6 * 3600 },
+      dayStartsAt: '06:00',
+    });
+    await run(cacheOf(provider(authoritative), observations), state, {
+      freshness: freshness('2026-04-01T08:00:00Z'),
+    });
+
+    const second = await run(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+      { freshness: freshness('2026-04-01T09:00:00Z') },
+    );
+    // Not regenerated: no tariff is returned.
+    expect(second.projections[0]?.status).toBe('UNCHANGED');
+    expect(second.projections[0]?.tariff).toBeUndefined();
+  });
+
+  test('the trust policy hash keeps the shapes recorded before the mode was explicit', () => {
+    const policy = { maxAgeSeconds: 6 * 3600 };
+    expect(trustPolicyHash(false, { mode: 'historical-replay' })).toBe(
+      contentHash({ acceptMirror: false, freshness: null }),
+    );
+    expect(
+      trustPolicyHash(true, {
+        mode: 'projection',
+        now: '2026-04-01T08:00:00Z',
+        policy,
+        dayStartsAt: '06:00',
+      }),
+    ).toBe(
+      contentHash({
+        acceptMirror: true,
+        freshness: { maxAgeSeconds: 6 * 3600, dayStartsAt: '06:00' },
+      }),
+    );
   });
 });
 
@@ -837,6 +883,7 @@ describe('refreshTempoProjections: freshness', () => {
       new MemoryRefreshStateStore(),
       {
         freshness: {
+          mode: 'projection',
           now: '2026-04-01T20:00:00Z',
           policy: { maxAgeSeconds: 6 * 3600 },
           dayStartsAt: '06:00',
@@ -868,6 +915,7 @@ describe('refreshTempoProjections: freshness', () => {
       new MemoryRefreshStateStore(),
       {
         freshness: {
+          mode: 'projection',
           now: '2026-04-03T20:00:00Z',
           policy: { maxAgeSeconds: 6 * 3600 },
           dayStartsAt: '06:00',
