@@ -8,12 +8,11 @@ import { join } from 'node:path';
 import {
   createJourTempoProvider,
   createLedgerClient,
-  createStaticTempoProvider,
   JsonFileObservationStore,
   MemoryObservationStore,
   type CalendarObservations,
 } from '../src/index.ts';
-import { parseTempoLiveArgs, runTempoLive } from './tempo-live-run.ts';
+import { parseTempoLiveArgs, runTempoLive, staticFixtureProvider } from './tempo-live-run.ts';
 
 const fixtures = join(import.meta.dirname, '..', 'fixtures');
 const readFixture = (...segments: string[]): unknown =>
@@ -29,29 +28,10 @@ const { options } = parsed;
 // The entry point is the only place that reads the clock.
 const now = () => Temporal.Now.instant().toString();
 
-function staticProvider() {
-  const observations = readFixture(
-    'calendars',
-    'fr-tempo-2026-03-22_2026-04-05.json',
-  ) as CalendarObservations;
-  const { provenance } = observations;
-  return createStaticTempoProvider({
-    observations,
-    source: {
-      id: provenance.sourceId,
-      authority: 'MIRROR',
-      ...(provenance.uri === undefined ? {} : { uri: provenance.uri }),
-      licence: provenance.licence,
-      attribution: provenance.attribution ?? provenance.sourceId,
-    },
-    // Never the clock: a fixture without a retrieval time is refused.
-    retrievedAt:
-      provenance.retrievedAt ??
-      (() => {
-        throw new Error('the static Tempo fixture has no provenance.retrievedAt.');
-      })(),
-  });
-}
+const staticProvider = () =>
+  staticFixtureProvider(
+    readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarObservations,
+  );
 
 process.exitCode = await runTempoLive(options, {
   provider: options.provider === 'static' ? staticProvider() : createJourTempoProvider({ now }),

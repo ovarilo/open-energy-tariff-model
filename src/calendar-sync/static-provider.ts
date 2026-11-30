@@ -24,6 +24,14 @@ export function createStaticTempoProvider(
   options: StaticTempoProviderOptions,
 ): CalendarObservationProvider {
   const { observations, source, retrievedAt } = options;
+  try {
+    Temporal.Instant.from(retrievedAt);
+  } catch {
+    // A programmer error in the wiring, not a provider failure: fail at construction.
+    throw new Error(
+      `createStaticTempoProvider: retrievedAt must be an ISO 8601 instant with offset, not ${JSON.stringify(retrievedAt)}.`,
+    );
+  }
   return {
     source,
     fetchObservations(range: TariffDayRange): Promise<ProviderResult> {

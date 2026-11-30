@@ -137,8 +137,13 @@ alone cannot either.
 | --------- | ------------------------------------------------------------------------------------------------------- |
 | 0         | Tariff projected (and priced, with `--ledger-url`)                                                      |
 | 2         | Refused: no observation, mirror days not accepted, no `publishedAt`, or the projection is `UNSUPPORTED` |
-| 1         | Ledger failure, or no priced period                                                                     |
+| 1         | Ledger failure, no priced period, or an unexpected error (see below)                                    |
 | 64        | Invalid arguments                                                                                       |
+
+An unexpected error is not caught: the run stops with its stack trace and exit code 1. This
+covers a `--state` file that cannot be read, is not JSON or carries another version, an
+unreadable fixture, and a static fixture without `provenance.retrievedAt`. A fixture
+`retrievedAt` that is a plain date counts as the start of that day in Europe/Paris.
 
 ## Licensing
 
