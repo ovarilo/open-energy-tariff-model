@@ -80,7 +80,7 @@ async function exclVatOf(projection: ProjectionRefresh, ledger: LedgerClient) {
 describe.skipIf(!ledgerUrl)('EV Charge Ledger: refreshed Tempo projections', () => {
   const ledger = createLedgerClient({ baseUrl: ledgerUrl ?? '' });
 
-  test('a correction is priced with the new colour; the old revision keeps the old amount', async () => {
+  test('a correction is priced with the new colour; the tariff kept from the first refresh keeps the old amount', async () => {
     const observations = new MemoryObservationStore();
     const state = new MemoryRefreshStateStore();
 
@@ -120,9 +120,11 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger: refreshed Tempo projections', () 
     expect(blue.toFixed(4)).toBe('0.2500');
     expect(await exclVatOf(corrected, ledger)).toBe(blue.toFixed(4));
 
-    // The state keeps the first revision, unchanged, as history. It stores
-    // ids and content hashes, not tariffs: the tariff re-priced below is
-    // tied to the recorded revision through its id and content hash.
+    // The state keeps the first revision in its history, as an id and a
+    // content hash only: it is not a tariff archive and cannot restore the
+    // tariff after a restart. The tariff re-priced below is the one this
+    // test kept in memory from the first refresh, as a caller or the
+    // Ledger archives it; the id and hash tie it to the recorded revision.
     const recorded = (await state.load())?.projections[subscription.projectionId];
     expect(recorded?.current).toMatchObject({
       tariffId: corrected.tariffId,
@@ -138,7 +140,7 @@ describe.skipIf(!ledgerUrl)('EV Charge Ledger: refreshed Tempo projections', () 
     expect(published.tariff?.id).toBe(evidence.tariffId);
     expect(tariffContentHash(published.tariff!)).toBe(evidence.contentHash);
 
-    // The previous revision is evidence: it still prices the RED amount.
+    // The tariff kept from the first refresh still prices the RED amount.
     expect(await exclVatOf(published, ledger)).toBe('1.0000');
   });
 });
