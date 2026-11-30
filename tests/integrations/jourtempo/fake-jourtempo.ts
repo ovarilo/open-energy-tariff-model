@@ -1,28 +1,13 @@
 // Synthetic Jour Tempo responses for tests (CC0): the shape follows
 // https://jourtempo.fr/api/, every date, colour, ETag and timestamp is invented.
 
+import { scriptedFetch } from '../../support/fake-fetch.ts';
+
 export type FakeStep = Response | Error | 'hang';
 
-export interface FakeCall {
-  readonly url: string;
-  readonly headers: Headers;
-}
-
-/** Fake fetch answering each call with the next step; the last step repeats. */
+/** Fake Jour Tempo fetch answering each call with the next step; the last step repeats. */
 export function jourTempoFake(steps: readonly FakeStep[]) {
-  const calls: FakeCall[] = [];
-  const fetch = ((url: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(url), headers: new Headers(init?.headers) });
-    const step = steps[Math.min(calls.length - 1, steps.length - 1)];
-    if (step === undefined) return Promise.reject(new Error('unexpected request'));
-    if (step === 'hang') {
-      return new Promise<Response>((_, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-      });
-    }
-    return step instanceof Error ? Promise.reject(step) : Promise.resolve(step.clone());
-  }) as typeof globalThis.fetch;
-  return { fetch, calls };
+  return scriptedFetch(steps);
 }
 
 interface Day {
@@ -31,7 +16,7 @@ interface Day {
   readonly libelle: string;
 }
 
-export interface TempoDocument {
+export interface FakeTempoBody {
   readonly api: string;
   readonly attribution: string;
   readonly collecte_le: string;
@@ -42,7 +27,7 @@ export interface TempoDocument {
 }
 
 /** A `tempo.json` body before tomorrow's announcement (`demain` is `inconnu`). */
-export function tempoDocument(overrides: Partial<TempoDocument> = {}): TempoDocument {
+export function tempoDocument(overrides: Partial<FakeTempoBody> = {}): FakeTempoBody {
   return {
     api: 'v1',
     attribution: 'Synthetic test data',

@@ -10,6 +10,7 @@ import type {
   ProviderResult,
   TariffDefinition,
 } from '../../../src/index.ts';
+import { recordingSleep } from '../../support/fake-fetch.ts';
 import { readFixture } from '../../support/fixtures.ts';
 import {
   csvResponse,
@@ -248,7 +249,7 @@ describe('createJourTempoProvider', () => {
   });
 
   test('429 with Retry-After is retried after that delay', async () => {
-    const delays: number[] = [];
+    const { sleep, delays } = recordingSleep();
     const fake = jourTempoFake([
       new Response('slow down', { status: 429, headers: { 'Retry-After': '2' } }),
       tempoResponse(tempoDocument(), '"etag-a"'),
@@ -256,10 +257,7 @@ describe('createJourTempoProvider', () => {
     const provider = createJourTempoProvider({
       fetch: fake.fetch,
       now,
-      sleep: (ms) => {
-        delays.push(ms);
-        return Promise.resolve();
-      },
+      sleep,
       retry: { maxAttempts: 3, baseDelayMs: 100, maxDelayMs: 5_000 },
     });
     const result = await provider.fetchObservations(range('2027-01-14', '2027-01-15'));

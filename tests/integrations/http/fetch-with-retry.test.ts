@@ -1,34 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { fetchWithRetry, type FetchWithRetryOptions } from '../../../src/index.ts';
-
-/** A factory step builds a fresh response per call, for bodies that cannot be replayed. */
-type Step = Response | Error | 'hang' | (() => Response);
-
-/** Fake fetch answering each call with the next scripted step. */
-function scriptedFetch(steps: readonly Step[]) {
-  const calls: { url: string; init: RequestInit }[] = [];
-  const fetch = ((url: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(url), init: init ?? {} });
-    const step = steps[Math.min(calls.length - 1, steps.length - 1)]!;
-    if (step === 'hang') {
-      return new Promise<Response>((_, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-      });
-    }
-    if (typeof step === 'function') return Promise.resolve(step());
-    return step instanceof Error ? Promise.reject(step) : Promise.resolve(step);
-  }) as typeof globalThis.fetch;
-  return { fetch, calls };
-}
-
-function recordingSleep() {
-  const delays: number[] = [];
-  const sleep = (ms: number) => {
-    delays.push(ms);
-    return Promise.resolve();
-  };
-  return { sleep, delays };
-}
+import { recordingSleep, scriptedFetch } from '../../support/fake-fetch.ts';
 
 const status = (code: number, headers: Record<string, string> = {}) =>
   new Response(code === 204 || code === 304 ? null : 'body', { status: code, headers });
