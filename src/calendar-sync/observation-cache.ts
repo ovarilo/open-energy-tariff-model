@@ -9,6 +9,7 @@ import type {
   ProviderFailure,
   TariffDayRange,
 } from '../domain/calendar-observation-provider.ts';
+import { earliest } from '../domain/instants.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 import type { LocalDate } from '../domain/tariff.ts';
 import type {
@@ -308,21 +309,11 @@ function sourceSnapshot(
     return kept === undefined ? [] : [kept.current];
   });
   const inRange = new Set(tariffDays);
-  const retrievedAt = days.reduce(
-    (oldest, d) =>
-      Temporal.Instant.compare(
-        Temporal.Instant.from(d.retrievedAt),
-        Temporal.Instant.from(oldest),
-      ) < 0
-        ? d.retrievedAt
-        : oldest,
-    stored.retrievedAt,
-  );
   return {
     calendar: stored.calendar,
     timeZone: stored.timeZone,
     source: stored.source,
-    retrievedAt,
+    retrievedAt: earliest([stored.retrievedAt, ...days.map((d) => d.retrievedAt)])!,
     ...(stored.expiresAt === undefined ? {} : { expiresAt: stored.expiresAt }),
     days,
     findings: stored.findings.filter((f) => f.tariffDay === undefined || inRange.has(f.tariffDay)),

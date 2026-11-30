@@ -1,4 +1,5 @@
 import type { CalendarObservations } from './calendar.ts';
+import { earliest } from './instants.ts';
 import type { LocalDate, Provenance } from './tariff.ts';
 
 /**
@@ -121,16 +122,6 @@ function unknownDay(from: CalendarDayObservation): CalendarDayObservation {
 const byPreference = (a: CalendarDayObservation, b: CalendarDayObservation) =>
   AUTHORITY_RANK[a.source.authority] - AUTHORITY_RANK[b.source.authority] ||
   STATUS_RANK[a.status] - STATUS_RANK[b.status];
-
-const earliest = (instants: readonly string[]): string | undefined =>
-  instants.reduce<string | undefined>(
-    (min, candidate) =>
-      min === undefined ||
-      Temporal.Instant.compare(Temporal.Instant.from(candidate), Temporal.Instant.from(min)) < 0
-        ? candidate
-        : min,
-    undefined,
-  );
 
 /**
  * Merges snapshots of one calendar, day by day:

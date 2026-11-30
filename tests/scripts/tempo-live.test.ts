@@ -17,24 +17,17 @@ import {
 import type {
   CalendarObservationProvider,
   CalendarObservations,
-  ObservationSource,
   ProviderResult,
   TariffDayRange,
 } from '../../src/index.ts';
 import { readFixture } from '../support/fixtures.ts';
+import { mirror } from '../support/observation-sources.ts';
 
 const calendar = readFixture(
   'calendars',
   'fr-tempo-2026-03-22_2026-04-05.json',
 ) as CalendarObservations;
 const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
-
-const mirror: ObservationSource = {
-  id: 'mirror-test',
-  authority: 'MIRROR',
-  licence: 'CC0-1.0',
-  attribution: 'synthetic',
-};
 
 /**
  * Fixture colours up to `lastDay`, published the day before at 10:40 (+01:00);
