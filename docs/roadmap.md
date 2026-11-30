@@ -16,16 +16,35 @@ Ledger. No rating engine, no catalogue. Evidence and decisions:
 
 Issues to open once a GitHub repository exists (none exists yet):
 
-- [ ] **Repository scaffold**: TypeScript/Bun toolchain, CI, Apache-2.0 licence, DCO and Conventional Commits checks.
-- [ ] **Benchmark of existing tariff models**: record the research notes and the comparison matrix, with licences and inspected revisions.
+- [x] **Repository scaffold**: TypeScript/Bun toolchain, CI, Apache-2.0 licence, DCO and Conventional Commits checks.
+- [x] **Benchmark of existing tariff models**: record the research notes and the comparison matrix, with licences and inspected revisions.
 - [ ] **Licensing review**: settle the open items of `docs/licensing.md` (CRE excerpt integrity, Tempo redistribution, Gladys data, fixture licence).
-- [ ] **French fixtures**: BASE, HP/HC and Tempo 6 kVA from CRE (verbatim), a Tempo colour sample around DST changes, credited per source.
-- [ ] **Gladys importer**: read the v1 `contracts.json` shape into the IR, reporting TTC basis, integer scaling and inclusive end dates.
-- [ ] **Tempo resolution**: resolve a tariff over a period with a 06:00 day start; a missing colour is `MISSING_CALENDAR_VALUE`, never a default.
-- [ ] **OCPI exporter and validation**: one OCPI 2.2.1 tariff per period, ENERGY elements covering each local date exactly once, excl.-VAT prices from an explicit VAT rate.
-- [ ] **Native OCPI passthrough**: accept OCPI tariffs verbatim (`LOSSLESS`) and report what an energy-IR mapping would lose.
-- [ ] **Ledger integration**: price exported tariffs through `POST /api/v1/prices/estimate` with a `charge_curve` split at price boundaries.
-- [ ] **Conversion-semantics documentation**: document statuses, unmapped features, VAT conversion, day boundaries and the version-start assumption.
+- [x] **French fixtures**: BASE, HP/HC and Tempo 6 kVA from CRE (verbatim), a Tempo colour sample around DST changes, credited per source.
+- [x] **Gladys importer**: read the v1 `contracts.json` shape into the IR, reporting TTC basis, integer scaling and inclusive end dates.
+- [x] **Tempo resolution**: resolve a tariff over a period with a 06:00 day start; a missing colour is `MISSING_CALENDAR_VALUE`, never a default.
+- [x] **OCPI exporter and validation**: one OCPI 2.2.1 tariff per period, ENERGY elements covering each local date exactly once, excl.-VAT prices from an explicit VAT rate.
+- [x] **Native OCPI passthrough**: accept OCPI tariffs verbatim (`LOSSLESS`) and report what an energy-IR mapping would lose.
+- [x] **Ledger integration**: price exported tariffs through `POST /api/v1/prices/estimate` with a `charge_curve` split at price boundaries.
+- [x] **Conversion-semantics documentation**: document statuses, unmapped features, VAT conversion, day boundaries and the version-start assumption.
+
+Ticked items are implemented on the M0 branch; the issues themselves are still to be opened. The
+licensing review stays open: its unresolved items are listed in
+[licensing.md](licensing.md#unresolved-items).
+
+Follow-up candidates, drafts only (title and one line, not yet issues):
+
+- **DST-gap window boundaries**: a window boundary inside the spring DST gap (for example an
+  off-peak boundary at 02:30) is placed with `compatible` disambiguation and is untested.
+- **Check contract parameters against the definition**: verify that `ContractParameters.tariffId`
+  and the calendar time zone match the tariff definition.
+- **Validate contract-defined off-peak windows**: check delivery-point off-peak windows against
+  the Enedis rules instead of accepting any window.
+- **Confirm the version-change instant**: a contractual version takes effect at 00:00, not
+  06:00, even for the Tempo 00:00–06:00 slice; confirm against EDF and CRE sources.
+- **Real RTE Tempo connector** (optional, M4): read Tempo colours from RTE instead of fixtures.
+
+Ledger-side follow-up candidates are listed in
+[ledger-integration.md](ledger-integration.md#ledger-side-follow-up-candidates).
 
 ## M1 — Shared specification or adoption of an existing model
 

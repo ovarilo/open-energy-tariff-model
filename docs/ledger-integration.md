@@ -1,0 +1,119 @@
+# EV Charge Ledger integration
+
+Status: M0 proof of concept. The tariffs exported by this library are priced by the
+[EV Charge Ledger](https://github.com/juherr/ev-charge-ledger) through
+`POST /api/v1/prices/estimate` with `tariff_source: override`. This library never rates a
+session itself; the end-to-end tests compare the Ledger's totals with amounts worked out by hand
+from the exported prices.
+
+The client lives in `src/integrations/ledger/` (`createLedgerClient`,
+`splitConstantPowerSession`); the tests in `tests/integration/ledger.test.ts`.
+
+## Reproduction
+
+```sh
+gh repo clone juherr/ev-charge-ledger
+git -C ev-charge-ledger checkout 6d0b4233e842482411a32f7763a1c6ff4b32d6ef
+cd ev-charge-ledger
+cargo build -p ev-charge-ledger
+PORT=18080 ./target/debug/ev-charge-ledger
+```
+
+- The first build compiles about 374 crates; an incremental dev build took about 20 s.
+- Leave `DATABASE_URL` and `API_TOKEN` unset: no authentication and no database are needed for
+  `tariff_source: override`.
+
+Then, from this repository:
+
+```sh
+mise exec -- bun run test:ledger
+```
+
+`LEDGER_URL` defaults to `http://localhost:18080`.
+
+## Executed results
+
+| Date       | Ledger revision                      | Command               | Result                         |
+| ---------- | ------------------------------------ | --------------------- | ------------------------------ |
+| 2026-11-30 | `6d0b423` (`ocpi-tariffs` `=0.51.0`) | `bun run test:ledger` | 17 passed, 0 failed, 0 skipped |
+
+**Not executed in CI.** In the default `bun run test`, `LEDGER_URL` is unset and these 17 tests
+are skipped. CI has no Ledger, so the results above come only from the local run recorded here.
+
+## Scenarios
+
+Sessions run at 1 kW over whole hours, so each `charge_curve` interval carries an integer number
+of kWh. Prices are excl. VAT (TTC / 1.2, 4 decimals). Tempo colours come from the real calendar
+fixture unless a synthetic one is named.
+
+| Scenario                                                        | Expected excl. VAT total |
+| --------------------------------------------------------------- | ------------------------ |
+| Tempo RED peak, 1 kWh                                           | 0.5883                   |
+| Tempo RED off-peak, 1 kWh                                       | 0.1312                   |
+| Tempo BLUE peak, 1 kWh                                          | 0.1343                   |
+| Tempo BLUE off-peak, 1 kWh                                      | 0.1104                   |
+| Tempo WHITE peak, 1 kWh                                         | 0.1559                   |
+| Tempo WHITE off-peak, 1 kWh                                     | 0.1249                   |
+| Tempo night 21:00 → 07:00, cut at 22:00, 00:00 and 06:00        | 1.7722                   |
+| Spring DST night (00:00–06:00 slice lasts 5 h)                  | 1.6185                   |
+| Autumn DST night (00:00–06:00 slice lasts 7 h)                  | 1.4499                   |
+| Price version change on 2026-08-01, new prices from 00:00       | 2.2662                   |
+| BASE across 22:00, 2 kWh                                        | 0.3234                   |
+| HP/HC across 22:00, 1 kWh HP + 1 kWh HC                         | 0.3036                   |
+| Missing calendar day: `UNSUPPORTED`, no Ledger request is sent  | none                     |
+| Native OCPI tariff passed through verbatim, 3.7 kWh at 3.7 kW   | 1.7950                   |
+| Same session without `power_kw` (documents a Ledger limitation) | 2.9950                   |
+| Tempo night sent as one unsplit 10 h interval (limitation)      | 5.8830                   |
+| Session before the tariff `start_date_time`                     | 422 `pricing_failed`     |
+
+For the Tempo per-band rows, the tests also check that the Ledger's incl. VAT amount stays
+within the rounding delta of the CRE TTC price (see below).
+
+## Observed Ledger behaviours
+
+Each was verified live on 2026-11-30 against Ledger `6d0b423`.
+
+- **One tariff per session**: the Ledger prices a session with the first tariff active at
+  session start. Colour and version changes must therefore live inside one tariff, which is why
+  the exporter emits one tariff per requested period.
+- **An unmatched period costs 0, silently.** No warning is returned. The validator checks that
+  the ENERGY elements cover every local date exactly once for this reason.
+- **Restrictions are evaluated at the start of each `charge_curve` interval**, in the request
+  time zone. An interval that is not split at price boundaries is priced with the restriction
+  that matches its start: the 21:00 → 07:00 Tempo night sent as one 10 h interval costs
+  5.8830 (all RED peak) instead of 1.7722. `splitConstantPowerSession` splits sessions at every
+  schedule boundary.
+- `start_time` is inclusive and `end_time` exclusive; `end_time: "00:00"` means the end of the
+  day; a `22:00` → `06:00` window wraps midnight.
+- `start_date` is inclusive and `end_date` exclusive.
+- A session that starts before the tariff `start_date_time` fails with
+  `422 pricing_failed`.
+- A `charge_curve` interval without `power_kw` matches `min_power` restrictions. Fixed on this
+  side in `0427bfe`: the client now sends `power_kw` on every interval.
+- `incl_vat` is computed from the rounded excl. VAT price, so it can differ from the CRE TTC price
+  by the rounding delta: −0.0001 for Tempo RED off-peak (0.1312 × 1.2 = 0.15744 → 0.1574,
+  against 0.1575 TTC).
+
+## Ledger-side follow-up candidates
+
+Drafts only. **None of these is filed**; filing them in the Ledger repository needs the
+maintainer's authorization.
+
+- **Warn when no tariff element matches a charging period**: an unmatched period is priced at 0
+  without any signal today.
+- **Split estimate and CDR periods at restriction boundaries, or warn**: an unsplit period is
+  priced entirely with the restriction matching its start.
+- **Treat a missing power as not matching `min_power`/`max_power`, or warn**: today a curve
+  without `power_kw` satisfies `min_power`.
+- **Expose a per-period breakdown in the estimate response**: callers can only compare totals,
+  which hides which element priced which interval.
+
+Existing Ledger issues that touch this integration (see
+[the Ledger research](research/ev-charge-ledger.md)): #106 (`charge_curve` cannot express
+PARKING_TIME) and #108 (estimate in OCPI 2.2.1 so that VAT works natively).
+
+## Licence
+
+The EV Charge Ledger is licensed `AGPL-3.0-or-later` or under a commercial licence. Nothing is
+copied from it into this repository: this library only calls its HTTP API, and the expected
+amounts in the tests are computed from this library's own exported prices.
