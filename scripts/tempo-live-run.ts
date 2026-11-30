@@ -17,7 +17,7 @@ import {
 } from '../src/index.ts';
 import { parseLocalDate } from '../src/domain/tariff-day-range.ts';
 
-const TIME_ZONE = 'Europe/Paris';
+export const TIME_ZONE = 'Europe/Paris';
 const VAT_RATE_PERCENT = '20';
 /** Days observed before today when choosing the default range. */
 const DEFAULT_DAYS = 7;

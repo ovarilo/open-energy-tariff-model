@@ -16,6 +16,7 @@ import {
   type FetchWithRetryOptions,
   type RetryPolicy,
 } from '../http/fetch-with-retry.ts';
+import { discard } from '../http/body.ts';
 import { parseHttpDate } from '../http/http-date.ts';
 import { type ParseResult, parseTempoDocument, parseTempoHistory } from './parse.ts';
 
@@ -222,14 +223,11 @@ function cachedResource<T>(
 
 /**
  * Reads a 2xx body under the request timeout; releases any other body
- * unread (a 304 has none, a 4xx is mapped by status alone). Not awaited:
- * see `discard` in `fetch-with-retry.ts`.
+ * unread (a 304 has none, a 4xx is mapped by status alone).
  */
 function readSuccessBody(response: Response): Promise<string | undefined> {
   if (response.ok) return response.text();
-  response.body?.cancel().catch(() => {
-    // The body is not needed; a failure to release it changes nothing.
-  });
+  discard(response);
   return Promise.resolve(undefined);
 }
 
