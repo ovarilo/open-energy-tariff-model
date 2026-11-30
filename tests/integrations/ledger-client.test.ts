@@ -160,3 +160,75 @@ describe('createLedgerClient().estimate', () => {
     expect(new Headers(without.calls[0]!.init.headers).has('authorization')).toBe(false);
   });
 });
+
+describe('createLedgerClient().validateTariff', () => {
+  const linted = {
+    ocpi_version: '2.2.1',
+    valid: true,
+    warnings: [
+      {
+        code: 'lint_warning',
+        message: 'The value is not valid',
+        path: '$.elements[0].restrictions.start_time',
+      },
+    ],
+  };
+
+  test('posts the tariff as OCPI 2.2.1 to the lint endpoint', async () => {
+    const { fetch, calls } = fakeFetch(() => json(200, linted));
+    await createLedgerClient({ baseUrl: 'http://ledger.test/', fetch }).validateTariff(tariff);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('http://ledger.test/api/v1/tariffs/validate');
+    expect(calls[0]!.init.method).toBe('POST');
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({
+      tariff,
+      ocpi_version: '2.2.1',
+    });
+  });
+
+  test('returns the warnings', async () => {
+    const { fetch } = fakeFetch(() => json(200, linted));
+    const result = await createLedgerClient({
+      baseUrl: 'http://ledger.test',
+      fetch,
+    }).validateTariff(tariff);
+    expect(result).toEqual({ ok: true, warnings: linted.warnings });
+  });
+
+  test('maps a 422 invalid_tariff envelope', async () => {
+    const { fetch } = fakeFetch(() =>
+      json(422, { error: { code: 'invalid_tariff', message: 'not a tariff', details: [] } }),
+    );
+    const result = await createLedgerClient({
+      baseUrl: 'http://ledger.test',
+      fetch,
+    }).validateTariff(tariff);
+    expect(result).toEqual({
+      ok: false,
+      status: 422,
+      code: 'invalid_tariff',
+      message: 'not a tariff',
+    });
+  });
+
+  test('rejects a 200 response without a warnings array', async () => {
+    const { fetch } = fakeFetch(() => json(200, { valid: true }));
+    const result = await createLedgerClient({
+      baseUrl: 'http://ledger.test',
+      fetch,
+    }).validateTariff(tariff);
+    expect(result).toMatchObject({ ok: false, status: 200, code: 'invalid_response' });
+  });
+
+  test('maps a network error to status 0', async () => {
+    const { fetch } = fakeFetch(() => {
+      throw new TypeError('fetch failed');
+    });
+    const result = await createLedgerClient({
+      baseUrl: 'http://ledger.test',
+      fetch,
+    }).validateTariff(tariff);
+    expect(result).toMatchObject({ ok: false, status: 0, code: 'network_error' });
+  });
+});

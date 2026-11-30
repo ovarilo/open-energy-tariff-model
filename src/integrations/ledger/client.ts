@@ -23,6 +23,14 @@ export interface LedgerEstimateRequest {
   readonly chargeCurve: readonly ChargeCurveInterval[];
 }
 
+export interface LedgerFailure {
+  readonly ok: false;
+  /** HTTP status, or 0 when no response was received. */
+  readonly status: number;
+  readonly code: string;
+  readonly message: string;
+}
+
 export type LedgerEstimateResult =
   | {
       readonly ok: true;
@@ -30,44 +38,74 @@ export type LedgerEstimateResult =
       readonly total: { readonly exclVat: string; readonly inclVat: string | null } | null;
       readonly warnings: readonly unknown[];
     }
-  | {
-      readonly ok: false;
-      /** HTTP status, or 0 when no response was received. */
-      readonly status: number;
-      readonly code: string;
-      readonly message: string;
-    };
+  | LedgerFailure;
+
+/** A Ledger lint finding: `code` is `schema_warning` or `lint_warning`. */
+export interface LedgerLintWarning {
+  readonly code: string;
+  readonly message: string;
+  readonly path: string;
+}
+
+/**
+ * The Ledger's lint always answers `valid: true` and reports problems only as
+ * warnings, so the result carries the warnings and no validity flag.
+ */
+export type LedgerValidateResult =
+  | { readonly ok: true; readonly warnings: readonly LedgerLintWarning[] }
+  | LedgerFailure;
 
 export interface LedgerClient {
   estimate(request: LedgerEstimateRequest): Promise<LedgerEstimateResult>;
+  /** Lints an OCPI 2.2.1 tariff with `POST /api/v1/tariffs/validate`. */
+  validateTariff(tariff: Tariff221): Promise<LedgerValidateResult>;
 }
 
 export function createLedgerClient(options: LedgerClientOptions): LedgerClient {
   const fetch = options.fetch ?? globalThis.fetch;
-  const endpoint = `${options.baseUrl.replace(/\/+$/, '')}/api/v1/prices/estimate`;
+  const baseUrl = options.baseUrl.replace(/\/+$/, '');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (options.apiToken !== undefined) headers.Authorization = `Bearer ${options.apiToken}`;
 
+  async function post(path: string, payload: unknown): Promise<Response | LedgerFailure> {
+    try {
+      return await fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+    } catch (error) {
+      return {
+        ok: false,
+        status: 0,
+        code: 'network_error',
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
   return {
     async estimate(request) {
-      let response: Response;
-      try {
-        response = await fetch(endpoint, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(estimateBody(request)),
-        });
-      } catch (error) {
-        return {
-          ok: false,
-          status: 0,
-          code: 'network_error',
-          message: error instanceof Error ? error.message : String(error),
-        };
-      }
+      const response = await post('/api/v1/prices/estimate', estimateBody(request));
+      if (!(response instanceof Response)) return response;
       const body = await readJson(response);
       if (!response.ok) return failure(response, body);
       return success(response, body);
+    },
+    async validateTariff(tariff) {
+      const response = await post('/api/v1/tariffs/validate', { tariff, ocpi_version: '2.2.1' });
+      if (!(response instanceof Response)) return response;
+      const body = await readJson(response);
+      if (!response.ok) return failure(response, body);
+      if (!isRecord(body) || !Array.isArray(body.warnings)) {
+        return {
+          ok: false,
+          status: response.status,
+          code: 'invalid_response',
+          message: 'Ledger validate response has no `warnings` array.',
+        };
+      }
+      return { ok: true, warnings: body.warnings as LedgerLintWarning[] };
     },
   };
 }
@@ -101,7 +139,7 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-function failure(response: Response, body: unknown): LedgerEstimateResult {
+function failure(response: Response, body: unknown): LedgerFailure {
   const error = isRecord(body) && isRecord(body.error) ? body.error : undefined;
   return {
     ok: false,
