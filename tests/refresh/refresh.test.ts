@@ -258,6 +258,42 @@ describe('refreshTempoProjections: idempotency', () => {
       await store.save({ version: 2 } as never);
       await expect(store.load()).rejects.toThrow(/version 2/);
     });
+
+    test.each([
+      ['a calendar that is not an object', { calendar: 'FR_TEMPO' }, /calendar/],
+      ['a calendar without days', { calendar: { calendar: 'FR_TEMPO', findings: [] } }, /calendar/],
+      [
+        'a calendar day without a tariff day',
+        {
+          calendar: {
+            calendar: 'FR_TEMPO',
+            timeZone: 'Europe/Paris',
+            days: [{ status: 'CONFIRMED' }],
+            findings: [],
+          },
+        },
+        /calendar/,
+      ],
+      ['lastEventIds that is not an object', { lastEventIds: [] }, /lastEventIds/],
+      [
+        'a last event id that is not a string',
+        { lastEventIds: { 'projection.updated': { early: 3 } } },
+        /lastEventIds/,
+      ],
+    ])('rejects a state file with %s instead of resetting it', async (_name, corrupt, error) => {
+      const statePath = join(directory, 'refresh-state.json');
+      const store = new JsonFileRefreshStateStore(statePath);
+      await store.save({ version: 1, projections: {}, ...corrupt } as never);
+      await expect(store.load()).rejects.toThrow(error);
+    });
+
+    test('loads a saved state with its calendar and last event ids', async () => {
+      const store = new JsonFileRefreshStateStore(join(directory, 'refresh-state.json'));
+      await run(cacheOf(provider(authoritative), new MemoryObservationStore()), store);
+      const loaded = await store.load();
+      expect(loaded?.calendar?.days).toHaveLength(4);
+      expect(loaded?.lastEventIds?.['projection.updated']?.['early']).toMatch(/.+/);
+    });
   });
 });
 

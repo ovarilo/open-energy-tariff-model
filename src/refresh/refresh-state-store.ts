@@ -76,8 +76,9 @@ export class MemoryRefreshStateStore implements RefreshStateStore {
 
 /**
  * State in a JSON file `{ "version": 1, ... }`, saved atomically (temporary
- * file renamed over the target). A file that is not JSON or carries another
- * version is rejected, never reset.
+ * file renamed over the target). A file that is not JSON, carries another
+ * version, or holds a malformed `calendar` or `lastEventIds` is rejected,
+ * never reset.
  */
 export class JsonFileRefreshStateStore implements RefreshStateStore {
   constructor(readonly path: string) {}
@@ -107,8 +108,15 @@ export class JsonFileRefreshStateStore implements RefreshStateStore {
         `${this.path} has refresh state version ${JSON.stringify(version)}; only version 1 is supported.`,
       );
     }
-    if (typeof projections !== 'object' || projections === null || Array.isArray(projections)) {
+    if (!isRecord(projections)) {
       throw new Error(`${this.path} has no projections object.`);
+    }
+    const { calendar, lastEventIds } = state as { calendar?: unknown; lastEventIds?: unknown };
+    if (calendar !== undefined && !isCalendarSnapshot(calendar)) {
+      throw new Error(`${this.path} has a calendar that is not an observation snapshot.`);
+    }
+    if (lastEventIds !== undefined && !isLastEventIds(lastEventIds)) {
+      throw new Error(`${this.path} has lastEventIds that are not event ids by type and subject.`);
     }
     return state as RefreshState;
   }
@@ -123,4 +131,31 @@ export class JsonFileRefreshStateStore implements RefreshStateStore {
       throw error;
     }
   }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The fields `diffCalendarStates` and the next save rely on. */
+function isCalendarSnapshot(value: unknown): value is CalendarObservationSnapshot {
+  return (
+    isRecord(value) &&
+    typeof value.calendar === 'string' &&
+    typeof value.timeZone === 'string' &&
+    Array.isArray(value.days) &&
+    value.days.every(
+      (day) => isRecord(day) && typeof day.tariffDay === 'string' && typeof day.status === 'string',
+    ) &&
+    Array.isArray(value.findings) &&
+    value.findings.every(isRecord)
+  );
+}
+
+function isLastEventIds(value: unknown): value is LastEventIds {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (ids) => isRecord(ids) && Object.values(ids).every((id) => typeof id === 'string'),
+    )
+  );
 }
