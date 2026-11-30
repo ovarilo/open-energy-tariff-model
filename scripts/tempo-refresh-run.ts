@@ -1,9 +1,14 @@
-// Testable core of `bun run tempo:refresh`: every dependency (provider,
+// Testable core of `bun run tempo:refresh`: every dependency (providers,
 // stores, clock, sleep, Ledger, output) is passed in; `scripts/tempo-refresh.ts`
 // wires the real ones.
 import { dirname, join, resolve } from 'node:path';
 import {
+  createLedgerClient,
   createObservationCache,
+  JsonFileObservationStore,
+  JsonFileRefreshStateStore,
+  MemoryObservationStore,
+  MemoryRefreshStateStore,
   refreshTempoProjections,
   splitConstantPowerSession,
   type CalendarObservationProvider,
@@ -16,7 +21,18 @@ import {
   type TariffDayRange,
 } from '../src/index.ts';
 import { isRecord } from '../src/domain/guards.ts';
-import { CACHE_POLICY, sampleSession, TEMPO_DAY_STARTS_AT, TIME_ZONE } from './tempo-cli-common.ts';
+import {
+  buildTempoProviders,
+  CACHE_POLICY,
+  invalidProvidersMessage,
+  parseTempoProviders,
+  sampleSession,
+  TEMPO_DAY_STARTS_AT,
+  TIME_ZONE,
+  USAGE_EXIT_CODE,
+  type TempoProviderDeps,
+  type TempoProviderName,
+} from './tempo-cli-common.ts';
 
 export { sampleSession } from './tempo-cli-common.ts';
 
@@ -50,9 +66,13 @@ published by this refresh. Unknown, provisional, conflicting, missing and
 not-accepted mirror days never produce a published projection.
 
 Options:
-  --provider jourtempo|static  observation source (default: jourtempo); static
-                               serves the calendar fixture, which carries no
-                               publishedAt, so it never publishes
+  --provider <names>           observation sources among rte, jourtempo and
+                               static, comma-separated and fed into one cache
+                               (default: jourtempo). rte is the authoritative
+                               RTE API and needs RTE_CLIENT_ID and
+                               RTE_CLIENT_SECRET in the environment; jourtempo
+                               is a mirror; static serves the calendar fixture,
+                               a mirror stamped with its retrieval date
   --accept-mirror              use CONFIRMED days of a mirror source (Jour Tempo)
   --subscriptions <file>       projection subscriptions, JSON (default: the
                                synthetic example
@@ -80,11 +100,13 @@ Exit codes (in watch mode, those of the last refresh):
       is not JSON or holds another version, or cannot be written
   2   no Ledger failure, but a projection could not be published (see its
       reason; a mirror needs --accept-mirror)
-  64  invalid arguments or subscriptions
+  64  invalid arguments or subscriptions, or --provider rte without
+      RTE_CLIENT_ID or RTE_CLIENT_SECRET (no request is sent)
 `;
 
 export interface TempoRefreshOptions {
-  readonly provider: 'jourtempo' | 'static';
+  /** Sources fed into one cache, in the order given (`--provider rte,jourtempo`). */
+  readonly providers: readonly TempoProviderName[];
   readonly acceptMirror: boolean;
   readonly subscriptions: string;
   readonly state?: string;
@@ -123,9 +145,9 @@ export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArg
     values[flag.slice(2)] = value;
     i += 1;
   }
-  const provider = values.provider ?? 'jourtempo';
-  if (provider !== 'jourtempo' && provider !== 'static') {
-    return { kind: 'error', message: `--provider must be jourtempo or static, not ${provider}.` };
+  const providers = parseTempoProviders(values.provider ?? 'jourtempo');
+  if (providers === undefined) {
+    return { kind: 'error', message: invalidProvidersMessage(values.provider) };
   }
   let intervalSeconds: number = MIN_INTERVAL_SECONDS;
   if (values.interval !== undefined) {
@@ -143,7 +165,7 @@ export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArg
   return {
     kind: 'options',
     options: {
-      provider,
+      providers,
       acceptMirror,
       subscriptions: values.subscriptions ?? DEFAULT_SUBSCRIPTIONS,
       ...(values.state === undefined ? {} : { state: values.state }),
@@ -230,7 +252,8 @@ function fieldOf(value: unknown, path: string): unknown {
 }
 
 export interface TempoRefreshDeps {
-  readonly provider: CalendarObservationProvider;
+  /** Fed into one cache: an AUTHORITATIVE source wins, a disagreement excludes the day. */
+  readonly providers: readonly CalendarObservationProvider[];
   readonly store: ObservationStore;
   readonly state: RefreshStateStore;
   /** Current instant, ISO 8601 with offset: only drives the cache's freshness. */
@@ -253,7 +276,7 @@ export async function runTempoRefresh(
   deps: TempoRefreshDeps,
 ): Promise<number> {
   const cache = createObservationCache({
-    providers: [deps.provider],
+    providers: deps.providers,
     store: deps.store,
     now: deps.now,
     policy: CACHE_POLICY,
@@ -279,7 +302,7 @@ export async function runTempoRefresh(
       // it ends the run, and a watch, with its stack trace and exit code 1.
       if (!(error instanceof RangeError)) throw error;
       deps.err(`tempo:refresh: ${error.message}`);
-      return 64;
+      return USAGE_EXIT_CODE;
     }
     const code = await report(result, options, deps);
     if (!options.watch || (deps.iterations !== undefined && iteration >= deps.iterations)) {
@@ -351,4 +374,67 @@ async function price(projection: ProjectionRefresh, vatRatePercent: string, ledg
     return { projectionId, tariffId, session, failure: { code, status, message } };
   }
   return { projectionId, tariffId, session, total: priced.total };
+}
+
+export interface TempoRefreshMainDeps extends TempoProviderDeps {
+  /** Reads and parses a JSON file: the subscriptions and their Gladys files. */
+  readonly readJson: (path: string) => unknown;
+  readonly out: (line: string) => void;
+  readonly err: (line: string) => void;
+  readonly sleep?: TempoRefreshDeps['sleep'];
+}
+
+/**
+ * The whole `tempo:refresh` command: parses `argv`, loads the subscriptions,
+ * builds the providers and stores, then runs {@link runTempoRefresh}.
+ * `--provider rte` needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`: when one is
+ * unset or empty, it names the missing variables and exits 64 before any
+ * request. The credentials themselves are never printed.
+ */
+export async function mainTempoRefresh(
+  argv: readonly string[],
+  deps: TempoRefreshMainDeps,
+): Promise<number> {
+  const parsed = parseTempoRefreshArgs(argv);
+  if (parsed.kind === 'help') {
+    deps.out(TEMPO_REFRESH_USAGE);
+    return 0;
+  }
+  if (parsed.kind === 'error') {
+    deps.err(`tempo:refresh: ${parsed.message}`);
+    deps.err('Run with --help for the usage.');
+    return USAGE_EXIT_CODE;
+  }
+  const { options } = parsed;
+  const loaded = loadSubscriptions(options.subscriptions, deps.readJson);
+  if (!loaded.ok) {
+    deps.err(`tempo:refresh: ${loaded.message}`);
+    return USAGE_EXIT_CODE;
+  }
+  const built = buildTempoProviders(options.providers, deps);
+  if (!built.ok) {
+    deps.err(`tempo:refresh: ${built.message}`);
+    return USAGE_EXIT_CODE;
+  }
+  const { fetch } = deps;
+  const http = fetch === undefined ? {} : { fetch };
+  return runTempoRefresh(options, {
+    providers: built.providers,
+    store:
+      options.state === undefined
+        ? new MemoryObservationStore()
+        : new JsonFileObservationStore(options.state),
+    state:
+      options.state === undefined
+        ? new MemoryRefreshStateStore()
+        : new JsonFileRefreshStateStore(refreshStatePath(options.state)),
+    now: deps.now,
+    subscriptions: loaded.subscriptions,
+    ...(options.ledgerUrl === undefined
+      ? {}
+      : { ledger: createLedgerClient({ baseUrl: options.ledgerUrl, ...http }) }),
+    out: deps.out,
+    err: deps.err,
+    ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
+  });
 }
