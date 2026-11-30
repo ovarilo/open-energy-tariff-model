@@ -15,6 +15,7 @@ import type {
   ObservationCache,
   ObservationSource,
   ProjectionSubscription,
+  RefreshEvent,
   RefreshStateStore,
   RefreshTempoProjectionsInput,
   TariffDayRange,
@@ -193,6 +194,60 @@ describe('refreshTempoProjections: idempotency', () => {
         status: 'UNCHANGED',
         tariffId: first.projections[0]?.tariffId,
       });
+    });
+
+    test('repeat transitions get new event ids, and a replay after restart emits nothing', async () => {
+      const observationsPath = join(directory, 'observations.json');
+      const statePath = join(directory, 'refresh-state.json');
+      const poll = (days: Record<string, DaySpec | null>, now: string) =>
+        run(
+          cacheOf(
+            provider(authoritative, days),
+            new JsonFileObservationStore(observationsPath),
+            now,
+          ),
+          new JsonFileRefreshStateStore(statePath),
+        );
+      const subjectEvents = (runs: readonly { events: readonly RefreshEvent[] }[], s: string) =>
+        runs.flatMap((r) => r.events.filter((e) => e.subject === s));
+
+      // 2026-03-30 alternates RED/BLUE under the same publishedAt, so the
+      // projection alternates A/B under the same last_updated.
+      const blue: Record<string, DaySpec> = { '2026-03-30': { value: 'BLUE' } };
+      const colourRuns = [];
+      for (const [i, days] of [{}, blue, {}, blue].entries()) {
+        colourRuns.push(await poll(days, `2026-04-01T1${i}:00:00Z`));
+      }
+      const colour = subjectEvents(colourRuns, 'FR_TEMPO/2026-03-30');
+      expect(colour).toHaveLength(4);
+      expect(new Set(colour.map((e) => e.id)).size).toBe(4);
+      const projection = subjectEvents(colourRuns, 'early');
+      expect(types(projection)).toEqual(Array(4).fill('projection.updated'));
+      expect(projection[3]).toMatchObject({
+        previous: projection[1]!.previous,
+        current: projection[1]!.current,
+        previousEventId: projection[2]!.id,
+      });
+      expect(new Set(projection.map((e) => e.id)).size).toBe(4);
+
+      // 2026-03-31 alternates CONFIRMED/UNKNOWN.
+      const unknown: Record<string, DaySpec> = { '2026-03-31': { status: 'UNKNOWN' } };
+      const statusRuns = [];
+      for (const [i, days] of [unknown, {}, unknown].entries()) {
+        statusRuns.push(await poll(days, `2026-04-01T1${4 + i}:00:00Z`));
+      }
+      const day = subjectEvents([...colourRuns, ...statusRuns], 'FR_TEMPO/2026-03-31');
+      expect(day.map((e) => e.type === 'calendar.updated' && e.change)).toEqual([
+        'PUBLISHED',
+        'WITHDRAWN',
+        'PUBLISHED',
+        'WITHDRAWN',
+      ]);
+      expect(new Set(day.map((e) => e.id)).size).toBe(4);
+
+      // New store instances on the same files, same data.
+      const replay = await poll(unknown, '2026-04-01T20:00:00Z');
+      expect(replay.events).toEqual([]);
     });
 
     test('rejects a state file of another version instead of resetting it', async () => {

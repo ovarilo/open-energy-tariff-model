@@ -72,11 +72,15 @@ function changeOf(
  * `dayRevision`): a moved `publishedAt` or `retrievedAt` emits nothing. Days
  * absent from `next` are not observed and emit nothing; a day that stays or
  * becomes `UNKNOWN` without having been `CONFIRMED` emits nothing either.
+ * `previousEventIds` holds the id of the last `calendar.updated` event per
+ * subject (`<calendar>/<tariffDay>`): each new event chains to it, so a
+ * repeat transition gets a new id.
  * @throws RangeError when the states are of different calendars or time zones.
  */
 export function diffCalendarStates(
   previous: CalendarObservationSnapshot | undefined,
   next: CalendarObservationSnapshot,
+  previousEventIds: Readonly<Record<string, string>> = {},
 ): CalendarUpdatedEvent[] {
   if (
     previous !== undefined &&
@@ -96,6 +100,10 @@ export function diffCalendarStates(
     const prior = before.get(tariffDay);
     const change = changeOf(prior?.observation, current.observation);
     if (change === undefined) continue;
+    const subject = `${next.calendar}/${tariffDay}`;
+    const previousEventId = Object.hasOwn(previousEventIds, subject)
+      ? previousEventIds[subject]
+      : undefined;
     events.push(
       calendarUpdatedEvent({
         change,
@@ -103,6 +111,7 @@ export function diffCalendarStates(
         ...(current.conflict === undefined ? {} : { conflict: current.conflict }),
         ...(prior === undefined ? {} : { previous: prior.observation }),
         ...(prior?.conflict === undefined ? {} : { previousConflict: prior.conflict }),
+        ...(previousEventId === undefined ? {} : { previousEventId }),
       }),
     );
   }

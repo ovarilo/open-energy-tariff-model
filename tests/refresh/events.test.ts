@@ -96,6 +96,21 @@ describe('eventId', () => {
       eventId('calendar.updated', 's', 'a', 'b'),
     );
   });
+
+  test('chains to the previous event of the subject, which a repeat transition changes', () => {
+    expect(eventId('calendar.updated', 's', 'a', 'b', 'evt_1')).toBe(
+      `evt_${contentHash({
+        type: 'calendar.updated',
+        subject: 's',
+        previousRevision: 'a',
+        currentRevision: 'b',
+        previousEventId: 'evt_1',
+      })}`,
+    );
+    expect(eventId('calendar.updated', 's', 'a', 'b', 'evt_1')).not.toBe(
+      eventId('calendar.updated', 's', 'a', 'b', 'evt_3'),
+    );
+  });
 });
 
 describe('calendarUpdatedEvent', () => {
