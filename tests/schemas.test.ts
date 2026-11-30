@@ -82,7 +82,7 @@ describe('tariff-definition schema', () => {
   const irFixtures = jsonFixturesIn('ir');
 
   test('finds the IR fixtures', () => {
-    expect(irFixtures.length).toBe(3);
+    expect(irFixtures.length).toBe(6);
   });
 
   test.each(irFixtures.map((path) => [basename(path), path]))('accepts %s', (_name, path) => {
@@ -119,7 +119,7 @@ describe('calendar-observations schema', () => {
 describe('contract-parameters schema', () => {
   test('accepts off-peak windows that end at 24:00', () => {
     const parameters = {
-      tariffId: 'edf-peak-off-peak/6kVA',
+      tariffId: 'synthetic-peak-off-peak/6kVA',
       subscribedPowerKva: '6',
       offPeakWindows: [
         { start: '00:00', end: '06:00' },

@@ -24,7 +24,7 @@ export type LocalTime = string;
 export interface Provenance {
   /** Source format identifier, for example `gladys-energy-contracts/v1`. */
   readonly format: string;
-  /** Identifier of the tariff in the source, for example `edf-tempo`. */
+  /** Identifier of the tariff in the source, for example `synthetic-tempo`. */
   readonly sourceId: string;
   readonly uri?: string;
   readonly retrievedAt?: string;

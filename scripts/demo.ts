@@ -1,4 +1,4 @@
-// M0 demo: project the EDF Tempo 6 kVA Gladys contract onto an OCPI 2.2.1
+// M0 demo: project the synthetic Tempo 6 kVA Gladys contract onto an OCPI 2.2.1
 // tariff over real Tempo colours, then show the same pipeline stopping on a
 // missing calendar day. Run it with `bun run demo`.
 import { readFileSync } from 'node:fs';
@@ -12,12 +12,12 @@ function readFixture(...segments: string[]): unknown {
   return JSON.parse(readFileSync(join(fixtures, ...segments), 'utf8'));
 }
 
-const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.edf-6kva.json');
+const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
 
 const ocpi = {
   countryCode: 'FR',
   partyId: 'OVA',
-  tariffId: 'edf-tempo-6kva-2026-03-27',
+  tariffId: 'synthetic-tempo-6kva-2026-03-27',
   lastUpdated: '2026-03-26T10:30:00Z',
   vatRatePercent: '20',
 };
@@ -29,7 +29,7 @@ function project(
 ): GladysToOcpiResult {
   return projectGladysTariffToOcpi221({
     gladysFile,
-    key: 'edf-tempo',
+    key: 'synthetic-tempo',
     kva: '6',
     calendars: [readFixture('calendars', ...calendarSegments) as CalendarObservations],
     period: { fromTariffDay, toTariffDay },

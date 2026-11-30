@@ -8,7 +8,7 @@ const timeZone = 'Europe/Paris';
 const options = {
   countryCode: 'FR',
   partyId: 'OVA',
-  tariffId: 'EDF-TEMPO-2026-03',
+  tariffId: 'SYNTHETIC-TEMPO-2026-03',
   lastUpdated: '2026-11-30T00:00:00Z',
   vatRatePercent: '20',
 };
@@ -44,7 +44,7 @@ function schedule(
   const first = intervals[0];
   const last = intervals.at(-1);
   return {
-    tariffId: 'edf-tempo/6kVA',
+    tariffId: 'synthetic-tempo/6kVA',
     currency: 'EUR',
     timeZone,
     priceBasis: 'TAX_EXCLUDED',
@@ -75,12 +75,12 @@ describe('exportOcpiTariff221', () => {
     expect(result.data).toEqual({
       country_code: 'FR',
       party_id: 'OVA',
-      id: 'EDF-TEMPO-2026-03',
+      id: 'SYNTHETIC-TEMPO-2026-03',
       currency: 'EUR',
       tariff_alt_text: [
         {
           language: 'en',
-          text: 'Projection of tariff edf-tempo/6kVA (versions v2026-02) from 2026-06-10T00:00:00+02:00[Europe/Paris] to 2026-06-13T00:00:00+02:00[Europe/Paris]: energy prices only, subscription excluded.',
+          text: 'Projection of tariff synthetic-tempo/6kVA (versions v2026-02) from 2026-06-10T00:00:00+02:00[Europe/Paris] to 2026-06-13T00:00:00+02:00[Europe/Paris]: energy prices only, subscription excluded.',
         },
       ],
       elements: [
@@ -108,9 +108,9 @@ describe('exportOcpiTariff221', () => {
 
   test('exports peak and off-peak hours split at midnight, ending the day with 00:00', () => {
     const hphc: Slot[] = [
-      ['00:00', '06:00', '0.1612'],
-      ['06:00', '22:00', '0.2068'],
-      ['22:00', '24:00', '0.1612'],
+      ['00:00', '06:00', '0.1500'],
+      ['06:00', '22:00', '0.2400'],
+      ['22:00', '24:00', '0.1500'],
     ];
     const result = exportOcpiTariff221(
       schedule([...day('2026-06-10', ...hphc), ...day('2026-06-11', ...hphc)]),
@@ -120,15 +120,15 @@ describe('exportOcpiTariff221', () => {
     const dates = { start_date: '2026-06-10', end_date: '2026-06-12' };
     expect(result.data?.elements).toEqual([
       {
-        price_components: energy(0.1612),
+        price_components: energy(0.15),
         restrictions: { start_time: '00:00', end_time: '06:00', ...dates },
       },
       {
-        price_components: energy(0.2068),
+        price_components: energy(0.24),
         restrictions: { start_time: '06:00', end_time: '22:00', ...dates },
       },
       {
-        price_components: energy(0.1612),
+        price_components: energy(0.15),
         restrictions: { start_time: '22:00', end_time: '00:00', ...dates },
       },
     ]);
@@ -138,22 +138,22 @@ describe('exportOcpiTariff221', () => {
     const tempo = schedule([
       ...day(
         '2026-03-23',
-        ['06:00', '22:00', '0.1612', 'BLUE'],
-        ['22:00', '24:00', '0.1325', 'BLUE'],
+        ['06:00', '22:00', '0.1500', 'BLUE'],
+        ['22:00', '24:00', '0.1200', 'BLUE'],
       ),
       ...day(
         '2026-03-24',
-        ['00:00', '06:00', '0.1325', 'BLUE'],
-        ['06:00', '22:00', '0.1871', 'WHITE'],
-        ['22:00', '24:00', '0.1499', 'WHITE'],
+        ['00:00', '06:00', '0.1200', 'BLUE'],
+        ['06:00', '22:00', '0.1850', 'WHITE'],
+        ['22:00', '24:00', '0.1440', 'WHITE'],
       ),
       ...day(
         '2026-03-25',
-        ['00:00', '06:00', '0.1499', 'WHITE'],
-        ['06:00', '22:00', '0.706', 'RED'],
-        ['22:00', '24:00', '0.1575', 'RED'],
+        ['00:00', '06:00', '0.1440', 'WHITE'],
+        ['06:00', '22:00', '0.6000', 'RED'],
+        ['22:00', '24:00', '0.1560', 'RED'],
       ),
-      ...day('2026-03-26', ['00:00', '06:00', '0.1575', 'RED']),
+      ...day('2026-03-26', ['00:00', '06:00', '0.1560', 'RED']),
     ]);
     const result = exportOcpiTariff221(tempo, options);
     expect(result.status).toBe('PARTIAL');
@@ -168,15 +168,15 @@ describe('exportOcpiTariff221', () => {
       element.price_components[0]?.price,
     ]);
     expect(rows).toEqual([
-      ['2026-03-23', '2026-03-24', '06:00', '22:00', 0.1612],
-      ['2026-03-23', '2026-03-24', '22:00', '00:00', 0.1325],
-      ['2026-03-24', '2026-03-25', '00:00', '06:00', 0.1325],
-      ['2026-03-24', '2026-03-25', '06:00', '22:00', 0.1871],
-      ['2026-03-24', '2026-03-25', '22:00', '00:00', 0.1499],
-      ['2026-03-25', '2026-03-26', '00:00', '06:00', 0.1499],
-      ['2026-03-25', '2026-03-26', '06:00', '22:00', 0.706],
-      ['2026-03-25', '2026-03-26', '22:00', '00:00', 0.1575],
-      ['2026-03-26', '2026-03-27', '00:00', '06:00', 0.1575],
+      ['2026-03-23', '2026-03-24', '06:00', '22:00', 0.15],
+      ['2026-03-23', '2026-03-24', '22:00', '00:00', 0.12],
+      ['2026-03-24', '2026-03-25', '00:00', '06:00', 0.12],
+      ['2026-03-24', '2026-03-25', '06:00', '22:00', 0.185],
+      ['2026-03-24', '2026-03-25', '22:00', '00:00', 0.144],
+      ['2026-03-25', '2026-03-26', '00:00', '06:00', 0.144],
+      ['2026-03-25', '2026-03-26', '06:00', '22:00', 0.6],
+      ['2026-03-25', '2026-03-26', '22:00', '00:00', 0.156],
+      ['2026-03-26', '2026-03-27', '00:00', '06:00', 0.156],
     ]);
     expect(result.data?.start_date_time).toBe('2026-03-23T05:00:00Z');
     expect(result.data?.end_date_time).toBe('2026-03-26T05:00:00Z');
@@ -229,11 +229,11 @@ describe('exportOcpiTariff221', () => {
 
   test('extracts VAT exactly from a tax-included price and reports the remaining taxes', () => {
     const result = exportOcpiTariff221(
-      schedule(day('2026-06-10', ['00:00', '24:00', '0.2142']), { priceBasis: 'TAX_INCLUDED' }),
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.1800']), { priceBasis: 'TAX_INCLUDED' }),
       options,
     );
     expect(result.status).toBe('PARTIAL');
-    expect(result.data?.elements[0]?.price_components).toEqual(energy(0.1785));
+    expect(result.data?.elements[0]?.price_components).toEqual(energy(0.15));
     expect(result.unmappedFeatures.map((feature) => feature.code)).toEqual(['TAXES']);
     expect(result.unmappedFeatures[0]?.detail).toContain('excise');
   });
@@ -242,8 +242,8 @@ describe('exportOcpiTariff221', () => {
     const result = exportOcpiTariff221(
       schedule(
         [
-          ...day('2026-06-10', ['00:00', '12:00', '0.1654'], ['12:00', '24:00', '0.2142']),
-          ...day('2026-06-11', ['00:00', '12:00', '0.1654'], ['12:00', '24:00', '0.2142']),
+          ...day('2026-06-10', ['00:00', '12:00', '0.1900'], ['12:00', '24:00', '0.1800']),
+          ...day('2026-06-11', ['00:00', '12:00', '0.1900'], ['12:00', '24:00', '0.1800']),
         ],
         { priceBasis: 'TAX_INCLUDED' },
       ),
@@ -251,7 +251,7 @@ describe('exportOcpiTariff221', () => {
     );
     expect(result.status).toBe('PARTIAL');
     expect(result.data?.elements.map((element) => element.price_components[0]?.price)).toEqual([
-      0.1378, 0.1785,
+      0.1583, 0.15,
     ]);
     const precision = result.unmappedFeatures.filter((f) => f.code === 'PRICE_PRECISION');
     expect(precision).toEqual([
@@ -259,7 +259,7 @@ describe('exportOcpiTariff221', () => {
         code: 'PRICE_PRECISION',
         source: 'v2026-02/energy-00:00',
         detail:
-          'Source price 0.1654 / 1.2 = 0.13783333333333333333 is exported as 0.1378 (delta -0.00003333333333333333)',
+          'Source price 0.1900 / 1.2 = 0.15833333333333333333 is exported as 0.1583 (delta -0.00003333333333333333)',
       },
     ]);
   });

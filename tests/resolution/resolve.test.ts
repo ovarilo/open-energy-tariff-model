@@ -11,9 +11,9 @@ import type {
 } from '../../src/index.ts';
 import { readFixture } from '../support/fixtures.ts';
 
-const base = readFixture('ir', 'edf-base.6kva.json') as TariffDefinition;
-const hphc = readFixture('ir', 'edf-peak-off-peak.6kva.json') as TariffDefinition;
-const tempo = readFixture('ir', 'edf-tempo.6kva.json') as TariffDefinition;
+const base = readFixture('ir', 'synthetic-base.6kva.json') as TariffDefinition;
+const hphc = readFixture('ir', 'synthetic-peak-off-peak.6kva.json') as TariffDefinition;
+const tempo = readFixture('ir', 'synthetic-tempo.6kva.json') as TariffDefinition;
 
 const calendar = (...segments: string[]) =>
   readFixture('calendars', ...segments) as CalendarObservations;
@@ -77,8 +77,8 @@ describe('BASE', () => {
   test('one interval per local date, priced by the 2026-08-01 version', () => {
     const s = schedule(resolve(base, '2026-08-01', '2026-08-03'));
     expect(s.intervals.map(row)).toEqual([
-      '2026-08-01 00:00-24:00 energy 0.2001',
-      '2026-08-02 00:00-24:00 energy 0.2001',
+      '2026-08-01 00:00-24:00 energy 0.2000',
+      '2026-08-02 00:00-24:00 energy 0.2000',
     ]);
     expect(s.intervals[0]?.start).toBe('2026-08-01T00:00:00+02:00[Europe/Paris]');
     expect(s.intervals[0]?.end).toBe('2026-08-02T00:00:00+02:00[Europe/Paris]');
@@ -87,8 +87,8 @@ describe('BASE', () => {
       start: '2026-08-01T00:00:00+02:00[Europe/Paris]',
       end: '2026-08-03T00:00:00+02:00[Europe/Paris]',
     });
-    expect(s.versionIds).toEqual(['edf-base/6kVA@2026-08-01']);
-    expect(s.tariffId).toBe('edf-base/6kVA');
+    expect(s.versionIds).toEqual(['synthetic-base/6kVA@2026-08-01']);
+    expect(s.tariffId).toBe('synthetic-base/6kVA');
     expect(s.currency).toBe('EUR');
     expect(s.priceBasis).toBe('TAX_INCLUDED');
   });
@@ -100,7 +100,7 @@ describe('BASE', () => {
       {
         code: 'FIXED_SUBSCRIPTION_CHARGE',
         source: 'subscription',
-        detail: expect.stringMatching(/edf-base\/6kVA@2026-08-01.*15\.9008.*MONTH/),
+        detail: expect.stringMatching(/synthetic-base\/6kVA@2026-08-01.*15\.5000.*MONTH/),
       },
     ]);
   });
@@ -110,12 +110,12 @@ describe('HP/HC', () => {
   test('off-peak window wrapping midnight (22:00-06:00)', () => {
     const s = schedule(resolve(hphc, '2026-08-01', '2026-08-03', { contract: wrappingContract }));
     expect(s.intervals.map(row)).toEqual([
-      '2026-08-01 00:00-06:00 energy-off-peak 0.1589',
-      '2026-08-01 06:00-22:00 energy-peak 0.2142',
-      '2026-08-01 22:00-24:00 energy-off-peak 0.1589',
-      '2026-08-02 00:00-06:00 energy-off-peak 0.1589',
-      '2026-08-02 06:00-22:00 energy-peak 0.2142',
-      '2026-08-02 22:00-24:00 energy-off-peak 0.1589',
+      '2026-08-01 00:00-06:00 energy-off-peak 0.1620',
+      '2026-08-01 06:00-22:00 energy-peak 0.2600',
+      '2026-08-01 22:00-24:00 energy-off-peak 0.1620',
+      '2026-08-02 00:00-06:00 energy-off-peak 0.1620',
+      '2026-08-02 06:00-22:00 energy-peak 0.2600',
+      '2026-08-02 22:00-24:00 energy-off-peak 0.1620',
     ]);
     expect(utc(at(s, '2026-08-01', '22:00').start)).toBe('2026-08-01T20:00:00Z');
   });
@@ -123,11 +123,11 @@ describe('HP/HC', () => {
   test('two contract off-peak windows', () => {
     const s = schedule(resolve(hphc, '2026-03-02', '2026-03-03', { contract: twoWindowContract }));
     expect(s.intervals.map(row)).toEqual([
-      '2026-03-02 00:00-01:00 energy-peak 0.2065',
-      '2026-03-02 01:00-07:00 energy-off-peak 0.1578',
-      '2026-03-02 07:00-12:30 energy-peak 0.2065',
-      '2026-03-02 12:30-14:00 energy-off-peak 0.1578',
-      '2026-03-02 14:00-24:00 energy-peak 0.2065',
+      '2026-03-02 00:00-01:00 energy-peak 0.2400',
+      '2026-03-02 01:00-07:00 energy-off-peak 0.1500',
+      '2026-03-02 07:00-12:30 energy-peak 0.2400',
+      '2026-03-02 12:30-14:00 energy-off-peak 0.1500',
+      '2026-03-02 14:00-24:00 energy-peak 0.2400',
     ]);
     expect(utc(at(s, '2026-03-02', '12:30').start)).toBe('2026-03-02T11:30:00Z');
     expect(hours(at(s, '2026-03-02', '12:30'))).toBe(1.5);
@@ -224,25 +224,25 @@ describe('Tempo', () => {
     const s = schedule(resolve(tempo, '2026-03-22', '2026-04-05', { calendars: [realSample] }));
     // Tariff day 2026-03-22 BLUE, 2026-03-23 RED, 2026-04-01 WHITE (2026-02-01 version).
     expect(row(at(s, '2026-03-22', '06:00'))).toBe(
-      '2026-03-22 06:00-22:00 energy-blue-peak 0.1612 BLUE@2026-03-22',
+      '2026-03-22 06:00-22:00 energy-blue-peak 0.1500 BLUE@2026-03-22',
     );
     expect(row(at(s, '2026-03-22', '22:00'))).toBe(
-      '2026-03-22 22:00-24:00 energy-blue-off-peak 0.1325 BLUE@2026-03-22',
+      '2026-03-22 22:00-24:00 energy-blue-off-peak 0.1200 BLUE@2026-03-22',
     );
     expect(row(at(s, '2026-04-01', '06:00'))).toBe(
-      '2026-04-01 06:00-22:00 energy-white-peak 0.1871 WHITE@2026-04-01',
+      '2026-04-01 06:00-22:00 energy-white-peak 0.1850 WHITE@2026-04-01',
     );
     expect(row(at(s, '2026-04-02', '00:00'))).toBe(
-      '2026-04-02 00:00-06:00 energy-white-off-peak 0.1499 WHITE@2026-04-01',
+      '2026-04-02 00:00-06:00 energy-white-off-peak 0.1440 WHITE@2026-04-01',
     );
     expect(row(at(s, '2026-03-23', '06:00'))).toBe(
-      '2026-03-23 06:00-22:00 energy-red-peak 0.7060 RED@2026-03-23',
+      '2026-03-23 06:00-22:00 energy-red-peak 0.6000 RED@2026-03-23',
     );
     expect(row(at(s, '2026-03-23', '22:00'))).toBe(
-      '2026-03-23 22:00-24:00 energy-red-off-peak 0.1575 RED@2026-03-23',
+      '2026-03-23 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-03-23',
     );
     expect(new Set(s.intervals.map((i) => i.pricePerKwh))).toEqual(
-      new Set(['0.1612', '0.1325', '0.1871', '0.1499', '0.7060', '0.1575']),
+      new Set(['0.1500', '0.1200', '0.1850', '0.1440', '0.6000', '0.1560']),
     );
   });
 
@@ -255,34 +255,34 @@ describe('Tempo', () => {
     ];
     const s = schedule(resolve(tempo, '2026-08-03', '2026-08-06', { calendars }));
     expect(s.intervals.map(row)).toEqual([
-      '2026-08-03 06:00-22:00 energy-blue-peak 0.1654 BLUE@2026-08-03',
-      '2026-08-03 22:00-24:00 energy-blue-off-peak 0.1356 BLUE@2026-08-03',
-      '2026-08-04 00:00-06:00 energy-blue-off-peak 0.1356 BLUE@2026-08-03',
-      '2026-08-04 06:00-22:00 energy-white-peak 0.1921 WHITE@2026-08-04',
-      '2026-08-04 22:00-24:00 energy-white-off-peak 0.1536 WHITE@2026-08-04',
-      '2026-08-05 00:00-06:00 energy-white-off-peak 0.1536 WHITE@2026-08-04',
-      '2026-08-05 06:00-22:00 energy-red-peak 0.7295 RED@2026-08-05',
-      '2026-08-05 22:00-24:00 energy-red-off-peak 0.1615 RED@2026-08-05',
-      '2026-08-06 00:00-06:00 energy-red-off-peak 0.1615 RED@2026-08-05',
+      '2026-08-03 06:00-22:00 energy-blue-peak 0.1590 BLUE@2026-08-03',
+      '2026-08-03 22:00-24:00 energy-blue-off-peak 0.1260 BLUE@2026-08-03',
+      '2026-08-04 00:00-06:00 energy-blue-off-peak 0.1260 BLUE@2026-08-03',
+      '2026-08-04 06:00-22:00 energy-white-peak 0.1900 WHITE@2026-08-04',
+      '2026-08-04 22:00-24:00 energy-white-off-peak 0.1500 WHITE@2026-08-04',
+      '2026-08-05 00:00-06:00 energy-white-off-peak 0.1500 WHITE@2026-08-04',
+      '2026-08-05 06:00-22:00 energy-red-peak 0.6300 RED@2026-08-05',
+      '2026-08-05 22:00-24:00 energy-red-off-peak 0.1650 RED@2026-08-05',
+      '2026-08-06 00:00-06:00 energy-red-off-peak 0.1650 RED@2026-08-05',
     ]);
   });
 
   test('00:00-06:00 on D carries the colour of D-1', () => {
     const s = schedule(resolve(tempo, '2026-03-27', '2026-03-29', { calendars: [realSample] }));
     expect(row(at(s, '2026-03-28', '00:00'))).toBe(
-      '2026-03-28 00:00-06:00 energy-red-off-peak 0.1575 RED@2026-03-27',
+      '2026-03-28 00:00-06:00 energy-red-off-peak 0.1560 RED@2026-03-27',
     );
     expect(row(at(s, '2026-03-28', '06:00'))).toBe(
-      '2026-03-28 06:00-22:00 energy-blue-peak 0.1612 BLUE@2026-03-28',
+      '2026-03-28 06:00-22:00 energy-blue-peak 0.1500 BLUE@2026-03-28',
     );
   });
 
   test('transitions at exactly 06:00 and 22:00, periods bounded by tariff days', () => {
     const s = schedule(resolve(tempo, '2026-03-23', '2026-03-24', { calendars: [realSample] }));
     expect(s.intervals.map(row)).toEqual([
-      '2026-03-23 06:00-22:00 energy-red-peak 0.7060 RED@2026-03-23',
-      '2026-03-23 22:00-24:00 energy-red-off-peak 0.1575 RED@2026-03-23',
-      '2026-03-24 00:00-06:00 energy-red-off-peak 0.1575 RED@2026-03-23',
+      '2026-03-23 06:00-22:00 energy-red-peak 0.6000 RED@2026-03-23',
+      '2026-03-23 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-03-23',
+      '2026-03-24 00:00-06:00 energy-red-off-peak 0.1560 RED@2026-03-23',
     ]);
     expect(s.intervals.map((i) => [utc(i.start), utc(i.end)])).toEqual([
       ['2026-03-23T05:00:00Z', '2026-03-23T21:00:00Z'],
@@ -305,12 +305,12 @@ describe('Tempo', () => {
   test('spring DST: 00:00-06:00 lasts 5 h and the 2026-03-28 tariff day lasts 23 h', () => {
     const s = schedule(resolve(tempo, '2026-03-28', '2026-03-31', { calendars: [springDst] }));
     const night = at(s, '2026-03-29', '00:00');
-    expect(row(night)).toBe('2026-03-29 00:00-06:00 energy-white-off-peak 0.1499 WHITE@2026-03-28');
+    expect(row(night)).toBe('2026-03-29 00:00-06:00 energy-white-off-peak 0.1440 WHITE@2026-03-28');
     expect(night.start).toBe('2026-03-29T00:00:00+01:00[Europe/Paris]');
     expect(night.end).toBe('2026-03-29T06:00:00+02:00[Europe/Paris]');
     expect(hours(night)).toBe(5);
     expect(row(at(s, '2026-03-29', '22:00'))).toBe(
-      '2026-03-29 22:00-24:00 energy-red-off-peak 0.1575 RED@2026-03-29',
+      '2026-03-29 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-03-29',
     );
     expect(tariffDayHours(s, '2026-03-28')).toBe(23);
     expect(tariffDayHours(s, '2026-03-29')).toBe(24);
@@ -319,7 +319,7 @@ describe('Tempo', () => {
   test('autumn DST: 00:00-06:00 lasts 7 h and the 2026-10-24 tariff day lasts 25 h', () => {
     const s = schedule(resolve(tempo, '2026-10-24', '2026-10-27', { calendars: [autumnDst] }));
     const night = at(s, '2026-10-25', '00:00');
-    expect(row(night)).toBe('2026-10-25 00:00-06:00 energy-white-off-peak 0.1536 WHITE@2026-10-24');
+    expect(row(night)).toBe('2026-10-25 00:00-06:00 energy-white-off-peak 0.1500 WHITE@2026-10-24');
     expect(hours(night)).toBe(7);
     expect(utc(night.start)).toBe('2026-10-24T22:00:00Z');
     expect(utc(night.end)).toBe('2026-10-25T05:00:00Z');
@@ -343,13 +343,16 @@ describe('Tempo', () => {
   test('assumption: a version takes effect at local midnight, even inside a Tempo tariff day', () => {
     const s = schedule(resolve(tempo, '2026-07-30', '2026-08-02', { calendars: [versionChange] }));
     expect(row(at(s, '2026-07-31', '22:00'))).toBe(
-      '2026-07-31 22:00-24:00 energy-red-off-peak 0.1575 RED@2026-07-31',
+      '2026-07-31 22:00-24:00 energy-red-off-peak 0.1560 RED@2026-07-31',
     );
-    expect(at(s, '2026-07-31', '22:00').versionId).toBe('edf-tempo/6kVA@2026-02-01');
+    expect(at(s, '2026-07-31', '22:00').versionId).toBe('synthetic-tempo/6kVA@2026-02-01');
     const night = at(s, '2026-08-01', '00:00');
-    expect(row(night)).toBe('2026-08-01 00:00-06:00 energy-red-off-peak 0.1615 RED@2026-07-31');
-    expect(night.versionId).toBe('edf-tempo/6kVA@2026-08-01');
-    expect(s.versionIds).toEqual(['edf-tempo/6kVA@2026-02-01', 'edf-tempo/6kVA@2026-08-01']);
+    expect(row(night)).toBe('2026-08-01 00:00-06:00 energy-red-off-peak 0.1650 RED@2026-07-31');
+    expect(night.versionId).toBe('synthetic-tempo/6kVA@2026-08-01');
+    expect(s.versionIds).toEqual([
+      'synthetic-tempo/6kVA@2026-02-01',
+      'synthetic-tempo/6kVA@2026-08-01',
+    ]);
   });
 
   test('a new observation changes intervals but no version id', () => {
@@ -361,8 +364,8 @@ describe('Tempo', () => {
     );
     expect(a.versionIds).toEqual(b.versionIds);
     expect(a.intervals.map((i) => i.versionId)).toEqual(b.intervals.map((i) => i.versionId));
-    expect(a.intervals.map((i) => i.pricePerKwh)).toEqual(['0.7295', '0.1615', '0.1615']);
-    expect(b.intervals.map((i) => i.pricePerKwh)).toEqual(['0.1921', '0.1536', '0.1536']);
+    expect(a.intervals.map((i) => i.pricePerKwh)).toEqual(['0.6300', '0.1650', '0.1650']);
+    expect(b.intervals.map((i) => i.pricePerKwh)).toEqual(['0.1900', '0.1500', '0.1500']);
   });
 });
 
@@ -458,7 +461,7 @@ describe('determinism and exactness', () => {
     for (const i of s.intervals) {
       expect(i.pricePerKwh).toBe(irPrices.get(`${i.versionId}#${i.componentId}`));
     }
-    expect(s.intervals.some((i) => i.pricePerKwh === '0.7060')).toBe(true);
+    expect(s.intervals.some((i) => i.pricePerKwh === '0.6000')).toBe(true);
   });
 });
 
