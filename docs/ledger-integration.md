@@ -35,9 +35,9 @@ mise exec -- bun run test:ledger
 
 | Date       | Ledger revision                      | Command               | Result                         |
 | ---------- | ------------------------------------ | --------------------- | ------------------------------ |
-| 2026-11-30 | `6d0b423` (`ocpi-tariffs` `=0.51.0`) | `bun run test:ledger` | 22 passed, 0 failed, 0 skipped |
+| 2026-11-30 | `6d0b423` (`ocpi-tariffs` `=0.51.0`) | `bun run test:ledger` | 24 passed, 0 failed, 0 skipped |
 
-**Not executed in CI.** In the default `bun run test`, `LEDGER_URL` is unset and these 22 tests
+**Not executed in CI.** In the default `bun run test`, `LEDGER_URL` is unset and these tests
 are skipped. CI has no Ledger, so the results above come only from the local run recorded here.
 
 ## Scenarios
