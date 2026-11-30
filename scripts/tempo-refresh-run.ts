@@ -293,7 +293,12 @@ export async function runTempoRefresh(
         subscriptions: deps.subscriptions,
         acceptMirror: options.acceptMirror,
         // As tempo:live: operational days need a FRESH snapshot.
-        freshness: { now: deps.now(), policy: CACHE_POLICY, dayStartsAt: TEMPO_DAY_STARTS_AT },
+        freshness: {
+          mode: 'projection',
+          now: deps.now(),
+          policy: CACHE_POLICY,
+          dayStartsAt: TEMPO_DAY_STARTS_AT,
+        },
         state: deps.state,
       });
     } catch (error) {

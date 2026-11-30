@@ -60,16 +60,16 @@ export function subscriptionHash(subscription: ProjectionSubscription): string {
 
 /**
  * Hash of the trust policy a projection is generated under: `acceptMirror`
- * and the freshness policy (`maxAgeSeconds`, `dayStartsAt`), never `now`.
+ * and the freshness mode with its policy (`maxAgeSeconds`, `dayStartsAt`),
+ * never `now`. A `historical-replay` hashes its freshness as `null` and a
+ * `projection` as its policy alone, the shapes recorded before the mode was
+ * explicit, so states written then keep their hash.
  */
-export function trustPolicyHash(
-  acceptMirror: boolean,
-  freshness: ProjectionFreshness | undefined,
-): string {
+export function trustPolicyHash(acceptMirror: boolean, freshness: ProjectionFreshness): string {
   return contentHash({
     acceptMirror,
     freshness:
-      freshness === undefined
+      freshness.mode === 'historical-replay'
         ? null
         : { maxAgeSeconds: freshness.policy.maxAgeSeconds, dayStartsAt: freshness.dayStartsAt },
   });
@@ -88,11 +88,12 @@ export interface RefreshTempoProjectionsInput {
   /** Let `CONFIRMED` MIRROR days through as billing input. */
   readonly acceptMirror: boolean;
   /**
-   * Set for a projection billed from `now` on: the tariff day holding `now`
-   * and later ones are billing input only while the snapshot is `FRESH`
-   * (excluded as `STALE` otherwise). Absent, freshness is not assessed.
+   * Required. `projection` for a projection billed from `now` on: the tariff
+   * day holding `now` and later ones are billing input only while the
+   * snapshot is `FRESH` (excluded as `STALE` otherwise). `historical-replay`
+   * keeps every day whatever the snapshot's freshness.
    */
-  readonly freshness?: ProjectionFreshness;
+  readonly freshness: ProjectionFreshness;
   /** Defaults to {@link defaultRevisionPolicy}. */
   readonly revisionPolicy?: RevisionPolicy;
   readonly state: RefreshStateStore;
@@ -228,7 +229,7 @@ export async function refreshTempoProjections(
   const affected = new Set(affectedProjections(subscriptions, calendarEvents));
   const confirmed = confirmedCalendarObservations(snapshot, {
     acceptMirror,
-    ...(freshness === undefined ? {} : { freshness }),
+    freshness,
   });
   const excludedByDay = new Map(confirmed.excluded.map((e) => [e.tariffDay, e.reason]));
   const publishedAtByDay = new Map(
