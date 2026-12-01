@@ -1,4 +1,9 @@
 export type * from './domain/calendar.ts';
+export * from './domain/calendar-observation.ts';
+export type * from './domain/calendar-observation-provider.ts';
+export * from './calendar-sync/static-provider.ts';
+export * from './calendar-sync/observation-store.ts';
+export * from './calendar-sync/observation-cache.ts';
 export * from './domain/conversion.ts';
 export type * from './domain/schedule.ts';
 export type * from './domain/tariff.ts';
@@ -26,3 +31,5 @@ export {
 export * from './integrations/ledger/charge-curve.ts';
 export * from './integrations/ledger/client.ts';
 export * from './integrations/ledger/session-guard.ts';
+export * from './integrations/http/fetch-with-retry.ts';
+export * from './integrations/jourtempo/provider.ts';

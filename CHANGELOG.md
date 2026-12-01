@@ -18,6 +18,18 @@
 - Add `bun run demo`, which projects a Tempo contract onto an OCPI tariff and shows the pipeline
   stopping on a missing calendar day.
 - Document the architecture, the benchmark of existing tariff models, licensing and the roadmap.
+- Read live Tempo colours from the public Jour Tempo API as per-day observations (confirmed,
+  provisional or unknown) with their source and authority. Only confirmed days reach the
+  resolver, and days from a mirror source such as Jour Tempo only when the caller accepts them
+  explicitly; an unpublished colour stays missing instead of becoming blue.
+- Cache observations between refreshes in memory or in a versioned JSON file: a failed refresh
+  keeps the last good data, and a corrected colour keeps its earlier revisions. A new projection
+  uses today's and later Tempo days only from fresh data; stale data still serves past days and
+  historical replays.
+- Add `bun run tempo:live`, which projects the latest confirmed Tempo days onto an OCPI tariff
+  and can price a sample session on a local Ledger
+  ([Live Tempo observations](docs/tempo-live.md)), and the gated live suite
+  `bun run test:jourtempo`.
 
 ### Changed
 
