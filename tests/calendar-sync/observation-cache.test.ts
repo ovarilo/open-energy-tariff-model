@@ -793,6 +793,41 @@ describe('createObservationCache', () => {
       },
     );
 
+    test('an accepted mirror day kept for an authority gap is stale past its own expiry', async () => {
+      const wider: TariffDayRange = { fromTariffDay: '2026-11-29', toTariffDay: '2026-12-01' };
+      const rte = scriptedProvider(authority, [
+        { values: { '2026-11-29': 'RED', '2026-11-30': undefined } },
+      ]);
+      const jourtempo = scriptedProvider(mirror, [
+        {
+          values: { '2026-11-29': 'RED', '2026-11-30': 'WHITE' },
+          expiresAt: '2026-11-29T09:00:00Z',
+        },
+        failure,
+      ]);
+      const cache = makeCache([rte, jourtempo]);
+      clock.value = '2026-11-29T08:00:00Z';
+      await cache.refresh(wider);
+
+      // RTE answers again but still has no value for 2026-11-30; Jour Tempo
+      // fails, so its last good answer, past its expiry, fills that day.
+      clock.value = '2026-11-29T10:00:00Z';
+      const result = await cache.refresh(wider, { force: true });
+      expect(result.failures.map((f) => f.sourceId)).toEqual(['mirror-test']);
+
+      const projection = confirmedCalendarObservations(result.snapshot!, {
+        acceptMirror: true,
+        freshness: {
+          mode: 'projection',
+          now: clock.value,
+          policy: { maxAgeSeconds: policy.maxAgeSeconds },
+          dayStartsAt: '06:00',
+        },
+      });
+      expect(projection.excluded).toEqual([{ tariffDay: '2026-11-30', reason: 'STALE' }]);
+      expect(projection.observations.days).toEqual({ '2026-11-29': 'RED' });
+    });
+
     test('an authoritative day is still stale past its own expiry', async () => {
       const cache = makeCache([
         scriptedProvider(authority, [
