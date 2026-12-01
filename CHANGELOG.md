@@ -37,6 +37,17 @@
 - Refresh on a schedule with `tempo:live --interval <seconds>`, which repeats the refresh and
   projection while respecting the cache policy, until Ctrl+C.
 
+- Refresh Tempo projections as the calendar changes: each changed day emits a
+  `calendar.updated` event, only the bounded projections it affects are regenerated, and a new
+  content gets a new OCPI tariff id announced by `projection.updated`. Event ids and revisions
+  derive from content and event ids chain per subject, so an unchanged poll emits nothing, a
+  repeated event keeps its id for deduplication, and a published tariff id is never reused for
+  other content
+  ([Refresh and events](docs/tempo-live.md#refresh-and-events)).
+- Add `bun run tempo:refresh`, which prints the refresh events and projections as JSON, once or
+  in watch mode, and can price a sample session per new revision on a local Ledger. It takes
+  the same `--provider` sources as `tempo:live` (`rte`, `jourtempo`, `static`, comma lists).
+
 ### Changed
 
 - Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
