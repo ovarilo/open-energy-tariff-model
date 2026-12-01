@@ -44,7 +44,10 @@ export interface CalendarDayObservation {
    * Expiry of the snapshot of this observation's own source, ISO 8601 with
    * offset. Transient: set by the provider or the cache when a snapshot is
    * read, never stored nor part of a day's revision; it lets a projection
-   * judge each day's freshness after a merge across sources.
+   * judge each day's freshness after a merge across sources. A provider
+   * whose answer expires sets it on every day it returns, equal to its
+   * snapshot's `expiresAt`: a projection gates each day on this value only,
+   * never on the snapshot's.
    */
   readonly expiresAt?: string;
   readonly sourceRevision?: string;
@@ -69,7 +72,12 @@ export interface CalendarObservationSnapshot {
   readonly source: ObservationSource;
   /** ISO 8601 instant with offset. */
   readonly retrievedAt: string;
-  /** ISO 8601 instant with offset after which the snapshot is stale. */
+  /**
+   * ISO 8601 instant with offset after which the snapshot is stale. For
+   * reporting (`assessFreshness`) and the cache only, never a per-day gate:
+   * a projection reads each day's own `expiresAt`, so a provider that sets
+   * this also sets it on every day it returns.
+   */
   readonly expiresAt?: string;
   readonly days: readonly CalendarDayObservation[];
   readonly findings: readonly ObservationFinding[];

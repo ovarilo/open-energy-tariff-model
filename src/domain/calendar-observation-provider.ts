@@ -5,6 +5,12 @@ import type { LocalDate } from './tariff.ts';
  * Port implemented by every calendar observation source (RTE, Jour Tempo,
  * offline fixtures). Types only: adapters live outside the domain and return
  * failures as values, never as exceptions.
+ *
+ * A provider whose answer expires sets that expiry on every day it returns
+ * (`CalendarDayObservation.expiresAt`) as well as on the snapshot. The
+ * snapshot-level `expiresAt` is for reporting and the cache, never a per-day
+ * gate: a projection made directly from the snapshot reads only each day's
+ * own expiry.
  */
 export interface CalendarObservationProvider {
   readonly source: ObservationSource;
