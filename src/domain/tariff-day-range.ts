@@ -44,3 +44,8 @@ export function tariffDaysOf(range: TariffDayRange): LocalDate[] | undefined {
   }
   return days;
 }
+
+/** The local calendar day after `day`. */
+export function nextDay(day: LocalDate): LocalDate {
+  return Temporal.PlainDate.from(day).add({ days: 1 }).toString();
+}
