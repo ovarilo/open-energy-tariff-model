@@ -1026,7 +1026,108 @@ describe('refreshTempoProjections: freshness', () => {
     expect(stale.projections[0]?.status).toBe('UNCHANGED');
     expect(stale.projections[0]?.tariff).toBeUndefined();
   });
+
+  test('the refresh state never keeps a day expiresAt, and a moved one emits nothing', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await run(
+      cacheOf(withExpiry(provider(authoritative), '2026-04-01T14:00:00Z'), observations),
+      state,
+    );
+    expect(first.events).not.toEqual([]);
+    const saved = (await state.load())!.calendar!;
+    expect(saved.days).not.toEqual([]);
+    expect(saved.days.filter((day) => day.expiresAt !== undefined)).toEqual([]);
+
+    const second = await run(
+      cacheOf(
+        withExpiry(
+          provider(authoritative, {}, { retrievedAt: '2026-04-01T10:00:00Z' }),
+          '2026-04-01T16:00:00Z',
+        ),
+        observations,
+        '2026-04-01T10:00:00Z',
+      ),
+      state,
+    );
+    expect(second.events).toEqual([]);
+    expect(second.projections[0]?.status).toBe('UNCHANGED');
+    expect(
+      (await state.load())!.calendar!.days.filter((day) => day.expiresAt !== undefined),
+    ).toEqual([]);
+  });
+
+  test('a failing mirror does not make a published projection over fresh authoritative days STALE', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const freshness = (now: string) => ({
+      acceptMirror: true,
+      freshness: {
+        mode: 'projection' as const,
+        now,
+        policy: { maxAgeSeconds: 6 * 3600 },
+        dayStartsAt: '06:00',
+      },
+    });
+    let mirrorUp = true;
+    const healthy = provider(mirror);
+    const flaky: CalendarObservationProvider = {
+      source: mirror,
+      fetchObservations: (r) =>
+        mirrorUp
+          ? healthy.fetchObservations(r)
+          : Promise.resolve({
+              ok: false,
+              failure: { code: 'network_error', status: 0, message: 'down', attempts: 1 },
+            }),
+    };
+    const cacheAt = (now: string) =>
+      createObservationCache({
+        providers: [provider(authoritative, {}, { retrievedAt: now }), flaky],
+        store: observations,
+        now: () => now,
+        policy: { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 },
+      });
+
+    const first = await run(
+      cacheAt('2026-04-01T08:00:00Z'),
+      state,
+      freshness('2026-04-01T08:00:00Z'),
+    );
+    expect(first.projections[0]?.status).toBe('PUBLISHED');
+
+    // The mirror's last good answer is now past the maximum age; the
+    // authority answered again.
+    mirrorUp = false;
+    const later = await run(
+      cacheAt('2026-04-01T20:00:00Z'),
+      state,
+      freshness('2026-04-01T20:00:00Z'),
+    );
+    expect(later.report.excluded).toEqual([]);
+    expect(later.projections[0]).toMatchObject({
+      status: 'UNCHANGED',
+      tariffId: first.projections[0]?.tariffId,
+    });
+    expect(later.events).toEqual([]);
+  });
 });
+
+/** `inner` with every successful snapshot stamped with `expiresAt`. */
+function withExpiry(
+  inner: CalendarObservationProvider,
+  expiresAt: string,
+): CalendarObservationProvider {
+  return {
+    source: inner.source,
+    fetchObservations: async (r) => {
+      const result = await inner.fetchObservations(r);
+      return result.ok && !result.notModified
+        ? { ...result, snapshot: { ...result.snapshot, expiresAt } }
+        : result;
+    },
+  };
+}
 
 describe('refreshTempoProjections: validation', () => {
   test('rejects a tariff id base longer than 23 characters before any call', async () => {
