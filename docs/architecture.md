@@ -75,7 +75,8 @@ provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calend
 ```
 
 - Each day is `CONFIRMED`, `PROVISIONAL` or `UNKNOWN` (no value); each source is
-  `AUTHORITATIVE` or `MIRROR`; a snapshot is `FRESH` or `STALE`.
+  `AUTHORITATIVE` or `MIRROR`; a snapshot is `FRESH` or `STALE`, and a projection
+  judges each operational day's freshness from its own observation.
 - Only `CONFIRMED` days are projected, mirror days only with an explicit `acceptMirror`.
   Every other day is listed as excluded and stays absent, so the resolver reports
   `MISSING_CALENDAR_VALUE`; a provisional or unknown colour is never billed.

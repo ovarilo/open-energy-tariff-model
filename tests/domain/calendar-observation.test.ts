@@ -467,3 +467,66 @@ describe('confirmedCalendarObservations with a projection freshness', () => {
     expect(result.excluded).toEqual([{ tariffDay: '2026-03-26', reason: 'PROVISIONAL' }]);
   });
 });
+
+describe('confirmedCalendarObservations judges freshness per tariff day', () => {
+  const policy = { maxAgeSeconds: 3600 };
+  const now = '2026-03-25T12:30:00+01:00';
+  const project = (s: CalendarObservationSnapshot) =>
+    confirmedCalendarObservations(s, {
+      freshness: { mode: 'projection', now, policy, dayStartsAt: '06:00' },
+    });
+  const retrieved = (d: CalendarDayObservation, retrievedAt: string, expiresAt?: string) => ({
+    ...d,
+    retrievedAt,
+    ...(expiresAt === undefined ? {} : { expiresAt }),
+  });
+
+  test('a merged snapshot of mixed-age days excludes only its stale operational days', () => {
+    // Merged across sources: its retrievedAt and expiresAt are the oldest ones,
+    // which makes the snapshot STALE, but each day is judged on its own.
+    const merged = mergeObservationSnapshots([
+      snapshot(
+        [
+          retrieved(day('2026-03-25', 'CONFIRMED', 'WHITE'), '2026-03-25T12:00:00+01:00'),
+          retrieved(day('2026-03-26', 'CONFIRMED', 'BLUE'), '2026-03-25T10:00:00+01:00'),
+        ],
+        { retrievedAt: '2026-03-25T10:00:00+01:00' },
+      ),
+      snapshot(
+        [
+          retrieved(
+            day('2026-03-27', 'CONFIRMED', 'RED', mirror),
+            '2026-03-25T12:00:00+01:00',
+            '2026-03-25T12:10:00+01:00',
+          ),
+        ],
+        { expiresAt: '2026-03-25T12:10:00+01:00' },
+      ),
+    ]);
+
+    const result = confirmedCalendarObservations(merged, {
+      acceptMirror: true,
+      freshness: { mode: 'projection', now, policy, dayStartsAt: '06:00' },
+    });
+
+    // Report only: the gate is the per-day STALE exclusion.
+    expect(result.freshness).toBe('STALE');
+    expect(result.observations.days).toEqual({ '2026-03-25': 'WHITE' });
+    expect(result.excluded).toEqual([
+      // retrieved 2 h 30 before now, over the 1 h maximum age
+      { tariffDay: '2026-03-26', reason: 'STALE' },
+      // within the maximum age, but after its own source's expiry
+      { tariffDay: '2026-03-27', reason: 'STALE' },
+    ]);
+  });
+
+  test("a fresh day is kept when the snapshot's expiresAt belongs to another source", () => {
+    const s = snapshot([retrieved(day('2026-03-25', 'CONFIRMED', 'WHITE'), RETRIEVED_AT)], {
+      expiresAt: '2026-03-25T12:10:00+01:00',
+    });
+    const result = project(s);
+    expect(result.freshness).toBe('STALE');
+    expect(result.excluded).toEqual([]);
+    expect(result.observations.days).toEqual({ '2026-03-25': 'WHITE' });
+  });
+});

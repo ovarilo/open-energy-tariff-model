@@ -213,11 +213,15 @@ export async function runTempoLive(
       dayStartsAt: TEMPO_DAY_STARTS_AT,
     },
   });
-  out(`snapshot freshness: ${freshness} (today's and later tariff days need FRESH)`);
+  out(
+    `snapshot freshness: ${freshness} (report only: today's and later tariff days each need a FRESH observation)`,
+  );
   out(`excluded days (${excluded.length}):`);
   for (const e of excluded) out(`  - ${e.tariffDay} ${e.reason}`);
   if (excluded.some((e) => e.reason === 'STALE')) {
-    out('STALE days come from a snapshot past its maximum age: refresh the source to use them.');
+    out(
+      'STALE days come from observations past their maximum age or expiry: refresh the source to use them.',
+    );
   }
   if (excluded.some((e) => e.reason === 'MIRROR_NOT_ACCEPTED')) {
     out('status: UNSUPPORTED');
