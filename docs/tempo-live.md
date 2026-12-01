@@ -1,7 +1,8 @@
 # Live Tempo observations
 
 Status: M0.1, experimental. This page describes how live Tempo colours reach the OCPI projection:
-the observation model, the providers, the cache and the `tempo:live` command.
+the observation model, the providers, the cache, the `tempo:live` command, and the refresh that
+turns calendar changes into events and new tariff revisions (`tempo:refresh`).
 
 ## Setup
 
@@ -29,15 +30,18 @@ JOURTEMPO_LIVE=1 mise exec -- bun run test:jourtempo  # gated live suite
 export RTE_CLIENT_ID=… RTE_CLIENT_SECRET=…
 mise exec -- bun run tempo:live -- --provider rte
 mise exec -- bun run tempo:live -- --provider rte,jourtempo --accept-mirror --interval 900
+mise exec -- bun run tempo:refresh -- --provider rte
 mise exec -- bun run test:rte   # gated live suite, sets RTE_LIVE=1
 ```
 
-When either variable is unset or empty, `tempo:live --provider rte` names it and exits 64
-before any request. The credentials are never printed: failure messages are redacted, and the
+When either variable is unset or empty, `tempo:live --provider rte` and
+`tempo:refresh --provider rte` name it and exit 64 before any request. The credentials are never printed: failure messages are redacted, and the
 `Authorization` header is never logged. Never commit them, nor an RTE response (RTE CGU
 art. 7.1).
 
-`--provider rte,jourtempo` feeds both sources into one cache: on a day both answer, RTE
+Both commands share the provider wiring (`scripts/tempo-cli-common.ts`): the same
+`--provider` names, comma lists and cache policy. `--provider rte,jourtempo` feeds both
+sources into one cache: on a day both answer, RTE
 (`AUTHORITATIVE`) wins, and a disagreement excludes the day. Jour Tempo days still need
 `--accept-mirror` to be used alone.
 
@@ -237,6 +241,252 @@ An unexpected error is not caught: the run stops with its stack trace and exit c
 covers a `--state` file that cannot be read, is not JSON or carries another version, an
 unreadable fixture, and a static fixture without `provenance.retrievedAt`. A fixture
 `retrievedAt` that is a plain date counts as the start of that day in Europe/Paris.
+
+## Refresh and events
+
+`refreshTempoProjections` (`src/refresh/`) keeps bounded OCPI projections current as the Tempo
+calendar changes. There is no broker, server, webhook or database: the caller runs it and reads
+the events it returns.
+
+```ts
+refreshTempoProjections({ cache, range, subscriptions, acceptMirror, revisionPolicy?, state })
+  // → { events, projections, report }
+```
+
+Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller-supplied
+`definitionVersion`, a half-open `period` of tariff days, the Gladys projection input and the OCPI
+`countryCode`, `partyId` and `vatRatePercent`. One refresh:
+
+1. refreshes the observations of `range` through the cache;
+2. diffs them against the calendar state of the previous refresh and emits a `calendar.updated`
+   per changed day;
+3. regenerates only the projections whose period holds a changed day, that were never published,
+   whose last regeneration failed, whose `definitionVersion` changed, or whose subscription
+   changed (its `period`, `input`, `ocpi` or `tariffIdBase`), or whose trust policy changed
+   (`acceptMirror` or the freshness policy; a record saved without one counts as changed),
+   or whose period holds a day excluded as `STALE`; every other projection is `UNCHANGED`.
+   A published projection whose days go `STALE` (the source fails, the stored snapshot ages)
+   is withheld like any unresolved one: `UNSUPPORTED` with reason `STALE`, nothing
+   published, its recorded revision stays current; once the source recovers with the same
+   days it is `UNCHANGED` again, with no new revision. A projection published with `--accept-mirror` and
+   refreshed without it is re-evaluated: its mirror days are excluded, nothing is published
+   and its recorded revision stays current. Like `tempo:live`, `tempo:refresh` passes
+   `freshness`, so the current tariff day and later ones of a `STALE` snapshot are excluded;
+4. saves the refresh state once, at the end, and only when some source ever answered.
+
+Every subscription period must lie within `range`: a period outside it, like a duplicate
+projection id or an invalid period, is refused with a `RangeError` before any source call.
+`tempo:refresh` derives the range from all the periods, so it always holds them.
+
+### Events
+
+Every event carries an `id`, a `type`, a `subject`, a `previousEventId` (the id of the previous
+event of the same type and subject; absent on the first one), optional `previous` and required
+`current` revision metadata, a `source` and an `occurredAt`. `occurredAt` is metadata, not part
+of the id: for a calendar day it is the day's `publishedAt` when the source gives one, otherwise
+its `retrievedAt`, the time the refresh retrieved it. Jour Tempo history days (its CSV) carry no
+`publishedAt`, so their events carry the retrieval time.
+
+| Type                       | Subject                  | Revision metadata                                                                      | `occurredAt`                                    |
+| -------------------------- | ------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `calendar.updated`         | `<calendar>/<tariffDay>` | day revision, `sourceId`, `authority`, `status`, `value?`, `publishedAt?`, `conflict?` | the day's `publishedAt`, else its `retrievedAt` |
+| `projection.updated`       | projection id            | `revision` (content hash of the tariff), `tariffId`                                    | the new tariff's `last_updated`                 |
+| `tariff.version.published` | projection id            | `revision` (the caller's `definitionVersion`), `tariffId`                              | the new tariff's `last_updated`                 |
+
+`calendar.updated` also carries `calendar`, `tariffDay` and `change`:
+
+| `change`         | When                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `PUBLISHED`      | a first `CONFIRMED` value: the day was absent or `UNKNOWN`                         |
+| `CORRECTED`      | a value or source change at the same status                                        |
+| `STATUS_CHANGED` | any other status change, for example `PROVISIONAL` to `CONFIRMED`                  |
+| `WITHDRAWN`      | a `CONFIRMED` day that no longer is: unknown, provisional, or in a source conflict |
+
+A day that stays or becomes `UNKNOWN` without ever having been `CONFIRMED` emits nothing, and so
+does a day the refresh did not observe. Its `source` is the source of the current observation;
+the projection events' `source` is `{ "id": "energy-tariff-ocpi/tempo-refresh" }` unless the
+caller passes another `eventSource`.
+
+### Identifiers and idempotency
+
+Ids and revisions derive from content: the sha256 of a canonical JSON (keys sorted at every
+depth), through `node:crypto`.
+
+- A day revision hashes the day's source id, status and value only. A `publishedAt`,
+  `retrievedAt` or `sourceRevision` that moves on every collection (Jour Tempo's `collecte_le`)
+  is not a new revision.
+- An event id is `evt_` followed by the hash of its type, subject, previous revision, current
+  revision and `previousEventId` (hashed only when present, so the first event of a subject keeps
+  the id of an unchained one). Ids are chained per type and subject: a repeat transition (`A` to
+  `B`, back to `A`, then `B` again) gets a new id each time.
+- A projection revision is the hash of the OCPI tariff without its `id`, `last_updated` included.
+
+Ids never depend on the clock or on `occurredAt`. Polling unchanged data therefore emits
+nothing, and the same change from the same state always yields the same event id, which a
+consumer can use to deduplicate. The refresh state records the diffed calendar, every published
+revision and the last event id per type and subject. `state.calendar` keeps every day ever
+observed, about 365 entries a year; M0.1 does not prune it.
+
+### Delivery
+
+`refreshTempoProjections` saves the refresh state before it returns the events, after the
+observation cache has stored the refreshed observations. A crash can therefore repeat events or
+lose them, depending on when it happens:
+
+- A crash after the observation cache is written but before the refresh state is saved: the next
+  run diffs against the old state and emits the same events again, with the same ids (at least
+  once). Deduplicate by id.
+- A crash after the refresh state is saved but before the caller delivered the returned (or
+  printed) events: the next run sees no change and those events are lost. Persist or forward the
+  events before acting on them, or rerun against a copy of the earlier state.
+
+### Revision policy
+
+A regenerated tariff whose content hash differs from the recorded one is a new revision, with
+the OCPI tariff id that the revision policy gives it. The default policy is
+`<tariffIdBase>-<first 12 hex of the content hash>`. OCPI 2.2.1 tariff ids are `CiString(36)`,
+so a `tariffIdBase` longer than 23 characters, like a duplicate projection id or an invalid
+period, is refused with a `RangeError` before any source call. A caller-supplied policy is
+checked too: an id that is not 1 to 36 printable ASCII characters publishes nothing
+(`INVALID_TARIFF_ID`).
+
+`last_updated` is the latest `publishedAt` of the days the projection uses; when none carries
+one, nothing is published (`NO_PUBLISHED_AT`). A revision replaced by a new one moves to the
+projection's `history`, which is append-only.
+
+The refresh state is not a financial archive. A revision records its tariff id, content hash,
+`definitionVersion` and `last_updated`, not the OCPI tariff itself, so a restart cannot rebuild a
+previous tariff from it. Archive the applied tariff where it is billed: in the EV Charge Ledger,
+or on the caller's side when it delivers the `projection.updated` tariff. The recorded id and
+content hash (`tariffContentHash`) tell whether an archived tariff is that revision.
+
+### What is never published
+
+- A projection whose period holds an unknown, provisional, conflicting, missing or not-accepted
+  mirror day. It is reported `UNSUPPORTED` with its `reason` and `firstUnresolvedDay`, the
+  previously published revision stays current (`tariffId`), and the projection is retried on
+  every later refresh.
+- A tariff id already published with other content (`TARIFF_ID_CONFLICT`): historical financial
+  evidence is never rewritten. A correction publishes a new tariff id and leaves the previous
+  tariff as it was.
+- A projection whose conversion is `UNSUPPORTED` (`CONVERSION`, with its conversion report), or
+  any projection when no source ever answered (`NO_OBSERVATION`).
+
+`tariff.version.published` is emitted only when the caller's `definitionVersion` differs from the
+recorded one, never on a first publication: nothing in the Tempo calendar triggers a new
+definition version. Which change should trigger it is an open question
+([#46](https://github.com/juherr/energy-tariff-ocpi/issues/46)).
+
+### `tempo:refresh`
+
+```sh
+mise exec -- bun run tempo:refresh -- [--provider NAME[,NAME…]] [--accept-mirror]
+  [--subscriptions <file>] [--state <file>] [--watch [--interval <seconds>]]
+  [--ledger-url http://localhost:18080]
+```
+
+It refreshes the range from the earliest period start to the latest period end of the
+subscriptions and prints one JSON document `{ events, projections, report }`; projections
+omit their schedule.
+
+| Option            | Effect                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--provider`      | Sources among `jourtempo` (default), `rte` and `static`, comma-separated and fed into one cache, as for `tempo:live`; `rte` needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`; `static` is the calendar fixture, a mirror: publishes only with `--accept-mirror` |
+| `--accept-mirror` | Use `CONFIRMED` days of a mirror source such as Jour Tempo                                                                                                                                                                                                   |
+| `--subscriptions` | Subscriptions file `{ "subscriptions": [...] }`, default `fixtures/refresh/tempo-subscriptions.synthetic.json`; each `input.gladysFile` is a path relative to it                                                                                             |
+| `--state`         | Keep the observations in `<file>` and the refresh state (diffed calendar, published revisions) in `<file>.refresh.json`; otherwise both live in memory                                                                                                       |
+| `--watch`         | Refresh again every `--interval` seconds until stopped, one JSON line per refresh; an unexpected error ends the watch                                                                                                                                        |
+| `--interval`      | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                                                                                                                |
+| `--ledger-url`    | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                                                                                                                    |
+
+| Exit code | Meaning                                                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Every projection is published or unchanged                                                                                                                                                                                                                    |
+| 1         | A Ledger sample failed or priced nothing, or an unexpected error (stack trace on stderr), such as a `--state` or refresh state file that cannot be read, is not JSON, holds another version or a malformed `calendar` or `lastEventIds`, or cannot be written |
+| 2         | No Ledger failure, but a projection could not be published (see its `reason`)                                                                                                                                                                                 |
+| 64        | Invalid arguments or subscriptions, or `--provider rte` without `RTE_CLIENT_ID` or `RTE_CLIENT_SECRET` (nothing is requested)                                                                                                                                 |
+
+In watch mode the exit code is that of the last refresh; an unexpected error ends the watch at
+once with exit code 1.
+
+Illustrative example (synthetic source; the projection `example-w14` is not one of the shipped
+fixture subscriptions): tariff day 2026-03-31, first published `RED` by an earlier refresh, is
+corrected to `BLUE`. Both events chain to the events of that earlier refresh. The tariff and the
+conversion report are elided.
+
+```json
+{
+  "events": [
+    {
+      "id": "evt_a7053265144ee0cfc0bc6e079fac89d12f6e01fd3a0468d5a0fdf50fed4d4e32",
+      "type": "calendar.updated",
+      "subject": "FR_TEMPO/2026-03-31",
+      "previousEventId": "evt_b57dee1f70d5aba5d93ddf10639e0b2655f3e70bda262b1d85134edd341acdfc",
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-03-31",
+      "change": "CORRECTED",
+      "previous": {
+        "revision": "68bf583dafbd5e31b6877ec3e64167447df48ee42a8022f8411de504ca7493c5",
+        "sourceId": "example-authoritative",
+        "authority": "AUTHORITATIVE",
+        "status": "CONFIRMED",
+        "value": "RED",
+        "publishedAt": "2026-03-30T09:40:00Z"
+      },
+      "current": {
+        "revision": "999507a6cb8efe336b8f0c8d4b325b1ee334686cd8e030e02fc15758932fa22a",
+        "sourceId": "example-authoritative",
+        "authority": "AUTHORITATIVE",
+        "status": "CONFIRMED",
+        "value": "BLUE",
+        "publishedAt": "2026-03-31T12:00:00Z"
+      },
+      "source": {
+        "id": "example-authoritative",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "occurredAt": "2026-03-31T12:00:00Z"
+    },
+    {
+      "id": "evt_b861ee20b2add22054fa660cf2e7831bccbce3db96d0b263611642040da720b8",
+      "type": "projection.updated",
+      "subject": "example-w14",
+      "previousEventId": "evt_075447da00628bb5e648bee8b2389cafac46fb0679ea826aebc5b7683e608de4",
+      "previous": {
+        "revision": "32b207e3d75e40d26eb60fced15277cd89f5ef6ebf8ed155c8675ead1e923454",
+        "tariffId": "syn-tempo-6kva-w14-32b207e3d75e"
+      },
+      "current": {
+        "revision": "8ad9113c3823be868d29c07edf4bb578953ce1a9afd7c33c9a7db0073b982604",
+        "tariffId": "syn-tempo-6kva-w14-8ad9113c3823"
+      },
+      "source": { "id": "energy-tariff-ocpi/tempo-refresh" },
+      "occurredAt": "2026-03-31T12:00:00Z"
+    }
+  ],
+  "projections": [
+    {
+      "projectionId": "example-w14",
+      "status": "PUBLISHED",
+      "tariffId": "syn-tempo-6kva-w14-8ad9113c3823",
+      "previousTariffId": "syn-tempo-6kva-w14-32b207e3d75e",
+      "conversion": { "status": "PARTIAL", "warnings": ["…"], "unmappedFeatures": ["…"] },
+      "tariff": { "id": "syn-tempo-6kva-w14-8ad9113c3823", "last_updated": "2026-03-31T12:00:00Z" }
+    }
+  ],
+  "report": { "sourceFailures": [], "skippedSources": [], "excluded": [] }
+}
+```
+
+Running the same refresh again an hour later prints no event and reports the projection
+`UNCHANGED`.
+
+`bun run test:ledger` includes an end-to-end check of this flow: the refreshed revision and its
+correction are priced on a running Ledger, and the previous revision, priced again from the
+tariff the test kept from the first refresh, keeps its amount. The refresh state only ties that
+tariff to the recorded revision through its id and content hash; it does not restore it.
 
 ## Licensing
 

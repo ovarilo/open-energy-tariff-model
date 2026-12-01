@@ -2,11 +2,8 @@
 // clock, Ledger, output) is passed in; `scripts/tempo-live.ts` wires the real ones.
 import {
   confirmedCalendarObservations,
-  createJourTempoProvider,
   createLedgerClient,
   createObservationCache,
-  createRteTempoProvider,
-  createStaticTempoProvider,
   projectGladysTariffToOcpi221,
   splitConstantPowerSession,
   JsonFileObservationStore,
@@ -14,24 +11,41 @@ import {
   validateOcpiTariff221,
   type CalendarDayObservation,
   type CalendarObservationProvider,
-  type CalendarObservations,
   type LedgerClient,
   type LocalDate,
   type ObservationStore,
   type TariffDayRange,
 } from '../src/index.ts';
+import { latest } from '../src/domain/instants.ts';
 import { parseLocalDate } from '../src/domain/tariff-day-range.ts';
+import {
+  buildTempoProviders,
+  CACHE_POLICY,
+  invalidProvidersMessage,
+  parseTempoProviders,
+  sampleSession,
+  TEMPO_DAY_STARTS_AT,
+  TEMPO_PROVIDERS,
+  TIME_ZONE,
+  USAGE_EXIT_CODE,
+  type TempoProviderDeps,
+  type TempoProviderName,
+} from './tempo-cli-common.ts';
 
-export const TIME_ZONE = 'Europe/Paris';
+export {
+  fixtureRetrievedAt,
+  staticFixtureProvider,
+  TEMPO_DAY_STARTS_AT,
+  TIME_ZONE,
+  USAGE_EXIT_CODE,
+} from './tempo-cli-common.ts';
+
 const VAT_RATE_PERCENT = '20';
 /** Days observed before today when choosing the default range. */
 const DEFAULT_DAYS = 7;
-/** Tempo days start at 06:00, as the imported tariff's calendar dependency says. */
-const TEMPO_DAY_STARTS_AT = '06:00';
-const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
 
-export const TEMPO_LIVE_PROVIDERS = ['jourtempo', 'rte', 'static'] as const;
-export type TempoLiveProviderName = (typeof TEMPO_LIVE_PROVIDERS)[number];
+export const TEMPO_LIVE_PROVIDERS = TEMPO_PROVIDERS;
+export type TempoLiveProviderName = TempoProviderName;
 
 export interface TempoLiveOptions {
   /** Sources fed into one cache, in the order given (`--provider rte,jourtempo`). */
@@ -57,15 +71,6 @@ const MAX_INTERVAL_SECONDS = 86_400;
 
 const VALUE_FLAGS = ['--provider', '--from', '--to', '--state', '--ledger-url', '--interval'];
 
-function parseProviders(value: string): readonly TempoLiveProviderName[] | undefined {
-  const names = value.split(',');
-  const known: readonly string[] = TEMPO_LIVE_PROVIDERS;
-  if (names.some((n) => !known.includes(n)) || new Set(names).size !== names.length) {
-    return undefined;
-  }
-  return names as TempoLiveProviderName[];
-}
-
 export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
   const values: Record<string, string> = {};
   let acceptMirror = false;
@@ -85,12 +90,9 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
     values[flag.slice(2)] = value;
     i += 1;
   }
-  const providers = parseProviders(values.provider ?? 'jourtempo');
+  const providers = parseTempoProviders(values.provider ?? 'jourtempo');
   if (providers === undefined) {
-    return {
-      ok: false,
-      message: `--provider takes distinct names among ${TEMPO_LIVE_PROVIDERS.join(', ')}, comma-separated, not ${values.provider}.`,
-    };
+    return { ok: false, message: invalidProvidersMessage(values.provider) };
   }
   const { interval } = values;
   if (interval !== undefined && !/^[1-9]\d*$/.test(interval)) {
@@ -174,43 +176,6 @@ export function liveTariffId(range: TariffDayRange): string {
   return `syn-tempo-6kva-${compact(range.fromTariffDay)}-${compact(range.toTariffDay)}`;
 }
 
-/**
- * The fixture's `provenance.retrievedAt` as an instant: a plain date stands for
- * the start of that day in Paris; an instant is kept. Never reads the clock.
- */
-export function fixtureRetrievedAt(at: string | undefined): string | undefined {
-  if (at === undefined) return undefined;
-  const day = parseLocalDate(at);
-  return day === undefined
-    ? Temporal.Instant.from(at).toString()
-    : day.toZonedDateTime({ timeZone: TIME_ZONE }).toInstant().toString();
-}
-
-/** `--provider static`: the calendar fixture, as a mirror. */
-export function staticFixtureProvider(
-  observations: CalendarObservations,
-): CalendarObservationProvider {
-  const { provenance } = observations;
-  const retrievedAt = fixtureRetrievedAt(provenance.retrievedAt);
-  if (retrievedAt === undefined) {
-    // Never the clock: a fixture without a retrieval time is refused.
-    throw new Error('the static Tempo fixture has no provenance.retrievedAt.');
-  }
-  return createStaticTempoProvider({
-    observations,
-    source: {
-      id: provenance.sourceId,
-      authority: 'MIRROR',
-      ...(provenance.uri === undefined ? {} : { uri: provenance.uri }),
-      licence: provenance.licence,
-      attribution: provenance.attribution ?? provenance.sourceId,
-    },
-    retrievedAt,
-    // The fixture's retrieval is its publication: it gives OCPI `last_updated`.
-    publishedAt: retrievedAt,
-  });
-}
-
 /** Runs one refresh and projection; resolves to the process exit code. */
 export async function runTempoLive(
   options: TempoLiveOptions,
@@ -288,12 +253,12 @@ export async function runTempoLive(
   }
 
   const used = new Set(Object.keys(observations.days));
-  const published = snapshot.days.flatMap((d) =>
-    used.has(d.tariffDay) && d.publishedAt !== undefined
-      ? [Temporal.Instant.from(d.publishedAt)]
-      : [],
+  const lastUpdated = latest(
+    snapshot.days.flatMap((d) =>
+      used.has(d.tariffDay) && d.publishedAt !== undefined ? [d.publishedAt] : [],
+    ),
   );
-  if (published.length === 0) {
+  if (lastUpdated === undefined) {
     out('status: UNSUPPORTED');
     out(
       'No used day carries a publishedAt: the tariff last_updated cannot be set ' +
@@ -301,10 +266,6 @@ export async function runTempoLive(
     );
     return 2;
   }
-  const lastUpdated = published
-    .reduce((max, at) => (Temporal.Instant.compare(at, max) > 0 ? at : max))
-    .toString({ smallestUnit: 'second' });
-
   const result = projectGladysTariffToOcpi221({
     gladysFile: deps.gladysFile,
     key: 'synthetic-tempo',
@@ -336,25 +297,16 @@ export async function runTempoLive(
   out(JSON.stringify(tariff, null, 2));
 
   if (deps.ledger === undefined) return 0;
-  // Sample session: up to two hours at 7 kW from the start of the first interval.
-  const first = result.schedule.intervals[0]!;
-  const start = Temporal.ZonedDateTime.from(first.start);
-  const intervalEnd = Temporal.ZonedDateTime.from(first.end);
-  const twoHours = start.add({ hours: 2 });
-  const end = Temporal.ZonedDateTime.compare(twoHours, intervalEnd) < 0 ? twoHours : intervalEnd;
+  const session = sampleSession(result.schedule);
   const priced = await deps.ledger.estimateProjected({
     schedule: result.schedule,
     vatRatePercent: VAT_RATE_PERCENT,
     tariff,
     timeZone: TIME_ZONE,
     currency: 'EUR',
-    ...splitConstantPowerSession(result.schedule, {
-      start: start.toString(),
-      end: end.toString(),
-      powerKw: '7',
-    }),
+    ...splitConstantPowerSession(result.schedule, session),
   });
-  out(`Ledger sample session: ${start.toString()} to ${end.toString()} at 7 kW`);
+  out(`Ledger sample session: ${session.start} to ${session.end} at ${session.powerKw} kW`);
   if (!priced.ok) {
     out(`Ledger failure: ${priced.code} (HTTP ${priced.status}): ${priced.message}`);
     return 1;
@@ -400,22 +352,13 @@ export async function runTempoLiveLoop(
   return exitCode;
 }
 
-export interface TempoLiveMainDeps {
-  /** Process environment: only `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET` are read. */
-  readonly env: Readonly<Record<string, string | undefined>>;
-  readonly fetch?: typeof globalThis.fetch;
-  readonly now: () => string;
+export interface TempoLiveMainDeps extends TempoProviderDeps {
   readonly sleep: TempoLiveLoopDeps['sleep'];
   readonly signal: AbortSignal;
   readonly gladysFile: unknown;
-  /** The `--provider static` calendar fixture, read only when that provider is asked for. */
-  readonly staticCalendar: () => CalendarObservations;
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
 }
-
-/** Exit code of a bad argument or a missing RTE credential (EX_USAGE). */
-export const USAGE_EXIT_CODE = 64;
 
 /**
  * The whole `tempo:live` command: parses `argv`, builds the providers and
@@ -434,27 +377,15 @@ export async function mainTempoLive(
     return USAGE_EXIT_CODE;
   }
   const { options } = parsed;
-  const clientId = deps.env.RTE_CLIENT_ID ?? '';
-  const clientSecret = deps.env.RTE_CLIENT_SECRET ?? '';
-  if (options.providers.includes('rte')) {
-    const missing = [
-      ...(clientId === '' ? ['RTE_CLIENT_ID'] : []),
-      ...(clientSecret === '' ? ['RTE_CLIENT_SECRET'] : []),
-    ];
-    if (missing.length > 0) {
-      deps.err(`tempo:live: --provider rte needs ${missing.join(', ')} (unset or empty).`);
-      return USAGE_EXIT_CODE;
-    }
+  const built = buildTempoProviders(options.providers, deps);
+  if (!built.ok) {
+    deps.err(`tempo:live: ${built.message}`);
+    return USAGE_EXIT_CODE;
   }
   const { fetch, now } = deps;
   const http = fetch === undefined ? {} : { fetch };
-  const build: Record<TempoLiveProviderName, () => CalendarObservationProvider> = {
-    jourtempo: () => createJourTempoProvider({ now, ...http }),
-    rte: () => createRteTempoProvider({ clientId, clientSecret, now, ...http }),
-    static: () => staticFixtureProvider(deps.staticCalendar()),
-  };
   const runDeps: TempoLiveDeps = {
-    providers: options.providers.map((name) => build[name]()),
+    providers: built.providers,
     store:
       options.state === undefined
         ? new MemoryObservationStore()

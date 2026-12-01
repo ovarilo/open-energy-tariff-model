@@ -28,6 +28,7 @@ repository and transform it in memory; see
 | `calendars/synthetic/fr-tempo-version-change-2026-08.json` | synthetic         | CC0-1.0    | 2026-07-30 to 2026-08-02                   |
 | `ocpi/native-charging-tariff.v221.json`                    | synthetic         | CC0-1.0    | OCPI 2.2.1                                 |
 | `research/*.json`                                          | synthetic         | CC0-1.0    | n/a                                        |
+| `refresh/tempo-subscriptions.synthetic.json`               | synthetic         | CC0-1.0    | `tempo:refresh` example subscriptions      |
 
 ## Gladys v1-shape input
 

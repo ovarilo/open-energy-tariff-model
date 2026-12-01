@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import type {
   CalendarDayObservation,
   ObservationFinding,
@@ -7,6 +6,7 @@ import type {
 } from '../domain/calendar-observation.ts';
 import type { ProviderFailure } from '../domain/calendar-observation-provider.ts';
 import type { LocalDate } from '../domain/tariff.ts';
+import { writeJsonAtomic } from './json-file.ts';
 
 /**
  * One tariff day of one source: its current revision and every earlier one,
@@ -105,14 +105,7 @@ export class JsonFileObservationStore implements ObservationStore {
     return state as StoredObservationState;
   }
 
-  async save(state: StoredObservationState): Promise<void> {
-    const temporary = `${this.path}.${process.pid}-${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
-      await rename(temporary, this.path);
-    } catch (error) {
-      await rm(temporary, { force: true });
-      throw error;
-    }
+  save(state: StoredObservationState): Promise<void> {
+    return writeJsonAtomic(this.path, state);
   }
 }
