@@ -2,10 +2,15 @@
 // clock, Ledger, output) is passed in; `scripts/tempo-live.ts` wires the real ones.
 import {
   confirmedCalendarObservations,
+  createJourTempoProvider,
+  createLedgerClient,
   createObservationCache,
+  createRteTempoProvider,
   createStaticTempoProvider,
   projectGladysTariffToOcpi221,
   splitConstantPowerSession,
+  JsonFileObservationStore,
+  MemoryObservationStore,
   validateOcpiTariff221,
   type CalendarDayObservation,
   type CalendarObservationProvider,
@@ -25,18 +30,41 @@ const DEFAULT_DAYS = 7;
 const TEMPO_DAY_STARTS_AT = '06:00';
 const CACHE_POLICY = { minRefreshIntervalSeconds: 300, maxAgeSeconds: 6 * 3600 } as const;
 
+export const TEMPO_LIVE_PROVIDERS = ['jourtempo', 'rte', 'static'] as const;
+export type TempoLiveProviderName = (typeof TEMPO_LIVE_PROVIDERS)[number];
+
 export interface TempoLiveOptions {
-  readonly provider: 'jourtempo' | 'static';
+  /** Sources fed into one cache, in the order given (`--provider rte,jourtempo`). */
+  readonly providers: readonly TempoLiveProviderName[];
   readonly from?: LocalDate;
   readonly to?: LocalDate;
   readonly acceptMirror: boolean;
   readonly state?: string;
   readonly ledgerUrl?: string;
+  /** `--interval`: refresh and project again every this many seconds until SIGINT. */
+  readonly intervalSeconds?: number;
 }
 
 export type ParsedArgs =
   | { readonly ok: true; readonly options: TempoLiveOptions }
   | { readonly ok: false; readonly message: string };
+
+/**
+ * One day. Timers take at most 2³¹−1 ms (about 24.8 days) and fire at once
+ * above it, which would turn the `--interval` loop into a busy loop.
+ */
+const MAX_INTERVAL_SECONDS = 86_400;
+
+const VALUE_FLAGS = ['--provider', '--from', '--to', '--state', '--ledger-url', '--interval'];
+
+function parseProviders(value: string): readonly TempoLiveProviderName[] | undefined {
+  const names = value.split(',');
+  const known: readonly string[] = TEMPO_LIVE_PROVIDERS;
+  if (names.some((n) => !known.includes(n)) || new Set(names).size !== names.length) {
+    return undefined;
+  }
+  return names as TempoLiveProviderName[];
+}
 
 export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
   const values: Record<string, string> = {};
@@ -47,7 +75,7 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
       acceptMirror = true;
       continue;
     }
-    if (!['--provider', '--from', '--to', '--state', '--ledger-url'].includes(flag)) {
+    if (!VALUE_FLAGS.includes(flag)) {
       return { ok: false, message: `unknown argument ${flag}.` };
     }
     const value = argv[i + 1];
@@ -57,9 +85,25 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
     values[flag.slice(2)] = value;
     i += 1;
   }
-  const provider = values.provider ?? 'jourtempo';
-  if (provider !== 'jourtempo' && provider !== 'static') {
-    return { ok: false, message: `--provider must be jourtempo or static, not ${provider}.` };
+  const providers = parseProviders(values.provider ?? 'jourtempo');
+  if (providers === undefined) {
+    return {
+      ok: false,
+      message: `--provider takes distinct names among ${TEMPO_LIVE_PROVIDERS.join(', ')}, comma-separated, not ${values.provider}.`,
+    };
+  }
+  const { interval } = values;
+  if (interval !== undefined && !/^[1-9]\d*$/.test(interval)) {
+    return {
+      ok: false,
+      message: `--interval must be a positive whole number of seconds, not ${interval}.`,
+    };
+  }
+  if (interval !== undefined && Number(interval) > MAX_INTERVAL_SECONDS) {
+    return {
+      ok: false,
+      message: `--interval must be at most ${MAX_INTERVAL_SECONDS} seconds, not ${interval}.`,
+    };
   }
   const { from, to } = values;
   if ((from === undefined) !== (to === undefined)) {
@@ -75,12 +119,13 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
   return {
     ok: true,
     options: {
-      provider,
+      providers,
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
       acceptMirror,
       ...(values.state === undefined ? {} : { state: values.state }),
       ...(values['ledger-url'] === undefined ? {} : { ledgerUrl: values['ledger-url'] }),
+      ...(interval === undefined ? {} : { intervalSeconds: Number(interval) }),
     },
   };
 }
@@ -106,7 +151,8 @@ export function defaultTariffDayRange(
 }
 
 export interface TempoLiveDeps {
-  readonly provider: CalendarObservationProvider;
+  /** Fed into one cache: an AUTHORITATIVE source wins, a disagreement excludes the day. */
+  readonly providers: readonly CalendarObservationProvider[];
   readonly store: ObservationStore;
   /** Current instant, ISO 8601 with offset: only picks the default range and stamps fetches. */
   readonly now: () => string;
@@ -172,7 +218,7 @@ export async function runTempoLive(
 ): Promise<number> {
   const { out } = deps;
   const cache = createObservationCache({
-    providers: [deps.provider],
+    providers: deps.providers,
     store: deps.store,
     now: deps.now,
     policy: CACHE_POLICY,
@@ -193,7 +239,9 @@ export async function runTempoLive(
     refreshed = { ...refreshed, snapshot: await cache.current(range) };
   }
   const { fromTariffDay: from, toTariffDay: to } = range;
-  out(`## Tempo ${deps.provider.source.id}, tariff days ${from} to ${to} (exclusive)`);
+  out(
+    `## Tempo ${deps.providers.map((p) => p.source.id).join('+')}, tariff days ${from} to ${to} (exclusive)`,
+  );
   for (const { sourceId, failure } of refreshed.failures) {
     out(`source failure: ${sourceId}: ${failure.code} (${failure.message})`);
   }
@@ -223,11 +271,18 @@ export async function runTempoLive(
       'STALE days come from observations past their maximum age or expiry: refresh the source to use them.',
     );
   }
-  if (excluded.some((e) => e.reason === 'MIRROR_NOT_ACCEPTED')) {
+  const mirrorDays = new Set(
+    excluded.filter((e) => e.reason === 'MIRROR_NOT_ACCEPTED').map((e) => e.tariffDay),
+  );
+  if (mirrorDays.size > 0) {
+    // Name the sources of the refused days, not the merged snapshot's (RTE when combined).
+    const mirrors = [
+      ...new Set(snapshot.days.filter((d) => mirrorDays.has(d.tariffDay)).map((d) => d.source.id)),
+    ];
     out('status: UNSUPPORTED');
     out(
-      `${snapshot.source.id} is a mirror: its days are excluded from billing input. ` +
-        'Pass --accept-mirror to use them.',
+      `${mirrors.join(', ')} ${mirrors.length === 1 ? 'is a mirror: its' : 'are mirrors: their'} ` +
+        'days are excluded from billing input. Pass --accept-mirror to use them.',
     );
     return 2;
   }
@@ -312,4 +367,110 @@ export async function runTempoLive(
     `Ledger total: excl. VAT ${priced.total.exclVat} EUR, incl. VAT ${priced.total.inclVat ?? 'n/a'} EUR`,
   );
   return 0;
+}
+
+export interface TempoLiveLoopDeps extends TempoLiveDeps {
+  /** Waits `ms`; may resolve early once `signal` is aborted. */
+  readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+  /** Aborted on SIGINT: the loop ends after the current iteration. */
+  readonly signal: AbortSignal;
+}
+
+/**
+ * `--interval`: runs {@link runTempoLive} every `intervalSeconds` over the
+ * same store, so the cache policy (`minRefreshIntervalSeconds`, failure
+ * backoff) decides which sources are called again. Each iteration starts
+ * with a `# tempo:live iteration <n> at <instant>` line. Once `signal` is
+ * aborted, prints the stop line and resolves to the last iteration's exit code.
+ */
+export async function runTempoLiveLoop(
+  options: TempoLiveOptions & { readonly intervalSeconds: number },
+  deps: TempoLiveLoopDeps,
+): Promise<number> {
+  let iteration = 0;
+  let exitCode: number;
+  do {
+    iteration += 1;
+    deps.out(`# tempo:live iteration ${iteration} at ${deps.now()}`);
+    exitCode = await runTempoLive(options, deps);
+    if (deps.signal.aborted) break;
+    await deps.sleep(options.intervalSeconds * 1000, deps.signal);
+  } while (!deps.signal.aborted);
+  deps.out(`tempo:live: stopped after ${iteration} iteration(s), exit code ${exitCode}`);
+  return exitCode;
+}
+
+export interface TempoLiveMainDeps {
+  /** Process environment: only `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET` are read. */
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly fetch?: typeof globalThis.fetch;
+  readonly now: () => string;
+  readonly sleep: TempoLiveLoopDeps['sleep'];
+  readonly signal: AbortSignal;
+  readonly gladysFile: unknown;
+  /** The `--provider static` calendar fixture, read only when that provider is asked for. */
+  readonly staticCalendar: () => CalendarObservations;
+  readonly out: (line: string) => void;
+  readonly err: (line: string) => void;
+}
+
+/** Exit code of a bad argument or a missing RTE credential (EX_USAGE). */
+export const USAGE_EXIT_CODE = 64;
+
+/**
+ * The whole `tempo:live` command: parses `argv`, builds the providers and
+ * runs once, or in a loop with `--interval`. `--provider rte` needs
+ * `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`: when one is unset or empty, it
+ * names the missing variables and exits 64 before any request. The
+ * credentials themselves are never printed.
+ */
+export async function mainTempoLive(
+  argv: readonly string[],
+  deps: TempoLiveMainDeps,
+): Promise<number> {
+  const parsed = parseTempoLiveArgs(argv);
+  if (!parsed.ok) {
+    deps.err(`tempo:live: ${parsed.message}`);
+    return USAGE_EXIT_CODE;
+  }
+  const { options } = parsed;
+  const clientId = deps.env.RTE_CLIENT_ID ?? '';
+  const clientSecret = deps.env.RTE_CLIENT_SECRET ?? '';
+  if (options.providers.includes('rte')) {
+    const missing = [
+      ...(clientId === '' ? ['RTE_CLIENT_ID'] : []),
+      ...(clientSecret === '' ? ['RTE_CLIENT_SECRET'] : []),
+    ];
+    if (missing.length > 0) {
+      deps.err(`tempo:live: --provider rte needs ${missing.join(', ')} (unset or empty).`);
+      return USAGE_EXIT_CODE;
+    }
+  }
+  const { fetch, now } = deps;
+  const http = fetch === undefined ? {} : { fetch };
+  const build: Record<TempoLiveProviderName, () => CalendarObservationProvider> = {
+    jourtempo: () => createJourTempoProvider({ now, ...http }),
+    rte: () => createRteTempoProvider({ clientId, clientSecret, now, ...http }),
+    static: () => staticFixtureProvider(deps.staticCalendar()),
+  };
+  const runDeps: TempoLiveDeps = {
+    providers: options.providers.map((name) => build[name]()),
+    store:
+      options.state === undefined
+        ? new MemoryObservationStore()
+        : new JsonFileObservationStore(options.state),
+    now,
+    gladysFile: deps.gladysFile,
+    ...(options.ledgerUrl === undefined
+      ? {}
+      : { ledger: createLedgerClient({ baseUrl: options.ledgerUrl, ...http }) }),
+    out: deps.out,
+  };
+  const { intervalSeconds } = options;
+  return intervalSeconds === undefined
+    ? runTempoLive(options, runDeps)
+    : runTempoLiveLoop(
+        { ...options, intervalSeconds },
+        { ...runDeps, sleep: deps.sleep, signal: deps.signal },
+      );
 }

@@ -15,6 +15,32 @@ JOURTEMPO_LIVE=1 mise exec -- bun run test:jourtempo  # gated live suite
 
 `bun run demo` and `bun run test` stay offline.
 
+## RTE setup
+
+`--provider rte` reads RTE's own Tempo API, which needs credentials:
+
+1. Create an account on [RTE Data](https://data.rte-france.com).
+2. Create an application (« Créer une application »): it gets a client id and a client secret.
+3. Subscribe the application to the « Tempo Like Supply Contract » API (« Abonnez-vous à
+   l'API »). Without the subscription, every call answers 403.
+4. Export the credentials in your shell, never in a file of the repository:
+
+```sh
+export RTE_CLIENT_ID=… RTE_CLIENT_SECRET=…
+mise exec -- bun run tempo:live -- --provider rte
+mise exec -- bun run tempo:live -- --provider rte,jourtempo --accept-mirror --interval 900
+mise exec -- bun run test:rte   # gated live suite, sets RTE_LIVE=1
+```
+
+When either variable is unset or empty, `tempo:live --provider rte` names it and exits 64
+before any request. The credentials are never printed: failure messages are redacted, and the
+`Authorization` header is never logged. Never commit them, nor an RTE response (RTE CGU
+art. 7.1).
+
+`--provider rte,jourtempo` feeds both sources into one cache: on a day both answer, RTE
+(`AUTHORITATIVE`) wins, and a disagreement excludes the day. Jour Tempo days still need
+`--accept-mirror` to be used alone.
+
 ## Observations
 
 A provider returns a `CalendarObservationSnapshot` (`src/domain/calendar-observation.ts`): one
@@ -100,6 +126,18 @@ Offline provider over known observations, such as a calendar fixture: a day in t
 `CONFIRMED`, any other day `UNKNOWN`. Its optional `publishedAt` option, the instant the fixture
 or archive was published, is stamped on every day; without it the days carry no `publishedAt`.
 
+### RTE (`createRteTempoProvider`)
+
+- Source `rte`, authority `AUTHORITATIVE`: RTE publishes the Tempo colours.
+- OAuth 2 `client_credentials` on `https://digital.iservices.rte-france.com/token/oauth/`; the
+  token is reused until 60 s before its `expires_in` (two hours) ends.
+- Reads `tempo_like_calendars` from Paris midnight to Paris midnight, in windows of at most 365
+  days (one under the 366-day cap, so a window across two DST changes stays under 366 × 24 h,
+  see #45), never past today + 2. A listed day is `CONFIRMED`, or `PROVISIONAL` when RTE flags it
+  as a fallback (`fallback_status=true`); a day RTE does not list is `UNKNOWN`.
+- Open questions: #41 (answer before publication), #42 (quota), #43 (fallback colour), #45
+  (midnight bounds).
+
 ## Cache and refresh
 
 `createObservationCache` (`src/calendar-sync/observation-cache.ts`) is driven by its caller;
@@ -145,8 +183,9 @@ A file that is not JSON, or carries another version, is an error; it is never re
 ## `tempo:live`
 
 ```sh
-mise exec -- bun run tempo:live -- [--provider jourtempo|static] [--from YYYY-MM-DD --to YYYY-MM-DD]
+mise exec -- bun run tempo:live -- [--provider NAME[,NAME…]] [--from YYYY-MM-DD --to YYYY-MM-DD]
   [--accept-mirror] [--state state.json] [--ledger-url http://localhost:18080]
+  [--interval SECONDS]
 ```
 
 One refresh, then the projection of the synthetic Tempo 6 kVA Gladys contract (the demo's
@@ -157,12 +196,21 @@ prices a sample session (up to two hours at 7 kW from the first schedule interva
 
 | Option            | Effect                                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `--provider`      | `jourtempo` (default) or `static` (the Tempo calendar fixture)                                       |
+| `--provider`      | `jourtempo` (default), `rte` or `static` (the Tempo calendar fixture)                                |
 | `--from`, `--to`  | Tariff days, `--to` exclusive; both or neither                                                       |
 | (no range)        | 7 tariff days ending before the first day from today that is not `CONFIRMED`, at most after tomorrow |
 | `--accept-mirror` | Use mirror days; without it, Jour Tempo days are excluded and the run stops                          |
 | `--state`         | Keep observations in a JSON file between runs; otherwise in memory                                   |
 | `--ledger-url`    | Price a sample session on a running EV Charge Ledger                                                 |
+| `--provider rte`  | RTE (see [RTE setup](#rte-setup)); a comma list such as `rte,jourtempo` feeds one cache              |
+| `--interval`      | Refresh and project again every that many seconds (integer from 1 to 86400), until Ctrl+C            |
+
+`--interval` runs in one process over the same store, so the cache policy still decides which
+source is called: an interval under 300 s reuses fresh data, and a failing source is not called
+again before its backoff ends. Each iteration starts with `# tempo:live iteration <n> at
+<instant>`. The first Ctrl+C (SIGINT) ends the loop once the current iteration is done, prints
+`tempo:live: stopped after <n> iteration(s), exit code <code>` and exits with that last
+iteration's code; a second Ctrl+C kills the process. Without `--interval`, the command runs once.
 
 The cache policy is fixed: no new call within 300 s of the last one, data stale after 6 h or
 after `expiresAt`. The run projects with that policy and prints the snapshot freshness, which is
@@ -183,6 +231,7 @@ season alone produce a tariff only when Jour Tempo's CSV answered with a valid `
 | 2         | Refused: no observation, mirror days not accepted, no `publishedAt`, or the projection is `UNSUPPORTED` |
 | 1         | Ledger failure, no priced period, or an unexpected error (see below)                                    |
 | 64        | Invalid arguments                                                                                       |
+| 64        | `--provider rte` without `RTE_CLIENT_ID` or `RTE_CLIENT_SECRET` (nothing is requested)                  |
 
 An unexpected error is not caught: the run stops with its stack trace and exit code 1. This
 covers a `--state` file that cannot be read, is not JSON or carries another version, an
@@ -196,3 +245,7 @@ Tempo's files are under the Licence Ouverte 2.0. Credit them as « Couleurs Temp
 Tempo (https://jourtempo.fr) » with the update date. No live response is committed: tests use
 synthetic fake responses, and the live suite asserts invariants only. See
 [licensing](licensing.md).
+
+RTE API colours are under the RTE API terms (CGU), not the Licence Ouverte: credit them as
+« Source : RTE (data.rte-france.com) », the attribution the `rte` source carries (wording
+tracked in #44).
