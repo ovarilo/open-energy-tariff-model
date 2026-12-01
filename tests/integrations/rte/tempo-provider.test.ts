@@ -236,7 +236,7 @@ describe('createRteTempoProvider', () => {
     expect(snapshotOf(result).findings).toEqual([]);
   });
 
-  test('turns a contradictory duplicate into UNKNOWN with a SOURCE_CONFLICT finding', async () => {
+  test('turns a contradictory duplicate into UNKNOWN with a DUPLICATE_OBSERVATION finding', async () => {
     const { provider } = setup([
       calendar([
         { day: '2027-01-13', value: 'BLUE' },
@@ -253,7 +253,7 @@ describe('createRteTempoProvider', () => {
       ['2027-01-14', 'UNKNOWN', undefined],
     ]);
     expect(snapshotOf(result).findings).toEqual([
-      { code: 'SOURCE_CONFLICT', tariffDay: '2027-01-14', detail: expect.any(String) },
+      { code: 'DUPLICATE_OBSERVATION', tariffDay: '2027-01-14', detail: expect.any(String) },
     ]);
   });
 

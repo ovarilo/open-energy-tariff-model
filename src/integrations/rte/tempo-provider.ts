@@ -67,7 +67,7 @@ const VALUES: ReadonlySet<string> = new Set(['BLUE', 'WHITE', 'RED']);
  * Normalisation is strict: any malformed entry rejects the whole result as
  * `invalid_response`, and one failing window fails the whole range. A day
  * listed twice with different readings becomes `UNKNOWN` with a
- * `SOURCE_CONFLICT` finding; requested days RTE does not list are `UNKNOWN`
+ * `DUPLICATE_OBSERVATION` finding; requested days RTE does not list are `UNKNOWN`
  * (tomorrow before publication, open question #41).
  */
 export function createRteTempoProvider(
@@ -167,7 +167,7 @@ type Normalised =
  * Validates `tempo_like_calendars[0].values[]` for the requested days.
  * Entries may come in any order (RTE lists them newest first, TLC-RG03).
  * Identical duplicates collapse, keeping the latest `updated_date`;
- * contradictory ones leave the day out with a `SOURCE_CONFLICT` finding.
+ * contradictory ones leave the day out with a `DUPLICATE_OBSERVATION` finding.
  */
 function normaliseCalendars(body: unknown, requested: ReadonlySet<LocalDate>): Normalised {
   const fail = (message: string): Normalised => ({ ok: false, message });
@@ -230,7 +230,7 @@ function normaliseCalendars(body: unknown, requested: ReadonlySet<LocalDate>): N
   const findings: ObservationFinding[] = [];
   for (const [tariffDay, detail] of conflicts) {
     readings.delete(tariffDay);
-    findings.push({ code: 'SOURCE_CONFLICT', tariffDay, detail });
+    findings.push({ code: 'DUPLICATE_OBSERVATION', tariffDay, detail });
   }
   return { ok: true, readings, findings };
 }
