@@ -70,6 +70,7 @@ describe('createJourTempoProvider', () => {
       calendar: 'FR_TEMPO',
       source: JOUR_TEMPO_SOURCE,
       retrievedAt: NOW,
+      expiresAt: '2027-01-15T12:00:00+01:00',
       publishedAt: '2027-01-14T10:47:00+01:00',
       sourceRevision: '"etag-a"',
     };
@@ -82,9 +83,34 @@ describe('createJourTempoProvider', () => {
         calendar: 'FR_TEMPO',
         source: JOUR_TEMPO_SOURCE,
         retrievedAt: NOW,
+        expiresAt: '2027-01-15T12:00:00+01:00',
         tariffDay: '2027-01-16',
         status: 'UNKNOWN',
       },
+    ]);
+  });
+
+  test('a snapshot projected directly makes operational days stale after perime_apres', async () => {
+    const document = tempoDocument({ perime_apres: '2027-01-14T11:30:00+01:00' });
+    const fake = jourTempoFake([tempoResponse(document, '"etag-a"')]);
+    const provider = createJourTempoProvider({ fetch: fake.fetch, now });
+    const snapshot = snapshotOf(
+      await provider.fetchObservations(range('2027-01-13', '2027-01-15')),
+    );
+    const project = (at: string) =>
+      confirmedCalendarObservations(snapshot, {
+        acceptMirror: true,
+        freshness: {
+          mode: 'projection',
+          now: at,
+          policy: { maxAgeSeconds: 24 * 3600 },
+          dayStartsAt: '06:00',
+        },
+      });
+
+    expect(project('2027-01-14T11:30:00+01:00').excluded).toEqual([]);
+    expect(project('2027-01-14T11:30:01+01:00').excluded).toEqual([
+      { tariffDay: '2027-01-14', reason: 'STALE' },
     ]);
   });
 
@@ -441,7 +467,12 @@ describe('createJourTempoProvider history (tempo-historique.csv)', () => {
       csvUrl,
     ]);
     expect(fake.calls[1]!.headers.get('If-None-Match')).toBeNull();
-    const common = { calendar: 'FR_TEMPO', source: JOUR_TEMPO_SOURCE, retrievedAt: NOW };
+    const common = {
+      calendar: 'FR_TEMPO',
+      source: JOUR_TEMPO_SOURCE,
+      retrievedAt: NOW,
+      expiresAt: '2027-01-15T12:00:00+01:00',
+    };
     expect(snapshot.days).toEqual([
       { ...common, tariffDay: '2027-01-07', status: 'UNKNOWN' },
       {

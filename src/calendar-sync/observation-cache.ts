@@ -315,7 +315,9 @@ function withSnapshot(
 ): StoredSourceSnapshot {
   const days: Record<LocalDate, StoredDay> = { ...previous?.days };
   const answered = new Set(snapshot.days.map((d) => d.tariffDay));
-  for (const observation of snapshot.days) {
+  // A day's expiresAt is transient: the source's expiry is stored once, on
+  // the snapshot, and stamped again on each day by `sourceSnapshot`.
+  for (const { expiresAt: _transient, ...observation } of snapshot.days) {
     const kept = days[observation.tariffDay];
     days[observation.tariffDay] =
       kept === undefined
@@ -347,16 +349,21 @@ function withSnapshot(
 
 /**
  * The stored days of the range as a snapshot. Its `retrievedAt` is the
- * oldest `retrievedAt` of those days, so freshness is never overstated for
- * days fetched by an earlier, different range.
+ * oldest `retrievedAt` of those days, so the snapshot's freshness is never
+ * overstated for days fetched by an earlier, different range. Each day keeps
+ * its own `retrievedAt` and carries this source's last `expiresAt`, if any,
+ * so a projection can judge each day's freshness after the merge across
+ * sources; that per-day `expiresAt` is never stored.
  */
 function sourceSnapshot(
   stored: StoredSourceSnapshot,
   tariffDays: readonly LocalDate[],
 ): CalendarObservationSnapshot {
+  const { expiresAt } = stored;
   const days = tariffDays.flatMap((day) => {
     const kept = stored.days[day];
-    return kept === undefined ? [] : [kept.current];
+    if (kept === undefined) return [];
+    return [expiresAt === undefined ? kept.current : { ...kept.current, expiresAt }];
   });
   const inRange = new Set(tariffDays);
   return {
@@ -364,7 +371,7 @@ function sourceSnapshot(
     timeZone: stored.timeZone,
     source: stored.source,
     retrievedAt: earliest([stored.retrievedAt, ...days.map((d) => d.retrievedAt)])!,
-    ...(stored.expiresAt === undefined ? {} : { expiresAt: stored.expiresAt }),
+    ...(expiresAt === undefined ? {} : { expiresAt }),
     days,
     findings: stored.findings.filter((f) => f.tariffDay === undefined || inRange.has(f.tariffDay)),
   };

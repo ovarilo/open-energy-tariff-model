@@ -40,6 +40,13 @@ export interface CalendarDayObservation {
   readonly publishedAt?: string;
   /** When this observation was retrieved, ISO 8601 with offset. */
   readonly retrievedAt: string;
+  /**
+   * Expiry of the snapshot of this observation's own source, ISO 8601 with
+   * offset. Transient: set by the provider or the cache when a snapshot is
+   * read, never stored nor part of a day's revision; it lets a projection
+   * judge each day's freshness after a merge across sources.
+   */
+  readonly expiresAt?: string;
   readonly sourceRevision?: string;
 }
 
@@ -84,16 +91,23 @@ export function assessFreshness(
   now: string,
   policy: FreshnessPolicy,
 ): Freshness {
+  return freshnessOf(snapshot.retrievedAt, snapshot.expiresAt, now, policy);
+}
+
+function freshnessOf(
+  retrievedAt: string,
+  expiresAt: string | undefined,
+  now: string,
+  policy: FreshnessPolicy,
+): Freshness {
   const at = Temporal.Instant.from(now);
   if (
-    snapshot.expiresAt !== undefined &&
-    Temporal.Instant.compare(at, Temporal.Instant.from(snapshot.expiresAt)) > 0
+    expiresAt !== undefined &&
+    Temporal.Instant.compare(at, Temporal.Instant.from(expiresAt)) > 0
   ) {
     return 'STALE';
   }
-  const deadline = Temporal.Instant.from(snapshot.retrievedAt).add({
-    seconds: policy.maxAgeSeconds,
-  });
+  const deadline = Temporal.Instant.from(retrievedAt).add({ seconds: policy.maxAgeSeconds });
   return Temporal.Instant.compare(at, deadline) > 0 ? 'STALE' : 'FRESH';
 }
 
@@ -135,7 +149,11 @@ const byPreference = (a: CalendarDayObservation, b: CalendarDayObservation) =>
  *   exists.
  *
  * The merged snapshot keeps the first authoritative source, the earliest
- * `retrievedAt` and `expiresAt`, and every input finding.
+ * `retrievedAt` and `expiresAt`, and every input finding. Those bounds only
+ * report the snapshot's freshness: a retained day keeps its own
+ * `retrievedAt` and `expiresAt`, which a projection judges day by day. A
+ * day's `expiresAt` is never filled from its snapshot here, since a merged
+ * snapshot's `expiresAt` may belong to another source.
  * @throws RangeError on an empty list or snapshots of different calendars or time zones.
  */
 export function mergeObservationSnapshots(
@@ -233,9 +251,12 @@ export interface ExcludedObservation {
  * - `historical-replay`: archived observations replayed as they were; every
  *   day is kept whatever the snapshot's freshness.
  * - `projection`: a new projection for billing from `now` on. Operational
- *   days (the tariff day holding `now` and later ones) are kept only while
- *   the snapshot is `FRESH`, otherwise excluded as `STALE`; past days are
- *   kept whatever the freshness.
+ *   days (the tariff day holding `now` and later ones) are judged one by
+ *   one, from the observation retained for the day: kept while it is
+ *   `FRESH` (its own `retrievedAt` within `maxAgeSeconds`, and its own
+ *   `expiresAt`, if any, not passed), otherwise excluded as `STALE`. Other
+ *   sources and other days never make a day stale. Past days are kept
+ *   whatever the freshness.
  */
 export type ProjectionFreshness =
   | { readonly mode: 'historical-replay' }
@@ -258,14 +279,19 @@ export interface ConfirmedProjectionOptions {
 export interface ConfirmedProjection {
   readonly observations: CalendarObservations;
   readonly excluded: readonly ExcludedObservation[];
-  /** The snapshot's freshness at `freshness.now`; only for a projection. */
+  /**
+   * The snapshot's freshness at `freshness.now` (`assessFreshness`, from its
+   * oldest `retrievedAt` and earliest `expiresAt`); only for a projection.
+   * Report only: the per-day `STALE` exclusions are the gate.
+   */
   readonly freshness?: Freshness;
 }
 
 /**
  * Projects a snapshot to the `CalendarObservations` the resolver reads,
  * keeping only `CONFIRMED` days (MIRROR ones only with `acceptMirror: true`,
- * operational ones of a projection only from a `FRESH` snapshot). Every other
+ * operational ones of a projection only while the day's own observation is
+ * `FRESH`, see `ProjectionFreshness`). Every other
  * day is listed in `excluded` and stays absent, so the resolver reports
  * `MISSING_CALENDAR_VALUE` for it: nothing is ever defaulted, and the
  * snapshot itself is never changed.
@@ -285,10 +311,11 @@ export function confirmedCalendarObservations(
       : Temporal.PlainDate.from(
           tariffDayAt(projection.now, snapshot.timeZone, projection.dayStartsAt),
         );
-  const staleOperational = (tariffDay: LocalDate) =>
-    freshness === 'STALE' &&
+  const staleOperational = (d: CalendarDayObservation) =>
+    projection !== undefined &&
     firstOperationalDay !== undefined &&
-    Temporal.PlainDate.compare(Temporal.PlainDate.from(tariffDay), firstOperationalDay) >= 0;
+    Temporal.PlainDate.compare(Temporal.PlainDate.from(d.tariffDay), firstOperationalDay) >= 0 &&
+    freshnessOf(d.retrievedAt, d.expiresAt, projection.now, projection.policy) === 'STALE';
 
   const merged = mergeObservationSnapshots([snapshot]);
   const conflicting = new Set(
@@ -309,7 +336,7 @@ export function confirmedCalendarObservations(
           ? 'UNKNOWN'
           : d.source.authority === 'MIRROR' && options.acceptMirror !== true
             ? 'MIRROR_NOT_ACCEPTED'
-            : staleOperational(d.tariffDay)
+            : staleOperational(d)
               ? 'STALE'
               : undefined;
     if (reason !== undefined) {

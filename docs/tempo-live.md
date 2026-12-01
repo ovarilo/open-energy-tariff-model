@@ -27,9 +27,12 @@ retrieval time, an optional `expiresAt` and findings.
 | `PROVISIONAL` | The source flags the colour as a fallback (no provider yet) | carried, never billed    |
 | `UNKNOWN`     | Not published yet, or not covered by the source             | none: never invented     |
 
-Freshness belongs to the snapshot, not to a day: `assessFreshness` returns `STALE` after
-`expiresAt` or after `maxAgeSeconds` since `retrievedAt`. Staleness asks for a refresh; it never
-changes a dated `CONFIRMED` value and never fills a gap.
+`assessFreshness` returns `STALE` after `expiresAt` or after `maxAgeSeconds` since
+`retrievedAt`. Staleness asks for a refresh; it never changes a dated `CONFIRMED` value and never
+fills a gap. A snapshot merged across sources reports the oldest `retrievedAt` and the earliest
+`expiresAt`, but each day keeps its own `retrievedAt` and its own source's `expiresAt`: a
+projection judges every day on these (see below). A day's `expiresAt` is transient, set by the
+provider or the cache when a snapshot is read; it is never stored and never makes a revision.
 
 Only `confirmedCalendarObservations` turns a snapshot into the `CalendarObservations` the
 resolver reads. It keeps `CONFIRMED` days and lists every other day in `excluded` with a reason
@@ -42,16 +45,21 @@ to blue.
 The caller states what the observations are for; the domain never reads the clock. The
 `freshness` option is required: no mode is ever implied by a missing option.
 
-| Use                                                          | Option                                                        | Rule                                      |
-| ------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------- |
-| Historical replay of archived observations                   | `freshness: { mode: 'historical-replay' }`                    | Kept whatever the freshness               |
-| New projection, past tariff days                             | `freshness: { mode: 'projection', now, policy, dayStartsAt }` | Kept; the result reports `freshness`      |
-| New projection, operational days (the current one and later) | same                                                          | Kept only when `FRESH`, otherwise `STALE` |
+| Use                                                          | Option                                                        | Rule                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Historical replay of archived observations                   | `freshness: { mode: 'historical-replay' }`                    | Kept whatever the freshness                                            |
+| New projection, past tariff days                             | `freshness: { mode: 'projection', now, policy, dayStartsAt }` | Kept; the result reports `freshness`                                   |
+| New projection, operational days (the current one and later) | same                                                          | Kept only when the day's own observation is `FRESH`, otherwise `STALE` |
 
 The current tariff day is the one holding `now` in the snapshot's time zone, with days starting
 at `dayStartsAt` (06:00 for Tempo, from the tariff's calendar dependency): at 05:59 Europe/Paris
-it is still the previous date. A `STALE` exclusion only leaves the day missing; the stored
-observation is neither changed nor deleted, and a successful refresh makes it usable again.
+it is still the previous date. An operational day is judged from the observation retained for
+it: its own `retrievedAt` within `maxAgeSeconds`, and its own source's `expiresAt`, if any, not
+passed. A failing mirror or an old stored day that the source no longer returns never makes
+another day stale. The result's `freshness` is the snapshot's (`assessFreshness`) and is only
+reported: the per-day `STALE` exclusions are the gate. A `STALE` exclusion only leaves the day
+missing; the stored observation is neither changed nor deleted, and a successful refresh makes it
+usable again.
 
 ## Source authority
 
@@ -157,9 +165,10 @@ prices a sample session (up to two hours at 7 kW from the first schedule interva
 | `--ledger-url`    | Price a sample session on a running EV Charge Ledger                                                 |
 
 The cache policy is fixed: no new call within 300 s of the last one, data stale after 6 h or
-after `expiresAt`. The run projects with that policy and prints the snapshot freshness: once the
-stored data is stale (for example after repeated refresh failures), today's and later tariff days
-are excluded as `STALE` and the projection stops `UNSUPPORTED`; earlier days stay usable.
+after `expiresAt`. The run projects with that policy and prints the snapshot freshness, which is
+only reported: once a day's stored observation is stale (for example after repeated refresh
+failures), that day is excluded as `STALE` if it is today or later, and the projection stops
+`UNSUPPORTED`; earlier days stay usable.
 
 The tariff id is `syn-tempo-6kva-<from>-<to>` with compact dates (32 characters, within the
 OCPI 36-character limit), and `last_updated` is the latest `publishedAt` of the days used. The

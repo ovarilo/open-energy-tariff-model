@@ -120,7 +120,15 @@ export function createJourTempoProvider(
 
       const retrievedAt = now();
       const days = tariffDays.map((tariffDay): CalendarDayObservation => {
-        const base = { calendar: CALENDAR, tariffDay, source, retrievedAt };
+        // Every day carries perime_apres, so a projection made directly from
+        // this snapshot judges each day's freshness as after a cache merge.
+        const base = {
+          calendar: CALENDAR,
+          tariffDay,
+          source,
+          retrievedAt,
+          expiresAt: document.expiresAt,
+        };
         const fromHistory = tariffDay < document.firstDay;
         const known = fromHistory ? past?.value : document.days;
         if (known === undefined || !known.has(tariffDay)) return { ...base, status: 'UNKNOWN' };

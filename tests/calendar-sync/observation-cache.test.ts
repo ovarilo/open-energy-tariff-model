@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { createObservationCache, MemoryObservationStore } from '../../src/index.ts';
+import {
+  confirmedCalendarObservations,
+  createObservationCache,
+  MemoryObservationStore,
+} from '../../src/index.ts';
 import type {
   CalendarDayObservation,
   CalendarObservationProvider,
@@ -37,6 +41,8 @@ interface Answer {
   readonly publishedAt?: string;
   readonly sourceRevision?: string;
   readonly expiresAt?: string;
+  /** Stamped on each day, as the Jour Tempo provider does with its expiry. */
+  readonly dayExpiresAt?: string;
 }
 
 /** Fake provider answering from a script of answers or failures, counting calls. */
@@ -60,6 +66,7 @@ function scriptedProvider(source: ObservationSource, script: (Answer | ProviderF
           retrievedAt,
           ...(step.publishedAt === undefined ? {} : { publishedAt: step.publishedAt }),
           ...(step.sourceRevision === undefined ? {} : { sourceRevision: step.sourceRevision }),
+          ...(step.dayExpiresAt === undefined ? {} : { expiresAt: step.dayExpiresAt }),
         }));
       return Promise.resolve({
         ok: true,
@@ -737,6 +744,117 @@ describe('createObservationCache', () => {
       expect(valuesOf(result.snapshot?.days)).toEqual({ '2026-11-28': 'BLUE' });
       expect(result.snapshot?.findings).toEqual([]);
       expect((await store.load())?.sources['mirror-test']).toEqual(stored);
+    });
+  });
+
+  describe('per-day freshness of a projection', () => {
+    // At 2026-11-29T10:00Z (11:00 Paris) the current tariff day is 2026-11-29.
+    const project = (snapshot: CalendarObservationSnapshot | undefined) =>
+      confirmedCalendarObservations(snapshot!, {
+        freshness: {
+          mode: 'projection',
+          now: clock.value,
+          policy: { maxAgeSeconds: policy.maxAgeSeconds },
+          dayStartsAt: '06:00',
+        },
+      });
+
+    test.each([
+      ['with its own expiry', '2026-11-29T12:00:00Z'],
+      ['without any expiry', undefined],
+    ])(
+      'a failing mirror does not make the refreshed authoritative days stale (%s)',
+      async (_label, authorityExpiresAt) => {
+        const values = { '2026-11-28': 'BLUE', '2026-11-29': 'RED' };
+        const rte = scriptedProvider(authority, [
+          {
+            values,
+            ...(authorityExpiresAt === undefined ? {} : { expiresAt: authorityExpiresAt }),
+          },
+        ]);
+        const jourtempo = scriptedProvider(mirror, [
+          { values, expiresAt: '2026-11-29T09:00:00Z' },
+          failure,
+        ]);
+        const cache = makeCache([rte, jourtempo]);
+        clock.value = '2026-11-29T08:00:00Z';
+        await cache.refresh(range);
+
+        // Two hours later, RTE answers again, Jour Tempo fails: its last good
+        // answer is past both its expiry and the maximum age.
+        clock.value = '2026-11-29T10:00:00Z';
+        const result = await cache.refresh(range, { force: true });
+        expect(result.failures.map((f) => f.sourceId)).toEqual(['mirror-test']);
+
+        const projection = project(result.snapshot);
+        expect(projection.freshness).toBe('STALE');
+        expect(projection.excluded).toEqual([]);
+        expect(projection.observations.days).toEqual(values);
+      },
+    );
+
+    test('an authoritative day is still stale past its own expiry', async () => {
+      const cache = makeCache([
+        scriptedProvider(authority, [
+          { values: { '2026-11-29': 'RED' }, expiresAt: '2026-11-29T09:30:00Z' },
+        ]),
+      ]);
+      clock.value = '2026-11-29T09:00:00Z';
+      await cache.refresh(range);
+      clock.value = '2026-11-29T09:31:00Z';
+      expect(project(await cache.current(range)).excluded).toEqual([
+        { tariffDay: '2026-11-29', reason: 'STALE' },
+      ]);
+    });
+
+    test('a stored day the source no longer returns is stale alone', async () => {
+      const wider: TariffDayRange = { fromTariffDay: '2026-11-28', toTariffDay: '2026-12-01' };
+      const cache = makeCache([
+        scriptedProvider(authority, [
+          { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED', '2026-11-30': 'WHITE' } },
+          { values: { '2026-11-28': 'BLUE', '2026-11-29': 'RED' } },
+        ]),
+      ]);
+      clock.value = '2026-11-29T08:00:00Z';
+      await cache.refresh(wider);
+      clock.value = '2026-11-29T10:00:00Z';
+      const result = await cache.refresh(wider, { force: true });
+
+      const projection = project(result.snapshot);
+      expect(projection.observations.days).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+      expect(projection.excluded).toEqual([{ tariffDay: '2026-11-30', reason: 'STALE' }]);
+    });
+
+    test('the per-day expiry is never stored and never makes a revision', async () => {
+      const store = new MemoryObservationStore();
+      const cache = makeCache(
+        [
+          scriptedProvider(mirror, [
+            {
+              values: { '2026-11-28': 'BLUE' },
+              expiresAt: '2026-11-30T09:00:00Z',
+              dayExpiresAt: '2026-11-30T09:00:00Z',
+            },
+            {
+              values: { '2026-11-28': 'BLUE' },
+              expiresAt: '2026-11-30T10:00:00Z',
+              dayExpiresAt: '2026-11-30T10:00:00Z',
+            },
+          ]),
+        ],
+        { store },
+      );
+      clock.value = '2026-11-30T08:00:00Z';
+      await cache.refresh(range);
+      clock.value = '2026-11-30T08:30:00Z';
+      const result = await cache.refresh(range, { force: true });
+
+      const stored = (await store.load())?.sources['mirror-test']?.lastGood;
+      expect(stored?.expiresAt).toBe('2026-11-30T10:00:00Z');
+      expect(stored?.days['2026-11-28']?.current).not.toHaveProperty('expiresAt');
+      expect(stored?.days['2026-11-28']?.history).toEqual([]);
+      // The returned snapshot carries the source's current expiry on each day.
+      expect(result.snapshot?.days[0]?.expiresAt).toBe('2026-11-30T10:00:00Z');
     });
   });
 });
