@@ -497,8 +497,14 @@ const sameRevision = (a: PublishedRevision, b: PublishedRevision) =>
  */
 function accumulate(
   previous: CalendarObservationSnapshot | undefined,
-  next: CalendarObservationSnapshot,
+  snapshot: CalendarObservationSnapshot,
 ): CalendarObservationSnapshot {
+  // A day's expiresAt is transient: the observation cache stamps it from the
+  // source's expiry for this run only, so the refresh state never keeps it.
+  const next = {
+    ...snapshot,
+    days: snapshot.days.map(({ expiresAt: _transient, ...observation }) => observation),
+  };
   if (
     previous === undefined ||
     previous.calendar !== next.calendar ||
