@@ -364,7 +364,7 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
   );
   if (codes.length > 0) return { failure: `output breaks [${codes}]`, actual };
   const strip = (plan: unknown) =>
-    expected.compareProvenance === true ? plan : withoutMember(plan, 'provenance');
+    expected.compareProvenance === true ? plan : withoutProvenance(plan);
   return jcsCanonicalJson(strip(actual.output)) === jcsCanonicalJson(strip(wanted))
     ? { actual }
     : { failure: 'output differs from the expected one', actual };
@@ -395,9 +395,9 @@ export function compareFindings(
   return undefined;
 }
 
-function withoutMember(value: unknown, member: string): unknown {
+function withoutProvenance(value: unknown): unknown {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== member));
+  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== 'provenance'));
 }
 
 interface Gap {
