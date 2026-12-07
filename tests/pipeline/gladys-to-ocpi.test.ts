@@ -220,7 +220,8 @@ describe('projectGladysTariffToOcpi221', () => {
     });
     const missingDay = { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' };
     // SHA-256 of JSON.stringify(result), recorded on the legacy resolver. The
-    // only change since: the plan's energy group is `energy-group`, not `energy`.
+    // only changes since: the plan's energy group is `energy-group`, not `energy`,
+    // and the HP/HC warning names `Contract.parameters.offPeakWindows` (text only).
     const legacyJson = (result: unknown) =>
       JSON.stringify(result).replaceAll('"groupId":"energy-group"', '"groupId":"energy"');
     test.each([
@@ -233,22 +234,22 @@ describe('projectGladysTariffToOcpi221', () => {
       [
         'HP/HC without contract',
         { ...hphc, period: june },
-        '4654e25e249afd2df40032b0601261c564cd08fc128698bc2d19b6a23883514f',
+        '2885237a03ce4c15fd83a4735c11e9d97b46d4e28e480b0d289dcdc2e5456ba8',
       ],
       [
         'HP/HC with a window across midnight',
         { ...hphc, period: june, contract: { subscribedPowerKva: '6', offPeakWindows: wrap } },
-        'f7730f7627e9141efe264bce1b427269aa087f9bf76a5843b1a5aef5861fcfe2',
+        '224b0bbdf96d65606e63d8ac0dc1dd12afedff42fb5047cee6952f766f631fe3',
       ],
       [
         'HP/HC with a contract but no windows',
         { ...hphc, period: june, contract: { subscribedPowerKva: '6' } },
-        '91bd1f591e58cccd6490ae193e9f6f44482b1234a90934b5f587e0762b2303e8',
+        '776d846a692deba5f18b10805ba838db59f2095f31359b1bc6fe6f2ed053d58d',
       ],
       [
         'HP/HC with another subscribed power',
         { ...hphc, period: june, contract: { subscribedPowerKva: '9', offPeakWindows: wrap } },
-        '5444cf50da02f8bf2740d9d15eac9a5f7f2f1e53f5fcccca60d707ad22c84d30',
+        '697f2b32403129a5a9c14bc8a11cc23a7b705ae83dd789bc87c4103fc86bc9f2',
       ],
       [
         'BASE',

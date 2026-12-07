@@ -17,7 +17,7 @@
       "code": "CONTRACT_TIME_BANDS",
       "category": "ASSUMPTION",
       "path": "/synthetic-peak-off-peak/6",
-      "detail": "Peak and off-peak hours of \"synthetic-peak-off-peak\" depend on the delivery point; supply them with ContractParameters.offPeakWindows."
+      "detail": "Peak and off-peak hours of \"synthetic-peak-off-peak\" depend on the delivery point; supply them with Contract.parameters.offPeakWindows."
     }
   ]
 }
