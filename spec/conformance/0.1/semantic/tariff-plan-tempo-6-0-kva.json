@@ -1,0 +1,32 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    { "calendarId": "FR_TEMPO", "dayStartsAt": "06:00", "values": ["BLUE", "RED"] }
+  ],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": { "from": "2026-08-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }],
+              "conditions": { "calendarValue": { "calendarId": "FR_TEMPO", "value": "RED" } }
+            }
+          ]
+        }
+      ],
+      "parameters": { "subscribedPowerKva": "6.0" }
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "example", "licence": "CC0-1.0" }
+}

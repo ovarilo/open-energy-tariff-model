@@ -720,6 +720,176 @@
           }
         ]
       }
+    },
+    {
+      "id": "semantic/valid-all-documents-together",
+      "kind": "semantic",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "calendar-observation-snapshot": "schema/valid/calendar-observation-snapshot-confirmed-and-unknown.json",
+        "resolved-schedule": "schema/valid/resolved-schedule-with-gap.json",
+        "conversion-report": "schema/valid/conversion-report-partial.json"
+      },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/valid-required-extension-implemented",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-required-extension.json" },
+      "consumer": { "implementedExtensions": ["https://example.org/etp/demand"] },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/etp-sem-002-unsupported-required-extension",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-required-extension.json" },
+      "consumer": { "implementedExtensions": [] },
+      "expect": { "codes": ["ETP-SEM-002"] }
+    },
+    {
+      "id": "semantic/etp-sem-003-unknown-time-zone",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-unknown-time-zone.json" },
+      "expect": { "codes": ["ETP-SEM-003"] }
+    },
+    {
+      "id": "semantic/etp-sem-004-duplicate-version-id",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-version-id.json" },
+      "expect": { "codes": ["ETP-SEM-004"] }
+    },
+    {
+      "id": "semantic/etp-sem-005-empty-effective-range",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-empty-effective-range.json" },
+      "expect": { "codes": ["ETP-SEM-005"] }
+    },
+    {
+      "id": "semantic/etp-sem-006-version-overlap",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-version-overlap.json" },
+      "expect": { "codes": ["ETP-SEM-006"] }
+    },
+    {
+      "id": "semantic/etp-sem-007-duplicate-group-id",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-group-id.json" },
+      "expect": { "codes": ["ETP-SEM-007"] }
+    },
+    {
+      "id": "semantic/etp-sem-008-duplicate-element-id",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-element-id.json" },
+      "expect": { "codes": ["ETP-SEM-008"] }
+    },
+    {
+      "id": "semantic/etp-sem-009-duplicate-calendar-reference",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-calendar-reference.json" },
+      "expect": { "codes": ["ETP-SEM-009"] }
+    },
+    {
+      "id": "semantic/etp-sem-010-unknown-calendar-reference",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-unknown-calendar-reference.json" },
+      "expect": { "codes": ["ETP-SEM-010"] }
+    },
+    {
+      "id": "semantic/etp-sem-011-unknown-calendar-value",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-unknown-calendar-value.json" },
+      "expect": { "codes": ["ETP-SEM-011"] }
+    },
+    {
+      "id": "semantic/etp-sem-012-empty-time-window",
+      "kind": "semantic",
+      "documents": { "contract": "semantic/contract-empty-off-peak-window.json" },
+      "expect": { "codes": ["ETP-SEM-012"] }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-with-condition",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json" },
+      "expect": { "codes": ["ETP-SEM-013"] }
+    },
+    {
+      "id": "semantic/etp-sem-014-duplicate-dimension-in-element",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-dimension-in-element.json" },
+      "expect": { "codes": ["ETP-SEM-014"] }
+    },
+    {
+      "id": "semantic/etp-sem-015-contract-plan-mismatch",
+      "kind": "semantic",
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-minimal.json",
+        "contract": "semantic/contract-other-plan.json"
+      },
+      "expect": { "codes": ["ETP-SEM-015"] }
+    },
+    {
+      "id": "semantic/etp-sem-016-subscribed-power-mismatch",
+      "kind": "semantic",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-9-kva.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "expect": { "codes": ["ETP-SEM-016"] }
+    },
+    {
+      "id": "semantic/etp-sem-017-observation-calendar-mismatch",
+      "kind": "semantic",
+      "documents": {
+        "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-other-calendar.json"
+      },
+      "expect": { "codes": ["ETP-SEM-017"] }
+    },
+    {
+      "id": "semantic/etp-sem-018-conflicting-day-observations",
+      "kind": "semantic",
+      "documents": {
+        "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-conflicting-days.json"
+      },
+      "expect": { "codes": ["ETP-SEM-018"] }
+    },
+    {
+      "id": "semantic/etp-sem-019-observation-time-zone-mismatch",
+      "kind": "semantic",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-other-time-zone.json"
+      },
+      "expect": { "codes": ["ETP-SEM-019"] }
+    },
+    {
+      "id": "semantic/etp-sem-020-undeclared-observed-value",
+      "kind": "semantic",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-undeclared-value.json"
+      },
+      "expect": { "codes": ["ETP-SEM-020"] }
+    },
+    {
+      "id": "semantic/etp-sem-022-lossless-with-loss",
+      "kind": "semantic",
+      "documents": { "conversion-report": "semantic/conversion-report-lossless-with-loss.json" },
+      "expect": { "codes": ["ETP-SEM-022"] }
+    },
+    {
+      "id": "semantic/etp-sem-023-status-without-finding",
+      "kind": "semantic",
+      "documents": {
+        "conversion-report": "semantic/conversion-report-partial-without-finding.json"
+      },
+      "expect": { "codes": ["ETP-SEM-023"] }
+    },
+    {
+      "id": "semantic/etp-sem-024-schedule-interval-order",
+      "kind": "semantic",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-undeclared-version.json" },
+      "expect": { "codes": ["ETP-SEM-024"] }
     }
   ]
 }
