@@ -13,7 +13,7 @@ export interface ProjectionSubscription {
   readonly definitionVersion: string;
   /** Half-open range of tariff days `[from, to)`. */
   readonly period: TariffDayRange;
-  readonly input: Omit<GladysToOcpiInput, 'calendars' | 'period' | 'ocpi'>;
+  readonly input: Omit<GladysToOcpiInput, 'observations' | 'period' | 'ocpi'>;
   readonly ocpi: {
     readonly countryCode: string;
     readonly partyId: string;

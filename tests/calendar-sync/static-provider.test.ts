@@ -1,17 +1,16 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { confirmedCalendarObservations, createStaticTempoProvider } from '../../src/index.ts';
 import type {
-  CalendarObservations,
   CalendarObservationSnapshot,
   ObservationSource,
   ProviderResult,
 } from '../../src/index.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import { readFixture } from '../support/fixtures.ts';
+import { valuesOf } from '../support/snapshot-values.ts';
 
-const sample = readFixture(
-  'calendars',
-  'fr-tempo-2026-03-22_2026-04-05.json',
-) as CalendarObservations;
+const sample = readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarFixture;
+const sampleSnapshot = calendarFixtureSnapshot(sample);
 
 const source: ObservationSource = {
   id: 'jour-tempo/tempo-historique.csv',
@@ -22,7 +21,7 @@ const source: ObservationSource = {
 };
 const retrievedAt = '2026-11-30T09:00:00+01:00';
 
-const provider = createStaticTempoProvider({ observations: sample, source, retrievedAt });
+const provider = createStaticTempoProvider({ observations: sampleSnapshot, source, retrievedAt });
 
 function snapshotOf(result: ProviderResult): CalendarObservationSnapshot {
   if (!result.ok) throw new Error(`provider failed: ${result.failure.message}`);
@@ -35,7 +34,7 @@ describe('createStaticTempoProvider', () => {
     'refuses a retrievedAt that is not an instant (%j) at construction',
     (at) => {
       expect(() =>
-        createStaticTempoProvider({ observations: sample, source, retrievedAt: at }),
+        createStaticTempoProvider({ observations: sampleSnapshot, source, retrievedAt: at }),
       ).toThrow(/retrievedAt/);
     },
   );
@@ -44,7 +43,12 @@ describe('createStaticTempoProvider', () => {
     'refuses a publishedAt that is not an instant (%j) at construction',
     (at) => {
       expect(() =>
-        createStaticTempoProvider({ observations: sample, source, retrievedAt, publishedAt: at }),
+        createStaticTempoProvider({
+          observations: sampleSnapshot,
+          source,
+          retrievedAt,
+          publishedAt: at,
+        }),
       ).toThrow(/publishedAt/);
     },
   );
@@ -52,7 +56,7 @@ describe('createStaticTempoProvider', () => {
   test('stamps every day with the given publishedAt, and none without it', async () => {
     const publishedAt = '2026-11-29T23:00:00Z';
     const published = createStaticTempoProvider({
-      observations: sample,
+      observations: sampleSnapshot,
       source,
       retrievedAt,
       publishedAt,
@@ -105,6 +109,49 @@ describe('createStaticTempoProvider', () => {
     ]);
   });
 
+  test('serves a known day with its own status and value, under the provider source', async () => {
+    const own = { ...sampleSnapshot.source, id: 'archive' };
+    const known = createStaticTempoProvider({
+      observations: {
+        ...sampleSnapshot,
+        days: [
+          {
+            calendar: 'FR_TEMPO',
+            tariffDay: '2026-03-22',
+            status: 'PROVISIONAL',
+            value: 'RED',
+            source: own,
+            retrievedAt: '2026-03-21T12:00:00Z',
+            publishedAt: '2026-03-21T11:00:00Z',
+          },
+          {
+            calendar: 'FR_TEMPO',
+            tariffDay: '2026-03-23',
+            status: 'UNKNOWN',
+            source: own,
+            retrievedAt: '2026-03-21T12:00:00Z',
+          },
+        ],
+      },
+      source,
+      retrievedAt,
+    });
+    const snapshot = snapshotOf(
+      await known.fetchObservations({ fromTariffDay: '2026-03-22', toTariffDay: '2026-03-24' }),
+    );
+    expect(snapshot.days).toEqual([
+      {
+        calendar: 'FR_TEMPO',
+        tariffDay: '2026-03-22',
+        status: 'PROVISIONAL',
+        value: 'RED',
+        source,
+        retrievedAt,
+      },
+      { calendar: 'FR_TEMPO', tariffDay: '2026-03-23', status: 'UNKNOWN', source, retrievedAt },
+    ]);
+  });
+
   test('the range end is exclusive and an empty range yields no day', async () => {
     const one = snapshotOf(
       await provider.fetchObservations({ fromTariffDay: '2026-03-29', toTariffDay: '2026-03-30' }),
@@ -129,7 +176,7 @@ describe('createStaticTempoProvider', () => {
       freshness: { mode: 'historical-replay' },
     });
     expect(accepted.excluded).toEqual([]);
-    expect(accepted.observations.days).toEqual(sample.days);
+    expect(valuesOf(accepted.snapshot)).toEqual(sample.days);
   });
 
   test('rejects an inverted or malformed range as a value, without throwing', async () => {

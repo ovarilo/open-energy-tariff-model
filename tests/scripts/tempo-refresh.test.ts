@@ -16,6 +16,7 @@ import {
   type TempoRefreshDeps,
   type TempoRefreshOptions,
 } from '../../scripts/tempo-refresh-run.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import { staticFixtureProvider } from '../../scripts/tempo-live-run.ts';
 import {
   createLedgerClient,
@@ -24,11 +25,7 @@ import {
   MemoryObservationStore,
   MemoryRefreshStateStore,
 } from '../../src/index.ts';
-import type {
-  CalendarObservationProvider,
-  CalendarObservations,
-  ProjectionSubscription,
-} from '../../src/index.ts';
+import type { CalendarObservationProvider, ProjectionSubscription } from '../../src/index.ts';
 import { calendar as rteCalendar, rteFake, tokenResponse } from '../integrations/rte/fake-rte.ts';
 import { fixturePath, readFixture, readJson } from '../support/fixtures.ts';
 import { mirror } from '../support/observation-sources.ts';
@@ -425,10 +422,9 @@ describe('runTempoRefresh: one refresh', () => {
   });
 
   describe('--provider static over the real calendar fixture', () => {
-    const calendar = readFixture(
-      'calendars',
-      'fr-tempo-2026-03-22_2026-04-05.json',
-    ) as CalendarObservations;
+    const calendar = calendarFixtureSnapshot(
+      readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarFixture,
+    );
 
     test('without acceptMirror, publishes nothing and exits 2 (MIRROR_NOT_ACCEPTED)', async () => {
       const { deps, documents } = harness({ providers: [staticFixtureProvider(calendar)] });
@@ -681,7 +677,9 @@ describe('mainTempoRefresh', () => {
         fetch,
         now: () => '2026-04-01T08:00:00Z',
         staticCalendar: () =>
-          readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarObservations,
+          calendarFixtureSnapshot(
+            readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarFixture,
+          ),
         readJson,
         out: (line) => out.push(line),
         err: (line) => err.push(line),

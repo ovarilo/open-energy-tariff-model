@@ -12,6 +12,7 @@ import type {
 } from '../../../src/index.ts';
 import { recordingSleep } from '../../support/fake-fetch.ts';
 import { readFixture } from '../../support/fixtures.ts';
+import { legacyCalendarOf, valuesOf } from '../../support/snapshot-values.ts';
 import {
   csvResponse,
   historyCsv,
@@ -121,17 +122,17 @@ describe('createJourTempoProvider', () => {
       await provider.fetchObservations(range('2027-01-14', '2027-01-16')),
     );
     const definition = readFixture('ir', 'synthetic-tempo.6kva.json') as TariffDefinition;
-    const resolve = (observations: ReturnType<typeof confirmedCalendarObservations>) =>
+    const resolve = (projection: ReturnType<typeof confirmedCalendarObservations>) =>
       resolveTariff({
         definition,
-        calendars: [observations.observations],
+        calendars: [legacyCalendarOf(projection.snapshot)],
         period: { fromTariffDay: '2027-01-15', toTariffDay: '2027-01-16' },
       });
 
     const refused = confirmedCalendarObservations(snapshot, {
       freshness: { mode: 'historical-replay' },
     });
-    expect(refused.observations.days).toEqual({});
+    expect(valuesOf(refused.snapshot)).toEqual({});
     expect(refused.excluded).toEqual([
       { tariffDay: '2027-01-14', reason: 'MIRROR_NOT_ACCEPTED' },
       { tariffDay: '2027-01-15', reason: 'UNKNOWN' },
@@ -141,7 +142,7 @@ describe('createJourTempoProvider', () => {
       acceptMirror: true,
       freshness: { mode: 'historical-replay' },
     });
-    expect(accepted.observations.days).toEqual({ '2027-01-14': 'WHITE' });
+    expect(valuesOf(accepted.snapshot)).toEqual({ '2027-01-14': 'WHITE' });
     const resolution = resolve(accepted);
     expect(resolution.gaps[0]?.reason).toBe('MISSING_CALENDAR_VALUE');
     expect(JSON.stringify(resolution)).not.toMatch(/BLUE/);

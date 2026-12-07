@@ -7,7 +7,7 @@
 // integer number of kWh and every product is exact.
 import { Decimal } from 'decimal.js';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import type { CalendarObservations } from '../../src/domain/calendar.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import {
   createLedgerClient,
   exportNativeOcpiTariff221,
@@ -26,8 +26,11 @@ const ledgerUrl = process.env.LEDGER_URL;
 const timeZone = 'Europe/Paris';
 
 const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
+// The synthetic calendar fixtures record no retrieval time; the resolver never reads it.
 const calendar = (...segments: string[]) =>
-  readFixture('calendars', ...segments) as CalendarObservations;
+  calendarFixtureSnapshot(readFixture('calendars', ...segments) as CalendarFixture, {
+    retrievedAt: '2026-11-30T00:00:00Z',
+  });
 
 const ocpi = {
   countryCode: 'FR',
@@ -39,7 +42,7 @@ const ocpi = {
 
 function project(
   key: string,
-  calendars: readonly CalendarObservations[],
+  observations: GladysToOcpiInput['observations'],
   period: GladysToOcpiInput['period'],
   contract?: GladysToOcpiInput['contract'],
   file: unknown = gladysFile,
@@ -49,7 +52,7 @@ function project(
     key,
     kva: '6',
     ...(contract === undefined ? {} : { contract }),
-    calendars,
+    observations,
     period,
     ocpi,
   });

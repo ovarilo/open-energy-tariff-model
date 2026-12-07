@@ -4,18 +4,18 @@ import { createObservationCache } from '../../src/index.ts';
 import type {
   CalendarDayObservation,
   CalendarObservationProvider,
-  CalendarObservations,
   ObservationCache,
   ObservationSource,
   ObservationStatus,
   ObservationStore,
 } from '../../src/index.ts';
+import type { CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import { readFixture } from './fixtures.ts';
 
 export const tempoSample = readFixture(
   'calendars',
   'fr-tempo-2026-03-22_2026-04-05.json',
-) as CalendarObservations;
+) as CalendarFixture;
 
 /** The synthetic 6 kVA Gladys contracts file the refresh subscriptions project. */
 export const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');

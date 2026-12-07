@@ -11,6 +11,7 @@ import {
   type TempoLiveDeps,
   type TempoLiveOptions,
 } from '../../scripts/tempo-live-run.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import {
   createLedgerClient,
   createStaticTempoProvider,
@@ -18,7 +19,6 @@ import {
 } from '../../src/index.ts';
 import type {
   CalendarObservationProvider,
-  CalendarObservations,
   ProviderResult,
   TariffDayRange,
 } from '../../src/index.ts';
@@ -36,10 +36,11 @@ import {
 import { readFixture } from '../support/fixtures.ts';
 import { mirror } from '../support/observation-sources.ts';
 
-const calendar = readFixture(
+const calendarFixture = readFixture(
   'calendars',
   'fr-tempo-2026-03-22_2026-04-05.json',
-) as CalendarObservations;
+) as CalendarFixture;
+const calendar = calendarFixtureSnapshot(calendarFixture);
 const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
 
 /**
@@ -53,7 +54,7 @@ function fakeMirror(
   return {
     source: mirror,
     fetchObservations(range: TariffDayRange): Promise<ProviderResult> {
-      const days = Object.entries(calendar.days)
+      const days = Object.entries(calendarFixture.days)
         .filter(([d]) => d >= range.fromTariffDay && d < range.toTariffDay && d <= lastDay)
         .map(([tariffDay, value]) => ({
           calendar: 'FR_TEMPO',
@@ -417,10 +418,12 @@ describe('runTempoLive', () => {
       expect(fixtureRetrievedAt('2026-11-30T09:00:00+01:00')).toBe('2026-11-30T08:00:00Z');
       expect(fixtureRetrievedAt(undefined)).toBeUndefined();
       expect(() =>
-        staticFixtureProvider({
-          ...calendar,
-          provenance: { ...calendar.provenance, retrievedAt: undefined },
-        } as unknown as CalendarObservations),
+        staticFixtureProvider(
+          calendarFixtureSnapshot({
+            ...calendarFixture,
+            provenance: { ...calendarFixture.provenance, retrievedAt: undefined },
+          } as unknown as CalendarFixture),
+        ),
       ).toThrow(/retrievedAt/);
     });
 

@@ -1,5 +1,8 @@
-import type { CalendarObservations } from '../domain/calendar.ts';
-import type { CalendarDayObservation, ObservationSource } from '../domain/calendar-observation.ts';
+import type {
+  CalendarDayObservation,
+  CalendarObservationSnapshot,
+  ObservationSource,
+} from '../domain/calendar-observation.ts';
 import type {
   CalendarObservationProvider,
   ProviderResult,
@@ -8,8 +11,12 @@ import type {
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 
 export interface StaticTempoProviderOptions {
-  /** Known values, for example a calendar fixture. */
-  readonly observations: CalendarObservations;
+  /**
+   * Known observations, for example a calendar fixture. Each day is served
+   * with its status and value only: `source`, `retrievedAt` and
+   * `publishedAt` below replace its own.
+   */
+  readonly observations: CalendarObservationSnapshot;
   readonly source: ObservationSource;
   /** When the observations were collected, ISO 8601 with offset. */
   readonly retrievedAt: string;
@@ -22,8 +29,9 @@ export interface StaticTempoProviderOptions {
 
 /**
  * Offline provider over already known observations (fixtures, archives).
- * A day present in `observations` is returned as `CONFIRMED`; any other day of
- * the range is `UNKNOWN`, never invented.
+ * A day present in `observations` is returned with its status and value (the
+ * first one when a day appears twice); any other day of the range is
+ * `UNKNOWN`, never invented.
  */
 export function createStaticTempoProvider(
   options: StaticTempoProviderOptions,
@@ -31,6 +39,8 @@ export function createStaticTempoProvider(
   const { observations, source, retrievedAt, publishedAt } = options;
   requireInstant('retrievedAt', retrievedAt);
   if (publishedAt !== undefined) requireInstant('publishedAt', publishedAt);
+  const known = new Map<string, CalendarDayObservation>();
+  for (const d of observations.days) if (!known.has(d.tariffDay)) known.set(d.tariffDay, d);
   return {
     source,
     fetchObservations(range: TariffDayRange): Promise<ProviderResult> {
@@ -47,11 +57,12 @@ export function createStaticTempoProvider(
         });
       }
       const days: CalendarDayObservation[] = tariffDays.map((tariffDay) => {
-        const value = observations.days[tariffDay];
+        const day = known.get(tariffDay);
         return {
           calendar: observations.calendar,
           tariffDay,
-          ...(value === undefined ? { status: 'UNKNOWN' } : { status: 'CONFIRMED', value }),
+          status: day?.status ?? 'UNKNOWN',
+          ...(day?.value === undefined ? {} : { value: day.value }),
           source,
           retrievedAt,
           ...(publishedAt === undefined ? {} : { publishedAt }),

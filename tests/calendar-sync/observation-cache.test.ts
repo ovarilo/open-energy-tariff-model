@@ -789,7 +789,7 @@ describe('createObservationCache', () => {
         const projection = project(result.snapshot);
         expect(projection.freshness).toBe('STALE');
         expect(projection.excluded).toEqual([]);
-        expect(projection.observations.days).toEqual(values);
+        expect(valuesOf(projection.snapshot.days)).toEqual(values);
       },
     );
 
@@ -825,7 +825,7 @@ describe('createObservationCache', () => {
         },
       });
       expect(projection.excluded).toEqual([{ tariffDay: '2026-11-30', reason: 'STALE' }]);
-      expect(projection.observations.days).toEqual({ '2026-11-29': 'RED' });
+      expect(valuesOf(projection.snapshot.days)).toEqual({ '2026-11-29': 'RED' });
     });
 
     test('an authoritative day is still stale past its own expiry', async () => {
@@ -856,7 +856,10 @@ describe('createObservationCache', () => {
       const result = await cache.refresh(wider, { force: true });
 
       const projection = project(result.snapshot);
-      expect(projection.observations.days).toEqual({ '2026-11-28': 'BLUE', '2026-11-29': 'RED' });
+      expect(valuesOf(projection.snapshot.days)).toEqual({
+        '2026-11-28': 'BLUE',
+        '2026-11-29': 'RED',
+      });
       expect(projection.excluded).toEqual([{ tariffDay: '2026-11-30', reason: 'STALE' }]);
     });
 

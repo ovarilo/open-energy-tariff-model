@@ -6,7 +6,7 @@ import {
   createRteTempoProvider,
   createStaticTempoProvider,
   type CalendarObservationProvider,
-  type CalendarObservations,
+  type CalendarObservationSnapshot,
   type ResolvedSchedule,
 } from '../src/index.ts';
 import { parseLocalDate } from '../src/domain/tariff-day-range.ts';
@@ -55,23 +55,12 @@ export function fixtureRetrievedAt(at: string | undefined): string | undefined {
 
 /** `--provider static`: the calendar fixture, as a mirror. */
 export function staticFixtureProvider(
-  observations: CalendarObservations,
+  observations: CalendarObservationSnapshot,
 ): CalendarObservationProvider {
-  const { provenance } = observations;
-  const retrievedAt = fixtureRetrievedAt(provenance.retrievedAt);
-  if (retrievedAt === undefined) {
-    // Never the clock: a fixture without a retrieval time is refused.
-    throw new Error('the static Tempo fixture has no provenance.retrievedAt.');
-  }
+  const { retrievedAt } = observations;
   return createStaticTempoProvider({
     observations,
-    source: {
-      id: provenance.sourceId,
-      authority: 'MIRROR',
-      ...(provenance.uri === undefined ? {} : { uri: provenance.uri }),
-      licence: provenance.licence,
-      attribution: provenance.attribution ?? provenance.sourceId,
-    },
+    source: { ...observations.source, authority: 'MIRROR' },
     retrievedAt,
     // The fixture's retrieval is its publication: it gives OCPI `last_updated`.
     publishedAt: retrievedAt,
@@ -84,7 +73,7 @@ export interface TempoProviderDeps {
   readonly fetch?: typeof globalThis.fetch;
   readonly now: () => string;
   /** The `--provider static` calendar fixture, read only when that provider is asked for. */
-  readonly staticCalendar: () => CalendarObservations;
+  readonly staticCalendar: () => CalendarObservationSnapshot;
 }
 
 export type BuiltTempoProviders =
