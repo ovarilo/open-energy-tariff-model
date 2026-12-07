@@ -11,6 +11,7 @@ import {
 import {
   type DocumentRule,
   type PivotSemanticOptions,
+  type RuleViolation,
   type SemanticFinding,
   toFinding,
 } from './semantic/finding.ts';
@@ -64,11 +65,11 @@ export interface PivotSemanticInput {
   readonly report?: ConversionReport;
 }
 
-/** A rule that reads several documents of the input together. */
-export type CrossDocumentRule = (
-  input: PivotSemanticInput,
-  options: PivotSemanticOptions,
-) => readonly SemanticFinding[];
+/** Rules that read several documents of the input together; their violations lie in `document`. */
+interface CrossDocumentRule {
+  readonly document: PivotDocumentKind;
+  readonly run: (input: PivotSemanticInput) => readonly RuleViolation[];
+}
 
 /** Rules of each kind of document alone, in code order, as §13 "Applies to" lists them. */
 const DOCUMENT_RULES: {
@@ -102,14 +103,23 @@ const DOCUMENT_RULES: {
 
 /** Rules over documents combined: contract with plan, snapshot with plan, in code order. */
 const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
-  ({ contract, plan }) =>
-    contract && plan
-      ? [...contractPlanRule(contract, plan), ...subscribedPowerRule(contract, plan)]
-      : [],
-  ({ snapshot, plan }) =>
-    snapshot && plan
-      ? [...observationTimeZoneRule(snapshot, plan), ...undeclaredObservedValueRule(snapshot, plan)]
-      : [],
+  {
+    document: 'contract',
+    run: ({ contract, plan }) =>
+      contract && plan
+        ? [...contractPlanRule(contract, plan), ...subscribedPowerRule(contract, plan)]
+        : [],
+  },
+  {
+    document: 'calendar-observation-snapshot',
+    run: ({ snapshot, plan }) =>
+      snapshot && plan
+        ? [
+            ...observationTimeZoneRule(snapshot, plan),
+            ...undeclaredObservedValueRule(snapshot, plan),
+          ]
+        : [],
+  },
 ];
 
 /** The findings of the rules of one kind of document; none when it is not given. */
@@ -139,6 +149,8 @@ export function validatePivotSemantics(
     ...checkDocument('calendar-observation-snapshot', input.snapshot, options),
     ...checkDocument('resolved-schedule', input.schedule, options),
     ...checkDocument('conversion-report', input.report, options),
-    ...CROSS_DOCUMENT_RULES.flatMap((rule) => rule(input, options)),
+    ...CROSS_DOCUMENT_RULES.flatMap(({ document, run }) =>
+      run(input).map((violation) => toFinding(document, violation)),
+    ),
   ];
 }
