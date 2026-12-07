@@ -272,7 +272,7 @@ export type ProjectionFreshness =
       /** Current instant, ISO 8601 with offset; never read from a clock here. */
       readonly now: string;
       readonly policy: FreshnessPolicy;
-      /** The calendar's `CalendarDependency.dayStartsAt` (06:00 for Tempo). */
+      /** The calendar's `CalendarReference.dayStartsAt` (06:00 for Tempo). */
       readonly dayStartsAt: LocalTime;
     };
 

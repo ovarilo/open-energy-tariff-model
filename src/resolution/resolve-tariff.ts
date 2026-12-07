@@ -1,5 +1,4 @@
 import { Decimal } from 'decimal.js';
-import type { CalendarObservations } from '../domain/calendar.ts';
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
 import { addDecimalStrings, isDecimalString } from '../domain/decimal-string.ts';
@@ -13,7 +12,6 @@ import type {
   ScheduleGap,
   ScheduleInterval,
 } from '../domain/resolved-schedule.ts';
-import type { ResolutionGap, ResolvedSchedule } from '../domain/schedule.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
 import type {
   ComponentGroup,
@@ -22,8 +20,6 @@ import type {
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import type { DecimalString, LocalDate, TimeWindow } from '../domain/pivot-common.ts';
-import type { ContractParameters, TariffDefinition } from '../domain/tariff.ts';
-import { legacyToPivotPlan } from './legacy-to-pivot.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** Half-open range of TARIFF days `[from, to)` to resolve. */
@@ -31,23 +27,6 @@ export interface TariffDayPeriod {
   readonly fromTariffDay: LocalDate;
   readonly toTariffDay: LocalDate;
 }
-
-export interface ResolutionRequest {
-  readonly definition: TariffDefinition;
-  readonly contract?: ContractParameters;
-  readonly calendars: readonly CalendarObservations[];
-  /**
-   * Half-open range of TARIFF days `[from, to)`. A tariff day starts at the
-   * calendar dependency's `dayStartsAt` (06:00 for Tempo), or at 00:00 when the
-   * definition has no calendar dependency.
-   */
-  readonly period: TariffDayPeriod;
-}
-
-/** A resolution result, with every period that could not be resolved, in order. */
-export type ResolutionResult = ConversionResult<ResolvedSchedule> & {
-  readonly gaps: readonly ResolutionGap[];
-};
 
 export interface PlanResolutionRequest {
   readonly plan: TariffPlan;
@@ -194,32 +173,6 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     };
   }
   return subscriptions.length > 0 ? partial(schedule, subscriptions) : lossless(schedule);
-}
-
-/**
- * Resolves a legacy definition: maps it with `legacyToPivotPlan` and resolves
- * it like `resolvePlan`, treating the legacy `CalendarObservations` values as
- * CONFIRMED observations. A schedule with gaps yields no `data`;
- * the gaps are returned alongside.
- */
-export function resolveTariff(request: ResolutionRequest): ResolutionResult {
-  const { definition, contract: parameters, calendars, period } = request;
-  const { plan, contract } = legacyToPivotPlan(definition, parameters);
-  const resolution = resolve(
-    plan,
-    contract,
-    (calendarId, tariffDay) => calendars.find((c) => c.calendar === calendarId)?.days[tariffDay],
-    period,
-  );
-  if (resolution.kind === 'refused') return { ...unsupported([resolution.warning]), gaps: [] };
-  const { specVersion: _, gaps, ...schedule } = resolution.schedule;
-  const first = gaps[0];
-  if (first !== undefined) return { ...unsupported([gapWarning(first)]), gaps };
-  const { subscriptions } = resolution;
-  return {
-    ...(subscriptions.length > 0 ? partial(schedule, subscriptions) : lossless(schedule)),
-    gaps: [],
-  };
 }
 
 function gapWarning(gap: ScheduleGap): string {
