@@ -62,7 +62,8 @@ const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
  * the result's own.
  *
  * @throws RangeError when a warning or an unmapped feature is not
- * classified, or when a LOSSLESS result holds a finding that marks a loss.
+ * classified, when a LOSSLESS result holds a finding that marks a loss, or
+ * when a PARTIAL or UNSUPPORTED result holds no finding.
  */
 export function toConversionReport(
   result: ConversionResult<unknown>,
@@ -87,6 +88,9 @@ export function toConversionReport(
   const loss = findings.find((f) => LOSS_CATEGORIES.has(f.category));
   if (result.status === 'LOSSLESS' && loss !== undefined) {
     throw new RangeError(`A LOSSLESS result holds the ${loss.category} finding ${loss.code}.`);
+  }
+  if (result.status !== 'LOSSLESS' && findings.length === 0) {
+    throw new RangeError(`A ${result.status} result holds no finding (ETP-SEM-023).`);
   }
   return { specVersion: SPEC_VERSION, status: result.status, source, findings };
 }
