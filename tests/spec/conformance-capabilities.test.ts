@@ -169,7 +169,8 @@ describe('claimProblems', () => {
   });
 
   test('accepts negative and absent claims without evidence', () => {
-    expect(problems({ 'tiered-pricing': { status: 'UNSUPPORTED' } })).toEqual([]);
+    expect(problems({ 'time-windows': { status: 'UNSUPPORTED' } })).toEqual([]);
+    expect(problems({ 'tiered-pricing': { status: 'NOT_EVALUATED' } })).toEqual([]);
     expect(statusOf(declare({}), 'time-windows')).toBe('NOT_EVALUATED');
   });
 
@@ -178,6 +179,10 @@ describe('claimProblems', () => {
     [
       { 'tiered-pricing': { status: 'SUPPORTED', evidence: ['a'] } },
       'tiered-pricing: SUPPORTED claimed for a feature the specification does not define',
+    ],
+    [
+      { 'tiered-pricing': { status: 'UNSUPPORTED' } },
+      'tiered-pricing: UNSUPPORTED claimed for a feature the specification does not define',
     ],
     [{ 'time-windows': { status: 'PASSTHROUGH' } }, 'time-windows: PASSTHROUGH without evidence'],
     [

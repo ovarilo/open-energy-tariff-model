@@ -26,8 +26,9 @@ two files. It writes nothing and exits 1 when:
 - a manifest executes no case;
 - a case cites a feature that is not in the catalog;
 - a declaration claims `SUPPORTED`, `SUPPORTED_WITH_LOSS` or `PASSTHROUGH`
-  without a passing case of its manifest that cites the feature, or claims it
-  for a `NOT_SPECIFIED` feature;
+  without a passing case of its manifest that cites the feature;
+- a declaration claims any status but `NOT_EVALUATED` for a `NOT_SPECIFIED`
+  feature;
 - a declaration names a manifest that does not exist.
 
 The output depends only on those inputs: no timestamp, no revision, no
@@ -46,8 +47,11 @@ result.
 | `UNSUPPORTED`         | The component declares it does not handle the feature.                                     |
 | `NOT_EVALUATED`       | The declaration makes no claim on the feature.                                             |
 
-A `NOT_SPECIFIED` feature is one the specification does not define yet; its
-row lists the issues that track it, and no component can claim to support it.
+A `NOT_SPECIFIED` feature is one the specification does not define yet. It is
+`NOT_EVALUATED` for every component: there is nothing to support or to refuse
+until the specification defines it, so a declaration leaves it out (or states
+`NOT_EVALUATED`), and neither a positive status nor `UNSUPPORTED` is accepted.
+The issues that track it are listed in its catalog entry and in its row.
 
 ## JSON format
 

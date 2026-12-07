@@ -71,7 +71,7 @@ const core: CapabilityDeclaration = {
   claims: {
     'b-feature': { status: 'SUPPORTED', evidence: ['x/two'] },
     'a-feature': { status: 'SUPPORTED', evidence: ['x/two', 'x/one'] },
-    'z-future': { status: 'UNSUPPORTED' },
+    'z-future': { status: 'NOT_EVALUATED' },
   },
 };
 
@@ -125,7 +125,7 @@ describe('buildMatrix', () => {
       issues: [9],
       support: {
         'exporter/x': { status: 'NOT_EVALUATED', evidence: [] },
-        'reference-core': { status: 'UNSUPPORTED', evidence: [] },
+        'reference-core': { status: 'NOT_EVALUATED', evidence: [] },
       },
     });
   });
@@ -274,7 +274,7 @@ describe('matrix rendering', () => {
     const markdown = renderMatrixMarkdown(built(input));
     expect(markdown).toContain('bun run conformance:matrix');
     expect(markdown).toContain(
-      '| `z-future` | Z future \\| piped | NOT_SPECIFIED | E | #9 | NOT_EVALUATED | UNSUPPORTED |',
+      '| `z-future` | Z future \\| piped | NOT_SPECIFIED | E | #9 | NOT_EVALUATED | NOT_EVALUATED |',
     );
     expect(markdown.endsWith('\n')).toBe(true);
   });

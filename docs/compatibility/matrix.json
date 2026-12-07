@@ -314,7 +314,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }
@@ -397,7 +397,6 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
-            "identity/tempo-example-plan",
             "resolution/corrected-observation"
           ]
         }
@@ -506,7 +505,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }
@@ -533,7 +532,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }
@@ -587,7 +586,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }
@@ -643,7 +642,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }
@@ -1382,7 +1381,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }
@@ -1406,7 +1405,7 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "UNSUPPORTED",
+          "status": "NOT_EVALUATED",
           "evidence": []
         }
       }

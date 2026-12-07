@@ -51,8 +51,8 @@ export function statusOf(declaration: CapabilityDeclaration, feature: string): C
 
 /**
  * What is wrong with a declaration's claims, given the run of its manifest:
- * a feature missing from the catalog, a positive claim on a feature the
- * specification does not define, or without evidence, or whose evidence is
+ * a feature missing from the catalog, any claim but NOT_EVALUATED on a feature
+ * the specification does not define, a positive claim without evidence, or whose evidence is
  * not a case of the manifest that cites the feature and passed.
  */
 export function claimProblems(
@@ -73,13 +73,14 @@ export function claimProblems(
       problems.push(`${feature}: not in the feature catalog`);
       continue;
     }
-    if (!POSITIVE_STATUSES.has(status)) continue;
+    if (status === 'NOT_EVALUATED') continue;
     if (entry.specStatus !== 'SPECIFIED') {
       problems.push(
         `${feature}: ${status} claimed for a feature the specification does not define`,
       );
       continue;
     }
+    if (!POSITIVE_STATUSES.has(status)) continue;
     if (ids.length === 0) {
       problems.push(`${feature}: ${status} without evidence`);
       continue;

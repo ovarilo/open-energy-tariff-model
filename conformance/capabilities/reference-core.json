@@ -51,9 +51,6 @@
       "status": "SUPPORTED",
       "evidence": ["schema/valid/contract-minimal", "semantic/valid-all-documents-together"]
     },
-    "contract-segments": {
-      "status": "UNSUPPORTED"
-    },
     "contract-time-bands": {
       "status": "SUPPORTED",
       "evidence": [
@@ -70,7 +67,7 @@
     },
     "corrected-observation": {
       "status": "SUPPORTED",
-      "evidence": ["resolution/corrected-observation", "identity/tempo-example-plan"]
+      "evidence": ["resolution/corrected-observation"]
     },
     "currency": {
       "status": "SUPPORTED",
@@ -84,18 +81,9 @@
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/price-as-number", "schema/invalid/price-with-decimal-comma"]
     },
-    "demand-charges": {
-      "status": "UNSUPPORTED"
-    },
-    "dst-boundary-rule": {
-      "status": "UNSUPPORTED"
-    },
     "dst-transitions": {
       "status": "SUPPORTED",
       "evidence": ["resolution/boundary-in-dst-gap", "resolution/tempo-23-hour-tariff-day"]
-    },
-    "dynamic-price-indexes": {
-      "status": "UNSUPPORTED"
     },
     "effective-dates": {
       "status": "SUPPORTED",
@@ -103,9 +91,6 @@
         "schema/invalid/local-date-february-30",
         "semantic/etp-sem-005-empty-effective-range"
       ]
-    },
-    "ev-charging-profile": {
-      "status": "UNSUPPORTED"
     },
     "exclusive-composition": {
       "status": "SUPPORTED",
@@ -242,12 +227,6 @@
     "tariff-plan": {
       "status": "SUPPORTED",
       "evidence": ["schema/valid/tariff-plan-minimal", "schema/invalid/extra-top-level-field"]
-    },
-    "tax-rates": {
-      "status": "UNSUPPORTED"
-    },
-    "tiered-pricing": {
-      "status": "UNSUPPORTED"
     },
     "time-windows": {
       "status": "SUPPORTED",

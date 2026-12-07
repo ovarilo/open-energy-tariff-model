@@ -1653,7 +1653,7 @@
       "id": "identity/tempo-example-plan",
       "kind": "identity",
       "category": "content-identity",
-      "features": ["content-hash", "corrected-observation"],
+      "features": ["content-hash"],
       "specSections": ["8.2", "10.1"],
       "description": "Hashes of the Tempo example plan, which resolution/tempo-day-start-and-version-change and resolution/corrected-observation both resolve: a corrected observation changes the schedule, never these hashes.",
       "document": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",

@@ -35,7 +35,7 @@ statuses and how to register a source.
 
 | Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | importer/gladys-contracts-v1 | reference-core |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ev-charging-profile` | EV-charging profile | NOT_SPECIFIED | A | #85 | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
+| `ev-charging-profile` | EV-charging profile | NOT_SPECIFIED | A | #85 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `optional-extensions` | Optional extensions | SPECIFIED | 11 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `required-extensions` | Required extensions | SPECIFIED | 11 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 
@@ -46,12 +46,12 @@ statuses and how to register a source.
 | `arbitrary-precision` | Exact sums of decimals of any precision | SPECIFIED | 9.1, 9.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `decimal-scale` | Scale of decimal values | SPECIFIED | 3.2, 9.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `decimal-values` | Decimal values as strings | SPECIFIED | 3.2, 9.1 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `demand-charges` | Demand charges on measured peak power | NOT_SPECIFIED | C |  | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
-| `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
+| `demand-charges` | Demand charges on measured peak power | NOT_SPECIFIED | C |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `negative-price` | Negative prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `subscription-component` | Subscription price component | SPECIFIED | 4.7, 7.1 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `tax-rates` | Tax rates and tax components | NOT_SPECIFIED | 9.3 | #84 | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
-| `tiered-pricing` | Tiered pricing by consumed volume | NOT_SPECIFIED | 1.2 |  | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
+| `tax-rates` | Tax rates and tax components | NOT_SPECIFIED | 9.3 | #84 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `tiered-pricing` | Tiered pricing by consumed volume | NOT_SPECIFIED | 1.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `unknown-price` | Unknown prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `zero-price` | Explicit zero prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 
@@ -96,10 +96,10 @@ statuses and how to register a source.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `calendar-value-conditions` | Conditions on a calendar value | SPECIFIED | 4.6, 8.3 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `conflicting-observations` | Conflicting calendar observations | SPECIFIED | 6.3, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
+| `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED |
+| `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `dst-transitions` | Daylight saving time transitions | SPECIFIED | 8.7 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `missing-observation` | Missing calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
