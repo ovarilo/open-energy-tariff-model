@@ -18,7 +18,7 @@ import type { TariffPlanVersion } from './tariff-plan.ts';
  * @throws RangeError on a non-finite number or a lone surrogate (RFC 8785
  *   §3.2.2.2, §3.2.2.3).
  * @throws TypeError on a value JSON cannot hold as is: `undefined` outside an
- *   object member, a function, a symbol, a bigint, or an object that is
+ *   object member (an array hole included), a function, a symbol, a bigint, or an object that is
  *   neither an array nor a plain object (Date, Map, class instance, Temporal
  *   value), which `JSON.stringify` would turn into something else.
  */
@@ -60,10 +60,15 @@ function assertPlainJson(value: unknown, path: string): void {
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((item: unknown, i) => {
-      if (item === undefined) throw new TypeError(`Cannot hash undefined at ${path}/${i}`);
+    // An index loop, not forEach: forEach skips holes, which JSON.stringify
+    // writes as null. A hole is refused like undefined.
+    for (let i = 0; i < value.length; i++) {
+      const item: unknown = value[i];
+      if (!(i in value) || item === undefined) {
+        throw new TypeError(`Cannot hash undefined at ${path}/${i}`);
+      }
       assertPlainJson(item, `${path}/${i}`);
-    });
+    }
     return;
   }
   if (typeof value === 'object' && isPlainObject(value)) {

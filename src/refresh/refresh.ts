@@ -191,6 +191,9 @@ export interface RefreshTempoProjectionsResult {
  * @throws RangeError before any call on a duplicate projection id, a
  * `tariffIdBase` longer than 23 characters, an invalid period or a period
  * not contained in `range`.
+ * @throws TypeError or RangeError before any call on a subscription that
+ * `subscriptionHash` cannot hash (see `canonicalJson`), such as a
+ * `gladysFile` holding a Date, a class instance or an array hole.
  */
 export async function refreshTempoProjections(
   input: RefreshTempoProjectionsInput,
@@ -454,6 +457,9 @@ function validate(subscriptions: readonly ProjectionSubscription[], range: Tarif
       );
     }
   }
+  // Hashes every subscription now: a value canonicalJson refuses would
+  // otherwise throw after the state is loaded and the cache refreshed.
+  for (const subscription of subscriptions) subscriptionHash(subscription);
   // Validates every period.
   affectedProjections(subscriptions, []);
   // Regeneration reads only the range's observations: a day outside it
