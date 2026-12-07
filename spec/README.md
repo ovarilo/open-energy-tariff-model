@@ -19,6 +19,11 @@ incompatibly.
 Every schema has the `$id`
 `https://ovarilo.github.io/energy-tariff-ocpi/spec/<specVersion>/<name>.schema.json`.
 
+The examples show valid documents, not the output of a given importer. In the
+Gladys conversion report example, the category of each finding is
+illustrative: the Gladys importer's classification of these notes is settled
+by #58.
+
 ## Sources of truth
 
 - **The RFC prose is normative.** Where it and a schema disagree, the prose
