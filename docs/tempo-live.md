@@ -64,7 +64,7 @@ fills a gap. A snapshot merged across sources reports the oldest `retrievedAt` a
 projection judges every day on these (see below). A day's `expiresAt` is transient, set by the
 provider or the cache when a snapshot is read; it is never stored and never makes a revision.
 
-Only `confirmedCalendarObservations` turns a snapshot into the `CalendarObservations` the
+Only `confirmedCalendarObservations` turns a snapshot into the confirmed snapshot the
 resolver reads. It keeps `CONFIRMED` days and lists every other day in `excluded` with a reason
 (`PROVISIONAL`, `UNKNOWN`, `MIRROR_NOT_ACCEPTED`, `SOURCE_CONFLICT`, `STALE`). An excluded day
 is absent, so the resolver reports `MISSING_CALENDAR_VALUE`: a missing colour is never defaulted

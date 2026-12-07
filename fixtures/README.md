@@ -18,9 +18,6 @@ repository and transform it in memory; see
 | File                                                       | Kind              | Licence    | Version                                    |
 | ---------------------------------------------------------- | ----------------- | ---------- | ------------------------------------------ |
 | `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic         | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
-| `ir/synthetic-base.6kva.json`                              | synthetic         | CC0-1.0    | same two versions                          |
-| `ir/synthetic-peak-off-peak.6kva.json`                     | synthetic         | CC0-1.0    | same two versions                          |
-| `ir/synthetic-tempo.6kva.json`                             | synthetic         | CC0-1.0    | same two versions                          |
 | `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real              | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30   |
 | `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json` | real, one removed | etalab-2.0 | derived from the sample above              |
 | `calendars/synthetic/fr-tempo-spring-dst-2026.json`        | synthetic         | CC0-1.0    | 2026-03-28 to 2026-03-30                   |
@@ -49,14 +46,6 @@ repository and transform it in memory; see
   10 000 integers, monthly subscription). Two versions: 2026-02-01 to
   2026-07-31 (inclusive `end_date`) and 2026-08-01 open-ended. Tempo slots are
   the Gladys half-hour lists (off-peak 22:00–06:00, peak 06:00–22:00).
-
-## IR golden files (`ir/`)
-
-Expected `TariffDefinition` output of the Gladys importer for the three keys of
-`sources/gladys/contracts-v1.synthetic-6kva.json`, CC0-1.0. Their `provenance`
-block is what the importer writes for any Gladys input (`licence`
-`NOASSERTION`, with a note on the energy-contracts repository); it describes
-the importer's output, not the licence of these files.
 
 ## Real sources used by gated tests
 
@@ -177,7 +166,7 @@ object.
 ## Research (synthetic, CC0-1.0)
 
 Neutral descriptions of tariffs the IR does not cover, kept to document its
-gaps. Tests assert that none of them is a valid IR `TariffDefinition`.
+gaps. Tests assert that none of them is a valid Energy Tariff Pivot 0.1 tariff plan.
 
 | File                                             | Tariff                                                    |
 | ------------------------------------------------ | --------------------------------------------------------- |
