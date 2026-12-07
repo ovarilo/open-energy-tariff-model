@@ -1,12 +1,56 @@
-import { lossless, type ConversionResult } from '../../domain/conversion.ts';
+import { Decimal } from 'decimal.js';
+import {
+  lossless,
+  partial,
+  withClassifiedWarnings,
+  type ConversionResult,
+} from '../../domain/conversion.ts';
+import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import { jsonPointer } from '../../domain/json-pointer.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
 
-/** Returns the verbatim tariff of a native OCPI import, as a clone. */
+/**
+ * Returns the tariff of a native OCPI import as a parsed object, in a clone.
+ *
+ * A tariff imported from its raw text keeps the source lexeme of each
+ * price: a price whose parsed number is not that exact value (digits beyond
+ * binary64, a lexeme that underflows or overflows) gives a
+ * `PRICE_PRECISION_LOST` finding, and the result is PARTIAL with the data
+ * still returned. Only prices are checked. For a raw-text import,
+ * `exportNativeOcpiTariff221Source` is the lossless path. A tariff imported
+ * as a parsed object has no lexemes, so no such loss can be detected.
+ */
 export function exportNativeOcpiTariff221(
   native: NativeOcpiTariff221,
 ): ConversionResult<Tariff221> {
-  return lossless(structuredClone(native.tariff));
+  const tariff = structuredClone(native.tariff);
+  const findings = precisionLosses(native);
+  return findings.length === 0
+    ? lossless(tariff)
+    : withClassifiedWarnings((details) => partial(tariff, [], details), findings);
+}
+
+function precisionLosses(native: NativeOcpiTariff221): ConversionFinding[] {
+  const findings: ConversionFinding[] = [];
+  native.tariff.elements.forEach((element, i) => {
+    element.price_components.forEach((component, j) => {
+      const path = jsonPointer('elements', i, 'price_components', j, 'price');
+      const lexeme = native.source?.priceLexemes.get(path);
+      if (lexeme === undefined || holdsExactly(component.price, lexeme)) return;
+      findings.push({
+        code: 'PRICE_PRECISION_LOST',
+        category: 'PRECISION_LOSS',
+        path,
+        detail: `the source price ${lexeme} parses to ${String(component.price)}; the bytes export keeps it exact`,
+      });
+    });
+  });
+  return findings;
+}
+
+function holdsExactly(price: number, lexeme: string): boolean {
+  return Number.isFinite(price) && new Decimal(lexeme).eq(new Decimal(String(price)));
 }
 
 /**

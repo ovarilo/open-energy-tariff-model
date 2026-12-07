@@ -317,6 +317,63 @@ describe('exportNativeOcpiTariff221Source (passthrough of the original bytes)', 
     expect(exported.data).toEqual(utf8(JSON.stringify(json)));
   });
 
+  test.each(['0.2500', '1e-1', '2.5E+20'])(
+    'a raw price of %s parses to its exact value: the object export is LOSSLESS',
+    (lexeme) => {
+      const exported = exportNativeOcpiTariff221(
+        native(importNativeOcpiTariff221Source(tariffText(lexeme))),
+      );
+      expect(exported.status).toBe('LOSSLESS');
+      expect(exported.classifiedWarnings ?? []).toEqual([]);
+    },
+  );
+
+  // JSON.parse reads 1e400 as Infinity, which the import refuses: it never
+  // reaches the object export. 1e-400 is the closest reachable out-of-range
+  // lexeme: it parses to 0.
+  test('a raw price of 1e400 is refused at import', () => {
+    expect(importNativeOcpiTariff221Source(tariffText('1e400')).status).toBe('UNSUPPORTED');
+  });
+
+  test.each(['0.123456789012345678', '1e-400'])(
+    'a raw price of %s that its number does not hold makes the object export PARTIAL',
+    (lexeme) => {
+      const parsed = Number(lexeme);
+      const exported = exportNativeOcpiTariff221(
+        native(importNativeOcpiTariff221Source(tariffText(lexeme))),
+      );
+      expect(exported.status).toBe('PARTIAL');
+      expect(exported.data!.elements[0]!.price_components[0]!.price).toBe(parsed);
+      expect(report(exported).findings).toEqual([
+        {
+          code: 'PRICE_PRECISION_LOST',
+          category: 'PRECISION_LOSS',
+          path: '/elements/0/price_components/0/price',
+          detail: expect.stringContaining(lexeme),
+        },
+      ]);
+    },
+  );
+
+  test('a non-finite parsed price of a raw input is a precision loss', () => {
+    const imported = native(importNativeOcpiTariff221Source(tariffText('1')));
+    const broken: NativeOcpiTariff221 = {
+      ...imported,
+      tariff: {
+        ...imported.tariff,
+        elements: [{ price_components: [{ type: 'ENERGY', price: Infinity, step_size: 1 }] }],
+      },
+    };
+    expect(exportNativeOcpiTariff221(broken).status).toBe('PARTIAL');
+  });
+
+  test('an object input has no lexemes: its object export is LOSSLESS', () => {
+    const exported = exportNativeOcpiTariff221(
+      native(importNativeOcpiTariff221(JSON.parse(tariffText('0.123456789012345678')))),
+    );
+    expect(exported.status).toBe('LOSSLESS');
+  });
+
   test('leaves the parsed-object passthrough of a raw input unchanged', () => {
     const exported = exportNativeOcpiTariff221(native(importNativeOcpiTariff221Source(prettyText)));
     expect(exported).toStrictEqual({
