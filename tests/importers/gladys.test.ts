@@ -164,7 +164,7 @@ describe('importGladysContract: HP/HC', () => {
   test('warns that the windows come from the contract parameters', () => {
     const result = importGladysContract(file, 'synthetic-peak-off-peak', '6', {});
     expect(result.status).toBe('LOSSLESS');
-    expect(result.warnings.join(' ')).toMatch(/ContractParameters/);
+    expect(result.warnings.join(' ')).toMatch(/Contract\.parameters\.offPeakWindows/);
   });
 });
 
