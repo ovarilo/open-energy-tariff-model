@@ -15,7 +15,7 @@ export * from './domain/resolved-schedule.ts';
 export * from './domain/conversion-report.ts';
 export * from './domain/semantic-rules.ts';
 // canonicalJson and contentHash reach the entry through refresh/events.ts.
-export { versionContentHash } from './domain/identity.ts';
+export { planContentHash, versionContentHash } from './domain/identity.ts';
 export type * from './domain/price-index.ts';
 export * from './validation/pivot/validate-document.ts';
 export * from './validation/pivot/semantic.ts';
