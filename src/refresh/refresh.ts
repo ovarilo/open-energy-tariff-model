@@ -343,7 +343,8 @@ function regenerate(
   });
 
   // Every day of the period must be confirmed billing input.
-  const firstUnresolvedDay = days.find((day) => !(day in confirmed.observations.days));
+  const confirmedDays = new Set(confirmed.snapshot.days.map((d) => d.tariffDay));
+  const firstUnresolvedDay = days.find((day) => !confirmedDays.has(day));
   if (firstUnresolvedDay !== undefined) {
     return unresolved(excludedByDay.get(firstUnresolvedDay) ?? 'MISSING', { firstUnresolvedDay });
   }
@@ -354,7 +355,7 @@ function regenerate(
   // the base as a valid placeholder.
   const result = projectGladysTariffToOcpi221({
     ...subscription.input,
-    calendars: [confirmed.observations],
+    observations: [confirmed.snapshot],
     period: subscription.period,
     ocpi: { ...subscription.ocpi, tariffId: subscription.tariffIdBase, lastUpdated },
   });

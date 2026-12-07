@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { CalendarObservations } from '../src/index.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from './calendar-fixture.ts';
 import { mainTempoLive } from './tempo-live-run.ts';
 
 const fixtures = join(import.meta.dirname, '..', 'fixtures');
@@ -28,7 +28,9 @@ process.exitCode = await mainTempoLive(process.argv.slice(2), {
   signal: interrupt.signal,
   gladysFile: readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json'),
   staticCalendar: () =>
-    readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarObservations,
+    calendarFixtureSnapshot(
+      readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarFixture,
+    ),
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 });

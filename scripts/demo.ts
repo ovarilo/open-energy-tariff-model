@@ -3,7 +3,7 @@
 // missing calendar day. Run it with `bun run demo`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CalendarObservations } from '../src/domain/calendar.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from './calendar-fixture.ts';
 import { projectGladysTariffToOcpi221, type GladysToOcpiResult } from '../src/index.ts';
 
 const fixtures = join(import.meta.dirname, '..', 'fixtures');
@@ -31,7 +31,9 @@ function project(
     gladysFile,
     key: 'synthetic-tempo',
     kva: '6',
-    calendars: [readFixture('calendars', ...calendarSegments) as CalendarObservations],
+    observations: [
+      calendarFixtureSnapshot(readFixture('calendars', ...calendarSegments) as CalendarFixture),
+    ],
     period: { fromTariffDay, toTariffDay },
     ocpi,
   });
