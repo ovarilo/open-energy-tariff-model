@@ -2,6 +2,7 @@ import { Decimal } from 'decimal.js';
 import type { CalendarObservations } from '../domain/calendar.ts';
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
+import { addDecimalStrings } from '../domain/decimal-string.ts';
 import type { Contract } from '../domain/contract.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
@@ -86,9 +87,6 @@ export interface PlanResolutionRequest {
  * period, zone, windows, power) has no `data`.
  */
 export type PlanResolutionResult = ConversionResult<ResolvedScheduleDocument>;
-
-/** Exact sums: never rounded to the default 20 significant digits. */
-const ExactDecimal = Decimal.clone({ precision: 1_000 });
 
 /** Half-open range of minutes of a local date, `[start, end)`, end up to 1440. */
 interface Span {
@@ -494,7 +492,7 @@ function price(version: TariffPlanVersion, scope: SelectionScope): Outcome {
   return {
     kind: 'interval',
     interval: {
-      pricePerKwh: sum(contributions.map((c) => c.price)),
+      pricePerKwh: addDecimalStrings(contributions.map((c) => c.price)),
       versionId: version.id,
       contributions,
       ...(calendarValue === undefined ? {} : { calendarValue }),
@@ -582,16 +580,6 @@ function evaluate(
 
 function gap(reason: ScheduleGap['reason'], detail: string): Gap {
   return { kind: 'gap', reason, detail };
-}
-
-/**
- * The exact sum of decimal prices, written with the largest scale of its
- * terms (`0.1800 + 0.0250 = 0.2050`); a single price is returned unchanged.
- */
-function sum(prices: readonly DecimalString[]): DecimalString {
-  if (prices.length === 1) return prices[0]!;
-  const scale = Math.max(...prices.map((p) => p.split('.')[1]?.length ?? 0));
-  return prices.reduce((total, p) => total.plus(p), new ExactDecimal(0)).toFixed(scale);
 }
 
 function effectiveVersion(
