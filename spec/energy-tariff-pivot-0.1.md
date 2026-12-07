@@ -1018,7 +1018,7 @@ Facts about OCPI are taken from
 | Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month or year                     | ETP only          |
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
 | Day-of-week restriction                     | Days of the week in the location's zone              | `daysOfWeek` on the local date in the plan's zone         | Retained          |
-| Date restrictions                           | Present                                              | Absent in 0.1                                             | Not supported     |
+| Date restrictions                           | Present                                              | Absent in 0.1, tracked in #87                             | Not supported     |
 | Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | ETP only          |
