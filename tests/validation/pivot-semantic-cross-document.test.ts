@@ -3,16 +3,8 @@
 // plan (ETP-SEM-019, -020). A "use" rule fires only when both documents are
 // given; each negative case asserts the whole list of findings.
 import { describe, expect, test } from 'vite-plus/test';
-import { type PivotDocumentKind, validatePivotSemantics } from '../../src/index.ts';
-import { consumer, contract, edited, plan, snapshot } from './pivot-semantic-fixtures.ts';
-
-const finding = (code: string, name: string, document: PivotDocumentKind, path: string) => ({
-  code,
-  name,
-  document,
-  path,
-  detail: expect.stringMatching(/\S/),
-});
+import { validatePivotSemantics } from '../../src/index.ts';
+import { consumer, contract, edited, finding, plan, snapshot } from './pivot-semantic-fixtures.ts';
 
 describe('ETP-SEM-015 CONTRACT_PLAN_MISMATCH', () => {
   const other = edited(contract(), (c) => {

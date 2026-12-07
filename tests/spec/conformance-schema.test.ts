@@ -6,11 +6,15 @@ import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
+import {
+  conformanceDir,
+  exampleDir,
+  jsonFilesIn,
+  readJson,
+  repositoryRoot,
+} from '../support/fixtures.ts';
 
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
-const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
-const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
 const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
 
 const documentSchemas = [

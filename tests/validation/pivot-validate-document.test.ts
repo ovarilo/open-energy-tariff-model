@@ -2,17 +2,13 @@
 // API: every example and every schema case of the conformance manifest gives
 // its expected verdict through `validatePivotDocument`.
 import { describe, expect, test } from 'vite-plus/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   PIVOT_DOCUMENT_KINDS,
   type PivotDocumentKind,
   validatePivotDocument,
 } from '../../src/index.ts';
-import { repositoryRoot } from '../support/fixtures.ts';
-
-const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
-const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
+import { conformanceDir, exampleDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
 
 interface SchemaCase {
   readonly id: string;
@@ -27,16 +23,12 @@ interface SchemaCase {
       };
 }
 
-const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
-
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly SchemaCase[];
 };
 const schemaCases = manifest.cases.filter((c) => c.kind === 'schema');
 
-const examples = readdirSync(exampleDir)
-  .filter((name) => name.endsWith('.json'))
-  .sort();
+const examples = jsonFilesIn(exampleDir).map((path) => basename(path));
 
 describe('validatePivotDocument', () => {
   test('knows the five document kinds of the specification', () => {
