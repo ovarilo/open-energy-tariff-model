@@ -24,6 +24,12 @@ import {
   versionIdRule,
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
+import {
+  losslessWithLossRule,
+  scheduleIntervalOrderRule,
+  statusWithoutFindingRule,
+} from './semantic/report-schedule-rules.ts';
+import { conflictingDayRule, observationCalendarRule } from './semantic/snapshot-rules.ts';
 import type { PivotDocumentKind, PivotDocuments } from './validate-document.ts';
 
 export { jsonPointer, SEMANTIC_RULE_NAMES, type SemanticFinding } from './semantic/finding.ts';
@@ -80,9 +86,14 @@ const DOCUMENT_RULES: {
     componentDimensionRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
-  'calendar-observation-snapshot': [specVersionRule, timeZoneRule],
-  'resolved-schedule': [specVersionRule, timeZoneRule],
-  'conversion-report': [specVersionRule],
+  'calendar-observation-snapshot': [
+    specVersionRule,
+    timeZoneRule,
+    observationCalendarRule,
+    conflictingDayRule,
+  ],
+  'resolved-schedule': [specVersionRule, timeZoneRule, scheduleIntervalOrderRule],
+  'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };
 
 /** Rules over documents combined: contract with plan, snapshot with plan. */
