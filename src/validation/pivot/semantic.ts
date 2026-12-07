@@ -138,6 +138,11 @@ const checkDocument = <K extends PivotDocumentKind>(
  * Checks the given documents against the semantic rules. Returns every
  * violation, documents in the order plan, contract, snapshot, schedule,
  * report, then the cross-document rules; an empty list means none.
+ *
+ * No usage period is given, so a rule about the versions used checks every
+ * version of the plan: ETP-SEM-016 may report a version that `resolvePlan`,
+ * which checks only the versions used in the requested period, never meets
+ * (specification §7.4). A period-scoped validation is tracked in #82.
  */
 export function validatePivotSemantics(
   input: PivotSemanticInput,

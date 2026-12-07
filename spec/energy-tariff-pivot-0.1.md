@@ -500,6 +500,13 @@ equal to the `subscribedPowerKva` of every version used that declares one
 (ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
 nearest power.
 
+Which versions are used depends on what the check knows. A resolver applies
+ETP-SEM-016 to the versions effective during the requested period only: a
+version outside it neither prices nor refuses the request. A validator given a
+contract and a plan but no period has no such bound, so it treats every version
+of the plan as used, and may report a mismatch that a resolution over a given
+period would not meet.
+
 ### 7.5 Resolved schedule
 
 A resolved schedule records the `ENERGY` prices of a plan over a period. It
@@ -857,8 +864,10 @@ marked withdrawn.
 - **ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH.** When a contract with
   `parameters.subscribedPowerKva` is used with a version that has
   `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
-  (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. Reported at
-  the contract's `/parameters/subscribedPowerKva`.
+  (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. A resolver
+  checks the versions used in the requested period; a validator given no period
+  checks every version (Section 7.4). Reported at the contract's
+  `/parameters/subscribedPowerKva`.
 - **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
   `calendar` equal to the snapshot's `calendar`. Reported at
   `/days/<i>/calendar`.
