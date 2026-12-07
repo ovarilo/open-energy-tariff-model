@@ -71,7 +71,10 @@ src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
 src/integrations/  network code only: ledger/, http/, jourtempo/, rte/
-scripts/           demo (offline), tempo:live and tempo:refresh
+scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
+                   reference bindings, compatibility matrix generator)
+conformance/       source manifests and capability declarations of this repository's components
+docs/compatibility/ generated compatibility matrix
 schemas/ocpi/      OCPI 2.2.1 tariff JSON Schema read by validation/ocpi
 fixtures/          verbatim, derived and synthetic fixtures with provenance
 tests/             unit, architecture, spec and integration tests
@@ -131,6 +134,16 @@ could not carry. Statuses accumulate: a pipeline is never better than its worst 
 conversion report (RFC Section 12): every finding has a category and, where possible, a JSON
 Pointer to the source member; a report that is not `LOSSLESS` must hold at least one finding
 (ETP-SEM-023).
+
+### Conformance and compatibility
+
+The language-independent cases under `spec/conformance/` test the pivot alone. Each source
+format adds its own conversion and round-trip cases under `conformance/sources/`, and each
+component declares what it supports under `conformance/capabilities/`.
+`scripts/conformance/` runs every manifest against the reference implementation and generates
+the [compatibility matrix](compatibility/README.md); a claim without a passing case is refused.
+A new importer or exporter follows
+[adding a source importer](compatibility/README.md#adding-a-source-importer).
 
 ## Hashing: refresh hashes and content identity
 

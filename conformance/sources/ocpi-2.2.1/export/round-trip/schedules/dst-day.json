@@ -1,0 +1,63 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "FR-ETP-RT-DST-DAY",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2027-03-28T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-03-29T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2027-03-28",
+      "startTime": "00:00",
+      "endTime": "01:00",
+      "start": "2027-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-28T01:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.3000",
+      "versionId": "FR-ETP-RT-DST-DAY@2027-03-28",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[1].price_components[0]",
+          "price": "0.3000"
+        }
+      ]
+    },
+    {
+      "date": "2027-03-28",
+      "startTime": "01:00",
+      "endTime": "04:00",
+      "start": "2027-03-28T01:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-28T04:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1800",
+      "versionId": "FR-ETP-RT-DST-DAY@2027-03-28",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[0].price_components[0]",
+          "price": "0.1800"
+        }
+      ]
+    },
+    {
+      "date": "2027-03-28",
+      "startTime": "04:00",
+      "endTime": "24:00",
+      "start": "2027-03-28T04:00:00+02:00[Europe/Paris]",
+      "end": "2027-03-29T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.3000",
+      "versionId": "FR-ETP-RT-DST-DAY@2027-03-28",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[1].price_components[0]",
+          "price": "0.3000"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["FR-ETP-RT-DST-DAY@2027-03-28"],
+  "gaps": []
+}

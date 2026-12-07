@@ -1,0 +1,12 @@
+{
+  "specVersion": "0.1",
+  "status": "LOSSLESS",
+  "source": { "format": "synthetic", "sourceId": "example", "licence": "CC0-1.0" },
+  "findings": [
+    {
+      "code": "EXAMPLE_ASSUMPTION",
+      "category": "ASSUMPTION",
+      "detail": "Synthetic: the converter read an unstated time zone as the declared one."
+    }
+  ]
+}

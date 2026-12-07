@@ -8,8 +8,11 @@ import { join } from 'node:path';
 import {
   type ConformanceImplementation,
   type ConformanceManifest,
+  type ConversionFindingKey,
   type Converter,
   type ManifestCase,
+  type RoundTrip,
+  type ScheduleExporter,
   loadManifest,
   normaliseSchedule,
   runManifest,
@@ -419,6 +422,29 @@ describe('conversion cases', () => {
     ]);
   });
 
+  test('fail on a refusal that carries an output, with or without an expected one', () => {
+    const refused = { status: 'UNSUPPORTED', findings };
+    const unsupported =
+      (c: object): Converter =>
+      () => ({
+        ...converter({}, {}, new Uint8Array()),
+        ...c,
+        status: 'UNSUPPORTED',
+      });
+    expect(
+      outcome(source(conversion(refused)), { synthetic: unsupported({ output: plan }) }),
+    ).toEqual([{ passed: false, reason: 'an UNSUPPORTED result carries an output' }]);
+    expect(
+      outcome(source(conversion(refused)), { synthetic: unsupported({ output: undefined }) }),
+    ).toEqual([{ passed: true, reason: '' }]);
+    // An absent expected output still means "not compared" for a usable result.
+    expect(
+      outcome(source(conversion({ status: 'PARTIAL', findings })), {
+        synthetic: withOutput(plan),
+      }),
+    ).toEqual([{ passed: true, reason: '' }]);
+  });
+
   test('hand the converter the parsed document and its exact bytes', () => {
     const seen: [unknown, Uint8Array][] = [];
     const spy: Converter = (document, options, source) => {
@@ -452,6 +478,300 @@ describe('conversion cases', () => {
     ]);
     expect(outcome(pivot(c), { synthetic: converter })).toEqual([
       { passed: false, reason: 'a conversion case needs a source manifest' },
+    ]);
+  });
+});
+
+describe('export conversion cases', () => {
+  const SCHEDULE = 'resolution/resolved-schedule-base.json';
+  const plan = readJson(join(conformanceDir, PLAN)) as Record<string, unknown>;
+  const reordered = Object.fromEntries(Object.entries(plan).reverse());
+  const findings = [{ code: 'ROUNDED', category: 'PRECISION_LOSS' }];
+  const exporter = (output: unknown, errors: (d: unknown) => string[] = () => []) => ({
+    export: () => ({ status: 'PARTIAL', findings, output }),
+    validate: errors,
+  });
+  const exportCase = (members: object = {}): ManifestCase => ({
+    id: 'conversion/export',
+    kind: 'conversion',
+    input: { document: SCHEDULE, options: { vat: '20' } },
+    expect: { status: 'PARTIAL', findings, output: PLAN },
+    ...members,
+  });
+  const judge = (c: ManifestCase, exporters: Record<string, ScheduleExporter> = {}) =>
+    runManifest(
+      { ...pivot(c), scope: { kind: 'source', source: 'synthetic', direction: 'export' } },
+      { baseDir: conformanceDir, implementation: referenceImplementation({}, {}, exporters) },
+    ).map(({ passed, reason }) => ({ passed, reason }));
+
+  test('hand the exporter the schedule and options, and pass on an output equal under JCS', () => {
+    const seen: unknown[] = [];
+    const spy: ScheduleExporter = {
+      export: (schedule, options) => {
+        seen.push(schedule, options);
+        return { status: 'PARTIAL', findings, output: reordered };
+      },
+      validate: (document, schedule) => {
+        seen.push(jcsCanonicalJson(document) === jcsCanonicalJson(plan), schedule);
+        return [];
+      },
+    };
+    expect(judge(exportCase(), { synthetic: spy })).toEqual([{ passed: true, reason: '' }]);
+    const schedule = readJson(join(conformanceDir, SCHEDULE));
+    expect(seen).toEqual([schedule, { vat: '20' }, true, schedule, true, schedule]);
+  });
+
+  test('fail on another output, status or finding', () => {
+    expect(judge(exportCase(), { synthetic: exporter({ ...plan, name: 'other' }) })).toEqual([
+      { passed: false, reason: 'output differs from the expected one' },
+    ]);
+    const lossless = exportCase({ expect: { status: 'LOSSLESS', findings: [], output: PLAN } });
+    expect(judge(lossless, { synthetic: exporter(plan) })).toEqual([
+      { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+    ]);
+    const unflagged = exportCase({ expect: { status: 'PARTIAL', findings: [], output: PLAN } });
+    expect(judge(unflagged, { synthetic: exporter(plan) })).toEqual([
+      { passed: false, reason: 'unexpected findings ROUNDED/PRECISION_LOSS' },
+    ]);
+  });
+
+  test('fail on an output, or an expected document, the format validator rejects', () => {
+    const rejecting = (d: unknown) => (d === reordered ? ['/id is missing'] : []);
+    expect(judge(exportCase(), { synthetic: exporter(reordered, rejecting) })).toEqual([
+      { passed: false, reason: 'output is not valid: /id is missing' },
+    ]);
+    const rejectingExpected = (d: unknown) => (d === reordered ? [] : ['/x is wrong']);
+    expect(judge(exportCase(), { synthetic: exporter(reordered, rejectingExpected) })).toEqual([
+      { passed: false, reason: 'expected output is not valid: /x is wrong' },
+    ]);
+  });
+
+  test('fail on an input that is not a valid resolved schedule', () => {
+    const [notSchedule] = judge(exportCase({ input: { document: PLAN } }), {
+      synthetic: exporter(plan),
+    });
+    expect(notSchedule?.reason).toMatch(/is not a valid resolved-schedule/);
+    const broken = exportCase({
+      input: { document: 'semantic/resolved-schedule-undeclared-version.json' },
+    });
+    const [result] = judge(broken, { synthetic: exporter(plan) });
+    expect(result?.reason).toMatch(/^input breaks \[ETP-SEM-\d{3}/);
+  });
+
+  test('fail on a refused export that carries a document', () => {
+    const refusing = (output: unknown): ScheduleExporter => ({
+      export: () => ({ status: 'UNSUPPORTED', findings, output }),
+      validate: () => [],
+    });
+    const refused = exportCase({ expect: { status: 'UNSUPPORTED', findings } });
+    expect(judge(refused, { synthetic: refusing(plan) })).toEqual([
+      { passed: false, reason: 'an UNSUPPORTED result carries an output' },
+    ]);
+    expect(judge(refused, { synthetic: refusing(undefined) })).toEqual([
+      { passed: true, reason: '' },
+    ]);
+  });
+
+  test('fail without an exporter for the source', () => {
+    const c = exportCase();
+    expect(judge(c)).toEqual([{ passed: false, reason: 'no exporter is bound to synthetic' }]);
+  });
+});
+
+describe('round-trip cases', () => {
+  const bytes = new Uint8Array(readFileSync(join(conformanceDir, PLAN)));
+  const plan = readJson(join(conformanceDir, PLAN)) as Record<string, unknown>;
+  const reordered = Object.fromEntries(Object.entries(plan).reverse());
+  const lost = [{ code: 'NUMBER_PRECISION_LOST', category: 'PRECISION_LOSS', path: '/x' }];
+  const returning =
+    (output: unknown, status = 'LOSSLESS', findings: ConversionFindingKey[] = []): RoundTrip =>
+    () => ({ status, findings, output });
+  const roundTrip = (members: object): ManifestCase => ({
+    id: 'round-trip/x',
+    kind: 'round-trip',
+    input: { document: PLAN },
+    via: 'native-bytes',
+    ...members,
+  });
+  const exporting = (c: ManifestCase): ConformanceManifest => ({
+    ...pivot(c),
+    scope: { kind: 'source', source: 'synthetic', direction: 'export' },
+  });
+  const judge = (c: ManifestCase, via: Record<string, RoundTrip>, manifest = exporting(c)) =>
+    runManifest(manifest, {
+      baseDir: conformanceDir,
+      implementation: referenceImplementation({}, { synthetic: via }),
+    }).map(({ passed, reason, skipped }) => ({ passed, reason, ...(skipped ? { skipped } : {}) }));
+  const sameBytes = { status: 'LOSSLESS', findings: [], output: { sameBytesAsInput: true } };
+  const pass = [{ passed: true, reason: '' }];
+
+  test('pass on the input bytes given back, and fail on other bytes', () => {
+    const c = roundTrip({ expect: sameBytes });
+    expect(judge(c, { 'native-bytes': returning(bytes.slice()) })).toEqual(pass);
+    expect(judge(c, { 'native-bytes': returning(bytes.slice(1)) })).toEqual([
+      { passed: false, reason: 'output bytes differ from the input bytes' },
+    ]);
+    expect(judge(c, { 'native-bytes': returning(plan) })).toEqual([
+      { passed: false, reason: 'output bytes differ from the input bytes' },
+    ]);
+  });
+
+  test('pass on an output equal to the expected document under JCS', () => {
+    const c = roundTrip({
+      via: 'native-object',
+      expect: { status: 'LOSSLESS', findings: [], output: PLAN },
+    });
+    expect(judge(c, { 'native-object': returning(reordered) })).toEqual(pass);
+    expect(
+      judge(c, { 'native-object': returning(new TextEncoder().encode(JSON.stringify(plan))) }),
+    ).toEqual(pass);
+    expect(judge(c, { 'native-object': returning({ ...plan, name: 'other' }) })).toEqual([
+      { passed: false, reason: 'output differs from the expected one' },
+    ]);
+    expect(judge(c, { 'native-object': returning(undefined) })).toEqual([
+      { passed: false, reason: 'no output, expected one' },
+    ]);
+  });
+
+  test('fail on a precision loss where a lossless round-trip is expected', () => {
+    const c = roundTrip({ via: 'native-object', expect: { ...sameBytes, output: PLAN } });
+    expect(judge(c, { 'native-object': returning(plan, 'PARTIAL', lost) })).toEqual([
+      { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+    ]);
+    const partial = roundTrip({
+      via: 'native-object',
+      expect: { status: 'PARTIAL', findings: [{ ...lost[0], path: '/y' }], output: PLAN },
+    });
+    expect(judge(partial, { 'native-object': returning(plan, 'PARTIAL', lost) })).toEqual([
+      { passed: false, reason: 'missing findings NUMBER_PRECISION_LOST/PRECISION_LOSS/y' },
+    ]);
+  });
+
+  test('refuse the same bytes from a parsed input or another path', () => {
+    const reason = 'sameBytesAsInput needs via native-bytes and a raw input';
+    const object = roundTrip({ input: { document: PLAN, options: { input: 'object' } } });
+    const viaObject = roundTrip({ via: 'native-object' });
+    const bound = { 'native-bytes': returning(bytes), 'native-object': returning(bytes) };
+    expect(judge({ ...object, expect: sameBytes }, bound)).toEqual([{ passed: false, reason }]);
+    expect(judge({ ...viaObject, expect: sameBytes }, bound)).toEqual([{ passed: false, reason }]);
+  });
+
+  describe('through the pivot (semantic)', () => {
+    const SCHEDULE = 'resolution/resolved-schedule-base.json';
+    const schedule = readJson(join(conformanceDir, SCHEDULE)) as Record<string, unknown>;
+    const period = { fromTariffDay: '2027-01-01', toTariffDay: '2027-01-02' };
+    const semantic = (expect: object): ManifestCase =>
+      roundTrip({
+        via: 'semantic',
+        input: { document: PLAN, options: { timeZone: 'Europe/Paris' }, period, exportOptions: {} },
+        expect,
+      });
+    const giving =
+      (produced: unknown, output: unknown = plan, status = 'LOSSLESS'): RoundTrip =>
+      () => ({ status, findings: [], output, schedule: produced });
+    const lossless = { status: 'LOSSLESS', findings: [], schedule: SCHEDULE };
+
+    test('hand over the period and export options, and compare schedule and output', () => {
+      const seen: unknown[] = [];
+      const spy: RoundTrip = (document, options, source, leg) => {
+        seen.push(document, options, source.length, leg);
+        return { status: 'LOSSLESS', findings: [], output: reordered, schedule };
+      };
+      const c = semantic({ ...lossless, output: PLAN });
+      expect(judge(c, { semantic: spy })).toEqual(pass);
+      const exportOptions = { vatRatePercent: '20' };
+      const withOptions = roundTrip({
+        ...c,
+        input: { ...(c['input'] as object), exportOptions },
+      });
+      expect(judge(withOptions, { semantic: spy })).toEqual(pass);
+      expect(seen).toEqual([
+        plan,
+        { timeZone: 'Europe/Paris' },
+        bytes.length,
+        { period, exportOptions: {} },
+        plan,
+        { timeZone: 'Europe/Paris' },
+        bytes.length,
+        { period, exportOptions },
+      ]);
+    });
+
+    test('compare the schedule after normalisation, and fail on another one', () => {
+      const [whole] = schedule['intervals'] as Record<string, unknown>[];
+      const noon = '2026-08-01T12:00:00+02:00[Europe/Paris]';
+      const split = {
+        ...schedule,
+        intervals: [
+          { ...whole, endTime: '12:00', end: noon },
+          { ...whole, startTime: '12:00', start: noon },
+        ],
+      };
+      expect(judge(semantic(lossless), { semantic: giving(split) })).toEqual(pass);
+      const dearer = { ...split, intervals: [{ ...whole, pricePerKwh: '0.2001' }] };
+      expect(judge(semantic(lossless), { semantic: giving(dearer) })).toEqual([
+        { passed: false, reason: 'schedule differs from the expected one' },
+      ]);
+    });
+
+    test('fail on a missing or invalid schedule, another status or another output', () => {
+      expect(judge(semantic(lossless), { semantic: giving(undefined) })).toEqual([
+        { passed: false, reason: 'no schedule, expected one' },
+      ]);
+      const [invalid] = judge(semantic(lossless), { semantic: giving({ ...schedule, gaps: 1 }) });
+      expect(invalid?.reason).toMatch(/^produced schedule is not a valid resolved-schedule/);
+      expect(judge(semantic(lossless), { semantic: giving(schedule, plan, 'PARTIAL') })).toEqual([
+        { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+      ]);
+      const c = semantic({ ...lossless, output: PLAN });
+      expect(judge(c, { semantic: giving(schedule, { ...plan, name: 'other' }) })).toEqual([
+        { passed: false, reason: 'output differs from the expected one' },
+      ]);
+    });
+
+    test('compare the schedule of a refused export too', () => {
+      const refused = { status: 'UNSUPPORTED', findings: [], schedule: SCHEDULE };
+      const gapped = { ...schedule, intervals: [], gaps: [] };
+      // No emitted document: `giving` would default an undefined output to the plan.
+      const refusing =
+        (produced: unknown): RoundTrip =>
+        () => ({ status: 'UNSUPPORTED', findings: [], schedule: produced });
+      expect(judge(semantic(refused), { semantic: refusing(schedule) })).toEqual(pass);
+      expect(judge(semantic(refused), { semantic: refusing(gapped) })).toEqual([
+        { passed: false, reason: 'schedule differs from the expected one' },
+      ]);
+    });
+
+    test('fail on a refused round-trip that carries a document', () => {
+      const refused = { status: 'UNSUPPORTED', findings: lost, schedule: SCHEDULE };
+      const refusing =
+        (output: unknown): RoundTrip =>
+        () => ({
+          status: 'UNSUPPORTED',
+          findings: lost,
+          output,
+          schedule,
+        });
+      expect(judge(semantic(refused), { semantic: refusing(plan) })).toEqual([
+        { passed: false, reason: 'an UNSUPPORTED result carries an output' },
+      ]);
+      expect(judge(semantic(refused), { semantic: refusing(undefined) })).toEqual(pass);
+    });
+
+    test('skip a source without a semantic round-trip', () => {
+      expect(judge(semantic(lossless), {})).toEqual([
+        { passed: false, skipped: true, reason: 'no semantic round-trip is bound to synthetic' },
+      ]);
+    });
+  });
+
+  test('skip a path the source does not bind, and fail in a pivot manifest', () => {
+    const c = roundTrip({ expect: sameBytes });
+    expect(judge(c, {})).toEqual([
+      { passed: false, skipped: true, reason: 'no native-bytes round-trip is bound to synthetic' },
+    ]);
+    expect(judge(c, { 'native-bytes': returning(bytes) }, pivot(c))).toEqual([
+      { passed: false, reason: 'a round-trip case needs a source manifest' },
     ]);
   });
 });

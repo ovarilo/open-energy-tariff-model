@@ -1,0 +1,27 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-beyond-binary64",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "9007199254740993.0000",
+      "versionId": "synthetic-beyond-binary64@2026-08-01",
+      "contributions": [
+        { "groupId": "energy", "elementId": "flat", "price": "9007199254740993.0000" }
+      ]
+    }
+  ],
+  "versionIds": ["synthetic-beyond-binary64@2026-08-01"],
+  "gaps": []
+}

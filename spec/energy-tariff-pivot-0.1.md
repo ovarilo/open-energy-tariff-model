@@ -840,6 +840,31 @@ A report MUST NOT have status `LOSSLESS` if it holds a finding of category
 with `LOSSLESS`: they inform without marking a loss. A converter whose
 assumption changes a price SHOULD report the result as `PARTIAL`.
 
+### 12.4 Native preservation
+
+An adapter MAY keep the source document it imported next to the pivot
+document it mapped it to, and emit that source document again in its own
+format. Preservation does not depend on the mapping: a document is kept and
+emitted whatever the status of its pivot mapping, `PARTIAL` and `UNSUPPORTED`
+included.
+
+- Emitted from the bytes it was read from, the document MUST be those bytes,
+  unchanged: whitespace, member order, number notation, escapes and any byte
+  order mark included. The report is `LOSSLESS`.
+- Emitted from a parsed representation, each number whose emitted lexeme
+  denotes a decimal value different from the decimal value of its source
+  lexeme MUST be reported as a `PRECISION_LOSS` finding whose path is the
+  JSON Pointer of that number, and the report is then `PARTIAL` (section
+  12.3). Both lexemes are read as exact decimal numbers; how the adapter
+  holds the number in between does not matter. A lexeme that differs only
+  in notation or scale (`0.2500`, `2.5E-1`) denotes the same value: it is
+  not a loss. Neither is `0.1` emitted as `0.1`, although binary floating
+  point cannot hold it exactly; `9007199254740993` emitted as
+  `9007199254740992` is.
+- A document handed to the adapter already parsed has no source text. A loss
+  that happened before the import cannot be detected, so none is reported,
+  and the adapter makes no byte-for-byte promise for it.
+
 ## 13. Semantic rules
 
 The rules below cover what the JSON Schemas cannot express. Each has a stable
@@ -984,17 +1009,20 @@ plans, follows Sections 6.3, 7 and 8.
 
 Language-independent cases are described in
 [`conformance/README.md`](conformance/README.md). ETP 0.1 ships schema,
-semantic and resolution cases; a fuller suite and a compatibility matrix are
-tracked in #59.
+semantic, resolution and identity cases for the pivot; source formats add
+conversion and round-trip cases of their own. The compatibility matrix of
+this repository's components is generated from these cases
+([`docs/compatibility/`](../docs/compatibility/README.md)).
 
 ## Annex A. EV-charging profile (non-normative)
 
 Public EV charging prices sessions: a fee per session, prices per hour plugged
 in or parked, minimum and maximum session prices, step sizes and reservation
 fees. None belongs to an energy supply offer or to the ETP core. Such features
-stay in the native OCPI passthrough and the OCPI exporter, which reports in its
-conversion report any feature it cannot carry. A later version may define an EV
-profile as an extension namespace (Section 11) using dimensions of Annex C.
+stay in the native OCPI passthrough (Section 12.4) and the OCPI exporter,
+which reports in its conversion report any feature it cannot carry. A later
+version may define an EV profile as an extension namespace (Section 11) using
+dimensions of Annex C.
 
 ## Annex B. Comparison with OCPI Tariffs (non-normative)
 
@@ -1062,7 +1090,6 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 | #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
 | #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
 | #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #59      | A fuller conformance suite and a compatibility matrix.                                                                 |
 | #63, #65 | How are taxes and levies represented as components with rates?                                                         |
 | #22      | Content-addressed identifiers beyond version hashes.                                                                   |
 

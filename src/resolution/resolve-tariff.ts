@@ -248,7 +248,7 @@ function resolve(
   if (plan.calendarReferences.length > 1) {
     return refuse(
       `Tariff ${plan.id} depends on ${plan.calendarReferences.length} calendars; ` +
-        'resolution supports at most one calendar dependency in M0.',
+        'the ETP 0.1 reference resolver supports at most one calendar dependency.',
     );
   }
   const reference = plan.calendarReferences[0];

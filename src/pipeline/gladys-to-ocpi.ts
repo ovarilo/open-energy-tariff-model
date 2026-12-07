@@ -10,7 +10,7 @@ import {
 } from '../exporters/ocpi/export-tariff.ts';
 import { importGladysContract } from '../importers/gladys/import-contract.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
-import { gapWarning } from '../resolution/gap-warning.ts';
+import { gaplessSchedule } from '../resolution/gapless-schedule.ts';
 import { resolvePlan } from '../resolution/resolve-tariff.ts';
 import { MINUTES_PER_DAY, parseTime } from '../resolution/time-of-day.ts';
 
@@ -79,21 +79,7 @@ function resolve(plan: TariffPlan, input: GladysToOcpiInput): ConversionResult<R
     observations,
     period: input.period,
   });
-  const document = resolution.data;
-  if (document === undefined) return resolution as ConversionResult<never>;
-  const { specVersion: _, gaps, ...schedule } = document;
-  const [first] = gaps;
-  if (first !== undefined) {
-    return {
-      status: 'UNSUPPORTED',
-      warnings: [
-        gapWarning(first),
-        ...gaps.map((gap) => `${gap.reason} at ${gap.start}: ${gap.detail}`),
-      ],
-      unmappedFeatures: [],
-    };
-  }
-  return { ...resolution, data: schedule };
+  return gaplessSchedule(resolution);
 }
 
 /**

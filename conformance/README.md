@@ -7,13 +7,18 @@ repository:
 
 - `sources/<source>/manifest.json`: the conversion cases of one source format,
   a manifest whose `scope` is `{ "kind": "source", "source": "<source>", ... }`
-  ([format](../spec/conformance/README.md#manifest)). The reference converters
-  are bound by source id in
+  ([format](../spec/conformance/README.md#manifest)); a further component of
+  the same source has its own `sources/<source>/<name>/manifest.json`. The
+  reference converters and round-trips are bound by source id in
   [`scripts/conformance/sources.ts`](../scripts/conformance/sources.ts).
 - `capabilities/`: what each component claims to support, feature by feature,
   with the cases that prove it. The
   [compatibility matrix](../docs/compatibility/README.md) is generated from
-  these declarations, which also explains how to register a new source.
+  these declarations.
+
+To add a source, follow
+[adding a source importer](../docs/compatibility/README.md#adding-a-source-importer),
+which walks through the Gladys importer as a worked example.
 
 `sources/gladys-contracts-v1/` converts the synthetic Gladys file
 [`fixtures/sources/gladys/contracts-v1.synthetic-6kva.json`](../fixtures/README.md)
@@ -30,6 +35,27 @@ name); the converter reads the raw bytes, which keep the price lexemes, unless
 kept out of the formatter, which would rewrite their numbers. Each case id
 `conversion/<name>` is the `ocpi:conversion/<name>` that
 [`docs/sources/ocpi-2.2.1.md`](../docs/sources/ocpi-2.2.1.md) cites.
+
+`sources/ocpi-2.2.1/native/` holds the round-trip cases of the native OCPI
+exporter (component `exporter/ocpi-2.2.1-native`, specification section
+12.4): each tariff under `native/tariffs/` is imported and emitted again from
+its original bytes (`round-trip/bytes/<name>`, compared byte for byte) or from
+the parsed document (`round-trip/object/<name>`, compared under JCS with
+`native/expected/`). Two byte cases reuse the import cases' tariffs whose
+pivot mapping is `PARTIAL` or `UNSUPPORTED`. The `native/tariffs/` files are
+kept out of the formatter as well: their bytes are the expectation.
+
+`sources/ocpi-2.2.1/export/` holds the cases of the schedule exporter
+(component `exporter/ocpi-2.2.1`): `export/<name>` exports a resolved
+schedule of `export/schedules/` with the options `countryCode`, `partyId`,
+`tariffId`, `lastUpdated` and `vatRatePercent`, and compares the OCPI tariff,
+when given, with `export/expected/`; `round-trip/semantic/<name>` imports a
+tariff of `export/round-trip/tariffs/`, resolves it over the case's period
+without calendar observations and exports it again, comparing the schedule
+with `export/round-trip/schedules/` and, when given, the OCPI tariff with
+`export/round-trip/expected/`. The
+[OCPI 2.2.1 mapping](../docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)
+explains what these round-trips show and what they cannot.
 
 ## Licence
 

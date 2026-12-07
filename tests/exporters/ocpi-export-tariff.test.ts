@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
+import { toConversionReport } from '../../src/domain/conversion-report.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../src/domain/schedule.ts';
 import { exportOcpiTariff221 } from '../../src/exporters/ocpi/export-tariff.ts';
 import { validateOcpiTariff221 } from '../../src/validation/ocpi/validate-tariff.ts';
@@ -263,6 +264,7 @@ describe('exportOcpiTariff221', () => {
     expect(precision).toEqual([
       {
         code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
         source: 'v2026-02/energy-00:00',
         detail:
           'Source price 0.1900 / 1.2 = 0.15833333333333333333 is exported as 0.1583 (delta -0.00003333333333333333)',
@@ -291,8 +293,27 @@ describe('exportOcpiTariff221', () => {
     expect(result.unmappedFeatures).toEqual([
       {
         code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
         source: 'v2026-02/energy-00:00',
         detail: 'Source price 0.19525 is exported as 0.1952 (delta -0.00005)',
+      },
+    ]);
+  });
+
+  test('reports a 4-decimal price that does not survive as a JSON number', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '9007199254740993'])),
+      options,
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(9007199254740992);
+    expect(result.unmappedFeatures).toEqual([
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: 'v2026-02/energy-00:00',
+        detail:
+          'Source price 9007199254740993 is exported as the JSON number 9007199254740992: 9007199254740993.0000 does not survive as a number (delta -1)',
       },
     ]);
   });
@@ -332,5 +353,106 @@ describe('exportOcpiTariff221', () => {
     expect(gapped.warnings).toContain(
       'Coverage gap on 2026-06-11 from 12:00 to 24:00: no ENERGY element applies, so the energy would be priced 0',
     );
+  });
+});
+
+describe('exportOcpiTariff221 findings', () => {
+  const reportSource = { format: 'etp/0.1', sourceId: 'synthetic', licence: 'CC0-1.0' };
+  const flat = day('2026-06-10', ['00:00', '24:00', '0.1952']);
+  const findingsOf = (result: ReturnType<typeof exportOcpiTariff221>) =>
+    toConversionReport(result, reportSource).findings.map(({ code, category }) => [code, category]);
+
+  test('reports both the 4-decimal rounding and the JSON number loss of one price', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '9007199254740993.00007'])),
+      options,
+    );
+    const report = toConversionReport(result, reportSource);
+    expect(report.status).toBe('PARTIAL');
+    expect(
+      report.findings.map(({ code, category, detail }) => ({ code, category, detail })),
+    ).toEqual([
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        detail:
+          'Source price 9007199254740993.00007 is exported as the JSON number 9007199254740994: 9007199254740993.0001 does not survive as a number (delta 0.9999)',
+      },
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        detail:
+          'Source price 9007199254740993.00007 is exported as 9007199254740993.0001 (delta 0.00003)',
+      },
+    ]);
+  });
+
+  test('classifies the tax-included price basis as a feature OCPI cannot express', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.1800']), { priceBasis: 'TAX_INCLUDED' }),
+      options,
+    );
+    expect(findingsOf(result)).toEqual([['TAXES', 'UNSUPPORTED_FEATURE']]);
+  });
+
+  test('classifies the frozen calendar dependency as a feature OCPI cannot express', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-03-24', ['00:00', '24:00', '0.1200', 'BLUE'])),
+      options,
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(findingsOf(result)).toEqual([['EXTERNAL_CALENDAR_DEPENDENCY', 'UNSUPPORTED_FEATURE']]);
+  });
+
+  test('builds a PARTIAL report from a rounded price', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.19525'])),
+      options,
+    );
+    expect(toConversionReport(result, reportSource).status).toBe('PARTIAL');
+    expect(findingsOf(result)).toEqual([['PRICE_PRECISION', 'PRECISION_LOSS']]);
+  });
+
+  test.each([
+    [
+      'an empty schedule',
+      schedule([], { period: { start: '2026-06-10T00:00+02:00', end: '2026-06-11T00:00+02:00' } }),
+      options,
+      [['EMPTY_SCHEDULE', 'MISSING_DATA']],
+    ],
+    [
+      'a VAT rate that is not a decimal number',
+      schedule(flat),
+      { ...options, vatRatePercent: 'twenty' },
+      [['VAT_RATE_INVALID', 'MISSING_DATA']],
+    ],
+    [
+      'a period that cannot be converted to UTC',
+      schedule(flat, { period: { start: 'not a date-time', end: '2026-06-11T00:00+02:00' } }),
+      options,
+      [['PERIOD_INVALID', 'MISSING_DATA']],
+    ],
+    [
+      'a price that is not a decimal number',
+      schedule(day('2026-06-10', ['00:00', '24:00', 'free'])),
+      options,
+      [['PRICE_INVALID', 'MISSING_DATA']],
+    ],
+    [
+      'an output that the validator rejects',
+      schedule(day('2026-06-10', ['00:00', '12:00', '0.19525']), {
+        period: { start: zoned('2026-06-10', '00:00'), end: zoned('2026-06-11', '00:00') },
+      }),
+      options,
+      [
+        ['OCPI_OUTPUT_INVALID', 'UNSUPPORTED_FEATURE'],
+        ['PRICE_PRECISION', 'PRECISION_LOSS'],
+      ],
+    ],
+  ] as const)('classifies the refusal of %s', (_, input, exportOptions, findings) => {
+    const result = exportOcpiTariff221(input, exportOptions);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(toConversionReport(result, reportSource).status).toBe('UNSUPPORTED');
+    expect(findingsOf(result)).toEqual(findings);
   });
 });

@@ -18,7 +18,11 @@ import {
 } from '../../scripts/conformance/runner.ts';
 import { CAPABILITIES, jsonFiles } from '../../scripts/conformance/discovery.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
-import { referenceConverters } from '../../scripts/conformance/sources.ts';
+import {
+  referenceConverters,
+  referenceExporters,
+  referenceRoundTrips,
+} from '../../scripts/conformance/sources.ts';
 import { compileSchema } from '../support/conformance.ts';
 import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
 
@@ -47,15 +51,23 @@ function evidenceOf(declaration: CapabilityDeclaration) {
   const manifest = loadManifest(path);
   const results = runManifest(manifest, {
     baseDir: join(path, '..'),
-    implementation: referenceImplementation(referenceConverters),
+    implementation: referenceImplementation(
+      referenceConverters,
+      referenceRoundTrips,
+      referenceExporters,
+    ),
   });
   return { manifest, results };
 }
 
+/** Feature categories only a source adapter can support, not the pivot core. */
+const ADAPTER_CATEGORIES = new Set(['source-import', 'native-preservation']);
+
 describe('capability declarations', () => {
-  test('declare the reference core, the Gladys and OCPI importers and the OCPI exporter', () => {
+  test('declare the reference core, the Gladys and OCPI importers and the OCPI exporters', () => {
     expect(declarations.map((d) => d.declaration.component).sort()).toEqual([
       'exporter/ocpi-2.2.1',
+      'exporter/ocpi-2.2.1-native',
       'importer/gladys-contracts-v1',
       'importer/ocpi-2.2.1',
       'reference-core',
@@ -79,17 +91,48 @@ describe('capability declarations', () => {
   test('the reference core supports every specified pivot feature', () => {
     const core = byComponent('reference-core');
     const missing = catalog
-      .filter((f) => f.specStatus === 'SPECIFIED' && f.category !== 'source-import')
+      .filter((f) => f.specStatus === 'SPECIFIED' && !ADAPTER_CATEGORIES.has(String(f.category)))
       .filter((f) => statusOf(core, f.id) !== 'SUPPORTED')
       .map((f) => f.id);
     expect(missing).toEqual([]);
   });
 
-  test('the OCPI exporter is not evaluated yet', () => {
+  test('the native OCPI exporter passes native documents through, and claims nothing else', () => {
+    const native = byComponent('exporter/ocpi-2.2.1-native');
+    expect(native.manifest).toBe('conformance/sources/ocpi-2.2.1/native/manifest.json');
+    expect(native.claims).toEqual({
+      'native-preservation': { status: 'PASSTHROUGH', evidence: expect.any(Array) },
+    });
+  });
+
+  test('the OCPI exporter claims only what its export cases show', () => {
     const exporter = byComponent('exporter/ocpi-2.2.1');
-    expect(
-      catalog.map((f) => statusOf(exporter, f.id)).filter((s) => s !== 'NOT_EVALUATED'),
-    ).toEqual([]);
+    expect(exporter.manifest).toBe('conformance/sources/ocpi-2.2.1/export/manifest.json');
+    const evaluated = Object.fromEntries(
+      catalog
+        .map((f) => [f.id, statusOf(exporter, f.id)] as const)
+        .filter(([, status]) => status !== 'NOT_EVALUATED'),
+    );
+    // Selection, day-of-week and calendar conditions are resolved upstream:
+    // the exporter only ever sees their resolved prices.
+    expect(evaluated).toEqual({
+      'arbitrary-precision': 'SUPPORTED_WITH_LOSS',
+      'conversion-report': 'SUPPORTED',
+      currency: 'SUPPORTED',
+      'decimal-scale': 'SUPPORTED',
+      'decimal-values': 'SUPPORTED',
+      'dst-transitions': 'SUPPORTED',
+      'finding-categories': 'SUPPORTED',
+      'local-dates-and-times': 'SUPPORTED',
+      'lossless-rule': 'SUPPORTED',
+      'negative-price': 'SUPPORTED',
+      'resolved-schedule': 'SUPPORTED',
+      'schedule-gaps': 'UNSUPPORTED',
+      'source-refusal': 'SUPPORTED',
+      'time-windows': 'SUPPORTED',
+      'time-zones': 'SUPPORTED',
+      'zero-price': 'SUPPORTED',
+    });
   });
 });
 
@@ -150,6 +193,12 @@ describe('claimProblems', () => {
       converts('u1', 'UNSUPPORTED'),
       converts('u2', 'UNSUPPORTED'),
       converts('p', 'PARTIAL'),
+      {
+        id: 'r',
+        kind: 'round-trip',
+        features: ['time-windows'],
+        expect: { status: 'UNSUPPORTED' },
+      },
       { id: 'i', kind: 'schema', features: ['time-windows'], expect: { valid: false } },
     ],
   };
@@ -157,6 +206,7 @@ describe('claimProblems', () => {
     { caseId: 'a', kind: 'conversion', passed: true, reason: '' },
     { caseId: 'b', kind: 'conversion', passed: false, reason: 'status PARTIAL' },
     { caseId: 'c', kind: 'conversion', passed: true, reason: '' },
+    { caseId: 'r', kind: 'round-trip', passed: true, reason: '' },
     ...['u1', 'u2', 'p'].map((caseId) => ({
       caseId,
       kind: 'conversion',
@@ -247,6 +297,14 @@ describe('claimProblems', () => {
 
     test('any expected outcome demonstrates an outcome-independent feature', () => {
       expect(claim('SUPPORTED', ['u1', 'u2'], 'source-refusal')).toEqual([]);
+    });
+
+    test('a refused round-trip does not back a positive claim', () => {
+      expect(claim('PASSTHROUGH', ['r'])).toEqual([
+        'time-windows: PASSTHROUGH claimed, but no evidence case expects a LOSSLESS conversion: ' +
+          'a case that passes by expecting another status does not demonstrate support',
+      ]);
+      expect(claim('SUPPORTED_WITH_LOSS', ['r'])).toHaveLength(1);
     });
 
     test('an invalid pivot case still demonstrates enforcement', () => {

@@ -1,0 +1,17 @@
+{
+  "specVersion": "0.1",
+  "status": "LOSSLESS",
+  "source": { "format": "synthetic", "sourceId": "example", "licence": "LicenseRef-example" },
+  "findings": [
+    {
+      "code": "EXAMPLE_ASSUMPTION",
+      "category": "ASSUMPTION",
+      "detail": "Synthetic: the converter read an unstated time zone as the declared one."
+    },
+    {
+      "code": "EXAMPLE_LICENSING",
+      "category": "LICENSING",
+      "detail": "Synthetic: the source licence restricts redistribution of the output."
+    }
+  ]
+}
