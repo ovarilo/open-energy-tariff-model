@@ -1,0 +1,11 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "synthetic-peak-off-peak/6kVA",
+  "parameters": {
+    "subscribedPowerKva": "6",
+    "offPeakWindows": [
+      { "start": "00:00", "end": "06:00" },
+      { "start": "22:00", "end": "24:00" }
+    ]
+  }
+}

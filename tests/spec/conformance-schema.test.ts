@@ -111,10 +111,9 @@ describe('pivot v0.1 examples', () => {
     expect(examples.length).toBeGreaterThan(0);
   });
 
-  test('cover every document schema but the resolved schedule', () => {
+  test('cover every document schema', () => {
     const covered = new Set(examples.map((f) => relative(exampleDir, f).split('.')[0]));
-    for (const name of documentSchemas.filter((s) => s !== 'resolved-schedule'))
-      expect(covered).toContain(name);
+    for (const name of documentSchemas) expect(covered).toContain(name);
   });
 
   test.each(examples.map((f) => [relative(exampleDir, f), f] as const))('%s', (name, file) => {

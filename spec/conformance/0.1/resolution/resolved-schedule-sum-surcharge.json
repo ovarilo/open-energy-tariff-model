@@ -1,0 +1,48 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "sum-surcharge",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "18:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T18:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2000",
+      "versionId": "sum-surcharge@2026-01-01",
+      "contributions": [{ "groupId": "energy", "elementId": "energy", "price": "0.2000" }]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "start": "2026-08-01T18:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T20:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2500",
+      "versionId": "sum-surcharge@2026-01-01",
+      "contributions": [
+        { "groupId": "energy", "elementId": "energy", "price": "0.2000" },
+        { "groupId": "surcharges", "elementId": "evening-surcharge", "price": "0.0500" }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "20:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T20:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2000",
+      "versionId": "sum-surcharge@2026-01-01",
+      "contributions": [{ "groupId": "energy", "elementId": "energy", "price": "0.2000" }]
+    }
+  ],
+  "versionIds": ["sum-surcharge@2026-01-01"],
+  "gaps": []
+}

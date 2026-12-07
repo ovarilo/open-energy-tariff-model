@@ -1,0 +1,30 @@
+{
+  "specVersion": "0.1",
+  "id": "exclusive-overlap",
+  "name": "exclusive-overlap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "exclusive-overlap@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            { "id": "all-day", "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }] },
+            {
+              "id": "midday",
+              "conditions": { "timeWindows": [{ "start": "12:00", "end": "14:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "exclusive-overlap", "licence": "CC0-1.0" }
+}

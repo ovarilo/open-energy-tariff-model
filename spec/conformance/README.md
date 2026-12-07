@@ -40,15 +40,13 @@ validates each one against the schema named by its file name prefix
 | Field      | Meaning                                                                                                                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`       | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                             |
-| `kind`     | What the case checks: `schema` (fields of this table) or `semantic` (see [Semantic cases](#semantic-cases)).                                                                              |
+| `kind`     | What the case checks: `schema` (fields of this table), `semantic` (see [Semantic cases](#semantic-cases)) or `resolution` (see [Resolution cases](#resolution-cases)).                    |
 | `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
 | `document` | Path of the case document, relative to `0.1/`.                                                                                                                                            |
 | `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }` with the errors the document must produce.                                                                                  |
 
-Other `kind` values are reserved. Resolution cases (a plan, a contract and
-calendar observations in, a resolved schedule out) will be added by
-[#59](https://github.com/juherr/energy-tariff-ocpi/issues/59). A runner must
-skip, not fail, a case whose kind it does not know.
+Other `kind` values are reserved. A runner must skip, not fail, a case whose
+kind it does not know.
 
 ## How a schema case is judged
 
@@ -127,16 +125,85 @@ It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
 of section 13 but the two above.
 
+## Resolution cases
+
+A resolution case checks section 7 of the specification: it resolves a plan,
+with an optional contract and calendar observation snapshots, over a period,
+and gives the resolved schedule a resolver must produce, or states that the
+resolver must refuse the request.
+
+```json
+{
+  "id": "resolution/first-match-order",
+  "kind": "resolution",
+  "input": {
+    "tariffPlan": "resolution/tariff-plan-first-match.json",
+    "observations": [],
+    "period": { "fromTariffDay": "2026-08-01", "toTariffDay": "2026-08-02" }
+  },
+  "expect": { "schedule": "resolution/resolved-schedule-first-match.json" }
+}
+```
+
+| Field                | Meaning                                                                                                                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | Unique, stable identifier: `resolution/<what the case shows>`.                                                                                                                                                              |
+| `input.tariffPlan`   | Path of the plan to resolve, relative to `0.1/`.                                                                                                                                                                            |
+| `input.contract`     | Optional. Path of the contract to resolve the plan with.                                                                                                                                                                    |
+| `input.observations` | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                 |
+| `input.period`       | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time. |
+| `expect`             | `{ "schedule": "<path>" }`, the resolved schedule the resolver must produce, gaps included; or `{ "refused": true }` when the resolver must refuse the request and produce no schedule.                                     |
+
+Paths may point anywhere under `spec/`: a case reuses the worked examples
+(`../../examples/0.1/...`) and the documents of other cases.
+
+### How a resolution case is judged
+
+The runner first validates every input document against its schema, and the
+expected schedule against `resolved-schedule`; a document that is not
+schema-valid fails the case. It then resolves the inputs.
+
+- A case expecting `refused` passes when the resolver refuses the request:
+  it produces no schedule, gapped or not.
+- A case expecting a schedule passes when the resolver produces a schedule
+  equal to the expected one after both are normalised:
+
+  1. every gap's `detail` is removed: it is free text for humans;
+  2. adjacent gaps with the same `reason`, the `end` of one equal to the
+     `start` of the next, are merged into one;
+  3. adjacent intervals of the same `date`, the `endTime` of one equal to the
+     `startTime` of the next, with equal `pricePerKwh`, `versionId`,
+     `contributions` and `calendarValue`, are merged into one;
+  4. decimal strings (`pricePerKwh`, contribution `price`) are compared by
+     numeric value, not by their number of fractional digits.
+
+  Equality is JSON value equality: the order of array items counts, the order
+  of object members does not.
+
+Steps 2 and 3 follow from section 7.5, under which a resolver MAY merge such
+spans or not. The reference runner,
+[`tests/spec/conformance-resolution.test.ts`](../../tests/spec/conformance-resolution.test.ts),
+is stricter: it compares the reference resolver's output to the expected
+schedule without normalising, `detail` included, so the expected documents
+are exactly what the reference implementation produces. It also checks that
+every file of `0.1/resolution/` is referenced by a case and that every
+referenced document exists.
+
 ## Adding a case
 
 1. Write the document under `0.1/schema/valid/` or `0.1/schema/invalid/`,
    named for what it shows (`window-starting-at-24-00.json`). Start an invalid
    case from a valid document and break one thing. A semantic case document
    goes under `0.1/semantic/`, named for what it holds
-   (`contract-other-plan.json`).
+   (`contract-other-plan.json`), and a resolution case document under
+   `0.1/resolution/` (`tariff-plan-first-match.json`).
 2. Add its entry to `0.1/manifest.json`. For an invalid case, list each
    expected `instancePath` and `keyword`; run the reference runner to see the
    errors the validator reports. For a semantic case, list the expected codes.
+   For a resolution case, derive the expected schedule by hand from the plan
+   and section 7, then run the reference runner: a difference is a defect of
+   the case, of the resolver or of the specification, never a reason to copy
+   the resolver's output.
 3. Run `mise exec -- bun run test tests/spec`.
 
 The cases are maintained by hand; no generator in the repository produces them.
