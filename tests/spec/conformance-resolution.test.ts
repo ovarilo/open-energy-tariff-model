@@ -8,8 +8,10 @@ import { runCase } from '../../scripts/conformance/runner.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import {
   type PivotDocumentKind,
+  resolvePlan,
   SEMANTIC_RULE_CODES,
   type SemanticRuleCode,
+  toConversionReport,
   validatePivotDocument,
 } from '../../src/index.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
@@ -74,6 +76,29 @@ describe('pivot v0.1 resolution conformance manifest', () => {
       relative(conformanceDir, path),
     );
     for (const document of onDisk) expect(referenced, document).toContain(document);
+  });
+
+  // Reference only: section 7.5 asks a resolver to report the SUBSCRIPTION
+  // components of the versions it uses; neither the finding code nor its
+  // category is normative, so the manifest cannot state them.
+  test('resolution/base reports its subscription in a PARTIAL conversion report', () => {
+    const c = resolutionCases.find((r) => r.id === 'resolution/base');
+    if (c === undefined) throw new Error('resolution/base is not in the manifest');
+    const result = resolvePlan({
+      plan: load('tariff-plan', c.input.tariffPlan),
+      observations: [],
+      period: c.input.period,
+    });
+    const report = toConversionReport(result, {
+      format: 'energy-tariff-pivot',
+      sourceId: 'resolution/base',
+      licence: 'CC0-1.0',
+    });
+    expect(report.status).toBe('PARTIAL');
+    expect(report.findings.map(({ code, category }) => ({ code, category }))).toEqual([
+      { code: 'FIXED_SUBSCRIPTION_CHARGE', category: 'UNSUPPORTED_FEATURE' },
+    ]);
+    expect(validatePivotDocument('conversion-report', report)).toMatchObject({ ok: true });
   });
 
   test.each(resolutionCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {

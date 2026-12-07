@@ -1528,6 +1528,64 @@
       }
     },
     {
+      "id": "resolution/first-match-missing-input-before-match",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["first-match-composition", "missing-observation", "zero-price"],
+      "specSections": ["7.2", "9.4"],
+      "description": "A FIRST_MATCH group whose second candidate needs a calendar value that is not given: spans where the first candidate does not match are MISSING_CALENDAR_VALUE gaps, though an unconditioned candidate follows; at midday the first candidate matches with an explicit price of 0, priced as free and not a gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-first-match-missing-input.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-first-match-missing-input.json"
+      }
+    },
+    {
+      "id": "resolution/sum-long-decimals",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["sum-composition", "decimal-values", "arbitrary-precision"],
+      "specSections": ["7.3", "9.1", "9.2"],
+      "description": "A SUM of two prices of more than 1,100 significant digits and different scales: the total is exact, at the largest scale, never rounded.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-long-decimals.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-long-decimals.json"
+      }
+    },
+    {
+      "id": "resolution/optional-extension-ignored",
+      "kind": "resolution",
+      "category": "extension-handling",
+      "features": ["optional-extensions"],
+      "specSections": ["11"],
+      "description": "The plan of resolution/first-match-order with extension data of a namespace the consumer does not implement and the plan does not require: it is ignored, the schedule is the same.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-first-match-with-extension.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "consumer": { "implementedExtensions": [] },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-first-match.json"
+      }
+    },
+    {
       "id": "identity/revision-1",
       "kind": "identity",
       "category": "content-identity",
