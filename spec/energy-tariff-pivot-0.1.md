@@ -715,7 +715,9 @@ the rest of the plan because of it.
 
 `requiredExtensions` lists namespace URIs, without duplicates, without which
 the plan cannot be read correctly. A consumer MUST refuse a plan that lists a namespace it does
-not implement (ETP-SEM-002); it MUST NOT fall back to ignoring it. A producer
+not implement (ETP-SEM-002); it MUST NOT fall back to ignoring it. A resolver
+(Section 7) is such a consumer: asked to resolve that plan, it refuses the
+request and produces no schedule, not even one made only of gaps. A producer
 SHOULD list a namespace as required only when ignoring it would change a price.
 
 Extensions MUST NOT redefine a member of this specification. Extension data
