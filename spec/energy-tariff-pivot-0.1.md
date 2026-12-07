@@ -845,7 +845,9 @@ marked withdrawn.
 - **ETP-SEM-018 CONFLICTING_DAY_OBSERVATIONS.** When a snapshot holds more than
   one entry of `days` for one `tariffDay`, a consumer MUST treat entries with the
   same source, status and value as one, and MUST treat the day as `UNKNOWN` when
-  they differ. It MUST NOT pick one of the differing entries.
+  they differ. It MUST NOT pick one of the differing entries. Reported at
+  `/days/<j>` for each entry whose source, status and value differ from those
+  of every earlier entry of its `tariffDay`.
 - **ETP-SEM-019 OBSERVATION_TIME_ZONE_MISMATCH.** A snapshot used to resolve a
   plan MUST have the same `timeZone` as the plan; the consumer refuses the
   snapshot otherwise. Reported at the snapshot's `/timeZone`.
@@ -853,6 +855,7 @@ marked withdrawn.
   an observed `value` that is not among the `values` of the plan's calendar
   reference with the same `calendarId` MUST NOT select an element; the day is
   treated as missing (`MISSING_CALENDAR_VALUE` gap) and the consumer reports it.
+  Reported at the snapshot's `/days/<i>/value`.
 - **ETP-SEM-021 NON_CONFIRMED_OBSERVATION_USED.** A resolver MUST evaluate a
   `calendarValue` condition only from a `CONFIRMED` observation. A span whose
   tariff day has only `PROVISIONAL` or `UNKNOWN` observations, or none, is a
