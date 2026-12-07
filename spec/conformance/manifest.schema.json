@@ -375,7 +375,7 @@
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
             "findings": { "$ref": "#/$defs/findings" },
             "output": {
-              "description": "Path of the expected pivot document (a tariff plan).",
+              "description": "Path of the expected document: a tariff plan for an import, a document in the source format for an export.",
               "$ref": "#/$defs/path"
             },
             "compareProvenance": {

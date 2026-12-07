@@ -18,7 +18,7 @@ import {
 } from './matrix.ts';
 import { referenceImplementation } from './reference.ts';
 import { loadManifest, runManifest } from './runner.ts';
-import { referenceConverters, referenceRoundTrips } from './sources.ts';
+import { referenceConverters, referenceExporters, referenceRoundTrips } from './sources.ts';
 
 export const MATRIX_JSON = 'docs/compatibility/matrix.json';
 export const MATRIX_MARKDOWN = 'docs/compatibility/matrix.md';
@@ -37,7 +37,11 @@ function runs(root: string, declarations: readonly CapabilityDeclaration[]): Man
   const sources = sourceManifestPaths(root);
   const declared = declarations.flatMap((d) => (d.manifest === undefined ? [] : [d.manifest]));
   const paths = [...new Set([PIVOT_MANIFEST, ...sources, ...declared])].sort();
-  const implementation = referenceImplementation(referenceConverters, referenceRoundTrips);
+  const implementation = referenceImplementation(
+    referenceConverters,
+    referenceRoundTrips,
+    referenceExporters,
+  );
   return paths
     .filter((path) => existsSync(join(root, path)))
     .map((manifestPath) => {

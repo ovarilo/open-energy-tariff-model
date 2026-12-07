@@ -1,0 +1,287 @@
+{
+  "manifestVersion": "1.1.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "ocpi-2.2.1",
+    "direction": "export"
+  },
+  "cases": [
+    {
+      "id": "export/flat",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["resolved-schedule", "lossless-rule", "currency"],
+      "specSections": ["7.5", "12.3", "3.5"],
+      "description": "A whole-day price on two consecutive dates becomes one element bounded by start_date and an exclusive end_date.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/flat.json"
+      }
+    },
+    {
+      "id": "export/two-windows",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["time-windows", "resolved-schedule"],
+      "specSections": ["4.6", "7.5"],
+      "description": "Two windows of one date become two elements restricted by start_time and end_time; a window ending at 24:00 ends at 00:00.",
+      "input": {
+        "document": "schedules/two-windows.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/two-windows.json"
+      }
+    },
+    {
+      "id": "export/across-midnight",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["time-windows", "local-dates-and-times"],
+      "specSections": ["4.6", "3.3"],
+      "description": "A 22:00-06:00 window, split per local date by the resolution, becomes a 22:00-00:00 and a 00:00-06:00 element over the same dates.",
+      "input": {
+        "document": "schedules/across-midnight.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/across-midnight.json"
+      }
+    },
+    {
+      "id": "export/dst-day",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["dst-transitions", "time-zones"],
+      "specSections": ["8.7", "3.4"],
+      "description": "On the spring-forward day in Europe/Paris the elements keep local times and dates, and the bounds of the tariff are the period instants in UTC.",
+      "input": {
+        "document": "schedules/dst-day.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/dst-day.json"
+      }
+    },
+    {
+      "id": "export/zero-price",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["zero-price"],
+      "specSections": ["9.4"],
+      "description": "An explicit zero price is written as a zero ENERGY price, not left out.",
+      "input": {
+        "document": "schedules/zero-price.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/zero-price.json"
+      }
+    },
+    {
+      "id": "export/negative-price",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["negative-price"],
+      "specSections": ["9.4"],
+      "description": "A negative price is written as a negative ENERGY price.",
+      "input": {
+        "document": "schedules/negative-price.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/negative-price.json"
+      }
+    },
+    {
+      "id": "export/four-decimals",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["decimal-scale", "decimal-values"],
+      "specSections": ["3.2", "9.2"],
+      "description": "Prices of exactly 4 decimals are written without rounding.",
+      "input": {
+        "document": "schedules/four-decimals.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/four-decimals.json"
+      }
+    },
+    {
+      "id": "export/rounded",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["arbitrary-precision", "finding-categories"],
+      "specSections": ["9.1", "12.2"],
+      "description": "Prices of 5 and 6 decimals are rounded half-even to 4 decimals (0.12345 to 0.1234, 0.123456 to 0.1235), each rounding reported as a precision loss.",
+      "input": {
+        "document": "schedules/rounded.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_PRECISION",
+            "category": "PRECISION_LOSS"
+          },
+          {
+            "code": "PRICE_PRECISION",
+            "category": "PRECISION_LOSS"
+          }
+        ],
+        "output": "expected/rounded.json"
+      }
+    },
+    {
+      "id": "export/tax-included",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "description": "VAT is taken out of tax-included prices (0.18 and 0.30 at 20 % give 0.15 and 0.25); OCPI cannot state that the price still holds other taxes, which is reported.",
+      "input": {
+        "document": "schedules/tax-included.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TAXES",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ],
+        "output": "expected/tax-included.json"
+      }
+    },
+    {
+      "id": "export/gap",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["schedule-gaps", "source-refusal"],
+      "specSections": ["7.5", "12.2"],
+      "description": "A schedule with a gap is refused: the exporter writes no price where the schedule has none.",
+      "input": {
+        "document": "schedules/gap.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "export/empty",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["source-refusal"],
+      "specSections": ["12.2"],
+      "description": "A schedule without any interval is refused: there is no price to write.",
+      "input": {
+        "document": "schedules/empty.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "EMPTY_SCHEDULE",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    }
+  ]
+}

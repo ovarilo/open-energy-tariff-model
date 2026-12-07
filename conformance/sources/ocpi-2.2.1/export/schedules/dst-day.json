@@ -1,0 +1,35 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-dst",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-03-29",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T06:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "synthetic-dst@2026-03-01",
+      "contributions": [{ "groupId": "energy", "elementId": "night", "price": "0.1500" }]
+    },
+    {
+      "date": "2026-03-29",
+      "startTime": "06:00",
+      "endTime": "24:00",
+      "start": "2026-03-29T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2500",
+      "versionId": "synthetic-dst@2026-03-01",
+      "contributions": [{ "groupId": "energy", "elementId": "day", "price": "0.2500" }]
+    }
+  ],
+  "versionIds": ["synthetic-dst@2026-03-01"],
+  "gaps": []
+}

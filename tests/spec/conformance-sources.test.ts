@@ -14,7 +14,11 @@ import {
   runProblems,
 } from '../../scripts/conformance/runner.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
-import { referenceConverters, referenceRoundTrips } from '../../scripts/conformance/sources.ts';
+import {
+  referenceConverters,
+  referenceExporters,
+  referenceRoundTrips,
+} from '../../scripts/conformance/sources.ts';
 import { conformanceManifestPaths, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 function compileManifestSchema() {
@@ -51,6 +55,12 @@ describe('source manifests', () => {
     );
   });
 
+  test('include the OCPI 2.2.1 schedule export', () => {
+    expect(sourceManifests.map(([name]) => name)).toContain(
+      'conformance/sources/ocpi-2.2.1/export/manifest.json',
+    );
+  });
+
   test('include the OCPI 2.2.1 native round-trips', () => {
     expect(sourceManifests.map(([name]) => name)).toContain(
       'conformance/sources/ocpi-2.2.1/native/manifest.json',
@@ -78,7 +88,11 @@ describe('source manifests', () => {
     test('executes every case and passes', () => {
       const results = runManifest(manifest, {
         baseDir,
-        implementation: referenceImplementation(referenceConverters, referenceRoundTrips),
+        implementation: referenceImplementation(
+          referenceConverters,
+          referenceRoundTrips,
+          referenceExporters,
+        ),
       });
       expect(runProblems(results)).toEqual([]);
       expect(results.filter((r) => !r.passed).map((r) => `${r.caseId}: ${r.reason}`)).toEqual([]);
@@ -101,7 +115,11 @@ describe('OCPI 2.2.1 native round-trips', () => {
       { ...manifest, cases: [c] },
       {
         baseDir: dirname(path),
-        implementation: referenceImplementation(referenceConverters, referenceRoundTrips),
+        implementation: referenceImplementation(
+          referenceConverters,
+          referenceRoundTrips,
+          referenceExporters,
+        ),
       },
     ).map(({ passed, reason }) => ({ passed, reason }));
   const byId = (id: string) => manifest.cases.find((c) => c.id === id)!;
@@ -129,5 +147,55 @@ describe('OCPI 2.2.1 native round-trips', () => {
     expect(losses.filter((f) => f.category === 'PRECISION_LOSS' && f.path === undefined)).toEqual(
       [],
     );
+  });
+});
+
+describe('OCPI 2.2.1 schedule export', () => {
+  const path = join(
+    repositoryRoot,
+    'conformance',
+    'sources',
+    'ocpi-2.2.1',
+    'export',
+    'manifest.json',
+  );
+  const manifest = loadManifest(path);
+  const judge = (c: ManifestCase) =>
+    runManifest(
+      { ...manifest, cases: [c] },
+      {
+        baseDir: dirname(path),
+        implementation: referenceImplementation(
+          referenceConverters,
+          referenceRoundTrips,
+          referenceExporters,
+        ),
+      },
+    ).map(({ passed, reason }) => ({ passed, reason }));
+  const byId = (id: string) => manifest.cases.find((c) => c.id === id)!;
+  const expected = (c: ManifestCase) => c['expect'] as Record<string, unknown>;
+
+  test('fail a rounding expected as lossless', () => {
+    const c = byId('export/rounded');
+    expect(judge({ ...c, expect: { ...expected(c), status: 'LOSSLESS', findings: [] } })).toEqual([
+      { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+    ]);
+  });
+
+  test('fail an expected document the OCPI validator rejects', () => {
+    const c = byId('export/flat');
+    const [result] = judge({
+      ...c,
+      expect: { ...expected(c), output: '../tariffs/invalid-document.json' },
+    });
+    expect(result?.passed).toBe(false);
+    expect(result?.reason).toMatch(/^expected output is not valid: /);
+  });
+
+  test('fail an output of another schedule', () => {
+    const c = byId('export/flat');
+    expect(
+      judge({ ...c, expect: { ...expected(c), output: 'expected/two-windows.json' } }),
+    ).toEqual([{ passed: false, reason: 'output differs from the expected one' }]);
   });
 });

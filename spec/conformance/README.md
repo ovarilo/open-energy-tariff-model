@@ -372,6 +372,25 @@ that is not JSON at all can be a case. A document that does not parse as JSON
 has no JSON value; the converter decides what to report. Which of the two
 inputs a converter reads is an option of its source.
 
+### Export conversion cases
+
+In a manifest whose `scope.direction` is `export`, a conversion case goes the
+other way: `input.document` is a resolved schedule (section 7.5) and
+`input.options` are the exporter's options, which the source defines; the
+optional `output` is the path of the expected document in the source format.
+The case passes when:
+
+1. the input is a valid `resolved-schedule` that produces no section 13 code;
+2. the status and findings match, as for an import;
+3. when `output` is given, the emitted document and the expected one are both
+   valid documents of the source format for that schedule, by the source's
+   own validator (for OCPI 2.2.1, the reference validator, in the schedule's
+   time zone), and they are equal under JCS.
+
+A runner without an exporter for the manifest's `source` fails every export
+conversion case of it. A schedule with a gap has a span without a price, which
+an exporter must not fill with a default: it expects `UNSUPPORTED`.
+
 ## Round-trip cases
 
 A round-trip case belongs to a source manifest: it reads one document of the
@@ -417,7 +436,11 @@ by source id, then by `via`. A converter is called as
 `convert(document, options, source)`: the parsed document (`undefined` when
 the file is not JSON), the case options and the file's bytes. A round-trip is
 called the same way and returns the emitted document as `output`: a
-`Uint8Array` or a JSON value. Then:
+`Uint8Array` or a JSON value. Optional schedule exporters, keyed by source
+id, serve export conversion cases: `export(schedule, options)` returns the
+outcome with the emitted document as `output`, and `validate(document,
+schedule)` returns why a document of the format is invalid for that schedule
+(empty when it is valid). Then:
 
 - `loadManifest(path)` reads a manifest and throws on a major format version
   other than 1;
@@ -432,7 +455,8 @@ called the same way and returns the emitted document as `output`: a
   executed, or a skipped case.
 
 [`scripts/conformance/reference.ts`](../../scripts/conformance/reference.ts)
-binds the reference implementation (`referenceImplementation(converters)`);
+binds the reference implementation
+(`referenceImplementation(converters, roundTrips, exporters)`);
 the suites under `tests/spec/` run the manifests through it. An implementation
 in another language applies the same rules with its own runner.
 

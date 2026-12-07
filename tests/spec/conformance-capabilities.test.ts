@@ -18,7 +18,11 @@ import {
 } from '../../scripts/conformance/runner.ts';
 import { CAPABILITIES, jsonFiles } from '../../scripts/conformance/discovery.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
-import { referenceConverters, referenceRoundTrips } from '../../scripts/conformance/sources.ts';
+import {
+  referenceConverters,
+  referenceExporters,
+  referenceRoundTrips,
+} from '../../scripts/conformance/sources.ts';
 import { compileSchema } from '../support/conformance.ts';
 import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
 
@@ -47,7 +51,11 @@ function evidenceOf(declaration: CapabilityDeclaration) {
   const manifest = loadManifest(path);
   const results = runManifest(manifest, {
     baseDir: join(path, '..'),
-    implementation: referenceImplementation(referenceConverters, referenceRoundTrips),
+    implementation: referenceImplementation(
+      referenceConverters,
+      referenceRoundTrips,
+      referenceExporters,
+    ),
   });
   return { manifest, results };
 }

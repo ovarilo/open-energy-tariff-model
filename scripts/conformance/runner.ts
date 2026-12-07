@@ -94,6 +94,20 @@ export interface ConformanceImplementation {
   readonly converters?: Readonly<Record<string, Converter>>;
   /** Round-trips keyed by the `scope.source` of a source manifest, then by `via`. */
   readonly roundTrips?: Readonly<Record<string, Readonly<Record<string, RoundTrip>>>>;
+  /** Schedule exporters keyed by the `scope.source` of an export manifest. */
+  readonly exporters?: Readonly<Record<string, ScheduleExporter>>;
+}
+
+/**
+ * Exports a resolved schedule to a source format; bound per source id of an
+ * export manifest. `export` takes the schema-valid resolved-schedule document
+ * and the case's options; its outcome's `output` is the emitted document as a
+ * JSON value. `validate` says why a document is not valid in the format for
+ * the schedule it was exported from: empty when it is.
+ */
+export interface ScheduleExporter {
+  export(schedule: unknown, options: Readonly<Record<string, unknown>>): ConversionOutcome;
+  validate(document: unknown, schedule: unknown): readonly string[];
 }
 
 /**
@@ -348,12 +362,21 @@ function judgeIdentity(c: CaseMembers, context: RunContext): Judgement {
   return { actual };
 }
 
-// Conversion cases: status, findings as a set, output under JCS.
+// Conversion cases: status, findings as a set, output under JCS; an import
+// reads a source document into a tariff plan, an export writes a resolved
+// schedule in the source format.
 function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
-  const { scope, implementation } = context;
+  const { scope } = context;
   if (scope.kind !== 'source') return { failure: 'a conversion case needs a source manifest' };
-  const convert = implementation.converters?.[scope.source];
-  if (convert === undefined) return { failure: `no converter is bound to ${scope.source}` };
+  return scope.direction === 'export'
+    ? judgeExport(c, context, scope.source)
+    : judgeImport(c, context, scope.source);
+}
+
+function judgeImport(c: CaseMembers, context: RunContext, source: string): Judgement {
+  const { implementation } = context;
+  const convert = implementation.converters?.[source];
+  if (convert === undefined) return { failure: `no converter is bound to ${source}` };
   const input = c['input'] as {
     readonly document: string;
     readonly options?: Readonly<Record<string, unknown>>;
@@ -387,6 +410,46 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
   const strip = (plan: unknown) =>
     expected.compareProvenance === true ? plan : withoutProvenance(plan);
   return jcsCanonicalJson(strip(actual.output)) === jcsCanonicalJson(strip(wanted))
+    ? { actual }
+    : { failure: 'output differs from the expected one', actual };
+}
+
+// Export cases: the input is a resolved schedule, schema-valid and breaking
+// no rule; the output and the expected document must both pass the format
+// validator, then compare under JCS.
+function judgeExport(c: CaseMembers, context: RunContext, source: string): Judgement {
+  const { implementation } = context;
+  const exporter = implementation.exporters?.[source];
+  if (exporter === undefined) return { failure: `no exporter is bound to ${source}` };
+  const input = c['input'] as {
+    readonly document: string;
+    readonly options?: Readonly<Record<string, unknown>>;
+  };
+  const expected = c['expect'] as {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: string;
+  };
+  const schedule = load(context, 'resolved-schedule', input.document);
+  const broken = implementation.semanticCodes(
+    { 'resolved-schedule': schedule },
+    { implementedExtensions: [] },
+  );
+  if (broken.length > 0) return { failure: `input breaks [${broken}]` };
+  const actual = exporter.export(schedule, input.options ?? {});
+  if (actual.status !== expected.status)
+    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
+  const findingFailure = compareFindings(actual.findings, expected.findings);
+  if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  if (expected.output === undefined) return { actual };
+  if (actual.output === undefined) return { failure: 'no output, expected one', actual };
+  const invalid = exporter.validate(actual.output, schedule);
+  if (invalid.length > 0) return { failure: `output is not valid: ${invalid.join('; ')}`, actual };
+  const wanted = read(context, expected.output);
+  const wrong = exporter.validate(wanted, schedule);
+  if (wrong.length > 0)
+    return { failure: `expected output is not valid: ${wrong.join('; ')}`, actual };
+  return jcsCanonicalJson(actual.output) === jcsCanonicalJson(wanted)
     ? { actual }
     : { failure: 'output differs from the expected one', actual };
 }

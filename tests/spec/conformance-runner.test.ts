@@ -12,6 +12,7 @@ import {
   type Converter,
   type ManifestCase,
   type RoundTrip,
+  type ScheduleExporter,
   loadManifest,
   normaliseSchedule,
   runManifest,
@@ -455,6 +456,84 @@ describe('conversion cases', () => {
     expect(outcome(pivot(c), { synthetic: converter })).toEqual([
       { passed: false, reason: 'a conversion case needs a source manifest' },
     ]);
+  });
+});
+
+describe('export conversion cases', () => {
+  const SCHEDULE = 'resolution/resolved-schedule-base.json';
+  const plan = readJson(join(conformanceDir, PLAN)) as Record<string, unknown>;
+  const reordered = Object.fromEntries(Object.entries(plan).reverse());
+  const findings = [{ code: 'ROUNDED', category: 'PRECISION_LOSS' }];
+  const exporter = (output: unknown, errors: (d: unknown) => string[] = () => []) => ({
+    export: () => ({ status: 'PARTIAL', findings, output }),
+    validate: errors,
+  });
+  const exportCase = (members: object = {}): ManifestCase => ({
+    id: 'conversion/export',
+    kind: 'conversion',
+    input: { document: SCHEDULE, options: { vat: '20' } },
+    expect: { status: 'PARTIAL', findings, output: PLAN },
+    ...members,
+  });
+  const judge = (c: ManifestCase, exporters: Record<string, ScheduleExporter> = {}) =>
+    runManifest(
+      { ...pivot(c), scope: { kind: 'source', source: 'synthetic', direction: 'export' } },
+      { baseDir: conformanceDir, implementation: referenceImplementation({}, {}, exporters) },
+    ).map(({ passed, reason }) => ({ passed, reason }));
+
+  test('hand the exporter the schedule and options, and pass on an output equal under JCS', () => {
+    const seen: unknown[] = [];
+    const spy: ScheduleExporter = {
+      export: (schedule, options) => {
+        seen.push(schedule, options);
+        return { status: 'PARTIAL', findings, output: reordered };
+      },
+      validate: (document, schedule) => {
+        seen.push(jcsCanonicalJson(document) === jcsCanonicalJson(plan), schedule);
+        return [];
+      },
+    };
+    expect(judge(exportCase(), { synthetic: spy })).toEqual([{ passed: true, reason: '' }]);
+    const schedule = readJson(join(conformanceDir, SCHEDULE));
+    expect(seen).toEqual([schedule, { vat: '20' }, true, schedule, true, schedule]);
+  });
+
+  test('fail on another output, status or finding', () => {
+    expect(judge(exportCase(), { synthetic: exporter({ ...plan, name: 'other' }) })).toEqual([
+      { passed: false, reason: 'output differs from the expected one' },
+    ]);
+    const lossless = exportCase({ expect: { status: 'LOSSLESS', findings: [], output: PLAN } });
+    expect(judge(lossless, { synthetic: exporter(plan) })).toEqual([
+      { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+    ]);
+  });
+
+  test('fail on an output, or an expected document, the format validator rejects', () => {
+    const rejecting = (d: unknown) => (d === reordered ? ['/id is missing'] : []);
+    expect(judge(exportCase(), { synthetic: exporter(reordered, rejecting) })).toEqual([
+      { passed: false, reason: 'output is not valid: /id is missing' },
+    ]);
+    const rejectingExpected = (d: unknown) => (d === reordered ? [] : ['/x is wrong']);
+    expect(judge(exportCase(), { synthetic: exporter(reordered, rejectingExpected) })).toEqual([
+      { passed: false, reason: 'expected output is not valid: /x is wrong' },
+    ]);
+  });
+
+  test('fail on an input that is not a valid resolved schedule', () => {
+    const [notSchedule] = judge(exportCase({ input: { document: PLAN } }), {
+      synthetic: exporter(plan),
+    });
+    expect(notSchedule?.reason).toMatch(/is not a valid resolved-schedule/);
+    const broken = exportCase({
+      input: { document: 'semantic/resolved-schedule-undeclared-version.json' },
+    });
+    const [result] = judge(broken, { synthetic: exporter(plan) });
+    expect(result?.reason).toMatch(/^input breaks \[ETP-SEM-\d{3}/);
+  });
+
+  test('fail without an exporter for the source', () => {
+    const c = exportCase();
+    expect(judge(c)).toEqual([{ passed: false, reason: 'no exporter is bound to synthetic' }]);
   });
 });
 

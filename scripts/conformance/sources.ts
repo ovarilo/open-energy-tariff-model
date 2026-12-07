@@ -7,15 +7,22 @@ import {
   type GladysImportOptions,
   exportNativeOcpiTariff221,
   exportNativeOcpiTariff221Source,
+  exportOcpiTariff221,
   importGladysContract,
   importNativeOcpiTariff221,
   importNativeOcpiTariff221Source,
+  lossless,
   NATIVE_OCPI_221_FORMAT,
   type NativeOcpiTariff221,
   nativeOcpiToTariffPlan,
+  type OcpiTariffExportOptions,
+  type ResolvedScheduleDocument,
+  SPEC_VERSION,
   toConversionReport,
+  validateOcpiTariff221,
 } from '../../src/index.ts';
-import type { ConversionOutcome, Converter, RoundTrip } from './runner.ts';
+import { gaplessSchedule } from '../../src/resolution/gapless-schedule.ts';
+import type { ConversionOutcome, Converter, RoundTrip, ScheduleExporter } from './runner.ts';
 
 /**
  * Gladys energy-contracts v1 file to a tariff plan. Options: `key` (the
@@ -95,6 +102,33 @@ const ocpi221Native =
     return { ...after, findings: [...before.findings, ...after.findings] };
   };
 
+/**
+ * Resolved schedule to an OCPI 2.2.1 Tariff. Options: those of
+ * `exportOcpiTariff221` (`countryCode`, `partyId`, `tariffId`, `lastUpdated`,
+ * `vatRatePercent`), all strings. A schedule with gaps is refused first, as
+ * the Gladys pipeline does. The output is validated in the schedule's zone.
+ */
+const ocpi221Export: ScheduleExporter = {
+  export(schedule, options) {
+    const document = schedule as ResolvedScheduleDocument;
+    const gapless = gaplessSchedule(lossless(document));
+    const result =
+      gapless.data === undefined
+        ? gapless
+        : exportOcpiTariff221(gapless.data, options as unknown as OcpiTariffExportOptions);
+    const { status, findings } = toConversionReport(result, {
+      format: `resolved-schedule/${SPEC_VERSION}`,
+      sourceId: document.tariffId,
+      licence: 'NOASSERTION',
+    });
+    return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
+  },
+  validate: (document, schedule) =>
+    validateOcpiTariff221(document, {
+      timeZone: (schedule as ResolvedScheduleDocument).timeZone,
+    }).errors,
+};
+
 /** The reference converters, for `referenceImplementation(referenceConverters)`. */
 export const referenceConverters: Readonly<Record<string, Converter>> = {
   'gladys-contracts-v1': gladysContractsV1,
@@ -107,4 +141,9 @@ export const referenceRoundTrips: Readonly<Record<string, Readonly<Record<string
     'native-bytes': ocpi221Native(exportNativeOcpiTariff221Source),
     'native-object': ocpi221Native(exportNativeOcpiTariff221),
   },
+};
+
+/** The reference schedule exporters, keyed by source. */
+export const referenceExporters: Readonly<Record<string, ScheduleExporter>> = {
+  'ocpi-2.2.1': ocpi221Export,
 };

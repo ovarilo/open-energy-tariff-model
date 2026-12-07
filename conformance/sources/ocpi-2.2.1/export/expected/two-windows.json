@@ -1,0 +1,35 @@
+{
+  "country_code": "FR",
+  "party_id": "EXA",
+  "id": "export-case",
+  "currency": "EUR",
+  "tariff_alt_text": [
+    {
+      "language": "en",
+      "text": "Projection of tariff synthetic-two-windows (versions synthetic-two-windows@2026-08-01) from 2026-08-01T00:00:00+02:00[Europe/Paris] to 2026-08-02T00:00:00+02:00[Europe/Paris]: energy prices only, subscription excluded."
+    }
+  ],
+  "elements": [
+    {
+      "price_components": [{ "type": "ENERGY", "price": 0.15, "vat": 20, "step_size": 1 }],
+      "restrictions": {
+        "start_time": "00:00",
+        "end_time": "06:00",
+        "start_date": "2026-08-01",
+        "end_date": "2026-08-02"
+      }
+    },
+    {
+      "price_components": [{ "type": "ENERGY", "price": 0.25, "vat": 20, "step_size": 1 }],
+      "restrictions": {
+        "start_time": "06:00",
+        "end_time": "00:00",
+        "start_date": "2026-08-01",
+        "end_date": "2026-08-02"
+      }
+    }
+  ],
+  "start_date_time": "2026-07-31T22:00:00Z",
+  "end_date_time": "2026-08-01T22:00:00Z",
+  "last_updated": "2026-07-01T00:00:00Z"
+}
