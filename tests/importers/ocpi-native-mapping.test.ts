@@ -655,7 +655,7 @@ describe('provenance and identity', () => {
       format: 'ocpi/2.2.1/tariff',
       sourceId: 'FR-OVA-MAP',
       publishedAt: '2026-11-30T00:00:00Z',
-      licence: 'NOASSERTION',
+      licence: 'No licence stated by the source; no reuse right is implied',
     });
   });
 

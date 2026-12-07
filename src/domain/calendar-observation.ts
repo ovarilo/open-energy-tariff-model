@@ -22,7 +22,7 @@ export interface ObservationSource {
   readonly id: string;
   readonly authority: SourceAuthority;
   readonly uri?: string;
-  /** SPDX identifier or free text when no SPDX identifier exists. */
+  /** Same values as `Provenance.licence` (§3.6). */
   readonly licence: string;
   readonly attribution: string;
 }

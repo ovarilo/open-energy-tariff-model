@@ -303,7 +303,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     toConversionReport(nativeOcpiToTariffPlan(native, options), {
       format: NATIVE_OCPI_221_FORMAT,
       sourceId: `${native.tariff.country_code}-${native.tariff.party_id}-${native.tariff.id}`,
-      licence: 'NOASSERTION',
+      licence: 'No licence stated by the source; no reuse right is implied',
     });
   const findings = (native: NativeOcpiTariff221) =>
     report(native).findings.map(({ code, category, path }) => [code, category, path]);

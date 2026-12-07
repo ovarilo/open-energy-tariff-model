@@ -4,7 +4,7 @@
   "source": {
     "format": "gladys-energy-contracts/v1",
     "sourceId": "synthetic-peak-off-peak",
-    "licence": "NOASSERTION"
+    "licence": "No licence stated by the source; no reuse right is implied"
   },
   "findings": [
     {

@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.1",
+  "status": "LOSSLESS",
+  "source": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "NONE"
+  },
+  "findings": []
+}

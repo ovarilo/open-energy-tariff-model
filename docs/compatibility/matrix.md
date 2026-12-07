@@ -15,7 +15,7 @@ statuses and how to register a source.
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 21/21 |
 | `importer/gladys-contracts-v1` | import gladys-contracts-v1 | `conformance/sources/gladys-contracts-v1/manifest.json` | 6/6 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 39/39 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 136/136 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 140/140 |
 
 ## component-composition
 
@@ -86,6 +86,7 @@ statuses and how to register a source.
 | `contract` | Contract | SPECIFIED | 5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `conversion-report` | Conversion report | SPECIFIED | 12.1 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `currency` | Currency | SPECIFIED | 3.5 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `data-licence` | Data licence, including a source that states none | SPECIFIED | 3.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `finding-categories` | Finding categories | SPECIFIED | 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `local-dates-and-times` | Local dates and times | SPECIFIED | 3.3 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `observation-status` | Status of a day observation | SPECIFIED | 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

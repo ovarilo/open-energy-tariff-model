@@ -101,7 +101,7 @@ describe('importGladysContract: BASE', () => {
       provenance: {
         format: 'gladys-energy-contracts/v1',
         sourceId: 'synthetic-base',
-        licence: 'NOASSERTION',
+        licence: 'No licence stated by the source; no reuse right is implied',
       },
     });
     expect(plan.provider).toBeUndefined();
@@ -335,7 +335,7 @@ const example = (name: string) => readJson(join(exampleDir, name));
 const sourceOf = (key: string) => ({
   format: 'gladys-energy-contracts/v1',
   sourceId: key,
-  licence: 'NOASSERTION',
+  licence: 'No licence stated by the source; no reuse right is implied',
 });
 
 describe('importGladysContract: the pivot examples are its output', () => {
