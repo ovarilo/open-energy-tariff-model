@@ -12,6 +12,23 @@ licence says nothing about the data a project ships, and the reverse.
 | Synthetic fixtures (invented values, own format) | CC0-1.0 ([LICENSES/CC0-1.0.txt](../LICENSES/CC0-1.0.txt)) | **Decided** 2026-11-30: every fixture is synthetic and CC0-1.0 unless [fixtures/LICENSE.md](../fixtures/LICENSE.md) lists it as an exception            |
 | Real third-party data in fixtures                | The source's terms, never Apache-2.0 or CC0-1.0           | Only the Tempo colour sample and its missing-day derivative (Licence Ouverte 2.0, « RTE, via Jour Tempo »); each states its source, date, URL and terms |
 
+## Specification
+
+The Energy Tariff Pivot specification under `spec/` carries its own licences, decided on
+2026-12-07 in [ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md). No existing licence changes.
+
+| Item                                                                   | Licence                                                                                      |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| RFC prose (`spec/*.md`)                                                | CC-BY-4.0 ([LICENSES/CC-BY-4.0.txt](../LICENSES/CC-BY-4.0.txt))                              |
+| JSON Schemas (`spec/schemas/`)                                         | Apache-2.0 ([LICENSE](../LICENSE)), like the code                                            |
+| Examples and conformance cases (`spec/examples/`, `spec/conformance/`) | CC0-1.0 ([LICENSES/CC0-1.0.txt](../LICENSES/CC0-1.0.txt)): synthetic data, like the fixtures |
+
+OCPI is a conceptual reference only. Its specification is under CC BY-ND 4.0
+(`ocpi/ocpi`, `copyright.asciidoc` at commit `3979887793d934cdc64e2ca2c78b89cbbf79d56f`), which
+does not allow distributing adapted material, so no OCPI prose, table or schema is copied or
+adapted into `spec/`. Quoting OCPI in documentation stays under the recommendation recorded
+below.
+
 ## Software and dataset licences per project
 
 | Project                         | Software licence                                                                                                          | Dataset licence                                                                                                                              | Note                                                              |
