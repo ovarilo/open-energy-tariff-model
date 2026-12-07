@@ -33,8 +33,11 @@ credentials or an RTE response.
 ## Scope guardrails
 
 Read [docs/architecture.md](docs/architecture.md) before changing code.
-Layout: `src/domain` (IR, no I/O) → `importers` → `resolution` → `exporters`
-and `validation` (OCPI 2.2.1, types in `ocpi/v221`) → `pipeline`;
+`spec/` holds the normative ETP 0.1 RFC and schemas; the code follows them.
+Layout: core `src/domain` (ETP 0.1 types, no I/O), `resolution` and
+`validation/pivot` → `importers` → `exporters` and `validation/ocpi` (OCPI
+2.2.1, types in `ocpi/v221`) → `pipeline`; module edges are enforced by
+`tests/architecture/boundaries.test.ts` (ADR 0002);
 `calendar-sync` caches calendar observations; `refresh` turns calendar changes
 into events and new projection revisions; network code lives only in
 `integrations` (`ledger`, `http`, `jourtempo`, `rte`).
