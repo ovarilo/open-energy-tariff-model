@@ -14,6 +14,11 @@
         "kind": "source",
         "source": "ocpi-2.2.1",
         "direction": "export"
+      },
+      "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
+      "cases": {
+        "total": 11,
+        "passed": 11
       }
     },
     {
@@ -80,8 +85,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "export/rounded"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -486,8 +493,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/tax-included"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -562,8 +571,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/flat"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -643,8 +654,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/four-decimals"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -681,8 +694,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/four-decimals"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -789,8 +804,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/dst-day"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -972,8 +989,11 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/rounded",
+            "export/tax-included"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -1086,8 +1106,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/across-midnight"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -1123,8 +1145,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/flat"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -1246,8 +1270,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/negative-price"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -1531,8 +1557,11 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/flat",
+            "export/two-windows"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -1601,8 +1630,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "UNSUPPORTED",
+          "evidence": [
+            "export/gap"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -1640,8 +1671,11 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/empty",
+            "export/gap"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -2005,8 +2039,11 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/across-midnight",
+            "export/two-windows"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -2047,8 +2084,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/dst-day"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -2167,8 +2206,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "export/zero-price"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",

@@ -105,11 +105,34 @@ describe('capability declarations', () => {
     });
   });
 
-  test('the OCPI exporter is not evaluated yet', () => {
+  test('the OCPI exporter claims only what its export cases show', () => {
     const exporter = byComponent('exporter/ocpi-2.2.1');
-    expect(
-      catalog.map((f) => statusOf(exporter, f.id)).filter((s) => s !== 'NOT_EVALUATED'),
-    ).toEqual([]);
+    expect(exporter.manifest).toBe('conformance/sources/ocpi-2.2.1/export/manifest.json');
+    const evaluated = Object.fromEntries(
+      catalog
+        .map((f) => [f.id, statusOf(exporter, f.id)] as const)
+        .filter(([, status]) => status !== 'NOT_EVALUATED'),
+    );
+    // Selection, day-of-week and calendar conditions are resolved upstream:
+    // the exporter only ever sees their resolved prices.
+    expect(evaluated).toEqual({
+      'arbitrary-precision': 'SUPPORTED_WITH_LOSS',
+      'conversion-report': 'SUPPORTED',
+      currency: 'SUPPORTED',
+      'decimal-scale': 'SUPPORTED',
+      'decimal-values': 'SUPPORTED',
+      'dst-transitions': 'SUPPORTED',
+      'finding-categories': 'SUPPORTED',
+      'local-dates-and-times': 'SUPPORTED',
+      'lossless-rule': 'SUPPORTED',
+      'negative-price': 'SUPPORTED',
+      'resolved-schedule': 'SUPPORTED',
+      'schedule-gaps': 'UNSUPPORTED',
+      'source-refusal': 'SUPPORTED',
+      'time-windows': 'SUPPORTED',
+      'time-zones': 'SUPPORTED',
+      'zero-price': 'SUPPORTED',
+    });
   });
 });
 
