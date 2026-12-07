@@ -55,13 +55,15 @@
           "enum": ["SPECIFIED", "NOT_SPECIFIED"]
         },
         "issues": {
-          "description": "Numbers of the repository issues that track the feature; may be empty.",
+          "description": "Numbers of the repository issues that track the feature; may be empty for a SPECIFIED feature, at least one for a NOT_SPECIFIED feature.",
           "type": "array",
           "items": { "type": "integer", "minimum": 1 },
           "uniqueItems": true
         }
       },
       "required": ["id", "title", "category", "specSections", "specStatus", "issues"],
+      "if": { "properties": { "specStatus": { "const": "NOT_SPECIFIED" } } },
+      "then": { "properties": { "issues": { "type": "array", "minItems": 1 } } },
       "additionalProperties": false
     }
   }

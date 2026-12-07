@@ -75,8 +75,8 @@ manifest.
 `0.1/features.json` lists every feature a case may cite, with its `title`,
 `category`, the `specSections` that define it, and a `specStatus`:
 `SPECIFIED` when ETP 0.1 defines it, `NOT_SPECIFIED` when it does not define
-it yet (dynamic indexes, tax rates, tiered pricing…), with the `issues` that
-track it. Its format is [`features.schema.json`](features.schema.json). The
+it yet (dynamic indexes, tax rates, tiered pricing…), with at least one entry
+in `issues` that tracks it. Its format is [`features.schema.json`](features.schema.json). The
 reference test suite checks that every feature a manifest cites is
 catalogued and that every `SPECIFIED` feature is cited by a case.
 

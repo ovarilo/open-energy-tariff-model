@@ -46,12 +46,12 @@ statuses and how to register a source.
 | `arbitrary-precision` | Exact sums of decimals of any precision | SPECIFIED | 9.1, 9.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `decimal-scale` | Scale of decimal values | SPECIFIED | 3.2, 9.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `decimal-values` | Decimal values as strings | SPECIFIED | 3.2, 9.1 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `demand-charges` | Demand charges on measured peak power | NOT_SPECIFIED | C |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `demand-charges` | Demand charges on measured peak power | NOT_SPECIFIED | C | #88 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `negative-price` | Negative prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `subscription-component` | Subscription price component | SPECIFIED | 4.7, 7.1 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `tax-rates` | Tax rates and tax components | NOT_SPECIFIED | 9.3 | #84 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `tiered-pricing` | Tiered pricing by consumed volume | NOT_SPECIFIED | 1.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `tiered-pricing` | Tiered pricing by consumed volume | NOT_SPECIFIED | 1.2 | #89 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `unknown-price` | Unknown prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `zero-price` | Explicit zero prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 

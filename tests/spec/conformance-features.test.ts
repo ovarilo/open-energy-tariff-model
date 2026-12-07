@@ -71,6 +71,14 @@ describe('feature catalog schema', () => {
     expect(validate(catalog), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  test('accepts a feature not specified yet when an issue tracks it', () => {
+    const tracked = {
+      ...minimal,
+      features: [{ ...entry, specStatus: 'NOT_SPECIFIED', issues: [26] }],
+    };
+    expect(validate(tracked), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   test('shares its categories with the manifest format', () => {
     expect(catalogSchema.$defs.category.enum).toEqual(manifestSchema.$defs.category.enum);
   });
@@ -90,6 +98,10 @@ describe('feature catalog schema', () => {
     ],
     ['without issues', { ...minimal, features: [{ ...entry, issues: undefined }] }],
     ['with an unknown member', { ...minimal, features: [{ ...entry, support: 'yes' }] }],
+    [
+      'with a feature not specified and tracked by no issue',
+      { ...minimal, features: [{ ...entry, specStatus: 'NOT_SPECIFIED', issues: [] }] },
+    ],
   ])('refuses a catalog %s', (_name, document) => {
     expect(validate(JSON.parse(JSON.stringify(document)))).toBe(false);
   });
@@ -128,8 +140,8 @@ describe('0.1 feature catalog', () => {
     ['dst-boundary-rule', [71]],
     ['tax-rates', [84]],
     ['ev-charging-profile', [85]],
-    ['demand-charges', []],
-    ['tiered-pricing', []],
+    ['demand-charges', [88]],
+    ['tiered-pricing', [89]],
     ['contract-segments', [21]],
   ])('records %s as not specified, tracked by %j', (id, issues) => {
     expect(catalog.features.find((f) => f.id === id)).toMatchObject({

@@ -494,7 +494,9 @@
         "C"
       ],
       "specStatus": "NOT_SPECIFIED",
-      "issues": [],
+      "issues": [
+        88
+      ],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -1394,7 +1396,9 @@
         "1.2"
       ],
       "specStatus": "NOT_SPECIFIED",
-      "issues": [],
+      "issues": [
+        89
+      ],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",

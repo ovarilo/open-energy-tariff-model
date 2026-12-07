@@ -135,7 +135,7 @@
       "category": "monetary-semantics",
       "specSections": ["C"],
       "specStatus": "NOT_SPECIFIED",
-      "issues": []
+      "issues": [88]
     },
     {
       "id": "dst-boundary-rule",
@@ -399,7 +399,7 @@
       "category": "monetary-semantics",
       "specSections": ["1.2"],
       "specStatus": "NOT_SPECIFIED",
-      "issues": []
+      "issues": [89]
     },
     {
       "id": "time-windows",
