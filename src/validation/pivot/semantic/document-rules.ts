@@ -1,21 +1,7 @@
 import type { Contract } from '../../../domain/contract.ts';
-import type { SpecVersion } from '../../../domain/pivot-common.ts';
 import type { TimeWindow } from '../../../domain/tariff.ts';
-import { jsonPointer, type RuleViolation } from './finding.ts';
-
-/** What the consumer running the validation implements (§10.2, §11). */
-export interface PivotSemanticOptions {
-  /** Newest specification version the consumer implements. */
-  readonly implementedSpecVersion: SpecVersion;
-  /** Extension namespace URIs the consumer implements. */
-  readonly implementedExtensions: readonly string[];
-}
-
-/** A rule checked on one document alone. */
-export type DocumentRule<T> = (
-  document: T,
-  options: PivotSemanticOptions,
-) => readonly RuleViolation[];
+import type { DocumentRule, RuleViolation } from './finding.ts';
+import { minutesOf, type Tokens, violation } from './helpers.ts';
 
 const SPEC_VERSION_FORM = /^(\d+)\.(\d+)$/;
 
@@ -50,11 +36,11 @@ export const specVersionRule: DocumentRule<{ readonly specVersion: string }> = (
     return [];
   }
   return [
-    {
-      code: 'ETP-SEM-001',
-      path: jsonPointer('specVersion'),
-      detail: `specVersion ${JSON.stringify(specVersion)} is not supported by a consumer implementing ${implementedSpecVersion}`,
-    },
+    violation(
+      'ETP-SEM-001',
+      ['specVersion'],
+      `specVersion ${JSON.stringify(specVersion)} is not supported by a consumer implementing ${implementedSpecVersion}`,
+    ),
   ];
 };
 
@@ -78,56 +64,30 @@ export const timeZoneRule: DocumentRule<{ readonly timeZone: string }> = ({ time
   isKnownTimeZone(timeZone)
     ? []
     : [
-        {
-          code: 'ETP-SEM-003',
-          path: jsonPointer('timeZone'),
-          detail: `time zone ${JSON.stringify(timeZone)} is unknown to the validator`,
-        },
+        violation(
+          'ETP-SEM-003',
+          ['timeZone'],
+          `time zone ${JSON.stringify(timeZone)} is unknown to the validator`,
+        ),
       ];
-
-/** Minutes since the start of the local date; `24:00` is its end (§3.3). */
-export const minutesOf = (time: string) => {
-  const [hours, minutes] = time.split(':');
-  return Number(hours) * 60 + Number(minutes);
-};
 
 /**
  * ETP-SEM-012: in each window, `start` is earlier than `end`. Shared by plan
  * time windows and contract off-peak windows; `at` locates the window list.
  */
-export const emptyTimeWindows = (
-  windows: readonly TimeWindow[],
-  at: readonly (string | number)[],
-): RuleViolation[] =>
+export const emptyTimeWindows = (windows: readonly TimeWindow[], at: Tokens): RuleViolation[] =>
   windows.flatMap(({ start, end }, w) =>
     minutesOf(start) < minutesOf(end)
       ? []
       : [
-          {
-            code: 'ETP-SEM-012',
-            path: jsonPointer(...at, w),
-            detail: `time window ${start}–${end} is empty: its start is not earlier than its end`,
-          } as const,
+          violation(
+            'ETP-SEM-012',
+            [...at, w],
+            `time window ${start}–${end} is empty: its start is not earlier than its end`,
+          ),
         ],
   );
 
 /** ETP-SEM-012 on a contract's off-peak windows. */
 export const contractTimeWindowRule: DocumentRule<Contract> = ({ parameters }) =>
   emptyTimeWindows(parameters.offPeakWindows ?? [], ['parameters', 'offPeakWindows']);
-
-/** An identifier and where it was found. */
-export interface Keyed {
-  readonly key: string;
-  readonly path: readonly (string | number)[];
-}
-
-/** The entries whose key an earlier entry already holds, in order. */
-export const laterDuplicates = (entries: Iterable<Keyed>): Keyed[] => {
-  const seen = new Set<string>();
-  const duplicates: Keyed[] = [];
-  for (const entry of entries) {
-    if (seen.has(entry.key)) duplicates.push(entry);
-    else seen.add(entry.key);
-  }
-  return duplicates;
-};

@@ -1,7 +1,7 @@
 import type { CalendarObservationSnapshotDocument } from '../../../domain/calendar-observation-snapshot.ts';
 import { canonicalJson } from '../../../domain/identity.ts';
-import type { DocumentRule } from './document-rules.ts';
-import { jsonPointer } from './finding.ts';
+import type { DocumentRule } from './finding.ts';
+import { violation } from './helpers.ts';
 
 /** ETP-SEM-017: every day observes the snapshot's own calendar. */
 export const observationCalendarRule: DocumentRule<CalendarObservationSnapshotDocument> = ({
@@ -12,11 +12,11 @@ export const observationCalendarRule: DocumentRule<CalendarObservationSnapshotDo
     day.calendar === calendar
       ? []
       : [
-          {
-            code: 'ETP-SEM-017',
-            path: jsonPointer('days', i, 'calendar'),
-            detail: `day ${day.tariffDay} observes calendar ${JSON.stringify(day.calendar)}, not the snapshot's ${JSON.stringify(calendar)}`,
-          } as const,
+          violation(
+            'ETP-SEM-017',
+            ['days', i, 'calendar'],
+            `day ${day.tariffDay} observes calendar ${JSON.stringify(day.calendar)}, not the snapshot's ${JSON.stringify(calendar)}`,
+          ),
         ],
   );
 
@@ -38,11 +38,11 @@ export const conflictingDayRule: DocumentRule<CalendarObservationSnapshotDocumen
     if (seen.has(content)) return [];
     seen.add(content);
     return [
-      {
-        code: 'ETP-SEM-018',
-        path: jsonPointer('days', j),
-        detail: `day ${day.tariffDay} has entries that differ in source, status or value: the day is UNKNOWN`,
-      } as const,
+      violation(
+        'ETP-SEM-018',
+        ['days', j],
+        `day ${day.tariffDay} has entries that differ in source, status or value: the day is UNKNOWN`,
+      ),
     ];
   });
 };
