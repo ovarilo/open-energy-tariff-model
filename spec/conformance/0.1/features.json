@@ -79,7 +79,7 @@
       "category": "temporal-resolution",
       "specSections": ["5", "E"],
       "specStatus": "NOT_SPECIFIED",
-      "issues": []
+      "issues": [21]
     },
     {
       "id": "contract-time-bands",
