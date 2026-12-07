@@ -111,8 +111,10 @@ minus sign, whose value is greater than zero (`0`, `0.0` and `-6` are
 refused). Prices stay signed decimals: a zero or negative price is valid
 (Section 9.4).
 
-ETP 0.1 documents contain no JSON number. Every quantity is a string, every
-count is implied by an array.
+Outside extension data, ETP 0.1 documents contain no JSON number. Every
+quantity is a string, every count is implied by an array. The values of
+`extensions` (Section 11) are opaque to this specification: their types are
+defined by the owner of each namespace, and they may hold numbers.
 
 ### 3.3 Dates and times
 
@@ -647,10 +649,13 @@ Canonicalization Scheme [RFC8785]. The version object is taken exactly as it
 appears in the plan, every member included. The content identity of a plan
 revision is computed the same way over the whole plan document.
 
-ETP 0.1 documents hold only strings, `null`, objects and arrays, so the
-canonical form is: no insignificant whitespace, object members sorted by the
-UTF-16 code units of their names, strings escaped as RFC 8785 prescribes. An
-implementation that hashes an in-memory value MUST refuse a non-finite number.
+Outside extension data, ETP 0.1 documents hold only strings, `null`, objects
+and arrays, so the canonical form is: no insignificant whitespace, object
+members sorted by the UTF-16 code units of their names, strings escaped as
+RFC 8785 prescribes. Extension values (Section 11) are hashed as they appear,
+whatever their types: a number or a boolean there is serialised as RFC 8785
+prescribes. An implementation that hashes an in-memory value MUST refuse a
+non-finite number.
 
 `id` fields are producer labels; two versions with equal content identity are
 the same version. A plan's `id` is stable across its revisions, which add or

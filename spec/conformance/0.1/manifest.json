@@ -6,56 +6,72 @@
       "kind": "schema",
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-minimal.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/contract-minimal",
       "kind": "schema",
       "schema": "contract",
       "document": "schema/valid/contract-minimal.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/calendar-observation-snapshot-confirmed-and-unknown",
       "kind": "schema",
       "schema": "calendar-observation-snapshot",
       "document": "schema/valid/calendar-observation-snapshot-confirmed-and-unknown.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/conversion-report-partial",
       "kind": "schema",
       "schema": "conversion-report",
       "document": "schema/valid/conversion-report-partial.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/tariff-plan-unknown-and-negative-prices",
       "kind": "schema",
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-unknown-and-negative-prices.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/resolved-schedule-with-gap",
       "kind": "schema",
       "schema": "resolved-schedule",
       "document": "schema/valid/resolved-schedule-with-gap.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/tariff-plan-time-zone-est5edt",
       "kind": "schema",
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-time-zone-est5edt.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5",
       "kind": "schema",
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5.json",
-      "expect": { "valid": true }
+      "expect": {
+        "valid": true
+      }
     },
     {
       "id": "schema/invalid/price-as-number",
@@ -158,7 +174,12 @@
       "document": "schema/invalid/empty-component-groups.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/versions/0/componentGroups", "keyword": "minItems" }]
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups",
+            "keyword": "minItems"
+          }
+        ]
       }
     },
     {
@@ -184,7 +205,10 @@
       "expect": {
         "valid": false,
         "errors": [
-          { "instancePath": "/versions/0/componentGroups/0/composition", "keyword": "enum" }
+          {
+            "instancePath": "/versions/0/componentGroups/0/composition",
+            "keyword": "enum"
+          }
         ]
       }
     },
@@ -193,7 +217,15 @@
       "kind": "schema",
       "schema": "tariff-plan",
       "document": "schema/invalid/missing-spec-version.json",
-      "expect": { "valid": false, "errors": [{ "instancePath": "", "keyword": "required" }] }
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "",
+            "keyword": "required"
+          }
+        ]
+      }
     },
     {
       "id": "schema/invalid/spec-version-1.0",
@@ -202,7 +234,12 @@
       "document": "schema/invalid/spec-version-1.0.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/specVersion", "keyword": "const" }]
+        "errors": [
+          {
+            "instancePath": "/specVersion",
+            "keyword": "const"
+          }
+        ]
       }
     },
     {
@@ -227,7 +264,12 @@
       "document": "schema/invalid/extra-top-level-field.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "", "keyword": "additionalProperties" }]
+        "errors": [
+          {
+            "instancePath": "",
+            "keyword": "additionalProperties"
+          }
+        ]
       }
     },
     {
@@ -237,7 +279,12 @@
       "document": "schema/invalid/time-zone-with-space.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/timeZone", "keyword": "pattern" }]
+        "errors": [
+          {
+            "instancePath": "/timeZone",
+            "keyword": "pattern"
+          }
+        ]
       }
     },
     {
@@ -247,7 +294,12 @@
       "document": "schema/invalid/lower-case-currency.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/currency", "keyword": "pattern" }]
+        "errors": [
+          {
+            "instancePath": "/currency",
+            "keyword": "pattern"
+          }
+        ]
       }
     },
     {
@@ -257,7 +309,12 @@
       "document": "schema/invalid/unknown-gap-reason.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/gaps/0/reason", "keyword": "enum" }]
+        "errors": [
+          {
+            "instancePath": "/gaps/0/reason",
+            "keyword": "enum"
+          }
+        ]
       }
     },
     {
@@ -267,7 +324,12 @@
       "document": "schema/invalid/gap-without-end.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/gaps/0", "keyword": "required" }]
+        "errors": [
+          {
+            "instancePath": "/gaps/0",
+            "keyword": "required"
+          }
+        ]
       }
     },
     {
@@ -278,8 +340,14 @@
       "expect": {
         "valid": false,
         "errors": [
-          { "instancePath": "/days/0/value", "keyword": "false schema" },
-          { "instancePath": "/days/0", "keyword": "if" }
+          {
+            "instancePath": "/days/0/value",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/days/0",
+            "keyword": "if"
+          }
         ]
       }
     },
@@ -290,7 +358,12 @@
       "document": "schema/invalid/unknown-finding-category.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/findings/0/category", "keyword": "enum" }]
+        "errors": [
+          {
+            "instancePath": "/findings/0/category",
+            "keyword": "enum"
+          }
+        ]
       }
     },
     {
@@ -301,7 +374,10 @@
       "expect": {
         "valid": false,
         "errors": [
-          { "instancePath": "/versions/0/parameters/subscribedPowerKva", "keyword": "pattern" }
+          {
+            "instancePath": "/versions/0/parameters/subscribedPowerKva",
+            "keyword": "pattern"
+          }
         ]
       }
     },
@@ -312,7 +388,12 @@
       "document": "schema/invalid/contract-subscribed-power-zero.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/parameters/subscribedPowerKva", "keyword": "pattern" }]
+        "errors": [
+          {
+            "instancePath": "/parameters/subscribedPowerKva",
+            "keyword": "pattern"
+          }
+        ]
       }
     },
     {
@@ -322,7 +403,12 @@
       "document": "schema/invalid/contract-subscribed-power-negative.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/parameters/subscribedPowerKva", "keyword": "pattern" }]
+        "errors": [
+          {
+            "instancePath": "/parameters/subscribedPowerKva",
+            "keyword": "pattern"
+          }
+        ]
       }
     },
     {
@@ -332,7 +418,268 @@
       "document": "schema/invalid/contract-empty-off-peak-windows.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/parameters/offPeakWindows", "keyword": "minItems" }]
+        "errors": [
+          {
+            "instancePath": "/parameters/offPeakWindows",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-without-name",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-without-name.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/calendar-reference-empty-values",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/calendar-reference-empty-values.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/calendarReferences/0/values",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/calendar-reference-duplicate-values",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/calendar-reference-duplicate-values.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/calendarReferences/0/values",
+            "keyword": "uniqueItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/day-starts-at-24-00",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/day-starts-at-24-00.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/calendarReferences/0/dayStartsAt",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provisional-day-without-value",
+      "kind": "schema",
+      "schema": "calendar-observation-snapshot",
+      "document": "schema/invalid/provisional-day-without-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/days/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/days/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/local-date-february-30",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/local-date-february-30.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/effective/from",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/decimal-leading-dot",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/decimal-leading-dot.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "pattern"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/decimal-exponent",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/decimal-exponent.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "pattern"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/decimal-plus-sign",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/decimal-plus-sign.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "pattern"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/zoned-date-time-without-zone",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/zoned-date-time-without-zone.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/period/start",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/zoned-date-time-without-offset",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/zoned-date-time-without-offset.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/period/start",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/interval-price-null",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/interval-price-null.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/0/pricePerKwh",
+            "keyword": "type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/empty-time-windows",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/empty-time-windows.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/timeWindows",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/finding-path-not-json-pointer",
+      "kind": "schema",
+      "schema": "conversion-report",
+      "document": "schema/invalid/finding-path-not-json-pointer.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/findings/0/path",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/lower-case-finding-code",
+      "kind": "schema",
+      "schema": "conversion-report",
+      "document": "schema/invalid/lower-case-finding-code.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/findings/0/code",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/spec-version-0.2",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/spec-version-0.2.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/specVersion",
+            "keyword": "const"
+          }
+        ]
       }
     }
   ]

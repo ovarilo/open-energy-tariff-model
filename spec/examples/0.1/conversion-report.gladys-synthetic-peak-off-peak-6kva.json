@@ -11,13 +11,13 @@
       "code": "UNMAPPED_NOTE",
       "category": "UNMAPPED_FIELD",
       "path": "/synthetic-peak-off-peak/6/2/price",
-      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable."
+      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable. Illustrative category: the Gladys importer's classification of this note is settled by #58."
     },
     {
       "code": "UNMAPPED_NOTE",
       "category": "UNMAPPED_FIELD",
       "path": "/synthetic-peak-off-peak/6/5/price",
-      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable."
+      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable. Illustrative category: the Gladys importer's classification of this note is settled by #58."
     }
   ]
 }
