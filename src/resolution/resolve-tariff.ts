@@ -23,6 +23,7 @@ import type {
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import type { DecimalString, LocalDate, TimeWindow } from '../domain/pivot-common.ts';
+import { gapWarning } from './gap-warning.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** Half-open range of TARIFF days `[from, to)` to resolve. */
@@ -183,13 +184,6 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     };
   }
   return subscriptions.length > 0 ? partial(schedule, subscriptions) : lossless(schedule);
-}
-
-function gapWarning(gap: ScheduleGap): string {
-  return (
-    `Cannot resolve from ${gap.start} (${gap.reason}). ${gap.detail} ` +
-    'Shrink the period to end before this tariff day.'
-  );
 }
 
 /**
