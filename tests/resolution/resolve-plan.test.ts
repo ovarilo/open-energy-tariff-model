@@ -343,6 +343,7 @@ describe('prices outside the decimal grammar (§3.2)', () => {
       observations: [],
       period: DAY,
     });
+    expect(result.status).toBe('UNSUPPORTED');
     expect(result.data).toBeUndefined();
     expect(result.warnings).toEqual([
       expect.stringContaining('1e3 of element bad in group g of version v2'),
@@ -357,6 +358,43 @@ describe('prices outside the decimal grammar (§3.2)', () => {
     };
     const g = group('g', 'EXCLUSIVE', element('good', '0.2000'), fee);
     refused({ ...p, versions: [{ ...p.versions[0]!, componentGroups: [g] }] }, '1e3');
+  });
+});
+
+describe('context-dependent rules apply to the versions used (§7.4)', () => {
+  test('a subscribed power mismatch in a version the period does not use is not refused', () => {
+    const p = local(group('g', 'EXCLUSIVE', element('base', '0.2000')));
+    const current = { ...p.versions[0]!, parameters: { subscribedPowerKva: '6' } };
+    const later = { ...current, id: 'v2', parameters: { subscribedPowerKva: '9' } };
+    const request: PlanResolutionRequest = {
+      plan: {
+        ...p,
+        versions: [
+          { ...current, effective: { from: '2026-01-01', to: '2027-01-01' } },
+          {
+            ...later,
+            effective: { from: '2027-01-01' },
+          },
+        ],
+      },
+      contract: {
+        specVersion: SPEC_VERSION,
+        tariffPlanId: p.id,
+        parameters: { subscribedPowerKva: '6' },
+      },
+      observations: [],
+      period: DAY,
+    };
+    const used = resolvePlan(request);
+    expect(used.status).toBe('LOSSLESS');
+    expect(used.data).toBeDefined();
+
+    const refused = resolvePlan({
+      ...request,
+      period: { fromTariffDay: '2027-01-01', toTariffDay: '2027-01-02' },
+    });
+    expect(refused.status).toBe('UNSUPPORTED');
+    expect(refused.data).toBeUndefined();
   });
 });
 

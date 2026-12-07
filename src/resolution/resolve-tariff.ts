@@ -120,6 +120,11 @@ type Resolution =
  * effective version add up, each selecting its elements by its composition
  * (`EXCLUSIVE`, `FIRST_MATCH`, `SUM`). Sums are exact decimals.
  *
+ * Intrinsic checks (the decimal grammar of every price) cover the whole plan,
+ * every version and dimension whatever the period; only context-dependent
+ * rules such as ETP-SEM-016 are limited to the versions the period uses
+ * (§7.1, §7.4). This is not a full validation: use `validatePivotSemantics`.
+ *
  * ASSUMPTION (specification §8.1, open question #21): a version takes effect
  * at 00:00 local time on its effective date, even inside a tariff day that
  * started the day before (Tempo 00:00-06:00 slice).
@@ -226,6 +231,11 @@ function confirmedValues(
   };
 }
 
+/**
+ * Refuses intrinsic faults it checks wherever they lie in the plan, then
+ * applies the context-dependent power check (ETP-SEM-016) only to the
+ * versions effective in the period (§7.1, §7.4).
+ */
 function resolve(
   plan: TariffPlan,
   contract: Contract | undefined,

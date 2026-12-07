@@ -417,6 +417,18 @@ For each span, the resolver determines:
 3. the price of the span for that dimension: the sum of the groups'
    contributions (Section 7.3).
 
+What a resolver refuses depends on the kind of constraint. Structural
+constraints (the schema grammar, such as the decimals of Section 3.2) and the
+rules marked **document** in Section 13 hold for the whole plan: every version
+and every dimension, `SUBSCRIPTION` included, whatever the requested period.
+When a resolver detects such a fault, it MUST refuse the request, and it MUST
+NOT limit the checks it runs to the versions the period uses: a price that is
+not a decimal refuses the request even in a version the period never reaches.
+A resolver need not repeat every such check; full validity is established by
+validating the documents (Section 13), which a consumer does before use.
+Only a **use** rule of Section 13 that depends on the resolution context may be
+restricted to the versions used in the period, as ETP-SEM-016 is (Section 7.4).
+
 ### 7.2 Selection inside a group
 
 Selection is done per dimension. For a span and a dimension _d_, the
@@ -501,8 +513,10 @@ equal to the `subscribedPowerKva` of every version used that declares one
 nearest power.
 
 Which versions are used depends on what the check knows. A resolver applies
-ETP-SEM-016 to the versions effective during the requested period only: a
-version outside it neither prices nor refuses the request. A validator given a
+ETP-SEM-016, a **use** rule, to the versions effective during the requested
+period only: for this rule, a version outside the period neither prices nor
+refuses the request. A structural or **document** fault in that version still
+refuses it (Section 7.1). A validator given a
 contract and a plan but no period has no such bound, so it treats every version
 of the plan as used, and may report a mismatch that a resolution over a given
 period would not meet.
@@ -786,7 +800,10 @@ code; a validator reports a violation with that code, the document concerned
 and, where one exists, a JSON Pointer to the offending value. A document that
 violates a rule marked **document** is invalid. A rule marked **use** applies
 when documents are combined or consumed; a consumer that violates it is not
-conformant.
+conformant. A **document** rule, like the schema grammar, holds for every
+version and every dimension of a document whatever period is later resolved;
+a **use** rule may depend on the resolution context, such as the versions a
+period uses (Section 7.1).
 
 Codes are never reused. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
