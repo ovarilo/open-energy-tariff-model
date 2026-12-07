@@ -44,6 +44,20 @@
       "expect": { "valid": true }
     },
     {
+      "id": "schema/valid/tariff-plan-time-zone-est5edt",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-time-zone-est5edt.json",
+      "expect": { "valid": true }
+    },
+    {
+      "id": "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5.json",
+      "expect": { "valid": true }
+    },
+    {
       "id": "schema/invalid/price-as-number",
       "kind": "schema",
       "schema": "tariff-plan",
@@ -277,6 +291,48 @@
       "expect": {
         "valid": false,
         "errors": [{ "instancePath": "/findings/0/category", "keyword": "enum" }]
+      }
+    },
+    {
+      "id": "schema/invalid/plan-version-subscribed-power-zero",
+      "kind": "schema",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/plan-version-subscribed-power-zero.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          { "instancePath": "/versions/0/parameters/subscribedPowerKva", "keyword": "pattern" }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-subscribed-power-zero",
+      "kind": "schema",
+      "schema": "contract",
+      "document": "schema/invalid/contract-subscribed-power-zero.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/parameters/subscribedPowerKva", "keyword": "pattern" }]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-subscribed-power-negative",
+      "kind": "schema",
+      "schema": "contract",
+      "document": "schema/invalid/contract-subscribed-power-negative.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/parameters/subscribedPowerKva", "keyword": "pattern" }]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-empty-off-peak-windows",
+      "kind": "schema",
+      "schema": "contract",
+      "document": "schema/invalid/contract-empty-off-peak-windows.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/parameters/offPeakWindows", "keyword": "minItems" }]
       }
     }
   ]

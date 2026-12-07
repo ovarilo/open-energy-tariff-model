@@ -13,6 +13,11 @@
       "type": "string",
       "pattern": "^-?\\d+(\\.\\d+)?$"
     },
+    "positiveDecimal": {
+      "description": "Decimal number greater than zero, with neither a sign nor an exponent.",
+      "type": "string",
+      "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0+\\.\\d*[1-9]\\d*)$"
+    },
     "price": {
       "description": "Decimal price, or null when the price is unknown. Never defaulted to zero.",
       "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }]
@@ -46,7 +51,7 @@
     "timeZone": {
       "description": "IANA time zone name such as Europe/Paris. Only the shape is checked here.",
       "type": "string",
-      "pattern": "^[A-Za-z]+(?:[_-][A-Za-z]+)*(?:/[A-Za-z0-9]+(?:[_+-][A-Za-z0-9]+)*)*$"
+      "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z][A-Za-z0-9_+-]*)*$"
     },
     "currency": {
       "description": "ISO 4217 alphabetic currency code.",

@@ -106,6 +106,11 @@ by digits. No exponent, no plus sign, no thousands separator, no comma. The
 number of fractional digits is significant to the producer and MUST be kept by
 any consumer that re-emits the value (Section 9.2).
 
+A subscribed power is a positive decimal: a decimal as above, without the
+minus sign, whose value is greater than zero (`0`, `0.0` and `-6` are
+refused). Prices stay signed decimals: a zero or negative price is valid
+(Section 9.4).
+
 ETP 0.1 documents contain no JSON number. Every quantity is a string, every
 count is implied by an array.
 
@@ -128,7 +133,10 @@ count is implied by an array.
 ### 3.4 Time zones
 
 A time zone is an IANA Time Zone Database name such as `Europe/Paris`. The
-schemas check only its shape. A consumer MUST refuse a document whose zone it
+schemas check only its shape: one or more `/`-separated segments, each starting
+with a letter and made of ASCII letters, digits, `_`, `+` and `-`, so that
+names such as `EST5EDT` and `Etc/GMT+5` pass. Whether the zone exists is
+ETP-SEM-003. A consumer MUST refuse a document whose zone it
 does not know (ETP-SEM-003) rather than fall back to UTC or to its own zone.
 
 ### 3.5 Currency
@@ -212,7 +220,8 @@ Effective ranges are half-open and expressed in the plan's zone (Section 8.1).
 Two versions of one plan MUST NOT share a local date (ETP-SEM-006).
 
 `parameters.subscribedPowerKva` is the subscribed (apparent) power in
-kilovolt-amperes for which the version's prices hold. A plan that prices
+kilovolt-amperes for which the version's prices hold, as a positive decimal
+(Section 3.2). A plan that prices
 several subscribed powers is published as one plan per power in 0.1.
 
 ### 4.4 Component group
@@ -284,13 +293,17 @@ by the 0.1 schema.
 
 A contract completes a plan with the parameters of one subscription.
 
-| Field                           | Req. | Meaning                                                                                                           |
-| ------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------- |
-| `specVersion`                   | yes  | `"0.1"`.                                                                                                          |
-| `tariffPlanId`                  | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                        |
-| `parameters`                    | yes  | Contract parameters; may be an empty object.                                                                      |
-| `parameters.subscribedPowerKva` | no   | Subscribed power in kVA (ETP-SEM-016).                                                                            |
-| `parameters.offPeakWindows`     | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. |
+| Field                           | Req. | Meaning                                                                                                                                             |
+| ------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specVersion`                   | yes  | `"0.1"`.                                                                                                                                            |
+| `tariffPlanId`                  | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                                                          |
+| `parameters`                    | yes  | Contract parameters; may be an empty object.                                                                                                        |
+| `parameters.subscribedPowerKva` | no   | Subscribed power in kVA, a positive decimal (Section 3.2; ETP-SEM-016).                                                                             |
+| `parameters.offPeakWindows`     | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. At least one window when present. |
+
+An absent `offPeakWindows` means the contract does not provide its off-peak
+windows. An empty list is invalid: it is not a way to say that a delivery
+point has no off-peak hours.
 
 A contract is private data. Producers and consumers MUST NOT publish it with
 the plan or in a public catalogue.
