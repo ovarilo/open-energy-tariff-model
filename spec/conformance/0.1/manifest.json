@@ -56,6 +56,15 @@
       }
     },
     {
+      "id": "schema/valid/resolved-schedule-sum-contributions",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/valid/resolved-schedule-sum-contributions.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/valid/tariff-plan-time-zone-est5edt",
       "kind": "schema",
       "schema": "tariff-plan",
@@ -618,6 +627,36 @@
           {
             "instancePath": "/intervals/0/pricePerKwh",
             "keyword": "type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/empty-contributions",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/empty-contributions.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/0/contributions",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contribution-without-element-id",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/contribution-without-element-id.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/0/contributions/0",
+            "keyword": "required"
           }
         ]
       }
