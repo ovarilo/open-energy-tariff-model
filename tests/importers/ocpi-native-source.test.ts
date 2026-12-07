@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
-import { toConversionReport, type ConversionReport } from '../../src/domain/conversion-report.ts';
 import type { ConversionResult } from '../../src/domain/conversion.ts';
 import { planContentHash, versionContentHash } from '../../src/domain/identity.ts';
 import type { TariffPlan } from '../../src/domain/tariff-plan.ts';
@@ -11,7 +10,6 @@ import {
 import {
   importNativeOcpiTariff221,
   importNativeOcpiTariff221Source,
-  NATIVE_OCPI_221_FORMAT,
   nativeOcpiToTariffPlan,
   type NativeOcpiTariff221,
 } from '../../src/importers/ocpi/import-native.ts';
@@ -21,6 +19,11 @@ import {
   ocpiPriceAtDeclaredScale,
 } from '../../src/importers/ocpi/price.ts';
 import { fixturePath } from '../support/fixtures.ts';
+import {
+  dataOf,
+  nativeReport,
+  syntheticMappingOptions as options,
+} from '../support/ocpi-native.ts';
 
 // Synthetic tariffs written for these tests (CC0-1.0, like fixtures/).
 
@@ -34,17 +37,10 @@ const tariffText = (priceLexeme: string) =>
   `"elements":[{"price_components":[{"type":"ENERGY","price":${priceLexeme},"step_size":1}]}],` +
   `"last_updated":"2026-11-30T00:00:00Z"}`;
 
-const options = { timeZone: 'Europe/Paris', offer: 'Synthetic offer' };
-
-function native(result: ConversionResult<NativeOcpiTariff221>): NativeOcpiTariff221 {
-  if (result.data === undefined) throw new Error(result.warnings.join('\n'));
-  return result.data;
-}
+const native = (result: ConversionResult<NativeOcpiTariff221>) => dataOf(result);
 
 function plan(result: ConversionResult<NativeOcpiTariff221>): TariffPlan {
-  const mapped = nativeOcpiToTariffPlan(native(result), options);
-  if (mapped.data === undefined) throw new Error(mapped.warnings.join('\n'));
-  return mapped.data;
+  return dataOf(nativeOcpiToTariffPlan(native(result), options));
 }
 
 const energyPrices = (tariffPlan: TariffPlan) =>
@@ -54,13 +50,7 @@ const energyPrices = (tariffPlan: TariffPlan) =>
     ),
   );
 
-function report(result: ConversionResult<unknown>): ConversionReport {
-  return toConversionReport(result, {
-    format: NATIVE_OCPI_221_FORMAT,
-    sourceId: 'source-test',
-    licence: 'CC0-1.0',
-  });
-}
+const report = (result: ConversionResult<unknown>) => nativeReport(result, 'source-test');
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 const BOM = [0xef, 0xbb, 0xbf];

@@ -1,20 +1,21 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { toConversionReport } from '../../src/domain/conversion-report.ts';
 import type { ConversionResult } from '../../src/domain/conversion.ts';
 import { planContentHash, versionContentHash } from '../../src/domain/identity.ts';
 import type { TariffElement, TariffPlan } from '../../src/domain/tariff-plan.ts';
 import {
   importNativeOcpiTariff221,
-  NATIVE_OCPI_221_FORMAT,
   nativeOcpiToTariffPlan,
 } from '../../src/importers/ocpi/import-native.ts';
 import { resolvePlan } from '../../src/resolution/resolve-tariff.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
+import {
+  dataOf,
+  nativeFindingRows,
+  syntheticMappingOptions as options,
+} from '../support/ocpi-native.ts';
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 // Synthetic tariffs written for these tests (CC0-1.0, like fixtures/).
-
-const options = { timeZone: 'Europe/Paris', offer: 'Synthetic offer' };
 
 type Element = {
   price_components: { type: string; price: number; step_size: number }[];
@@ -55,15 +56,12 @@ function mappedTariff(
       ...overrides,
     }).filter(([, value]) => value !== undefined),
   );
-  const imported = importNativeOcpiTariff221(tariff);
-  if (imported.data === undefined) throw new Error(imported.warnings.join('\n'));
-  return nativeOcpiToTariffPlan(imported.data, mappingOptions);
+  return nativeOcpiToTariffPlan(dataOf(importNativeOcpiTariff221(tariff)), mappingOptions);
 }
 
 /** The plan of `result`, checked against the schema and the semantic rules. */
 function validPlan(result: ConversionResult<TariffPlan>): TariffPlan {
-  const plan = result.data;
-  if (plan === undefined) throw new Error(result.warnings.join('\n'));
+  const plan = dataOf(result);
   expect(validatePivotSemantics({ plan: schemaValid('tariff-plan', plan) }, consumer)).toEqual([]);
   return plan;
 }
@@ -71,12 +69,7 @@ function validPlan(result: ConversionResult<TariffPlan>): TariffPlan {
 const candidates = (plan: TariffPlan): readonly TariffElement[] =>
   plan.versions[0]!.componentGroups[0]!.elements;
 
-const findings = (result: ConversionResult<TariffPlan>) =>
-  toConversionReport(result, {
-    format: NATIVE_OCPI_221_FORMAT,
-    sourceId: 'FR-OVA-MAP',
-    licence: 'CC0-1.0',
-  }).findings.map(({ code, category, path }) => [code, category, path]);
+const findings = (result: ConversionResult<TariffPlan>) => nativeFindingRows(result, 'FR-OVA-MAP');
 
 /**
  * The resolved local day(s) from `from` (2026-08-07 is a Friday), one row
@@ -89,8 +82,7 @@ function resolved(plan: TariffPlan, from = '2026-08-07', to = '2026-08-08'): str
     observations: [],
     period: { fromTariffDay: from, toTariffDay: to },
   });
-  if (result.data === undefined) throw new Error(result.warnings.join('\n'));
-  const { intervals, gaps } = result.data;
+  const { intervals, gaps } = dataOf(result);
   // A gap that ends at the next midnight ends at 24:00 of its own date.
   const gapEnd = (start: string, end: string) =>
     end.slice(0, 10) > start.slice(0, 10) && end.slice(11, 16) === '00:00'

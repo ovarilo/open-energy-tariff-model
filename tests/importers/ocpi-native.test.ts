@@ -13,14 +13,13 @@ import {
 import { resolvePlan } from '../../src/resolution/resolve-tariff.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import { readFixture } from '../support/fixtures.ts';
+import { dataOf, nativeFindingRows, nativeReport } from '../support/ocpi-native.ts';
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 const fixture = () => readFixture('ocpi', 'native-charging-tariff.v221.json');
 
 function imported(json: unknown): NativeOcpiTariff221 {
-  const result = importNativeOcpiTariff221(json);
-  if (result.data === undefined) throw new Error(result.warnings.join('\n'));
-  return result.data;
+  return dataOf(importNativeOcpiTariff221(json));
 }
 
 const importedFixture = () => imported(fixture());
@@ -138,11 +137,7 @@ describe('native OCPI 2.2.1 passthrough', () => {
     const { elements: _elements, ...withoutElements } = fixture() as Record<string, unknown>;
     const result = importNativeOcpiTariff221({ ...withoutElements, currency: 'euro' });
     expect(result.status).toBe('UNSUPPORTED');
-    const report = toConversionReport(result, {
-      format: NATIVE_OCPI_221_FORMAT,
-      sourceId: 'invalid',
-      licence: 'CC0-1.0',
-    });
+    const report = nativeReport(result, 'invalid');
     expect(report.status).toBe('UNSUPPORTED');
     expect(report.findings.length).toBeGreaterThanOrEqual(2);
     for (const finding of report.findings) {
@@ -156,11 +151,7 @@ describe('native OCPI 2.2.1 passthrough', () => {
 
   test('reports a non-object input at the document root', () => {
     const result = importNativeOcpiTariff221('not a tariff');
-    const report = toConversionReport(result, {
-      format: NATIVE_OCPI_221_FORMAT,
-      sourceId: 'invalid',
-      licence: 'CC0-1.0',
-    });
+    const report = nativeReport(result, 'invalid');
     expect(report.findings).toEqual([
       expect.objectContaining({
         code: 'OCPI_SCHEMA_INVALID',
@@ -408,11 +399,7 @@ describe('impossible OCPI DateTime values', () => {
     [field]: value,
   });
   const findingsOf = (result: ConversionResult<unknown>) =>
-    toConversionReport(result, {
-      format: NATIVE_OCPI_221_FORMAT,
-      sourceId: 'impossible-date-time',
-      licence: 'CC0-1.0',
-    }).findings.map(({ code, category, path }) => [code, category, path]);
+    nativeFindingRows(result, 'impossible-date-time');
 
   test.each(fields)('refuses %s = %s in a parsed object', (field, value) => {
     const result = importNativeOcpiTariff221(withField(field, value));
