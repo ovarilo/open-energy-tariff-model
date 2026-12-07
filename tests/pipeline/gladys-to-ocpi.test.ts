@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vite-plus/test';
 import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
-import { projectGladysTariffToOcpi221 } from '../../src/index.ts';
+import { projectGladysTariffToOcpi221, SPEC_VERSION } from '../../src/index.ts';
+import type { TariffPlan } from '../../src/index.ts';
+import { pivotContractOf } from '../../src/pipeline/gladys-to-ocpi.ts';
+import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
+import { validatePivotDocument } from '../../src/validation/pivot/validate-document.ts';
 import { validateOcpiTariff221 } from '../../src/validation/ocpi/validate-tariff.ts';
-import { readFixture } from '../support/fixtures.ts';
+import { exampleDir, readFixture, readJson } from '../support/fixtures.ts';
 
 const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
 const calendarFixture = (...segments: string[]) =>
@@ -294,4 +298,71 @@ describe('projectGladysTariffToOcpi221', () => {
       expect(result.warnings.length).toBeGreaterThan(0);
     },
   );
+});
+
+describe('pivotContractOf', () => {
+  const hphcPlan = readJson(
+    `${exampleDir}/tariff-plan.gladys-synthetic-peak-off-peak-6kva.json`,
+  ) as TariffPlan;
+  const options = {
+    implementedSpecVersion: SPEC_VERSION,
+    implementedExtensions: [] as string[],
+  } as const;
+
+  test('splits an off-peak window across midnight into a valid 0.1 contract', () => {
+    const contract = pivotContractOf(hphcPlan.id, {
+      subscribedPowerKva: '6',
+      offPeakWindows: [{ start: '22:00', end: '06:00' }],
+    });
+    expect(contract).toEqual({
+      specVersion: '0.1',
+      tariffPlanId: hphcPlan.id,
+      parameters: {
+        subscribedPowerKva: '6',
+        offPeakWindows: [
+          { start: '22:00', end: '24:00' },
+          { start: '00:00', end: '06:00' },
+        ],
+      },
+    });
+    expect(validatePivotDocument('contract', contract)).toMatchObject({ ok: true });
+    expect(validatePivotSemantics({ plan: hphcPlan, contract }, options)).toEqual([]);
+  });
+
+  test.each([
+    ['ending at midnight', [{ start: '22:00', end: '00:00' }], [{ start: '22:00', end: '24:00' }]],
+    [
+      'within a day',
+      [
+        { start: '01:00', end: '07:00' },
+        { start: '12:30', end: '14:00' },
+      ],
+      [
+        { start: '01:00', end: '07:00' },
+        { start: '12:30', end: '14:00' },
+      ],
+    ],
+    [
+      'malformed (24:00 start)',
+      [{ start: '24:00', end: '06:00' }],
+      [{ start: '24:00', end: '06:00' }],
+    ],
+    [
+      'malformed (22:75 start)',
+      [{ start: '22:75', end: '06:00' }],
+      [{ start: '22:75', end: '06:00' }],
+    ],
+  ])('keeps the minutes of a window %s; a malformed one stays whole', (_, windows, expected) => {
+    expect(pivotContractOf('p', { offPeakWindows: windows }).parameters.offPeakWindows).toEqual(
+      expected,
+    );
+  });
+
+  test('copies no member the terms do not have', () => {
+    expect(pivotContractOf('p', {})).toEqual({
+      specVersion: '0.1',
+      tariffPlanId: 'p',
+      parameters: {},
+    });
+  });
 });
