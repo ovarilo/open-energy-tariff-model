@@ -219,20 +219,23 @@ importer.
 - **Raw text given.** Each `price` is taken from its lexeme in the source
   text (JSON parsing with access to the source text of each number; probed on
   Node 26 and Bun 1.4), so the value is exact whatever its number of digits.
-- **Trailing zeros.** The decimal is then normalised: trailing fractional
-  zeros are removed (`0.2500` → `0.25`, `1.0` → `1`). In OCPI the price is a
-  JSON number, and JSON gives no meaning to the scale of a number: `0.25` and
-  `0.2500` are the same value, and a CPO's serialiser may write either. The
-  "precision of the source" that RFC §3.2 and §9.2 ask producers to keep is
-  therefore the value's significant digits, not its written scale. Removing
-  such zeros loses no information, so it gives no `PRICE_PRECISION` finding.
+- **Declared scale.** The decimal is then written at the scale the OCPI
+  format declares: OCPI 2.2.1 states that its numbers use 4 decimals unless
+  mentioned otherwise (`types.asciidoc`, l.56-57, tag `2.2.1`). A price
+  therefore has at least 4 fractional digits (`0.25` → `0.2500`, `1` →
+  `1.0000`); a lexeme with more fractional digits is kept exactly, never
+  rounded (`0.12345` stays `0.12345`). The "precision of the source" that RFC
+  §3.2 and §9.2 ask producers to keep is the precision the source format
+  declares, so a conforming price gives no `PRICE_PRECISION` finding. The
+  OCPI exporter writes 4 decimals, so an import → export → import round trip
+  is stable.
 - **Parsed object given.** Prices are read from the numbers already parsed,
-  through their shortest round-trip decimal form. For every price that a
-  binary64 number represents exactly as written, this gives the same decimal
-  as the raw-text path, so the version hash is the same for both inputs. A
-  source lexeme with more significant digits than binary64 keeps is only
-  preserved through the raw-text path; the parsed object no longer holds those
-  digits, so the importer cannot detect the loss. Callers that have the bytes
+  through their shortest round-trip decimal form, then written at the same
+  declared scale. For every price that a binary64 number represents, both
+  inputs therefore give the same pivot document and the same version hash.
+  Digits beyond what binary64 keeps can only be preserved from raw text: the
+  parsed object no longer holds them. What the importer reports for an
+  object input in that case is decided in PR3. Callers that have the bytes
   pass them.
 - **Passthrough.** When raw text is given, the native tariff keeps the
   original bytes, so an OCPI → native → OCPI round trip returns them
@@ -320,18 +323,18 @@ Case: `ocpi:conversion/lossless-time-of-day` (added in PR3).
 `src/importers/ocpi/import-native.ts` at the time of writing, and what PR3
 changes:
 
-| Today                                                                                   | After PR3                                                                       |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| One `EXCLUSIVE` group and an `ELEMENT_ORDER` finding plus provenance note on every plan | One ordered `FIRST_MATCH` group; `ELEMENT_ORDER` and the note are retired       |
-| Elements with a restriction other than time of day are dropped                          | ENERGY elements become `price: null` elements on their representable conditions |
-| `day_of_week` is a `PRICING_RESTRICTION` and drops the element                          | `daysOfWeek` condition, no finding                                              |
-| Prices go through `new Decimal(number)`                                                 | Source lexeme when raw text is given, trailing zeros removed                    |
-| Validity floored to the local date, with `EFFECTIVE_DATES` / `PRECISION_LOSS`           | Whole local days; the partial day is a `NO_EFFECTIVE_VERSION` gap; same finding |
-| `timeZone` used unvalidated                                                             | Required IANA zone, refused when unknown                                        |
-| `last_updated` ignored                                                                  | `provenance.publishedAt`                                                        |
-| `start_time == end_time` gives an empty window (refused by ETP-SEM-012)                 | `price: null` element over the day, `PRICING_RESTRICTION`                       |
-| No finding for the "no element is free" rule                                            | `NO_MATCH_IS_FREE` unless the last ENERGY element is unrestricted               |
-| Passthrough is `structuredClone` of the parsed JSON                                     | Original bytes when given                                                       |
+| Today                                                                                   | After PR3                                                                         |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| One `EXCLUSIVE` group and an `ELEMENT_ORDER` finding plus provenance note on every plan | One ordered `FIRST_MATCH` group; `ELEMENT_ORDER` and the note are retired         |
+| Elements with a restriction other than time of day are dropped                          | ENERGY elements become `price: null` elements on their representable conditions   |
+| `day_of_week` is a `PRICING_RESTRICTION` and drops the element                          | `daysOfWeek` condition, no finding                                                |
+| Prices go through `new Decimal(number)`                                                 | Source lexeme when raw text is given, at least 4 decimals (OCPI's declared scale) |
+| Validity floored to the local date, with `EFFECTIVE_DATES` / `PRECISION_LOSS`           | Whole local days; the partial day is a `NO_EFFECTIVE_VERSION` gap; same finding   |
+| `timeZone` used unvalidated                                                             | Required IANA zone, refused when unknown                                          |
+| `last_updated` ignored                                                                  | `provenance.publishedAt`                                                          |
+| `start_time == end_time` gives an empty window (refused by ETP-SEM-012)                 | `price: null` element over the day, `PRICING_RESTRICTION`                         |
+| No finding for the "no element is free" rule                                            | `NO_MATCH_IS_FREE` unless the last ENERGY element is unrestricted                 |
+| Passthrough is `structuredClone` of the parsed JSON                                     | Original bytes when given                                                         |
 
 ## OCPI 2.3.0 differences
 
