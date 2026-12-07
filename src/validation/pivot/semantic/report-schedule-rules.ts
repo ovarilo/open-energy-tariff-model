@@ -1,28 +1,28 @@
-import type { ConversionReport, FindingCategory } from '../../../domain/conversion-report.ts';
+import {
+  type ConversionReport,
+  isFindingCategory,
+  marksLoss,
+} from '../../../domain/conversion-report.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
 import type { DocumentRule } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
-/** Finding categories that mark a loss (§12.3). */
-const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
-  'UNSUPPORTED_FEATURE',
-  'UNMAPPED_FIELD',
-  'MISSING_DATA',
-  'PRECISION_LOSS',
-]);
-
-/** ETP-SEM-022: a LOSSLESS report holds no finding of a loss category. */
+/**
+ * ETP-SEM-022: a LOSSLESS report holds no finding that marks a loss, as the
+ * domain's `marksLoss` decides it. The detail names the distinct categories
+ * of the losses, and only real ones: a finding without a known category is
+ * counted, not named.
+ */
 export const losslessWithLossRule: DocumentRule<ConversionReport> = ({ status, findings }) => {
-  const losses = findings.filter(({ category }) => LOSS_CATEGORIES.has(category));
-  return status === 'LOSSLESS' && losses.length > 0
-    ? [
-        violation(
-          'ETP-SEM-022',
-          ['status'],
-          `a LOSSLESS report holds findings of a loss category: ${[...new Set(losses.map((f) => f.category))].join(', ')}`,
-        ),
-      ]
-    : [];
+  const losses = findings.filter(marksLoss);
+  if (status !== 'LOSSLESS' || losses.length === 0) return [];
+  const categories = [...new Set(losses.map(({ category }) => category))].filter(isFindingCategory);
+  const unknown = losses.filter(({ category }) => !isFindingCategory(category)).length;
+  const named = [
+    ...(categories.length > 0 ? [`findings of a loss category: ${categories.join(', ')}`] : []),
+    ...(unknown > 0 ? [`${unknown} finding(s) without a known category`] : []),
+  ];
+  return [violation('ETP-SEM-022', ['status'], `a LOSSLESS report holds ${named.join('; ')}`)];
 };
 
 /** ETP-SEM-023: a PARTIAL or UNSUPPORTED report holds at least one finding. */
