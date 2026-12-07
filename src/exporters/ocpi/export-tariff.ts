@@ -204,7 +204,18 @@ function exportedPrices(
     const exact = divisor === undefined ? source : source.div(divisor);
     const rounded = roundOcpiPrice(exact);
     const ocpiPrice = rounded.toFixed(OCPI_DECIMALS);
-    byPrice.set(price, Number(ocpiPrice));
+    const exported = Number(ocpiPrice);
+    byPrice.set(price, exported);
+    // The 4-decimal string can still lose digits when it becomes a JSON number.
+    const exportedValue = new Decimal(String(exported));
+    if (!exportedValue.eq(rounded)) {
+      roundings.push({
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: priceSources.join(', '),
+        detail: `Source price ${price} is exported as the JSON number ${String(exported)}: ${ocpiPrice} does not survive as a number (delta ${exportedValue.minus(rounded).toString()})`,
+      });
+    }
     if (!rounded.eq(exact)) {
       const computation =
         divisor === undefined ? price : `${price} / ${divisor.toString()} = ${exact.toString()}`;

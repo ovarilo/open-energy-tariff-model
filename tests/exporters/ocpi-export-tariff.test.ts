@@ -300,6 +300,24 @@ describe('exportOcpiTariff221', () => {
     ]);
   });
 
+  test('reports a 4-decimal price that does not survive as a JSON number', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '9007199254740993'])),
+      options,
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(9007199254740992);
+    expect(result.unmappedFeatures).toEqual([
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: 'v2026-02/energy-00:00',
+        detail:
+          'Source price 9007199254740993 is exported as the JSON number 9007199254740992: 9007199254740993.0000 does not survive as a number (delta -1)',
+      },
+    ]);
+  });
+
   test('refuses an empty schedule', () => {
     const result = exportOcpiTariff221(
       schedule([], { period: { start: '2026-06-10T00:00+02:00', end: '2026-06-11T00:00+02:00' } }),

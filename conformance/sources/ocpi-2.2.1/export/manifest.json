@@ -201,6 +201,34 @@
       }
     },
     {
+      "id": "export/beyond-binary64",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["arbitrary-precision", "finding-categories"],
+      "specSections": ["9.1", "12.2"],
+      "description": "A 4-decimal price of 9007199254740993.0000 needs no rounding, but the OCPI JSON number holds 9007199254740992: that step is reported as a precision loss, and the exported number is written as is.",
+      "input": {
+        "document": "schedules/beyond-binary64.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_PRECISION",
+            "category": "PRECISION_LOSS"
+          }
+        ],
+        "output": "expected/beyond-binary64.json"
+      }
+    },
+    {
       "id": "export/tax-included",
       "kind": "conversion",
       "category": "format-conversion",
