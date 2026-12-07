@@ -1,0 +1,12 @@
+{
+  "specVersion": "0.1",
+  "status": "LOSSLESS",
+  "source": { "format": "synthetic", "sourceId": "example", "licence": "LicenseRef-example" },
+  "findings": [
+    {
+      "code": "EXAMPLE_LICENSING",
+      "category": "LICENSING",
+      "detail": "Synthetic: the source licence restricts redistribution of the output."
+    }
+  ]
+}

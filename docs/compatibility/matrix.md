@@ -15,7 +15,7 @@ statuses and how to register a source.
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 20/20 |
 | `importer/gladys-contracts-v1` | import gladys-contracts-v1 | `conformance/sources/gladys-contracts-v1/manifest.json` | 6/6 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 39/39 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 117/117 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 124/124 |
 
 ## component-composition
 
