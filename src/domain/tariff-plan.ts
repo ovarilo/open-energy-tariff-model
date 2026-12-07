@@ -24,6 +24,21 @@ export type Composition = (typeof COMPOSITIONS)[number];
 export const CONTRACT_TIME_BANDS = ['PEAK', 'OFF_PEAK'] as const;
 export type ContractTimeBand = (typeof CONTRACT_TIME_BANDS)[number];
 
+/**
+ * ISO 8601 weekdays a `daysOfWeek` condition may list (§4.6), evaluated on
+ * the civil local date of the priced instant, not on the tariff day.
+ */
+export const DAYS_OF_WEEK = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+] as const;
+export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
+
 /** Dimensions a price component may price in 0.1 (§4.7). */
 export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;
 export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
@@ -88,6 +103,8 @@ export interface TariffElement {
 /** Conditions that must all hold for an element to apply (§4.6). */
 export interface TariffConditions {
   readonly calendarValue?: { readonly calendarId: string; readonly value: string };
+  /** Non-empty, duplicate-free weekdays of the civil local date. */
+  readonly daysOfWeek?: readonly DayOfWeek[];
   /** Local half-open windows; `end` may be `"24:00"`. */
   readonly timeWindows?: readonly TimeWindow[];
   readonly contractTimeBand?: ContractTimeBand;

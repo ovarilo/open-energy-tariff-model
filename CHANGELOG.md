@@ -83,6 +83,12 @@
 - Add `bun run tempo:refresh`, which prints the refresh events and projections as JSON, once or
   in watch mode, and can price a sample session per new revision on a local Ledger. It takes
   the same `--provider` sources as `tempo:live` (`rte`, `jourtempo`, `static`, comma lists).
+- Add a `daysOfWeek` condition to ETP 0.1 elements (RFC Section 4.6): a non-empty list of
+  distinct days `MONDAY` to `SUNDAY`, matched on the civil local date of the priced instant in
+  the plan's time zone, not on the tariff day. It is tested after `calendarValue` and before
+  `timeWindows` (Section 7.2), and a `SUBSCRIPTION` element may not carry it (ETP-SEM-013).
+  `specVersion` stays `"0.1"`: validators of earlier 0.1 drafts reject documents that use the
+  condition, and documents that do not use it are unaffected.
 
 ### Notes
 
