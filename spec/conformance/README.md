@@ -273,7 +273,9 @@ Paths may point anywhere under `spec/`: a case reuses the worked examples
 
 The runner first validates every input document against its schema, and the
 expected schedule against `resolved-schedule`; a document that is not
-schema-valid fails the case. It then resolves the inputs.
+schema-valid fails the case. It then resolves the inputs. A schedule the
+resolver produces is validated against `resolved-schedule` too, before any
+comparison: a schedule that is not schema-valid fails the case.
 
 - A case expecting `refused` passes when the resolver refuses the request
   for the expected reason: it produces no schedule, gapped or not, and reports
@@ -288,8 +290,12 @@ schema-valid fails the case. It then resolves the inputs.
   2. adjacent gaps with the same `reason`, the `end` of one equal to the
      `start` of the next, are merged into one;
   3. adjacent intervals of the same `date`, the `endTime` of one equal to the
-     `startTime` of the next, with equal `pricePerKwh`, `versionId`,
-     `contributions` and `calendarValue`, are merged into one;
+     `startTime` of the next and the `end` of one equal to the `start` of the
+     next as instants, with equal `pricePerKwh`, `versionId`, `contributions`
+     and `calendarValue`, are merged into one. Both conditions are needed: on
+     a fall-back day a local time occurs twice, and two intervals meeting at
+     the same local time but at different instants leave the repeated span
+     uncovered;
      The two normalised schedules are then compared under JCS, as the
      [comparison rules](#comparison-rules) state: decimal strings
      (`pricePerKwh`, contribution `price`) as written, boundaries as instants,

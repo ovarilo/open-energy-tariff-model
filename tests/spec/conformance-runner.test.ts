@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import {
+  type ConformanceImplementation,
   type ConformanceManifest,
   type Converter,
   type ManifestCase,
@@ -152,6 +153,45 @@ describe('resolution schedules', () => {
     expect(() => canonical(boundaries(withoutOffset)(schedule))).toThrow(RangeError);
   });
 
+  // 2026-10-25 in Europe/Paris: 02:00-03:00 (+02:00) is followed by
+  // 02:00-03:00 again (+01:00); 01:00 to 04:00 local lasts four hours.
+  const fallBack = (...spans: [string, string, string, string][]) => ({
+    period: { start: '2026-10-25T00:00:00+02:00', end: '2026-10-26T00:00:00+01:00' },
+    gaps: [],
+    intervals: spans.map(([startTime, endTime, start, end]) => ({
+      date: '2026-10-25',
+      startTime,
+      endTime,
+      start,
+      end,
+      pricePerKwh: '0.2000',
+      versionId: 'v',
+      contributions: [],
+    })),
+  });
+  const wholeSpan = fallBack([
+    '01:00',
+    '04:00',
+    '2026-10-25T01:00:00+02:00',
+    '2026-10-25T04:00:00+01:00',
+  ]);
+
+  test('merge intervals split at a repeated local time when their instants touch', () => {
+    const split = fallBack(
+      ['01:00', '02:30', '2026-10-25T01:00:00+02:00', '2026-10-25T02:30:00+01:00'],
+      ['02:30', '04:00', '2026-10-25T02:30:00+01:00', '2026-10-25T04:00:00+01:00'],
+    );
+    expect(canonical(split)).toBe(canonical(wholeSpan));
+  });
+
+  test('keep intervals apart when the repeated hour is missing between them', () => {
+    const droppedHour = fallBack(
+      ['01:00', '02:30', '2026-10-25T01:00:00+02:00', '2026-10-25T02:30:00+02:00'],
+      ['02:30', '04:00', '2026-10-25T02:30:00+01:00', '2026-10-25T04:00:00+01:00'],
+    );
+    expect(canonical(droppedHour)).not.toBe(canonical(wholeSpan));
+  });
+
   test('keep intervals in order', () => {
     const base = readJson(
       join(conformanceDir, 'resolution', 'resolved-schedule-peak-off-peak.json'),
@@ -159,6 +199,129 @@ describe('resolution schedules', () => {
     expect(base.intervals.length).toBeGreaterThan(1);
     const reversed = { ...base, intervals: [...base.intervals].reverse() };
     expect(canonical(reversed)).not.toBe(canonical(base));
+  });
+});
+
+describe('resolution cases', () => {
+  type Schedule = {
+    gaps: Record<string, unknown>[];
+    intervals: Record<string, unknown>[];
+  } & Record<string, unknown>;
+  const PEAK = 'resolution/resolved-schedule-peak-off-peak.json';
+  const UNKNOWN = 'resolution/resolved-schedule-unknown-price.json';
+  const scheduleAt = (path: string) => readJson(join(conformanceDir, path)) as Schedule;
+  const resolution = (expect: object): ManifestCase => ({
+    id: 'resolution/x',
+    kind: 'resolution',
+    input: {
+      tariffPlan: PLAN,
+      observations: [],
+      period: { fromTariffDay: '2026-08-01', toTariffDay: '2026-08-02' },
+    },
+    expect,
+  });
+  // The reference binding, with a resolver that answers `result` whatever the inputs.
+  const resolvingTo = (expect: object, result: ReturnType<ConformanceImplementation['resolve']>) =>
+    runManifest(pivot(resolution(expect)), {
+      baseDir: conformanceDir,
+      implementation: { ...referenceImplementation(), resolve: () => result },
+    }).map(({ passed, reason }) => ({ passed, reason }));
+  const produced = (expectedPath: string, schedule: unknown) =>
+    resolvingTo({ schedule: expectedPath }, { schedule });
+
+  const peak = scheduleAt(PEAK);
+  const [night, ...afterNight] = peak.intervals as [Record<string, unknown>, ...object[]];
+  // The 00:00-06:00 interval split at 03:00; `second` overrides the later half.
+  const splitNight = (second: object = {}) => ({
+    ...peak,
+    intervals: [
+      { ...night, endTime: '03:00', end: '2026-08-01T03:00:00+02:00[Europe/Paris]' },
+      {
+        ...night,
+        startTime: '03:00',
+        start: '2026-08-01T03:00:00+02:00[Europe/Paris]',
+        ...second,
+      },
+      ...afterNight,
+    ],
+  });
+
+  test('pass on the expected schedule', () => {
+    expect(produced(PEAK, peak)).toEqual([{ passed: true, reason: '' }]);
+  });
+
+  test('merge adjacent intervals of equal price (normalisation step 3)', () => {
+    expect(produced(PEAK, splitNight())).toEqual([{ passed: true, reason: '' }]);
+  });
+
+  test('keep adjacent intervals of another price apart', () => {
+    const other = { pricePerKwh: '0.1621' };
+    expect(produced(PEAK, splitNight(other))).toEqual([
+      { passed: false, reason: 'schedule differs from the expected one' },
+    ]);
+  });
+
+  const unknown = scheduleAt(UNKNOWN);
+  const [gap] = unknown.gaps as [Record<string, unknown>];
+  // The gap split at 10:00; `second` overrides the later half.
+  const splitGap = (second: object = {}) => ({
+    ...unknown,
+    gaps: [
+      { ...gap, end: '2026-08-01T10:00:00+02:00[Europe/Paris]' },
+      { ...gap, start: '2026-08-01T10:00:00+02:00[Europe/Paris]', ...second },
+    ],
+  });
+
+  test('merge adjacent gaps of one reason (normalisation step 2)', () => {
+    expect(produced(UNKNOWN, splitGap())).toEqual([{ passed: true, reason: '' }]);
+  });
+
+  test('keep adjacent gaps of another reason apart', () => {
+    expect(produced(UNKNOWN, splitGap({ reason: 'MISSING_CALENDAR_VALUE' }))).toEqual([
+      { passed: false, reason: 'schedule differs from the expected one' },
+    ]);
+  });
+
+  test('fail on a produced schedule that is not schema-valid', () => {
+    // A gap detail of the wrong type: normalisation drops it, the schema does not.
+    const invalid = { ...unknown, gaps: [{ ...gap, detail: 42 }] };
+    const [result] = produced(UNKNOWN, invalid);
+    expect(result?.passed).toBe(false);
+    expect(result?.reason).toMatch(/^produced schedule is not a valid resolved-schedule/);
+  });
+
+  const refusal = { refused: true, rule: 'ETP-SEM-015' };
+
+  test('pass on a refusal by the expected rule', () => {
+    expect(resolvingTo(refusal, { refused: ['ETP-SEM-002', 'ETP-SEM-015'] })).toEqual([
+      { passed: true, reason: '' },
+    ]);
+  });
+
+  test('fail on a refusal by another rule', () => {
+    expect(resolvingTo(refusal, { refused: ['ETP-SEM-016'] })).toEqual([
+      { passed: false, reason: 'refused with [ETP-SEM-016], expected ETP-SEM-015' },
+    ]);
+  });
+
+  test('fail on a schedule where a refusal is expected', () => {
+    expect(resolvingTo(refusal, { schedule: peak })).toEqual([
+      { passed: false, reason: 'produced a schedule, expected a refusal by ETP-SEM-015' },
+    ]);
+  });
+});
+
+describe('case documents', () => {
+  test('fail a case whose document does not exist', () => {
+    const missing: ManifestCase = {
+      id: 'identity/missing',
+      kind: 'identity',
+      document: 'schema/valid/does-not-exist.json',
+      expect: {},
+    };
+    const [result] = outcome(pivot(missing));
+    expect(result?.passed).toBe(false);
+    expect(result?.reason).toMatch(/^threw: /);
   });
 });
 
@@ -229,6 +392,30 @@ describe('conversion cases', () => {
     ['provenance compared', { status: 'PARTIAL', findings, output: PLAN, compareProvenance: true }],
   ])('fail on %s', (_name, expect_) => {
     expect(outcome(source(conversion(expect_)), { synthetic: converter })[0]?.passed).toBe(false);
+  });
+
+  const withOutput =
+    (output: unknown): Converter =>
+    () => ({ ...converter({}, {}), output });
+  const expectingPlan = source(conversion({ status: 'PARTIAL', findings, output: PLAN }));
+
+  test('fail on another output', () => {
+    expect(outcome(expectingPlan, { synthetic: withOutput({ ...plan, name: 'other' }) })).toEqual([
+      { passed: false, reason: 'output differs from the expected one' },
+    ]);
+  });
+
+  test('fail on an output that breaks a semantic rule', () => {
+    const broken = readJson(join(conformanceDir, 'semantic/tariff-plan-duplicate-element-id.json'));
+    const [result] = outcome(expectingPlan, { synthetic: withOutput(broken) });
+    expect(result?.passed).toBe(false);
+    expect(result?.reason).toMatch(/^output breaks \[ETP-SEM-\d{3}/);
+  });
+
+  test('fail on no output where one is expected', () => {
+    expect(outcome(expectingPlan, { synthetic: withOutput(undefined) })).toEqual([
+      { passed: false, reason: 'no output, expected one' },
+    ]);
   });
 
   test('fail without a converter for the source, or in a pivot manifest', () => {

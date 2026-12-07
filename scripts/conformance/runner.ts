@@ -292,6 +292,15 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
   const schedule = load(context, 'resolved-schedule', expected.schedule);
   if (!('schedule' in outcome))
     return { failure: `refused with [${outcome.refused}], expected a schedule`, actual: outcome };
+  const { valid, errors } = context.implementation.validateSchema(
+    'resolved-schedule',
+    outcome.schedule,
+  );
+  if (!valid)
+    return {
+      failure: `produced schedule is not a valid resolved-schedule: ${errors.map((e) => e.instancePath)}`,
+      actual: outcome.schedule,
+    };
   const equal =
     jcsCanonicalJson(normaliseSchedule(outcome.schedule)) ===
     jcsCanonicalJson(normaliseSchedule(schedule));
@@ -419,7 +428,9 @@ const instant = (dateTime: string): string => Temporal.Instant.from(dateTime).to
  * The README's schedule normalisation: period, interval and gap boundaries
  * rewritten as instants, gap `detail` dropped, adjacent gaps of one reason
  * merged, adjacent intervals of one date with equal price, version,
- * contributions and calendar value merged. Arrays keep their order: the
+ * contributions and calendar value merged. Adjacent means that both the
+ * local times and the instants touch: on a fall-back day, 02:30 local can
+ * denote two instants. Arrays keep their order: the
  * specification orders every array of a schedule (section 7.5).
  */
 export function normaliseSchedule(schedule: unknown): unknown {
@@ -440,6 +451,7 @@ export function normaliseSchedule(schedule: unknown): unknown {
   const same = (a: Interval, b: Interval) =>
     a.date === b.date &&
     a.endTime === b.startTime &&
+    a.end === b.start &&
     a.pricePerKwh === b.pricePerKwh &&
     a.versionId === b.versionId &&
     jcsCanonicalJson(a.contributions) === jcsCanonicalJson(b.contributions) &&
