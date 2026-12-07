@@ -6,7 +6,10 @@
   "type": "object",
   "properties": {
     "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
-    "calendar": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "calendar": {
+      "description": "Identifier of the observed calendar: the calendarId of a tariff plan's calendar reference.",
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
+    },
     "timeZone": { "$ref": "common.schema.json#/$defs/timeZone" },
     "source": { "$ref": "#/$defs/source" },
     "retrievedAt": { "$ref": "common.schema.json#/$defs/instant" },
