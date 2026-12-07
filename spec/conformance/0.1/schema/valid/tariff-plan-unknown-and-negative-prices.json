@@ -1,0 +1,40 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "example@2026-08-01",
+      "effective": { "from": "2026-08-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": { "timeWindows": [{ "start": "22:00", "end": "24:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "-0.0100" }]
+            },
+            { "id": "day", "priceComponents": [{ "dimension": "ENERGY", "price": null }] }
+          ]
+        },
+        {
+          "id": "subscription",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [{ "dimension": "SUBSCRIPTION", "price": "0", "period": "YEAR" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "example", "licence": "CC0-1.0" }
+}

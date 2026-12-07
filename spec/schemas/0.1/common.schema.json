@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/common.schema.json",
+  "title": "Energy Tariff Pivot 0.1 shared definitions",
+  "description": "Value shapes shared by the Energy Tariff Pivot 0.1 documents. Not a document schema.",
+  "$defs": {
+    "specVersion": {
+      "description": "Version of the Energy Tariff Pivot specification the document follows.",
+      "const": "0.1"
+    },
+    "decimal": {
+      "description": "Decimal number as a JSON string, dot as the separator, no exponent.",
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "price": {
+      "description": "Decimal price, or null when the price is unknown. Never defaulted to zero.",
+      "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }]
+    },
+    "localDate": {
+      "description": "Calendar date without a time zone, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "format": "date"
+    },
+    "localTime": {
+      "description": "Local wall-clock time HH:MM, from 00:00 to 23:59.",
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "localEndTime": {
+      "description": "Local wall-clock time HH:MM that ends a window; 24:00 is the end of the day.",
+      "type": "string",
+      "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+    },
+    "timeWindow": {
+      "description": "Half-open local window [start, end).",
+      "type": "object",
+      "properties": {
+        "start": { "$ref": "#/$defs/localTime" },
+        "end": { "$ref": "#/$defs/localEndTime" }
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    },
+    "timeZone": {
+      "description": "IANA time zone name such as Europe/Paris. Only the shape is checked here.",
+      "type": "string",
+      "pattern": "^[A-Za-z]+(?:[_-][A-Za-z]+)*(?:/[A-Za-z0-9]+(?:[_+-][A-Za-z0-9]+)*)*$"
+    },
+    "currency": {
+      "description": "ISO 4217 alphabetic currency code.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "instant": {
+      "description": "Instant as an RFC 3339 date-time with an offset.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "zonedDateTime": {
+      "description": "Date-time with its offset and IANA zone, for example 2026-08-01T00:00:00+02:00[Europe/Paris].",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?[+-]\\d{2}:\\d{2}\\[[^\\]]+\\]$"
+    },
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "priceBasis": {
+      "description": "Whether prices include taxes.",
+      "enum": ["TAX_INCLUDED", "TAX_EXCLUDED"]
+    },
+    "provenance": {
+      "description": "Where a document's data comes from and under which licence.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "description": "Source format identifier.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "sourceId": {
+          "description": "Identifier of the data in the source.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "uri": { "type": "string", "format": "uri" },
+        "publishedAt": {
+          "description": "When the source published the data.",
+          "$ref": "#/$defs/instant"
+        },
+        "retrievedAt": {
+          "description": "When the data was ingested.",
+          "$ref": "#/$defs/instant"
+        },
+        "licence": {
+          "description": "SPDX identifier, or free text when none exists.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "attribution": { "type": "string" },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["format", "sourceId", "licence"],
+      "additionalProperties": false
+    }
+  }
+}
