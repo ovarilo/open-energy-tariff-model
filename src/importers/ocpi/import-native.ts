@@ -1,20 +1,26 @@
 import { Decimal } from 'decimal.js';
+import type { FindingCategory } from '../../domain/conversion-report.ts';
 import {
   lossless,
   partial,
   unsupported,
+  withClassifiedWarnings,
+  type ClassifiedWarning,
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
-import type { EnergyCharge, LocalDate, TariffDefinition, TimeWindow } from '../../domain/tariff.ts';
+import { SPEC_VERSION } from '../../domain/pivot-common.ts';
+import type { LocalDate, TimeWindow } from '../../domain/tariff.ts';
+import type { TariffElement, TariffPlan } from '../../domain/tariff-plan.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221Schema } from '../../validation/ocpi/validate-tariff.ts';
+import { jsonPointer } from '../../validation/pivot/semantic/finding.ts';
 
 /**
  * Native OCPI 2.2.1 tariffs (charging tariffs published by a CPO) are kept
- * verbatim: they pass through unchanged. Mapping them to the energy IR exists
- * to show what that IR cannot carry, not as a supported conversion.
+ * verbatim: they pass through unchanged. Mapping them to a pivot tariff plan
+ * exists to show what that plan cannot carry, not as a supported conversion.
  */
 
 export const NATIVE_OCPI_221_FORMAT = 'ocpi/2.2.1/tariff';
@@ -47,30 +53,36 @@ const PRICING_RESTRICTIONS = [
   'day_of_week',
   'reservation',
 ] as const satisfies readonly (keyof TariffRestrictions)[];
+/**
+ * Tariff fields the plan does not carry, with their finding category: price
+ * bounds change what is billed, so the plan cannot express them; the others
+ * describe the tariff and are only left out.
+ */
 const OTHER_FIELDS = [
-  'type',
-  'tariff_alt_text',
-  'tariff_alt_url',
-  'min_price',
-  'max_price',
-  'energy_mix',
-] as const satisfies readonly (keyof Tariff221)[];
+  ['type', 'UNMAPPED_FIELD'],
+  ['tariff_alt_text', 'UNMAPPED_FIELD'],
+  ['tariff_alt_url', 'UNMAPPED_FIELD'],
+  ['min_price', 'UNSUPPORTED_FEATURE'],
+  ['max_price', 'UNSUPPORTED_FEATURE'],
+  ['energy_mix', 'UNMAPPED_FIELD'],
+] as const satisfies readonly (readonly [keyof Tariff221, FindingCategory])[];
 
 const OPEN_START: LocalDate = '1970-01-01';
 
 /**
- * Maps the ENERGY components whose element is restricted by time of day only.
- * Everything else is named in `unmappedFeatures`; date-restricted elements are
- * left unmapped because the IR has no per-component dates.
+ * Maps the ENERGY components whose element is restricted by time of day only,
+ * each as an element of one EXCLUSIVE energy group. Everything else is named
+ * in `unmappedFeatures`; date-restricted elements are left unmapped because a
+ * version has no per-element dates. Every warning and feature is classified.
  */
-export function nativeOcpiToTariffDefinition(
+export function nativeOcpiToTariffPlan(
   native: NativeOcpiTariff221,
   options: NativeOcpiMappingOptions,
-): ConversionResult<TariffDefinition> {
+): ConversionResult<TariffPlan> {
   const { tariff } = native;
   const unmapped: UnmappedFeature[] = [];
-  const warnings: string[] = [];
-  const components: EnergyCharge[] = [];
+  const warnings: ClassifiedWarning[] = [];
+  const elements: TariffElement[] = [];
 
   tariff.elements.forEach((element, i) => {
     const restrictions = element.restrictions ?? {};
@@ -81,6 +93,8 @@ export function nativeOcpiToTariffDefinition(
         code: 'PRICING_RESTRICTION',
         source: restrictionPath(key),
         detail: `Restriction ${key} = ${JSON.stringify(restrictions[key])} has no equivalent in the energy IR; the element is not mapped`,
+        category: 'UNSUPPORTED_FEATURE',
+        path: jsonPointer('elements', i, 'restrictions', key),
       });
     }
     const dated = DATE_RESTRICTIONS.filter((key) => restrictions[key] !== undefined);
@@ -89,6 +103,8 @@ export function nativeOcpiToTariffDefinition(
         code: 'EFFECTIVE_DATES',
         source: restrictionPath(key),
         detail: `Restriction ${key} = ${String(restrictions[key])} would need a version per date range; the element is not mapped`,
+        category: 'UNSUPPORTED_FEATURE',
+        path: jsonPointer('elements', i, 'restrictions', key),
       });
     }
     const mappable =
@@ -101,6 +117,8 @@ export function nativeOcpiToTariffDefinition(
           code: 'NON_ENERGY_DIMENSION',
           source: path,
           detail: `${component.type} price component (${component.price} per unit) is not an energy price`,
+          category: 'UNSUPPORTED_FEATURE',
+          path: jsonPointer('elements', i, 'price_components', j),
         });
         return;
       }
@@ -109,15 +127,16 @@ export function nativeOcpiToTariffDefinition(
           code: 'PRICING_RESTRICTION',
           source: `${path}.step_size`,
           detail: `step_size ${component.step_size} Wh rounds the billed energy up; the energy IR bills every Wh`,
+          category: 'UNSUPPORTED_FEATURE',
+          path: jsonPointer('elements', i, 'price_components', j, 'step_size'),
         });
       }
       if (!mappable) return;
       const timeWindows = timeWindowsOf(restrictions);
-      components.push({
-        kind: 'ENERGY',
+      elements.push({
         id: path,
-        pricePerKwh: new Decimal(component.price).toFixed(),
-        applicability: timeWindows === undefined ? {} : { timeWindows },
+        ...(timeWindows === undefined ? {} : { conditions: { timeWindows } }),
+        priceComponents: [{ dimension: 'ENERGY', price: new Decimal(component.price).toFixed() }],
       });
     });
   });
@@ -132,37 +151,50 @@ export function nativeOcpiToTariffDefinition(
     ),
   ];
   if (vatRates.length > 0) {
+    // Spread over every component: a JSON Pointer cannot name them all.
     unmapped.push({
       code: 'TAXES',
       source: 'elements[*].price_components[*].vat',
       detail: `VAT rates ${vatRates.map((rate) => `${rate} %`).join(', ')} are dropped; prices are mapped excluding VAT`,
+      category: 'UNMAPPED_FIELD',
     });
   }
-  for (const field of OTHER_FIELDS) {
+  for (const [field, category] of OTHER_FIELDS) {
     if (tariff[field] === undefined) continue;
     unmapped.push({
       code: 'OTHER',
       source: field,
       detail: `Tariff field ${field} has no equivalent in the energy IR`,
+      category,
+      path: jsonPointer(field),
     });
   }
 
   const effective = effectiveDates(tariff, options.timeZone, unmapped, warnings);
-  if (components.length === 0) {
-    return unsupported(
-      [...warnings, 'No ENERGY price component could be mapped to the energy IR'],
-      unmapped,
-    );
+  if (elements.length === 0) {
+    warnings.push({
+      code: 'NO_ENERGY_COMPONENT',
+      category: 'UNSUPPORTED_FEATURE',
+      detail: 'No ENERGY price component could be mapped to the energy IR',
+    });
+    return withClassifiedWarnings((details) => unsupported(details, unmapped), warnings);
   }
   const id = `${tariff.country_code}-${tariff.party_id}-${tariff.id}`;
-  const definition: TariffDefinition = {
+  const plan: TariffPlan = {
+    specVersion: SPEC_VERSION,
     id,
-    offer: options.offer,
+    name: options.offer,
     currency: tariff.currency,
     timeZone: options.timeZone,
     priceBasis: 'TAX_EXCLUDED',
-    calendarDependencies: [],
-    versions: [{ id: `${id}@${effective.from}`, effective, components }],
+    calendarReferences: [],
+    versions: [
+      {
+        id: `${id}@${effective.from}`,
+        effective,
+        componentGroups: [{ id: 'energy-group', composition: 'EXCLUSIVE', elements }],
+      },
+    ],
     provenance: {
       format: NATIVE_OCPI_221_FORMAT,
       sourceId: id,
@@ -170,7 +202,7 @@ export function nativeOcpiToTariffDefinition(
       notes: ['OCPI evaluates elements in order, first match wins; the IR has no element order'],
     },
   };
-  return partial(definition, unmapped, warnings);
+  return withClassifiedWarnings((details) => partial(plan, unmapped, details), warnings);
 }
 
 function timeWindowsOf(restrictions: TariffRestrictions): TimeWindow[] | undefined {
@@ -193,7 +225,7 @@ function effectiveDates(
   tariff: Tariff221,
   timeZone: string,
   unmapped: UnmappedFeature[],
-  warnings: string[],
+  warnings: ClassifiedWarning[],
 ): { from: LocalDate; to?: LocalDate } {
   const localDate = (field: 'start_date_time' | 'end_date_time'): LocalDate | undefined => {
     const value = tariff[field];
@@ -206,6 +238,8 @@ function effectiveDates(
         code: 'EFFECTIVE_DATES',
         source: field,
         detail: `${value} is not a local midnight in ${timeZone}; the version uses the date ${local.toPlainDate().toString()}`,
+        category: 'PRECISION_LOSS',
+        path: jsonPointer(field),
       });
     }
     return local.toPlainDate().toString();
@@ -213,7 +247,11 @@ function effectiveDates(
   const from = localDate('start_date_time');
   const to = localDate('end_date_time');
   if (from === undefined) {
-    warnings.push(`start_date_time is absent: the version is open from ${OPEN_START}`);
+    warnings.push({
+      code: 'OPEN_START_DATE',
+      category: 'ASSUMPTION',
+      detail: `start_date_time is absent: the version is open from ${OPEN_START}`,
+    });
   }
   return { from: from ?? OPEN_START, ...(to === undefined ? {} : { to }) };
 }
