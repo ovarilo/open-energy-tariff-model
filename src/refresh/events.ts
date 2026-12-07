@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type {
   CalendarDayObservation,
   ObservationFindingCode,
@@ -6,6 +5,7 @@ import type {
   ObservationStatus,
   SourceAuthority,
 } from '../domain/calendar-observation.ts';
+import { contentHash } from '../domain/identity.ts';
 import type { LocalDate } from '../domain/tariff.ts';
 import { chained } from './event-chain.ts';
 
@@ -23,26 +23,8 @@ export type RefreshEventType =
   | 'projection.updated'
   | 'tariff.version.published';
 
-/**
- * JSON with object keys sorted at every depth; `undefined` properties are
- * dropped, as `JSON.stringify` does. Array order is kept.
- */
-export function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, v: unknown) =>
-    v !== null && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(
-          Object.entries(v as Record<string, unknown>).sort(([a], [b]) =>
-            a < b ? -1 : a > b ? 1 : 0,
-          ),
-        )
-      : v,
-  );
-}
-
-/** Hex sha256 of the canonical JSON of `value`. */
-export function contentHash(value: unknown): string {
-  return createHash('sha256').update(canonicalJson(value)).digest('hex');
-}
+// Moved to the domain; still exported here, where refresh's public surface had them.
+export { canonicalJson, contentHash } from '../domain/identity.ts';
 
 /**
  * Revision of a day observation: its source, status and value only, like the
