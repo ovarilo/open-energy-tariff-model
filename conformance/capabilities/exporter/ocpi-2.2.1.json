@@ -1,0 +1,6 @@
+{
+  "component": "exporter/ocpi-2.2.1",
+  "specVersion": "0.1",
+  "scope": { "kind": "source", "source": "ocpi-2.2.1", "direction": "export" },
+  "claims": {}
+}

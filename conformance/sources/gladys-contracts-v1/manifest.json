@@ -11,10 +11,11 @@
         "plan-versions",
         "effective-dates",
         "subscription-component",
+        "subscribed-power",
         "decimal-values",
         "lossless-rule"
       ],
-      "specSections": ["4.3", "4.7", "8.1", "12.3"],
+      "specSections": ["4.3", "4.7", "5", "8.1", "12.3"],
       "description": "A BASE contract with two dated versions and a monthly subscription; the key is assumed not to name a supplier.",
       "input": {
         "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",

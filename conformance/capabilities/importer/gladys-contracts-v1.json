@@ -1,0 +1,44 @@
+{
+  "component": "importer/gladys-contracts-v1",
+  "specVersion": "0.1",
+  "scope": { "kind": "source", "source": "gladys-contracts-v1", "direction": "import" },
+  "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+  "claims": {
+    "calendar-references": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-tempo-6kva"]
+    },
+    "calendar-value-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-tempo-6kva"]
+    },
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-peak-off-peak-6kva"]
+    },
+    "decimal-values": { "status": "SUPPORTED", "evidence": ["conversion/synthetic-base-6kva"] },
+    "effective-dates": { "status": "SUPPORTED", "evidence": ["conversion/synthetic-base-6kva"] },
+    "finding-categories": { "status": "SUPPORTED", "evidence": ["refusal/missing-contract-key"] },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-base-6kva", "conversion/synthetic-peak-off-peak-6kva"]
+    },
+    "plan-versions": { "status": "SUPPORTED", "evidence": ["conversion/synthetic-base-6kva"] },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/missing-contract-key", "refusal/invalid-subscribed-power"]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-base-6kva", "refusal/missing-subscribed-power"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-base-6kva"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/synthetic-peak-off-peak-6kva", "conversion/synthetic-tempo-6kva"]
+    }
+  }
+}
