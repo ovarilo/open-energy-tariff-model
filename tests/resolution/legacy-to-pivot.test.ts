@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { legacyToPivotPlan, SPEC_VERSION } from '../../src/index.ts';
+import * as publicApi from '../../src/index.ts';
+import { SPEC_VERSION } from '../../src/index.ts';
 import type { ContractParameters, TariffDefinition } from '../../src/index.ts';
+import { legacyToPivotPlan } from '../../src/resolution/legacy-to-pivot.ts';
 import { validatePivotDocument } from '../../src/validation/pivot/validate-document.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import { readFixture } from '../support/fixtures.ts';
@@ -15,6 +17,11 @@ const options = {
 } as const;
 
 describe('legacyToPivotPlan', () => {
+  test('stays internal: the public entry exports resolvePlan, not the temporary mapping', () => {
+    expect(Object.keys(publicApi)).toContain('resolvePlan');
+    expect(Object.keys(publicApi)).not.toContain('legacyToPivotPlan');
+  });
+
   test.each([
     ['BASE', base],
     ['HP/HC', hphc],
