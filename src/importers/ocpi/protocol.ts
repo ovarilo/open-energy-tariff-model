@@ -1,9 +1,4 @@
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
-import {
-  unsupported,
-  withClassifiedWarnings,
-  type ConversionResult,
-} from '../../domain/conversion.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { ocpiTariff221SchemaIssues } from '../../validation/ocpi/validate-tariff.ts';
 
@@ -160,9 +155,4 @@ function finding(
   detail: string,
 ): ConversionFinding {
   return { code, category, path: '', detail };
-}
-
-/** An `UNSUPPORTED` result whose warnings are the given classified findings. */
-export function refused<T>(findings: readonly ConversionFinding[]): ConversionResult<T> {
-  return withClassifiedWarnings((details) => unsupported<T>(details), findings);
 }

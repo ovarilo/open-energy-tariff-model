@@ -7,6 +7,7 @@ import type { ConversionFinding, FindingCategory } from '../../domain/conversion
 import {
   lossless,
   partial,
+  refused,
   unsupported,
   withClassifiedWarnings,
   type ConversionResult,
@@ -29,7 +30,7 @@ import {
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
-import { ocpiDateTimeFindings, ocpiInstant, refused } from './protocol.ts';
+import { ocpiDateTimeFindings, ocpiInstant } from './protocol.ts';
 
 /**
  * Mapping a native OCPI 2.2.1 tariff to a pivot tariff plan exists to show
@@ -103,16 +104,13 @@ export function nativeOcpiToTariffPlan(
   const timeZone = ianaTimeZone(options.timeZone);
   if (timeZone === undefined) {
     // Never derived from country_code, which may span several zones.
-    return withClassifiedWarnings(
-      (details) => unsupported<TariffPlan>(details),
-      [
-        {
-          code: 'TIME_ZONE_INVALID',
-          category: 'MISSING_DATA',
-          detail: `Time zone ${JSON.stringify(options.timeZone)} is not an IANA zone name; the tariff's local times cannot be placed`,
-        },
-      ],
-    );
+    return refused([
+      {
+        code: 'TIME_ZONE_INVALID',
+        category: 'MISSING_DATA',
+        detail: `Time zone ${JSON.stringify(options.timeZone)} is not an IANA zone name; the tariff's local times cannot be placed`,
+      },
+    ]);
   }
 
   tariff.elements.forEach((element, i) => {

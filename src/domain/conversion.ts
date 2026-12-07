@@ -78,6 +78,11 @@ export function unsupported<T>(
   return { status: 'UNSUPPORTED', warnings, unmappedFeatures };
 }
 
+/** An `UNSUPPORTED` result whose warnings are the given classified findings. */
+export function refused<T>(findings: readonly ConversionFinding[]): ConversionResult<T> {
+  return withClassifiedWarnings((details) => unsupported<T>(details), findings);
+}
+
 /**
  * Combines a result with the findings of an earlier step: the status is the
  * worst of both and the findings accumulate.

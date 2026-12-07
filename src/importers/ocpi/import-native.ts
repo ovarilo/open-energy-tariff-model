@@ -1,7 +1,7 @@
-import { lossless, type ConversionResult } from '../../domain/conversion.ts';
+import { lossless, refused, type ConversionResult } from '../../domain/conversion.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
-import { ocpiSchemaFindings, parseOcpiSource, refused, type OcpiTariffSource } from './protocol.ts';
+import { ocpiSchemaFindings, parseOcpiSource, type OcpiTariffSource } from './protocol.ts';
 import { preserveNativeOcpiTariff221, preserveNativeOcpiTariff221Source } from './preservation.ts';
 
 /**
