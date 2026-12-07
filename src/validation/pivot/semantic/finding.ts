@@ -28,6 +28,7 @@ export const SEMANTIC_RULE_NAMES = {
   'ETP-SEM-022': 'LOSSLESS_WITH_LOSS',
   'ETP-SEM-023': 'STATUS_WITHOUT_FINDING',
   'ETP-SEM-024': 'SCHEDULE_INTERVAL_ORDER',
+  'ETP-SEM-025': 'SCHEDULE_COVERAGE',
 } as const satisfies Readonly<Record<SemanticRuleCode, string>>;
 
 /**
