@@ -4,14 +4,14 @@ import {
   partial,
   toConversionReport,
   unsupported,
-  type ClassifiedWarning,
+  type ConversionFinding,
   type ConversionResult,
 } from '../../src/index.ts';
 import { validatePivotDocument } from '../../src/validation/pivot/validate-document.ts';
 
 const source = { format: 'test/v1', sourceId: 'sample', licence: 'CC0-1.0' };
 
-const assumption: ClassifiedWarning = {
+const assumption: ConversionFinding = {
   code: 'NO_SUPPLIER',
   category: 'ASSUMPTION',
   path: '/sample',

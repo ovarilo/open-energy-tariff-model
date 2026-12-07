@@ -1,11 +1,10 @@
 import { Decimal } from 'decimal.js';
-import type { FindingCategory } from '../../domain/conversion-report.ts';
+import type { ConversionFinding, FindingCategory } from '../../domain/conversion-report.ts';
 import {
   lossless,
   partial,
   unsupported,
   withClassifiedWarnings,
-  type ClassifiedWarning,
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
@@ -80,7 +79,7 @@ export function nativeOcpiToTariffPlan(
 ): ConversionResult<TariffPlan> {
   const { tariff } = native;
   const unmapped: UnmappedFeature[] = [];
-  const warnings: ClassifiedWarning[] = [];
+  const warnings: ConversionFinding[] = [];
   const elements: TariffElement[] = [];
 
   tariff.elements.forEach((element, i) => {
@@ -234,7 +233,7 @@ function effectiveDates(
   tariff: Tariff221,
   timeZone: string,
   unmapped: UnmappedFeature[],
-  warnings: ClassifiedWarning[],
+  warnings: ConversionFinding[],
 ): { from: LocalDate; to?: LocalDate } {
   const localDate = (field: 'start_date_time' | 'end_date_time'): LocalDate | undefined => {
     const value = tariff[field];

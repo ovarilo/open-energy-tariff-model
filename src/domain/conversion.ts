@@ -23,9 +23,6 @@ export interface UnmappedFeature {
   readonly path?: string;
 }
 
-/** A warning written as an Energy Tariff Pivot 0.1 finding (§12.2); `detail` is the warning. */
-export type ClassifiedWarning = ConversionFinding;
-
 export type UnmappedFeatureCode =
   | 'FIXED_SUBSCRIPTION_CHARGE'
   | 'TAXES'
@@ -49,13 +46,16 @@ export interface ConversionResult<T> {
    * The finding of each warning, in the order of `warnings`, when the step
    * that emitted them classified them. Not carried by `withFindingsOf`.
    */
-  readonly classifiedWarnings?: readonly ClassifiedWarning[];
+  readonly classifiedWarnings?: readonly ConversionFinding[];
 }
 
-/** A result whose warnings are the details of `classified`, which it keeps. */
+/**
+ * A result whose warnings are the details of `classified`, which it keeps;
+ * each finding's `detail` is the warning.
+ */
 export function withClassifiedWarnings<T>(
   build: (warnings: readonly string[]) => ConversionResult<T>,
-  classified: readonly ClassifiedWarning[],
+  classified: readonly ConversionFinding[],
 ): ConversionResult<T> {
   return { ...build(classified.map((w) => w.detail)), classifiedWarnings: classified };
 }
