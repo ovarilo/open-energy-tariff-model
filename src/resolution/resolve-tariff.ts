@@ -16,6 +16,7 @@ import type {
   ScheduleInterval,
 } from '../domain/resolved-schedule.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
+import { DAYS_OF_WEEK } from '../domain/tariff-plan.ts';
 import type {
   ComponentGroup,
   TariffElement,
@@ -358,6 +359,7 @@ function resolve(
       const span: Span = { start: points[k]!, end: points[k + 1]! };
       const tariffDay = span.start >= dayStartsAt ? date : date.subtract({ days: 1 });
       const scope: SelectionScope = {
+        date,
         span,
         tariffDay: tariffDay.toString(),
         confirmed,
@@ -448,6 +450,8 @@ function resolve(
 
 /** What the selection of one span reads. */
 interface SelectionScope {
+  /** The local date the span lies on; spans never cross local midnight (§7.1). */
+  readonly date: Temporal.PlainDate;
   readonly span: Span;
   readonly tariffDay: LocalDate;
   readonly confirmed: ConfirmedValue;
@@ -530,15 +534,17 @@ function select(
 }
 
 /**
- * Tests an element's conditions in the order calendar value, time windows,
- * contract time band, stopping at the first that does not hold (undefined).
- * A missing input is a gap, never a false condition.
+ * Tests an element's conditions in the order calendar value, days of the
+ * week, time windows, contract time band (§7.2), stopping at the first that
+ * does not hold (undefined). A missing input is a gap, never a false
+ * condition. The day of the week is that of the span's local date, never of
+ * its tariff day (§4.6).
  */
 function evaluate(
   element: TariffElement,
   scope: SelectionScope,
 ): { readonly calendarValue?: CalendarValue } | Gap | undefined {
-  const { calendarValue, timeWindows, contractTimeBand } = element.conditions ?? {};
+  const { calendarValue, daysOfWeek, timeWindows, contractTimeBand } = element.conditions ?? {};
   let observed: CalendarValue | undefined;
   if (calendarValue !== undefined) {
     const day = scope.tariffDay;
@@ -568,6 +574,9 @@ function evaluate(
     }
     if (value !== calendarValue.value) return undefined;
     observed = { calendar: calendarValue.calendarId, calendarDay: day, value };
+  }
+  if (daysOfWeek !== undefined && !daysOfWeek.includes(DAYS_OF_WEEK[scope.date.dayOfWeek - 1]!)) {
+    return undefined;
   }
   if (timeWindows !== undefined && !timeWindows.some((w) => covers(toSpans(w) ?? [], scope.span))) {
     return undefined;

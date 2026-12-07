@@ -171,15 +171,14 @@ export const planTimeWindowRule: DocumentRule<TariffPlan> = (plan) =>
 
 /**
  * ETP-SEM-013: an element holding a SUBSCRIPTION component has no
- * `calendarValue`, `timeWindows` or `contractTimeBand` condition.
+ * condition at all (`calendarValue`, `daysOfWeek`, `timeWindows`,
+ * `contractTimeBand`). Any present member counts, so a condition added to
+ * §4.6 later is covered without listing it here; `{}` is no condition.
  */
 export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element: { conditions, priceComponents }, at }) => {
     const conditioned =
-      conditions !== undefined &&
-      (conditions.calendarValue !== undefined ||
-        conditions.timeWindows !== undefined ||
-        conditions.contractTimeBand !== undefined);
+      conditions !== undefined && Object.values(conditions).some((value) => value !== undefined);
     return conditioned && priceComponents.some(({ dimension }) => dimension === 'SUBSCRIPTION')
       ? [
           violation(

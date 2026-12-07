@@ -13,7 +13,7 @@ statuses and how to register a source.
 | --- | --- | --- | --- |
 | `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | none | - |
 | `importer/gladys-contracts-v1` | import gladys-contracts-v1 | `conformance/sources/gladys-contracts-v1/manifest.json` | 6/6 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 104/104 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 117/117 |
 
 ## component-composition
 
@@ -99,6 +99,7 @@ statuses and how to register a source.
 | `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `dst-transitions` | Daylight saving time transitions | SPECIFIED | 8.7 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | SUPPORTED | SUPPORTED |

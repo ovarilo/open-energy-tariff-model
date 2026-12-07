@@ -1,0 +1,44 @@
+{
+  "specVersion": "0.1",
+  "id": "days-of-week-tempo",
+  "name": "days-of-week-tempo",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    { "calendarId": "FR_TEMPO", "dayStartsAt": "06:00", "values": ["BLUE", "WHITE", "RED"] }
+  ],
+  "versions": [
+    {
+      "id": "days-of-week-tempo@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "red-weekday",
+              "conditions": {
+                "calendarValue": { "calendarId": "FR_TEMPO", "value": "RED" },
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.6000" }]
+            },
+            {
+              "id": "weekend",
+              "conditions": { "daysOfWeek": ["SATURDAY", "SUNDAY"] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }]
+            },
+            { "id": "other", "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "days-of-week-tempo",
+    "licence": "CC0-1.0"
+  }
+}

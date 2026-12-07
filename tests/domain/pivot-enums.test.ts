@@ -10,6 +10,7 @@ import {
   CONTRACT_TIME_BANDS,
   type ContractTimeBand,
   type ConversionStatus,
+  DAYS_OF_WEEK,
   FINDING_CATEGORIES,
   GAP_REASONS,
   OBSERVATION_FINDING_CODES,
@@ -53,6 +54,7 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/priceBasis': PRICE_BASES,
   'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
+  'tariff-plan.schema.json#/$defs/conditions/properties/daysOfWeek/items': DAYS_OF_WEEK,
   'tariff-plan.schema.json#/$defs/priceComponent/properties/dimension': PRICE_DIMENSIONS,
   'tariff-plan.schema.json#/$defs/priceComponent/properties/period': SUBSCRIPTION_PERIODS,
   'calendar-observation-snapshot.schema.json#/$defs/source/properties/authority':

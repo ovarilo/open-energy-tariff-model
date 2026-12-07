@@ -149,6 +149,7 @@ describe('ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION', () => {
     ['calendarValue', { calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' } }],
     ['timeWindows', { timeWindows: [{ start: '06:00', end: '22:00' }] }],
     ['contractTimeBand', { contractTimeBand: 'PEAK' as const }],
+    ['daysOfWeek', { daysOfWeek: ['SATURDAY' as const, 'SUNDAY' as const] }],
   ])('a subscription with a %s condition is reported at the conditions', (_, conditions) => {
     const conditioned = edited(plan(), (p) => {
       p.versions[0]!.componentGroups[1]!.elements[0]!.conditions = conditions;

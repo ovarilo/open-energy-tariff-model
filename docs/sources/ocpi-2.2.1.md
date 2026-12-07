@@ -1,0 +1,387 @@
+# OCPI 2.2.1 Tariff → ETP 0.1 mapping
+
+Status: specification of the native OCPI importer (issue #60), written on
+2026-12-07 before its implementation. The importer that follows it is delivered
+in a later pull request ("PR3" below); until then `src/importers/ocpi/import-native.ts`
+behaves as described in [Current importer and what changes](#current-importer-and-what-changes).
+
+This document describes OCPI in this project's own words. It quotes no OCPI
+text, table or example (see [Licensing](#licensing)). Facts about OCPI come
+from the upstream audit summarised in
+[docs/research/ocpi-tariffs.md](../research/ocpi-tariffs.md); section
+references such as "RFC §7.2" point to
+[spec/energy-tariff-pivot-0.1.md](../../spec/energy-tariff-pivot-0.1.md).
+
+## Scope and reading
+
+- Input: one OCPI 2.2.1 `Tariff` object, as a CPO publishes it. Output: one
+  ETP 0.1 tariff plan with a conversion report (RFC §12), plus the native
+  tariff kept for passthrough.
+- OCPI 2.2.1 is read through its `v2.2.1-d2` errata. The errata restate the
+  element selection per price-component dimension, which is the reading the
+  pivot's "candidates of a group for a dimension" (RFC §7.2) mirrors.
+- Only the `ENERGY` dimension maps to the core. `FLAT`, `TIME` and
+  `PARKING_TIME` belong to the EV-charging profile (RFC Annex A), which ETP
+  0.1 does not define.
+- The importer does no I/O and no rating: it neither computes a session price
+  nor applies `step_size`, `min_price` or `max_price`.
+
+### Inputs besides the tariff
+
+| Input      | Req. | Rule                                                                                                                                                                                                                                                                                          |
+| ---------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Raw text   | no   | The tariff as received (UTF-8 bytes). When given, prices are read from their source lexemes and the bytes are kept for passthrough. An already parsed object is also accepted (see [Prices and identity](#prices-decimal-scale-and-identity)).                                                |
+| `timeZone` | yes  | IANA zone of the Location that references the tariff. An OCPI tariff carries no zone: its local-time restrictions follow the Location's. The importer refuses a missing or unknown zone, and never derives one from `country_code`, which may span several zones. No finding: it is an input. |
+| Offer name | yes  | Plan `name`, as today (`options.offer`).                                                                                                                                                                                                                                                      |
+
+A tariff shared by Locations in two zones gives two plans. An exporter that
+writes the plan back to OCPI checks that the plan's zone equals the target
+Location's (#66).
+
+## Field mapping
+
+Each table gives the OCPI meaning in this project's words, the pivot
+representation, the assumption made, the loss with its finding code and
+category, what the native passthrough keeps, and the conformance cases. Codes
+marked **new** do not exist in `src/` yet and are introduced by PR3. Case ids
+without a prefix are pivot cases of `spec/conformance/0.1/manifest.json`; ids
+prefixed `ocpi:` are source cases that PR3 adds under
+`conformance/sources/ocpi-2.2.1/` (marked "added in PR3"). The native
+passthrough keeps every field below unchanged, so the column is omitted where
+that is all there is to say.
+
+### Tariff identity: `country_code`, `party_id`, `id`
+
+| Aspect      | Mapping                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OCPI        | The two-letter country and party code of the CPO that owns the tariff, and the tariff's identifier within that CPO's platform. Together they identify the tariff across roaming partners.                                            |
+| Pivot       | Plan `id` and `provenance.sourceId` = `<country_code>-<party_id>-<id>` (as today); `provenance.format` = `ocpi/2.2.1/tariff`.                                                                                                        |
+| Assumptions | The identity is a label. It is independent of the content identity (RFC §10.1): two imports of the same tariff bytes give the same version hash; a changed price under the same OCPI `id` gives a new hash under the same plan `id`. |
+| Loss        | None.                                                                                                                                                                                                                                |
+| Cases       | `ocpi:identity/identical-replay` (added in PR3).                                                                                                                                                                                     |
+
+### `currency`
+
+| Aspect | Mapping                                                                                                    |
+| ------ | ---------------------------------------------------------------------------------------------------------- |
+| OCPI   | ISO 4217 code of every price in the tariff.                                                                |
+| Pivot  | Plan `currency`, unchanged.                                                                                |
+| Loss   | None. A code the pivot schema refuses makes the import `UNSUPPORTED` with the schema error as its finding. |
+| Cases  | Every `ocpi:conversion/*` case carries a currency; no dedicated case.                                      |
+
+### `type`
+
+| Aspect | Mapping                                                                                                                                                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI   | Which kind of session the tariff targets (ad hoc payment, a charging preference such as cheap, fast or green, or regular). A tariff without one is not limited to a kind of session. A connector never has two active tariffs of the same kind. |
+| Pivot  | Not carried: a plan is the price of one offer, and choosing the offer is the caller's concern.                                                                                                                                                  |
+| Loss   | `OTHER`, `UNMAPPED_FIELD`, path `/type` (as today).                                                                                                                                                                                             |
+| Native | Kept.                                                                                                                                                                                                                                           |
+| Cases  | `ocpi:conversion/descriptive-fields-unmapped` (added in PR3).                                                                                                                                                                                   |
+
+### `tariff_alt_text`, `tariff_alt_url`
+
+| Aspect | Mapping                                                                                                                                                        |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI   | Human-readable explanation of the tariff, as multilingual text and as a web page. Next to elements, the text complements the prices instead of repeating them. |
+| Pivot  | Not carried. `provenance.notes` is for this project's remarks, not the CPO's text.                                                                             |
+| Loss   | `OTHER`, `UNMAPPED_FIELD`, paths `/tariff_alt_text` and `/tariff_alt_url` (as today).                                                                          |
+| Native | Kept.                                                                                                                                                          |
+| Cases  | `ocpi:conversion/descriptive-fields-unmapped` (added in PR3).                                                                                                  |
+
+### `min_price`, `max_price`
+
+| Aspect | Mapping                                                                                                                                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OCPI   | A floor and a ceiling on the cost of a whole session, each given without and optionally with VAT; each form bounds the matching total on its own. Neither is a fee: they only act when the computed session cost crosses them. |
+| Pivot  | Not carried. ETP prices energy per span, not sessions, and has no session total to bound. Charging-profile feature (#85).                                                                                                      |
+| Loss   | `OTHER`, `UNSUPPORTED_FEATURE`, paths `/min_price` and `/max_price` (as today): a bound changes what is billed.                                                                                                                |
+| Native | Kept.                                                                                                                                                                                                                          |
+| Cases  | `ocpi:conversion/session-price-bounds` (added in PR3).                                                                                                                                                                         |
+
+### `energy_mix`
+
+| Aspect | Mapping                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| OCPI   | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier). |
+| Pivot  | Not carried: it does not change a price.                                                                      |
+| Loss   | `OTHER`, `UNMAPPED_FIELD`, path `/energy_mix` (as today).                                                     |
+| Native | Kept.                                                                                                         |
+| Cases  | `ocpi:conversion/descriptive-fields-unmapped` (added in PR3).                                                 |
+
+### `start_date_time`, `end_date_time`
+
+| Aspect      | Mapping                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI        | UTC instants that bound the period in which the tariff applies. Whether the end instant itself is included is not stated. OCPI allows, without requiring it, a tariff change in the middle of a session.                                                                                                                                                                                                                                                                        |
+| Pivot       | One version whose `effective` range is reduced to the whole local days, in `timeZone`, that lie inside the validity. `from` is the local date of `start_date_time` when it falls on a local midnight, otherwise the next local date. `to` is the local date of `end_date_time` (it falls on its midnight, or the day it cuts is left out). The partial day at either end is covered by no version, so the resolver reports it as a `NO_EFFECTIVE_VERSION` gap (RFC §7.1, §8.1). |
+| Assumptions | An absent `start_date_time` opens the version on `1970-01-01`: `OPEN_START_DATE`, `ASSUMPTION` (as today). An absent `end_date_time` leaves `to` absent. A boundary at a local midnight is mapped exactly and gives no finding.                                                                                                                                                                                                                                                 |
+| Loss        | A boundary that is not a local midnight: `EFFECTIVE_DATES`, `PRECISION_LOSS`, path `/start_date_time` or `/end_date_time`; the report is `PARTIAL`. Representing the exact instant is #21 (Confirm and represent the contractual tariff change instant).                                                                                                                                                                                                                        |
+| Native      | Kept, with the exact instants.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Cases       | `ocpi:conversion/validity-at-local-midnight`, `ocpi:conversion/validity-partial-day` (added in PR3). Pivot side: `resolution/tempo-day-start-and-version-change`.                                                                                                                                                                                                                                                                                                               |
+
+Why a gap rather than a rounded date: rounding the start down, as the
+importer does today, applies the new price to hours where the old one still
+held; rounding it up applies the old price to hours of the new one. Both give
+a wrong price for that day. A gap gives none.
+
+### `last_updated`
+
+| Aspect | Mapping                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------- |
+| OCPI   | When the CPO last changed the tariff object; it drives incremental synchronisation.                                   |
+| Pivot  | `provenance.publishedAt` (RFC §3.6, §8.4: when the source published or last updated the data). Not an effective date. |
+| Loss   | None.                                                                                                                 |
+| Cases  | Every `ocpi:conversion/*` case checks `provenance.publishedAt`; no dedicated case.                                    |
+
+### `elements` and TariffElement
+
+| Aspect      | Mapping                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI        | An ordered list of elements, each with price components and optional restrictions. For every dimension separately, the first element in the list that has a component of that dimension and whose restrictions all hold supplies the price; elements are not all-or-nothing, so one element can price energy while a later one prices time. An element without restrictions always holds. OCPI treats a dimension that no element prices as free. |
+| Pivot       | One `FIRST_MATCH` group (`energy-group`) whose elements are the ENERGY components in document order (RFC §7.2). Element `id` = `elements[i].price_components[j]`. Restrictions map to conditions (next sections). Elements without an ENERGY component are not candidates for ENERGY, in OCPI as in the pivot, so they take no part in the group.                                                                                                 |
+| Assumptions | None for the order: `FIRST_MATCH` keeps it, so the `ELEMENT_ORDER` finding of today's importer is retired.                                                                                                                                                                                                                                                                                                                                        |
+| Loss        | See [No applicable element](#no-applicable-element) and [Restrictions that cannot be evaluated](#restrictions-that-cannot-be-evaluated).                                                                                                                                                                                                                                                                                                          |
+| Cases       | Pivot: `resolution/first-match-order`, `resolution/first-match-missing-input-before-match`, `resolution/days-of-week-first-match-fallback`. Source (added in PR3): `ocpi:conversion/multi-match-first-wins`, `ocpi:conversion/unrestricted-fallback`, `ocpi:conversion/order-changes-price`, `ocpi:conversion/different-dimensions`.                                                                                                              |
+
+#### No applicable element
+
+OCPI reads "no element prices this dimension here" as free. The pivot reads
+it as a `NO_APPLICABLE_COMPONENT` gap (RFC §7.2, §9.4): a missing price never
+becomes zero. The importer does not add a zero-priced element to bridge the
+difference. When the ENERGY coverage is not total, it reports the difference
+with **new** `NO_MATCH_IS_FREE`, `UNSUPPORTED_FEATURE`, path `/elements`, and
+the report is `PARTIAL`. Coverage is total when the last element carrying an
+ENERGY component has no restriction at all. A set of windows that happens to
+tile every day without such a fallback is not detected in 0.1 of the
+importer; PR3 pins that choice with a test. On the export side the same
+difference is #66 (Extract a dedicated OCPI exporter from the reference
+core). Cases: `ocpi:conversion/no-applicable-element` (added in PR3); pivot
+`resolution/no-group-contributes`.
+
+#### Restrictions that cannot be evaluated
+
+An element whose restrictions include one the pivot cannot evaluate (session
+quantities, reservation, element date ranges, or `start_time` equal to
+`end_time`) is not dropped. Dropping it, as today's importer does, lets a
+later element win where OCPI would have used the dropped one: a wrong price.
+Instead:
+
+- if the element carries an ENERGY component, it becomes a pivot element with
+  `price: null` (RFC §9.4) on the conditions that can be represented
+  (`timeWindows`, `daysOfWeek`); where it could apply, `FIRST_MATCH` selects
+  it and the resolver reports an `UNKNOWN_PRICE` gap, never another
+  element's price;
+- if the element carries no ENERGY component (a restricted `FLAT`-only
+  element, say), it is not an ENERGY candidate and blocks no ENERGY
+  fallback; its components are reported as non-energy dimensions.
+
+Each such restriction gives its own finding (codes in the restriction table).
+Cases: `ocpi:conversion/session-restriction-unknown-price`,
+`ocpi:conversion/flat-only-restricted-element` (added in PR3); pivot
+`resolution/unknown-price`.
+
+### PriceComponent
+
+| Field       | OCPI (own words)                                                                                                                                                                   | Pivot                                                                                                                                              | Loss and finding                                                                                                                                                                                                      | Cases (added in PR3 unless noted)      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `type`      | The dimension priced: energy per kWh, a fixed fee per session, charging time per hour, or time spent not charging per hour. A closed list.                                         | `ENERGY` → price component `dimension: "ENERGY"`. `FLAT`, `TIME`, `PARKING_TIME` → not carried.                                                    | `NON_ENERGY_DIMENSION`, `UNSUPPORTED_FEATURE`, path `/elements/i/price_components/j` (as today); follow-up #85.                                                                                                       | `ocpi:conversion/different-dimensions` |
+| `price`     | Unit price of the dimension before VAT, written as a JSON number.                                                                                                                  | Decimal string of the ENERGY component (see [Prices and identity](#prices-decimal-scale-and-identity)). The plan's `priceBasis` is `TAX_EXCLUDED`. | None for the value.                                                                                                                                                                                                   | `ocpi:identity/identical-replay`       |
+| `vat`       | Optional VAT rate in percent. The importer treats an absent rate and an explicit zero rate as two different facts.                                                                 | Not carried: ETP 0.1 has no tax rate (RFC §9.3). The price stays excluding VAT, so no price is converted.                                          | When any component has `vat`: `TAXES`, `UNMAPPED_FIELD`, no path (rates over several components; as today); follow-up #84. An absent `vat` gives no finding.                                                          | `ocpi:conversion/vat-rate`             |
+| `step_size` | The billing granularity of the consumed quantity, in units of the dimension (Wh for energy, seconds for time): the billed quantity is rounded up to whole steps, once per session. | Not carried. A value of 1 on an ENERGY component is the pivot's own behaviour (every Wh is priced) and gives no finding.                           | ENERGY `step_size` other than 1: `PRICING_RESTRICTION`, `UNSUPPORTED_FEATURE`, path `.../step_size` (as today); the price itself is still mapped; follow-up #85. Other dimensions: covered by `NON_ENERGY_DIMENSION`. | `ocpi:conversion/energy-step-size`     |
+
+Two ENERGY components in the same element are not mapped by a decided rule
+yet (see the [gap table](#gap-classification)).
+
+### TariffRestrictions
+
+All restrictions present on an element must hold together, in OCPI as in the
+pivot (RFC §4.6). Times and dates are local to the Location's zone, which the
+importer receives as `timeZone`.
+
+| Restriction                    | OCPI (own words)                                                                                                                                                                              | Pivot                                                                                                                                                                                                                          | Loss and finding                                                                                                                                                                                     | Cases                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `start_time`, `end_time`       | Local clock bounds (`HH:MM`) of a daily window for the element. A window may wrap past midnight (end before start), and `00:00` as the end closes it at midnight. Either bound may be absent. | `timeWindows`: absent start → `00:00`, absent end or `00:00` → `24:00`; a window past midnight is split into `[start, 24:00)` and `[00:00, end)` (as today). Windows are half-open, so adjacent elements tile without overlap. | None. `start_time` equal to `end_time`: OCPI defines no meaning; ENERGY element with `price: null` over the day (other representable conditions kept), `PRICING_RESTRICTION`, `UNSUPPORTED_FEATURE`. | `ocpi:conversion/lossless-time-of-day`, `ocpi:conversion/start-time-equals-end-time` (added in PR3); pivot `resolution/peak-off-peak`                                                                                                                                                                                                                  |
+| `start_date`, `end_date`       | A half-open range of local dates for the element: its first date is in, its last date is out.                                                                                                 | Not expressible: a pivot element has no dates and a version has no per-element range. ENERGY element with `price: null` on its other conditions.                                                                               | `EFFECTIVE_DATES`, `UNSUPPORTED_FEATURE`, path `.../restrictions/start_date` or `end_date` (as today); follow-up #87.                                                                                | `ocpi:conversion/element-date-range` (added in PR3)                                                                                                                                                                                                                                                                                                    |
+| `day_of_week`                  | A set of weekdays (`MONDAY` to `SUNDAY`) that limits the element, read in the Location's zone.                                                                                                | `daysOfWeek` with the same names and order (RFC §4.6): evaluated on the civil local date of the priced instant in the plan zone, not on a tariff day.                                                                          | None.                                                                                                                                                                                                | Pivot: `resolution/days-of-week-weekday-weekend`, `resolution/days-of-week-23-hour-day`, `resolution/days-of-week-local-date-not-tariff-day`, `resolution/days-of-week-first-match-fallback`, `resolution/days-of-week-after-calendar-value`, `resolution/days-of-week-before-contract-time-band`; source `ocpi:conversion/day-of-week` (added in PR3) |
+| `min_kwh`, `max_kwh`           | Bounds on the energy delivered so far in the session (lower bound included, upper excluded).                                                                                                  | Not expressible (session state). ENERGY element with `price: null`.                                                                                                                                                            | `PRICING_RESTRICTION`, `UNSUPPORTED_FEATURE`, path `.../restrictions/<key>` (as today); follow-up #85.                                                                                               | `ocpi:conversion/session-restriction-unknown-price` (added in PR3)                                                                                                                                                                                                                                                                                     |
+| `min_current`, `max_current`   | Bounds on the charging current at each instant, summed over phases, not on a session minimum or maximum.                                                                                      | Same as above.                                                                                                                                                                                                                 | Same as above.                                                                                                                                                                                       | Same as above                                                                                                                                                                                                                                                                                                                                          |
+| `min_power`, `max_power`       | Bounds on the instantaneous charging power, with the same behaviour as current.                                                                                                               | Same as above.                                                                                                                                                                                                                 | Same as above.                                                                                                                                                                                       | Same as above                                                                                                                                                                                                                                                                                                                                          |
+| `min_duration`, `max_duration` | Bounds on the time elapsed since the session started, in seconds.                                                                                                                             | Same as above.                                                                                                                                                                                                                 | Same as above.                                                                                                                                                                                       | Same as above                                                                                                                                                                                                                                                                                                                                          |
+| `reservation`                  | Marks the element as pricing a reservation (before charging starts, or a reservation that expired); such an element prices fixed fees and time only.                                          | Not expressible. A conforming tariff has no ENERGY component here, so nothing enters the group; an ENERGY component here is an open point (gap table).                                                                         | `PRICING_RESTRICTION`, `UNSUPPORTED_FEATURE` (as today); its components also give `NON_ENERGY_DIMENSION`; follow-up #85.                                                                             | `ocpi:conversion/reservation-element` (added in PR3)                                                                                                                                                                                                                                                                                                   |
+
+## Prices, decimal scale and identity
+
+ETP never passes a price through binary floating point (RFC §9.1), and the
+content hash of a version must not depend on how the tariff reached the
+importer.
+
+- **Raw text given.** Each `price` is taken from its lexeme in the source
+  text (JSON parsing with access to the source text of each number; probed on
+  Node 26 and Bun 1.4), so the value is exact whatever its number of digits.
+- **Declared scale.** The decimal is then written at the scale the OCPI
+  format declares: OCPI 2.2.1 states that its numbers use 4 decimals unless
+  mentioned otherwise (`types.asciidoc`, l.56-57, tag `2.2.1`). A price
+  therefore has at least 4 fractional digits (`0.25` → `0.2500`, `1` →
+  `1.0000`); a lexeme with more fractional digits is kept exactly, never
+  rounded (`0.12345` stays `0.12345`). The "precision of the source" that RFC
+  §3.2 and §9.2 ask producers to keep is the precision the source format
+  declares, so a conforming price gives no `PRICE_PRECISION` finding. The
+  OCPI exporter writes 4 decimals, so an import → export → import round trip
+  is stable.
+- **Parsed object given.** Prices are read from the numbers already parsed,
+  through their shortest round-trip decimal form, then written at the same
+  declared scale. For every price that a binary64 number represents, both
+  inputs therefore give the same pivot document and the same version hash.
+  Digits beyond what binary64 keeps can only be preserved from raw text: the
+  parsed object no longer holds them. What the importer reports for an
+  object input in that case is decided in PR3. Callers that have the bytes
+  pass them.
+- **Passthrough.** When raw text is given, the native tariff keeps the
+  original bytes, so an OCPI → native → OCPI round trip returns them
+  unchanged. Otherwise it keeps a deep copy of the parsed object (as today).
+- **Hash.** Two imports of identical input give identical plans and version
+  hashes (RFC §10.1). Case: `ocpi:identity/identical-replay` (added in PR3),
+  which also pins equal hashes for the raw-text and parsed-object inputs of
+  the same tariff.
+
+## Report status
+
+The report follows RFC §12.3: a finding of category `UNSUPPORTED_FEATURE`,
+`UNMAPPED_FIELD`, `MISSING_DATA` or `PRECISION_LOSS` makes it `PARTIAL`;
+`ASSUMPTION` findings alone leave it `LOSSLESS`. A tariff without any ENERGY
+component gives no plan: `NO_ENERGY_COMPONENT`, `UNSUPPORTED_FEATURE`, status
+`UNSUPPORTED` (as today). A schema-invalid tariff is refused with classified
+findings before any mapping (validation of the OCPI protocol only; projection
+coverage stays with #35, Separate OCPI protocol validation from projection
+coverage validation).
+
+The import is `LOSSLESS` when all of the following hold:
+
+- every component is `ENERGY`, with `step_size` 1 and no `vat`;
+- restrictions are limited to `start_time`/`end_time` (never equal) and
+  `day_of_week`, a window past midnight combined with `day_of_week` aside
+  until PR3 settles that reading;
+- the last ENERGY element has no restriction, so the ENERGY coverage is
+  total and `NO_MATCH_IS_FREE` is not emitted;
+- `start_date_time` and `end_date_time` are absent or fall on a local
+  midnight (an absent start only adds the `OPEN_START_DATE` assumption);
+- `type`, `tariff_alt_text`, `tariff_alt_url`, `min_price`, `max_price` and
+  `energy_mix` are absent, since each gives a loss finding.
+
+Case: `ocpi:conversion/lossless-time-of-day` (added in PR3).
+
+## Distinctions kept apart
+
+- **`FLAT` is not `SUBSCRIPTION`.** An OCPI flat fee is charged once per
+  session. A pivot subscription is a standing charge per day, month or year,
+  owed whether energy is used or not. Mapping one to the other would invent a
+  recurring charge.
+- **`TIME` is not a billing period.** OCPI time is a price per hour of
+  charging within a session; a pivot `period` is the recurrence of a
+  subscription charge.
+- **`PARKING_TIME` is not energy.** It prices time connected without
+  charging; it is never converted to a price per kWh.
+- **`step_size` is not decimal precision.** It rounds the billed quantity up
+  to whole steps; it says nothing about the digits of a price, so it never
+  gives a `PRICE_PRECISION` finding, and the price scale never stands for it.
+
+## Gap classification
+
+| Gap                                                                                              | Class                     | Treatment                                                                          | Follow-up                                                                   |
+| ------------------------------------------------------------------------------------------------ | ------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| First match per dimension                                                                        | Already supported         | Ordered `FIRST_MATCH` group                                                        | —                                                                           |
+| Day of week                                                                                      | Already supported         | `daysOfWeek` (added to ETP 0.1 with this work)                                     | —                                                                           |
+| Time of day, past midnight, `00:00` end                                                          | Already supported         | `timeWindows`                                                                      | —                                                                           |
+| Elements always mapped to `EXCLUSIVE` with `ELEMENT_ORDER`                                       | Implementation defect     | Fixed by PR3 (`FIRST_MATCH`)                                                       | —                                                                           |
+| Elements with a non-evaluable restriction dropped                                                | Implementation defect     | Fixed by PR3 (`price: null` element)                                               | —                                                                           |
+| Prices read through a JS number                                                                  | Implementation defect     | Fixed by PR3 (source lexeme)                                                       | —                                                                           |
+| Validity floored to the local date                                                               | Implementation defect     | Fixed by PR3 (whole days, partial day as gap)                                      | —                                                                           |
+| `timeZone` not validated; `last_updated` ignored; `start_time == end_time` gives an empty window | Implementation defect     | Fixed by PR3                                                                       | —                                                                           |
+| Passthrough keeps a parsed copy, not the bytes                                                   | Implementation defect     | Fixed by PR3 when raw text is given                                                | —                                                                           |
+| Protocol validation mixed with projection coverage                                               | Implementation defect     | PR3 uses the protocol part only                                                    | #35 Separate OCPI protocol validation from projection coverage validation   |
+| No applicable element means free                                                                 | Ambiguity                 | Gap plus `NO_MATCH_IS_FREE` on import                                              | #66 Extract a dedicated OCPI exporter from the reference core (export side) |
+| Validity boundary inside a local day                                                             | Ambiguity                 | Whole days, partial day as gap, `EFFECTIVE_DATES` / `PRECISION_LOSS`               | #21 Confirm and represent the contractual tariff change instant             |
+| `start_time` equal to `end_time`                                                                 | Ambiguity                 | `price: null` over the day, `PRICING_RESTRICTION`                                  | —                                                                           |
+| End of a time window or of `end_date_time` included or not                                       | Ambiguity                 | Half-open windows and ranges, no finding                                           | —                                                                           |
+| Window past midnight combined with `day_of_week` (which date the part after midnight belongs to) | Ambiguity                 | Open: PR3 pins one reading with a test                                             | —                                                                           |
+| Two ENERGY components in one element                                                             | Ambiguity                 | Open: PR3 pins one reading with a test                                             | —                                                                           |
+| ENERGY component under a `reservation` restriction                                               | Ambiguity                 | Open: PR3 pins one reading with a test                                             | —                                                                           |
+| Validity that holds no whole local day (`from` would not precede `to`, ETP-SEM-005)              | Ambiguity                 | Open: PR3 pins one reading with a test                                             | —                                                                           |
+| Free-of-charge tariff (a single unrestricted `FLAT` at zero, no ENERGY)                          | Ambiguity                 | `NO_ENERGY_COMPONENT`, `UNSUPPORTED` today; open: PR3 pins one reading with a test | —                                                                           |
+| Local times on DST transition days                                                               | Ambiguity                 | Resolver gap `AMBIGUOUS_LOCAL_TIME` (RFC §8.7)                                     | #71 Specify resolution of nonexistent and repeated local boundaries         |
+| VAT rate per component                                                                           | Generic enhancement       | `TAXES`, `UNMAPPED_FIELD`; price basis kept                                        | #84 Represent tax rates alongside the plan price basis                      |
+| Element date ranges                                                                              | Deferred                  | `price: null` element, `EFFECTIVE_DATES`                                           | #87 Map OCPI restriction date ranges to pivot versions                      |
+| `FLAT`, `TIME`, `PARKING_TIME`                                                                   | Charging profile          | `NON_ENERGY_DIMENSION`                                                             | #85 Define an EV-charging profile extension namespace                       |
+| `step_size` other than 1, `min_price`, `max_price`                                               | Charging profile          | `PRICING_RESTRICTION`, `OTHER`                                                     | #85 Define an EV-charging profile extension namespace                       |
+| Session restrictions (kWh, current, power, duration) and reservation                             | Charging profile          | `price: null` element, `PRICING_RESTRICTION`                                       | #85 Define an EV-charging profile extension namespace                       |
+| `type`, alternative text and URL, `energy_mix`                                                   | Unsupported (not a price) | `OTHER`, `UNMAPPED_FIELD`, kept natively                                           | —                                                                           |
+| OCPI 2.3.0 tariffs                                                                               | Deferred                  | Not accepted by this importer                                                      | #86 Add an OCPI 2.3.0 importer adapter                                      |
+
+## Current importer and what changes
+
+`src/importers/ocpi/import-native.ts` at the time of writing, and what PR3
+changes:
+
+| Today                                                                                   | After PR3                                                                         |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| One `EXCLUSIVE` group and an `ELEMENT_ORDER` finding plus provenance note on every plan | One ordered `FIRST_MATCH` group; `ELEMENT_ORDER` and the note are retired         |
+| Elements with a restriction other than time of day are dropped                          | ENERGY elements become `price: null` elements on their representable conditions   |
+| `day_of_week` is a `PRICING_RESTRICTION` and drops the element                          | `daysOfWeek` condition, no finding                                                |
+| Prices go through `new Decimal(number)`                                                 | Source lexeme when raw text is given, at least 4 decimals (OCPI's declared scale) |
+| Validity floored to the local date, with `EFFECTIVE_DATES` / `PRECISION_LOSS`           | Whole local days; the partial day is a `NO_EFFECTIVE_VERSION` gap; same finding   |
+| `timeZone` used unvalidated                                                             | Required IANA zone, refused when unknown                                          |
+| `last_updated` ignored                                                                  | `provenance.publishedAt`                                                          |
+| `start_time == end_time` gives an empty window (refused by ETP-SEM-012)                 | `price: null` element over the day, `PRICING_RESTRICTION`                         |
+| No finding for the "no element is free" rule                                            | `NO_MATCH_IS_FREE` unless the last ENERGY element is unrestricted                 |
+| Passthrough is `structuredClone` of the parsed JSON                                     | Original bytes when given                                                         |
+
+## OCPI 2.3.0 differences
+
+OCPI 2.3.0 (tags `v2.3.0` and `2.3.0-ed2`) changes the tariff module as
+follows. None of it adds a dimension, a restriction or a selection rule: the
+element model above holds unchanged. A 2.3.0 adapter is #86 (Add an OCPI
+2.3.0 importer adapter).
+
+| Change in 2.3.0                                                                                                      | Likely mapping                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| New required `tax_included` (yes, no, or not applicable); component prices follow it instead of always excluding VAT | `priceBasis` `TAX_INCLUDED` or `TAX_EXCLUDED`; the "not applicable" value needs a decision (a price with no tax is both), tracked with #84 |
+| The sentence that set an absent `vat` apart from a 0 % rate is gone                                                  | The pivot keeps the distinction where the source makes it; a 2.3.0 adapter does not infer one                                              |
+| `min_price` and `max_price` become a price limit before and after taxes                                              | Still not carried; same finding as 2.2.1, follow-up #85                                                                                    |
+| New optional `preauthorize_amount` for card-terminal sessions                                                        | Not a price; `UNMAPPED_FIELD`                                                                                                              |
+| Sessions and CDRs carry a tax breakdown (`taxes`) instead of a VAT pair                                              | Outside the tariff importer; relevant to #84 if the pivot models several taxes                                                             |
+| The energy-mix impact category becomes an open enumeration; the specification invites custom fields                  | Tolerate unknown values and members in the unmapped fields                                                                                 |
+| Advice to use a `step_size` of 1, since OCPI 3.0 drops it                                                            | No change: a value of 1 already gives no finding                                                                                           |
+
+## Upstream sources
+
+All four tags are lightweight tags of `https://github.com/ocpi/ocpi`. The
+`copyright.asciidoc` blob was fetched at each commit on 2026-12-07; its first
+five lines (copyright and licence notice) are identical in both blobs.
+
+| Release        | Tag         | Commit                                     | `copyright.asciidoc` blob                  |
+| -------------- | ----------- | ------------------------------------------ | ------------------------------------------ |
+| OCPI 2.2.1     | `2.2.1`     | `480973547169dee2fe6d12b1a0fe604623efcbb5` | `b0db31d191c3e524193ac169a3139fbf744bfccd` |
+| OCPI 2.2.1-d2  | `v2.2.1-d2` | `d7d82b6524106e0454101d8cde472cd6f807d9c7` | `b0db31d191c3e524193ac169a3139fbf744bfccd` |
+| OCPI 2.3.0     | `v2.3.0`    | `5a675d3a21c045c64b7b0d00abbd422fe9947060` | `0bc5849202862c4be3014895f24ef274fe90ba0b` |
+| OCPI 2.3.0-ed2 | `2.3.0-ed2` | `f7f053ae79b3d2a95d38164e69e0226748909900` | `0bc5849202862c4be3014895f24ef274fe90ba0b` |
+
+The files read were `mod_tariffs.asciidoc`, `mod_cdrs.asciidoc` (step size
+per session), `mod_locations.asciidoc` (Location time zone, tariffs per
+connector) and `types.asciidoc` (DateTime, Price), at these tags.
+
+## Licensing
+
+The OCPI specification is published under CC BY-ND 4.0 (`copyright.asciidoc`
+at the tags above), which allows sharing it unchanged but not sharing adapted
+material. This document therefore:
+
+- describes OCPI semantics in this project's own words, without copying or
+  closely rewording its prose, tables or examples;
+- includes no OCPI JSON example; the conformance cases PR3 adds use synthetic
+  tariffs written by this project (CC0-1.0, like `fixtures/`);
+- uses only OCPI field names, enumeration values and object names, which
+  identify the format;
+- cites upstream files by tag rather than reproducing them.
+
+See [docs/licensing.md](../licensing.md) for the project-wide record.
