@@ -1,9 +1,10 @@
+import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import {
   assessFreshness,
   confirmedCalendarObservations,
   mergeObservationSnapshots,
-  resolveTariff,
+  resolvePlan,
   validatePivotDocument,
 } from '../../src/index.ts';
 import type {
@@ -11,12 +12,14 @@ import type {
   CalendarObservationSnapshot,
   ObservationSource,
   ObservationStatus,
-  TariffDefinition,
+  TariffPlan,
 } from '../../src/index.ts';
-import { readFixture } from '../support/fixtures.ts';
-import { legacyCalendarOf, valuesOf } from '../support/snapshot-values.ts';
+import { exampleDir, readJson } from '../support/fixtures.ts';
+import { valuesOf } from '../support/snapshot-values.ts';
 
-const tempo = readFixture('ir', 'synthetic-tempo.6kva.json') as TariffDefinition;
+const tempo = readJson(
+  join(exampleDir, 'tariff-plan.gladys-synthetic-tempo-6kva.json'),
+) as TariffPlan;
 
 const rte: ObservationSource = {
   id: 'rte-tempo-like-day-pricing/v1',
@@ -73,11 +76,12 @@ function resolveWith(
   from: string,
   to: string,
 ) {
-  return resolveTariff({
-    definition: tempo,
-    calendars: [legacyCalendarOf(projection.snapshot)],
+  const result = resolvePlan({
+    plan: tempo,
+    observations: [projection.snapshot],
     period: { fromTariffDay: from, toTariffDay: to },
   });
+  return { ...result, gaps: result.data?.gaps ?? [] };
 }
 
 const validateSnapshot = (s: CalendarObservationSnapshot) =>
@@ -158,7 +162,7 @@ describe('confirmedCalendarObservations', () => {
     ] as const) {
       const resolution = resolveWith(result, from, to);
       expect(resolution.status).toBe('UNSUPPORTED');
-      expect(resolution.data).toBeUndefined();
+      expect(resolution.data?.intervals).toEqual([]);
       expect(resolution.gaps.length).toBeGreaterThan(0);
       expect(resolution.gaps.every((g) => g.reason === 'MISSING_CALENDAR_VALUE')).toBe(true);
       expect(resolution.gaps.every((g) => g.detail.includes(missing))).toBe(true);

@@ -1,18 +1,19 @@
+import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import {
   confirmedCalendarObservations,
   createJourTempoProvider,
   JOUR_TEMPO_SOURCE,
-  resolveTariff,
+  resolvePlan,
 } from '../../../src/index.ts';
 import type {
   CalendarObservationSnapshot,
   ProviderResult,
-  TariffDefinition,
+  TariffPlan,
 } from '../../../src/index.ts';
 import { recordingSleep } from '../../support/fake-fetch.ts';
-import { readFixture } from '../../support/fixtures.ts';
-import { legacyCalendarOf, valuesOf } from '../../support/snapshot-values.ts';
+import { exampleDir, readJson } from '../../support/fixtures.ts';
+import { valuesOf } from '../../support/snapshot-values.ts';
 import {
   csvResponse,
   historyCsv,
@@ -121,11 +122,13 @@ describe('createJourTempoProvider', () => {
     const snapshot = snapshotOf(
       await provider.fetchObservations(range('2027-01-14', '2027-01-16')),
     );
-    const definition = readFixture('ir', 'synthetic-tempo.6kva.json') as TariffDefinition;
+    const plan = readJson(
+      join(exampleDir, 'tariff-plan.gladys-synthetic-tempo-6kva.json'),
+    ) as TariffPlan;
     const resolve = (projection: ReturnType<typeof confirmedCalendarObservations>) =>
-      resolveTariff({
-        definition,
-        calendars: [legacyCalendarOf(projection.snapshot)],
+      resolvePlan({
+        plan,
+        observations: [projection.snapshot],
         period: { fromTariffDay: '2027-01-15', toTariffDay: '2027-01-16' },
       });
 
@@ -144,7 +147,7 @@ describe('createJourTempoProvider', () => {
     });
     expect(valuesOf(accepted.snapshot)).toEqual({ '2027-01-14': 'WHITE' });
     const resolution = resolve(accepted);
-    expect(resolution.gaps[0]?.reason).toBe('MISSING_CALENDAR_VALUE');
+    expect(resolution.data?.gaps[0]?.reason).toBe('MISSING_CALENDAR_VALUE');
     expect(JSON.stringify(resolution)).not.toMatch(/BLUE/);
   });
 
