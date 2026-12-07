@@ -3,22 +3,26 @@
 // valid manifest of a source scope, references only existing documents, and
 // passes in full against the reference implementation and its converters.
 import { describe, expect, test } from 'vite-plus/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import {
+  type ConversionOutcome,
   type ManifestCase,
+  type SemanticLeg,
   loadManifest,
   runManifest,
   runProblems,
 } from '../../scripts/conformance/runner.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import {
+  ocpi221SemanticVia,
   referenceConverters,
   referenceExporters,
   referenceRoundTrips,
 } from '../../scripts/conformance/sources.ts';
+import { type ConversionStatus, resolvePlan, type UnmappedFeature } from '../../src/index.ts';
 import { conformanceManifestPaths, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 function compileManifestSchema() {
@@ -197,5 +201,77 @@ describe('OCPI 2.2.1 schedule export', () => {
     expect(
       judge({ ...c, expect: { ...expected(c), output: 'expected/two-windows.json' } }),
     ).toEqual([{ passed: false, reason: 'output differs from the expected one' }]);
+  });
+});
+
+describe('OCPI 2.2.1 semantic round-trip legs', () => {
+  const path = join(
+    repositoryRoot,
+    'conformance',
+    'sources',
+    'ocpi-2.2.1',
+    'export',
+    'manifest.json',
+  );
+  const manifest = loadManifest(path);
+  const run = (id: string, resolve: typeof resolvePlan = resolvePlan) => {
+    const c = manifest.cases.find((x) => x.id === id)!;
+    const input = c['input'] as {
+      readonly document: string;
+      readonly options: Readonly<Record<string, unknown>>;
+    } & SemanticLeg;
+    const bytes = new Uint8Array(readFileSync(join(dirname(path), input.document)));
+    const document = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    const leg = { period: input.period, exportOptions: input.exportOptions };
+    return {
+      imported: referenceConverters['ocpi-2.2.1']!(document, input.options, bytes),
+      result: ocpi221SemanticVia(resolve)(document, input.options, bytes, leg),
+    };
+  };
+  const subscription: UnmappedFeature = {
+    code: 'FIXED_SUBSCRIPTION_CHARGE',
+    category: 'UNSUPPORTED_FEATURE',
+    source: 'element-1',
+    detail: 'The plan charges a subscription; a resolved schedule carries energy prices only.',
+  };
+  const resolvingAs =
+    (status: ConversionStatus): typeof resolvePlan =>
+    (request) => ({ ...resolvePlan(request), status, unmappedFeatures: [subscription] });
+  const keys = (o: ConversionOutcome) => o.findings.map((f) => `${f.category} ${f.code}`);
+
+  test('carry a PARTIAL resolution into the status, its findings between the legs', () => {
+    const { imported, result: plain } = run('round-trip/semantic/source-vat');
+    const { result } = run('round-trip/semantic/source-vat', resolvingAs('PARTIAL'));
+    expect(imported.findings.length).toBeGreaterThan(0);
+    expect(result.status).toBe('PARTIAL');
+    expect(keys(result)).toEqual([
+      ...keys(imported),
+      'UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE',
+      ...keys(plain).slice(imported.findings.length),
+    ]);
+    expect(result.output).toEqual(plain.output);
+  });
+
+  test('carry an UNSUPPORTED resolution, without an emitted document', () => {
+    const { result: plain } = run('round-trip/semantic/flat');
+    const { result } = run('round-trip/semantic/flat', resolvingAs('UNSUPPORTED'));
+    expect(plain.status).toBe('LOSSLESS');
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(keys(result)).toContain('UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE');
+    expect(result.output).toBeUndefined();
+    expect(result.schedule).toEqual(plain.schedule);
+  });
+
+  test('report each gap once, as the export leg reports it', () => {
+    const { imported, result } = run('round-trip/semantic/partial-day-validity');
+    const gaps = (result.schedule as { readonly gaps: readonly unknown[] }).gaps;
+    expect(gaps.length).toBeGreaterThan(0);
+    const gapFindings = result.findings.filter((f) => f.code === 'SCHEDULE_GAP');
+    // The export leg sums the first gap up, then reports each gap at its pointer.
+    expect(gapFindings.map((f) => f.path)).toEqual([
+      '/gaps/0',
+      ...gaps.map((_, i) => `/gaps/${i}`),
+    ]);
+    expect(imported.findings.some((f) => f.code === 'SCHEDULE_GAP')).toBe(false);
   });
 });

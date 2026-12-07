@@ -453,8 +453,11 @@ that survives, not the bytes.
 | `expect.schedule`     | Path of the expected resolved schedule. Required when the status is `LOSSLESS` or `PARTIAL`; allowed with `UNSUPPORTED`, to show where the gaps are. |
 | `expect.output`       | Optional path of the expected document in the source format; never `sameBytesAsInput`.                                                               |
 
-The status is the worse of the import and the export, in the order
-`LOSSLESS`, `PARTIAL`, `UNSUPPORTED`; the findings are those of both reports.
+The status is the worst of the import, the resolution and the export, in the
+order `LOSSLESS`, `PARTIAL`, `UNSUPPORTED`; the findings are those of the three
+reports, in that order. A gap is reported once: the export refuses a schedule
+with gaps with one `SCHEDULE_GAP` finding per gap, so the resolution reports
+the features it could not carry (a subscription, say) but not its gaps again.
 An import that refuses ends the round-trip with its own report. The case
 passes when:
 

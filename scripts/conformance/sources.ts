@@ -13,6 +13,7 @@ import {
   importNativeOcpiTariff221Source,
   lossless,
   NATIVE_OCPI_221_FORMAT,
+  partial,
   type NativeOcpiTariff221,
   nativeOcpiToTariffPlan,
   type OcpiTariffExportOptions,
@@ -132,38 +133,54 @@ const ocpi221Export: ScheduleExporter = {
 };
 
 const STATUS_RANK: Readonly<Record<string, number>> = { LOSSLESS: 0, PARTIAL: 1, UNSUPPORTED: 2 };
+const worst = (...statuses: readonly string[]) =>
+  statuses.reduce((a, b) => ((STATUS_RANK[b] ?? 0) > (STATUS_RANK[a] ?? 0) ? b : a));
 
 /**
  * OCPI 2.2.1 Tariff imported into a tariff plan (options as for the
- * converter), resolved without observations over the case's period, then
- * exported as a schedule (export options as for the exporter). The status
- * is the worse of the two legs; the findings are the import's then the
- * export's, each report built apart. An import refusal is returned as is;
- * a resolver refusal throws, since an imported plan needs no calendar.
+ * converter), resolved by `resolve` without observations over the case's
+ * period, then exported as a schedule (export options as for the
+ * exporter). The status is the worst of the three legs; the findings are
+ * the import's, the resolution's, then the export's, each report built
+ * apart. A gap is reported by the export leg alone, one `SCHEDULE_GAP`
+ * finding per gap after the first one's summary: the resolver's only
+ * warning without observations is that summary, so its classified
+ * features are kept and its warnings are not. An `UNSUPPORTED` round-trip
+ * emits no document. An import refusal is returned as is; a resolver
+ * refusal throws, since an imported plan needs no calendar.
  */
-const ocpi221Semantic: RoundTrip = (document, options, source, leg) => {
-  if (leg === undefined) throw new Error('a semantic round-trip needs a period and export options');
-  const imported = ocpi221(document, options, source);
-  if (imported.output === undefined) return imported;
-  const resolution = resolvePlan({
-    plan: imported.output as TariffPlan,
-    observations: [],
-    period: leg.period,
-  });
-  if (resolution.data === undefined)
-    throw new Error(`the resolver refused the imported plan: ${resolution.warnings.join(' ')}`);
-  const exported = ocpi221Export.export(resolution.data, leg.exportOptions);
-  const status =
-    (STATUS_RANK[exported.status] ?? 0) > (STATUS_RANK[imported.status] ?? 0)
-      ? exported.status
-      : imported.status;
-  return {
-    status,
-    findings: [...imported.findings, ...exported.findings],
-    schedule: resolution.data,
-    ...(exported.output === undefined ? {} : { output: exported.output }),
+export const ocpi221SemanticVia =
+  (resolve: typeof resolvePlan): RoundTrip =>
+  (document, options, source, leg) => {
+    if (leg === undefined)
+      throw new Error('a semantic round-trip needs a period and export options');
+    const imported = ocpi221(document, options, source);
+    if (imported.output === undefined) return imported;
+    const resolution = resolve({
+      plan: imported.output as TariffPlan,
+      observations: [],
+      period: leg.period,
+    });
+    const schedule = resolution.data;
+    if (schedule === undefined)
+      throw new Error(`the resolver refused the imported plan: ${resolution.warnings.join(' ')}`);
+    if (resolution.warnings.length > 0 && schedule.gaps.length === 0)
+      throw new Error(`unclassified resolver warnings: ${resolution.warnings.join(' ')}`);
+    const resolved =
+      resolution.unmappedFeatures.length === 0
+        ? []
+        : outcomeOf(partial(schedule, resolution.unmappedFeatures), schedule.tariffId).findings;
+    const exported = ocpi221Export.export(schedule, leg.exportOptions);
+    const status = worst(imported.status, resolution.status, exported.status);
+    return {
+      status,
+      findings: [...imported.findings, ...resolved, ...exported.findings],
+      schedule,
+      ...(exported.output === undefined || status === 'UNSUPPORTED'
+        ? {}
+        : { output: exported.output }),
+    };
   };
-};
 
 /** The reference converters, for `referenceImplementation(referenceConverters)`. */
 export const referenceConverters: Readonly<Record<string, Converter>> = {
@@ -176,7 +193,7 @@ export const referenceRoundTrips: Readonly<Record<string, Readonly<Record<string
   'ocpi-2.2.1': {
     'native-bytes': ocpi221Native(exportNativeOcpiTariff221Source),
     'native-object': ocpi221Native(exportNativeOcpiTariff221),
-    semantic: ocpi221Semantic,
+    semantic: ocpi221SemanticVia(resolvePlan),
   },
 };
 
