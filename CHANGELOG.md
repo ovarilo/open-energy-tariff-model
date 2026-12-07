@@ -37,6 +37,15 @@
   refuses a span in no interval and no gap as `SCHEDULE_UNCOVERED` (`MISSING_DATA`) instead of
   letting the exporter refuse it as `OCPI_OUTPUT_INVALID`, and refuses an empty, inverted or
   unreadable period as `PERIOD_INVALID` instead of passing it or throwing.
+- The categories that mark a loss are defined once: the ETP 0.1 findings table (§12.2) gains a
+  `Marks a loss` column that §12.3 and ETP-SEM-022 refer to, with an unchanged meaning, and
+  `validatePivotSemantics` applies the same predicate as `toConversionReport`. A finding built in
+  memory whose category is missing or not one of §12.2 now counts as a loss for both: a LOSSLESS
+  report holding one is reported under ETP-SEM-022 and refused by `toConversionReport`.
+  Schema-valid reports are unaffected.
+- The conformance manifest schema refuses a conversion or round-trip case that expects
+  `UNSUPPORTED` and names an `output`, which no implementation could pass; no existing case is
+  judged differently and no manifest changes version.
 
 ### Added
 

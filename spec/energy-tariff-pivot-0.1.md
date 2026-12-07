@@ -834,22 +834,22 @@ starting with a letter, defined by each converter),
 a `category`, an optional JSON Pointer [RFC6901] `path` into the source
 document, and a human-readable `detail`.
 
-| Category              | Meaning                                                                |
-| --------------------- | ---------------------------------------------------------------------- |
-| `UNSUPPORTED_FEATURE` | The source uses a feature the target cannot express.                   |
-| `UNMAPPED_FIELD`      | A source field was not carried to the target.                          |
-| `ASSUMPTION`          | The converter supplied a value or reading the source does not state.   |
-| `MISSING_DATA`        | Data needed for a complete output is absent from the source.           |
-| `PRECISION_LOSS`      | A value was rounded or truncated.                                      |
-| `LICENSING`           | A licence condition restricts the use or redistribution of the output. |
+| Category              | Meaning                                                                | Marks a loss |
+| --------------------- | ---------------------------------------------------------------------- | ------------ |
+| `UNSUPPORTED_FEATURE` | The source uses a feature the target cannot express.                   | yes          |
+| `UNMAPPED_FIELD`      | A source field was not carried to the target.                          | yes          |
+| `ASSUMPTION`          | The converter supplied a value or reading the source does not state.   | no           |
+| `MISSING_DATA`        | Data needed for a complete output is absent from the source.           | yes          |
+| `PRECISION_LOSS`      | A value was rounded or truncated.                                      | yes          |
+| `LICENSING`           | A licence condition restricts the use or redistribution of the output. | no           |
 
 ### 12.3 The LOSSLESS rule
 
-A report MUST NOT have status `LOSSLESS` if it holds a finding of category
-`UNSUPPORTED_FEATURE`, `UNMAPPED_FIELD`, `MISSING_DATA` or `PRECISION_LOSS`
-(ETP-SEM-022). Findings of category `ASSUMPTION` or `LICENSING` are compatible
-with `LOSSLESS`: they inform without marking a loss. A converter whose
-assumption changes a price SHOULD report the result as `PARTIAL`.
+A report MUST NOT have status `LOSSLESS` if it holds a finding whose category
+marks a loss in the table of Section 12.2 (ETP-SEM-022). Findings of the other
+categories (`ASSUMPTION`, `LICENSING`) are compatible with `LOSSLESS`: they
+inform without marking a loss. A converter whose assumption changes a price
+SHOULD report the result as `PARTIAL`.
 
 ### 12.4 Native preservation
 
@@ -995,8 +995,8 @@ marked withdrawn.
   tariff day has only `PROVISIONAL` or `UNKNOWN` observations, or none, is a
   `MISSING_CALENDAR_VALUE` gap, never an interval.
 - **ETP-SEM-022 LOSSLESS_WITH_LOSS.** A report with status `LOSSLESS` MUST NOT
-  hold a finding of category `UNSUPPORTED_FEATURE`, `UNMAPPED_FIELD`,
-  `MISSING_DATA` or `PRECISION_LOSS`. Reported at `/status`.
+  hold a finding whose category marks a loss (Section 12.2). Reported at
+  `/status`.
 - **ETP-SEM-023 STATUS_WITHOUT_FINDING.** A report with status `PARTIAL` or
   `UNSUPPORTED` MUST hold at least one finding. Reported at `/findings`.
 - **ETP-SEM-024 SCHEDULE_INTERVAL_ORDER.** In a resolved schedule, each interval

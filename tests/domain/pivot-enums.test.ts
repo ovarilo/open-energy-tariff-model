@@ -1,7 +1,8 @@
 // Alignment of the pivot v0.1 TypeScript model with its normative sources:
 // every `enum` of spec/schemas/0.1 equals, in order, the matching exported
 // const array, every schema enum is mapped here, and the semantic rule codes
-// equal the table of the specification (§13). Either side drifting fails.
+// equal the table of the specification (§13), and the finding categories and
+// those that mark a loss equal the table of §12.2. Either side drifting fails.
 import { describe, expect, expectTypeOf, test } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -27,6 +28,7 @@ import {
   SUBSCRIPTION_PERIODS,
   type SourceAuthority,
 } from '../../src/index.ts';
+import { marksLoss } from '../../src/domain/conversion-report.ts';
 import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
@@ -106,5 +108,28 @@ describe('pivot v0.1 semantic rule codes', () => {
     const tableCodes = [...section.matchAll(/^\| (ETP-SEM-\d{3}) \|/gm)].map((m) => m[1]);
     expect(tableCodes.length).toBeGreaterThan(0);
     expect(SEMANTIC_RULE_CODES).toEqual(tableCodes);
+  });
+});
+
+describe('pivot v0.1 finding categories', () => {
+  const rfc = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+  const section = rfc.slice(rfc.indexOf('### 12.2 Findings'), rfc.indexOf('### 12.3'));
+  const rows = [...section.matchAll(/^\| `([A-Z_]+)` +\|[^|]+\| (yes|no) +\|$/gm)].map(
+    (m) => [m[1]!, m[2] === 'yes'] as const,
+  );
+
+  test('equal the categories of the table of the specification (§12.2), in order', () => {
+    expect(rows.map(([category]) => category)).toEqual(FINDING_CATEGORIES);
+  });
+
+  test('mark a loss exactly where the table of the specification says so (§12.2)', () => {
+    const marked = rows.filter(([, loss]) => loss).map(([category]) => category);
+    expect(marked.length).toBeGreaterThan(0);
+    // Every category of the enum and every row of the table, keyed by
+    // category, so that a category missing on either side fails too.
+    const verdicts = Object.fromEntries(
+      FINDING_CATEGORIES.map((category) => [category, marksLoss({ category })]),
+    );
+    expect(verdicts).toEqual(Object.fromEntries(rows));
   });
 });
