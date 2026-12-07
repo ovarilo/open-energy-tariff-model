@@ -13,6 +13,7 @@ import type {
   ScheduleInterval,
 } from '../domain/resolved-schedule.ts';
 import type { ResolutionGap, ResolvedSchedule } from '../domain/schedule.ts';
+import { parseLocalDate } from '../domain/tariff-day-range.ts';
 import type {
   ComponentGroup,
   TariffElement,
@@ -184,8 +185,8 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
 
 /**
  * Resolves a legacy definition: maps it with `legacyToPivotPlan` and resolves
- * it like `resolvePlan`, from observations that are CONFIRMED by construction
- * (`confirmedCalendarObservations`). A schedule with gaps yields no `data`;
+ * it like `resolvePlan`, treating the legacy `CalendarObservations` values as
+ * CONFIRMED observations. A schedule with gaps yields no `data`;
  * the gaps are returned alongside.
  */
 export function resolveTariff(request: ResolutionRequest): ResolutionResult {
@@ -260,8 +261,8 @@ function resolve(
     return refuse(`Calendar day start ${reference?.dayStartsAt} is not a valid HH:MM time.`);
   }
 
-  const from = parseDate(period.fromTariffDay);
-  const to = parseDate(period.toTariffDay);
+  const from = parseLocalDate(period.fromTariffDay);
+  const to = parseLocalDate(period.toTariffDay);
   if (from === undefined || to === undefined) {
     return refuse(
       `Period ${period.fromTariffDay}..${period.toTariffDay} does not hold valid local dates.`,
@@ -627,15 +628,6 @@ function toSpans(window: TimeWindow): Span[] | undefined {
 function formatTime(minutes: number): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-}
-
-function parseDate(value: string): Temporal.PlainDate | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  try {
-    return Temporal.PlainDate.from(value, { overflow: 'reject' });
-  } catch {
-    return undefined;
-  }
 }
 
 /** Local date-time of `date` at `minute` of the day; 1440 is 00:00 of the next date. */
