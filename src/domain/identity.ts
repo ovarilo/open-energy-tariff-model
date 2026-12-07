@@ -28,11 +28,7 @@ export function canonicalJson(value: unknown): string {
   assertPlainJson(value, '');
   return JSON.stringify(value, (_key, v: unknown) =>
     v !== null && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(
-          Object.entries(v as Record<string, unknown>).sort(([a], [b]) =>
-            a < b ? -1 : a > b ? 1 : 0,
-          ),
-        )
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(byName))
       : v,
   );
 }
@@ -56,8 +52,7 @@ function serialise(value: unknown): string {
   if (value !== null && typeof value === 'object') {
     const members = Object.entries(value as Record<string, unknown>)
       .filter(([, member]) => member !== undefined)
-      // `<` on strings compares UTF-16 code units.
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .sort(byName)
       .map(([name, member]) => `${JSON.stringify(name)}:${serialise(member)}`);
     return `{${members.join(',')}}`;
   }
@@ -67,7 +62,7 @@ function serialise(value: unknown): string {
 
 /** Hex sha256 of the canonical JSON of `value`. */
 export function contentHash(value: unknown): string {
-  return createHash('sha256').update(canonicalJson(value)).digest('hex');
+  return sha256Hex(canonicalJson(value));
 }
 
 /**
@@ -88,7 +83,17 @@ export function planContentHash(plan: TariffPlan): string {
 }
 
 function jcsHash(value: unknown): string {
-  return createHash('sha256').update(jcsCanonicalJson(value), 'utf8').digest('hex');
+  return sha256Hex(jcsCanonicalJson(value));
+}
+
+/** Lowercase hex SHA-256 of the UTF-8 bytes of `text`. */
+function sha256Hex(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+/** Orders entries by name, comparing UTF-16 code units as `<` on strings does. */
+function byName([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function assertPlainJson(value: unknown, path: string): void {

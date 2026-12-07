@@ -37,13 +37,94 @@ export const statusWithoutFindingRule: DocumentRule<ConversionReport> = ({ statu
       ]
     : [];
 
-interface Entry {
-  readonly path: Tokens;
+/** A half-open span of instants. */
+interface Span {
   readonly start: Temporal.Instant;
   readonly end: Temporal.Instant;
 }
 
+/** An interval or a gap of the schedule, and where it lies in the document. */
+interface Entry extends Span {
+  readonly path: Tokens;
+}
+
+/** An interval with the fields its own checks read. */
+interface IntervalEntry extends Entry {
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly versionId: string;
+}
+
+/** The first offending entry and why it offends. */
+interface Defect {
+  readonly entry: Entry;
+  readonly reason: string;
+}
+
 const before = (a: Temporal.Instant, b: Temporal.Instant) => Temporal.Instant.compare(a, b) < 0;
+
+const toEntry = (name: string, { start, end }: { start: string; end: string }, i: number) => ({
+  path: [name, i],
+  start: Temporal.Instant.from(start),
+  end: Temporal.Instant.from(end),
+});
+
+const outside = ({ start, end }: Span, period: Span) =>
+  before(start, period.start) || before(period.end, end);
+
+const startsBefore = (entry: Entry, previous: Entry | undefined) =>
+  previous !== undefined && before(entry.start, previous.start);
+
+/** The first entry, in list order, for which `reasonOf` (given the entry before it) finds a reason. */
+const firstDefect = <E extends Entry>(
+  entries: readonly E[],
+  reasonOf: (entry: E, previous: E | undefined) => string | undefined,
+): Defect | undefined => {
+  let previous: E | undefined;
+  for (const entry of entries) {
+    const reason = reasonOf(entry, previous);
+    if (reason !== undefined) return { entry, reason };
+    previous = entry;
+  }
+  return undefined;
+};
+
+/** Why an interval offends: times, period, version, then order. */
+const intervalReason = (
+  entry: IntervalEntry,
+  previous: IntervalEntry | undefined,
+  period: Span,
+  versionIds: readonly string[],
+): string | undefined => {
+  const { startTime, endTime, versionId } = entry;
+  if (minutesOf(startTime) >= minutesOf(endTime))
+    return `start time ${startTime} is not earlier than end time ${endTime}`;
+  if (outside(entry, period)) return 'it does not lie within the period';
+  if (!versionIds.includes(versionId))
+    return `version ${JSON.stringify(versionId)} is not in versionIds`;
+  if (startsBefore(entry, previous)) return 'it starts before the previous interval';
+  return undefined;
+};
+
+/** Why a gap offends: start and end, period, then order. */
+const gapReason = (entry: Entry, previous: Entry | undefined, period: Span): string | undefined => {
+  if (!before(entry.start, entry.end)) return 'its start is not earlier than its end';
+  if (outside(entry, period)) return 'it does not lie within the period';
+  if (startsBefore(entry, previous)) return 'it starts before the previous gap';
+  return undefined;
+};
+
+/** The first entry, by start with intervals first on equal starts, that starts before an earlier one ends. */
+const overlapDefect = (entries: readonly Entry[]): Defect | undefined => {
+  const byStart = [...entries].sort((a, b) => Temporal.Instant.compare(a.start, b.start));
+  let latestEnd: Temporal.Instant | undefined;
+  for (const entry of byStart) {
+    if (latestEnd !== undefined && before(entry.start, latestEnd))
+      return { entry, reason: 'it overlaps an earlier interval or gap' };
+    if (latestEnd === undefined || before(latestEnd, entry.end)) latestEnd = entry.end;
+  }
+  return undefined;
+};
 
 /**
  * ETP-SEM-024: intervals and gaps are well formed, ordered, disjoint and
@@ -63,52 +144,30 @@ export const scheduleIntervalOrderRule: DocumentRule<ResolvedScheduleDocument> =
   versionIds,
   gaps,
 }) => {
-  const periodStart = Temporal.Instant.from(period.start);
-  const periodEnd = Temporal.Instant.from(period.end);
-  const entries = (list: readonly { start: string; end: string }[], name: string): Entry[] =>
-    list.map(({ start, end }, i) => ({
-      path: [name, i],
-      start: Temporal.Instant.from(start),
-      end: Temporal.Instant.from(end),
-    }));
-  const intervalEntries = entries(intervals, 'intervals');
-  const gapEntries = entries(gaps, 'gaps');
-  const outside = ({ start, end }: Entry) => before(start, periodStart) || before(periodEnd, end);
-  const unsorted = (list: readonly Entry[], i: number) =>
-    i > 0 && before(list[i]!.start, list[i - 1]!.start);
-
-  const defect = (): { entry: Entry; reason: string } | undefined => {
-    for (const [i, entry] of intervalEntries.entries()) {
-      const { startTime, endTime, versionId } = intervals[i]!;
-      if (minutesOf(startTime) >= minutesOf(endTime))
-        return { entry, reason: `start time ${startTime} is not earlier than end time ${endTime}` };
-      if (outside(entry)) return { entry, reason: 'it does not lie within the period' };
-      if (!versionIds.includes(versionId))
-        return { entry, reason: `version ${JSON.stringify(versionId)} is not in versionIds` };
-      if (unsorted(intervalEntries, i))
-        return { entry, reason: 'it starts before the previous interval' };
-    }
-    for (const [j, entry] of gapEntries.entries()) {
-      if (!before(entry.start, entry.end))
-        return { entry, reason: 'its start is not earlier than its end' };
-      if (outside(entry)) return { entry, reason: 'it does not lie within the period' };
-      if (unsorted(gapEntries, j)) return { entry, reason: 'it starts before the previous gap' };
-    }
-    const byStart = [...intervalEntries, ...gapEntries].sort((a, b) =>
-      Temporal.Instant.compare(a.start, b.start),
-    );
-    let latestEnd: Temporal.Instant | undefined;
-    for (const entry of byStart) {
-      if (latestEnd !== undefined && before(entry.start, latestEnd))
-        return { entry, reason: 'it overlaps an earlier interval or gap' };
-      if (latestEnd === undefined || before(latestEnd, entry.end)) latestEnd = entry.end;
-    }
-    return undefined;
+  const span: Span = {
+    start: Temporal.Instant.from(period.start),
+    end: Temporal.Instant.from(period.end),
   };
-
-  const found = defect();
-  if (found === undefined) return [];
-  return [
-    violation('ETP-SEM-024', found.entry.path, `${found.entry.path.join(' ')}: ${found.reason}`),
-  ];
+  const intervalEntries: IntervalEntry[] = intervals.map((interval, i) => ({
+    ...toEntry('intervals', interval, i),
+    startTime: interval.startTime,
+    endTime: interval.endTime,
+    versionId: interval.versionId,
+  }));
+  const gapEntries: Entry[] = gaps.map((gap, i) => toEntry('gaps', gap, i));
+  const defect =
+    firstDefect(intervalEntries, (entry, previous) =>
+      intervalReason(entry, previous, span, versionIds),
+    ) ??
+    firstDefect(gapEntries, (entry, previous) => gapReason(entry, previous, span)) ??
+    overlapDefect([...intervalEntries, ...gapEntries]);
+  return defect === undefined
+    ? []
+    : [
+        violation(
+          'ETP-SEM-024',
+          defect.entry.path,
+          `${defect.entry.path.join(' ')}: ${defect.reason}`,
+        ),
+      ];
 };
