@@ -420,6 +420,15 @@ The case passes when:
 Under JCS, two numbers are equal when they denote the same binary64 value:
 the expected document cannot show which digits were lost. The findings do.
 
+The three paths prove different things. `native-bytes` is the strongest: the
+document comes back byte for byte. `native-object` proves only that the parsed
+document comes back, with a `PRECISION_LOSS` finding for each number its
+parsed value no longer states exactly; a document handed over already parsed
+has no source text, so a loss that happened before the import cannot show (a
+`LOSSLESS` object round-trip says nothing about the digits the caller lost).
+`semantic` proves that the prices and their validity survive the pivot, not
+the document.
+
 A runner without a round-trip for the manifest's `source` and `via` skips the
 case and says so; the reference suite treats a skipped case as a failure.
 
@@ -518,7 +527,7 @@ in another language applies the same rules with its own runner.
 
 The cases are maintained by hand; no generator in the repository produces them.
 To add the cases of a new source format, follow
-[registering a new source](../../docs/compatibility/README.md#registering-a-new-source).
+[adding a source importer](../../docs/compatibility/README.md#adding-a-source-importer).
 
 ## Licence
 

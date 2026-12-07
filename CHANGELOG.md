@@ -15,6 +15,21 @@
   anything not listed in `src/index.ts` is internal.
 - Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
   files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
+- **Breaking:** native OCPI 2.2.1 tariffs map their elements to one ordered `FIRST_MATCH`
+  group, which keeps OCPI's first-match rule, instead of an `EXCLUSIVE` group with an
+  `ELEMENT_ORDER` finding; the `ELEMENT_ORDER` code is removed from `UnmappedFeatureCode`. The
+  mapping also changes plans: prices keep at least 4 decimals, `last_updated` becomes
+  `provenance.publishedAt`, a validity boundary inside a local day leaves that day as a gap, an
+  invalid time zone gives no plan, and an element with a restriction the pivot cannot evaluate
+  becomes an unknown price instead of being dropped
+  ([what changed](docs/sources/ocpi-2.2.1.md#current-importer-and-what-changes)).
+- Every finding of the OCPI 2.2.1 schedule exporter now has a category, so
+  `toConversionReport` accepts any export result: a rounding is `PRECISION_LOSS`, a
+  tax-included price and a calendar dependency are `UNSUPPORTED_FEATURE`, and a refusal is
+  reported under `EMPTY_SCHEDULE`, `VAT_RATE_INVALID`, `PERIOD_INVALID`, `PRICE_INVALID` or
+  `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
+- The resolver's refusal of a plan with several calendar dependencies now names the ETP 0.1
+  reference resolver instead of milestone M0.
 
 ### Added
 
@@ -89,6 +104,22 @@
   `timeWindows` (Section 7.2), and a `SUBSCRIPTION` element may not carry it (ETP-SEM-013).
   `specVersion` stays `"0.1"`: validators of earlier 0.1 drafts reject documents that use the
   condition, and documents that do not use it are unaffected.
+- Publish a language-independent conformance framework: identity cases join the pivot cases,
+  each source format has its own manifest of conversion cases under `conformance/sources/`,
+  each component declares its capabilities under `conformance/capabilities/`, and
+  `bun run conformance:matrix` generates the
+  [compatibility matrix](docs/compatibility/README.md), refusing any claim that no passing case
+  backs. [Adding a source importer](docs/compatibility/README.md#adding-a-source-importer)
+  walks through the steps.
+- Import native OCPI 2.2.1 tariffs from their bytes (`importNativeOcpiTariff221Source`), reading
+  every price from its source lexeme so that no digit goes through binary floating point, and
+  emit them again byte for byte (`exportNativeOcpiTariff221Source`). Emitting the parsed object
+  instead reports each number that lost digits (`NUMBER_PRECISION_LOST`). RFC Section 12.4
+  specifies this native preservation.
+- Add round-trip conformance cases: native bytes, native object, and semantic round-trips that
+  import an OCPI tariff, resolve it and export it again, comparing the schedule and prices
+  excluding VAT. Export conversion cases check the OCPI 2.2.1 schedule exporter, which now has
+  its own capability claims in the matrix.
 
 ### Notes
 
@@ -98,3 +129,7 @@
 - Every import, resolution and export returns a conversion report (`LOSSLESS`, `PARTIAL`,
   `UNSUPPORTED`) that names each unmapped feature, such as subscriptions, taxes and calendar
   dependencies; nothing is dropped silently.
+- OCPI 2.2.1 limits that stay: a tariff without `start_date_time` gets a version starting on
+  1970-01-01 with an `OPEN_START_DATE` loss (#94), `last_updated` is read as the publication
+  instant (#95), and a tariff handed over already parsed cannot reveal digits lost before the
+  import ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).

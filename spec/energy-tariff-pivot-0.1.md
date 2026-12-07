@@ -1004,17 +1004,20 @@ plans, follows Sections 6.3, 7 and 8.
 
 Language-independent cases are described in
 [`conformance/README.md`](conformance/README.md). ETP 0.1 ships schema,
-semantic and resolution cases; a fuller suite and a compatibility matrix are
-tracked in #59.
+semantic, resolution and identity cases for the pivot; source formats add
+conversion and round-trip cases of their own. The compatibility matrix of
+this repository's components is generated from these cases
+([`docs/compatibility/`](../docs/compatibility/README.md)).
 
 ## Annex A. EV-charging profile (non-normative)
 
 Public EV charging prices sessions: a fee per session, prices per hour plugged
 in or parked, minimum and maximum session prices, step sizes and reservation
 fees. None belongs to an energy supply offer or to the ETP core. Such features
-stay in the native OCPI passthrough and the OCPI exporter, which reports in its
-conversion report any feature it cannot carry. A later version may define an EV
-profile as an extension namespace (Section 11) using dimensions of Annex C.
+stay in the native OCPI passthrough (Section 12.4) and the OCPI exporter,
+which reports in its conversion report any feature it cannot carry. A later
+version may define an EV profile as an extension namespace (Section 11) using
+dimensions of Annex C.
 
 ## Annex B. Comparison with OCPI Tariffs (non-normative)
 
@@ -1082,7 +1085,6 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 | #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
 | #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
 | #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #59      | A fuller conformance suite and a compatibility matrix.                                                                 |
 | #63, #65 | How are taxes and levies represented as components with rates?                                                         |
 | #22      | Content-addressed identifiers beyond version hashes.                                                                   |
 

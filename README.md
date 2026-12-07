@@ -51,21 +51,29 @@ credentials: `test:ledger` (a local EV Charge Ledger, see
 - **Validation**: schema validation and the semantic rules (`ETP-SEM-NNN`) of the RFC.
 - **Gladys import**: a Gladys energy-contracts v1 contract into an ETP plan and contract terms,
   with a conversion report (tax-included basis, integer scaling, inclusive end dates).
-- **Native OCPI import**: OCPI 2.2.1 tariffs kept verbatim (`LOSSLESS`) for passthrough, or
-  mapped to an ETP plan with every loss reported.
+- **Native OCPI import**: OCPI 2.2.1 tariffs kept verbatim for passthrough, emitted again byte
+  for byte from their bytes (RFC Section 12.4), and mapped to an ETP plan with OCPI's first-match
+  order and every loss reported.
 - **Resolution**: BASE, HP/HC and Tempo resolved over a bounded period, with the Tempo 06:00 day
   start and daylight saving time changes; component groups compose as `EXCLUSIVE`,
   `FIRST_MATCH` or `SUM`; a missing calendar value or price is a gap, never a default.
 - **OCPI 2.2.1 export**: one tariff per period, excl.-VAT prices from an explicit VAT rate, and a
   validator that checks the schema and that ENERGY elements cover every local date exactly once.
+- **Conformance**: language-independent cases for the pivot and for each source format
+  (conversion, export and round-trip cases), and a
+  [compatibility matrix](docs/compatibility/README.md) generated from the passing cases.
 - **Live Ledger pricing**: exported tariffs priced by the EV Charge Ledger estimate API, with
   sessions split at every price boundary; `estimateProjected` refuses a session that would be
   mispriced.
 
 ## Known limitations
 
-- Implementation limitations (unresolved subscription charges, native OCPI element order,
+- Implementation limitations (unresolved subscription charges, OCPI features mapped as losses,
   daylight saving boundaries) and what comes next: [roadmap](docs/roadmap.md).
+- OCPI 2.2.1: a tariff without `start_date_time` starts on 1970-01-01 with a reported loss,
+  `last_updated` is read as the publication instant, and a tariff handed over already parsed
+  cannot reveal digits lost before the import; unknown prices are gaps, never zero
+  ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
 - Open questions of the specification: [RFC Annex E](spec/energy-tariff-pivot-0.1.md#annex-e-open-questions).
 - Temporal semantics, VAT conversion and the OCPI projection:
   [architecture](docs/architecture.md#temporal-semantics).

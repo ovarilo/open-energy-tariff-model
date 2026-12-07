@@ -1,11 +1,14 @@
 # OCPI 2.2.1 Tariff → ETP 0.1 mapping
 
 Status: specification of the native OCPI importer (issue #60), written on
-2026-12-07 before its implementation. The pull request that implements it
-("PR3" below) settles the readings this document left open;
+2026-12-07 before its implementation. The pull request that implemented it,
+#92 ("PR3" below), settled the readings this document left open;
 `src/importers/ocpi/` behaves as described here, and
 [Current importer and what changes](#current-importer-and-what-changes) lists
 what changed from the importer before PR3.
+[Round-trips and limitations](#round-trips-and-limitations) lists the
+round-trip cases that check the mapping and the passthrough, and what they
+cannot show.
 
 This document describes OCPI in this project's own words. It quotes no OCPI
 text, table or example (see [Licensing](#licensing)). Facts about OCPI come
@@ -45,9 +48,9 @@ Location's (#66).
 Each table gives the OCPI meaning in this project's words, the pivot
 representation, the assumption made, the loss with its finding code and
 category, what the native passthrough keeps, and the conformance cases. Codes
-marked **new** do not exist in `src/` yet and are introduced by PR3. Case ids
+marked **new** were introduced by PR3. Case ids
 without a prefix are pivot cases of `spec/conformance/0.1/manifest.json`; ids
-prefixed `ocpi:` are source cases that PR3 adds under
+prefixed `ocpi:` are source cases that PR3 added under
 `conformance/sources/ocpi-2.2.1/`. The native
 passthrough keeps every field below unchanged, so the column is omitted where
 that is all there is to say.
@@ -350,6 +353,54 @@ Case: `ocpi:conversion/lossless-time-of-day`.
   to whole steps; it says nothing about the digits of a price, so it never
   gives a `PRICE_PRECISION` finding, and the price scale never stands for it.
 
+## Round-trips and limitations
+
+Two components write OCPI 2.2.1, and the
+[compatibility matrix](../compatibility/README.md) rates them apart:
+
+- `exporter/ocpi-2.2.1-native` (`exportNativeOcpiTariff221Source`,
+  `exportNativeOcpiTariff221`) emits the tariff that was imported, from its
+  bytes or from its parsed object (RFC §12.4). Its cases are in
+  `conformance/sources/ocpi-2.2.1/native/manifest.json`.
+- `exporter/ocpi-2.2.1` (`exportOcpiTariff221`) writes a new tariff from a
+  resolved schedule over a bounded period. Its cases, `export/*` and the
+  semantic round-trips `round-trip/semantic/*` (import, resolution without
+  observations, export), are in
+  `conformance/sources/ocpi-2.2.1/export/manifest.json`.
+
+What the round-trips keep, and what they cannot show:
+
+- **Bytes are stronger than objects.** From the bytes, the tariff comes back
+  byte for byte, digits beyond binary64 included
+  (`round-trip/bytes/high-precision`). From the parsed object, every number
+  whose parsed value no longer states its lexeme gives
+  `NUMBER_PRECISION_LOST` at its JSON Pointer and a `PARTIAL` report
+  (`round-trip/object/high-precision`, `round-trip/object/vat-precision`,
+  `round-trip/object/restriction-precision`, `round-trip/object/underflow`).
+- **A parsed input hides earlier losses.** A tariff handed over already parsed
+  has no source text, so a loss that happened before the import cannot be
+  detected: the result is `LOSSLESS` with no byte-for-byte claim
+  (`round-trip/object/parsed-input`).
+- **Absent `start_date_time`.** The pivot has no open lower bound (#94): the
+  version starts on 1970-01-01 and `OPEN_START_DATE` reports the loss
+  (`ocpi:conversion/validity-missing`, `round-trip/semantic/open-start`).
+- **`last_updated`** becomes `provenance.publishedAt` under the
+  `LAST_UPDATED_AS_PUBLISHED_AT` assumption, which keeps a report `LOSSLESS`
+  (`ocpi:conversion/multi-match-first-wins` compares the provenance; every
+  semantic round-trip expects the finding). Keeping publication and last
+  modification apart is #95.
+- **Unknown prices never become zero.** An element the pivot cannot price, or
+  a span no element covers, is a gap, and the export refuses it
+  (`round-trip/semantic/unknown-price`, `round-trip/semantic/no-match-is-free`).
+- **No wrong fallback price.** A first element with a session restriction the
+  pivot cannot evaluate has an unknown price; the unrestricted element behind
+  it is never selected in its place (`round-trip/semantic/session-restriction`,
+  `round-trip/semantic/weekday-after-midnight`).
+- **Prices are compared excluding VAT.** The source `vat` is reported at
+  import (`TAXES`); the exported `vat` comes from the export options
+  (`round-trip/semantic/source-vat`). The export writes 4 decimals and reports
+  each rounding (`round-trip/semantic/five-decimals`, `export/rounded`).
+
 ## Gap classification
 
 | Gap                                                                                              | Class                     | Treatment                                                                                               | Follow-up                                                                   |
@@ -444,8 +495,9 @@ material. This document therefore:
 
 - describes OCPI semantics in this project's own words, without copying or
   closely rewording its prose, tables or examples;
-- includes no OCPI JSON example; the conformance cases PR3 adds use synthetic
-  tariffs written by this project (CC0-1.0, like `fixtures/`);
+- includes no OCPI JSON example; the conformance cases under
+  `conformance/sources/ocpi-2.2.1/` use synthetic tariffs written by this
+  project (CC0-1.0, like `fixtures/`);
 - uses only OCPI field names, enumeration values and object names, which
   identify the format;
 - cites upstream files by tag rather than reproducing them.

@@ -14,7 +14,11 @@ repository:
 - `capabilities/`: what each component claims to support, feature by feature,
   with the cases that prove it. The
   [compatibility matrix](../docs/compatibility/README.md) is generated from
-  these declarations, which also explains how to register a new source.
+  these declarations.
+
+To add a source, follow
+[adding a source importer](../docs/compatibility/README.md#adding-a-source-importer),
+which walks through the Gladys importer as a worked example.
 
 `sources/gladys-contracts-v1/` converts the synthetic Gladys file
 [`fixtures/sources/gladys/contracts-v1.synthetic-6kva.json`](../fixtures/README.md)
@@ -40,6 +44,18 @@ the parsed document (`round-trip/object/<name>`, compared under JCS with
 `native/expected/`). Two byte cases reuse the import cases' tariffs whose
 pivot mapping is `PARTIAL` or `UNSUPPORTED`. The `native/tariffs/` files are
 kept out of the formatter as well: their bytes are the expectation.
+
+`sources/ocpi-2.2.1/export/` holds the cases of the schedule exporter
+(component `exporter/ocpi-2.2.1`): `export/<name>` exports a resolved
+schedule of `export/schedules/` with the options `countryCode`, `partyId`,
+`tariffId`, `lastUpdated` and `vatRatePercent`, and compares the OCPI tariff,
+when given, with `export/expected/`; `round-trip/semantic/<name>` imports a
+tariff of `export/round-trip/tariffs/`, resolves it over the case's period
+without calendar observations and exports it again, comparing the schedule
+with `export/round-trip/schedules/` and, when given, the OCPI tariff with
+`export/round-trip/expected/`. The
+[OCPI 2.2.1 mapping](../docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)
+explains what these round-trips show and what they cannot.
 
 ## Licence
 

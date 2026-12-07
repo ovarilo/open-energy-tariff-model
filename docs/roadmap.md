@@ -36,27 +36,56 @@ until their review is done:
   0.1 shape, and the legacy model and its three unversioned schemas removed;
 - an explicit public API in `src/index.ts`.
 
+## M2, phase 2 — Conformance suite and native OCPI baseline
+
+Delivered for #59 and #60 by #90, #91 and #92 (merged) and by the round-trip conformance pull
+request still under review; both issues stay open until it is merged:
+
+- a language-independent conformance framework: source manifests, capability declarations and
+  the [compatibility matrix](compatibility/README.md) generated from passing cases, with a
+  guide to [adding a source importer](compatibility/README.md#adding-a-source-importer);
+- the `daysOfWeek` condition in ETP 0.1 (RFC Section 4.6);
+- the native OCPI 2.2.1 importer split by concern, reading prices from their source lexemes
+  and keeping OCPI's element order in a `FIRST_MATCH` group, with conversion cases
+  ([OCPI 2.2.1 mapping](sources/ocpi-2.2.1.md));
+- native preservation (RFC Section 12.4) and round-trip cases: native bytes, native object and
+  semantic round-trips through the pivot; export cases and capability claims for the OCPI
+  2.2.1 schedule exporter.
+
 ## Next steps
 
-| Issue | Title                                                                      | What it adds                                                                                                                                          |
-| ----- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #59   | Publish language-independent conformance fixtures and compatibility matrix | Extends the minimal `spec/conformance/0.1/` cases into a suite other implementations can run, and a matrix of what each one supports                  |
-| #60   | Modularize native OCPI import as the pivot baseline                        | Splits the native OCPI importer and maps OCPI elements to a `FIRST_MATCH` group, which keeps OCPI's first-match order without an `ELEMENT_ORDER` loss |
-| #70   | Decouple refresh from the Gladys to OCPI pipeline                          | Refresh subscriptions would reference a pivot plan and an exporter instead of `GladysToOcpiInput` (`src/refresh/refresh.ts`, `src/refresh/plan.ts`)   |
-| #71   | Specify resolution of nonexistent and repeated local boundaries (DST)      | A deterministic rule for such boundaries; 0.1 refuses them with an `AMBIGUOUS_LOCAL_TIME` gap                                                         |
+| Issue | Title                                                                 | What it adds                                                                                                                                        |
+| ----- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #34   | Modularize the Gladys importer and support contracts-v2.json          | The next Gladys format, as a source with its own manifest and declaration                                                                           |
+| #61   | Extract a dedicated CRE tariff importer                               | CRE regulated tariffs as a source                                                                                                                   |
+| #30   | Fetch live French Tempo signals from an RTE provider                  | Still open; `integrations/rte` already reads Tempo colours from RTE's API                                                                           |
+| #62   | Implement a tariff-core importer                                      | A further source format                                                                                                                             |
+| #63   | Implement an EnergieID energy-cost importer                           | A source that drives the tax model (VAT, excise, CTA as components with rates), which 0.1 does not define                                           |
+| #64   | Implement an open-energy-tariffs catalogue importer                   | A catalogue source, read through the pivot with its provenance and licence                                                                          |
+| #65   | Implement a BO4E / hupe1980 energy tariff importer                    | A further source that drives the tax model                                                                                                          |
+| #66   | Extract a dedicated OCPI exporter from the reference core             | The OCPI exporter still lives in this repository's `src/exporters/ocpi`                                                                             |
+| #67   | Provide a modular import–validate–resolve–export CLI                  | One command line over the importers, the validator, the resolver and the exporters                                                                  |
+| #69   | Build an Astro website to browse the converged tariff directory       | A site that reads the compatibility matrix and the converted tariffs                                                                                |
+| #70   | Decouple refresh from the Gladys to OCPI pipeline                     | Refresh subscriptions would reference a pivot plan and an exporter instead of `GladysToOcpiInput` (`src/refresh/refresh.ts`, `src/refresh/plan.ts`) |
+| #71   | Specify resolution of nonexistent and repeated local boundaries (DST) | A deterministic rule for such boundaries; 0.1 refuses them with an `AMBIGUOUS_LOCAL_TIME` gap                                                       |
+
+Follow-ups found while delivering phase 2: #84 (tax rates alongside the price basis), #85
+(EV-charging profile extension namespace), #86 (OCPI 2.3.0 importer adapter), #87 (OCPI
+restriction date ranges as pivot versions), #88 (demand charges), #89 (consumption-tiered
+pricing), #94 (open lower bound for plan validity), #95 (publication and last modification
+instants apart) and #96 (revision policy for the 0.1 schemas before the first external
+release).
 
 Other open work that the 0.1 draft leaves out on purpose:
 
-| Issue    | Title                                                                             | Relation to ETP 0.1                                                                                      |
-| -------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| #63, #65 | Implement an EnergieID energy-cost importer; Implement a BO4E / hupe1980 importer | These sources drive the tax model (VAT, excise, CTA as components with rates), which 0.1 does not define |
-| #26      | Support dynamic calendar observations, market prices and change notifications     | Index-based prices; the name `PriceIndex` is reserved (RFC Annex D)                                      |
-| #21      | Confirm and represent the contractual tariff change instant                       | 0.1 assumes 00:00 local on the effective date; contract segments are not modelled                        |
-| #20      | Validate delivery-point off-peak windows and historical applicability             | 0.1 checks a contract window's shape (ETP-SEM-012), not the delivery point's rules                       |
-| #22      | Make version identifiers content-addressed and conversion provenance reproducible | Partly delivered: content identity of versions and plans                                                 |
-| #19      | Validate contract and calendar references before resolution                       | Partly delivered: semantic rules for contract and snapshot references                                    |
-| #66      | Extract a dedicated OCPI exporter from the reference core                         | The OCPI exporter still lives in this repository's `src/exporters/ocpi`                                  |
-| #37      | Support runtimes without native Temporal and fix the Gladys provenance note       | The code needs Node 26's native `Temporal`                                                               |
+| Issue | Title                                                                             | Relation to ETP 0.1                                                                |
+| ----- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| #26   | Support dynamic calendar observations, market prices and change notifications     | Index-based prices; the name `PriceIndex` is reserved (RFC Annex D)                |
+| #21   | Confirm and represent the contractual tariff change instant                       | 0.1 assumes 00:00 local on the effective date; contract segments are not modelled  |
+| #20   | Validate delivery-point off-peak windows and historical applicability             | 0.1 checks a contract window's shape (ETP-SEM-012), not the delivery point's rules |
+| #22   | Make version identifiers content-addressed and conversion provenance reproducible | Partly delivered: content identity of versions and plans                           |
+| #19   | Validate contract and calendar references before resolution                       | Partly delivered: semantic rules for contract and snapshot references              |
+| #37   | Support runtimes without native Temporal and fix the Gladys provenance note       | The code needs Node 26's native `Temporal`                                         |
 
 The RFC lists its own open questions in
 [Annex E](../spec/energy-tariff-pivot-0.1.md#annex-e-open-questions).
@@ -70,8 +99,10 @@ These concern the reference implementation, not the specification:
   schedule and the OCPI export carry ENERGY prices only (`src/resolution/resolve-tariff.ts`).
 - **Native OCPI tariffs map only their ENERGY dimension.** `nativeOcpiToTariffPlan` keeps OCPI's
   element order in a `FIRST_MATCH` group, but session restrictions, `FLAT`, `TIME` and
-  `PARKING_TIME` components, VAT rates and validity boundaries inside a local day are reported
-  as losses (#60, #84, #85, #21).
+  `PARKING_TIME` components, VAT rates, element date ranges and validity boundaries inside a
+  local day are reported as losses (#84, #85, #87, #21). An absent `start_date_time` gives a
+  version starting on 1970-01-01 (#94), and `last_updated` is read as the publication instant
+  (#95); see [OCPI 2.2.1 round-trips and limitations](sources/ocpi-2.2.1.md#round-trips-and-limitations).
 - **DST-ambiguous boundaries are refused** with an `AMBIGUOUS_LOCAL_TIME` gap (#71).
 - **The Gladys→OCPI pipeline keeps its pre-0.1 behaviour**: the first snapshot of a calendar
   wins and is read in the plan's time zone, and a confirmed value counts whether the plan
@@ -82,8 +113,9 @@ These concern the reference implementation, not the specification:
 
 ## Later milestones
 
-- **M2 — Import/export adapters and conformance tests**: adapters for more formats (#60, #63,
-  #65, #66) and the shared conformance suite (#59).
+- **M2 — Import/export adapters and conformance tests**: the conformance suite and the native
+  OCPI baseline (#59, #60, phase 2 above), then adapters for more formats (#34, #61, #62, #63,
+  #64, #65, #66) listed under [Next steps](#next-steps).
 - **M3 — Catalogue interoperability**: read offers from several existing catalogues through the
   pivot, keeping each catalogue's provenance and data licence per entry. This repository does
   not become a catalogue.
