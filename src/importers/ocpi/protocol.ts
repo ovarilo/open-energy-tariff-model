@@ -1,4 +1,5 @@
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import { isRecord } from '../../domain/guards.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { ocpiTariff221SchemaIssues } from '../../validation/ocpi/validate-tariff.ts';
 
@@ -19,13 +20,9 @@ const SCHEMA_INVALID = ['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD'] as const;
  * instant; empty when valid.
  */
 export function ocpiSchemaFindings(json: unknown): readonly ConversionFinding[] {
-  const [code, category] = SCHEMA_INVALID;
-  const schemaFindings = ocpiTariff221SchemaIssues(json).map((issue) => ({
-    code,
-    category,
-    path: issue.path,
-    detail: issue.message,
-  }));
+  const schemaFindings = ocpiTariff221SchemaIssues(json).map((issue) =>
+    finding(SCHEMA_INVALID, issue.message, issue.path),
+  );
   const reported = new Set<string | undefined>(schemaFindings.map((finding) => finding.path));
   return [
     ...schemaFindings,
@@ -47,22 +44,20 @@ const DATE_TIME_FIELDS = ['last_updated', 'start_date_time', 'end_date_time'] as
  * that are absent or not strings are left to the schema.
  */
 export function ocpiDateTimeFindings(json: unknown): readonly ConversionFinding[] {
-  if (typeof json !== 'object' || json === null) return [];
-  const [code, category] = SCHEMA_INVALID;
+  if (!isRecord(json)) return [];
   return DATE_TIME_FIELDS.flatMap((field) => {
-    const value: unknown = (json as Record<string, unknown>)[field];
+    const value: unknown = json[field];
     if (typeof value !== 'string') return [];
     try {
       ocpiInstant(value);
       return [];
     } catch {
       return [
-        {
-          code,
-          category,
-          path: jsonPointer(field),
-          detail: `${field} = ${JSON.stringify(value)} is not a date and time that exists`,
-        },
+        finding(
+          SCHEMA_INVALID,
+          `${field} = ${JSON.stringify(value)} is not a date and time that exists`,
+          jsonPointer(field),
+        ),
       ];
     }
   });
@@ -150,9 +145,11 @@ export function parseOcpiSource(
   };
 }
 
+/** A finding of the given kind, located at `path` (the whole document by default). */
 function finding(
   [code, category]: readonly [string, ConversionFinding['category']],
   detail: string,
+  path = '',
 ): ConversionFinding {
-  return { code, category, path: '', detail };
+  return { code, category, path, detail };
 }
