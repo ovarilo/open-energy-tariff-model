@@ -5,9 +5,8 @@ import type { DecimalString, LocalDate, PriceBasis } from './tariff.ts';
  * Resolved schedule of the Energy Tariff Pivot 0.1
  * (`spec/schemas/0.1/resolved-schedule.schema.json`, specification §7.5):
  * energy prices of a plan over a bounded period, with every span that could
- * not be resolved. Differs from the resolver's current `ResolvedSchedule`
- * (per-element contributions, gap ends, `UNKNOWN_PRICE`) until the resolver
- * emits it (#58).
+ * not be resolved. `resolvePlan` emits it; the legacy `ResolvedSchedule`
+ * shares its interval and gap types.
  */
 
 /** Why a span could not be resolved. */

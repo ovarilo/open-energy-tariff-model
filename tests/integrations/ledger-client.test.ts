@@ -260,7 +260,7 @@ describe('createLedgerClient().estimateProjected', () => {
       end: zoned[i + 1]!,
       pricePerKwh: '0.2',
       versionId: 'v1',
-      componentId: 'c1',
+      contributions: [{ groupId: 'energy', elementId: 'c1', price: '0.2' }],
     }));
     return {
       tariffId: 't',

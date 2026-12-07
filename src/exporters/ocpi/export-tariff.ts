@@ -155,7 +155,8 @@ function exportedPrices(
 ): ExportedPrices {
   const sources = new Map<DecimalString, string[]>();
   for (const interval of intervals) {
-    const source = `${interval.versionId}/${interval.componentId}`;
+    const elements = interval.contributions.map((c) => c.elementId).join('+');
+    const source = `${interval.versionId}/${elements}`;
     const known = sources.get(interval.pricePerKwh) ?? [];
     if (!known.includes(source)) known.push(source);
     sources.set(interval.pricePerKwh, known);

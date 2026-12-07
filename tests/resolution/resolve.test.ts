@@ -56,9 +56,9 @@ function schedule(result: ResolutionResult): ResolvedSchedule {
   return result.data;
 }
 
-/** Compact view: `date startTime-endTime componentId price [value@day]`. */
+/** Compact view: `date startTime-endTime elementIds price [value@day]`. */
 const row = (i: ResolvedInterval) =>
-  `${i.date} ${i.startTime}-${i.endTime} ${i.componentId} ${i.pricePerKwh}` +
+  `${i.date} ${i.startTime}-${i.endTime} ${i.contributions.map((c) => c.elementId).join('+')} ${i.pricePerKwh}` +
   (i.calendarValue ? ` ${i.calendarValue.value}@${i.calendarValue.calendarDay}` : '');
 
 function at(s: ResolvedSchedule, date: string, startTime: string): ResolvedInterval {
@@ -377,6 +377,7 @@ describe('gaps and rejections', () => {
       {
         reason: 'NO_EFFECTIVE_VERSION',
         start: '2026-01-31T00:00:00+01:00[Europe/Paris]',
+        end: '2026-02-01T00:00:00+01:00[Europe/Paris]',
         detail: expect.stringContaining('2026-01-31'),
       },
     ]);
@@ -459,7 +460,9 @@ describe('determinism and exactness', () => {
       ),
     );
     for (const i of s.intervals) {
-      expect(i.pricePerKwh).toBe(irPrices.get(`${i.versionId}#${i.componentId}`));
+      expect(i.pricePerKwh).toBe(
+        irPrices.get(`${i.versionId}#${i.contributions.map((c) => c.elementId).join('+')}`),
+      );
     }
     expect(s.intervals.some((i) => i.pricePerKwh === '0.6000')).toBe(true);
   });

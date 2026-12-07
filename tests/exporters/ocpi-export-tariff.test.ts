@@ -30,7 +30,13 @@ function day(date: string, ...slots: Slot[]): ResolvedInterval[] {
     end: zoned(date, endTime),
     pricePerKwh: price,
     versionId: 'v2026-02',
-    componentId: colour === undefined ? `energy-${startTime}` : `energy-${colour}-${startTime}`,
+    contributions: [
+      {
+        groupId: 'energy',
+        elementId: colour === undefined ? `energy-${startTime}` : `energy-${colour}-${startTime}`,
+        price,
+      },
+    ],
     ...(colour === undefined
       ? {}
       : { calendarValue: { calendar: 'FR_TEMPO', calendarDay: date, value: colour } }),
