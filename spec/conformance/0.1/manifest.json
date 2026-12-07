@@ -974,7 +974,7 @@
         }
       },
       "expect": {
-        "schedule": "resolution/resolved-schedule-missing-observation.json"
+        "schedule": "resolution/resolved-schedule-provisional-observation.json"
       }
     },
     {
