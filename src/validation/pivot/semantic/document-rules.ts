@@ -61,8 +61,9 @@ export const specVersionRule: DocumentRule<{ readonly specVersion: string }> = (
 const isKnownTimeZone = (timeZone: string): boolean => {
   try {
     // A fixed instant keeps the check pure; only the zone lookup can fail.
-    new Temporal.ZonedDateTime(0n, timeZone);
-    return true;
+    // Temporal resolves names case-insensitively, but the IANA name is exact:
+    // a link keeps its own identifier, a wrong letter case does not.
+    return new Temporal.ZonedDateTime(0n, timeZone).timeZoneId === timeZone;
   } catch (error) {
     if (error instanceof RangeError) return false;
     throw error;

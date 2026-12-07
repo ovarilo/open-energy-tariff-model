@@ -166,7 +166,7 @@ describe('ETP-SEM-003 UNKNOWN_TIME_ZONE', () => {
     finding('ETP-SEM-003', 'UNKNOWN_TIME_ZONE', document, '/timeZone');
 
   test('zones and links of the IANA database are known', () => {
-    for (const timeZone of ['US/Pacific', 'EST5EDT', 'Etc/GMT+5', 'UTC']) {
+    for (const timeZone of ['US/Pacific', 'America/Buenos_Aires', 'EST5EDT', 'Etc/GMT+5', 'UTC']) {
       const input = {
         plan: edited(plan(), (p) => {
           p.timeZone = timeZone;
@@ -199,6 +199,23 @@ describe('ETP-SEM-003 UNKNOWN_TIME_ZONE', () => {
       rule('calendar-observation-snapshot'),
       rule('resolved-schedule'),
       // Used together, the two zones also differ; no rule suppresses another.
+      finding(
+        'ETP-SEM-019',
+        'OBSERVATION_TIME_ZONE_MISMATCH',
+        'calendar-observation-snapshot',
+        '/timeZone',
+      ),
+    ]);
+  });
+  test('a zone in the wrong letter case is refused, even when the runtime resolves it', () => {
+    const input = {
+      plan: plan(),
+      snapshot: edited(snapshot(), (s) => {
+        s.timeZone = 'europe/paris';
+      }),
+    };
+    expect(validatePivotSemantics(input, consumer)).toEqual([
+      rule('calendar-observation-snapshot'),
       finding(
         'ETP-SEM-019',
         'OBSERVATION_TIME_ZONE_MISMATCH',

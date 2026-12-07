@@ -42,7 +42,7 @@ const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
 const semanticCases = manifest.cases.filter((c): c is SemanticCase => c.kind === 'semantic');
 
 describe('pivot v0.1 semantic conformance manifest', () => {
-  test('names only known document kinds, at most one of each', () => {
+  test('names only known document kinds', () => {
     for (const c of semanticCases) {
       const kinds = Object.keys(c.documents);
       expect(kinds.length).toBeGreaterThan(0);
