@@ -1,3 +1,5 @@
+import type { ConversionFinding, FindingCategory } from './conversion-report.ts';
+
 /**
  * Outcome of an import, a resolution or an export.
  *
@@ -15,7 +17,14 @@ export interface UnmappedFeature {
   /** Where the feature lives in the input, for example a component id. */
   readonly source: string;
   readonly detail: string;
+  /** Finding category, set where the feature is reported (needed by `toConversionReport`). */
+  readonly category?: FindingCategory;
+  /** JSON Pointer to the feature in the input document. */
+  readonly path?: string;
 }
+
+/** A warning written as an Energy Tariff Pivot 0.1 finding (§12.2); `detail` is the warning. */
+export type ClassifiedWarning = ConversionFinding;
 
 export type UnmappedFeatureCode =
   | 'FIXED_SUBSCRIPTION_CHARGE'
@@ -35,6 +44,19 @@ export interface ConversionResult<T> {
   readonly data?: T;
   readonly warnings: readonly string[];
   readonly unmappedFeatures: readonly UnmappedFeature[];
+  /**
+   * The finding of each warning, in the order of `warnings`, when the step
+   * that emitted them classified them. Not carried by `withFindingsOf`.
+   */
+  readonly classifiedWarnings?: readonly ClassifiedWarning[];
+}
+
+/** A result whose warnings are the details of `classified`, which it keeps. */
+export function withClassifiedWarnings<T>(
+  build: (warnings: readonly string[]) => ConversionResult<T>,
+  classified: readonly ClassifiedWarning[],
+): ConversionResult<T> {
+  return { ...build(classified.map((w) => w.detail)), classifiedWarnings: classified };
 }
 
 export function lossless<T>(data: T, warnings: readonly string[] = []): ConversionResult<T> {
