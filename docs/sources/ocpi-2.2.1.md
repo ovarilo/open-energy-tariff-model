@@ -136,6 +136,13 @@ a wrong price for that day. A gap gives none.
 | Loss   | None.                                                                                                                                                                                                                           |
 | Cases  | Every `ocpi:conversion/*` case checks `provenance.publishedAt`; no dedicated case.                                                                                                                                              |
 
+`last_updated` fits `provenance.publishedAt` because RFC §8.4 defines that
+field as the instant at which the source published or last updated the data.
+For an OCPI tariff, it is therefore the time of the latest change to the
+object, which may be an edit made long after the tariff was first
+published; the first publication instant is not carried. Keeping both
+instants apart is tracked in #95.
+
 ### `elements` and TariffElement
 
 | Aspect      | Mapping                                                                                                                                                                                                                                                                                                                                                                                                                                           |
