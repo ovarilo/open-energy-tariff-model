@@ -244,6 +244,14 @@
       "issues": []
     },
     {
+      "id": "native-preservation",
+      "title": "Native source documents preserved and emitted again",
+      "category": "native-preservation",
+      "specSections": ["12.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "negative-price",
       "title": "Negative prices",
       "category": "monetary-semantics",

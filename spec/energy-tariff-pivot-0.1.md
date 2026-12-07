@@ -840,6 +840,26 @@ A report MUST NOT have status `LOSSLESS` if it holds a finding of category
 with `LOSSLESS`: they inform without marking a loss. A converter whose
 assumption changes a price SHOULD report the result as `PARTIAL`.
 
+### 12.4 Native preservation
+
+An adapter MAY keep the source document it imported next to the pivot
+document it mapped it to, and emit that source document again in its own
+format. Preservation does not depend on the mapping: a document is kept and
+emitted whatever the status of its pivot mapping, `PARTIAL` and `UNSUPPORTED`
+included.
+
+- Emitted from the bytes it was read from, the document MUST be those bytes,
+  unchanged: whitespace, member order, number notation, escapes and any byte
+  order mark included. The report is `LOSSLESS`.
+- Emitted from a parsed representation, each number whose parsed value is not
+  the exact value of its source lexeme MUST be reported as a `PRECISION_LOSS`
+  finding whose path is the JSON Pointer of that number, and the report is
+  then `PARTIAL` (section 12.3). A lexeme that differs only in notation or
+  scale (`0.2500`, `2.5E-1`) denotes the same value: it is not a loss.
+- A document handed to the adapter already parsed has no source text. A loss
+  that happened before the import cannot be detected, so none is reported,
+  and the adapter makes no byte-for-byte promise for it.
+
 ## 13. Semantic rules
 
 The rules below cover what the JSON Schemas cannot express. Each has a stable

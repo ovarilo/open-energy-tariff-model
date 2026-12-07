@@ -377,7 +377,8 @@ inputs a converter reads is an option of its source.
 A round-trip case belongs to a source manifest: it reads one document of the
 source format and emits it again in that same format, by the path `via`
 names, then checks the conversion report and the emitted document. It
-exercises native preservation (section 12.4).
+exercises native preservation (section 12.4). The kind came with manifest
+format 1.1.0.
 
 | Member   | Meaning                                                                                                                                                                                                                                                           |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

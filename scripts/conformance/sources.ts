@@ -1,18 +1,21 @@
-// Converters of the reference implementation, keyed by the source id of a
-// source manifest (conformance/sources/<source>/manifest.json). Kept apart
+// Converters and round-trips of the reference implementation, keyed by the
+// source id of a source manifest (conformance/sources/<source>/). Kept apart
 // from `reference.ts` so that the pivot run loads no importer.
 import {
   type ConversionResult,
   GLADYS_V1_FORMAT,
   type GladysImportOptions,
+  exportNativeOcpiTariff221,
+  exportNativeOcpiTariff221Source,
   importGladysContract,
   importNativeOcpiTariff221,
   importNativeOcpiTariff221Source,
   NATIVE_OCPI_221_FORMAT,
+  type NativeOcpiTariff221,
   nativeOcpiToTariffPlan,
   toConversionReport,
 } from '../../src/index.ts';
-import type { ConversionOutcome, Converter } from './runner.ts';
+import type { ConversionOutcome, Converter, RoundTrip } from './runner.ts';
 
 /**
  * Gladys energy-contracts v1 file to a tariff plan. Options: `key` (the
@@ -52,10 +55,7 @@ function outcomeOf(result: ConversionResult<unknown>, sourceId: string): Convers
  * lexemes, or `"object"` for the parsed document.
  */
 const ocpi221: Converter = (document, options, source) => {
-  const imported =
-    options['input'] === 'object'
-      ? importNativeOcpiTariff221(document)
-      : importNativeOcpiTariff221Source(source);
+  const imported = importOcpi221(document, options, source);
   const sourceId = String(imported.data?.tariff.id ?? 'unknown');
   if (imported.data === undefined) return outcomeOf(imported, sourceId);
   const mapped = nativeOcpiToTariffPlan(imported.data, {
@@ -68,8 +68,43 @@ const ocpi221: Converter = (document, options, source) => {
   return { ...after, findings: [...before.findings, ...after.findings] };
 };
 
+/** The native OCPI 2.2.1 import of a case: its raw bytes, or its parsed document. */
+const importOcpi221 = (
+  document: unknown,
+  options: Readonly<Record<string, unknown>>,
+  source: Uint8Array,
+) =>
+  options['input'] === 'object'
+    ? importNativeOcpiTariff221(document)
+    : importNativeOcpiTariff221Source(source);
+
+/**
+ * OCPI 2.2.1 Tariff imported as a native document, then exported again by
+ * `exporter`. Options: `input`, as for the converter. The two reports are
+ * built apart: `withFindingsOf` would drop the export's classified findings.
+ */
+const ocpi221Native =
+  (exporter: (native: NativeOcpiTariff221) => ConversionResult<unknown>): RoundTrip =>
+  (document, options, source) => {
+    const imported = importOcpi221(document, options, source);
+    const sourceId = String(imported.data?.tariff.id ?? 'unknown');
+    if (imported.data === undefined) return outcomeOf(imported, sourceId);
+    const before = outcomeOf(imported, sourceId);
+    const after = outcomeOf(exporter(imported.data), sourceId);
+    // The import only refuses or keeps, so the export status is the worse one.
+    return { ...after, findings: [...before.findings, ...after.findings] };
+  };
+
 /** The reference converters, for `referenceImplementation(referenceConverters)`. */
 export const referenceConverters: Readonly<Record<string, Converter>> = {
   'gladys-contracts-v1': gladysContractsV1,
   'ocpi-2.2.1': ocpi221,
+};
+
+/** The reference round-trips, keyed by source then by `via`. */
+export const referenceRoundTrips: Readonly<Record<string, Readonly<Record<string, RoundTrip>>>> = {
+  'ocpi-2.2.1': {
+    'native-bytes': ocpi221Native(exportNativeOcpiTariff221Source),
+    'native-object': ocpi221Native(exportNativeOcpiTariff221),
+  },
 };

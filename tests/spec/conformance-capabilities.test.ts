@@ -18,7 +18,7 @@ import {
 } from '../../scripts/conformance/runner.ts';
 import { CAPABILITIES, jsonFiles } from '../../scripts/conformance/discovery.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
-import { referenceConverters } from '../../scripts/conformance/sources.ts';
+import { referenceConverters, referenceRoundTrips } from '../../scripts/conformance/sources.ts';
 import { compileSchema } from '../support/conformance.ts';
 import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
 
@@ -47,15 +47,19 @@ function evidenceOf(declaration: CapabilityDeclaration) {
   const manifest = loadManifest(path);
   const results = runManifest(manifest, {
     baseDir: join(path, '..'),
-    implementation: referenceImplementation(referenceConverters),
+    implementation: referenceImplementation(referenceConverters, referenceRoundTrips),
   });
   return { manifest, results };
 }
 
+/** Feature categories only a source adapter can support, not the pivot core. */
+const ADAPTER_CATEGORIES = new Set(['source-import', 'native-preservation']);
+
 describe('capability declarations', () => {
-  test('declare the reference core, the Gladys and OCPI importers and the OCPI exporter', () => {
+  test('declare the reference core, the Gladys and OCPI importers and the OCPI exporters', () => {
     expect(declarations.map((d) => d.declaration.component).sort()).toEqual([
       'exporter/ocpi-2.2.1',
+      'exporter/ocpi-2.2.1-native',
       'importer/gladys-contracts-v1',
       'importer/ocpi-2.2.1',
       'reference-core',
@@ -79,10 +83,18 @@ describe('capability declarations', () => {
   test('the reference core supports every specified pivot feature', () => {
     const core = byComponent('reference-core');
     const missing = catalog
-      .filter((f) => f.specStatus === 'SPECIFIED' && f.category !== 'source-import')
+      .filter((f) => f.specStatus === 'SPECIFIED' && !ADAPTER_CATEGORIES.has(String(f.category)))
       .filter((f) => statusOf(core, f.id) !== 'SUPPORTED')
       .map((f) => f.id);
     expect(missing).toEqual([]);
+  });
+
+  test('the native OCPI exporter passes native documents through, and claims nothing else', () => {
+    const native = byComponent('exporter/ocpi-2.2.1-native');
+    expect(native.manifest).toBe('conformance/sources/ocpi-2.2.1/native/manifest.json');
+    expect(native.claims).toEqual({
+      'native-preservation': { status: 'PASSTHROUGH', evidence: expect.any(Array) },
+    });
   });
 
   test('the OCPI exporter is not evaluated yet', () => {

@@ -1,14 +1,20 @@
-// Source manifests (conformance/sources/<source>/manifest.json): each one is a
+// Source manifests (conformance/sources/<source>/manifest.json, and
+// <source>/<name>/manifest.json for a further component): each one is a
 // valid manifest of a source scope, references only existing documents, and
 // passes in full against the reference implementation and its converters.
 import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import { loadManifest, runManifest, runProblems } from '../../scripts/conformance/runner.ts';
+import {
+  type ManifestCase,
+  loadManifest,
+  runManifest,
+  runProblems,
+} from '../../scripts/conformance/runner.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
-import { referenceConverters } from '../../scripts/conformance/sources.ts';
+import { referenceConverters, referenceRoundTrips } from '../../scripts/conformance/sources.ts';
 import { conformanceManifestPaths, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 function compileManifestSchema() {
@@ -25,11 +31,11 @@ const sourceManifests = conformanceManifestPaths()
   .slice(1)
   .map((path) => [relative(repositoryRoot, path), path] as const);
 
-/** Document paths a conversion case reads, relative to its manifest. */
+/** Document paths a conversion or round-trip case reads, relative to its manifest. */
 const documentsOf = (c: Record<string, unknown>) => {
   const input = c['input'] as { readonly document: string } | undefined;
-  const expected = c['expect'] as { readonly output?: string } | undefined;
-  return [input?.document, expected?.output].filter((p): p is string => p !== undefined);
+  const expected = c['expect'] as { readonly output?: unknown } | undefined;
+  return [input?.document, expected?.output].filter((p): p is string => typeof p === 'string');
 };
 
 describe('source manifests', () => {
@@ -45,6 +51,12 @@ describe('source manifests', () => {
     );
   });
 
+  test('include the OCPI 2.2.1 native round-trips', () => {
+    expect(sourceManifests.map(([name]) => name)).toContain(
+      'conformance/sources/ocpi-2.2.1/native/manifest.json',
+    );
+  });
+
   describe.each(sourceManifests)('%s', (_name, path) => {
     const manifest = loadManifest(path);
     const baseDir = dirname(path);
@@ -52,7 +64,8 @@ describe('source manifests', () => {
     test('is a valid source manifest whose directory names its source', () => {
       expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
       expect(manifest.scope).toMatchObject({ kind: 'source' });
-      expect(manifest.scope).toHaveProperty('source', relative(join(path, '..', '..'), baseDir));
+      const [source] = relative(join(repositoryRoot, 'conformance', 'sources'), baseDir).split(sep);
+      expect(manifest.scope).toHaveProperty('source', source);
     });
 
     test('references only existing documents', () => {
@@ -65,10 +78,56 @@ describe('source manifests', () => {
     test('executes every case and passes', () => {
       const results = runManifest(manifest, {
         baseDir,
-        implementation: referenceImplementation(referenceConverters),
+        implementation: referenceImplementation(referenceConverters, referenceRoundTrips),
       });
       expect(runProblems(results)).toEqual([]);
       expect(results.filter((r) => !r.passed).map((r) => `${r.caseId}: ${r.reason}`)).toEqual([]);
     });
+  });
+});
+
+describe('OCPI 2.2.1 native round-trips', () => {
+  const path = join(
+    repositoryRoot,
+    'conformance',
+    'sources',
+    'ocpi-2.2.1',
+    'native',
+    'manifest.json',
+  );
+  const manifest = loadManifest(path);
+  const judge = (c: ManifestCase) =>
+    runManifest(
+      { ...manifest, cases: [c] },
+      {
+        baseDir: dirname(path),
+        implementation: referenceImplementation(referenceConverters, referenceRoundTrips),
+      },
+    ).map(({ passed, reason }) => ({ passed, reason }));
+  const byId = (id: string) => manifest.cases.find((c) => c.id === id)!;
+
+  test('fail a precision loss expected as lossless', () => {
+    const c = byId('round-trip/object/high-precision');
+    const expected = c['expect'] as Record<string, unknown>;
+    expect(judge({ ...c, expect: { ...expected, status: 'LOSSLESS', findings: [] } })).toEqual([
+      { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+    ]);
+  });
+
+  test('fail a precision loss expected at another JSON Pointer', () => {
+    const c = byId('round-trip/object/restriction-precision');
+    const expected = c['expect'] as { findings: Record<string, unknown>[] };
+    const elsewhere = [{ ...expected.findings[0], path: '/elements/0/restrictions/min_kwh' }];
+    expect(judge({ ...c, expect: { ...expected, findings: elsewhere } })[0]?.passed).toBe(false);
+  });
+
+  test('give every precision loss case the JSON Pointer of the number', () => {
+    const losses = manifest.cases.flatMap(
+      (c) => (c['expect'] as { findings: { category: string; path?: string }[] }).findings,
+    );
+    expect(losses.length).toBeGreaterThan(0);
+    expect(losses.filter((f) => f.category === 'PRECISION_LOSS' && f.path === undefined)).toEqual(
+      [],
+    );
   });
 });

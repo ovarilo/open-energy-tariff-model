@@ -7,8 +7,9 @@ repository:
 
 - `sources/<source>/manifest.json`: the conversion cases of one source format,
   a manifest whose `scope` is `{ "kind": "source", "source": "<source>", ... }`
-  ([format](../spec/conformance/README.md#manifest)). The reference converters
-  are bound by source id in
+  ([format](../spec/conformance/README.md#manifest)); a further component of
+  the same source has its own `sources/<source>/<name>/manifest.json`. The
+  reference converters and round-trips are bound by source id in
   [`scripts/conformance/sources.ts`](../scripts/conformance/sources.ts).
 - `capabilities/`: what each component claims to support, feature by feature,
   with the cases that prove it. The
@@ -30,6 +31,15 @@ name); the converter reads the raw bytes, which keep the price lexemes, unless
 kept out of the formatter, which would rewrite their numbers. Each case id
 `conversion/<name>` is the `ocpi:conversion/<name>` that
 [`docs/sources/ocpi-2.2.1.md`](../docs/sources/ocpi-2.2.1.md) cites.
+
+`sources/ocpi-2.2.1/native/` holds the round-trip cases of the native OCPI
+exporter (component `exporter/ocpi-2.2.1-native`, specification section
+12.4): each tariff under `native/tariffs/` is imported and emitted again from
+its original bytes (`round-trip/bytes/<name>`, compared byte for byte) or from
+the parsed document (`round-trip/object/<name>`, compared under JCS with
+`native/expected/`). Two byte cases reuse the import cases' tariffs whose
+pivot mapping is `PARTIAL` or `UNSUPPORTED`. The `native/tariffs/` files are
+kept out of the formatter as well: their bytes are the expectation.
 
 ## Licence
 

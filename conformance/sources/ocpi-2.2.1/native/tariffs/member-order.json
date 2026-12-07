@@ -1,0 +1,1 @@
+{"last_updated":"2026-12-01T09:00:00Z","elements":[{"restrictions":{"end_time":"06:00","start_time":"22:00"},"price_components":[{"step_size":1,"price":0.18,"type":"ENERGY"}]},{"price_components":[{"price":0.27,"type":"ENERGY","step_size":1}]}],"currency":"EUR","id":"NATIVE-ORDER","party_id":"ETP","country_code":"FR"}

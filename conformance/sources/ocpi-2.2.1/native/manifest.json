@@ -1,0 +1,404 @@
+{
+  "manifestVersion": "1.1.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "ocpi-2.2.1",
+    "direction": "export"
+  },
+  "cases": [
+    {
+      "id": "round-trip/bytes/formatting",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "Indentation, a tab, spaces around a colon and a blank line come back as they were read.",
+      "input": {
+        "document": "tariffs/formatting.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/member-order",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "Members in an order no serializer would choose, at every level, come back in that order.",
+      "input": {
+        "document": "tariffs/member-order.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/utf8-text",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "Alternative texts with non-ASCII UTF-8 characters and with \\u escapes come back as the same bytes, escapes unresolved.",
+      "input": {
+        "document": "tariffs/utf8-text.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/bom",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "A leading UTF-8 byte order mark, ignored for parsing, is kept in the emitted bytes.",
+      "input": {
+        "document": "tariffs/bom.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/decimal-scale",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "A price written 0.2500 and a VAT rate written 20.0 keep their trailing zeros.",
+      "input": {
+        "document": "tariffs/decimal-scale.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/high-precision",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "An energy price with 18 significant digits, beyond binary64, comes back with every digit.",
+      "input": {
+        "document": "tariffs/high-precision.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/scientific-notation",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "An energy price written 2.5E-1 keeps its exponent notation and capital E.",
+      "input": {
+        "document": "tariffs/scientific-notation.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/underflow",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "An energy price written 1e-400, which binary64 rounds to zero, comes back as written.",
+      "input": {
+        "document": "tariffs/underflow.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/vat-and-price-bounds",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "A VAT rate and the min_price and max_price bounds, one written 40.00, come back as written.",
+      "input": {
+        "document": "tariffs/vat-and-price-bounds.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/numeric-restrictions",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "Energy, current, power and duration restrictions, one written 32.0, come back as written.",
+      "input": {
+        "document": "tariffs/numeric-restrictions.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/several-dimensions",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "FLAT, ENERGY and TIME components in one element and a PARKING_TIME element with step sizes come back as written.",
+      "input": {
+        "document": "tariffs/several-dimensions.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/mapping-unsupported",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "The tariff of conversion/free-of-charge-flat, whose pivot mapping is UNSUPPORTED, is still preserved byte for byte.",
+      "input": {
+        "document": "../tariffs/free-of-charge-flat.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/bytes/mapping-partial",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "The tariff of conversion/different-dimensions, whose pivot mapping is PARTIAL, is still preserved byte for byte.",
+      "input": {
+        "document": "../tariffs/different-dimensions.json"
+      },
+      "via": "native-bytes",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": {
+          "sameBytesAsInput": true
+        }
+      }
+    },
+    {
+      "id": "round-trip/object/decimal-scale",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "Read from the bytes and emitted from the parsed document: 0.2500 becomes 0.25, the same value, so no finding is reported.",
+      "input": {
+        "document": "tariffs/decimal-scale.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/decimal-scale.json"
+      }
+    },
+    {
+      "id": "round-trip/object/scientific-notation",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "2.5E-1 is emitted as 0.25, the same value: no finding.",
+      "input": {
+        "document": "tariffs/scientific-notation.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/scientific-notation.json"
+      }
+    },
+    {
+      "id": "round-trip/object/high-precision",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "An energy price with digits beyond binary64 loses them in the parsed document: one finding at its JSON Pointer, and the result is PARTIAL.",
+      "input": {
+        "document": "tariffs/high-precision.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "NUMBER_PRECISION_LOST",
+            "category": "PRECISION_LOSS",
+            "path": "/elements/0/price_components/0/price"
+          }
+        ],
+        "output": "expected/high-precision.json"
+      }
+    },
+    {
+      "id": "round-trip/object/underflow",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "An energy price of 1e-400 parses to zero: reported at its JSON Pointer as a precision loss.",
+      "input": {
+        "document": "tariffs/underflow.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "NUMBER_PRECISION_LOST",
+            "category": "PRECISION_LOSS",
+            "path": "/elements/0/price_components/0/price"
+          }
+        ],
+        "output": "expected/underflow.json"
+      }
+    },
+    {
+      "id": "round-trip/object/vat-precision",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "A VAT rate of 20.000000000000000001 parses to 20: reported at the JSON Pointer of the rate.",
+      "input": {
+        "document": "tariffs/vat-precision.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "NUMBER_PRECISION_LOST",
+            "category": "PRECISION_LOSS",
+            "path": "/elements/0/price_components/0/vat"
+          }
+        ],
+        "output": "expected/vat-precision.json"
+      }
+    },
+    {
+      "id": "round-trip/object/restriction-precision",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "A max_kwh restriction above 2^53 loses its last digit: reported at the JSON Pointer of the nested restriction.",
+      "input": {
+        "document": "tariffs/restriction-precision.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "NUMBER_PRECISION_LOST",
+            "category": "PRECISION_LOSS",
+            "path": "/elements/0/restrictions/max_kwh"
+          }
+        ],
+        "output": "expected/restriction-precision.json"
+      }
+    },
+    {
+      "id": "round-trip/object/parsed-input",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "The same high-precision tariff handed over already parsed: its digits were lost before the import, which cannot detect it, so the result is LOSSLESS and no byte-for-byte claim is made.",
+      "input": {
+        "document": "tariffs/high-precision.json",
+        "options": {
+          "input": "object"
+        }
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/high-precision.json"
+      }
+    }
+  ]
+}

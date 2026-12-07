@@ -17,6 +17,19 @@
       }
     },
     {
+      "component": "exporter/ocpi-2.2.1-native",
+      "scope": {
+        "kind": "source",
+        "source": "ocpi-2.2.1",
+        "direction": "export"
+      },
+      "manifest": "conformance/sources/ocpi-2.2.1/native/manifest.json",
+      "cases": {
+        "total": 20,
+        "passed": 20
+      }
+    },
+    {
       "component": "importer/gladys-contracts-v1",
       "scope": {
         "kind": "source",
@@ -70,6 +83,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -105,6 +122,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -133,6 +154,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -170,6 +195,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
@@ -200,6 +229,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -238,6 +271,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -270,6 +307,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -298,6 +339,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -336,6 +381,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -370,6 +419,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -396,6 +449,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -429,6 +486,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -470,6 +531,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -497,6 +562,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -528,6 +597,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -573,6 +646,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -604,6 +681,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -644,6 +725,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -675,6 +760,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -700,6 +789,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -739,6 +832,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -765,6 +862,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -808,6 +909,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -833,6 +938,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -863,6 +972,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -898,6 +1011,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -938,6 +1055,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -965,6 +1086,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -998,6 +1123,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1036,6 +1165,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1054,6 +1187,55 @@
       }
     },
     {
+      "id": "native-preservation",
+      "title": "Native source documents preserved and emitted again",
+      "category": "native-preservation",
+      "specSections": [
+        "12.4"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "PASSTHROUGH",
+          "evidence": [
+            "round-trip/bytes/bom",
+            "round-trip/bytes/decimal-scale",
+            "round-trip/bytes/formatting",
+            "round-trip/bytes/high-precision",
+            "round-trip/bytes/mapping-partial",
+            "round-trip/bytes/mapping-unsupported",
+            "round-trip/bytes/member-order",
+            "round-trip/bytes/numeric-restrictions",
+            "round-trip/bytes/scientific-notation",
+            "round-trip/bytes/several-dimensions",
+            "round-trip/bytes/underflow",
+            "round-trip/bytes/utf8-text",
+            "round-trip/bytes/vat-and-price-bounds",
+            "round-trip/object/decimal-scale",
+            "round-trip/object/parsed-input",
+            "round-trip/object/scientific-notation"
+          ]
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        }
+      }
+    },
+    {
       "id": "negative-price",
       "title": "Negative prices",
       "category": "monetary-semantics",
@@ -1064,6 +1246,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1098,6 +1284,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1126,6 +1316,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1160,6 +1354,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1187,6 +1385,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1225,6 +1427,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1259,6 +1465,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1286,6 +1496,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1320,6 +1534,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1351,6 +1569,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1379,6 +1601,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1414,6 +1640,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1458,6 +1688,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1487,6 +1721,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1525,6 +1763,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
@@ -1555,6 +1797,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1590,6 +1836,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1621,6 +1871,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1648,6 +1902,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1684,6 +1942,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1714,6 +1976,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1739,6 +2005,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1780,6 +2050,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1813,6 +2087,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1857,6 +2135,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1888,6 +2170,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1915,6 +2201,10 @@
       "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },

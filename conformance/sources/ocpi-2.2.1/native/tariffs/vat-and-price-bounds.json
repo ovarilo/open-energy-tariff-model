@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"NATIVE-BOUNDS","currency":"EUR","min_price":{"excl_vat":1.5,"incl_vat":1.58},"max_price":{"excl_vat":40.00,"incl_vat":42.2},"elements":[{"price_components":[{"type":"ENERGY","price":0.31,"vat":5.5,"step_size":1}]}],"last_updated":"2026-12-01T09:00:00Z"}
