@@ -362,6 +362,31 @@ describe('exportOcpiTariff221 findings', () => {
   const findingsOf = (result: ReturnType<typeof exportOcpiTariff221>) =>
     toConversionReport(result, reportSource).findings.map(({ code, category }) => [code, category]);
 
+  test('reports both the 4-decimal rounding and the JSON number loss of one price', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '9007199254740993.00007'])),
+      options,
+    );
+    const report = toConversionReport(result, reportSource);
+    expect(report.status).toBe('PARTIAL');
+    expect(
+      report.findings.map(({ code, category, detail }) => ({ code, category, detail })),
+    ).toEqual([
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        detail:
+          'Source price 9007199254740993.00007 is exported as the JSON number 9007199254740994: 9007199254740993.0001 does not survive as a number (delta 0.9999)',
+      },
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        detail:
+          'Source price 9007199254740993.00007 is exported as 9007199254740993.0001 (delta 0.00003)',
+      },
+    ]);
+  });
+
   test('classifies the tax-included price basis as a feature OCPI cannot express', () => {
     const result = exportOcpiTariff221(
       schedule(day('2026-06-10', ['00:00', '24:00', '0.1800']), { priceBasis: 'TAX_INCLUDED' }),
