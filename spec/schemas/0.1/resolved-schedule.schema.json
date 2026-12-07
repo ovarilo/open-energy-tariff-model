@@ -34,7 +34,7 @@
       "items": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
     },
     "gaps": {
-      "description": "Spans that could not be resolved, in order.",
+      "description": "Spans that could not be resolved, half-open, ordered by start. Together with the intervals they never overlap and lie within the period.",
       "type": "array",
       "items": { "$ref": "#/$defs/gap" }
     }
@@ -111,9 +111,10 @@
           ]
         },
         "start": { "$ref": "common.schema.json#/$defs/zonedDateTime" },
+        "end": { "$ref": "common.schema.json#/$defs/zonedDateTime" },
         "detail": { "type": "string" }
       },
-      "required": ["reason", "start", "detail"],
+      "required": ["reason", "start", "end", "detail"],
       "additionalProperties": false
     }
   }

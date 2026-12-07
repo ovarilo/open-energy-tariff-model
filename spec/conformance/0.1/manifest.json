@@ -247,6 +247,16 @@
       }
     },
     {
+      "id": "schema/invalid/gap-without-end",
+      "kind": "schema",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/gap-without-end.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/gaps/0", "keyword": "required" }]
+      }
+    },
+    {
       "id": "schema/invalid/unknown-day-with-value",
       "kind": "schema",
       "schema": "calendar-observation-snapshot",
