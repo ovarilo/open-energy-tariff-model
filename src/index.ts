@@ -15,6 +15,7 @@ export * from './domain/resolved-schedule.ts';
 export * from './domain/conversion-report.ts';
 export * from './domain/semantic-rules.ts';
 export type * from './domain/price-index.ts';
+export * from './validation/pivot/validate-document.ts';
 export * from './importers/gladys/index.ts';
 export * from './resolution/index.ts';
 export type * as Ocpi221 from './ocpi/v221/types.ts';
