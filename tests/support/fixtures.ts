@@ -18,13 +18,17 @@ export function readFixture(...segments: string[]): unknown {
   return readJson(fixturePath(...segments));
 }
 
-/** JSON files directly inside a fixture directory, sorted by name. */
-export function jsonFixturesIn(...segments: string[]): string[] {
-  const directory = fixturePath(...segments);
+/** JSON files directly inside a directory, sorted by name. */
+export function jsonFilesIn(directory: string): string[] {
   return readdirSync(directory)
     .filter((name) => name.endsWith('.json'))
     .sort()
     .map((name) => join(directory, name));
+}
+
+/** JSON files directly inside a fixture directory, sorted by name. */
+export function jsonFixturesIn(...segments: string[]): string[] {
+  return jsonFilesIn(fixturePath(...segments));
 }
 
 const schemaNames = ['tariff-definition', 'calendar-observations', 'contract-parameters'] as const;
