@@ -586,7 +586,18 @@ version, contributions and calendar value MAY be merged into one interval.
 
 Intervals are not contiguous in general: a span that could not be priced is
 absent from `intervals` and listed in `gaps` instead. Intervals and gaps
-together are ordered, never overlap and lie within `period` (ETP-SEM-024).
+together are ordered, never overlap and lie within `period` (ETP-SEM-024), and
+together they cover `period`: every instant of the period lies in an interval
+or in a gap (ETP-SEM-025). A resolver MUST NOT leave a span of the period
+unaccounted for, and a consumer MUST NOT read an uncovered span, or a gap, as a
+zero or default price. An explicit price of `0` is an interval; a price that is
+not known is a gap (`UNKNOWN_PRICE`).
+
+Validity, price availability and fitness for use are distinct. A schedule that
+satisfies the schema, ETP-SEM-024 and ETP-SEM-025 is valid whatever its gaps; a
+schedule made only of gaps is valid and prices nothing. Prices are available
+for the spans of its intervals only. Whether a schedule may be billed or
+exported is decided by its consumer (see below), not by its validity.
 
 Carrying the gaps inside the schedule, and giving each gap an `end`, is new in
 0.1. The reference implementation's resolver, `resolvePlan`, returns the
@@ -906,6 +917,7 @@ marked withdrawn.
 | ETP-SEM-022 | LOSSLESS_WITH_LOSS             | conversion report        | document |
 | ETP-SEM-023 | STATUS_WITHOUT_FINDING         | conversion report        | document |
 | ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER        | resolved schedule        | document |
+| ETP-SEM-025 | SCHEDULE_COVERAGE              | resolved schedule        | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -993,6 +1005,13 @@ marked withdrawn.
   entries overlap, intervals and gaps taken together; each interval and each gap
   lies within `period`; and each `versionId` of an interval appears in
   `versionIds`. Reported at an offending interval or gap.
+- **ETP-SEM-025 SCHEDULE_COVERAGE.** In a resolved schedule, `period.start` is
+  earlier than `period.end`, and the intervals and gaps taken together, each
+  clipped to `period`, leave no instant of `period` uncovered. Overlaps and
+  entries outside `period` are ETP-SEM-024 defects and do not by themselves
+  break this rule. Reported at `/period`: once for an empty or inverted period
+  (coverage is then not checked), otherwise once per maximal uncovered span,
+  whose bounds the detail gives.
 
 ## 14. Security and privacy considerations
 

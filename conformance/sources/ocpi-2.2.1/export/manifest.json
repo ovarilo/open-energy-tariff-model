@@ -285,33 +285,6 @@
       }
     },
     {
-      "id": "export/empty",
-      "kind": "conversion",
-      "category": "format-conversion",
-      "features": ["source-refusal"],
-      "specSections": ["12.2"],
-      "description": "A schedule without any interval is refused: there is no price to write.",
-      "input": {
-        "document": "schedules/empty.json",
-        "options": {
-          "countryCode": "FR",
-          "partyId": "EXA",
-          "tariffId": "export-case",
-          "lastUpdated": "2026-07-01T00:00:00Z",
-          "vatRatePercent": "20"
-        }
-      },
-      "expect": {
-        "status": "UNSUPPORTED",
-        "findings": [
-          {
-            "code": "EMPTY_SCHEDULE",
-            "category": "MISSING_DATA"
-          }
-        ]
-      }
-    },
-    {
       "id": "round-trip/semantic/flat",
       "kind": "round-trip",
       "category": "round-trip",

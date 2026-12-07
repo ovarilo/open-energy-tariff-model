@@ -1,11 +1,12 @@
 // Semantic rules of the Energy Tariff Pivot 0.1 (§13) on a snapshot, a
 // conversion report or a resolved schedule alone: ETP-SEM-017, -018, -022,
-// -023 and -024. Each negative case asserts the whole list of findings, so a
+// -023, -024 and -025. Each negative case asserts the whole list of findings, so a
 // rule that fires where the specification does not apply it fails too.
 import { describe, expect, test } from 'vite-plus/test';
 import { type FindingCategory, validatePivotSemantics } from '../../src/index.ts';
 import {
   consumer,
+  type Draft,
   edited,
   finding,
   report,
@@ -143,6 +144,8 @@ describe('ETP-SEM-023 STATUS_WITHOUT_FINDING', () => {
 describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
   const at = (path: string) =>
     finding('ETP-SEM-024', 'SCHEDULE_INTERVAL_ORDER', 'resolved-schedule', path);
+  // A defect that leaves part of the period uncovered also breaks ETP-SEM-025.
+  const uncovered = finding('ETP-SEM-025', 'SCHEDULE_COVERAGE', 'resolved-schedule', '/period');
   const zoned = (date: string, time: string) => `${date}T${time}:00+02:00[Europe/Paris]`;
   const check = (edit: Parameters<typeof edited<ReturnType<typeof schedule>>>[1]) =>
     validatePivotSemantics({ schedule: edited(schedule(), edit) }, consumer);
@@ -169,7 +172,10 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
   });
 
   test('a gap whose start is not earlier than its end', () => {
-    expect(check((s) => void (s.gaps[0]!.end = s.gaps[0]!.start))).toEqual([at('/gaps/0')]);
+    expect(check((s) => void (s.gaps[0]!.end = s.gaps[0]!.start))).toEqual([
+      at('/gaps/0'),
+      uncovered,
+    ]);
   });
 
   test('intervals out of order', () => {
@@ -211,7 +217,7 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
           start: zoned('2026-08-01', '11:00'),
         });
       }),
-    ).toEqual([at('/intervals/1')]);
+    ).toEqual([at('/intervals/1'), uncovered]);
   });
 
   test('an interval and a gap that overlap, at the later of the two', () => {
@@ -225,7 +231,7 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
         s.gaps[0]!.start = zoned('2026-08-01', '00:00');
         s.gaps[0]!.end = zoned('2026-08-01', '01:00');
       }),
-    ).toEqual([at('/intervals/0')]);
+    ).toEqual([at('/intervals/0'), uncovered]);
   });
 
   test('entries are compared as instants, whatever their offset', () => {
@@ -256,6 +262,130 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
         s.intervals[0]!.endTime = '00:00';
         s.gaps[0]!.end = s.gaps[0]!.start;
       }),
-    ).toEqual([at('/intervals/0')]);
+    ).toEqual([at('/intervals/0'), uncovered]);
   });
 });
+
+describe('ETP-SEM-025 SCHEDULE_COVERAGE', () => {
+  const zoned = (date: string, time: string) => `${date}T${time}:00+02:00[Europe/Paris]`;
+  const check = (edit: Parameters<typeof edited<ReturnType<typeof schedule>>>[1]) =>
+    validatePivotSemantics({ schedule: edited(schedule(), edit) }, consumer);
+  const coverage = (detail: string) => ({
+    ...finding('ETP-SEM-025', 'SCHEDULE_COVERAGE', 'resolved-schedule', '/period'),
+    detail,
+  });
+  const hole = (start: string, end: string) =>
+    coverage(`period: [${start}, ${end}) lies in no interval and no gap`);
+
+  test('intervals and gaps that together cover the period are accepted', () => {
+    expect(validatePivotSemantics({ schedule: schedule() }, consumer)).toEqual([]);
+  });
+
+  test('a schedule made only of gaps is valid', () => {
+    expect(
+      check((s) => {
+        s.intervals = [];
+        s.versionIds = [];
+        s.gaps[0]!.start = s.period.start;
+      }),
+    ).toEqual([]);
+  });
+
+  test('an undeclared span is reported at /period with its bounds', () => {
+    expect(check((s) => void (s.gaps = []))).toEqual([
+      hole(zoned('2026-08-01', '12:00'), s0().period.end),
+    ]);
+  });
+
+  test('each maximal uncovered span is reported once, in order', () => {
+    expect(
+      check((s) => {
+        s.intervals[0]!.startTime = '06:00';
+        s.intervals[0]!.start = zoned('2026-08-01', '06:00');
+        s.gaps[0]!.start = zoned('2026-08-01', '18:00');
+        s.gaps[0]!.end = zoned('2026-08-01', '20:00');
+      }),
+    ).toEqual([
+      hole(s0().period.start, zoned('2026-08-01', '06:00')),
+      hole(zoned('2026-08-01', '12:00'), zoned('2026-08-01', '18:00')),
+      hole(zoned('2026-08-01', '20:00'), s0().period.end),
+    ]);
+  });
+
+  test('a schedule without interval and without gap is one uncovered span', () => {
+    expect(
+      check((s) => {
+        s.intervals = [];
+        s.versionIds = [];
+        s.gaps = [];
+      }),
+    ).toEqual([hole(s0().period.start, s0().period.end)]);
+  });
+
+  test('an empty or inverted period is reported once, coverage unchecked', () => {
+    const empty = (s: Draft<ReturnType<typeof schedule>>) => {
+      s.intervals = [];
+      s.versionIds = [];
+      s.gaps = [];
+    };
+    expect(
+      check((s) => {
+        empty(s);
+        s.period.end = s.period.start;
+      }),
+    ).toEqual([
+      coverage(`period: start ${s0().period.start} is not earlier than end ${s0().period.start}`),
+    ]);
+    expect(
+      check((s) => {
+        empty(s);
+        [s.period.start, s.period.end] = [s.period.end, s.period.start];
+      }),
+    ).toEqual([
+      coverage(`period: start ${s0().period.end} is not earlier than end ${s0().period.start}`),
+    ]);
+  });
+
+  test('an overlap that leaves nothing uncovered is not a coverage defect', () => {
+    expect(check((s) => void (s.gaps[0]!.start = zoned('2026-08-01', '11:00')))).toEqual([
+      finding('ETP-SEM-024', 'SCHEDULE_INTERVAL_ORDER', 'resolved-schedule', '/gaps/0'),
+    ]);
+  });
+
+  test('an entry beyond the period covers only its part inside the period', () => {
+    expect(check((s) => void (s.gaps[0]!.end = '2026-08-02T06:00:00+02:00[Europe/Paris]'))).toEqual(
+      [finding('ETP-SEM-024', 'SCHEDULE_INTERVAL_ORDER', 'resolved-schedule', '/gaps/0')],
+    );
+    expect(
+      check((s) => {
+        s.gaps[0]!.start = '2026-08-02T00:00:00+02:00[Europe/Paris]';
+        s.gaps[0]!.end = '2026-08-02T06:00:00+02:00[Europe/Paris]';
+      }),
+    ).toEqual([
+      finding('ETP-SEM-024', 'SCHEDULE_INTERVAL_ORDER', 'resolved-schedule', '/gaps/0'),
+      hole(zoned('2026-08-01', '12:00'), s0().period.end),
+    ]);
+  });
+
+  test('a 25-hour day starting at 06:00 is covered by entries met at local midnight', () => {
+    const start = '2026-10-24T06:00:00+02:00[Europe/Paris]';
+    const midnight = '2026-10-25T00:00:00+02:00[Europe/Paris]';
+    const end = '2026-10-25T06:00:00+01:00[Europe/Paris]';
+    const dst = (gapEnd: string) =>
+      check((s) => {
+        s.period = { start, end };
+        const interval = s.intervals[0]!;
+        Object.assign(interval, { date: '2026-10-24', startTime: '06:00', endTime: '24:00' });
+        Object.assign(interval, { start, end: midnight });
+        s.gaps[0]!.start = midnight;
+        s.gaps[0]!.end = gapEnd;
+      });
+    expect(dst(end)).toEqual([]);
+    expect(dst('2026-10-25T06:00:00+02:00[Europe/Paris]')).toEqual([
+      hole('2026-10-25T06:00:00+02:00[Europe/Paris]', end),
+    ]);
+  });
+});
+
+/** The unedited schedule. */
+const s0 = () => schedule();

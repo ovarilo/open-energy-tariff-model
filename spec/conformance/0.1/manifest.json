@@ -1313,6 +1313,126 @@
       "expect": { "codes": ["ETP-SEM-024"] }
     },
     {
+      "id": "semantic/etp-sem-025-schedule-coverage-leading-hole",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "The first hours of the period lie in no interval and no gap.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-leading-hole.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-025-schedule-coverage-trailing-hole",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "The last hours of the period lie in no interval and no gap.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-trailing-hole.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-025-schedule-coverage-internal-hole",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "A span between an interval and a gap lies in neither.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-internal-hole.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-025-schedule-coverage-several-holes",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "Three uncovered spans; codes are compared as a set, so the count of findings is checked by unit tests.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-several-holes.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-025-schedule-coverage-without-entries",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "No interval and no gap: the whole period is uncovered.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-without-entries.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-025-schedule-coverage-empty-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "The period starts where it ends.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-empty-period.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-025-schedule-coverage-inverted-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "The period ends before it starts.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-inverted-period.json" },
+      "expect": { "codes": ["ETP-SEM-025"] }
+    },
+    {
+      "id": "semantic/etp-sem-024-schedule-overlap-without-hole",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "An interval and a gap overlap but leave nothing uncovered: ETP-SEM-024 only.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-overlap.json" },
+      "expect": { "codes": ["ETP-SEM-024"] }
+    },
+    {
+      "id": "semantic/etp-sem-024-schedule-gap-beyond-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "A gap runs past the end of the period; clipped to the period it covers the rest of it: ETP-SEM-024 only.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-gap-beyond-period.json" },
+      "expect": { "codes": ["ETP-SEM-024"] }
+    },
+    {
+      "id": "semantic/valid-schedule-gaps-only",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "A schedule made only of gaps is valid and prices nothing.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-gaps-only.json" },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/valid-schedule-adjacent-interval-and-gap",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5", "13"],
+      "description": "An interval and a gap that meet exactly cover the period.",
+      "documents": { "resolved-schedule": "schema/valid/resolved-schedule-with-gap.json" },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/valid-schedule-25-hour-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "dst-transitions", "tariff-day-start"],
+      "specSections": ["7.5", "8.7", "13"],
+      "description": "A 25-hour tariff day starting at 06:00, covered by two intervals met at local midnight.",
+      "documents": { "resolved-schedule": "semantic/resolved-schedule-25-hour-day.json" },
+      "expect": { "codes": [] }
+    },
+    {
       "id": "resolution/base",
       "kind": "resolution",
       "category": "temporal-resolution",
