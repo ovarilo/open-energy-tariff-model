@@ -1,0 +1,17 @@
+{
+  "specVersion": "0.1",
+  "status": "PARTIAL",
+  "source": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  },
+  "findings": [
+    {
+      "code": "EXAMPLE",
+      "category": "PRECISION_LOSS",
+      "detail": "Synthetic.",
+      "path": "versions/0/price"
+    }
+  ]
+}
