@@ -15,7 +15,11 @@ import {
   nativeOcpiToTariffPlan,
   type NativeOcpiTariff221,
 } from '../../src/importers/ocpi/import-native.ts';
-import { ocpiPriceAtDeclaredScale } from '../../src/importers/ocpi/price.ts';
+import {
+  OCPI_PRICE_MAX_FRACTION_DIGITS,
+  OCPI_PRICE_MAX_INTEGER_DIGITS,
+  ocpiPriceAtDeclaredScale,
+} from '../../src/importers/ocpi/price.ts';
 import { fixturePath } from '../support/fixtures.ts';
 
 // Synthetic tariffs written for these tests (CC0-1.0, like fixtures/).
@@ -77,6 +81,78 @@ describe('OCPI price at the declared scale (rule D)', () => {
     ['1.000000000000000000001', '1.000000000000000000001'],
   ])('%s is written %s', (lexeme, expected) => {
     expect(ocpiPriceAtDeclaredScale(lexeme)).toBe(expected);
+  });
+
+  test.each([
+    [`0.${'1'.repeat(OCPI_PRICE_MAX_FRACTION_DIGITS)}`, `0.${'1'.repeat(30)}`],
+    [`${'9'.repeat(OCPI_PRICE_MAX_INTEGER_DIGITS)}.5`, '999999999999999.5000'],
+  ])('%s is at the bound and written %s', (lexeme, expected) => {
+    expect(ocpiPriceAtDeclaredScale(lexeme)).toBe(expected);
+  });
+
+  test.each([
+    '1e1000000',
+    '1e-1000000',
+    '2.5E+20',
+    `0.${'1'.repeat(31)}`,
+    '1000000000000000',
+    String(1e308),
+  ])('%s is out of range and not formatted', (lexeme) => {
+    expect(ocpiPriceAtDeclaredScale(lexeme)).toBeUndefined();
+  });
+});
+
+describe('OCPI prices out of range', () => {
+  const outOfRange = (result: ConversionResult<NativeOcpiTariff221>) => {
+    const started = performance.now();
+    const mapped = nativeOcpiToTariffPlan(native(result), options);
+    const elapsed = performance.now() - started;
+    expect(mapped.status).toBe('PARTIAL');
+    expect(energyPrices(mapped.data!)).toEqual([null]);
+    expect(report(mapped).findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'PRICE_OUT_OF_RANGE',
+          category: 'UNSUPPORTED_FEATURE',
+          path: '/elements/0/price_components/0/price',
+        }),
+      ]),
+    );
+    // No price is expanded into a huge string, so the mapping stays fast.
+    expect(JSON.stringify(mapped).length).toBeLessThan(5000);
+    expect(elapsed).toBeLessThan(1000);
+  };
+
+  test.each(['1e-1000000', '2.5E+20', `0.${'1'.repeat(31)}`])(
+    'raw %s gives an unknown price and a finding',
+    (lexeme) => {
+      const result = importNativeOcpiTariff221Source(tariffText(lexeme));
+      expect(result.status).toBe('LOSSLESS');
+      outOfRange(result);
+    },
+  );
+
+  // JSON.parse reads this lexeme as Infinity, which the OCPI schema refuses
+  // before any mapping: the import itself is UNSUPPORTED, with a classified
+  // finding on the price.
+  test('raw 1e1000000 is refused at import, on the price', () => {
+    const started = performance.now();
+    const result = importNativeOcpiTariff221Source(tariffText('1e1000000'));
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(report(result).findings).toEqual([
+      expect.objectContaining({
+        code: 'OCPI_SCHEMA_INVALID',
+        category: 'UNMAPPED_FIELD',
+        path: '/elements/0/price_components/0/price',
+      }),
+    ]);
+  });
+
+  test('an object price of 1e308 gives an unknown price and a finding', () => {
+    const result = importNativeOcpiTariff221(JSON.parse(tariffText('1e308')));
+    expect(result.status).toBe('LOSSLESS');
+    outOfRange(result);
   });
 });
 

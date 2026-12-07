@@ -1,4 +1,8 @@
-import { nativeOcpiPrice } from './price.ts';
+import {
+  nativeOcpiPrice,
+  OCPI_PRICE_MAX_FRACTION_DIGITS,
+  OCPI_PRICE_MAX_INTEGER_DIGITS,
+} from './price.ts';
 import type { ConversionFinding, FindingCategory } from '../../domain/conversion-report.ts';
 import {
   partial,
@@ -120,10 +124,21 @@ export function nativeOcpiToTariffPlan(
       }
       if (!mappable) return;
       const timeWindows = timeWindowsOf(restrictions);
+      const { price, lexeme } = nativeOcpiPrice(native, i, j);
+      if (price === undefined) {
+        // An unknown price (RFC §9.4), never a zero or a rounded one.
+        const shown = lexeme.length > 40 ? `${lexeme.slice(0, 40)}…` : lexeme;
+        warnings.push({
+          code: 'PRICE_OUT_OF_RANGE',
+          category: 'UNSUPPORTED_FEATURE',
+          path: jsonPointer('elements', i, 'price_components', j, 'price'),
+          detail: `Price ${shown} exceeds ${OCPI_PRICE_MAX_INTEGER_DIGITS} integer or ${OCPI_PRICE_MAX_FRACTION_DIGITS} fractional digits; the element is mapped with an unknown price`,
+        });
+      }
       elements.push({
         id: path,
         ...(timeWindows === undefined ? {} : { conditions: { timeWindows } }),
-        priceComponents: [{ dimension: 'ENERGY', price: nativeOcpiPrice(native, i, j) }],
+        priceComponents: [{ dimension: 'ENERGY', price: price ?? null }],
       });
     });
   });

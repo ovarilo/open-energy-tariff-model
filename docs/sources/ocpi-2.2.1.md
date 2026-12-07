@@ -229,6 +229,15 @@ importer.
   declares, so a conforming price gives no `PRICE_PRECISION` finding. The
   OCPI exporter writes 4 decimals, so an import → export → import round trip
   is stable.
+- **Magnitude bound.** A JSON number may carry a huge exponent, and writing
+  it in full could build a string of millions of digits. Before formatting,
+  the mapping checks the exponent: a price that is not finite, has more than
+  30 significant fractional digits or more than 15 integer digits gives the
+  `PRICE_OUT_OF_RANGE` finding (`UNSUPPORTED_FEATURE`, on the price) and an
+  unknown price (`price: null`) on its element, never a zero or a rounded
+  value. The native import and the passthrough do not format prices. A
+  lexeme too large for binary64 (`1e1000000`) parses as an infinite number,
+  which the OCPI schema check refuses at import (`OCPI_SCHEMA_INVALID`).
 - **Parsed object given.** Prices are read from the numbers already parsed,
   through their shortest round-trip decimal form, then written at the same
   declared scale. For every price that a binary64 number represents, both
