@@ -1,0 +1,23 @@
+{
+  "specVersion": "0.1",
+  "status": "PARTIAL",
+  "source": {
+    "format": "gladys-energy-contracts/v1",
+    "sourceId": "synthetic-peak-off-peak",
+    "licence": "NOASSERTION"
+  },
+  "findings": [
+    {
+      "code": "UNMAPPED_NOTE",
+      "category": "UNMAPPED_FIELD",
+      "path": "/synthetic-peak-off-peak/6/2/price",
+      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable."
+    },
+    {
+      "code": "UNMAPPED_NOTE",
+      "category": "UNMAPPED_FIELD",
+      "path": "/synthetic-peak-off-peak/6/5/price",
+      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable."
+    }
+  ]
+}
