@@ -1,9 +1,14 @@
 {
+  "manifestVersion": "1.0.0",
   "specVersion": "0.1",
+  "scope": { "kind": "pivot" },
   "cases": [
     {
       "id": "schema/valid/tariff-plan-minimal",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-minimal.json",
       "expect": {
@@ -13,6 +18,9 @@
     {
       "id": "schema/valid/contract-minimal",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract"],
+      "specSections": ["5"],
       "schema": "contract",
       "document": "schema/valid/contract-minimal.json",
       "expect": {
@@ -22,6 +30,9 @@
     {
       "id": "schema/valid/calendar-observation-snapshot-confirmed-and-unknown",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["calendar-observation-snapshot", "observation-status"],
+      "specSections": ["6", "6.1"],
       "schema": "calendar-observation-snapshot",
       "document": "schema/valid/calendar-observation-snapshot-confirmed-and-unknown.json",
       "expect": {
@@ -31,6 +42,9 @@
     {
       "id": "schema/valid/conversion-report-partial",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report"],
+      "specSections": ["12.1", "12.2"],
       "schema": "conversion-report",
       "document": "schema/valid/conversion-report-partial.json",
       "expect": {
@@ -40,6 +54,9 @@
     {
       "id": "schema/valid/tariff-plan-unknown-and-negative-prices",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["unknown-price", "negative-price"],
+      "specSections": ["4.7", "9.4"],
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-unknown-and-negative-prices.json",
       "expect": {
@@ -49,6 +66,9 @@
     {
       "id": "schema/valid/resolved-schedule-with-gap",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["resolved-schedule", "schedule-gaps"],
+      "specSections": ["7.5"],
       "schema": "resolved-schedule",
       "document": "schema/valid/resolved-schedule-with-gap.json",
       "expect": {
@@ -58,6 +78,9 @@
     {
       "id": "schema/valid/resolved-schedule-sum-contributions",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["resolved-schedule", "schedule-contributions"],
+      "specSections": ["7.5"],
       "schema": "resolved-schedule",
       "document": "schema/valid/resolved-schedule-sum-contributions.json",
       "expect": {
@@ -67,6 +90,9 @@
     {
       "id": "schema/valid/tariff-plan-time-zone-est5edt",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["time-zones"],
+      "specSections": ["3.4"],
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-time-zone-est5edt.json",
       "expect": {
@@ -76,6 +102,9 @@
     {
       "id": "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["time-zones"],
+      "specSections": ["3.4"],
       "schema": "tariff-plan",
       "document": "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5.json",
       "expect": {
@@ -85,6 +114,9 @@
     {
       "id": "schema/invalid/price-as-number",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/price-as-number.json",
       "expect": {
@@ -100,6 +132,9 @@
     {
       "id": "schema/invalid/price-with-decimal-comma",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/price-with-decimal-comma.json",
       "expect": {
@@ -115,6 +150,9 @@
     {
       "id": "schema/invalid/dimension-flat",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["closed-dimension-set"],
+      "specSections": ["4.7"],
       "schema": "tariff-plan",
       "document": "schema/invalid/dimension-flat.json",
       "expect": {
@@ -130,6 +168,9 @@
     {
       "id": "schema/invalid/dimension-demand",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["closed-dimension-set"],
+      "specSections": ["4.7"],
       "schema": "tariff-plan",
       "document": "schema/invalid/dimension-demand.json",
       "expect": {
@@ -145,6 +186,9 @@
     {
       "id": "schema/invalid/subscription-without-period",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscription-component"],
+      "specSections": ["4.7"],
       "schema": "tariff-plan",
       "document": "schema/invalid/subscription-without-period.json",
       "expect": {
@@ -160,6 +204,9 @@
     {
       "id": "schema/invalid/energy-with-period",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-components"],
+      "specSections": ["4.7"],
       "schema": "tariff-plan",
       "document": "schema/invalid/energy-with-period.json",
       "expect": {
@@ -179,6 +226,9 @@
     {
       "id": "schema/invalid/empty-component-groups",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["component-groups"],
+      "specSections": ["4.3", "4.4"],
       "schema": "tariff-plan",
       "document": "schema/invalid/empty-component-groups.json",
       "expect": {
@@ -194,6 +244,9 @@
     {
       "id": "schema/invalid/empty-price-components",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-components"],
+      "specSections": ["4.5"],
       "schema": "tariff-plan",
       "document": "schema/invalid/empty-price-components.json",
       "expect": {
@@ -209,6 +262,9 @@
     {
       "id": "schema/invalid/unknown-composition",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["component-groups"],
+      "specSections": ["4.4"],
       "schema": "tariff-plan",
       "document": "schema/invalid/unknown-composition.json",
       "expect": {
@@ -224,6 +280,9 @@
     {
       "id": "schema/invalid/missing-spec-version",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["spec-version"],
+      "specSections": ["3.1"],
       "schema": "tariff-plan",
       "document": "schema/invalid/missing-spec-version.json",
       "expect": {
@@ -239,6 +298,9 @@
     {
       "id": "schema/invalid/spec-version-1.0",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["spec-version"],
+      "specSections": ["3.1", "10.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/spec-version-1.0.json",
       "expect": {
@@ -254,6 +316,9 @@
     {
       "id": "schema/invalid/window-starting-at-24-00",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["time-windows", "local-dates-and-times"],
+      "specSections": ["3.3", "4.6"],
       "schema": "tariff-plan",
       "document": "schema/invalid/window-starting-at-24-00.json",
       "expect": {
@@ -269,6 +334,9 @@
     {
       "id": "schema/invalid/extra-top-level-field",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1", "11"],
       "schema": "tariff-plan",
       "document": "schema/invalid/extra-top-level-field.json",
       "expect": {
@@ -284,6 +352,9 @@
     {
       "id": "schema/invalid/time-zone-with-space",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["time-zones"],
+      "specSections": ["3.4"],
       "schema": "tariff-plan",
       "document": "schema/invalid/time-zone-with-space.json",
       "expect": {
@@ -299,6 +370,9 @@
     {
       "id": "schema/invalid/lower-case-currency",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["currency"],
+      "specSections": ["3.5"],
       "schema": "tariff-plan",
       "document": "schema/invalid/lower-case-currency.json",
       "expect": {
@@ -314,6 +388,9 @@
     {
       "id": "schema/invalid/unknown-gap-reason",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["schedule-gaps"],
+      "specSections": ["7.5"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/unknown-gap-reason.json",
       "expect": {
@@ -329,6 +406,9 @@
     {
       "id": "schema/invalid/gap-without-end",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["schedule-gaps"],
+      "specSections": ["7.5"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/gap-without-end.json",
       "expect": {
@@ -344,6 +424,9 @@
     {
       "id": "schema/invalid/unknown-day-with-value",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["observation-status"],
+      "specSections": ["6.1"],
       "schema": "calendar-observation-snapshot",
       "document": "schema/invalid/unknown-day-with-value.json",
       "expect": {
@@ -363,6 +446,9 @@
     {
       "id": "schema/invalid/unknown-finding-category",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["finding-categories"],
+      "specSections": ["12.2"],
       "schema": "conversion-report",
       "document": "schema/invalid/unknown-finding-category.json",
       "expect": {
@@ -378,6 +464,9 @@
     {
       "id": "schema/invalid/plan-version-subscribed-power-zero",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscribed-power", "decimal-values"],
+      "specSections": ["3.2", "4.3"],
       "schema": "tariff-plan",
       "document": "schema/invalid/plan-version-subscribed-power-zero.json",
       "expect": {
@@ -393,6 +482,9 @@
     {
       "id": "schema/invalid/contract-subscribed-power-zero",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscribed-power", "decimal-values"],
+      "specSections": ["3.2", "5"],
       "schema": "contract",
       "document": "schema/invalid/contract-subscribed-power-zero.json",
       "expect": {
@@ -408,6 +500,9 @@
     {
       "id": "schema/invalid/contract-subscribed-power-negative",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscribed-power", "decimal-values"],
+      "specSections": ["3.2", "5"],
       "schema": "contract",
       "document": "schema/invalid/contract-subscribed-power-negative.json",
       "expect": {
@@ -423,6 +518,9 @@
     {
       "id": "schema/invalid/contract-empty-off-peak-windows",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-time-bands"],
+      "specSections": ["5"],
       "schema": "contract",
       "document": "schema/invalid/contract-empty-off-peak-windows.json",
       "expect": {
@@ -438,6 +536,9 @@
     {
       "id": "schema/invalid/provider-without-name",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
       "schema": "tariff-plan",
       "document": "schema/invalid/provider-without-name.json",
       "expect": {
@@ -453,6 +554,9 @@
     {
       "id": "schema/invalid/calendar-reference-empty-values",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["calendar-references"],
+      "specSections": ["4.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/calendar-reference-empty-values.json",
       "expect": {
@@ -468,6 +572,9 @@
     {
       "id": "schema/invalid/calendar-reference-duplicate-values",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["calendar-references"],
+      "specSections": ["4.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/calendar-reference-duplicate-values.json",
       "expect": {
@@ -483,6 +590,9 @@
     {
       "id": "schema/invalid/day-starts-at-24-00",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-day-start", "local-dates-and-times"],
+      "specSections": ["3.3", "4.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/day-starts-at-24-00.json",
       "expect": {
@@ -498,6 +608,9 @@
     {
       "id": "schema/invalid/provisional-day-without-value",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["observation-status"],
+      "specSections": ["6.1"],
       "schema": "calendar-observation-snapshot",
       "document": "schema/invalid/provisional-day-without-value.json",
       "expect": {
@@ -517,6 +630,9 @@
     {
       "id": "schema/invalid/local-date-february-30",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["local-dates-and-times", "effective-dates"],
+      "specSections": ["3.3", "4.3"],
       "schema": "tariff-plan",
       "document": "schema/invalid/local-date-february-30.json",
       "expect": {
@@ -532,6 +648,9 @@
     {
       "id": "schema/invalid/decimal-leading-dot",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/decimal-leading-dot.json",
       "expect": {
@@ -551,6 +670,9 @@
     {
       "id": "schema/invalid/decimal-exponent",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/decimal-exponent.json",
       "expect": {
@@ -570,6 +692,9 @@
     {
       "id": "schema/invalid/decimal-plus-sign",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/decimal-plus-sign.json",
       "expect": {
@@ -589,6 +714,9 @@
     {
       "id": "schema/invalid/zoned-date-time-without-zone",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["zoned-date-times"],
+      "specSections": ["3.3"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/zoned-date-time-without-zone.json",
       "expect": {
@@ -604,6 +732,9 @@
     {
       "id": "schema/invalid/zoned-date-time-without-offset",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["zoned-date-times"],
+      "specSections": ["3.3"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/zoned-date-time-without-offset.json",
       "expect": {
@@ -619,6 +750,9 @@
     {
       "id": "schema/invalid/interval-price-null",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["resolved-schedule", "unknown-price"],
+      "specSections": ["7.5", "9.4"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/interval-price-null.json",
       "expect": {
@@ -634,6 +768,9 @@
     {
       "id": "schema/invalid/empty-contributions",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["schedule-contributions"],
+      "specSections": ["7.5"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/empty-contributions.json",
       "expect": {
@@ -649,6 +786,9 @@
     {
       "id": "schema/invalid/contribution-without-element-id",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["schedule-contributions"],
+      "specSections": ["7.5"],
       "schema": "resolved-schedule",
       "document": "schema/invalid/contribution-without-element-id.json",
       "expect": {
@@ -664,6 +804,9 @@
     {
       "id": "schema/invalid/empty-time-windows",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["time-windows"],
+      "specSections": ["4.6"],
       "schema": "tariff-plan",
       "document": "schema/invalid/empty-time-windows.json",
       "expect": {
@@ -679,6 +822,9 @@
     {
       "id": "schema/invalid/finding-path-not-json-pointer",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report"],
+      "specSections": ["12.2"],
       "schema": "conversion-report",
       "document": "schema/invalid/finding-path-not-json-pointer.json",
       "expect": {
@@ -694,6 +840,9 @@
     {
       "id": "schema/invalid/lower-case-finding-code",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report"],
+      "specSections": ["12.2"],
       "schema": "conversion-report",
       "document": "schema/invalid/lower-case-finding-code.json",
       "expect": {
@@ -709,6 +858,9 @@
     {
       "id": "schema/invalid/spec-version-0.2",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["spec-version"],
+      "specSections": ["3.1", "10.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/spec-version-0.2.json",
       "expect": {
@@ -724,6 +876,15 @@
     {
       "id": "semantic/valid-all-documents-together",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": [
+        "tariff-plan",
+        "contract",
+        "calendar-observation-snapshot",
+        "resolved-schedule",
+        "conversion-report"
+      ],
+      "specSections": ["13", "15"],
       "documents": {
         "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
         "contract": "schema/valid/contract-minimal.json",
@@ -736,6 +897,9 @@
     {
       "id": "semantic/valid-required-extension-implemented",
       "kind": "semantic",
+      "category": "extension-handling",
+      "features": ["required-extensions"],
+      "specSections": ["11"],
       "documents": { "tariff-plan": "semantic/tariff-plan-required-extension.json" },
       "consumer": { "implementedExtensions": ["https://example.org/etp/demand"] },
       "expect": { "codes": [] }
@@ -743,6 +907,9 @@
     {
       "id": "semantic/etp-sem-002-unsupported-required-extension",
       "kind": "semantic",
+      "category": "extension-handling",
+      "features": ["required-extensions"],
+      "specSections": ["11", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-required-extension.json" },
       "consumer": { "implementedExtensions": [] },
       "expect": { "codes": ["ETP-SEM-002"] }
@@ -750,84 +917,126 @@
     {
       "id": "semantic/etp-sem-003-unknown-time-zone",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["time-zones"],
+      "specSections": ["3.4", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-unknown-time-zone.json" },
       "expect": { "codes": ["ETP-SEM-003"] }
     },
     {
       "id": "semantic/etp-sem-004-duplicate-version-id",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions"],
+      "specSections": ["4.3", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-version-id.json" },
       "expect": { "codes": ["ETP-SEM-004"] }
     },
     {
       "id": "semantic/etp-sem-005-empty-effective-range",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-dates"],
+      "specSections": ["8.1", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-empty-effective-range.json" },
       "expect": { "codes": ["ETP-SEM-005"] }
     },
     {
       "id": "semantic/etp-sem-006-version-overlap",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-dates", "plan-versions"],
+      "specSections": ["8.1", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-version-overlap.json" },
       "expect": { "codes": ["ETP-SEM-006"] }
     },
     {
       "id": "semantic/etp-sem-007-duplicate-group-id",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["component-groups"],
+      "specSections": ["4.4", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-group-id.json" },
       "expect": { "codes": ["ETP-SEM-007"] }
     },
     {
       "id": "semantic/etp-sem-008-duplicate-element-id",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["tariff-elements"],
+      "specSections": ["4.5", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-element-id.json" },
       "expect": { "codes": ["ETP-SEM-008"] }
     },
     {
       "id": "semantic/etp-sem-009-duplicate-calendar-reference",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["calendar-references"],
+      "specSections": ["4.2", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-calendar-reference.json" },
       "expect": { "codes": ["ETP-SEM-009"] }
     },
     {
       "id": "semantic/etp-sem-010-unknown-calendar-reference",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["4.6", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-unknown-calendar-reference.json" },
       "expect": { "codes": ["ETP-SEM-010"] }
     },
     {
       "id": "semantic/etp-sem-011-unknown-calendar-value",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["4.6", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-unknown-calendar-value.json" },
       "expect": { "codes": ["ETP-SEM-011"] }
     },
     {
       "id": "semantic/etp-sem-012-empty-time-window",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["time-windows", "contract-time-bands"],
+      "specSections": ["3.3", "5", "13"],
       "documents": { "contract": "semantic/contract-empty-off-peak-window.json" },
       "expect": { "codes": ["ETP-SEM-012"] }
     },
     {
       "id": "semantic/etp-sem-012-empty-plan-time-window",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["time-windows"],
+      "specSections": ["3.3", "4.6", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-empty-time-window.json" },
       "expect": { "codes": ["ETP-SEM-012"] }
     },
     {
       "id": "semantic/etp-sem-013-subscription-with-condition",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component"],
+      "specSections": ["4.7", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json" },
       "expect": { "codes": ["ETP-SEM-013"] }
     },
     {
       "id": "semantic/etp-sem-014-duplicate-dimension-in-element",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["price-components"],
+      "specSections": ["4.5", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-dimension-in-element.json" },
       "expect": { "codes": ["ETP-SEM-014"] }
     },
     {
       "id": "semantic/etp-sem-015-contract-plan-mismatch",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract"],
+      "specSections": ["5", "13"],
       "documents": {
         "tariff-plan": "schema/valid/tariff-plan-minimal.json",
         "contract": "semantic/contract-other-plan.json"
@@ -837,6 +1046,9 @@
     {
       "id": "semantic/etp-sem-016-subscribed-power-mismatch",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscribed-power"],
+      "specSections": ["7.4", "13"],
       "documents": {
         "tariff-plan": "semantic/tariff-plan-9-kva.json",
         "contract": "schema/valid/contract-minimal.json"
@@ -846,6 +1058,9 @@
     {
       "id": "semantic/etp-sem-017-observation-calendar-mismatch",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["calendar-observation-snapshot"],
+      "specSections": ["6", "13"],
       "documents": {
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-other-calendar.json"
       },
@@ -854,6 +1069,9 @@
     {
       "id": "semantic/etp-sem-018-conflicting-day-observations",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["observation-use"],
+      "specSections": ["6.3", "13"],
       "documents": {
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-conflicting-days.json"
       },
@@ -862,6 +1080,9 @@
     {
       "id": "semantic/etp-sem-019-observation-time-zone-mismatch",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["observation-use", "time-zones"],
+      "specSections": ["6.3", "13"],
       "documents": {
         "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-other-time-zone.json"
@@ -871,6 +1092,9 @@
     {
       "id": "semantic/etp-sem-020-undeclared-observed-value",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["observation-use", "calendar-references"],
+      "specSections": ["6.3", "13"],
       "documents": {
         "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-undeclared-value.json"
@@ -880,12 +1104,18 @@
     {
       "id": "semantic/etp-sem-022-lossless-with-loss",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["lossless-rule"],
+      "specSections": ["12.3", "13"],
       "documents": { "conversion-report": "semantic/conversion-report-lossless-with-loss.json" },
       "expect": { "codes": ["ETP-SEM-022"] }
     },
     {
       "id": "semantic/etp-sem-023-status-without-finding",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["conversion-report"],
+      "specSections": ["12.1", "13"],
       "documents": {
         "conversion-report": "semantic/conversion-report-partial-without-finding.json"
       },
@@ -894,12 +1124,18 @@
     {
       "id": "semantic/etp-sem-024-schedule-interval-order",
       "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule"],
+      "specSections": ["7.5", "13"],
       "documents": { "resolved-schedule": "semantic/resolved-schedule-undeclared-version.json" },
       "expect": { "codes": ["ETP-SEM-024"] }
     },
     {
       "id": "resolution/base",
       "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["resolved-schedule", "subscription-component"],
+      "specSections": ["7.1", "7.5"],
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
         "observations": [],
@@ -915,6 +1151,9 @@
     {
       "id": "resolution/peak-off-peak",
       "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-time-bands", "time-windows"],
+      "specSections": ["4.6", "7.4"],
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-peak-off-peak-6kva.json",
         "contract": "resolution/contract-peak-off-peak-6kva.json",
@@ -931,6 +1170,9 @@
     {
       "id": "resolution/tempo-day-start-and-version-change",
       "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tariff-day-start", "calendar-value-conditions", "version-change"],
+      "specSections": ["8.1", "8.2", "8.3"],
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
         "observations": [
@@ -948,6 +1190,9 @@
     {
       "id": "resolution/missing-observation",
       "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["missing-observation", "schedule-gaps"],
+      "specSections": ["7.5", "8.5"],
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
         "observations": [
@@ -965,6 +1210,9 @@
     {
       "id": "resolution/provisional-observation",
       "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["provisional-observation", "schedule-gaps"],
+      "specSections": ["6.3", "8.5"],
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
         "observations": ["resolution/calendar-observation-snapshot-provisional.json"],
@@ -980,6 +1228,9 @@
     {
       "id": "resolution/boundary-in-dst-gap",
       "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-transitions", "schedule-gaps"],
+      "specSections": ["8.7"],
       "input": {
         "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
         "observations": [],
@@ -995,6 +1246,9 @@
     {
       "id": "resolution/exclusive-overlap",
       "kind": "resolution",
+      "category": "component-composition",
+      "features": ["exclusive-composition", "schedule-gaps"],
+      "specSections": ["7.2"],
       "input": {
         "tariffPlan": "resolution/tariff-plan-exclusive-overlap.json",
         "observations": [],
@@ -1010,6 +1264,9 @@
     {
       "id": "resolution/first-match-order",
       "kind": "resolution",
+      "category": "component-composition",
+      "features": ["first-match-composition"],
+      "specSections": ["7.2"],
       "input": {
         "tariffPlan": "resolution/tariff-plan-first-match.json",
         "observations": [],
@@ -1025,6 +1282,9 @@
     {
       "id": "resolution/sum-group-without-match",
       "kind": "resolution",
+      "category": "component-composition",
+      "features": ["sum-composition", "schedule-contributions"],
+      "specSections": ["7.3", "7.5"],
       "input": {
         "tariffPlan": "resolution/tariff-plan-sum-surcharge.json",
         "observations": [],
@@ -1040,6 +1300,9 @@
     {
       "id": "resolution/no-group-contributes",
       "kind": "resolution",
+      "category": "component-composition",
+      "features": ["sum-composition", "schedule-gaps"],
+      "specSections": ["7.3", "7.5"],
       "input": {
         "tariffPlan": "resolution/tariff-plan-sum-only.json",
         "observations": [],
@@ -1055,6 +1318,9 @@
     {
       "id": "resolution/sum-keeps-largest-scale",
       "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["sum-composition", "decimal-scale"],
+      "specSections": ["7.3", "9.2"],
       "input": {
         "tariffPlan": "resolution/tariff-plan-sum-scale.json",
         "observations": [],
@@ -1070,6 +1336,9 @@
     {
       "id": "resolution/unknown-price",
       "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["unknown-price", "negative-price", "schedule-gaps"],
+      "specSections": ["9.4"],
       "input": {
         "tariffPlan": "schema/valid/tariff-plan-unknown-and-negative-prices.json",
         "observations": [],
@@ -1085,6 +1354,9 @@
     {
       "id": "resolution/refused-contract-of-other-plan",
       "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract"],
+      "specSections": ["7.4", "13"],
       "input": {
         "tariffPlan": "schema/valid/tariff-plan-minimal.json",
         "contract": "semantic/contract-other-plan.json",
@@ -1102,6 +1374,9 @@
     {
       "id": "resolution/refused-observation-in-other-time-zone",
       "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["observation-use", "time-zones"],
+      "specSections": ["6.3", "13"],
       "input": {
         "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
         "observations": ["semantic/calendar-observation-snapshot-other-time-zone.json"],
@@ -1118,6 +1393,9 @@
     {
       "id": "resolution/refused-required-extension-not-implemented",
       "kind": "resolution",
+      "category": "extension-handling",
+      "features": ["required-extensions"],
+      "specSections": ["11", "13"],
       "input": {
         "tariffPlan": "semantic/tariff-plan-required-extension.json",
         "observations": [],
@@ -1130,6 +1408,261 @@
       "expect": {
         "refused": true,
         "rule": "ETP-SEM-002"
+      }
+    },
+    {
+      "id": "resolution/tempo-23-hour-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tariff-day-start", "dst-transitions", "calendar-value-conditions"],
+      "specSections": ["8.3", "8.6", "8.7"],
+      "description": "The Tempo tariff day of 2026-03-28 runs from 06:00 to 06:00 across the spring transition: 23 hours, priced without a gap since no boundary falls in the skipped hour.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-dst-2026.json"],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-03-29"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-tempo-23-hour-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/tempo-25-hour-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tariff-day-start", "dst-transitions", "calendar-value-conditions"],
+      "specSections": ["8.3", "8.6", "8.7"],
+      "description": "The Tempo tariff day of 2026-10-24 runs from 06:00 to 06:00 across the autumn transition: 25 hours, priced without a gap since no boundary falls in the repeated hour.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-dst-2026.json"],
+        "period": {
+          "fromTariffDay": "2026-10-24",
+          "toTariffDay": "2026-10-25"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-tempo-25-hour-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/repeated-local-boundary",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-transitions", "schedule-gaps"],
+      "specSections": ["8.7"],
+      "description": "A window boundary at 02:30 on 2026-10-25 occurs twice in Europe/Paris: the local date is an AMBIGUOUS_LOCAL_TIME gap from its first span boundary onward.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-repeated-local-boundary.json"
+      }
+    },
+    {
+      "id": "resolution/corrected-observation",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["corrected-observation", "calendar-value-conditions", "version-change"],
+      "specSections": ["8.2", "8.5"],
+      "description": "The same plan and period as resolution/tempo-day-start-and-version-change, resolved with the source's later correction of 2026-07-31 (RED to WHITE): the schedule changes, the plan and its versions do not (identity/tempo-example-plan).",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-corrected-2026-07-31.json"],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-corrected-observation.json"
+      }
+    },
+    {
+      "id": "resolution/conflicting-sources",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["conflicting-observations", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "8.5"],
+      "description": "An authoritative snapshot (RED) and a mirror snapshot (BLUE) disagree on 2026-07-31: authority does not settle the conflict, the tariff day is a MISSING_CALENDAR_VALUE gap.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json",
+          "resolution/calendar-observation-snapshot-mirror-conflict.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-conflicting-sources.json"
+      }
+    },
+    {
+      "id": "resolution/conflicting-day-observations",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["conflicting-observations", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "13"],
+      "description": "One snapshot holds two differing CONFIRMED observations of 2026-08-01 (ETP-SEM-018): the day is read as UNKNOWN, a MISSING_CALENDAR_VALUE gap, and neither value is picked.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-conflicting-days.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-conflicting-day-observations.json"
+      }
+    },
+    {
+      "id": "resolution/first-match-missing-input-before-match",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["first-match-composition", "missing-observation", "zero-price"],
+      "specSections": ["7.2", "9.4"],
+      "description": "A FIRST_MATCH group whose second candidate needs a calendar value that is not given: spans where the first candidate does not match are MISSING_CALENDAR_VALUE gaps, though an unconditioned candidate follows; at midday the first candidate matches with an explicit price of 0, priced as free and not a gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-first-match-missing-input.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-first-match-missing-input.json"
+      }
+    },
+    {
+      "id": "resolution/sum-long-decimals",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["sum-composition", "decimal-values", "arbitrary-precision"],
+      "specSections": ["7.3", "9.1", "9.2"],
+      "description": "A SUM of two prices of more than 1,100 significant digits and different scales: the total is exact, at the largest scale, never rounded.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-long-decimals.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-long-decimals.json"
+      }
+    },
+    {
+      "id": "resolution/optional-extension-ignored",
+      "kind": "resolution",
+      "category": "extension-handling",
+      "features": ["optional-extensions"],
+      "specSections": ["11"],
+      "description": "The plan of resolution/first-match-order with extension data of a namespace the consumer does not implement and the plan does not require: it is ignored, the schedule is the same.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-first-match-with-extension.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "consumer": { "implementedExtensions": [] },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-first-match.json"
+      }
+    },
+    {
+      "id": "identity/revision-1",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "plan-versions"],
+      "specSections": ["10.1"],
+      "description": "Content hashes of a plan revision with two versions.",
+      "document": "identity/tariff-plan-revision-1.json",
+      "expect": {
+        "planContentHash": "233f7d3cdaf72308f3d706ce2029277fbedeaf279740c44077a73c1103fae6ec",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0b164d1ae5bcd0322ac524c13395eb70b1815b53d0208f456443ea5471bf9f52",
+          "identity-example@2026-08-01": "f9a356f938ca72122bf00b2c1b2fdd662060a989766af73c4088b74cda64f3ba"
+        }
+      }
+    },
+    {
+      "id": "identity/member-order-irrelevant",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash"],
+      "specSections": ["10.1"],
+      "description": "identity/revision-1 written with every object's members in another order: the canonical form, hence every hash, is unchanged.",
+      "document": "identity/tariff-plan-revision-1-reordered.json",
+      "expect": {
+        "planContentHash": "233f7d3cdaf72308f3d706ce2029277fbedeaf279740c44077a73c1103fae6ec",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0b164d1ae5bcd0322ac524c13395eb70b1815b53d0208f456443ea5471bf9f52",
+          "identity-example@2026-08-01": "f9a356f938ca72122bf00b2c1b2fdd662060a989766af73c4088b74cda64f3ba"
+        }
+      }
+    },
+    {
+      "id": "identity/decimal-scale-relevant",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "decimal-scale"],
+      "specSections": ["3.2", "10.1"],
+      "description": "identity/revision-1 with the price of its second version written 0.25 instead of 0.2500: the scale is content, so that version and the plan get other hashes.",
+      "document": "identity/tariff-plan-revision-1-rescaled.json",
+      "expect": {
+        "planContentHash": "0723d47881876a289b8497a924728442ac5455698188066f7580097cf1fb9d84",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0b164d1ae5bcd0322ac524c13395eb70b1815b53d0208f456443ea5471bf9f52",
+          "identity-example@2026-08-01": "8f9e51ba33062a32fd509ad8c5f6f2ebb027894acdc1fcac14f83745734a34e6"
+        }
+      }
+    },
+    {
+      "id": "identity/historical-correction",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "historical-correction"],
+      "specSections": ["8.2", "10.1"],
+      "description": "A later revision of identity/revision-1 correcting the price of its first, past version: that version gets a new hash under the same id, the untouched version keeps its hash.",
+      "document": "identity/tariff-plan-revision-2-corrected.json",
+      "expect": {
+        "planContentHash": "45a73fdcc81412111bd4d6ad5c7447f3c42effc3a17ce9a5aec2af0df7ebe654",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0ce72c3a96646fea164cd46aba000443d69228f23424c87d05dc53658fd9024f",
+          "identity-example@2026-08-01": "f9a356f938ca72122bf00b2c1b2fdd662060a989766af73c4088b74cda64f3ba"
+        }
+      }
+    },
+    {
+      "id": "identity/tempo-example-plan",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash"],
+      "specSections": ["8.2", "10.1"],
+      "description": "Hashes of the Tempo example plan, which resolution/tempo-day-start-and-version-change and resolution/corrected-observation both resolve: a corrected observation changes the schedule, never these hashes.",
+      "document": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+      "expect": {
+        "planContentHash": "2221ecced1ca38211b5a392d05a45f44b5527aae39d2b0a1e07cb8212e4f1273",
+        "versionContentHashes": {
+          "synthetic-tempo/6kVA@2026-02-01": "45f5138c033d8f6e62abe67f5f9624387080b375f475f09abb89658e726c1c8d",
+          "synthetic-tempo/6kVA@2026-08-01": "7c0a43a9b70431bff257628ff09445bc48c3e89bb2d7ea13f6ad8a8e40ecc901"
+        }
       }
     }
   ]

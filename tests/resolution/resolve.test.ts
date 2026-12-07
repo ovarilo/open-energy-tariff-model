@@ -132,6 +132,7 @@ describe('BASE', () => {
     expect(result.unmappedFeatures).toEqual([
       {
         code: 'FIXED_SUBSCRIPTION_CHARGE',
+        category: 'UNSUPPORTED_FEATURE',
         source: 'subscription',
         detail: expect.stringMatching(/synthetic-base\/6kVA@2026-08-01.*15\.5000.*MONTH/),
       },

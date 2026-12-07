@@ -347,7 +347,8 @@ function resolve(
         detail:
           `Tariff day ${tariffDay}: boundary at local time ${local.toPlainDate()} ` +
           `${formatTime(unsafe.minute % MINUTES_PER_DAY)} is ${unsafe.kind} in ${timeZone}; ` +
-          'M0 does not resolve it. Use windows whose boundaries avoid the DST transition.',
+          'ETP 0.1 defines no instant for it (Section 8.7), so the date is reported ' +
+          'as a gap instead of guessed. Place window boundaries outside the DST transition.',
       });
       continue;
     }
@@ -427,6 +428,9 @@ function resolve(
             ? [
                 {
                   code: 'FIXED_SUBSCRIPTION_CHARGE' as const,
+                  // A resolved schedule carries ENERGY prices only (§7.5): it
+                  // cannot express a subscription, a loss under §12.3.
+                  category: 'UNSUPPORTED_FEATURE' as const,
                   source: e.id,
                   detail:
                     `Version ${v.id} charges ` +

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/capabilities.schema.json",
+  "title": "Capability declaration of a conformance component",
+  "description": "What one component (the pivot core, an importer or an exporter) claims per feature of the feature catalog. A feature without a claim is NOT_EVALUATED. Every SUPPORTED, SUPPORTED_WITH_LOSS or PASSTHROUGH claim names the cases of the declared manifest that prove it.",
+  "type": "object",
+  "properties": {
+    "component": {
+      "description": "reference-core, or <role>/<source> such as importer/gladys-contracts-v1.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)?$"
+    },
+    "specVersion": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "scope": {
+      "description": "The scope of the manifest holding the evidence, as a manifest states it.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "pivot" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "source" },
+            "source": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+            "direction": { "enum": ["import", "export"] }
+          },
+          "required": ["kind", "source", "direction"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "manifest": {
+      "description": "Repository-relative path of the manifest holding the evidence; absent while the component has no case.",
+      "type": "string",
+      "minLength": 1
+    },
+    "claims": {
+      "description": "Claims keyed by feature id.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "additionalProperties": { "$ref": "#/$defs/claim" }
+    }
+  },
+  "required": ["component", "specVersion", "scope", "claims"],
+  "additionalProperties": false,
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "SUPPORTED",
+            "SUPPORTED_WITH_LOSS",
+            "PASSTHROUGH",
+            "UNSUPPORTED",
+            "NOT_EVALUATED"
+          ]
+        },
+        "evidence": {
+          "description": "Ids of cases of the manifest that cite the feature and pass.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false,
+      "if": {
+        "type": "object",
+        "properties": { "status": { "enum": ["SUPPORTED", "SUPPORTED_WITH_LOSS", "PASSTHROUGH"] } }
+      },
+      "then": {
+        "required": ["evidence"],
+        "properties": { "evidence": { "type": "array", "minItems": 1 } }
+      }
+    }
+  }
+}

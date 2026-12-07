@@ -1,0 +1,268 @@
+{
+  "component": "reference-core",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "pivot"
+  },
+  "manifest": "spec/conformance/0.1/manifest.json",
+  "claims": {
+    "arbitrary-precision": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/sum-long-decimals"]
+    },
+    "calendar-observation-snapshot": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/calendar-observation-snapshot-confirmed-and-unknown",
+        "semantic/valid-all-documents-together"
+      ]
+    },
+    "calendar-references": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/calendar-reference-empty-values",
+        "schema/invalid/calendar-reference-duplicate-values"
+      ]
+    },
+    "calendar-value-conditions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "semantic/etp-sem-010-unknown-calendar-reference",
+        "semantic/etp-sem-011-unknown-calendar-value"
+      ]
+    },
+    "closed-dimension-set": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/dimension-flat", "schema/invalid/dimension-demand"]
+    },
+    "component-groups": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/empty-component-groups", "schema/invalid/unknown-composition"]
+    },
+    "conflicting-observations": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/conflicting-sources", "resolution/conflicting-day-observations"]
+    },
+    "content-hash": {
+      "status": "SUPPORTED",
+      "evidence": ["identity/revision-1", "identity/member-order-irrelevant"]
+    },
+    "contract": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/valid/contract-minimal", "semantic/valid-all-documents-together"]
+    },
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/contract-empty-off-peak-windows",
+        "semantic/etp-sem-012-empty-time-window"
+      ]
+    },
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/conversion-report-partial",
+        "schema/invalid/finding-path-not-json-pointer"
+      ]
+    },
+    "corrected-observation": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/corrected-observation"]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/lower-case-currency"]
+    },
+    "decimal-scale": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/sum-keeps-largest-scale", "identity/decimal-scale-relevant"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/price-as-number", "schema/invalid/price-with-decimal-comma"]
+    },
+    "dst-transitions": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/boundary-in-dst-gap", "resolution/tempo-23-hour-tariff-day"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/local-date-february-30",
+        "semantic/etp-sem-005-empty-effective-range"
+      ]
+    },
+    "exclusive-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/exclusive-overlap"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/unknown-finding-category"]
+    },
+    "first-match-composition": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/first-match-order",
+        "resolution/first-match-missing-input-before-match"
+      ]
+    },
+    "historical-correction": {
+      "status": "SUPPORTED",
+      "evidence": ["identity/historical-correction"]
+    },
+    "local-dates-and-times": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/window-starting-at-24-00", "schema/invalid/day-starts-at-24-00"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["semantic/etp-sem-022-lossless-with-loss"]
+    },
+    "missing-observation": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/missing-observation",
+        "resolution/first-match-missing-input-before-match"
+      ]
+    },
+    "negative-price": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-unknown-and-negative-prices",
+        "resolution/unknown-price"
+      ]
+    },
+    "observation-status": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/calendar-observation-snapshot-confirmed-and-unknown",
+        "schema/invalid/unknown-day-with-value"
+      ]
+    },
+    "observation-use": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "semantic/etp-sem-018-conflicting-day-observations",
+        "semantic/etp-sem-019-observation-time-zone-mismatch"
+      ]
+    },
+    "optional-extensions": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/optional-extension-ignored"]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "semantic/etp-sem-004-duplicate-version-id",
+        "semantic/etp-sem-006-version-overlap"
+      ]
+    },
+    "price-components": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/energy-with-period", "schema/invalid/empty-price-components"]
+    },
+    "provisional-observation": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/provisional-observation"]
+    },
+    "required-extensions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "semantic/valid-required-extension-implemented",
+        "semantic/etp-sem-002-unsupported-required-extension"
+      ]
+    },
+    "resolved-schedule": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/resolved-schedule-with-gap",
+        "schema/valid/resolved-schedule-sum-contributions"
+      ]
+    },
+    "schedule-contributions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/resolved-schedule-sum-contributions",
+        "schema/invalid/empty-contributions"
+      ]
+    },
+    "schedule-gaps": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/valid/resolved-schedule-with-gap", "schema/invalid/unknown-gap-reason"]
+    },
+    "spec-version": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/missing-spec-version", "schema/invalid/spec-version-1.0"]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/plan-version-subscribed-power-zero",
+        "schema/invalid/contract-subscribed-power-zero"
+      ]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/subscription-without-period",
+        "semantic/etp-sem-013-subscription-with-condition"
+      ]
+    },
+    "sum-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/sum-group-without-match", "resolution/no-group-contributes"]
+    },
+    "tariff-day-start": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/day-starts-at-24-00",
+        "resolution/tempo-day-start-and-version-change"
+      ]
+    },
+    "tariff-elements": {
+      "status": "SUPPORTED",
+      "evidence": ["semantic/etp-sem-008-duplicate-element-id"]
+    },
+    "tariff-plan": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/valid/tariff-plan-minimal", "schema/invalid/extra-top-level-field"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["schema/invalid/window-starting-at-24-00", "schema/invalid/empty-time-windows"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-time-zone-est5edt",
+        "schema/valid/tariff-plan-time-zone-etc-gmt-plus-5"
+      ]
+    },
+    "unknown-price": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-unknown-and-negative-prices",
+        "schema/invalid/interval-price-null"
+      ]
+    },
+    "version-change": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/tempo-day-start-and-version-change",
+        "resolution/corrected-observation"
+      ]
+    },
+    "zero-price": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/first-match-missing-input-before-match"]
+    },
+    "zoned-date-times": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/zoned-date-time-without-zone",
+        "schema/invalid/zoned-date-time-without-offset"
+      ]
+    }
+  }
+}

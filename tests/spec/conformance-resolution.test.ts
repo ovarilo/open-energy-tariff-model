@@ -4,16 +4,16 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { runCase } from '../../scripts/conformance/runner.ts';
 import {
-  type CalendarObservationSnapshot,
-  type Contract,
   type PivotDocumentKind,
   resolvePlan,
   SEMANTIC_RULE_CODES,
   type SemanticRuleCode,
-  type TariffPlan,
+  toConversionReport,
   validatePivotDocument,
 } from '../../src/index.ts';
+import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
 
 interface ResolutionCase {
@@ -72,31 +72,35 @@ describe('pivot v0.1 resolution conformance manifest', () => {
     for (const document of onDisk) expect(referenced, document).toContain(document);
   });
 
-  test.each(resolutionCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    const plan: TariffPlan = load('tariff-plan', c.input.tariffPlan);
-    const contract: Contract | undefined =
-      c.input.contract === undefined ? undefined : load('contract', c.input.contract);
-    const observations: CalendarObservationSnapshot[] = c.input.observations.map((document) =>
-      load('calendar-observation-snapshot', document),
-    );
+  // Reference only: section 7.5 asks a resolver to report the SUBSCRIPTION
+  // components of the versions it uses; neither the finding code nor its
+  // category is normative, so the manifest cannot state them.
+  test('resolution/base reports its subscription in a PARTIAL conversion report', () => {
+    const c = resolutionCases.find((r) => r.id === 'resolution/base');
+    if (c === undefined) throw new Error('resolution/base is not in the manifest');
     const result = resolvePlan({
-      plan,
-      ...(contract === undefined ? {} : { contract }),
-      observations,
+      plan: load('tariff-plan', c.input.tariffPlan),
+      observations: [],
       period: c.input.period,
-      implementedExtensions: c.consumer?.implementedExtensions ?? [],
     });
-    if ('refused' in c.expect) {
-      expect(result.status).toBe('UNSUPPORTED');
-      expect(result.data).toBeUndefined();
-      const rule = c.expect.rule;
-      expect(
-        result.warnings.some((warning) => warning.startsWith(`${rule} `)),
-        `a warning carries ${rule}:\n${result.warnings.join('\n')}`,
-      ).toBe(true);
-      return;
-    }
-    const expected = load('resolved-schedule', c.expect.schedule);
-    expect(result.data, result.warnings.join('\n')).toEqual(expected);
+    const report = toConversionReport(result, {
+      format: 'energy-tariff-pivot',
+      sourceId: 'resolution/base',
+      licence: 'CC0-1.0',
+    });
+    expect(report.status).toBe('PARTIAL');
+    expect(report.findings.map(({ code, category }) => ({ code, category }))).toEqual([
+      { code: 'FIXED_SUBSCRIPTION_CHARGE', category: 'UNSUPPORTED_FEATURE' },
+    ]);
+    expect(validatePivotDocument('conversion-report', report)).toMatchObject({ ok: true });
+  });
+
+  test.each(resolutionCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
+    // Portable judgement: normalised schedule under JCS, or refusal by code.
+    const judged = runCase(c, pivotContext);
+    expect(judged.passed, judged.reason).toBe(true);
+    // Reference only, stricter: the schedule as produced, gap details included.
+    if ('schedule' in c.expect)
+      expect(judged.actual).toEqual(load('resolved-schedule', c.expect.schedule));
   });
 });

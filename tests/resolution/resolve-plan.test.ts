@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { resolvePlan, SPEC_VERSION } from '../../src/index.ts';
+import { resolvePlan, SPEC_VERSION, toConversionReport } from '../../src/index.ts';
 import type {
   CalendarObservationSnapshot,
   ComponentGroup,
@@ -618,6 +618,17 @@ describe('resolved schedule document', () => {
     expect(result.status).toBe('PARTIAL');
     expect(result.unmappedFeatures.map((f) => [f.code, f.source])).toEqual([
       ['FIXED_SUBSCRIPTION_CHARGE', 'sub'],
+    ]);
+    // A resolved schedule cannot express a subscription (§7.5): the finding
+    // marks a loss (§12.2), so the report builds and stays PARTIAL.
+    const report = toConversionReport(result, {
+      format: 'energy-tariff-pivot/0.1',
+      sourceId: withSubscription.id,
+      licence: 'CC0-1.0',
+    });
+    expect(report.status).toBe('PARTIAL');
+    expect(report.findings.map((f) => [f.code, f.category])).toEqual([
+      ['FIXED_SUBSCRIPTION_CHARGE', 'UNSUPPORTED_FEATURE'],
     ]);
   });
 

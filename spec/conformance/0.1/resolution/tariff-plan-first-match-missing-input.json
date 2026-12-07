@@ -1,0 +1,39 @@
+{
+  "specVersion": "0.1",
+  "id": "first-match-missing-input",
+  "name": "first-match-missing-input",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [{ "calendarId": "FR_TEMPO", "dayStartsAt": "00:00", "values": ["RED"] }],
+  "versions": [
+    {
+      "id": "first-match-missing-input@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "free-midday",
+              "conditions": { "timeWindows": [{ "start": "12:00", "end": "14:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0" }]
+            },
+            {
+              "id": "red-day",
+              "conditions": { "calendarValue": { "calendarId": "FR_TEMPO", "value": "RED" } },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.5000" }]
+            },
+            { "id": "all-day", "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "first-match-missing-input",
+    "licence": "CC0-1.0"
+  }
+}

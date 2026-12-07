@@ -1,11 +1,20 @@
 // Test-only helpers: loading fixtures.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sourceManifestPaths } from '../../scripts/conformance/discovery.ts';
 
 export const repositoryRoot = join(import.meta.dirname, '..', '..');
 
 /** Conformance cases and their manifest for the Energy Tariff Pivot 0.1. */
 export const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
+
+/** The pivot manifest of 0.1, then every source manifest, sorted by source. */
+export function conformanceManifestPaths(): string[] {
+  return [
+    join(conformanceDir, 'manifest.json'),
+    ...sourceManifestPaths(repositoryRoot).map((path) => join(repositoryRoot, path)),
+  ];
+}
 
 /** Worked examples of the Energy Tariff Pivot 0.1. */
 export const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');

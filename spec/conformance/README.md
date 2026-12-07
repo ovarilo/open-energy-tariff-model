@@ -12,15 +12,26 @@ validates each one against the schema named by its file name prefix
 
 ## Manifest
 
-`0.1/manifest.json` lists every case:
+A manifest is a JSON file listing cases. `0.1/manifest.json` holds the pivot
+cases of ETP 0.1; it is self-contained, so an implementation of the pivot
+alone (no importer, no exporter) runs it without any source manifest. Cases
+that convert a source format into the pivot live in separate manifests whose
+`scope` names the source. The format is described by the JSON Schema
+[`manifest.schema.json`](manifest.schema.json), which the reference test suite
+validates every manifest against.
 
 ```json
 {
+  "manifestVersion": "1.0.0",
   "specVersion": "0.1",
+  "scope": { "kind": "pivot" },
   "cases": [
     {
       "id": "schema/invalid/price-as-number",
       "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/price-as-number.json",
       "expect": {
@@ -37,39 +48,150 @@ validates each one against the schema named by its file name prefix
 }
 ```
 
-| Field      | Meaning                                                                                                                                                                                   |
+| Member            | Meaning                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifestVersion` | Version of the manifest format, `MAJOR.MINOR.PATCH`. See [Versioning](#versioning).                                                                                                                                      |
+| `specVersion`     | Version of the specification the cases check (`"0.1"`). It moves with the specification, not with the manifest format.                                                                                                   |
+| `scope`           | `{ "kind": "pivot" }` for cases on pivot documents only, or `{ "kind": "source", "source": "<id>", "direction": "import" \| "export" }` for the cases of one source format. A pivot manifest holds no `conversion` case. |
+| `cases`           | The cases, in any order.                                                                                                                                                                                                 |
+
+Every case has these members; the others depend on its `kind`:
+
+| Member         | Meaning                                                                                                                                                                                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                                                                                                                    |
+| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity` or `conversion` (sections below).                                                                                                                                                                           |
+| `category`     | Optional. The area the case covers: `structural-validation`, `semantic-validation`, `temporal-resolution`, `monetary-semantics`, `component-composition`, `content-identity`, `extension-handling`, `source-import`, `format-conversion`, `native-preservation` or `round-trip`. |
+| `features`     | Optional. Identifiers (kebab case) of the features the case exercises.                                                                                                                                                                                                           |
+| `specSections` | Optional. Sections of the specification the case checks (`"7.2"`, or a letter for an appendix).                                                                                                                                                                                  |
+| `description`  | Optional. Free text for humans; never compared.                                                                                                                                                                                                                                  |
+
+`category`, `features`, `specSections` and `description` classify a case; they
+never change how it is judged. Case paths are relative to the directory of the
+manifest.
+
+### Feature catalog
+
+`0.1/features.json` lists every feature a case may cite, with its `title`,
+`category`, the `specSections` that define it, and a `specStatus`:
+`SPECIFIED` when ETP 0.1 defines it, `NOT_SPECIFIED` when it does not define
+it yet (dynamic indexes, tax rates, tiered pricing…), with at least one entry
+in `issues` that tracks it. Its format is [`features.schema.json`](features.schema.json). The
+reference test suite checks that every feature a manifest cites is
+catalogued and that every `SPECIFIED` feature is cited by a case.
+
+A feature about refusing or reporting carries `"outcomeIndependent": true`
+(`conversion-report`, `finding-categories`, `source-refusal`): a conversion
+case demonstrates it whatever status it expects, so a passing refusal backs a
+positive claim on it. For any other feature, a capability claim of
+`SUPPORTED` or `PASSTHROUGH` needs a conversion case expecting `LOSSLESS`
+among its evidence, and `SUPPORTED_WITH_LOSS` one expecting `LOSSLESS` or
+`PARTIAL`; a case that passes by expecting `UNSUPPORTED` shows that the
+converter refuses honestly, not that it supports the feature. Pivot cases
+(schema, semantic, resolution, identity) demonstrate a feature whatever they
+expect: an invalid document shows that the rule is enforced.
+
+### Versioning
+
+`manifestVersion` follows semantic versioning and is independent of
+`specVersion`: a new specification version gets its own directory of cases,
+while the manifest format may evolve within one specification version.
+
+- **Patch**: corrections that change how no case is judged.
+- **Minor**: new optional members, new case kinds or new categories. A runner
+  of an earlier minor version of the same major still reads the manifest: it
+  ignores members it does not know and skips cases of kinds it does not know.
+- **Major**: a change to how an existing kind is judged, or a removed or
+  renamed member. A runner refuses a manifest of a major version it does not
+  implement.
+
+A runner also refuses a manifest whose `specVersion` the implementation under
+test does not support: its cases check another specification.
+
+### Unknown kinds and members
+
+A consumer may skip a case whose kind it does not know, and must ignore
+members it does not know; the manifest schema allows both. A skipped case is
+neither passed nor failed. A run that executes no case at all is not evidence
+of conformance.
+
+The reference runner is stricter on its own manifests: the test suite fails
+when a case is skipped for an unknown kind or when no case was executed.
+
+## Comparison rules
+
+These rules make a result portable: they depend on the specification, never
+on the reference implementation's error messages, exception text, class names
+or validator.
+
+- **Codes, not messages.** Semantic findings and refusals are compared by rule
+  code (`ETP-SEM-nnn`), conversion findings by `code` and `category`. Messages,
+  gap `detail` and every other human text are ignored.
+- **Decimals as exact strings.** A price is compared as the string it is
+  written as: its scale is part of the result (sections 3.2 and 9.2), so `0.30`
+  does not match `0.3`.
+- **Document equality under JCS.** Two documents are equal when their
+  canonical forms under the JSON Canonicalization Scheme
+  ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) are identical: member
+  order does not count, array order does.
+- **Ordered arrays and sets.** An array is ordered where the specification
+  orders it, and a set otherwise. Every array inside a compared document is
+  ordered; the results a case lists are sets, their order and duplicates not
+  counted:
+
+  | Array                                                                       | Compared as | Why                                                                                                                                                                                                      |
+  | --------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | schedule `intervals`                                                        | ordered     | Sorted by `start` (section 7.5, ETP-SEM-024).                                                                                                                                                            |
+  | schedule `gaps`                                                             | ordered     | Sorted by `start` (section 7.5, ETP-SEM-024).                                                                                                                                                            |
+  | schedule `versionIds`                                                       | ordered     | In order of first use (section 7.5).                                                                                                                                                                     |
+  | interval `contributions`                                                    | ordered     | Groups, and elements inside a `SUM` group, in document order (section 7.5).                                                                                                                              |
+  | arrays of a converted plan (`versions`, `componentGroups`, `elements`, ...) | ordered     | `elements` are in significant order and `FIRST_MATCH` reads document order (sections 4.4 and 7.2); the content hash of section 10.1 keeps the order of every array, so a reordered plan is another plan. |
+  | schema error paths, semantic codes, refusal codes, conversion findings      | set         | Results the specification does not order: section 13 reports codes, not a sequence of them.                                                                                                              |
+
+- **Boundaries as instants.** The `period`, interval and gap boundaries
+  (`start`, `end`) of a schedule are zoned date-times (section 3.3): an
+  RFC 3339 date-time with its UTC offset and a zone name. They are compared as
+  the instants they denote, so `2026-08-01T00:00:00+02:00[Europe/Paris]`
+  matches `2026-07-31T22:00:00Z`; the zone name is not compared, the
+  schedule's `timeZone` is. A boundary without an offset denotes no instant:
+  it fails the case. The local `date`, `startTime` and `endTime` of an
+  interval are compared as written.
+- **Provenance ignored** in a converted document, unless the case sets
+  `compareProvenance`.
+- **Schema errors by `instancePath` only.** The JSON Schema keyword that failed
+  depends on how a validator walks the schema (`anyOf`, `if`, `false schema`),
+  so it is not part of the expectation. A case may still give it as `keyword`:
+  a non-normative hint, which other implementations may ignore.
+
+## Schema cases
+
+A schema case validates one document against one schema of `../schemas/0.1/`.
+
+| Member     | Meaning                                                                                                                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`       | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                             |
-| `kind`     | What the case checks: `schema` (fields of this table), `semantic` (see [Semantic cases](#semantic-cases)) or `resolution` (see [Resolution cases](#resolution-cases)).                    |
 | `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
-| `document` | Path of the case document, relative to `0.1/`.                                                                                                                                            |
-| `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }` with the errors the document must produce.                                                                                  |
+| `document` | Path of the case document.                                                                                                                                                                |
+| `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }`, each error an `instancePath` (a JSON Pointer into the document) with an optional `keyword` hint.                           |
 
-Other `kind` values are reserved. A runner must skip, not fail, a case whose
-kind it does not know.
+### How a schema case is judged
 
-## How a schema case is judged
-
-The runner registers every schema of `../schemas/0.1/` with a JSON Schema
-2020-12 validator, collects all errors (not only the first), and validates the
-document against the schema named by `schema`.
+The runner validates the document with a JSON Schema 2020-12 validator that
+collects all errors, not only the first.
 
 - A case expecting `valid: true` passes when the validator reports no error.
-- A case expecting `valid: false` passes when the document is rejected, every
-  expected error is reported with the same `instancePath` (a JSON Pointer into
-  the document) and the same `keyword` (the JSON Schema keyword that failed,
-  such as `required`, `pattern` or `enum`), and no error is reported at any
-  other `instancePath`. Additional errors at an expected path are allowed,
-  since validators differ in how many keywords they report for one bad value.
+- A case expecting `valid: false` passes when the document is rejected, an
+  error is reported at every expected `instancePath`, and no error is reported
+  at any other `instancePath`. Several errors at an expected path are allowed,
+  since validators differ in how many they report for one bad value.
 
 The last rule keeps each invalid document minimal: it is valid except at the
 locations its case names, so it fails for the reason it states and no other.
 
-The reference runner is
+The reference suite
 [`tests/spec/conformance-schema.test.ts`](../../tests/spec/conformance-schema.test.ts)
-(ajv in strict mode). It also checks that case ids are unique, that every case
-file is referenced by the manifest and exists, and that every document schema
-has at least one valid case.
+(ajv in strict mode) also checks the `keyword` hints against ajv's errors,
+that case ids are unique, that every case file is referenced by the manifest
+and exists, and that every document schema has at least one valid case.
 
 ## Semantic cases
 
@@ -162,7 +284,9 @@ Paths may point anywhere under `spec/`: a case reuses the worked examples
 
 The runner first validates every input document against its schema, and the
 expected schedule against `resolved-schedule`; a document that is not
-schema-valid fails the case. It then resolves the inputs.
+schema-valid fails the case. It then resolves the inputs. A schedule the
+resolver produces is validated against `resolved-schedule` too, before any
+comparison: a schedule that is not schema-valid fails the case.
 
 - A case expecting `refused` passes when the resolver refuses the request
   for the expected reason: it produces no schedule, gapped or not, and reports
@@ -171,28 +295,102 @@ schema-valid fails the case. It then resolves the inputs.
 - A case expecting a schedule passes when the resolver produces a schedule
   equal to the expected one after both are normalised:
 
-  1. every gap's `detail` is removed: it is free text for humans;
+  1. every gap's `detail` is removed: it is free text for humans, and every
+     `period`, interval and gap boundary is rewritten as the instant it
+     denotes, in UTC;
   2. adjacent gaps with the same `reason`, the `end` of one equal to the
      `start` of the next, are merged into one;
   3. adjacent intervals of the same `date`, the `endTime` of one equal to the
-     `startTime` of the next, with equal `pricePerKwh`, `versionId`,
-     `contributions` and `calendarValue`, are merged into one;
-  4. decimal strings (`pricePerKwh`, contribution `price`) are compared as
-     strings, not by numeric value: their number of fractional digits is
-     part of the expected result (sections 3.2 and 9.2), so `0.30` does not
-     match `0.3`.
-
-  Equality is JSON value equality: the order of array items counts, the order
-  of object members does not.
+     `startTime` of the next and the `end` of one equal to the `start` of the
+     next as instants, with equal `pricePerKwh`, `versionId`, `contributions`
+     and `calendarValue`, are merged into one. Both conditions are needed: on
+     a fall-back day a local time occurs twice, and two intervals meeting at
+     the same local time but at different instants leave the repeated span
+     uncovered;
+     The two normalised schedules are then compared under JCS, as the
+     [comparison rules](#comparison-rules) state: decimal strings
+     (`pricePerKwh`, contribution `price`) as written, boundaries as instants,
+     arrays in order.
 
 Steps 2 and 3 follow from section 7.5, under which a resolver MAY merge such
-spans or not. The reference runner,
+spans or not. The reference suite,
 [`tests/spec/conformance-resolution.test.ts`](../../tests/spec/conformance-resolution.test.ts),
-is stricter: it compares the reference resolver's output to the expected
+is stricter: it also compares the reference resolver's output to the expected
 schedule without normalising, `detail` included, so the expected documents
 are exactly what the reference implementation produces. It also checks that
 every file of `0.1/resolution/` is referenced by a case and that every
 referenced document exists.
+
+## Identity cases
+
+An identity case checks the content hashes of section 10.1 on a tariff plan.
+
+| Member     | Meaning                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document` | Path of the tariff plan.                                                                                                                                                                     |
+| `expect`   | At least one of `planContentHash` (the hash of the plan revision) and `versionContentHashes` (an object mapping every version id to its hash); each hash is a lowercase hexadecimal SHA-256. |
+
+The runner validates the plan against its schema, then compares each expected
+hash with the one the implementation computes, as exact strings. When
+`versionContentHashes` is given, the implementation must report a hash for
+exactly the version ids it lists.
+
+Identity case documents live under `0.1/identity/`. The reference suite is
+[`tests/spec/conformance-identity.test.ts`](../../tests/spec/conformance-identity.test.ts);
+it also checks that every file of `0.1/identity/` is referenced by a case.
+
+## Conversion cases
+
+A conversion case belongs to a source manifest (`scope.kind` is `source`): it
+converts one document of the source format and checks the conversion report
+and, optionally, the pivot document produced.
+
+| Member   | Meaning                                                                                                                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`  | `{ "document": "<path>", "options": { ... } }`: the source document and the converter options, which the source defines (default `{}`).                                                                         |
+| `expect` | `status` (`LOSSLESS`, `PARTIAL` or `UNSUPPORTED`); `findings`, each `{ "code", "category", "path"? }`; optional `output`, the path of the expected tariff plan; optional `compareProvenance` (default `false`). |
+
+The case passes when:
+
+1. the status is the expected one;
+2. the findings match as a set: every expected finding matches a reported one
+   with the same `code` and `category`, and the same `path` when the expected
+   finding gives one, and every reported finding matches an expected one the
+   same way. A finding's human text is not compared;
+3. when `output` is given, the produced plan is schema-valid, produces no
+   section 13 code for a consumer implementing no extension, and equals the
+   expected plan under JCS, its top-level `provenance` left out unless
+   `compareProvenance` is `true`.
+
+A runner without a converter for the manifest's `source` fails every
+conversion case of it.
+
+## Runner library
+
+[`scripts/conformance/runner.ts`](../../scripts/conformance/runner.ts) applies
+these rules to one manifest and knows no implementation. A TypeScript
+implementation provides a `ConformanceImplementation`: the specification
+versions it supports (`specVersions`), schema validation
+returning instance paths, the semantic codes of a set of documents, a
+resolution returning a schedule or refusal codes, the content hashes of a
+plan, and optional converters keyed by source id. Then:
+
+- `loadManifest(path)` reads a manifest and throws on a major format version
+  other than 1;
+- `runManifest(manifest, { baseDir, implementation })` throws on the same
+  format versions, and on a `specVersion` the implementation does not list
+  in `specVersions` (the reference implementation supports `"0.1"`); it runs
+  every case and
+  returns one `{ caseId, kind, passed, reason }` per case, with
+  `skipped: true` for an unknown kind and `actual` holding what the
+  implementation produced;
+- `runProblems(results)` lists what makes a run unfit as evidence: no case
+  executed, or a case skipped for an unknown kind.
+
+[`scripts/conformance/reference.ts`](../../scripts/conformance/reference.ts)
+binds the reference implementation (`referenceImplementation(converters)`);
+the suites under `tests/spec/` run the manifests through it. An implementation
+in another language applies the same rules with its own runner.
 
 ## Adding a case
 
@@ -202,16 +400,22 @@ referenced document exists.
    goes under `0.1/semantic/`, named for what it holds
    (`contract-other-plan.json`), and a resolution case document under
    `0.1/resolution/` (`tariff-plan-first-match.json`).
-2. Add its entry to `0.1/manifest.json`. For an invalid case, list each
-   expected `instancePath` and `keyword`; run the reference runner to see the
+2. Add its entry to `0.1/manifest.json`, with its `category`, `features` and
+   `specSections`; a new feature id goes into `0.1/features.json` first. For an invalid case, list each expected `instancePath`,
+   with the `keyword` hint ajv reports; run the reference runner to see the
    errors the validator reports. For a semantic case, list the expected codes.
    For a resolution case, derive the expected schedule by hand from the plan
    and section 7, then run the reference runner: a difference is a defect of
    the case, of the resolver or of the specification, never a reason to copy
    the resolver's output.
 3. Run `mise exec -- bun run test tests/spec`.
+4. Run `mise exec -- bun run conformance:matrix` and commit the regenerated
+   [compatibility matrix](../../docs/compatibility/README.md), which counts
+   the cases of every manifest; a test fails while it is out of date.
 
 The cases are maintained by hand; no generator in the repository produces them.
+To add the cases of a new source format, follow
+[registering a new source](../../docs/compatibility/README.md#registering-a-new-source).
 
 ## Licence
 

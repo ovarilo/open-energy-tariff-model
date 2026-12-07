@@ -1,0 +1,126 @@
+// The conformance manifest format (spec/conformance/manifest.schema.json):
+// the schema compiles in strict mode, accepts the pivot manifest and refuses
+// manifests that break it; every pivot case is classified.
+import { describe, expect, test } from 'vite-plus/test';
+import { join } from 'node:path';
+import { compileSchema } from '../support/conformance.ts';
+import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
+
+const manifestSchema = readJson(
+  join(repositoryRoot, 'spec', 'conformance', 'manifest.schema.json'),
+) as object;
+
+const validate = compileSchema(manifestSchema);
+const pivotManifest = readJson(join(conformanceDir, 'manifest.json')) as {
+  readonly cases: readonly Record<string, unknown>[];
+};
+
+const schemaCase = {
+  id: 'schema/valid/tariff-plan-minimal',
+  kind: 'schema',
+  schema: 'tariff-plan',
+  document: 'schema/valid/tariff-plan-minimal.json',
+  expect: { valid: true },
+};
+const minimal = {
+  manifestVersion: '1.0.0',
+  specVersion: '0.1',
+  scope: { kind: 'pivot' },
+  cases: [schemaCase],
+};
+const sourceScope = { kind: 'source', source: 'gladys-contracts-v1', direction: 'import' };
+const conversionCase = {
+  id: 'conversion/base',
+  kind: 'conversion',
+  input: { document: 'base.json', options: { kva: '6' } },
+  expect: { status: 'PARTIAL', findings: [{ code: 'TAXES', category: 'UNMAPPED_FIELD' }] },
+};
+
+describe('conformance manifest schema', () => {
+  test('accepts the pivot manifest', () => {
+    expect(validate(pivotManifest), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  test('accepts a minimal manifest, a source manifest and unknown kinds and members', () => {
+    expect(validate(minimal)).toBe(true);
+    expect(validate({ ...minimal, scope: sourceScope, cases: [conversionCase] })).toBe(true);
+    const identity = {
+      id: 'identity/minimal',
+      kind: 'identity',
+      document: 'schema/valid/tariff-plan-minimal.json',
+      expect: { planContentHash: 'a'.repeat(64) },
+    };
+    const future = { id: 'future/case', kind: 'future-kind', anything: 1 };
+    const extra = { ...schemaCase, laterMember: true };
+    expect(validate({ ...minimal, cases: [identity, future, extra] })).toBe(true);
+  });
+
+  test.each([
+    ['without manifestVersion', { ...minimal, manifestVersion: undefined }],
+    ['of another major version', { ...minimal, manifestVersion: '2.0.0' }],
+    ['without scope', { ...minimal, scope: undefined }],
+    [
+      'with a source scope without direction',
+      { ...minimal, scope: { kind: 'source', source: 'x' } },
+    ],
+    ['with an unknown category', { ...minimal, cases: [{ ...schemaCase, category: 'pricing' }] }],
+    [
+      'with a feature id not in kebab case',
+      { ...minimal, cases: [{ ...schemaCase, features: ['Tou'] }] },
+    ],
+    [
+      'with a section that is not a number',
+      { ...minimal, cases: [{ ...schemaCase, specSections: ['§7'] }] },
+    ],
+    [
+      'with a schema case without document',
+      { ...minimal, cases: [{ ...schemaCase, document: undefined }] },
+    ],
+    [
+      'with an expected schema error without instancePath',
+      {
+        ...minimal,
+        cases: [{ ...schemaCase, expect: { valid: false, errors: [{ keyword: 'enum' }] } }],
+      },
+    ],
+    ['with a conversion case in a pivot manifest', { ...minimal, cases: [conversionCase] }],
+    [
+      'with a conversion finding of an unknown category',
+      {
+        ...minimal,
+        scope: sourceScope,
+        cases: [
+          {
+            ...conversionCase,
+            expect: { status: 'PARTIAL', findings: [{ code: 'X', category: 'LOSS' }] },
+          },
+        ],
+      },
+    ],
+    [
+      'with an identity case expecting nothing',
+      {
+        ...minimal,
+        cases: [{ id: 'identity/x', kind: 'identity', document: 'x.json', expect: {} }],
+      },
+    ],
+  ])('refuses a manifest %s', (_name, manifest) => {
+    expect(validate(JSON.parse(JSON.stringify(manifest)))).toBe(false);
+  });
+});
+
+describe('pivot conformance manifest', () => {
+  test('is the pivot scope of manifest format 1', () => {
+    expect(pivotManifest).toMatchObject({ manifestVersion: '1.0.0', scope: { kind: 'pivot' } });
+  });
+
+  test('classifies every case with a category, features and specification sections', () => {
+    for (const c of pivotManifest.cases) {
+      expect(c, String(c['id'])).toHaveProperty('category');
+      expect((c['features'] as unknown[] | undefined)?.length, String(c['id'])).toBeGreaterThan(0);
+      expect((c['specSections'] as unknown[] | undefined)?.length, String(c['id'])).toBeGreaterThan(
+        0,
+      );
+    }
+  });
+});

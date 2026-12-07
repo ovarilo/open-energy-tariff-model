@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/features.schema.json",
+  "title": "Energy Tariff Pivot conformance feature catalog",
+  "description": "The features that conformance cases cite and that capability declarations claim (spec/conformance/README.md). A feature the specification does not define yet is listed as NOT_SPECIFIED, with the issues that track it.",
+  "type": "object",
+  "properties": {
+    "specVersion": {
+      "description": "Version of the Energy Tariff Pivot the catalog describes.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+  },
+  "required": ["specVersion", "features"],
+  "additionalProperties": false,
+  "$defs": {
+    "category": {
+      "enum": [
+        "structural-validation",
+        "semantic-validation",
+        "temporal-resolution",
+        "monetary-semantics",
+        "component-composition",
+        "content-identity",
+        "extension-handling",
+        "source-import",
+        "format-conversion",
+        "native-preservation",
+        "round-trip"
+      ]
+    },
+    "feature": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Identifier that manifests cite in a case's features.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "category": {
+          "description": "The area the feature belongs to, from the categories of the manifest format.",
+          "$ref": "#/$defs/category"
+        },
+        "specSections": {
+          "description": "Sections of the specification that define the feature, or that state it is not defined.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^([1-9][0-9]*|[A-Z])(\\.[1-9][0-9]*)*$" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "specStatus": {
+          "description": "SPECIFIED when the specification defines the feature, NOT_SPECIFIED when it does not define it yet.",
+          "enum": ["SPECIFIED", "NOT_SPECIFIED"]
+        },
+        "issues": {
+          "description": "Numbers of the repository issues that track the feature; may be empty for a SPECIFIED feature, at least one for a NOT_SPECIFIED feature.",
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "uniqueItems": true
+        },
+        "outcomeIndependent": {
+          "description": "True for a feature about refusing or reporting, which a conversion case demonstrates whatever status it expects; absent or false when a positive claim needs a conversion case expecting LOSSLESS (or PARTIAL for SUPPORTED_WITH_LOSS).",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "title", "category", "specSections", "specStatus", "issues"],
+      "if": { "properties": { "specStatus": { "const": "NOT_SPECIFIED" } } },
+      "then": { "properties": { "issues": { "type": "array", "minItems": 1 } } },
+      "additionalProperties": false
+    }
+  }
+}
