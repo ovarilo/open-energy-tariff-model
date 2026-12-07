@@ -2,16 +2,16 @@
 // semantically valid: alone in their slot, and combined where they belong
 // together (the contract with its plan, the Tempo snapshot with the Tempo plan).
 import { describe, expect, test } from 'vite-plus/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   type PivotDocumentKind,
   type PivotSemanticInput,
   validatePivotSemantics,
 } from '../../src/index.ts';
+import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
-const exampleDir = join(import.meta.dirname, '..', '..', 'spec', 'examples', '0.1');
+const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
 
 const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
   'tariff-plan': 'plan',
@@ -25,13 +25,11 @@ const example = (name: string) => {
   const kind = name.split('.')[0] as PivotDocumentKind;
   return {
     slot: SLOT_OF[kind],
-    document: schemaValid(kind, JSON.parse(readFileSync(join(exampleDir, name), 'utf8'))),
+    document: schemaValid(kind, readJson(join(exampleDir, name))),
   };
 };
 
-const names = readdirSync(exampleDir)
-  .filter((name) => name.endsWith('.json'))
-  .sort();
+const names = jsonFilesIn(exampleDir).map((path) => basename(path));
 
 describe('pivot v0.1 examples, semantically', () => {
   test.each(names)('%s alone yields no finding', (name) => {
