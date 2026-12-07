@@ -303,6 +303,53 @@ describe('SUM', () => {
   });
 });
 
+describe('prices outside the decimal grammar (§3.2)', () => {
+  const refused = (p: TariffPlan, value: string) => {
+    const result = resolvePlan({ plan: p, observations: [], period: DAY });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([
+      expect.stringContaining(`${value} of element bad in group g of version v1`),
+    ]);
+  };
+
+  test.each(['1e3', '+1', '.5', '1.'])('%s in a SUM of two terms is refused', (value) => {
+    refused(local(group('g', 'SUM', element('base', '0.2000'), element('bad', value))), value);
+  });
+
+  test.each(['1e3', '+1', '.5', '1.'])('%s alone in its group is refused', (value) => {
+    refused(local(group('g', 'EXCLUSIVE', element('bad', value))), value);
+  });
+
+  test('a malformed price is refused even in a version the period does not use', () => {
+    const p = local(group('g', 'EXCLUSIVE', element('good', '0.2000')));
+    const later = {
+      id: 'v2',
+      effective: { from: '2027-01-01' },
+      componentGroups: [group('g', 'EXCLUSIVE', element('bad', '1e3'))],
+    };
+    const result = resolvePlan({
+      plan: { ...p, versions: [...p.versions, later] },
+      observations: [],
+      period: DAY,
+    });
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([
+      expect.stringContaining('1e3 of element bad in group g of version v2'),
+    ]);
+  });
+
+  test('a malformed SUBSCRIPTION price is refused too', () => {
+    const p = local(group('g', 'EXCLUSIVE', element('good', '0.2000')));
+    const fee: TariffElement = {
+      id: 'bad',
+      priceComponents: [{ dimension: 'SUBSCRIPTION', price: '1e3', period: 'MONTH' }],
+    };
+    const g = group('g', 'EXCLUSIVE', element('good', '0.2000'), fee);
+    refused({ ...p, versions: [{ ...p.versions[0]!, componentGroups: [g] }] }, '1e3');
+  });
+});
+
 describe('unknown prices', () => {
   test('a selected null price is an UNKNOWN_PRICE gap, never a zero', () => {
     const s = resolve(
