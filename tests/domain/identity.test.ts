@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import { canonicalJson, contentHash, versionContentHash } from '../../src/domain/identity.ts';
+import * as entry from '../../src/index.ts';
 import type { TariffPlan } from '../../src/index.ts';
 import { repositoryRoot } from '../support/fixtures.ts';
 
@@ -132,6 +133,8 @@ describe('canonicalJson (RFC 8785)', () => {
   test.each([
     ['undefined', undefined],
     ['undefined in an array', [1, undefined]],
+    // eslint-disable-next-line no-sparse-arrays -- the hole is the case under test
+    ['a sparse array', [1, , 2]],
     ['a function', { f: () => 1 }],
     ['a symbol', { s: Symbol('s') }],
     ['a bigint', { n: 1n }],
@@ -176,6 +179,12 @@ describe('pivot content identity (§10.1)', () => {
     expect(versionContentHash({ ...version, id: `${version.id}-copy` })).not.toBe(
       versionContentHash(version),
     );
+  });
+
+  test('the package entry exposes the content identity', () => {
+    expect(entry.versionContentHash).toBe(versionContentHash);
+    expect(entry.canonicalJson).toBe(canonicalJson);
+    expect(entry.contentHash).toBe(contentHash);
   });
 
   test('contentHash keeps its hex form', () => {
