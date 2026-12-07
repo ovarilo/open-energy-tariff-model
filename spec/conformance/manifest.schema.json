@@ -316,6 +316,7 @@
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
             "findings": { "$ref": "#/$defs/findings" },
             "output": {
+              "description": "The expected emitted document. An UNSUPPORTED result must carry none, whether or not this is given.",
               "oneOf": [
                 {
                   "description": "Path of the expected source document, compared under JCS.",
@@ -434,7 +435,7 @@
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
             "findings": { "$ref": "#/$defs/findings" },
             "output": {
-              "description": "Path of the expected document: a tariff plan for an import, a document in the source format for an export.",
+              "description": "Path of the expected document: a tariff plan for an import, a document in the source format for an export. Absent, the produced document is not compared; an UNSUPPORTED result must carry none either way.",
               "$ref": "#/$defs/path"
             },
             "compareProvenance": {

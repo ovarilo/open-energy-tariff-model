@@ -357,7 +357,11 @@ The case passes when:
    with the same `code` and `category`, and the same `path` when the expected
    finding gives one, and every reported finding matches an expected one the
    same way. A finding's human text is not compared;
-3. when `output` is given, the produced plan is schema-valid, produces no
+3. when the status is `UNSUPPORTED`, the converter returns no output (RFC
+   section 12.1: no usable output), whether or not the case gives `output`.
+   With `LOSSLESS` or `PARTIAL`, an absent `output` means the produced
+   document is not compared;
+4. when `output` is given, the produced plan is schema-valid, produces no
    section 13 code for a consumer implementing no extension, and equals the
    expected plan under JCS, its top-level `provenance` left out unless
    `compareProvenance` is `true`.
@@ -381,7 +385,8 @@ optional `output` is the path of the expected document in the source format.
 The case passes when:
 
 1. the input is a valid `resolved-schedule` that produces no section 13 code;
-2. the status and findings match, as for an import;
+2. the status and findings match, and an `UNSUPPORTED` result carries no
+   output, as for an import;
 3. when `output` is given, the emitted document and the expected one are both
    valid documents of the source format for that schedule, by the source's
    own validator (for OCPI 2.2.1, the reference validator, in the schedule's
@@ -409,7 +414,8 @@ The case passes when:
 
 1. the status is the expected one;
 2. the findings match as a set, as for a conversion case. A precision loss is
-   expected with its `path`, the JSON Pointer of the number;
+   expected with its `path`, the JSON Pointer of the number. An `UNSUPPORTED`
+   result carries no emitted document, as for a conversion case;
 3. with `sameBytesAsInput`, the emitted document is bytes equal to the input
    file, byte order mark included;
 4. with a path, the emitted document (its JSON value, or its bytes read as
@@ -452,7 +458,8 @@ The status is the worse of the import and the export, in the order
 An import that refuses ends the round-trip with its own report. The case
 passes when:
 
-1. the status and the findings match, as for a conversion case;
+1. the status and the findings match, and an `UNSUPPORTED` result carries no
+   emitted document, as for a conversion case;
 2. when `expect.schedule` is given, the schedule the round-trip went through is
    a valid `resolved-schedule` and equals the expected one after the
    normalisation of a resolution case, also when the export refused it;

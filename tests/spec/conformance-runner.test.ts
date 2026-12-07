@@ -422,6 +422,29 @@ describe('conversion cases', () => {
     ]);
   });
 
+  test('fail on a refusal that carries an output, with or without an expected one', () => {
+    const refused = { status: 'UNSUPPORTED', findings };
+    const unsupported =
+      (c: object): Converter =>
+      () => ({
+        ...converter({}, {}, new Uint8Array()),
+        ...c,
+        status: 'UNSUPPORTED',
+      });
+    expect(
+      outcome(source(conversion(refused)), { synthetic: unsupported({ output: plan }) }),
+    ).toEqual([{ passed: false, reason: 'an UNSUPPORTED result carries an output' }]);
+    expect(
+      outcome(source(conversion(refused)), { synthetic: unsupported({ output: undefined }) }),
+    ).toEqual([{ passed: true, reason: '' }]);
+    // An absent expected output still means "not compared" for a usable result.
+    expect(
+      outcome(source(conversion({ status: 'PARTIAL', findings })), {
+        synthetic: withOutput(plan),
+      }),
+    ).toEqual([{ passed: true, reason: '' }]);
+  });
+
   test('hand the converter the parsed document and its exact bytes', () => {
     const seen: [unknown, Uint8Array][] = [];
     const spy: Converter = (document, options, source) => {
@@ -529,6 +552,20 @@ describe('export conversion cases', () => {
     });
     const [result] = judge(broken, { synthetic: exporter(plan) });
     expect(result?.reason).toMatch(/^input breaks \[ETP-SEM-\d{3}/);
+  });
+
+  test('fail on a refused export that carries a document', () => {
+    const refusing = (output: unknown): ScheduleExporter => ({
+      export: () => ({ status: 'UNSUPPORTED', findings, output }),
+      validate: () => [],
+    });
+    const refused = exportCase({ expect: { status: 'UNSUPPORTED', findings } });
+    expect(judge(refused, { synthetic: refusing(plan) })).toEqual([
+      { passed: false, reason: 'an UNSUPPORTED result carries an output' },
+    ]);
+    expect(judge(refused, { synthetic: refusing(undefined) })).toEqual([
+      { passed: true, reason: '' },
+    ]);
   });
 
   test('fail without an exporter for the source', () => {
@@ -691,12 +728,30 @@ describe('round-trip cases', () => {
     test('compare the schedule of a refused export too', () => {
       const refused = { status: 'UNSUPPORTED', findings: [], schedule: SCHEDULE };
       const gapped = { ...schedule, intervals: [], gaps: [] };
-      expect(
-        judge(semantic(refused), { semantic: giving(schedule, undefined, 'UNSUPPORTED') }),
-      ).toEqual(pass);
-      expect(
-        judge(semantic(refused), { semantic: giving(gapped, undefined, 'UNSUPPORTED') }),
-      ).toEqual([{ passed: false, reason: 'schedule differs from the expected one' }]);
+      // No emitted document: `giving` would default an undefined output to the plan.
+      const refusing =
+        (produced: unknown): RoundTrip =>
+        () => ({ status: 'UNSUPPORTED', findings: [], schedule: produced });
+      expect(judge(semantic(refused), { semantic: refusing(schedule) })).toEqual(pass);
+      expect(judge(semantic(refused), { semantic: refusing(gapped) })).toEqual([
+        { passed: false, reason: 'schedule differs from the expected one' },
+      ]);
+    });
+
+    test('fail on a refused round-trip that carries a document', () => {
+      const refused = { status: 'UNSUPPORTED', findings: lost, schedule: SCHEDULE };
+      const refusing =
+        (output: unknown): RoundTrip =>
+        () => ({
+          status: 'UNSUPPORTED',
+          findings: lost,
+          output,
+          schedule,
+        });
+      expect(judge(semantic(refused), { semantic: refusing(plan) })).toEqual([
+        { passed: false, reason: 'an UNSUPPORTED result carries an output' },
+      ]);
+      expect(judge(semantic(refused), { semantic: refusing(undefined) })).toEqual(pass);
     });
 
     test('skip a source without a semantic round-trip', () => {

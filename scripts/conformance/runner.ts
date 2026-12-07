@@ -414,6 +414,7 @@ function judgeImport(c: CaseMembers, context: RunContext, source: string): Judge
     return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
   const findingFailure = compareFindings(actual.findings, expected.findings);
   if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  if (refusedWithOutput(actual)) return { failure: REFUSED_WITH_OUTPUT, actual };
   if (expected.output === undefined) return { actual };
   if (actual.output === undefined) return { failure: 'no output, expected one', actual };
   const wanted = load(context, 'tariff-plan', expected.output);
@@ -462,6 +463,7 @@ function judgeExport(c: CaseMembers, context: RunContext, source: string): Judge
     return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
   const findingFailure = compareFindings(actual.findings, expected.findings);
   if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  if (refusedWithOutput(actual)) return { failure: REFUSED_WITH_OUTPUT, actual };
   if (expected.output === undefined) return { actual };
   if (actual.output === undefined) return { failure: 'no output, expected one', actual };
   const invalid = exporter.validate(actual.output, schedule);
@@ -507,6 +509,7 @@ function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
     return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
   const findingFailure = compareFindings(actual.findings, expected.findings);
   if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  if (refusedWithOutput(actual)) return { failure: REFUSED_WITH_OUTPUT, actual };
   // A semantic round-trip: the schedule is compared even when the export is refused.
   if (expected.schedule !== undefined) {
     if (actual.schedule === undefined) return { failure: 'no schedule, expected one', actual };
@@ -528,6 +531,12 @@ function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
     ? { actual }
     : { failure: 'output differs from the expected one', actual };
 }
+
+// UNSUPPORTED means no usable output (RFC section 12.1): a refusal that still
+// hands a document over fails, whether or not the case names an output.
+const REFUSED_WITH_OUTPUT = 'an UNSUPPORTED result carries an output';
+const refusedWithOutput = (actual: { readonly status: string; readonly output?: unknown }) =>
+  actual.status === 'UNSUPPORTED' && actual.output !== undefined;
 
 const sameBytesAs = (a: Uint8Array, b: Uint8Array) =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);
