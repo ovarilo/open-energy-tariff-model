@@ -1,0 +1,79 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "days-of-week-off-peak",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-07T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-09T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1000",
+      "versionId": "days-of-week-off-peak@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "weekday-off-peak",
+          "price": "0.1000"
+        }
+      ],
+      "date": "2026-08-07",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-08-07T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-07T06:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2500",
+      "versionId": "days-of-week-off-peak@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "other",
+          "price": "0.2500"
+        }
+      ],
+      "date": "2026-08-07",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-08-07T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-07T22:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1000",
+      "versionId": "days-of-week-off-peak@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "weekday-off-peak",
+          "price": "0.1000"
+        }
+      ],
+      "date": "2026-08-07",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-08-07T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-08T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2500",
+      "versionId": "days-of-week-off-peak@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "other",
+          "price": "0.2500"
+        }
+      ],
+      "date": "2026-08-08",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-08T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-09T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["days-of-week-off-peak@2026-01-01"],
+  "gaps": []
+}

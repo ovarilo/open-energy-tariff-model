@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "days-of-week-off-peak",
+  "parameters": {
+    "offPeakWindows": [
+      { "start": "00:00", "end": "06:00" },
+      { "start": "22:00", "end": "24:00" }
+    ]
+  }
+}

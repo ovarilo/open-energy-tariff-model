@@ -1,0 +1,37 @@
+{
+  "specVersion": "0.1",
+  "id": "days-of-week-off-peak",
+  "name": "days-of-week-off-peak",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "days-of-week-off-peak@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "weekday-off-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }]
+            },
+            { "id": "other", "priceComponents": [{ "dimension": "ENERGY", "price": "0.2500" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "days-of-week-off-peak",
+    "licence": "CC0-1.0"
+  }
+}
