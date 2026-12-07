@@ -1,0 +1,30 @@
+{
+  "specVersion": "0.1",
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "fr-tempo-version-change-2026-08",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-08-02T12:00:00+02:00",
+  "days": [
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-07-31",
+      "status": "CONFIRMED",
+      "value": "WHITE",
+      "source": {
+        "id": "fr-tempo-version-change-2026-08",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "publishedAt": "2026-08-02T09:00:00+02:00",
+      "retrievedAt": "2026-08-02T12:00:00+02:00",
+      "sourceRevision": "2"
+    }
+  ],
+  "findings": []
+}

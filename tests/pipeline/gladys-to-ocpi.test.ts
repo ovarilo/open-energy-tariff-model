@@ -221,9 +221,15 @@ describe('projectGladysTariffToOcpi221', () => {
     const missingDay = { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' };
     // SHA-256 of JSON.stringify(result), recorded on the legacy resolver. The
     // only changes since: the plan's energy group is `energy-group`, not `energy`,
-    // and the HP/HC warning names `Contract.parameters.offPeakWindows` (text only).
+    // and the HP/HC warning names `Contract.parameters.offPeakWindows` (text only),
+    // and the subscription finding carries its category (#59).
     const legacyJson = (result: unknown) =>
-      JSON.stringify(result).replaceAll('"groupId":"energy-group"', '"groupId":"energy"');
+      JSON.stringify(result)
+        .replaceAll('"groupId":"energy-group"', '"groupId":"energy"')
+        .replaceAll(
+          '"code":"FIXED_SUBSCRIPTION_CHARGE","category":"UNSUPPORTED_FEATURE"',
+          '"code":"FIXED_SUBSCRIPTION_CHARGE"',
+        );
     test.each([
       ['Tempo', tempoInput, 'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0'],
       [

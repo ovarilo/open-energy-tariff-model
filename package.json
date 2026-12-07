@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "check": "vp check && tsc --noEmit",
+    "conformance:matrix": "bun scripts/conformance-matrix.ts",
     "demo": "bun scripts/demo.ts",
     "fmt": "vp fmt",
     "test": "vp test run",

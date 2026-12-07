@@ -1,0 +1,21 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "boundary-in-dst-gap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-10-25T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-10-26T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "gaps": [
+    {
+      "reason": "AMBIGUOUS_LOCAL_TIME",
+      "start": "2026-10-25T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-10-26T00:00:00+01:00[Europe/Paris]",
+      "detail": "Tariff day 2026-10-25: boundary at local time 2026-10-25 02:30 is repeated in Europe/Paris; ETP 0.1 defines no instant for it (Section 8.7), so the date is reported as a gap instead of guessed. Place window boundaries outside the DST transition."
+    }
+  ]
+}

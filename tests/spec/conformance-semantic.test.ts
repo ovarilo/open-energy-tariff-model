@@ -4,16 +4,14 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { runCase } from '../../scripts/conformance/runner.ts';
 import {
   PIVOT_DOCUMENT_KINDS,
   type PivotDocumentKind,
-  type PivotSemanticInput,
   SEMANTIC_RULE_CODES,
-  validatePivotDocument,
-  validatePivotSemantics,
 } from '../../src/index.ts';
+import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
-import { SLOT_OF } from '../validation/pivot-semantic-fixtures.ts';
 
 interface SemanticCase {
   readonly id: string;
@@ -59,17 +57,8 @@ describe('pivot v0.1 semantic conformance manifest', () => {
   });
 
   test.each(semanticCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    const input: Record<string, unknown> = {};
-    for (const [kind, document] of Object.entries(c.documents) as [PivotDocumentKind, string][]) {
-      const result = validatePivotDocument(kind, readJson(join(conformanceDir, document)));
-      expect(result, `${document} is schema-valid`).toMatchObject({ ok: true });
-      if (result.ok) input[SLOT_OF[kind]] = result.value;
-    }
-    const findings = validatePivotSemantics(input as PivotSemanticInput, {
-      implementedSpecVersion: '0.1',
-      implementedExtensions: c.consumer?.implementedExtensions ?? [],
-    });
-    const codes = [...new Set(findings.map((f) => f.code))].sort();
-    expect(codes, JSON.stringify(findings)).toEqual([...c.expect.codes].sort());
+    // Portable judgement: schema-valid documents, the set of rule codes.
+    const judged = runCase(c, pivotContext);
+    expect(judged.passed, judged.reason).toBe(true);
   });
 });

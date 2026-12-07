@@ -1,0 +1,38 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "first-match-missing-input",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "12:00",
+      "endTime": "14:00",
+      "start": "2026-08-01T12:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T14:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0",
+      "versionId": "first-match-missing-input@2026-01-01",
+      "contributions": [{ "groupId": "energy", "elementId": "free-midday", "price": "0" }]
+    }
+  ],
+  "versionIds": ["first-match-missing-input@2026-01-01"],
+  "gaps": [
+    {
+      "reason": "MISSING_CALENDAR_VALUE",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T12:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no FR_TEMPO observation for 2026-08-01."
+    },
+    {
+      "reason": "MISSING_CALENDAR_VALUE",
+      "start": "2026-08-01T14:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no FR_TEMPO observation for 2026-08-01."
+    }
+  ]
+}

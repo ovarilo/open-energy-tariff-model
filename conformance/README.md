@@ -1,0 +1,28 @@
+# Conformance of the reference components
+
+The pivot cases live in [`../spec/conformance/`](../spec/conformance/); an
+implementation of the pivot alone runs them without anything from this
+directory. This directory holds what is specific to the components of this
+repository:
+
+- `sources/<source>/manifest.json`: the conversion cases of one source format,
+  a manifest whose `scope` is `{ "kind": "source", "source": "<source>", ... }`
+  ([format](../spec/conformance/README.md#manifest)). The reference converters
+  are bound by source id in
+  [`scripts/conformance/sources.ts`](../scripts/conformance/sources.ts).
+- `capabilities/`: what each component claims to support, feature by feature,
+  with the cases that prove it. The
+  [compatibility matrix](../docs/compatibility/README.md) is generated from
+  these declarations, which also explains how to register a new source.
+
+`sources/gladys-contracts-v1/` converts the synthetic Gladys file
+[`fixtures/sources/gladys/contracts-v1.synthetic-6kva.json`](../fixtures/README.md)
+with the options `key` and `kva`, and compares the plans with the worked
+examples of [`spec/examples/0.1/`](../spec/examples/0.1/).
+
+## Licence
+
+The files of this directory, and the fixtures and examples they reference, are
+synthetic data invented by this project and released under
+[CC0-1.0](../LICENSES/CC0-1.0.txt). They contain no real tariff and no text or
+schema from the OCPI specification.
