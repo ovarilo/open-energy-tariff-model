@@ -1,0 +1,131 @@
+{
+  "component": "importer/ocpi-2.2.1",
+  "specVersion": "0.1",
+  "scope": { "kind": "source", "source": "ocpi-2.2.1", "direction": "import" },
+  "manifest": "conformance/sources/ocpi-2.2.1/manifest.json",
+  "claims": {
+    "arbitrary-precision": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/price-scale",
+        "identity/identical-replay-object",
+        "identity/identical-replay-raw"
+      ]
+    },
+    "closed-dimension-set": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": [
+        "conversion/different-dimensions",
+        "conversion/flat-only-restricted-element",
+        "conversion/reservation-element"
+      ]
+    },
+    "content-hash": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "identity/identical-replay",
+        "identity/identical-replay-object",
+        "identity/identical-replay-raw"
+      ]
+    },
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/descriptive-fields-unmapped",
+        "conversion/session-price-bounds",
+        "conversion/vat-rate-absent",
+        "conversion/vat-rate-different",
+        "conversion/vat-rate-present",
+        "conversion/vat-rate-zero"
+      ]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/lossless-time-of-day", "conversion/unrestricted-fallback"]
+    },
+    "decimal-scale": { "status": "SUPPORTED", "evidence": ["conversion/price-scale"] },
+    "decimal-values": { "status": "SUPPORTED", "evidence": ["conversion/price-scale"] },
+    "dst-transitions": { "status": "SUPPORTED", "evidence": ["conversion/validity-dst-day"] },
+    "effective-dates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": [
+        "conversion/validity-at-local-midnight",
+        "conversion/validity-dst-day",
+        "conversion/validity-missing",
+        "conversion/validity-partial-day"
+      ]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/descriptive-fields-unmapped", "conversion/validity-missing"]
+    },
+    "first-match-composition": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/lossless-time-of-day",
+        "conversion/multi-match-first-wins",
+        "conversion/order-changes-price",
+        "conversion/unrestricted-fallback"
+      ]
+    },
+    "local-dates-and-times": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/validity-at-local-midnight"]
+    },
+    "lossless-rule": { "status": "SUPPORTED", "evidence": ["conversion/lossless-time-of-day"] },
+    "plan-versions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/validity-at-local-midnight"]
+    },
+    "price-components": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/energy-step-size", "conversion/multiple-energy-components"]
+    },
+    "schedule-gaps": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/no-applicable-element", "conversion/validity-partial-day"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/free-of-charge-flat",
+        "conversion/invalid-document",
+        "conversion/invalid-json",
+        "conversion/time-zone-invalid-name",
+        "conversion/time-zone-invalid-offset",
+        "conversion/time-zone-missing",
+        "conversion/validity-no-whole-day"
+      ]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/lossless-time-of-day",
+        "conversion/multi-match-first-wins",
+        "conversion/order-changes-price"
+      ]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/time-zone-invalid-name",
+        "conversion/time-zone-invalid-offset",
+        "conversion/time-zone-missing",
+        "conversion/validity-dst-day"
+      ]
+    },
+    "unknown-price": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": [
+        "conversion/day-of-week",
+        "conversion/element-date-range",
+        "conversion/multiple-energy-components",
+        "conversion/price-out-of-range",
+        "conversion/reservation-element",
+        "conversion/session-restriction-unknown-price",
+        "conversion/start-time-equals-end-time",
+        "conversion/window-past-midnight-day-of-week"
+      ]
+    }
+  }
+}
