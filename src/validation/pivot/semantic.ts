@@ -25,6 +25,12 @@ import {
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
 import {
+  contractPlanRule,
+  observationTimeZoneRule,
+  subscribedPowerRule,
+  undeclaredObservedValueRule,
+} from './semantic/cross-document-rules.ts';
+import {
   losslessWithLossRule,
   scheduleIntervalOrderRule,
   statusWithoutFindingRule,
@@ -96,8 +102,17 @@ const DOCUMENT_RULES: {
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };
 
-/** Rules over documents combined: contract with plan, snapshot with plan. */
-const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [];
+/** Rules over documents combined: contract with plan, snapshot with plan, in code order. */
+const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
+  ({ contract, plan }) =>
+    contract && plan
+      ? [...contractPlanRule(contract, plan), ...subscribedPowerRule(contract, plan)]
+      : [],
+  ({ snapshot, plan }) =>
+    snapshot && plan
+      ? [...observationTimeZoneRule(snapshot, plan), ...undeclaredObservedValueRule(snapshot, plan)]
+      : [],
+];
 
 const checkDocument = <K extends PivotDocumentKind>(
   kind: K,

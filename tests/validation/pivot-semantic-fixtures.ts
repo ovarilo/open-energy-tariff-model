@@ -53,7 +53,8 @@ const conformanceDocument = <K extends PivotDocumentKind>(kind: K, name: string)
 export const plan = (): TariffPlan =>
   schemaValid('tariff-plan', {
     specVersion: '0.1',
-    id: 'plan',
+    // The id the contract and schedule fixtures name (ETP-SEM-015).
+    id: 'example',
     name: 'offer',
     currency: 'EUR',
     timeZone: 'Europe/Paris',
