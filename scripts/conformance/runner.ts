@@ -63,6 +63,8 @@ export type Converter = (
 
 /** What an implementation under test exposes to the runner. */
 export interface ConformanceImplementation {
+  /** Specification versions the implementation supports; a manifest of another one is refused. */
+  readonly specVersions: readonly string[];
   /** Validates `document` against a document schema; errors carry JSON Pointers. */
   validateSchema(
     schema: string,
@@ -112,12 +114,21 @@ export function loadManifest(path: string): ConformanceManifest {
   return manifest;
 }
 
-/** Runs every case of `manifest`; case paths are relative to `baseDir`. */
+/**
+ * Runs every case of `manifest`; case paths are relative to `baseDir`.
+ * Throws on a major format version this runner does not implement, or on a
+ * specification version the implementation does not support.
+ */
 export function runManifest(
   manifest: ConformanceManifest,
   options: { readonly baseDir: string; readonly implementation: ConformanceImplementation },
 ): CaseResult[] {
   checkVersion(manifest);
+  const { specVersions } = options.implementation;
+  if (!specVersions.includes(manifest.specVersion))
+    throw new RangeError(
+      `Specification version ${String(manifest.specVersion)} is not supported by the implementation (${specVersions.join(', ')}).`,
+    );
   const context: RunContext = { ...options, scope: manifest.scope };
   return manifest.cases.map((c) => runCase(c, context));
 }
@@ -398,14 +409,29 @@ interface Interval {
 }
 
 /**
- * The README's schedule normalisation: gap `detail` dropped, adjacent gaps of
- * one reason merged, adjacent intervals of one date with equal price,
- * version, contributions and calendar value merged. Arrays keep their order.
+ * A boundary as the instant it denotes, written in UTC: the same instant
+ * written with another offset compares equal. Throws a RangeError on a
+ * date-time without offset, which denotes no instant.
+ */
+const instant = (dateTime: string): string => Temporal.Instant.from(dateTime).toString();
+
+/**
+ * The README's schedule normalisation: period, interval and gap boundaries
+ * rewritten as instants, gap `detail` dropped, adjacent gaps of one reason
+ * merged, adjacent intervals of one date with equal price, version,
+ * contributions and calendar value merged. Arrays keep their order: the
+ * specification orders every array of a schedule (section 7.5).
  */
 export function normaliseSchedule(schedule: unknown): unknown {
-  const s = schedule as { readonly gaps: readonly Gap[]; readonly intervals: readonly Interval[] };
+  const s = schedule as {
+    readonly period: { readonly start: string; readonly end: string };
+    readonly gaps: readonly Gap[];
+    readonly intervals: readonly Interval[];
+  };
+  const period = { ...s.period, start: instant(s.period.start), end: instant(s.period.end) };
   const gaps: Gap[] = [];
-  for (const { reason, start, end } of s.gaps) {
+  for (const g of s.gaps) {
+    const [reason, start, end] = [g.reason, instant(g.start), instant(g.end)];
     const last = gaps.at(-1);
     if (last !== undefined && last.reason === reason && last.end === start)
       gaps[gaps.length - 1] = { ...last, end };
@@ -419,11 +445,12 @@ export function normaliseSchedule(schedule: unknown): unknown {
     jcsCanonicalJson(a.contributions) === jcsCanonicalJson(b.contributions) &&
     jcsCanonicalJson(a.calendarValue ?? null) === jcsCanonicalJson(b.calendarValue ?? null);
   const intervals: Interval[] = [];
-  for (const interval of s.intervals) {
+  for (const written of s.intervals) {
+    const interval = { ...written, start: instant(written.start), end: instant(written.end) };
     const last = intervals.at(-1);
     if (last !== undefined && same(last, interval))
       intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end: interval.end };
     else intervals.push(interval);
   }
-  return { ...s, gaps, intervals };
+  return { ...s, period, gaps, intervals };
 }

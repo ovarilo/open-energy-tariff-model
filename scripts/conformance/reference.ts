@@ -18,6 +18,8 @@ import {
 } from '../../src/index.ts';
 import type { ConformanceImplementation, Converter } from './runner.ts';
 
+/** The specification version the reference implementation supports. */
+const SPEC_VERSION = '0.1';
 const repositoryRoot = join(import.meta.dirname, '..', '..');
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
 const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
@@ -69,13 +71,14 @@ export function referenceImplementation(
   converters: Readonly<Record<string, Converter>> = {},
 ): ConformanceImplementation {
   return {
+    specVersions: [SPEC_VERSION],
     validateSchema: validateWithAjv,
     semanticCodes(documents, consumer) {
       const input: Record<string, unknown> = {};
       for (const [kind, document] of Object.entries(documents))
         input[SLOT_OF[kind as PivotDocumentKind]] = typed(kind as PivotDocumentKind, document);
       const findings = validatePivotSemantics(input as PivotSemanticInput, {
-        implementedSpecVersion: '0.1',
+        implementedSpecVersion: SPEC_VERSION,
         implementedExtensions: consumer.implementedExtensions,
       });
       return [...new Set(findings.map((f) => f.code))];

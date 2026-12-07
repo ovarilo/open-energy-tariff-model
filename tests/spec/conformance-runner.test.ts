@@ -62,6 +62,12 @@ describe('run guard', () => {
   test('refuses a manifest of another major format version', () => {
     expect(() => run({ ...pivot(), manifestVersion: '2.0.0' })).toThrow(RangeError);
   });
+
+  test('refuses a manifest of a specification version the implementation does not support', () => {
+    expect(() => run({ ...pivot(), specVersion: '0.2' })).toThrow(
+      'Specification version 0.2 is not supported by the implementation (0.1).',
+    );
+  });
 });
 
 describe('schema cases', () => {
@@ -117,6 +123,42 @@ describe('resolution schedules', () => {
       intervals: [{ ...first!, pricePerKwh: `${first!.pricePerKwh}0` }, ...rest],
     };
     expect(canonical(rescaled)).not.toBe(canonical(schedule));
+  });
+
+  // 2026-08-01T00:00:00+02:00 written in UTC, and without any offset.
+  const inUtc = (s: string) => s.replace('2026-08-01T00:00:00+02:00', '2026-07-31T22:00:00Z');
+  const withoutOffset = (s: string) => s.replace(/\+02:00/, '');
+  const boundaries = (f: (s: string) => string) => (s: typeof schedule) => ({
+    ...s,
+    gaps: s.gaps.map((g) => ({ ...g, start: f((g as unknown as Bounds).start) })),
+    intervals: s.intervals.map((i) => ({ ...i, start: f((i as unknown as Bounds).start) })),
+  });
+  interface Bounds {
+    start: string;
+  }
+
+  test('compare interval and gap boundaries as instants', () => {
+    const rewritten = boundaries(inUtc)(schedule);
+    expect(jcsCanonicalJson(rewritten)).not.toBe(jcsCanonicalJson(schedule));
+    expect(canonical(rewritten)).toBe(canonical(schedule));
+  });
+
+  test('distinguish boundaries at other instants', () => {
+    const shifted = boundaries((s) => s.replace('+02:00', '+01:00'))(schedule);
+    expect(canonical(shifted)).not.toBe(canonical(schedule));
+  });
+
+  test('reject a boundary without offset', () => {
+    expect(() => canonical(boundaries(withoutOffset)(schedule))).toThrow(RangeError);
+  });
+
+  test('keep intervals in order', () => {
+    const base = readJson(
+      join(conformanceDir, 'resolution', 'resolved-schedule-peak-off-peak.json'),
+    ) as { intervals: unknown[] };
+    expect(base.intervals.length).toBeGreaterThan(1);
+    const reversed = { ...base, intervals: [...base.intervals].reverse() };
+    expect(canonical(reversed)).not.toBe(canonical(base));
   });
 });
 

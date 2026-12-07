@@ -84,6 +84,9 @@ while the manifest format may evolve within one specification version.
   renamed member. A runner refuses a manifest of a major version it does not
   implement.
 
+A runner also refuses a manifest whose `specVersion` the implementation under
+test does not support: its cases check another specification.
+
 ### Unknown kinds and members
 
 A consumer may skip a case whose kind it does not know, and must ignore
@@ -110,14 +113,28 @@ or validator.
   canonical forms under the JSON Canonicalization Scheme
   ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) are identical: member
   order does not count, array order does.
-- **Ordered arrays and sets.** Arrays inside a compared document (schedule
-  `intervals`, `gaps`, interval `contributions`, the arrays of a converted
-  plan) are ordered. Schema error paths, semantic codes, refusal codes and
-  conversion findings are sets: their order and duplicates do not count.
-- **Instants as written.** Interval and gap boundaries (`start`, `end`) are
-  RFC 3339 date-times carrying their UTC offset. They are compared as written,
-  so an expected document states each boundary with the offset the
-  specification gives it.
+- **Ordered arrays and sets.** An array is ordered where the specification
+  orders it, and a set otherwise. Every array inside a compared document is
+  ordered; the results a case lists are sets, their order and duplicates not
+  counted:
+
+  | Array                                                                       | Compared as | Why                                                                                                                                                                                                      |
+  | --------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | schedule `intervals`                                                        | ordered     | Sorted by `start` (section 7.5, ETP-SEM-024).                                                                                                                                                            |
+  | schedule `gaps`                                                             | ordered     | Sorted by `start` (section 7.5, ETP-SEM-024).                                                                                                                                                            |
+  | schedule `versionIds`                                                       | ordered     | In order of first use (section 7.5).                                                                                                                                                                     |
+  | interval `contributions`                                                    | ordered     | Groups, and elements inside a `SUM` group, in document order (section 7.5).                                                                                                                              |
+  | arrays of a converted plan (`versions`, `componentGroups`, `elements`, ...) | ordered     | `elements` are in significant order and `FIRST_MATCH` reads document order (sections 4.4 and 7.2); the content hash of section 10.1 keeps the order of every array, so a reordered plan is another plan. |
+  | schema error paths, semantic codes, refusal codes, conversion findings      | set         | Results the specification does not order: section 13 reports codes, not a sequence of them.                                                                                                              |
+
+- **Boundaries as instants.** The `period`, interval and gap boundaries
+  (`start`, `end`) of a schedule are zoned date-times (section 3.3): an
+  RFC 3339 date-time with its UTC offset and a zone name. They are compared as
+  the instants they denote, so `2026-08-01T00:00:00+02:00[Europe/Paris]`
+  matches `2026-07-31T22:00:00Z`; the zone name is not compared, the
+  schedule's `timeZone` is. A boundary without an offset denotes no instant:
+  it fails the case. The local `date`, `startTime` and `endTime` of an
+  interval are compared as written.
 - **Provenance ignored** in a converted document, unless the case sets
   `compareProvenance`.
 - **Schema errors by `instancePath` only.** The JSON Schema keyword that failed
@@ -255,7 +272,9 @@ schema-valid fails the case. It then resolves the inputs.
 - A case expecting a schedule passes when the resolver produces a schedule
   equal to the expected one after both are normalised:
 
-  1. every gap's `detail` is removed: it is free text for humans;
+  1. every gap's `detail` is removed: it is free text for humans, and every
+     `period`, interval and gap boundary is rewritten as the instant it
+     denotes, in UTC;
   2. adjacent gaps with the same `reason`, the `end` of one equal to the
      `start` of the next, are merged into one;
   3. adjacent intervals of the same `date`, the `endTime` of one equal to the
@@ -263,8 +282,8 @@ schema-valid fails the case. It then resolves the inputs.
      `contributions` and `calendarValue`, are merged into one;
      The two normalised schedules are then compared under JCS, as the
      [comparison rules](#comparison-rules) state: decimal strings
-     (`pricePerKwh`, contribution `price`) and boundaries as written, arrays in
-     order.
+     (`pricePerKwh`, contribution `price`) as written, boundaries as instants,
+     arrays in order.
 
 Steps 2 and 3 follow from section 7.5, under which a resolver MAY merge such
 spans or not. The reference suite,
@@ -319,14 +338,18 @@ conversion case of it.
 
 [`scripts/conformance/runner.ts`](../../scripts/conformance/runner.ts) applies
 these rules to one manifest and knows no implementation. A TypeScript
-implementation provides a `ConformanceImplementation`: schema validation
+implementation provides a `ConformanceImplementation`: the specification
+versions it supports (`specVersions`), schema validation
 returning instance paths, the semantic codes of a set of documents, a
 resolution returning a schedule or refusal codes, the content hashes of a
 plan, and optional converters keyed by source id. Then:
 
 - `loadManifest(path)` reads a manifest and throws on a major format version
   other than 1;
-- `runManifest(manifest, { baseDir, implementation })` runs every case and
+- `runManifest(manifest, { baseDir, implementation })` throws on the same
+  format versions, and on a `specVersion` the implementation does not list
+  in `specVersions` (the reference implementation supports `"0.1"`); it runs
+  every case and
   returns one `{ caseId, kind, passed, reason }` per case, with
   `skipped: true` for an unknown kind and `actual` holding what the
   implementation produced;
