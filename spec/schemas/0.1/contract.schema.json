@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/contract.schema.json",
+  "title": "Energy Tariff Pivot 0.1 contract",
+  "description": "Parameters of a subscribed contract that complete a tariff plan. Private: never part of a public catalogue.",
+  "type": "object",
+  "properties": {
+    "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
+    "tariffPlanId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "subscribedPowerKva": { "$ref": "common.schema.json#/$defs/decimal" },
+        "offPeakWindows": {
+          "description": "Off-peak windows of the delivery point; peak is the complement.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/timeWindow" }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["specVersion", "tariffPlanId", "parameters"],
+  "additionalProperties": false
+}
