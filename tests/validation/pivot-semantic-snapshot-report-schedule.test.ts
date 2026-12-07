@@ -3,20 +3,15 @@
 // -023 and -024. Each negative case asserts the whole list of findings, so a
 // rule that fires where the specification does not apply it fails too.
 import { describe, expect, test } from 'vite-plus/test';
+import { type FindingCategory, validatePivotSemantics } from '../../src/index.ts';
 import {
-  type FindingCategory,
-  type PivotDocumentKind,
-  validatePivotSemantics,
-} from '../../src/index.ts';
-import { consumer, edited, report, schedule, snapshot } from './pivot-semantic-fixtures.ts';
-
-const finding = (code: string, name: string, document: PivotDocumentKind, path: string) => ({
-  code,
-  name,
-  document,
-  path,
-  detail: expect.stringMatching(/\S/),
-});
+  consumer,
+  edited,
+  finding,
+  report,
+  schedule,
+  snapshot,
+} from './pivot-semantic-fixtures.ts';
 
 describe('ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH', () => {
   test('days of the snapshot calendar are accepted', () => {

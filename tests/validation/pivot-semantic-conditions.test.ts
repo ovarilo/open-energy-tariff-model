@@ -3,15 +3,7 @@
 // subscription conditions and dimensions within an element.
 import { describe, expect, test } from 'vite-plus/test';
 import { type PivotDocumentKind, validatePivotSemantics } from '../../src/index.ts';
-import { consumer, contract, edited, plan } from './pivot-semantic-fixtures.ts';
-
-const finding = (code: string, name: string, path: string, document: PivotDocumentKind) => ({
-  code,
-  name,
-  document,
-  path,
-  detail: expect.stringMatching(/\S/),
-});
+import { consumer, contract, edited, finding, plan } from './pivot-semantic-fixtures.ts';
 
 const element = (g: number, e: number) => `/versions/0/componentGroups/${g}/elements/${e}`;
 
@@ -46,8 +38,8 @@ describe('ETP-SEM-009 DUPLICATE_CALENDAR_REFERENCE', () => {
         finding(
           'ETP-SEM-009',
           'DUPLICATE_CALENDAR_REFERENCE',
-          `/calendarReferences/${j}/calendarId`,
           'tariff-plan',
+          `/calendarReferences/${j}/calendarId`,
         ),
       ),
     );
@@ -70,26 +62,26 @@ describe('ETP-SEM-010 UNKNOWN_CALENDAR_REFERENCE and ETP-SEM-011 UNKNOWN_CALENDA
 
   test('a calendar that no reference declares is reported at the condition calendarId', () => {
     expect(validatePivotSemantics({ plan: condition('FR_EJP', 'RED') }, consumer)).toEqual([
-      finding('ETP-SEM-010', 'UNKNOWN_CALENDAR_REFERENCE', `${path}/calendarId`, 'tariff-plan'),
+      finding('ETP-SEM-010', 'UNKNOWN_CALENDAR_REFERENCE', 'tariff-plan', `${path}/calendarId`),
     ]);
   });
 
   test('a value the referenced calendar does not list is reported at the condition value', () => {
     expect(validatePivotSemantics({ plan: condition('FR_TEMPO', 'blue') }, consumer)).toEqual([
-      finding('ETP-SEM-011', 'UNKNOWN_CALENDAR_VALUE', `${path}/value`, 'tariff-plan'),
+      finding('ETP-SEM-011', 'UNKNOWN_CALENDAR_VALUE', 'tariff-plan', `${path}/value`),
     ]);
   });
 
   test('an unknown value is not reported when its calendar is already unknown', () => {
     expect(validatePivotSemantics({ plan: condition('FR_EJP', 'MOBILE') }, consumer)).toEqual([
-      finding('ETP-SEM-010', 'UNKNOWN_CALENDAR_REFERENCE', `${path}/calendarId`, 'tariff-plan'),
+      finding('ETP-SEM-010', 'UNKNOWN_CALENDAR_REFERENCE', 'tariff-plan', `${path}/calendarId`),
     ]);
   });
 });
 
 describe('ETP-SEM-012 EMPTY_TIME_WINDOW', () => {
   const rule = (path: string, document: PivotDocumentKind) =>
-    finding('ETP-SEM-012', 'EMPTY_TIME_WINDOW', path, document);
+    finding('ETP-SEM-012', 'EMPTY_TIME_WINDOW', document, path);
   type Window = { start: string; end: string };
   const planWindows = (...windows: readonly Window[]) =>
     edited(plan(), (p) => {
@@ -141,8 +133,8 @@ describe('ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION', () => {
     finding(
       'ETP-SEM-013',
       'SUBSCRIPTION_WITH_CONDITION',
-      `${element(g, e)}/conditions`,
       'tariff-plan',
+      `${element(g, e)}/conditions`,
     );
 
   test('a subscription without conditions, or with empty conditions, is accepted', () => {
@@ -201,8 +193,8 @@ describe('ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT', () => {
         finding(
           'ETP-SEM-014',
           'DUPLICATE_DIMENSION_IN_ELEMENT',
-          `${element(1, 0)}/priceComponents/${k}`,
           'tariff-plan',
+          `${element(1, 0)}/priceComponents/${k}`,
         ),
       ),
     );
