@@ -1,0 +1,34 @@
+{
+  "specVersion": "0.1",
+  "id": "boundary-in-dst-gap",
+  "name": "boundary-in-dst-gap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "boundary-in-dst-gap@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": { "timeWindows": [{ "start": "00:00", "end": "02:30" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }]
+            },
+            {
+              "id": "day",
+              "conditions": { "timeWindows": [{ "start": "02:30", "end": "24:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "boundary-in-dst-gap", "licence": "CC0-1.0" }
+}

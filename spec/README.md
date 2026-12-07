@@ -58,8 +58,10 @@ The suite compiles every schema with [Ajv](https://ajv.js.org/) for JSON
 Schema draft 2020-12 in strict mode, with all errors collected and the
 `ajv-formats` formats, then:
 
-- runs every case of `conformance/0.1/manifest.json` against the schema it
-  names, as described in [`conformance/README.md`](conformance/README.md);
+- runs every case of `conformance/0.1/manifest.json` as described in
+  [`conformance/README.md`](conformance/README.md): schema cases against the
+  schema they name, semantic cases through the semantic validation, resolution
+  cases through the reference resolver;
 - validates every example of `examples/0.1/` against the schema named by its
   file name prefix;
 - checks that the RFC names every enumerated value and property name of the

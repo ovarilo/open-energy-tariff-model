@@ -1,0 +1,51 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-peak-off-peak/6kVA",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1620",
+      "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
+      "contributions": [
+        { "groupId": "energy-group", "elementId": "energy-off-peak", "price": "0.1620" }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T22:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2600",
+      "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
+      "contributions": [
+        { "groupId": "energy-group", "elementId": "energy-peak", "price": "0.2600" }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1620",
+      "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
+      "contributions": [
+        { "groupId": "energy-group", "elementId": "energy-off-peak", "price": "0.1620" }
+      ]
+    }
+  ],
+  "versionIds": ["synthetic-peak-off-peak/6kVA@2026-08-01"],
+  "gaps": []
+}

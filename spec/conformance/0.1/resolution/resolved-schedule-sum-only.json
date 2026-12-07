@@ -1,0 +1,40 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "sum-only",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "start": "2026-08-01T18:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T20:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.0500",
+      "versionId": "sum-only@2026-01-01",
+      "contributions": [
+        { "groupId": "surcharges", "elementId": "evening-surcharge", "price": "0.0500" }
+      ]
+    }
+  ],
+  "versionIds": ["sum-only@2026-01-01"],
+  "gaps": [
+    {
+      "reason": "NO_APPLICABLE_COMPONENT",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T18:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no energy component of sum-only@2026-01-01 applies."
+    },
+    {
+      "reason": "NO_APPLICABLE_COMPONENT",
+      "start": "2026-08-01T20:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no energy component of sum-only@2026-01-01 applies."
+    }
+  ]
+}
