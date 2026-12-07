@@ -70,6 +70,16 @@ Every case has these members; the others depend on its `kind`:
 never change how it is judged. Case paths are relative to the directory of the
 manifest.
 
+### Feature catalog
+
+`0.1/features.json` lists every feature a case may cite, with its `title`,
+`category`, the `specSections` that define it, and a `specStatus`:
+`SPECIFIED` when ETP 0.1 defines it, `NOT_SPECIFIED` when it does not define
+it yet (dynamic indexes, tax rates, tiered pricing…), with the `issues` that
+track it. Its format is [`features.schema.json`](features.schema.json). The
+reference test suite checks that every feature a manifest cites is
+catalogued and that every `SPECIFIED` feature is cited by a case.
+
 ### Versioning
 
 `manifestVersion` follows semantic versioning and is independent of
@@ -374,7 +384,7 @@ in another language applies the same rules with its own runner.
    (`contract-other-plan.json`), and a resolution case document under
    `0.1/resolution/` (`tariff-plan-first-match.json`).
 2. Add its entry to `0.1/manifest.json`, with its `category`, `features` and
-   `specSections`. For an invalid case, list each expected `instancePath`,
+   `specSections`; a new feature id goes into `0.1/features.json` first. For an invalid case, list each expected `instancePath`,
    with the `keyword` hint ajv reports; run the reference runner to see the
    errors the validator reports. For a semantic case, list the expected codes.
    For a resolution case, derive the expected schedule by hand from the plan

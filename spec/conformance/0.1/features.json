@@ -1,0 +1,445 @@
+{
+  "specVersion": "0.1",
+  "features": [
+    {
+      "id": "arbitrary-precision",
+      "title": "Exact sums of decimals of any precision",
+      "category": "monetary-semantics",
+      "specSections": ["9.1", "9.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "calendar-observation-snapshot",
+      "title": "Calendar observation snapshot",
+      "category": "structural-validation",
+      "specSections": ["6", "6.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "calendar-references",
+      "title": "Calendar references",
+      "category": "structural-validation",
+      "specSections": ["4.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "calendar-value-conditions",
+      "title": "Conditions on a calendar value",
+      "category": "temporal-resolution",
+      "specSections": ["4.6", "8.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "closed-dimension-set",
+      "title": "Closed set of price dimensions",
+      "category": "structural-validation",
+      "specSections": ["4.7"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "component-groups",
+      "title": "Component groups",
+      "category": "structural-validation",
+      "specSections": ["4.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "conflicting-observations",
+      "title": "Conflicting calendar observations",
+      "category": "temporal-resolution",
+      "specSections": ["6.3", "8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "content-hash",
+      "title": "Content hashes of plans and versions",
+      "category": "content-identity",
+      "specSections": ["10.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract",
+      "title": "Contract",
+      "category": "structural-validation",
+      "specSections": ["5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-segments",
+      "title": "Contract segments over time",
+      "category": "temporal-resolution",
+      "specSections": ["5", "E"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-time-bands",
+      "title": "Time bands set by the contract",
+      "category": "temporal-resolution",
+      "specSections": ["5", "7.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "conversion-report",
+      "title": "Conversion report",
+      "category": "structural-validation",
+      "specSections": ["12.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "corrected-observation",
+      "title": "Corrected calendar observations",
+      "category": "temporal-resolution",
+      "specSections": ["8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "currency",
+      "title": "Currency",
+      "category": "structural-validation",
+      "specSections": ["3.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "decimal-scale",
+      "title": "Scale of decimal values",
+      "category": "monetary-semantics",
+      "specSections": ["3.2", "9.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "decimal-values",
+      "title": "Decimal values as strings",
+      "category": "monetary-semantics",
+      "specSections": ["3.2", "9.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "demand-charges",
+      "title": "Demand charges on measured peak power",
+      "category": "monetary-semantics",
+      "specSections": ["C"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "dst-boundary-rule",
+      "title": "Deterministic rule for nonexistent and repeated local boundaries",
+      "category": "temporal-resolution",
+      "specSections": ["8.7", "E"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [71]
+    },
+    {
+      "id": "dst-transitions",
+      "title": "Daylight saving time transitions",
+      "category": "temporal-resolution",
+      "specSections": ["8.7"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "dynamic-price-indexes",
+      "title": "Prices derived from a dynamic index or market price",
+      "category": "monetary-semantics",
+      "specSections": ["1.2", "D"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [26]
+    },
+    {
+      "id": "effective-dates",
+      "title": "Effective dates of plan versions",
+      "category": "temporal-resolution",
+      "specSections": ["4.3", "8.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "ev-charging-profile",
+      "title": "EV-charging profile",
+      "category": "extension-handling",
+      "specSections": ["A"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [85]
+    },
+    {
+      "id": "exclusive-composition",
+      "title": "EXCLUSIVE selection inside a group",
+      "category": "component-composition",
+      "specSections": ["7.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "finding-categories",
+      "title": "Finding categories",
+      "category": "structural-validation",
+      "specSections": ["12.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "first-match-composition",
+      "title": "FIRST_MATCH selection inside a group",
+      "category": "component-composition",
+      "specSections": ["7.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "historical-correction",
+      "title": "Historical correction of a published tariff",
+      "category": "content-identity",
+      "specSections": ["8.2", "10.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "local-dates-and-times",
+      "title": "Local dates and times",
+      "category": "structural-validation",
+      "specSections": ["3.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "lossless-rule",
+      "title": "The LOSSLESS rule",
+      "category": "semantic-validation",
+      "specSections": ["12.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "missing-observation",
+      "title": "Missing calendar observations",
+      "category": "temporal-resolution",
+      "specSections": ["8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "negative-price",
+      "title": "Negative prices",
+      "category": "monetary-semantics",
+      "specSections": ["9.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "observation-status",
+      "title": "Status of a day observation",
+      "category": "structural-validation",
+      "specSections": ["6.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "observation-use",
+      "title": "Use of observations in resolution",
+      "category": "temporal-resolution",
+      "specSections": ["6.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "optional-extensions",
+      "title": "Optional extensions",
+      "category": "extension-handling",
+      "specSections": ["11"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "plan-versions",
+      "title": "Plan versions",
+      "category": "structural-validation",
+      "specSections": ["4.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "price-components",
+      "title": "Price components",
+      "category": "structural-validation",
+      "specSections": ["4.7"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "provisional-observation",
+      "title": "Provisional calendar observations",
+      "category": "temporal-resolution",
+      "specSections": ["8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "required-extensions",
+      "title": "Required extensions",
+      "category": "extension-handling",
+      "specSections": ["11"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "resolved-schedule",
+      "title": "Resolved schedule",
+      "category": "temporal-resolution",
+      "specSections": ["7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "schedule-contributions",
+      "title": "Contributions of a schedule interval",
+      "category": "component-composition",
+      "specSections": ["7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "schedule-gaps",
+      "title": "Gaps of a resolved schedule",
+      "category": "temporal-resolution",
+      "specSections": ["7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "spec-version",
+      "title": "Specification version",
+      "category": "structural-validation",
+      "specSections": ["3.1", "10.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "subscribed-power",
+      "title": "Subscribed power",
+      "category": "structural-validation",
+      "specSections": ["5", "7.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "subscription-component",
+      "title": "Subscription price component",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "7.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "sum-composition",
+      "title": "SUM combination of groups",
+      "category": "component-composition",
+      "specSections": ["7.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "tariff-day-start",
+      "title": "Tariff day start",
+      "category": "temporal-resolution",
+      "specSections": ["4.2", "8.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "tariff-elements",
+      "title": "Tariff elements",
+      "category": "structural-validation",
+      "specSections": ["4.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "tariff-plan",
+      "title": "Tariff plan",
+      "category": "structural-validation",
+      "specSections": ["4.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "tax-rates",
+      "title": "Tax rates and tax components",
+      "category": "monetary-semantics",
+      "specSections": ["9.3"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [84]
+    },
+    {
+      "id": "tiered-pricing",
+      "title": "Tiered pricing by consumed volume",
+      "category": "monetary-semantics",
+      "specSections": ["1.2"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "time-windows",
+      "title": "Time windows",
+      "category": "temporal-resolution",
+      "specSections": ["4.6"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "time-zones",
+      "title": "Time zones",
+      "category": "structural-validation",
+      "specSections": ["3.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "unknown-price",
+      "title": "Unknown prices",
+      "category": "monetary-semantics",
+      "specSections": ["9.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "version-change",
+      "title": "Change of plan version",
+      "category": "temporal-resolution",
+      "specSections": ["8.1", "8.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "zero-price",
+      "title": "Explicit zero prices",
+      "category": "monetary-semantics",
+      "specSections": ["9.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "zoned-date-times",
+      "title": "Date-times with an offset",
+      "category": "structural-validation",
+      "specSections": ["3.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    }
+  ]
+}
