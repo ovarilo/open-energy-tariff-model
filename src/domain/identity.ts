@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { TariffPlanVersion } from './tariff-plan.ts';
+import type { TariffPlan, TariffPlanVersion } from './tariff-plan.ts';
 
 /**
  * Content identity: ids and revisions derived from content (sha256 of a
@@ -7,13 +7,15 @@ import type { TariffPlanVersion } from './tariff-plan.ts';
  */
 
 /**
- * JSON with object keys sorted at every depth; `undefined` properties are
- * dropped, as `JSON.stringify` does. Array order is kept.
+ * The refresh canonical form: JSON with object keys sorted at every depth;
+ * `undefined` properties are dropped, as `JSON.stringify` does. Array order is
+ * kept. Refresh ids and revisions hash it, and pinned hashes depend on its
+ * exact output: do not change it.
  *
- * Strings and numbers are serialised as RFC 8785 prescribes. Members are
- * sorted by UTF-16 code units, but rebuilt into an object, which iterates
- * array-index keys (`"1"`, `"10"`) first in numeric order: for such keys the
- * output is not RFC 8785.
+ * It is not RFC 8785 for array-index member names. Strings and numbers are
+ * serialised as RFC 8785 prescribes, and members are sorted by UTF-16 code
+ * units, but rebuilt into an object, which iterates array-index keys (`"1"`,
+ * `"10"`) first in numeric order. Pivot documents hash {@link jcsCanonicalJson}.
  *
  * @throws RangeError on a non-finite number or a lone surrogate (RFC 8785
  *   §3.2.2.2, §3.2.2.3).
@@ -35,6 +37,34 @@ export function canonicalJson(value: unknown): string {
   );
 }
 
+/**
+ * JSON Canonicalization Scheme (RFC 8785): no insignificant whitespace, object
+ * members sorted by the UTF-16 code units of their names at every depth,
+ * array-index names included; strings and numbers serialised as ECMAScript
+ * does (`-0` as `0`). `undefined` object members are dropped. Array order is
+ * kept.
+ *
+ * @throws RangeError and TypeError on the same inputs as {@link canonicalJson}.
+ */
+export function jcsCanonicalJson(value: unknown): string {
+  assertPlainJson(value, '');
+  return serialise(value);
+}
+
+function serialise(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(serialise).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const members = Object.entries(value as Record<string, unknown>)
+      .filter(([, member]) => member !== undefined)
+      // `<` on strings compares UTF-16 code units.
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([name, member]) => `${JSON.stringify(name)}:${serialise(member)}`);
+    return `{${members.join(',')}}`;
+  }
+  // null, a boolean, a string or a finite number, checked by assertPlainJson.
+  return JSON.stringify(value);
+}
+
 /** Hex sha256 of the canonical JSON of `value`. */
 export function contentHash(value: unknown): string {
   return createHash('sha256').update(canonicalJson(value)).digest('hex');
@@ -42,12 +72,23 @@ export function contentHash(value: unknown): string {
 
 /**
  * Content identity of a tariff plan version (ETP 0.1 §10.1): lowercase hex
- * SHA-256 of the version object as it appears in the plan, every member
- * included. A schema-valid version holds no array-index member name, so the
- * canonical form is RFC 8785.
+ * SHA-256 of the UTF-8 bytes of the version object, as it appears in the plan
+ * and every member included, serialised with RFC 8785.
  */
 export function versionContentHash(version: TariffPlanVersion): string {
-  return contentHash(version);
+  return jcsHash(version);
+}
+
+/**
+ * Content identity of a plan revision (ETP 0.1 §10.1): lowercase hex SHA-256
+ * of the UTF-8 bytes of the whole plan document serialised with RFC 8785.
+ */
+export function planContentHash(plan: TariffPlan): string {
+  return jcsHash(plan);
+}
+
+function jcsHash(value: unknown): string {
+  return createHash('sha256').update(jcsCanonicalJson(value), 'utf8').digest('hex');
 }
 
 function assertPlainJson(value: unknown, path: string): void {

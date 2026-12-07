@@ -1,11 +1,18 @@
 // Content identity: RFC 8785 (JSON Canonicalization Scheme) serialisation and
 // the version and plan hashes of the Energy Tariff Pivot 0.1 (§10.1). The
-// vectors are the RFC's own published examples.
+// vectors are the RFC's own published examples. canonicalJson, the refresh
+// canonical form, is pinned separately: its output must not change.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
-import { canonicalJson, contentHash, versionContentHash } from '../../src/domain/identity.ts';
+import {
+  canonicalJson,
+  contentHash,
+  jcsCanonicalJson,
+  planContentHash,
+  versionContentHash,
+} from '../../src/domain/identity.ts';
 import * as entry from '../../src/index.ts';
 import type { TariffPlan } from '../../src/index.ts';
 import { repositoryRoot } from '../support/fixtures.ts';
@@ -42,9 +49,9 @@ function fromIeee754(hex: string): number {
   return view.getFloat64(0);
 }
 
-describe('canonicalJson (RFC 8785)', () => {
+describe('jcsCanonicalJson (RFC 8785)', () => {
   test('serialises the §3.2.2 sample as §3.2.3 shows', () => {
-    expect(canonicalJson(rfcSample)).toBe(rfcSampleCanonical);
+    expect(jcsCanonicalJson(rfcSample)).toBe(rfcSampleCanonical);
   });
 
   test('yields the §3.2.4 UTF-8 bytes', () => {
@@ -58,30 +65,46 @@ describe('canonicalJson (RFC 8785)', () => {
     ]
       .join(' ')
       .replaceAll(' ', '');
-    expect(Buffer.from(canonicalJson(rfcSample), 'utf8').toString('hex')).toBe(bytes);
+    expect(Buffer.from(jcsCanonicalJson(rfcSample), 'utf8').toString('hex')).toBe(bytes);
   });
 
-  test('sorts non-ASCII property names by UTF-16 code units (§3.2.3 test data)', () => {
+  test('sorts property names by UTF-16 code units (§3.2.3 test data)', () => {
     const euro = String.fromCodePoint(0x20ac);
     const carriageReturn = String.fromCodePoint(0x0d);
     const dalet = String.fromCodePoint(0xfb33);
     const grinning = String.fromCodePoint(0x1f600);
     const control = String.fromCodePoint(0x80);
     const oUmlaut = String.fromCodePoint(0xf6);
-    // In the RFC's input order, without its "1" member: an array-index key,
-    // which canonicalJson does not yet place by code units (see its doc).
+    // In the RFC's input order.
     const data: Record<string, string> = {
       [euro]: 'Euro Sign',
       [carriageReturn]: 'Carriage Return',
+      '1': 'One',
       [dalet]: 'Hebrew Letter Dalet With Dagesh',
       [grinning]: 'Emoji: Grinning Face',
       [control]: 'Control',
       [oUmlaut]: 'Latin Small Letter O With Diaeresis',
     };
     // The order the RFC expects; the emoji's high surrogate sorts below U+FB33.
-    const sorted = [carriageReturn, control, oUmlaut, euro, grinning, dalet];
+    // Object iteration would put the integer-like key "1" first; the
+    // canonical text must not.
+    const sorted = [carriageReturn, '1', control, oUmlaut, euro, grinning, dalet];
     const members = sorted.map((key) => `${JSON.stringify(key)}:${JSON.stringify(data[key])}`);
-    expect(canonicalJson(data)).toBe(`{${members.join(',')}}`);
+    expect(jcsCanonicalJson(data)).toBe(`{${members.join(',')}}`);
+  });
+
+  test('sorts integer-like property names as strings, at every depth', () => {
+    expect(jcsCanonicalJson({ '10': 1, '9': 2, a: 3 })).toBe('{"10":1,"9":2,"a":3}');
+    expect(jcsCanonicalJson({ '9': 'a', '10': 'b', '-1': 'c' })).toBe(
+      '{"-1":"c","10":"b","9":"a"}',
+    );
+    expect(jcsCanonicalJson({ z: [{ '2': true, '12': null }], b: { '100': {}, '20': [] } })).toBe(
+      '{"b":{"100":{},"20":[]},"z":[{"12":null,"2":true}]}',
+    );
+  });
+
+  test('serialises -0 as 0 and drops undefined members', () => {
+    expect(jcsCanonicalJson({ b: -0, a: undefined, c: [0] })).toBe('{"b":0,"c":[0]}');
   });
 
   test.each([
@@ -110,20 +133,27 @@ describe('canonicalJson (RFC 8785)', () => {
     ['becbf647612f3696', '-0.0000033333333333333333'],
     ['43143ff3c1cb0959', '1424953923781206.2'],
   ])('serialises the Appendix B number %s as %s', (bits, expected) => {
-    expect(canonicalJson([fromIeee754(bits)])).toBe(`[${expected}]`);
+    expect(jcsCanonicalJson([fromIeee754(bits)])).toBe(`[${expected}]`);
   });
+});
 
+// Both canonical forms share the same input checks (assertPlainJson).
+describe.each([
+  ['jcsCanonicalJson', jcsCanonicalJson],
+  ['canonicalJson', canonicalJson],
+])('%s refuses what JSON cannot hold', (_name, canonicalise) => {
   test.each([
     ['NaN (Appendix B 7fffffffffffffff)', fromIeee754('7fffffffffffffff')],
     ['Infinity (Appendix B 7ff0000000000000)', fromIeee754('7ff0000000000000')],
     ['-Infinity', Number.NEGATIVE_INFINITY],
-  ])('refuses the non-finite number %s (§3.2.2.3)', (_name, value) => {
-    expect(() => canonicalJson({ price: value })).toThrow(/finite/);
+  ])('refuses the non-finite number %s (§3.2.2.3)', (_label, value) => {
+    expect(() => canonicalise({ price: value })).toThrow(RangeError);
+    expect(() => canonicalise({ price: value })).toThrow(/finite/);
   });
 
   test('refuses a lone surrogate, in a value or a property name (§3.2.2.2)', () => {
-    expect(() => canonicalJson({ value: loneSurrogate })).toThrow(/surrogate/);
-    expect(() => canonicalJson({ [loneSurrogate]: 'x' })).toThrow(/surrogate/);
+    expect(() => canonicalise({ value: loneSurrogate })).toThrow(/surrogate/);
+    expect(() => canonicalise({ [loneSurrogate]: 'x' })).toThrow(/surrogate/);
   });
 
   class Price {
@@ -143,13 +173,25 @@ describe('canonicalJson (RFC 8785)', () => {
     ['a Set', [new Set()]],
     ['a class instance', { price: new Price() }],
     ['a Temporal value', { day: Temporal.PlainDate.from('2026-01-01') }],
-  ])('refuses %s instead of serialising it lossily', (_name, value) => {
-    expect(() => canonicalJson(value)).toThrow(TypeError);
+  ])('refuses %s instead of serialising it lossily', (_label, value) => {
+    expect(() => canonicalise(value)).toThrow(TypeError);
   });
 
   test('accepts plain objects without a prototype', () => {
     const value = Object.assign(Object.create(null) as object, { b: 1, a: 'x' });
-    expect(canonicalJson(value)).toBe('{"a":"x","b":1}');
+    expect(canonicalise(value)).toBe('{"a":"x","b":1}');
+  });
+});
+
+describe('canonicalJson (refresh canonical form)', () => {
+  test('places array-index keys first in numeric order, unlike RFC 8785', () => {
+    // Pinned: refresh hashes (subscriptions keyed by kVA) depend on it.
+    expect(canonicalJson({ '10': 1, '9': 2, a: 3 })).toBe('{"9":2,"10":1,"a":3}');
+    expect(jcsCanonicalJson({ '10': 1, '9': 2, a: 3 })).toBe('{"10":1,"9":2,"a":3}');
+  });
+
+  test('matches RFC 8785 when no member name is an array index', () => {
+    expect(canonicalJson(rfcSample)).toBe(jcsCanonicalJson(rfcSample));
   });
 });
 
@@ -168,8 +210,8 @@ describe('pivot content identity (§10.1)', () => {
   ) as TariffPlan;
   const version = plan.versions[0]!;
 
-  test('a version is the lowercase hex SHA-256 of its canonical JSON', () => {
-    expect(versionContentHash(version)).toBe(sha256(canonicalJson(version)));
+  test('a version is the lowercase hex SHA-256 of its RFC 8785 JSON', () => {
+    expect(versionContentHash(version)).toBe(sha256(jcsCanonicalJson(version)));
     expect(versionContentHash(version)).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -181,8 +223,21 @@ describe('pivot content identity (§10.1)', () => {
     );
   });
 
+  test('a version with an integer-like member name is hashed per RFC 8785', () => {
+    const extended = { ...version, x: { '10': 'b', '9': 'a' } } as typeof version;
+    expect(versionContentHash(extended)).toBe(sha256(jcsCanonicalJson(extended)));
+    expect(versionContentHash(extended)).not.toBe(sha256(canonicalJson(extended)));
+  });
+
+  test('a plan revision is the hash of the whole plan document', () => {
+    expect(planContentHash(plan)).toBe(sha256(jcsCanonicalJson(plan)));
+    expect(planContentHash(plan)).toMatch(/^[0-9a-f]{64}$/);
+    expect(planContentHash(plan)).not.toBe(versionContentHash(version));
+  });
+
   test('the package entry exposes the content identity', () => {
     expect(entry.versionContentHash).toBe(versionContentHash);
+    expect(entry.planContentHash).toBe(planContentHash);
     expect(entry.canonicalJson).toBe(canonicalJson);
     expect(entry.contentHash).toBe(contentHash);
   });
