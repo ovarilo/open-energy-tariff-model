@@ -5,12 +5,15 @@ import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
   contractTimeWindowRule,
-  type DocumentRule,
-  type PivotSemanticOptions,
   specVersionRule,
   timeZoneRule,
 } from './semantic/document-rules.ts';
-import { type SemanticFinding, toFinding } from './semantic/finding.ts';
+import {
+  type DocumentRule,
+  type PivotSemanticOptions,
+  type SemanticFinding,
+  toFinding,
+} from './semantic/finding.ts';
 import {
   calendarReferenceIdRule,
   calendarValueRule,
@@ -38,8 +41,12 @@ import {
 import { conflictingDayRule, observationCalendarRule } from './semantic/snapshot-rules.ts';
 import type { PivotDocumentKind, PivotDocuments } from './validate-document.ts';
 
-export { jsonPointer, SEMANTIC_RULE_NAMES, type SemanticFinding } from './semantic/finding.ts';
-export type { PivotSemanticOptions } from './semantic/document-rules.ts';
+export {
+  jsonPointer,
+  type PivotSemanticOptions,
+  SEMANTIC_RULE_NAMES,
+  type SemanticFinding,
+} from './semantic/finding.ts';
 
 /**
  * Semantic validation of Energy Tariff Pivot 0.1 documents (§13): the rules
@@ -62,15 +69,6 @@ export type CrossDocumentRule = (
   input: PivotSemanticInput,
   options: PivotSemanticOptions,
 ) => readonly SemanticFinding[];
-
-/** The kind of document each input slot holds, in reporting order. */
-const SLOTS = [
-  ['plan', 'tariff-plan'],
-  ['contract', 'contract'],
-  ['snapshot', 'calendar-observation-snapshot'],
-  ['schedule', 'resolved-schedule'],
-  ['report', 'conversion-report'],
-] as const satisfies readonly (readonly [keyof PivotSemanticInput, PivotDocumentKind])[];
 
 /** Rules of each kind of document alone, in code order, as §13 "Applies to" lists them. */
 const DOCUMENT_RULES: {
@@ -114,14 +112,17 @@ const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
       : [],
 ];
 
+/** The findings of the rules of one kind of document; none when it is not given. */
 const checkDocument = <K extends PivotDocumentKind>(
   kind: K,
-  document: PivotDocuments[K],
+  document: PivotDocuments[K] | undefined,
   options: PivotSemanticOptions,
 ): SemanticFinding[] =>
-  DOCUMENT_RULES[kind].flatMap((rule) =>
-    rule(document, options).map((violation) => toFinding(kind, violation)),
-  );
+  document === undefined
+    ? []
+    : DOCUMENT_RULES[kind].flatMap((rule) =>
+        rule(document, options).map((violation) => toFinding(kind, violation)),
+      );
 
 /**
  * Checks the given documents against the semantic rules. Returns every
@@ -132,11 +133,12 @@ export function validatePivotSemantics(
   input: PivotSemanticInput,
   options: PivotSemanticOptions,
 ): SemanticFinding[] {
-  const findings = SLOTS.flatMap(([slot, kind]) => {
-    const document = input[slot];
-    return document === undefined
-      ? []
-      : checkDocument(kind, document as PivotDocuments[typeof kind], options);
-  });
-  return [...findings, ...CROSS_DOCUMENT_RULES.flatMap((rule) => rule(input, options))];
+  return [
+    ...checkDocument('tariff-plan', input.plan, options),
+    ...checkDocument('contract', input.contract, options),
+    ...checkDocument('calendar-observation-snapshot', input.snapshot, options),
+    ...checkDocument('resolved-schedule', input.schedule, options),
+    ...checkDocument('conversion-report', input.report, options),
+    ...CROSS_DOCUMENT_RULES.flatMap((rule) => rule(input, options)),
+  ];
 }

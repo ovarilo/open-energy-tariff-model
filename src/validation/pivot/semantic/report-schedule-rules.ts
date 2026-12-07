@@ -1,7 +1,7 @@
 import type { ConversionReport, FindingCategory } from '../../../domain/conversion-report.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
-import { type DocumentRule, minutesOf } from './document-rules.ts';
-import { jsonPointer, type RuleViolation } from './finding.ts';
+import type { DocumentRule } from './finding.ts';
+import { minutesOf, type Tokens, violation } from './helpers.ts';
 
 /** Finding categories that mark a loss (§12.3). */
 const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
@@ -16,11 +16,11 @@ export const losslessWithLossRule: DocumentRule<ConversionReport> = ({ status, f
   const losses = findings.filter(({ category }) => LOSS_CATEGORIES.has(category));
   return status === 'LOSSLESS' && losses.length > 0
     ? [
-        {
-          code: 'ETP-SEM-022',
-          path: jsonPointer('status'),
-          detail: `a LOSSLESS report holds findings of a loss category: ${[...new Set(losses.map((f) => f.category))].join(', ')}`,
-        },
+        violation(
+          'ETP-SEM-022',
+          ['status'],
+          `a LOSSLESS report holds findings of a loss category: ${[...new Set(losses.map((f) => f.category))].join(', ')}`,
+        ),
       ]
     : [];
 };
@@ -29,16 +29,16 @@ export const losslessWithLossRule: DocumentRule<ConversionReport> = ({ status, f
 export const statusWithoutFindingRule: DocumentRule<ConversionReport> = ({ status, findings }) =>
   status !== 'LOSSLESS' && findings.length === 0
     ? [
-        {
-          code: 'ETP-SEM-023',
-          path: jsonPointer('findings'),
-          detail: `a ${status} report holds no finding to explain its status`,
-        },
+        violation(
+          'ETP-SEM-023',
+          ['findings'],
+          `a ${status} report holds no finding to explain its status`,
+        ),
       ]
     : [];
 
 interface Entry {
-  readonly path: readonly (string | number)[];
+  readonly path: Tokens;
   readonly start: Temporal.Instant;
   readonly end: Temporal.Instant;
 }
@@ -108,10 +108,7 @@ export const scheduleIntervalOrderRule: DocumentRule<ResolvedScheduleDocument> =
 
   const found = defect();
   if (found === undefined) return [];
-  const violation: RuleViolation = {
-    code: 'ETP-SEM-024',
-    path: jsonPointer(...found.entry.path),
-    detail: `${found.entry.path.join(' ')}: ${found.reason}`,
-  };
-  return [violation];
+  return [
+    violation('ETP-SEM-024', found.entry.path, `${found.entry.path.join(' ')}: ${found.reason}`),
+  ];
 };
