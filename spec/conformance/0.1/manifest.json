@@ -808,6 +808,12 @@
       "expect": { "codes": ["ETP-SEM-012"] }
     },
     {
+      "id": "semantic/etp-sem-012-empty-plan-time-window",
+      "kind": "semantic",
+      "documents": { "tariff-plan": "semantic/tariff-plan-empty-time-window.json" },
+      "expect": { "codes": ["ETP-SEM-012"] }
+    },
+    {
       "id": "semantic/etp-sem-013-subscription-with-condition",
       "kind": "semantic",
       "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json" },
