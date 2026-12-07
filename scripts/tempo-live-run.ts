@@ -217,7 +217,11 @@ export async function runTempoLive(
     return 2;
   }
 
-  const { observations, excluded, freshness } = confirmedCalendarObservations(snapshot, {
+  const {
+    snapshot: kept,
+    excluded,
+    freshness,
+  } = confirmedCalendarObservations(snapshot, {
     acceptMirror: options.acceptMirror,
     freshness: {
       mode: 'projection',
@@ -252,7 +256,7 @@ export async function runTempoLive(
     return 2;
   }
 
-  const used = new Set(Object.keys(observations.days));
+  const used = new Set(kept.days.map((d) => d.tariffDay));
   const lastUpdated = latest(
     snapshot.days.flatMap((d) =>
       used.has(d.tariffDay) && d.publishedAt !== undefined ? [d.publishedAt] : [],
@@ -270,7 +274,7 @@ export async function runTempoLive(
     gladysFile: deps.gladysFile,
     key: 'synthetic-tempo',
     kva: '6',
-    calendars: [observations],
+    observations: [kept],
     period: { fromTariffDay: from, toTariffDay: to },
     ocpi: {
       countryCode: 'FR',

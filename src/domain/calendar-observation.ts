@@ -1,14 +1,13 @@
-import type { CalendarObservations } from './calendar.ts';
 import { earliest } from './instants.ts';
 import { tariffDayAt } from './tariff-day-range.ts';
-import type { LocalDate, LocalTime, Provenance } from './tariff.ts';
+import type { LocalDate, LocalTime } from './tariff.ts';
 
 /**
- * Rich, per-day observations of an external calendar (Tempo colours), before
- * they are projected to the `CalendarObservations` the resolver reads.
+ * Rich, per-day observations of an external calendar (Tempo colours), and
+ * their projection to the billing input the resolver reads.
  *
  * Pure domain code: no I/O and no clock; the current time is always passed in.
- * Only `CONFIRMED` days ever reach `CalendarObservations`, so a provisional,
+ * Only `CONFIRMED` days ever reach the billing input, so a provisional,
  * unknown or conflicting value can never be billed.
  */
 
@@ -238,7 +237,7 @@ export function mergeObservationSnapshots(
   };
 }
 
-/** Format recorded in the provenance of projected observations. */
+/** Format identifier of a calendar observation snapshot. */
 export const CALENDAR_OBSERVATION_FORMAT = 'calendar-observation-snapshot/v1';
 
 export type ExclusionReason =
@@ -285,7 +284,12 @@ export interface ConfirmedProjectionOptions {
 }
 
 export interface ConfirmedProjection {
-  readonly observations: CalendarObservations;
+  /**
+   * The snapshot restricted to the days kept, each as observed (its own
+   * source, `publishedAt` and `expiresAt`), without findings: `excluded`
+   * says why every other day is left out.
+   */
+  readonly snapshot: CalendarObservationSnapshot;
   readonly excluded: readonly ExcludedObservation[];
   /**
    * The snapshot's freshness at `freshness.now` (`assessFreshness`, from its
@@ -296,8 +300,8 @@ export interface ConfirmedProjection {
 }
 
 /**
- * Projects a snapshot to the `CalendarObservations` the resolver reads,
- * keeping only `CONFIRMED` days (MIRROR ones only with `acceptMirror: true`,
+ * Projects a snapshot to the billing input the resolver reads, keeping only
+ * `CONFIRMED` days (MIRROR ones only with `acceptMirror: true`,
  * operational ones of a projection only while the day's own observation is
  * `FRESH`, see `ProjectionFreshness`). Every other
  * day is listed in `excluded` and stays absent, so the resolver reports
@@ -332,9 +336,8 @@ export function confirmedCalendarObservations(
       .flatMap((f) => (f.tariffDay === undefined ? [] : [f.tariffDay])),
   );
 
-  const days: Record<LocalDate, string> = {};
+  const days: CalendarDayObservation[] = [];
   const excluded: ExcludedObservation[] = [];
-  const otherSources = new Set<string>();
   for (const d of merged.days) {
     const reason: ExclusionReason | undefined = conflicting.has(d.tariffDay)
       ? 'SOURCE_CONFLICT'
@@ -347,31 +350,12 @@ export function confirmedCalendarObservations(
             : staleOperational(d)
               ? 'STALE'
               : undefined;
-    if (reason !== undefined) {
-      excluded.push({ tariffDay: d.tariffDay, reason });
-      continue;
-    }
-    days[d.tariffDay] = d.value!;
-    if (d.source.id !== snapshot.source.id) {
-      const { id, authority, licence, attribution } = d.source;
-      otherSources.add(`${id} (${authority}; licence ${licence}; ${attribution})`);
-    }
+    if (reason === undefined) days.push(d);
+    else excluded.push({ tariffDay: d.tariffDay, reason });
   }
 
-  const { source } = snapshot;
-  const provenance: Provenance = {
-    format: CALENDAR_OBSERVATION_FORMAT,
-    sourceId: source.id,
-    ...(source.uri === undefined ? {} : { uri: source.uri }),
-    retrievedAt: snapshot.retrievedAt,
-    licence: source.licence,
-    attribution: source.attribution,
-    ...(otherSources.size === 0
-      ? {}
-      : { notes: [...otherSources].map((s) => `Includes days observed by ${s}.`) }),
-  };
   return {
-    observations: { calendar: snapshot.calendar, timeZone: snapshot.timeZone, days, provenance },
+    snapshot: { ...snapshot, days, findings: [] },
     excluded,
     ...(freshness === undefined ? {} : { freshness }),
   };

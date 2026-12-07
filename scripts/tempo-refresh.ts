@@ -5,7 +5,7 @@
 // `--provider rte` reads RTE_CLIENT_ID and RTE_CLIENT_SECRET from the environment.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CalendarObservations } from '../src/index.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from './calendar-fixture.ts';
 import { mainTempoRefresh } from './tempo-refresh-run.ts';
 
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
@@ -16,15 +16,17 @@ process.exitCode = await mainTempoRefresh(process.argv.slice(2), {
   // cache's freshness, never an event id or a tariff's last_updated.
   now: () => Temporal.Now.instant().toString(),
   staticCalendar: () =>
-    readJson(
-      join(
-        import.meta.dirname,
-        '..',
-        'fixtures',
-        'calendars',
-        'fr-tempo-2026-03-22_2026-04-05.json',
-      ),
-    ) as CalendarObservations,
+    calendarFixtureSnapshot(
+      readJson(
+        join(
+          import.meta.dirname,
+          '..',
+          'fixtures',
+          'calendars',
+          'fr-tempo-2026-03-22_2026-04-05.json',
+        ),
+      ) as CalendarFixture,
+    ),
   readJson,
   out: (line) => console.log(line),
   err: (line) => console.error(line),

@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { describe, expect, test } from 'vite-plus/test';
-import type { CalendarObservations } from '../../src/domain/calendar.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import type { TariffElement, TariffPlanVersion } from '../../src/domain/tariff-plan.ts';
 import { importGladysContract, projectGladysTariffToOcpi221 } from '../../src/index.ts';
 import {
@@ -171,7 +171,7 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
       gladysFile,
       key: 'edf-base',
       kva: '6',
-      calendars: [],
+      observations: [],
       period: periods[i]!,
       ocpi,
     });
@@ -185,7 +185,7 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
       key: 'edf-peak-off-peak',
       kva: '6',
       contract: { subscribedPowerKva: '6', offPeakWindows: [{ start: '22:00', end: '06:00' }] },
-      calendars: [],
+      observations: [],
       period: periods[i]!,
       ocpi,
     });
@@ -204,12 +204,12 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
     const calendar = readFixture(
       'calendars',
       'fr-tempo-2026-03-22_2026-04-05.json',
-    ) as CalendarObservations;
+    ) as CalendarFixture;
     const result = projectGladysTariffToOcpi221({
       gladysFile,
       key: 'edf-tempo',
       kva: '6',
-      calendars: [calendar],
+      observations: [calendarFixtureSnapshot(calendar)],
       period: { fromTariffDay: '2026-03-23', toTariffDay: '2026-04-05' },
       ocpi,
     });

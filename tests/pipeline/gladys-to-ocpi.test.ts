@@ -1,15 +1,18 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vite-plus/test';
-import type { CalendarObservations } from '../../src/domain/calendar.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import { projectGladysTariffToOcpi221 } from '../../src/index.ts';
 import { validateOcpiTariff221 } from '../../src/validation/ocpi/validate-tariff.ts';
 import { readFixture } from '../support/fixtures.ts';
 
 const gladysFile = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
-const calendar = (...segments: string[]) =>
-  readFixture('calendars', ...segments) as CalendarObservations;
-const tempoCalendar = calendar('fr-tempo-2026-03-22_2026-04-05.json');
-const missingDayCalendar = calendar('synthetic', 'fr-tempo-missing-day-2026-03-25.json');
+const calendarFixture = (...segments: string[]) =>
+  readFixture('calendars', ...segments) as CalendarFixture;
+const tempoFixture = calendarFixture('fr-tempo-2026-03-22_2026-04-05.json');
+const tempoCalendar = calendarFixtureSnapshot(tempoFixture);
+const missingDayCalendar = calendarFixtureSnapshot(
+  calendarFixture('synthetic', 'fr-tempo-missing-day-2026-03-25.json'),
+);
 
 const ocpi = {
   countryCode: 'FR',
@@ -27,7 +30,7 @@ const tempoInput = {
   gladysFile,
   key: 'synthetic-tempo',
   kva: '6',
-  calendars: [tempoCalendar],
+  observations: [tempoCalendar],
   period: { fromTariffDay: '2026-03-27', toTariffDay: '2026-04-02' },
   ocpi,
 };
@@ -98,7 +101,7 @@ describe('projectGladysTariffToOcpi221', () => {
   test('stops with UNSUPPORTED on a missing Tempo colour and names the tariff day', () => {
     const result = projectGladysTariffToOcpi221({
       ...tempoInput,
-      calendars: [missingDayCalendar],
+      observations: [missingDayCalendar],
       period: { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' },
     });
 
@@ -115,7 +118,7 @@ describe('projectGladysTariffToOcpi221', () => {
   test('keeps the import warnings when a later step is UNSUPPORTED', () => {
     const result = projectGladysTariffToOcpi221({
       ...tempoInput,
-      calendars: [missingDayCalendar],
+      observations: [missingDayCalendar],
       period: { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' },
     });
 
@@ -127,7 +130,7 @@ describe('projectGladysTariffToOcpi221', () => {
       gladysFile,
       key: 'synthetic-peak-off-peak',
       kva: '6',
-      calendars: [],
+      observations: [],
       period: june,
       ocpi,
     });
@@ -145,7 +148,7 @@ describe('projectGladysTariffToOcpi221', () => {
       key: 'synthetic-peak-off-peak',
       kva: '6',
       contract: { subscribedPowerKva: '6', offPeakWindows: [{ start: '22:00', end: '06:00' }] },
-      calendars: [],
+      observations: [],
       period: june,
       ocpi,
     });
@@ -160,7 +163,7 @@ describe('projectGladysTariffToOcpi221', () => {
       gladysFile,
       key: 'synthetic-base',
       kva: '6',
-      calendars: [],
+      observations: [],
       period: june,
       ocpi,
     });
@@ -191,7 +194,7 @@ describe('projectGladysTariffToOcpi221', () => {
       projectGladysTariffToOcpi221({
         ...tempoInput,
         key: 'synthetic-base',
-        calendars: [],
+        observations: [],
         period: june,
       }),
     ];
@@ -205,9 +208,12 @@ describe('projectGladysTariffToOcpi221', () => {
   });
 
   describe('pins whole results, warnings included, across the pivot migration (#58)', () => {
-    const hphc = { gladysFile, key: 'synthetic-peak-off-peak', kva: '6', calendars: [], ocpi };
+    const hphc = { gladysFile, key: 'synthetic-peak-off-peak', kva: '6', observations: [], ocpi };
     const wrap = [{ start: '22:00', end: '06:00' }];
-    const purple = { ...tempoCalendar, days: { ...tempoCalendar.days, '2026-03-28': 'PURPLE' } };
+    const purple = calendarFixtureSnapshot({
+      ...tempoFixture,
+      days: { ...tempoFixture.days, '2026-03-28': 'PURPLE' },
+    });
     const missingDay = { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' };
     // SHA-256 of JSON.stringify(result), recorded on the legacy resolver. The
     // only change since: the plan's energy group is `energy-group`, not `energy`.
@@ -217,7 +223,7 @@ describe('projectGladysTariffToOcpi221', () => {
       ['Tempo', tempoInput, 'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0'],
       [
         'a missing Tempo day',
-        { ...tempoInput, calendars: [missingDayCalendar], period: missingDay },
+        { ...tempoInput, observations: [missingDayCalendar], period: missingDay },
         'f53ce3ed6be6626bcfff6be720d4c00dfd807d9bcd410c69d7c9282d34f346f3',
       ],
       [
@@ -247,17 +253,17 @@ describe('projectGladysTariffToOcpi221', () => {
       ],
       [
         'the first of two calendars with the same id',
-        { ...tempoInput, calendars: [tempoCalendar, purple] },
+        { ...tempoInput, observations: [tempoCalendar, purple] },
         'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0',
       ],
       [
         'a calendar in another time zone',
-        { ...tempoInput, calendars: [{ ...tempoCalendar, timeZone: 'UTC' }] },
+        { ...tempoInput, observations: [{ ...tempoCalendar, timeZone: 'UTC' }] },
         'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0',
       ],
       [
         'a calendar value the plan does not declare',
-        { ...tempoInput, calendars: [purple] },
+        { ...tempoInput, observations: [purple] },
         '2aba357a62b1f8bf4bf0c6ff340260c429fe6f92bb0b881610432f44a3e840ae',
       ],
     ])('%s', (_name, input, sha256) => {
@@ -266,7 +272,7 @@ describe('projectGladysTariffToOcpi221', () => {
     });
 
     test('a value the plan does not declare stays a NO_APPLICABLE_COMPONENT gap', () => {
-      const result = projectGladysTariffToOcpi221({ ...tempoInput, calendars: [purple] });
+      const result = projectGladysTariffToOcpi221({ ...tempoInput, observations: [purple] });
 
       expect(result.warnings.slice(1, 3)).toEqual([
         'Cannot resolve from 2026-03-28T06:00:00+01:00[Europe/Paris] (NO_APPLICABLE_COMPONENT). ' +

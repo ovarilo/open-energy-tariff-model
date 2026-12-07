@@ -1,4 +1,3 @@
-import type { CalendarObservations } from '../domain/calendar.ts';
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
 import { withFindingsOf, type ConversionResult } from '../domain/conversion.ts';
 import type { ScheduleGap } from '../domain/resolved-schedule.ts';
@@ -21,7 +20,12 @@ export interface GladysToOcpiInput {
   readonly kva: string;
   /** Contract parameters; `tariffId` is filled from the imported plan id. */
   readonly contract?: Omit<ContractParameters, 'tariffId'>;
-  readonly calendars: readonly CalendarObservations[];
+  /**
+   * Calendar observations; only their `CONFIRMED` days select a price. A
+   * caller that must not bill provisional, stale or mirror days passes the
+   * snapshot `confirmedCalendarObservations` keeps.
+   */
+  readonly observations: readonly CalendarObservationSnapshot[];
   /** Half-open range of tariff days `[from, to)`. */
   readonly period: { readonly fromTariffDay: LocalDate; readonly toTariffDay: LocalDate };
   readonly ocpi: OcpiTariffExportOptions;
@@ -55,21 +59,21 @@ export function projectGladysTariffToOcpi221(input: GladysToOcpiInput): GladysTo
 
 /**
  * Resolves the plan with `resolvePlan`, keeping the results of the legacy
- * `resolveTariff` (#58, until the input takes observation snapshots): the
- * calendar values count as CONFIRMED, whether the plan declares them or not,
- * and the first calendar of an id wins; every gap is a warning, after the
- * first one's summary, and a gapped schedule carries no unmapped feature.
+ * `resolveTariff` (#58): a CONFIRMED value counts whether the plan declares
+ * it or not, the first snapshot of a calendar wins and is read in the plan's
+ * time zone, whatever its own; every gap is a warning, after the first one's
+ * summary, and a gapped schedule carries no unmapped feature.
  */
 function resolve(plan: TariffPlan, input: GladysToOcpiInput): ConversionResult<ResolvedSchedule> {
-  const calendars = input.calendars.filter(
-    (c, i) => input.calendars.findIndex((other) => other.calendar === c.calendar) === i,
-  );
+  const observations = input.observations
+    .filter((s, i) => input.observations.findIndex((other) => other.calendar === s.calendar) === i)
+    .map((s) => ({ ...s, timeZone: plan.timeZone }));
   const resolution = resolvePlan({
-    plan: declaringObservedValues(plan, calendars),
+    plan: declaringObservedValues(plan, observations),
     ...(input.contract === undefined
       ? {}
       : { contract: legacyToPivotContract({ ...input.contract, tariffId: plan.id }) }),
-    observations: calendars.map((c) => confirmedSnapshot(c, plan.timeZone)),
+    observations,
     period: input.period,
   });
   const document = resolution.data;
@@ -97,56 +101,22 @@ function gapWarning(gap: ScheduleGap): string {
 }
 
 /**
- * The plan, its calendar references extended with every value observed: a
- * value it does not declare then selects no element, as in the legacy
- * resolver, instead of being refused (ETP-SEM-020).
+ * The plan, its calendar references extended with every CONFIRMED value
+ * observed: a value it does not declare then selects no element, as in the
+ * legacy resolver, instead of being refused (ETP-SEM-020).
  */
 function declaringObservedValues(
   plan: TariffPlan,
-  calendars: readonly CalendarObservations[],
+  observations: readonly CalendarObservationSnapshot[],
 ): TariffPlan {
   return {
     ...plan,
     calendarReferences: plan.calendarReferences.map((reference) => {
-      const observed = Object.values(
-        calendars.find((c) => c.calendar === reference.calendarId)?.days ?? {},
-      );
+      const observed = (
+        observations.find((s) => s.calendar === reference.calendarId)?.days ?? []
+      ).flatMap((d) => (d.status === 'CONFIRMED' && d.value !== undefined ? [d.value] : []));
       return { ...reference, values: [...new Set([...reference.values, ...observed])] };
     }),
-  };
-}
-
-/**
- * Legacy observations as a snapshot of CONFIRMED days, in the plan's zone
- * (the legacy resolver ignored their own). Never persisted: the resolver
- * reads only each day's status and value.
- */
-function confirmedSnapshot(
-  calendars: CalendarObservations,
-  timeZone: string,
-): CalendarObservationSnapshot {
-  const { provenance } = calendars;
-  const source = {
-    id: provenance.sourceId,
-    authority: 'AUTHORITATIVE' as const,
-    licence: provenance.licence,
-    attribution: provenance.attribution ?? provenance.sourceId,
-  };
-  const retrievedAt = provenance.retrievedAt ?? '';
-  return {
-    calendar: calendars.calendar,
-    timeZone,
-    source,
-    retrievedAt,
-    days: Object.entries(calendars.days).map(([tariffDay, value]) => ({
-      calendar: calendars.calendar,
-      tariffDay,
-      status: 'CONFIRMED' as const,
-      value,
-      source,
-      retrievedAt,
-    })),
-    findings: [],
   };
 }
 
