@@ -17,7 +17,7 @@ import {
   validatePivotSemantics,
   versionContentHash,
 } from '../../src/index.ts';
-import type { ConformanceImplementation, Converter } from './runner.ts';
+import type { ConformanceImplementation, Converter, RoundTrip } from './runner.ts';
 
 const repositoryRoot = join(import.meta.dirname, '..', '..');
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', SPEC_VERSION);
@@ -67,6 +67,7 @@ const refusalCodes = (warnings: readonly string[]) =>
 
 export function referenceImplementation(
   converters: Readonly<Record<string, Converter>> = {},
+  roundTrips: Readonly<Record<string, Readonly<Record<string, RoundTrip>>>> = {},
 ): ConformanceImplementation {
   return {
     specVersions: [SPEC_VERSION],
@@ -105,5 +106,6 @@ export function referenceImplementation(
       };
     },
     converters,
+    roundTrips,
   };
 }

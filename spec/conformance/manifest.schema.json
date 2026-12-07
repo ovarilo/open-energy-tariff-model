@@ -26,13 +26,13 @@
     }
   },
   "then": {
-    "description": "A pivot manifest runs without any source adapter: it holds no conversion case.",
+    "description": "A pivot manifest runs without any source adapter: it holds no conversion or round-trip case.",
     "properties": {
       "cases": {
         "type": "array",
         "items": {
           "type": "object",
-          "properties": { "kind": { "not": { "const": "conversion" } } }
+          "properties": { "kind": { "not": { "enum": ["conversion", "round-trip"] } } }
         }
       }
     }
@@ -139,6 +139,10 @@
         {
           "if": { "type": "object", "properties": { "kind": { "const": "conversion" } } },
           "then": { "$ref": "#/$defs/conversionCase" }
+        },
+        {
+          "if": { "type": "object", "properties": { "kind": { "const": "round-trip" } } },
+          "then": { "$ref": "#/$defs/roundTripCase" }
         }
       ]
     },
@@ -266,42 +270,110 @@
       },
       "required": ["document", "expect"]
     },
-    "conversionCase": {
+    "findings": {
+      "description": "Expected conversion findings, compared as a set on code, category and, when given, path.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+          "category": {
+            "enum": [
+              "UNSUPPORTED_FEATURE",
+              "UNMAPPED_FIELD",
+              "ASSUMPTION",
+              "MISSING_DATA",
+              "PRECISION_LOSS",
+              "LICENSING"
+            ]
+          },
+          "path": { "$ref": "#/$defs/jsonPointer" }
+        },
+        "required": ["code", "category"]
+      }
+    },
+    "conversionInput": {
       "type": "object",
       "properties": {
-        "input": {
-          "type": "object",
-          "properties": {
-            "document": { "$ref": "#/$defs/path" },
-            "options": { "type": "object" }
-          },
-          "required": ["document"]
+        "document": { "$ref": "#/$defs/path" },
+        "options": { "type": "object" }
+      },
+      "required": ["document"]
+    },
+    "roundTripCase": {
+      "type": "object",
+      "properties": {
+        "input": { "$ref": "#/$defs/conversionInput" },
+        "via": {
+          "description": "The path back to the source format: from the original bytes, or from the parsed document.",
+          "enum": ["native-bytes", "native-object"]
         },
         "expect": {
           "type": "object",
           "properties": {
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
-            "findings": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
-                  "category": {
-                    "enum": [
-                      "UNSUPPORTED_FEATURE",
-                      "UNMAPPED_FIELD",
-                      "ASSUMPTION",
-                      "MISSING_DATA",
-                      "PRECISION_LOSS",
-                      "LICENSING"
-                    ]
-                  },
-                  "path": { "$ref": "#/$defs/jsonPointer" }
+            "findings": { "$ref": "#/$defs/findings" },
+            "output": {
+              "oneOf": [
+                {
+                  "description": "Path of the expected source document, compared under JCS.",
+                  "$ref": "#/$defs/path"
                 },
-                "required": ["code", "category"]
+                {
+                  "description": "The emitted bytes equal the input bytes.",
+                  "type": "object",
+                  "properties": { "sameBytesAsInput": { "const": true } },
+                  "required": ["sameBytesAsInput"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": ["status", "findings"],
+          "if": {
+            "type": "object",
+            "properties": { "status": { "enum": ["LOSSLESS", "PARTIAL"] } }
+          },
+          "then": { "type": "object", "properties": { "output": true }, "required": ["output"] }
+        }
+      },
+      "required": ["input", "via", "expect"],
+      "if": {
+        "type": "object",
+        "properties": {
+          "expect": {
+            "type": "object",
+            "properties": { "output": { "type": "object" } },
+            "required": ["output"]
+          }
+        },
+        "required": ["expect"]
+      },
+      "then": {
+        "description": "The same bytes can only come from the original bytes of a raw input.",
+        "properties": {
+          "via": { "const": "native-bytes" },
+          "input": {
+            "type": "object",
+            "properties": {
+              "options": {
+                "type": "object",
+                "properties": { "input": { "const": "raw" } }
               }
-            },
+            }
+          }
+        }
+      }
+    },
+    "conversionCase": {
+      "type": "object",
+      "properties": {
+        "input": { "$ref": "#/$defs/conversionInput" },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
+            "findings": { "$ref": "#/$defs/findings" },
             "output": {
               "description": "Path of the expected pivot document (a tariff plan).",
               "$ref": "#/$defs/path"

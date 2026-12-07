@@ -35,6 +35,15 @@ const conversionCase = {
   input: { document: 'base.json', options: { kva: '6' } },
   expect: { status: 'PARTIAL', findings: [{ code: 'TAXES', category: 'UNMAPPED_FIELD' }] },
 };
+const exportScope = { kind: 'source', source: 'ocpi-2.2.1', direction: 'export' };
+const roundTripCase = {
+  id: 'round-trip/base',
+  kind: 'round-trip',
+  input: { document: 'base.json' },
+  via: 'native-bytes',
+  expect: { status: 'LOSSLESS', findings: [], output: { sameBytesAsInput: true } },
+};
+const roundTrips = (...cases: object[]) => ({ ...minimal, scope: exportScope, cases });
 
 describe('conformance manifest schema', () => {
   test('accepts the pivot manifest', () => {
@@ -53,6 +62,19 @@ describe('conformance manifest schema', () => {
     const future = { id: 'future/case', kind: 'future-kind', anything: 1 };
     const extra = { ...schemaCase, laterMember: true };
     expect(validate({ ...minimal, cases: [identity, future, extra] })).toBe(true);
+  });
+
+  test('accepts round-trip cases expecting the same bytes, a document or a refusal', () => {
+    const document = {
+      ...roundTripCase,
+      via: 'native-object',
+      input: { document: 'base.json', options: { input: 'object' } },
+      expect: { status: 'PARTIAL', findings: [], output: 'expected.json' },
+    };
+    const refusal = { ...roundTripCase, expect: { status: 'UNSUPPORTED', findings: [] } };
+    const raw = { ...roundTripCase, input: { document: 'base.json', options: { input: 'raw' } } };
+    const manifest = roundTrips(roundTripCase, document, refusal, raw);
+    expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
   });
 
   test.each([
@@ -84,6 +106,27 @@ describe('conformance manifest schema', () => {
       },
     ],
     ['with a conversion case in a pivot manifest', { ...minimal, cases: [conversionCase] }],
+    ['with a round-trip case in a pivot manifest', { ...minimal, cases: [roundTripCase] }],
+    ['with a round-trip case of an unknown path', roundTrips({ ...roundTripCase, via: 'pivot' })],
+    [
+      'with a round-trip case expecting the same bytes from a parsed input',
+      roundTrips({ ...roundTripCase, input: { document: 'b.json', options: { input: 'object' } } }),
+    ],
+    [
+      'with a round-trip case expecting the same bytes through the object path',
+      roundTrips({ ...roundTripCase, via: 'native-object' }),
+    ],
+    [
+      'with a round-trip case expecting an output without giving it',
+      roundTrips({ ...roundTripCase, expect: { status: 'LOSSLESS', findings: [] } }),
+    ],
+    [
+      'with a round-trip case expecting the same bytes as false',
+      roundTrips({
+        ...roundTripCase,
+        expect: { ...roundTripCase.expect, output: { sameBytesAsInput: false } },
+      }),
+    ],
     [
       'with a conversion finding of an unknown category',
       {

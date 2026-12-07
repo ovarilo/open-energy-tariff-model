@@ -48,19 +48,19 @@ validates every manifest against.
 }
 ```
 
-| Member            | Meaning                                                                                                                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `manifestVersion` | Version of the manifest format, `MAJOR.MINOR.PATCH`. See [Versioning](#versioning).                                                                                                                                      |
-| `specVersion`     | Version of the specification the cases check (`"0.1"`). It moves with the specification, not with the manifest format.                                                                                                   |
-| `scope`           | `{ "kind": "pivot" }` for cases on pivot documents only, or `{ "kind": "source", "source": "<id>", "direction": "import" \| "export" }` for the cases of one source format. A pivot manifest holds no `conversion` case. |
-| `cases`           | The cases, in any order.                                                                                                                                                                                                 |
+| Member            | Meaning                                                                                                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifestVersion` | Version of the manifest format, `MAJOR.MINOR.PATCH`. See [Versioning](#versioning).                                                                                                                                                      |
+| `specVersion`     | Version of the specification the cases check (`"0.1"`). It moves with the specification, not with the manifest format.                                                                                                                   |
+| `scope`           | `{ "kind": "pivot" }` for cases on pivot documents only, or `{ "kind": "source", "source": "<id>", "direction": "import" \| "export" }` for the cases of one source format. A pivot manifest holds no `conversion` or `round-trip` case. |
+| `cases`           | The cases, in any order.                                                                                                                                                                                                                 |
 
 Every case has these members; the others depend on its `kind`:
 
 | Member         | Meaning                                                                                                                                                                                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`           | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                                                                                                                    |
-| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity` or `conversion` (sections below).                                                                                                                                                                           |
+| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity`, `conversion` or `round-trip` (sections below).                                                                                                                                                             |
 | `category`     | Optional. The area the case covers: `structural-validation`, `semantic-validation`, `temporal-resolution`, `monetary-semantics`, `component-composition`, `content-identity`, `extension-handling`, `source-import`, `format-conversion`, `native-preservation` or `round-trip`. |
 | `features`     | Optional. Identifiers (kebab case) of the features the case exercises.                                                                                                                                                                                                           |
 | `specSections` | Optional. Sections of the specification the case checks (`"7.2"`, or a letter for an appendix).                                                                                                                                                                                  |
@@ -372,6 +372,37 @@ that is not JSON at all can be a case. A document that does not parse as JSON
 has no JSON value; the converter decides what to report. Which of the two
 inputs a converter reads is an option of its source.
 
+## Round-trip cases
+
+A round-trip case belongs to a source manifest: it reads one document of the
+source format and emits it again in that same format, by the path `via`
+names, then checks the conversion report and the emitted document. It
+exercises native preservation (section 12.4).
+
+| Member   | Meaning                                                                                                                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`  | As for a conversion case. The option `input` is the source's: `"raw"` (the default) reads the document's bytes, `"object"` its parsed JSON value.                                                                                                                 |
+| `via`    | `native-bytes`: emit the original bytes kept at import. `native-object`: emit the parsed document again.                                                                                                                                                          |
+| `expect` | `status` and `findings` as for a conversion case; `output`, required unless the status is `UNSUPPORTED`: either `{ "sameBytesAsInput": true }`, allowed only with `via: native-bytes` and a raw input, or the path of the expected document in the source format. |
+
+The case passes when:
+
+1. the status is the expected one;
+2. the findings match as a set, as for a conversion case. A precision loss is
+   expected with its `path`, the JSON Pointer of the number;
+3. with `sameBytesAsInput`, the emitted document is bytes equal to the input
+   file, byte order mark included;
+4. with a path, the emitted document (its JSON value, or its bytes read as
+   UTF-8 JSON) equals the expected document under JCS. It is a document of
+   the source format, not a pivot document: it is neither schema-validated nor
+   checked against section 13.
+
+Under JCS, two numbers are equal when they denote the same binary64 value:
+the expected document cannot show which digits were lost. The findings do.
+
+A runner without a round-trip for the manifest's `source` and `via` skips the
+case and says so; the reference suite treats a skipped case as a failure.
+
 ## Runner library
 
 [`scripts/conformance/runner.ts`](../../scripts/conformance/runner.ts) applies
@@ -380,9 +411,12 @@ implementation provides a `ConformanceImplementation`: the specification
 versions it supports (`specVersions`), schema validation
 returning instance paths, the semantic codes of a set of documents, a
 resolution returning a schedule or refusal codes, the content hashes of a
-plan, and optional converters keyed by source id. A converter is called as
+plan, optional converters keyed by source id, and optional round-trips keyed
+by source id, then by `via`. A converter is called as
 `convert(document, options, source)`: the parsed document (`undefined` when
-the file is not JSON), the case options and the file's bytes. Then:
+the file is not JSON), the case options and the file's bytes. A round-trip is
+called the same way and returns the emitted document as `output`: a
+`Uint8Array` or a JSON value. Then:
 
 - `loadManifest(path)` reads a manifest and throws on a major format version
   other than 1;
@@ -391,10 +425,10 @@ the file is not JSON), the case options and the file's bytes. Then:
   in `specVersions` (the reference implementation supports `"0.1"`); it runs
   every case and
   returns one `{ caseId, kind, passed, reason }` per case, with
-  `skipped: true` for an unknown kind and `actual` holding what the
+  `skipped: true` for an unknown kind or an unbound round-trip, and `actual` holding what the
   implementation produced;
 - `runProblems(results)` lists what makes a run unfit as evidence: no case
-  executed, or a case skipped for an unknown kind.
+  executed, or a skipped case.
 
 [`scripts/conformance/reference.ts`](../../scripts/conformance/reference.ts)
 binds the reference implementation (`referenceImplementation(converters)`);

@@ -92,7 +92,17 @@ export interface ConformanceImplementation {
   };
   /** Converters keyed by the `scope.source` of a source manifest. */
   readonly converters?: Readonly<Record<string, Converter>>;
+  /** Round-trips keyed by the `scope.source` of a source manifest, then by `via`. */
+  readonly roundTrips?: Readonly<Record<string, Readonly<Record<string, RoundTrip>>>>;
 }
+
+/**
+ * Reads one source document and emits it again in its own format, by the
+ * path a round-trip case names in `via`. Called like a `Converter`; the
+ * outcome's `output` is the emitted document: bytes (a `Uint8Array`) or a
+ * JSON value.
+ */
+export type RoundTrip = Converter;
 
 export interface CaseResult {
   readonly caseId: string;
@@ -169,7 +179,9 @@ export function runCase(
     };
   }
   try {
-    const { failure, actual } = judge(members, context);
+    const { failure, actual, skipped } = judge(members, context);
+    if (skipped !== undefined)
+      return { caseId: c.id, kind: c.kind, passed: false, skipped: true, reason: skipped };
     return {
       caseId: c.id,
       kind: c.kind,
@@ -190,10 +202,11 @@ function checkVersion(manifest: ConformanceManifest): void {
     );
 }
 
-/** A failure message, or none, and what the implementation produced. */
+/** A failure message, or none, and what the implementation produced; or why the case is skipped. */
 interface Judgement {
   readonly failure?: string;
   readonly actual?: unknown;
+  readonly skipped?: string;
 }
 /** A case with its kind-specific members, read by name. */
 type CaseMembers = ManifestCase & Readonly<Record<string, unknown>>;
@@ -205,6 +218,7 @@ const JUDGES: Readonly<Record<string, Judge>> = {
   resolution: judgeResolution,
   identity: judgeIdentity,
   conversion: judgeConversion,
+  'round-trip': judgeRoundTrip,
 };
 
 const read = (context: RunContext, path: string): unknown =>
@@ -376,6 +390,51 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
     ? { actual }
     : { failure: 'output differs from the expected one', actual };
 }
+
+// Round-trip cases: status, findings as a set, then the emitted document:
+// byte for byte against the input, or under JCS against an expected one.
+function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
+  const { scope, implementation } = context;
+  if (scope.kind !== 'source') return { failure: 'a round-trip case needs a source manifest' };
+  const via = c['via'] as string;
+  const input = c['input'] as {
+    readonly document: string;
+    readonly options?: Readonly<Record<string, unknown>>;
+  };
+  const expected = c['expect'] as {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: string | { readonly sameBytesAsInput: true };
+  };
+  const sameBytes = typeof expected.output === 'object';
+  if (sameBytes && (via !== 'native-bytes' || (input.options?.['input'] ?? 'raw') !== 'raw'))
+    return { failure: 'sameBytesAsInput needs via native-bytes and a raw input' };
+  const roundTrip = implementation.roundTrips?.[scope.source]?.[via];
+  if (roundTrip === undefined)
+    return { skipped: `no ${via} round-trip is bound to ${scope.source}` };
+  const bytes = new Uint8Array(readFileSync(join(context.baseDir, input.document)));
+  const actual = roundTrip(parseOrUndefined(bytes), input.options ?? {}, bytes);
+  if (actual.status !== expected.status)
+    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
+  const findingFailure = compareFindings(actual.findings, expected.findings);
+  if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  if (expected.output === undefined) return { actual };
+  if (actual.output === undefined) return { failure: 'no output, expected one', actual };
+  if (sameBytes)
+    return actual.output instanceof Uint8Array && sameBytesAs(actual.output, bytes)
+      ? { actual }
+      : { failure: 'output bytes differ from the input bytes', actual };
+  const emitted =
+    actual.output instanceof Uint8Array
+      ? (JSON.parse(new TextDecoder().decode(actual.output)) as unknown)
+      : actual.output;
+  return jcsCanonicalJson(emitted) === jcsCanonicalJson(read(context, expected.output))
+    ? { actual }
+    : { failure: 'output differs from the expected one', actual };
+}
+
+const sameBytesAs = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
 
 /**
  * The JSON value of `bytes` read as UTF-8 like `readFileSync(path, 'utf8')`

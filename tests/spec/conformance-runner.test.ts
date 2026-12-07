@@ -8,8 +8,10 @@ import { join } from 'node:path';
 import {
   type ConformanceImplementation,
   type ConformanceManifest,
+  type ConversionFindingKey,
   type Converter,
   type ManifestCase,
+  type RoundTrip,
   loadManifest,
   normaliseSchedule,
   runManifest,
@@ -452,6 +454,95 @@ describe('conversion cases', () => {
     ]);
     expect(outcome(pivot(c), { synthetic: converter })).toEqual([
       { passed: false, reason: 'a conversion case needs a source manifest' },
+    ]);
+  });
+});
+
+describe('round-trip cases', () => {
+  const bytes = new Uint8Array(readFileSync(join(conformanceDir, PLAN)));
+  const plan = readJson(join(conformanceDir, PLAN)) as Record<string, unknown>;
+  const reordered = Object.fromEntries(Object.entries(plan).reverse());
+  const lost = [{ code: 'NUMBER_PRECISION_LOST', category: 'PRECISION_LOSS', path: '/x' }];
+  const returning =
+    (output: unknown, status = 'LOSSLESS', findings: ConversionFindingKey[] = []): RoundTrip =>
+    () => ({ status, findings, output });
+  const roundTrip = (members: object): ManifestCase => ({
+    id: 'round-trip/x',
+    kind: 'round-trip',
+    input: { document: PLAN },
+    via: 'native-bytes',
+    ...members,
+  });
+  const exporting = (c: ManifestCase): ConformanceManifest => ({
+    ...pivot(c),
+    scope: { kind: 'source', source: 'synthetic', direction: 'export' },
+  });
+  const judge = (c: ManifestCase, via: Record<string, RoundTrip>, manifest = exporting(c)) =>
+    runManifest(manifest, {
+      baseDir: conformanceDir,
+      implementation: referenceImplementation({}, { synthetic: via }),
+    }).map(({ passed, reason, skipped }) => ({ passed, reason, ...(skipped ? { skipped } : {}) }));
+  const sameBytes = { status: 'LOSSLESS', findings: [], output: { sameBytesAsInput: true } };
+  const pass = [{ passed: true, reason: '' }];
+
+  test('pass on the input bytes given back, and fail on other bytes', () => {
+    const c = roundTrip({ expect: sameBytes });
+    expect(judge(c, { 'native-bytes': returning(bytes.slice()) })).toEqual(pass);
+    expect(judge(c, { 'native-bytes': returning(bytes.slice(1)) })).toEqual([
+      { passed: false, reason: 'output bytes differ from the input bytes' },
+    ]);
+    expect(judge(c, { 'native-bytes': returning(plan) })).toEqual([
+      { passed: false, reason: 'output bytes differ from the input bytes' },
+    ]);
+  });
+
+  test('pass on an output equal to the expected document under JCS', () => {
+    const c = roundTrip({
+      via: 'native-object',
+      expect: { status: 'LOSSLESS', findings: [], output: PLAN },
+    });
+    expect(judge(c, { 'native-object': returning(reordered) })).toEqual(pass);
+    expect(
+      judge(c, { 'native-object': returning(new TextEncoder().encode(JSON.stringify(plan))) }),
+    ).toEqual(pass);
+    expect(judge(c, { 'native-object': returning({ ...plan, name: 'other' }) })).toEqual([
+      { passed: false, reason: 'output differs from the expected one' },
+    ]);
+    expect(judge(c, { 'native-object': returning(undefined) })).toEqual([
+      { passed: false, reason: 'no output, expected one' },
+    ]);
+  });
+
+  test('fail on a precision loss where a lossless round-trip is expected', () => {
+    const c = roundTrip({ via: 'native-object', expect: { ...sameBytes, output: PLAN } });
+    expect(judge(c, { 'native-object': returning(plan, 'PARTIAL', lost) })).toEqual([
+      { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+    ]);
+    const partial = roundTrip({
+      via: 'native-object',
+      expect: { status: 'PARTIAL', findings: [{ ...lost[0], path: '/y' }], output: PLAN },
+    });
+    expect(judge(partial, { 'native-object': returning(plan, 'PARTIAL', lost) })[0]?.passed).toBe(
+      false,
+    );
+  });
+
+  test('refuse the same bytes from a parsed input or another path', () => {
+    const reason = 'sameBytesAsInput needs via native-bytes and a raw input';
+    const object = roundTrip({ input: { document: PLAN, options: { input: 'object' } } });
+    const viaObject = roundTrip({ via: 'native-object' });
+    const bound = { 'native-bytes': returning(bytes), 'native-object': returning(bytes) };
+    expect(judge({ ...object, expect: sameBytes }, bound)).toEqual([{ passed: false, reason }]);
+    expect(judge({ ...viaObject, expect: sameBytes }, bound)).toEqual([{ passed: false, reason }]);
+  });
+
+  test('skip a path the source does not bind, and fail in a pivot manifest', () => {
+    const c = roundTrip({ expect: sameBytes });
+    expect(judge(c, {})).toEqual([
+      { passed: false, skipped: true, reason: 'no native-bytes round-trip is bound to synthetic' },
+    ]);
+    expect(judge(c, { 'native-bytes': returning(bytes) }, pivot(c))).toEqual([
+      { passed: false, reason: 'a round-trip case needs a source manifest' },
     ]);
   });
 });
