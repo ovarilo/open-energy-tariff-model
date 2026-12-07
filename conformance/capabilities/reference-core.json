@@ -78,7 +78,13 @@
       "evidence": [
         "schema/invalid/duplicate-day-of-week",
         "schema/valid/tariff-plan-days-of-week",
-        "semantic/etp-sem-013-subscription-with-days-of-week"
+        "semantic/etp-sem-013-subscription-with-days-of-week",
+        "resolution/days-of-week-weekday-weekend",
+        "resolution/days-of-week-23-hour-day",
+        "resolution/days-of-week-local-date-not-tariff-day",
+        "resolution/days-of-week-first-match-fallback",
+        "resolution/days-of-week-after-calendar-value",
+        "resolution/days-of-week-before-contract-time-band"
       ]
     },
     "decimal-scale": {
