@@ -209,7 +209,10 @@ describe('projectGladysTariffToOcpi221', () => {
     const wrap = [{ start: '22:00', end: '06:00' }];
     const purple = { ...tempoCalendar, days: { ...tempoCalendar.days, '2026-03-28': 'PURPLE' } };
     const missingDay = { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' };
-    // SHA-256 of JSON.stringify(result), recorded on the legacy resolver.
+    // SHA-256 of JSON.stringify(result), recorded on the legacy resolver. The
+    // only change since: the plan's energy group is `energy-group`, not `energy`.
+    const legacyJson = (result: unknown) =>
+      JSON.stringify(result).replaceAll('"groupId":"energy-group"', '"groupId":"energy"');
     test.each([
       ['Tempo', tempoInput, 'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0'],
       [
@@ -259,7 +262,7 @@ describe('projectGladysTariffToOcpi221', () => {
       ],
     ])('%s', (_name, input, sha256) => {
       const result = projectGladysTariffToOcpi221(input);
-      expect(createHash('sha256').update(JSON.stringify(result)).digest('hex')).toBe(sha256);
+      expect(createHash('sha256').update(legacyJson(result)).digest('hex')).toBe(sha256);
     });
 
     test('a value the plan does not declare stays a NO_APPLICABLE_COMPONENT gap', () => {

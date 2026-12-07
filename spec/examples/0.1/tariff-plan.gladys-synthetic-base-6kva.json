@@ -100,6 +100,7 @@
     "notes": [
       "The Gladys v1 format carries no time zone; Gladys hard-codes Europe/Paris.",
       "Gladys keeps only tax-included (TTC) prices, as integers in units of 0.0001 EUR.",
+      "Gladys derives each monthly subscription amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable.",
       "The energy-contracts repository declares no licence for its data; reuse rights follow the upstream source (CRE for the EDF keys)."
     ]
   }
