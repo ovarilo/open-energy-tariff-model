@@ -3,7 +3,7 @@ import type { LocalDate, LocalTime } from './pivot-common.ts';
 
 /**
  * The tariff day that holds `instant` in `timeZone`, for a calendar whose days
- * start at `dayStartsAt` (`CalendarDependency.dayStartsAt`): before that local
+ * start at `dayStartsAt` (`CalendarReference.dayStartsAt`): before that local
  * time, the instant belongs to the previous date, as in the resolver (Tempo:
  * 00:00-06:00 on date D carries the value of D-1).
  * @throws RangeError when `instant` is not an ISO 8601 instant or
