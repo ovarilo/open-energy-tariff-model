@@ -1,5 +1,4 @@
-import type { SpecVersion } from './pivot-common.ts';
-import type { DecimalString, TimeWindow } from './tariff.ts';
+import type { DecimalString, SpecVersion, TimeWindow } from './pivot-common.ts';
 
 /**
  * Contract of the Energy Tariff Pivot 0.1

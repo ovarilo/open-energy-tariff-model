@@ -1,3 +1,13 @@
+import type {
+  DecimalString,
+  LocalDate,
+  LocalTime,
+  PriceBasis,
+  Provenance,
+  TimeWindow,
+} from './pivot-common.ts';
+import type { ContractTimeBand } from './tariff-plan.ts';
+
 /**
  * Experimental intermediate representation (IR) of an energy supply tariff.
  *
@@ -13,32 +23,6 @@
  * - Times of day are `HH:MM` local wall-clock times; `"24:00"` is only allowed
  *   as the end of a window.
  */
-
-/** Decimal number serialized as a string, for example `"0.1356"`. */
-export type DecimalString = string;
-/** ISO 8601 local date, `YYYY-MM-DD`. */
-export type LocalDate = string;
-/** Local wall-clock time `HH:MM`. */
-export type LocalTime = string;
-
-export interface Provenance {
-  /** Source format identifier, for example `gladys-energy-contracts/v1`. */
-  readonly format: string;
-  /** Identifier of the tariff in the source, for example `synthetic-tempo`. */
-  readonly sourceId: string;
-  readonly uri?: string;
-  readonly retrievedAt?: string;
-  /** SPDX identifier or free text when no SPDX identifier exists. */
-  readonly licence: string;
-  readonly attribution?: string;
-  readonly notes?: readonly string[];
-}
-
-/**
- * Whether prices include taxes. French regulated tariffs published as TTC
- * include VAT, excise (accise) and CTA; HT excludes all of them.
- */
-export type PriceBasis = 'TAX_INCLUDED' | 'TAX_EXCLUDED';
 
 /** A public offer as published by a supplier, independent of any customer. */
 export interface TariffDefinition {
@@ -98,14 +82,6 @@ export interface Applicability {
    * offer (French HP/HC off-peak hours depend on the delivery point).
    */
   readonly contractTimeBand?: ContractTimeBand;
-}
-
-export type ContractTimeBand = 'PEAK' | 'OFF_PEAK';
-
-/** Half-open local window `[start, end)`; `end` may be `"24:00"`. */
-export interface TimeWindow {
-  readonly start: LocalTime;
-  readonly end: LocalTime;
 }
 
 /** Recurring charge independent of consumption (subscription, standing charge). */

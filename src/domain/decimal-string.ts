@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js';
-import type { DecimalString } from './tariff.ts';
+import type { DecimalString } from './pivot-common.ts';
 
 /** Whether two decimal strings name the same number (`"6"` equals `"6.0"`), compared exactly. */
 export const decimalStringsEqual = (a: DecimalString, b: DecimalString): boolean =>

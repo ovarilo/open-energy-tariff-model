@@ -1,4 +1,4 @@
-import type { LocalDate, Provenance } from './tariff.ts';
+import type { LocalDate, Provenance } from './pivot-common.ts';
 
 /**
  * Observed values of an external categorical calendar, such as Tempo colours.

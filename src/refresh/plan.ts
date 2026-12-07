@@ -1,6 +1,6 @@
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
-import type { DecimalString } from '../domain/tariff.ts';
+import type { DecimalString } from '../domain/pivot-common.ts';
 import type { GladysToOcpiInput } from '../pipeline/gladys-to-ocpi.ts';
 import type { RefreshEvent } from './events.ts';
 

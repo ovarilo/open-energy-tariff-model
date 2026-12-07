@@ -1,5 +1,5 @@
 import type { TariffDayRange } from './calendar-observation-provider.ts';
-import type { LocalDate, LocalTime } from './tariff.ts';
+import type { LocalDate, LocalTime } from './pivot-common.ts';
 
 /**
  * The tariff day that holds `instant` in `timeZone`, for a calendar whose days

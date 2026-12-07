@@ -7,7 +7,7 @@ import {
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
-import type { DecimalString, LocalDate } from '../../domain/tariff.ts';
+import type { DecimalString, LocalDate } from '../../domain/pivot-common.ts';
 import type { Tariff221, TariffElement, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221 } from '../../validation/ocpi/validate-tariff.ts';
 

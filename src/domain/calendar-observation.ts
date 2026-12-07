@@ -1,6 +1,6 @@
 import { earliest } from './instants.ts';
 import { tariffDayAt } from './tariff-day-range.ts';
-import type { LocalDate, LocalTime } from './tariff.ts';
+import type { LocalDate, LocalTime } from './pivot-common.ts';
 
 /**
  * Rich, per-day observations of an external calendar (Tempo colours), and

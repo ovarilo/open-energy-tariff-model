@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { ResolvedSchedule } from '../../domain/schedule.ts';
-import type { DecimalString } from '../../domain/tariff.ts';
+import type { DecimalString } from '../../domain/pivot-common.ts';
 
 /** One interval of an EV Charge Ledger `charge_curve`: energy delivered within it, not cumulative. */
 export interface ChargeCurveInterval {

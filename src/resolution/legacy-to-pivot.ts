@@ -6,12 +6,8 @@ import type {
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
-import type {
-  ContractParameters,
-  TariffDefinition,
-  TariffVersion,
-  TimeWindow,
-} from '../domain/tariff.ts';
+import type { TimeWindow } from '../domain/pivot-common.ts';
+import type { ContractParameters, TariffDefinition, TariffVersion } from '../domain/tariff.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** A legacy definition and its contract parameters, as Energy Tariff Pivot 0.1 documents. */

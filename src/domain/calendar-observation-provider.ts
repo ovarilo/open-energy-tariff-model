@@ -1,5 +1,5 @@
 import type { CalendarObservationSnapshot, ObservationSource } from './calendar-observation.ts';
-import type { LocalDate } from './tariff.ts';
+import type { LocalDate } from './pivot-common.ts';
 
 /**
  * Port implemented by every calendar observation source (RTE, Jour Tempo,
