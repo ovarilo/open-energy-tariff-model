@@ -1,11 +1,10 @@
 import { Decimal } from 'decimal.js';
 import type { Contract } from '../../domain/contract.ts';
-import type { FindingCategory } from '../../domain/conversion-report.ts';
+import type { ConversionFinding, FindingCategory } from '../../domain/conversion-report.ts';
 import {
   lossless,
   unsupported,
   withClassifiedWarnings,
-  type ClassifiedWarning,
   type ConversionResult,
 } from '../../domain/conversion.ts';
 import {
@@ -90,7 +89,7 @@ const SUBSCRIPTION_NOTE =
  * never thrown to the caller.
  */
 class UnsupportedInput extends Error {
-  constructor(readonly finding: ClassifiedWarning) {
+  constructor(readonly finding: ConversionFinding) {
     super(finding.detail);
   }
 }
@@ -99,6 +98,10 @@ class UnsupportedInput extends Error {
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 /** Rows laid out in a way the importer does not model. */
 const ROW_LAYOUT = ['UNSUPPORTED_ROW_LAYOUT', 'UNSUPPORTED_FEATURE'] as const;
+/** The file, or a power's rows, is not shaped as a Gladys v1 file. */
+const NOT_A_FILE = ['NOT_A_GLADYS_V1_FILE', 'UNSUPPORTED_FEATURE'] as const;
+/** A row is not an object with exactly the Gladys v1 fields. */
+const MALFORMED_ROW = ['MALFORMED_ROW', 'UNSUPPORTED_FEATURE'] as const;
 
 function fail([code, category]: readonly [string, FindingCategory], detail: string): never {
   throw new UnsupportedInput({ code, category, detail });
@@ -119,7 +122,7 @@ export function importGladysContract(
     return importOrFail(file, key, kva, options);
   } catch (error) {
     if (error instanceof UnsupportedInput) {
-      return withClassifiedWarnings((warnings) => unsupported(warnings), [error.finding]);
+      return withClassifiedWarnings<GladysImport>(unsupported, [error.finding]);
     }
     throw error;
   }
@@ -146,7 +149,7 @@ function importOrFail(
   assertNoOverlap(versions, key);
 
   // Both are readings of the source, not losses: the import stays LOSSLESS.
-  const warnings: ClassifiedWarning[] = [
+  const warnings: ConversionFinding[] = [
     {
       code: 'KEY_IS_NOT_A_SUPPLIER',
       category: 'ASSUMPTION',
@@ -195,8 +198,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function rowsOf(file: unknown, key: string, kva: string): readonly unknown[] {
-  const notAFile = ['NOT_A_GLADYS_V1_FILE', 'UNSUPPORTED_FEATURE'] as const;
-  if (!isRecord(file)) fail(notAFile, 'The Gladys v1 file is not a JSON object.');
+  if (!isRecord(file)) fail(NOT_A_FILE, 'The Gladys v1 file is not a JSON object.');
   const byPower = file[key];
   if (!isRecord(byPower)) {
     fail(
@@ -211,17 +213,16 @@ function rowsOf(file: unknown, key: string, kva: string): readonly unknown[] {
       `Subscribed power "${kva}" kVA is missing for "${key}".`,
     );
   }
-  if (!Array.isArray(rows)) fail(notAFile, `Rows of "${key}" at ${kva} kVA are not an array.`);
+  if (!Array.isArray(rows)) fail(NOT_A_FILE, `Rows of "${key}" at ${kva} kVA are not an array.`);
   if (rows.length === 0) fail(['NO_ROWS', 'MISSING_DATA'], `"${key}" has no rows at ${kva} kVA.`);
   return rows;
 }
 
 function parseRow(value: unknown, where: string): GladysRow {
-  const malformedRow = ['MALFORMED_ROW', 'UNSUPPORTED_FEATURE'] as const;
-  if (!isRecord(value)) fail(malformedRow, `Row ${where} is not an object.`);
+  if (!isRecord(value)) fail(MALFORMED_ROW, `Row ${where} is not an object.`);
   const fields = Object.keys(value).sort();
   if (fields.join() !== [...ROW_FIELDS].sort().join()) {
-    fail(malformedRow, `Row ${where} must have exactly the fields ${ROW_FIELDS.join(', ')}.`);
+    fail(MALFORMED_ROW, `Row ${where} must have exactly the fields ${ROW_FIELDS.join(', ')}.`);
   }
   const { contract, price_type, currency, start_date, end_date, price, hour_slots, day_type } =
     value;
@@ -410,8 +411,9 @@ function peakOffPeakElements(rows: readonly GladysRow[], where: string): TariffE
     fail(ROW_LAYOUT, `${where} needs one ${OFF_PEAK_PLACEHOLDER} and one ${PEAK_PLACEHOLDER} row.`);
   }
   return rows.map((row) => {
-    if (row.day_type !== null)
+    if (row.day_type !== null) {
       fail(ROW_LAYOUT, `${where}: a peak-off-peak row carries a day_type.`);
+    }
     const offPeak = row.hour_slots === OFF_PEAK_PLACEHOLDER;
     return energyElement(offPeak ? 'energy-off-peak' : 'energy-peak', row, {
       contractTimeBand: offPeak ? 'OFF_PEAK' : 'PEAK',

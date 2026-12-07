@@ -70,11 +70,13 @@ export function toConversionReport(
   source: ConversionReportSource,
 ): ConversionReport {
   const classified = result.classifiedWarnings ?? [];
-  const unclassified = result.warnings.find((w, i) => classified[i]?.detail !== w);
-  if (unclassified !== undefined || classified.length !== result.warnings.length) {
-    throw new RangeError(
-      `Warning "${unclassified ?? classified.at(-1)?.detail}" is not classified.`,
-    );
+  for (const [i, warning] of result.warnings.entries()) {
+    if (classified[i]?.detail !== warning) {
+      throw new RangeError(`Warning "${warning}" is not classified.`);
+    }
+  }
+  if (classified.length !== result.warnings.length) {
+    throw new RangeError(`Warning "${classified.at(-1)?.detail}" is not classified.`);
   }
   const findings: ConversionFinding[] = [
     ...classified.map(({ code, category, path, detail }) => finding(code, category, path, detail)),
