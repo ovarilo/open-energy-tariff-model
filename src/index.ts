@@ -1,4 +1,3 @@
-export type * from './domain/calendar.ts';
 export * from './domain/calendar-observation.ts';
 export type * from './domain/calendar-observation-provider.ts';
 export * from './calendar-sync/static-provider.ts';
@@ -6,7 +5,6 @@ export * from './calendar-sync/observation-store.ts';
 export * from './calendar-sync/observation-cache.ts';
 export * from './domain/conversion.ts';
 export type * from './domain/schedule.ts';
-export type * from './domain/tariff.ts';
 export * from './domain/pivot-common.ts';
 export * from './domain/tariff-plan.ts';
 export type * from './domain/contract.ts';

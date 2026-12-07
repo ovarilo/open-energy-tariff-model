@@ -62,11 +62,12 @@ export function projectGladysTariffToOcpi221(input: GladysToOcpiInput): GladysTo
 }
 
 /**
- * Resolves the plan with `resolvePlan`, keeping the results of the legacy
- * `resolveTariff` (#58): a CONFIRMED value counts whether the plan declares
- * it or not, the first snapshot of a calendar wins and is read in the plan's
- * time zone, whatever its own; every gap is a warning, after the first one's
- * summary, and a gapped schedule carries no unmapped feature.
+ * Resolves the plan with `resolvePlan`, keeping the results the pipeline
+ * gave before the pivot 0.1 model (#58): a CONFIRMED value counts whether
+ * the plan declares it or not, the first snapshot of a calendar wins and is
+ * read in the plan's time zone, whatever its own; every gap is a warning,
+ * after the first one's summary, and a gapped schedule carries no unmapped
+ * feature.
  */
 function resolve(plan: TariffPlan, input: GladysToOcpiInput): ConversionResult<ResolvedSchedule> {
   const observations = input.observations
@@ -139,8 +140,8 @@ function gapWarning(gap: ScheduleGap): string {
 
 /**
  * The plan, its calendar references extended with every CONFIRMED value
- * observed: a value it does not declare then selects no element, as in the
- * legacy resolver, instead of being refused (ETP-SEM-020).
+ * observed: a value it does not declare then selects no element, as before
+ * the pivot 0.1 model, instead of being refused (ETP-SEM-020).
  */
 function declaringObservedValues(
   plan: TariffPlan,
