@@ -59,6 +59,10 @@
           "type": "array",
           "items": { "type": "integer", "minimum": 1 },
           "uniqueItems": true
+        },
+        "outcomeIndependent": {
+          "description": "True for a feature about refusing or reporting, which a conversion case demonstrates whatever status it expects; absent or false when a positive claim needs a conversion case expecting LOSSLESS (or PARTIAL for SUPPORTED_WITH_LOSS).",
+          "type": "boolean"
         }
       },
       "required": ["id", "title", "category", "specSections", "specStatus", "issues"],

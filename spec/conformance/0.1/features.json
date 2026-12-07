@@ -95,7 +95,8 @@
       "category": "structural-validation",
       "specSections": ["12.1"],
       "specStatus": "SPECIFIED",
-      "issues": []
+      "issues": [],
+      "outcomeIndependent": true
     },
     {
       "id": "corrected-observation",
@@ -191,7 +192,8 @@
       "category": "structural-validation",
       "specSections": ["12.2"],
       "specStatus": "SPECIFIED",
-      "issues": []
+      "issues": [],
+      "outcomeIndependent": true
     },
     {
       "id": "first-match-composition",
@@ -327,7 +329,8 @@
       "category": "source-import",
       "specSections": ["12.1", "12.2"],
       "specStatus": "SPECIFIED",
-      "issues": []
+      "issues": [],
+      "outcomeIndependent": true
     },
     {
       "id": "spec-version",

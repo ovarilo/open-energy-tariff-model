@@ -80,6 +80,17 @@ in `issues` that tracks it. Its format is [`features.schema.json`](features.sche
 reference test suite checks that every feature a manifest cites is
 catalogued and that every `SPECIFIED` feature is cited by a case.
 
+A feature about refusing or reporting carries `"outcomeIndependent": true`
+(`conversion-report`, `finding-categories`, `source-refusal`): a conversion
+case demonstrates it whatever status it expects, so a passing refusal backs a
+positive claim on it. For any other feature, a capability claim of
+`SUPPORTED` or `PASSTHROUGH` needs a conversion case expecting `LOSSLESS`
+among its evidence, and `SUPPORTED_WITH_LOSS` one expecting `LOSSLESS` or
+`PARTIAL`; a case that passes by expecting `UNSUPPORTED` shows that the
+converter refuses honestly, not that it supports the feature. Pivot cases
+(schema, semantic, resolution, identity) demonstrate a feature whatever they
+expect: an invalid document shows that the rule is enforced.
+
 ### Versioning
 
 `manifestVersion` follows semantic versioning and is independent of

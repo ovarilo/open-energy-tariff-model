@@ -26,7 +26,11 @@ two files. It writes nothing and exits 1 when:
 - a manifest executes no case;
 - a case cites a feature that is not in the catalog;
 - a declaration claims `SUPPORTED`, `SUPPORTED_WITH_LOSS` or `PASSTHROUGH`
-  without a passing case of its manifest that cites the feature;
+  without a passing case of its manifest that cites the feature, or with
+  conversion evidence that does not demonstrate the claim (no case expecting
+  `LOSSLESS`, or `PARTIAL` for `SUPPORTED_WITH_LOSS`, unless the catalog
+  flags the feature `outcomeIndependent`, see the
+  [feature catalog](../../spec/conformance/README.md#feature-catalog));
 - a declaration claims any status but `NOT_EVALUATED` for a `NOT_SPECIFIED`
   feature;
 - a declaration names a manifest that does not exist.

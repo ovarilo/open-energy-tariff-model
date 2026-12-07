@@ -129,22 +129,40 @@ describe('claimProblems', () => {
   const features: CatalogFeature[] = [
     { id: 'time-windows', specStatus: 'SPECIFIED' },
     { id: 'tiered-pricing', specStatus: 'NOT_SPECIFIED' },
+    { id: 'source-refusal', specStatus: 'SPECIFIED', outcomeIndependent: true },
   ];
   const scope = { kind: 'source', source: 'x', direction: 'import' } as const;
+  const converts = (id: string, status: string, cited = ['time-windows', 'source-refusal']) => ({
+    id,
+    kind: 'conversion',
+    features: cited,
+    expect: { status },
+  });
   const manifest: ConformanceManifest = {
     manifestVersion: '1.0.0',
     specVersion: '0.1',
     scope,
     cases: [
-      { id: 'a', kind: 'conversion', features: ['time-windows'] },
-      { id: 'b', kind: 'conversion', features: ['time-windows'] },
-      { id: 'c', kind: 'conversion', features: ['currency'] },
+      converts('a', 'LOSSLESS', ['time-windows']),
+      converts('b', 'LOSSLESS', ['time-windows']),
+      converts('c', 'LOSSLESS', ['currency']),
+      converts('u1', 'UNSUPPORTED'),
+      converts('u2', 'UNSUPPORTED'),
+      converts('p', 'PARTIAL'),
+      { id: 'i', kind: 'schema', features: ['time-windows'], expect: { valid: false } },
     ],
   };
   const results: CaseResult[] = [
     { caseId: 'a', kind: 'conversion', passed: true, reason: '' },
     { caseId: 'b', kind: 'conversion', passed: false, reason: 'status PARTIAL' },
     { caseId: 'c', kind: 'conversion', passed: true, reason: '' },
+    ...['u1', 'u2', 'p'].map((caseId) => ({
+      caseId,
+      kind: 'conversion',
+      passed: true,
+      reason: '',
+    })),
+    { caseId: 'i', kind: 'schema', passed: true, reason: '' },
   ];
   const declare = (claims: CapabilityDeclaration['claims']): CapabilityDeclaration => ({
     component: 'importer/x',
@@ -191,6 +209,48 @@ describe('claimProblems', () => {
     ],
   ] as const)('reports %j', (claims, problem) => {
     expect(problems(claims as CapabilityDeclaration['claims'])).toEqual([problem]);
+  });
+
+  describe('what conversion evidence demonstrates', () => {
+    const claim = (status: string, evidence: string[], feature = 'time-windows') =>
+      problems({ [feature]: { status, evidence } } as CapabilityDeclaration['claims']);
+
+    test('a positive claim backed only by refusals is reported', () => {
+      expect(claim('SUPPORTED', ['u1', 'u2'])).toEqual([
+        'time-windows: SUPPORTED claimed, but no evidence case expects a LOSSLESS conversion: ' +
+          'a case that passes by expecting another status does not demonstrate support',
+      ]);
+      expect(claim('PASSTHROUGH', ['u1'])).toEqual([
+        'time-windows: PASSTHROUGH claimed, but no evidence case expects a LOSSLESS conversion: ' +
+          'a case that passes by expecting another status does not demonstrate support',
+      ]);
+    });
+
+    test('a lossless conversion next to a refusal backs SUPPORTED', () => {
+      expect(claim('SUPPORTED', ['a', 'u1'])).toEqual([]);
+    });
+
+    test('a partial conversion backs SUPPORTED_WITH_LOSS, not SUPPORTED', () => {
+      expect(claim('SUPPORTED', ['p'])).toEqual([
+        'time-windows: SUPPORTED claimed, but no evidence case expects a LOSSLESS conversion: ' +
+          'a case that passes by expecting another status does not demonstrate support',
+      ]);
+      expect(claim('SUPPORTED_WITH_LOSS', ['p'])).toEqual([]);
+      expect(claim('SUPPORTED_WITH_LOSS', ['a'])).toEqual([]);
+      expect(claim('SUPPORTED_WITH_LOSS', ['u1'])).toEqual([
+        'time-windows: SUPPORTED_WITH_LOSS claimed, but no evidence case expects a LOSSLESS or ' +
+          'PARTIAL conversion: a case that passes by expecting another status does not ' +
+          'demonstrate support',
+      ]);
+    });
+
+    test('any expected outcome demonstrates an outcome-independent feature', () => {
+      expect(claim('SUPPORTED', ['u1', 'u2'], 'source-refusal')).toEqual([]);
+    });
+
+    test('an invalid pivot case still demonstrates enforcement', () => {
+      expect(claim('SUPPORTED', ['i'])).toEqual([]);
+    });
   });
 
   test('reports evidence without a manifest, or a manifest of another scope', () => {

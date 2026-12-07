@@ -1,8 +1,9 @@
 // Capability declarations (conformance/capabilities/<component>.json): what a
 // component claims per feature of the catalog, and the check that every
-// positive claim rests on cases of its scope that cite the feature and pass.
+// positive claim rests on cases of its scope that cite the feature, pass and
+// demonstrate the claimed status.
 import { jcsCanonicalJson } from '../../src/domain/identity.ts';
-import type { CaseResult, ConformanceManifest, ManifestScope } from './runner.ts';
+import type { CaseResult, ConformanceManifest, ManifestCase, ManifestScope } from './runner.ts';
 
 export const CAPABILITY_STATUSES = [
   'SUPPORTED',
@@ -41,7 +42,31 @@ export interface CapabilityDeclaration {
 export interface CatalogFeature {
   readonly id: string;
   readonly specStatus: 'SPECIFIED' | 'NOT_SPECIFIED';
+  /** Set on features about refusing or reporting, which any expected outcome demonstrates. */
+  readonly outcomeIndependent?: boolean;
   readonly [member: string]: unknown;
+}
+
+/**
+ * The conversion statuses an evidence case must expect to demonstrate a
+ * positive claim. A case that passes by expecting a refusal (UNSUPPORTED), or
+ * a loss under a lossless claim, shows the converter is honest, not capable.
+ */
+const DEMONSTRATING_OUTCOMES: Readonly<Partial<Record<CapabilityStatus, readonly string[]>>> = {
+  SUPPORTED: ['LOSSLESS'],
+  PASSTHROUGH: ['LOSSLESS'],
+  SUPPORTED_WITH_LOSS: ['LOSSLESS', 'PARTIAL'],
+};
+
+/**
+ * Whether a passing case demonstrates a positive claim: a conversion case by
+ * the status it expects; a pivot case (schema, semantic, resolution, identity)
+ * always, an invalid document demonstrating that the rule is enforced.
+ */
+function demonstrates(c: ManifestCase, outcomes: readonly string[]): boolean {
+  if (c.kind !== 'conversion') return true;
+  const status = (c['expect'] as { readonly status?: unknown } | undefined)?.status;
+  return typeof status === 'string' && outcomes.includes(status);
 }
 
 /** The status a declaration gives a feature: its claim, or NOT_EVALUATED. */
@@ -52,8 +77,10 @@ export function statusOf(declaration: CapabilityDeclaration, feature: string): C
 /**
  * What is wrong with a declaration's claims, given the run of its manifest:
  * a feature missing from the catalog, any claim but NOT_EVALUATED on a feature
- * the specification does not define, a positive claim without evidence, or whose evidence is
- * not a case of the manifest that cites the feature and passed.
+ * the specification does not define, a positive claim without evidence, whose evidence is
+ * not a case of the manifest that cites the feature and passed, or whose conversion evidence
+ * expects no status that demonstrates the claim (unless the catalog flags the feature
+ * `outcomeIndependent`, a feature about refusing or reporting).
  */
 export function claimProblems(
   declaration: CapabilityDeclaration,
@@ -89,6 +116,8 @@ export function claimProblems(
       problems.push(`${feature}: evidence without a manifest`);
       continue;
     }
+    const before = problems.length;
+    const cases: ManifestCase[] = [];
     for (const id of ids) {
       const c = manifest.cases.find((x) => x.id === id);
       if (c === undefined) problems.push(`${feature}: case ${id} is not in the manifest`);
@@ -96,7 +125,17 @@ export function claimProblems(
         problems.push(`${feature}: case ${id} does not cite the feature`);
       else if (results.find((r) => r.caseId === id)?.passed !== true)
         problems.push(`${feature}: case ${id} did not pass`);
+      else cases.push(c);
     }
+    if (problems.length > before || entry.outcomeIndependent === true) continue;
+    // Every positive status has an entry; an empty list would refuse the claim.
+    const outcomes = DEMONSTRATING_OUTCOMES[status] ?? [];
+    if (!cases.some((c) => demonstrates(c, outcomes)))
+      problems.push(
+        `${feature}: ${status} claimed, but no evidence case expects a ` +
+          `${outcomes.join(' or ')} conversion: a case that passes by expecting ` +
+          'another status does not demonstrate support',
+      );
   }
   return problems;
 }
