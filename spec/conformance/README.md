@@ -113,6 +113,14 @@ differently and no manifest changed version.
 A runner also refuses a manifest whose `specVersion` the implementation under
 test does not support: its cases check another specification.
 
+Revisions of a draft version (`0.1.0-alpha.N`, see
+[`../README.md`](../README.md#revisions-of-01)) change neither member: a
+manifest declares `specVersion` `"0.1"` in every revision of 0.1, and the git
+tag of a revision pins its manifests and cases. Adding a case, removing one or
+changing what one expects is a change of the specification, which needs a new
+revision label; it changes `manifestVersion` only when the manifest format
+changes too.
+
 ### Unknown kinds and members
 
 A consumer may skip a case whose kind it does not know, and must ignore

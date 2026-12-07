@@ -18,6 +18,8 @@ incompatibly.
 
 Every schema has the `$id`
 `https://ovarilo.github.io/energy-tariff-ocpi/spec/<specVersion>/<name>.schema.json`.
+The `$id` names the schema of a specification version, not of one revision
+([Versioning](#versioning)).
 
 The examples show valid documents, not the output of a given importer. In the
 Gladys conversion report example, the category of each finding is
@@ -87,10 +89,69 @@ only; this directory contains no OCPI specification text or schema.
 
 Each specification version has its own directories (`schemas/0.1/`,
 `examples/0.1/`, `conformance/0.1/`) and its own RFC file, and every document
-carries its `specVersion`. A new version adds new directories; the files of a
-published version are not rewritten to describe another one.
+carries its `specVersion`. A new version adds new directories; the files of
+one version are never rewritten to describe another one.
 
 `specVersion` is `MAJOR.MINOR` (RFC Section 10.2). While the major version is
 0, any minor version may change incompatibly: ETP 0.x is a draft, not a stable
 interchange format. From 1.0 on, a minor version only adds optional members
 and values.
+
+### Revisions of 0.1
+
+The files of 0.1 change in place while it is a draft. Each published state of
+them is a **revision**, labelled `0.1.0-alpha.N` (RFC Section 10.3, decided in
+[ADR 0003](../docs/adr/0003-etp-draft-revision-policy.md)). The current label
+is `0.1.0-alpha.1`, in preparation: no revision is tagged yet. The RFC status
+table and the `$comment` of every schema of `schemas/0.1/` carry the same label;
+`tests/spec/revision-label.test.ts` checks that they agree.
+
+| Artefact                                                 | What it says about the revision                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Document `specVersion`                                   | Nothing: `"0.1"` in every revision of 0.1. Documents carry no revision.                                            |
+| RFC status table                                         | The label of the revision this text describes, and whether that revision is tagged or in preparation.              |
+| Schema `$comment`                                        | The label of the revision the schema belongs to.                                                                   |
+| Schema `$id` and path (`schemas/0.1/`)                   | Nothing: they name version 0.1 and do not change between revisions. A `$id` is an identifier, not a download link. |
+| Git tag `etp-v0.1.0-alpha.N`                             | Pins the published revision: RFC, schemas, examples and conformance cases at one commit. Never moved or reused.    |
+| `CHANGELOG.md`                                           | What each revision changed, under a heading named after its label, breaking changes marked **Breaking:**.          |
+| Conformance manifests (`specVersion`, `manifestVersion`) | `specVersion` is `"0.1"`; `manifestVersion` versions the manifest format. Cases are pinned by the revision's tag.  |
+| `package.json` version                                   | Nothing: the package is private and versioned on its own.                                                          |
+
+**Which changes need a new label.** A change is one of:
+
+- **Editorial**: wording, typos, links, non-normative sections, examples and
+  case descriptions, with no change to any requirement, to the set of
+  documents a schema accepts, or to the expected outcome of a conformance
+  case. It needs no new label.
+- **Normative, compatible**: it changes a requirement, a schema or a case
+  outcome, but every document that conformed to the previous revision still
+  conforms and means the same thing (a new optional member, a new enumerated
+  value, a new conformance case for an existing rule). It needs a new label.
+- **Normative, incompatible**: some document that conformed to the previous
+  revision no longer conforms, or is resolved, identified or reported
+  differently (a new required member, a stricter rule, a removed value, a
+  changed outcome of an existing case). It needs a new label, and its
+  changelog entry starts with **Breaking:** and names the RFC section.
+
+A document that uses a compatible addition is still refused by a consumer of
+the previous revision: the schemas are closed, so it is refused, never misread.
+
+**When the label moves.** The tree carries the label of its latest revision:
+marked "in preparation" in the RFC status row until that revision is tagged,
+then marked tagged. Editorial changes after a tag keep the label and the tagged
+mark. The first normative change after a tag raises `N` by one and sets the row
+back to "in preparation", in the same pull request as its changelog entry;
+later normative changes before the next tag keep that label. Publishing a revision is one
+commit that marks the RFC status row as tagged, with its date, and renames the
+changelog's `## Unreleased` section to `## ETP 0.1.0-alpha.N - YYYY-MM-DD`,
+then the tag `etp-v0.1.0-alpha.N` on that commit.
+
+**Reproducing a historical document.** Check out the revision's tag and run
+`mise exec -- bun run test tests/spec`: it validates the documents and runs the
+cases of that revision. A document or fixture kept outside this repository
+keeps the label of the revision it was checked against next to it; the
+document itself has no place for it.
+
+**No negotiation.** ETP 0.1 has no mechanism to declare, request or negotiate
+a revision. A consumer implements one revision and validates every
+`specVersion: "0.1"` document against it.
