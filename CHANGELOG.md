@@ -2,10 +2,41 @@
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** the tariff model is now the Energy Tariff Pivot 0.1. The legacy intermediate
+  representation, `resolveTariff` and the unversioned schemas
+  `schemas/tariff-definition.schema.json`, `schemas/calendar-observations.schema.json` and
+  `schemas/contract-parameters.schema.json` are removed; use the 0.1 types (`TariffPlan`,
+  `Contract`, `CalendarObservationSnapshotDocument`, `ResolvedScheduleDocument`), `resolvePlan`
+  and the schemas in `spec/schemas/0.1/`.
+- **Breaking:** the package entry lists its public API by name instead of re-exporting whole
+  modules; anything not listed in `src/index.ts` is internal.
+- Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
+  files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
+
 ### Added
 
-- Import Gladys energy-contracts v1 `contracts.json` tariffs (BASE, HP/HC, Tempo) into an
-  experimental tariff model, with JSON Schemas and French fixtures credited per source.
+- Draft the Energy Tariff Pivot (ETP) 0.1 RFC, a neutral representation of supply tariffs, their
+  versions and the calendars that select their prices, with JSON Schemas for its five document
+  types, synthetic examples and conformance cases (schema, semantic and resolution). It is an
+  experimental draft, not a stable format ([spec/README.md](spec/README.md)).
+- Record the RFC-first approach and the module boundaries in
+  [ADR 0001 and 0002](docs/adr/README.md); a test enforces the dependency rules between modules.
+- Validate ETP documents against their schemas and against the RFC's semantic rules, each
+  reported with a stable `ETP-SEM-NNN` code and a JSON Pointer.
+- Resolve component groups as `EXCLUSIVE` (exactly one element applies), `FIRST_MATCH` (the
+  first applicable element in document order) or `SUM` (every applicable element adds). Each
+  resolved interval lists the elements that contributed to its price; a missing input, an
+  unknown price or a span with no energy price is a gap, never a zero.
+- Compute the content identity of a plan version and of a plan (`versionContentHash`,
+  `planContentHash`) as SHA-256 over strict RFC 8785 canonical JSON. Refresh hashes keep their
+  earlier serialisation, so published revisions do not move.
+- Serialise any conversion result into an ETP 0.1 conversion report (`toConversionReport`), with
+  a category per finding.
+- Import Gladys energy-contracts v1 `contracts.json` tariffs (BASE, HP/HC, Tempo) into an ETP
+  plan and contract terms, and map native OCPI 2.2.1 tariffs to an ETP plan, reporting every
+  loss; French fixtures are credited per source.
 - Resolve tariffs over a bounded period against calendar observations: Tempo days run from
   06:00 to 06:00, daylight saving time changes are handled, and a missing Tempo colour stops the
   resolution instead of being defaulted.
@@ -17,7 +48,8 @@
   ([Ledger integration](docs/ledger-integration.md)).
 - Add `bun run demo`, which projects a Tempo contract onto an OCPI tariff and shows the pipeline
   stopping on a missing calendar day.
-- Document the architecture, the benchmark of existing tariff models, licensing and the roadmap.
+- Document the architecture, the benchmark of existing tariff models, licensing and the
+  roadmap.
 - Read live Tempo colours from the public Jour Tempo API as per-day observations (confirmed,
   provisional or unknown) with their source and authority. Only confirmed days reach the
   resolver, and days from a mirror source such as Jour Tempo only when the caller accepts them
@@ -47,11 +79,6 @@
 - Add `bun run tempo:refresh`, which prints the refresh events and projections as JSON, once or
   in watch mode, and can price a sample session per new revision on a local Ledger. It takes
   the same `--provider` sources as `tempo:live` (`rte`, `jourtempo`, `static`, comma lists).
-
-### Changed
-
-- Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
-  files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
 
 ### Notes
 
