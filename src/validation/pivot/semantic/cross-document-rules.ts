@@ -2,7 +2,8 @@ import type { CalendarObservationSnapshotDocument } from '../../../domain/calend
 import type { Contract } from '../../../domain/contract.ts';
 import { decimalStringsEqual } from '../../../domain/decimal-string.ts';
 import type { TariffPlan } from '../../../domain/tariff-plan.ts';
-import { jsonPointer, type SemanticFinding, toFinding } from './finding.ts';
+import { type SemanticFinding, toFinding } from './finding.ts';
+import { violation } from './helpers.ts';
 
 /** A rule over two documents used together; it is checked only when both are given. */
 export type PairRule<A, B> = (first: A, second: B) => readonly SemanticFinding[];
@@ -12,11 +13,14 @@ export const contractPlanRule: PairRule<Contract, TariffPlan> = (contract, plan)
   contract.tariffPlanId === plan.id
     ? []
     : [
-        toFinding('contract', {
-          code: 'ETP-SEM-015',
-          path: jsonPointer('tariffPlanId'),
-          detail: `contract names plan ${JSON.stringify(contract.tariffPlanId)}, used with plan ${JSON.stringify(plan.id)}`,
-        }),
+        toFinding(
+          'contract',
+          violation(
+            'ETP-SEM-015',
+            ['tariffPlanId'],
+            `contract names plan ${JSON.stringify(contract.tariffPlanId)}, used with plan ${JSON.stringify(plan.id)}`,
+          ),
+        ),
       ];
 
 /**
@@ -32,11 +36,14 @@ export const subscribedPowerRule: PairRule<Contract, TariffPlan> = (contract, pl
     return declared === undefined || decimalStringsEqual(declared, power)
       ? []
       : [
-          toFinding('contract', {
-            code: 'ETP-SEM-016',
-            path: jsonPointer('parameters', 'subscribedPowerKva'),
-            detail: `contract power ${power} kVA differs from ${declared} kVA in version ${JSON.stringify(id)}`,
-          }),
+          toFinding(
+            'contract',
+            violation(
+              'ETP-SEM-016',
+              ['parameters', 'subscribedPowerKva'],
+              `contract power ${power} kVA differs from ${declared} kVA in version ${JSON.stringify(id)}`,
+            ),
+          ),
         ];
   });
 };
@@ -49,11 +56,14 @@ export const observationTimeZoneRule: PairRule<CalendarObservationSnapshotDocume
   snapshot.timeZone === plan.timeZone
     ? []
     : [
-        toFinding('calendar-observation-snapshot', {
-          code: 'ETP-SEM-019',
-          path: jsonPointer('timeZone'),
-          detail: `snapshot zone ${JSON.stringify(snapshot.timeZone)} differs from plan zone ${JSON.stringify(plan.timeZone)}`,
-        }),
+        toFinding(
+          'calendar-observation-snapshot',
+          violation(
+            'ETP-SEM-019',
+            ['timeZone'],
+            `snapshot zone ${JSON.stringify(snapshot.timeZone)} differs from plan zone ${JSON.stringify(plan.timeZone)}`,
+          ),
+        ),
       ];
 
 /**
@@ -70,10 +80,13 @@ export const undeclaredObservedValueRule: PairRule<
     return value === undefined || reference === undefined || reference.values.includes(value)
       ? []
       : [
-          toFinding('calendar-observation-snapshot', {
-            code: 'ETP-SEM-020',
-            path: jsonPointer('days', i, 'value'),
-            detail: `value ${JSON.stringify(value)} observed for ${calendar} on ${tariffDay} is not declared by the plan; the day is missing`,
-          }),
+          toFinding(
+            'calendar-observation-snapshot',
+            violation(
+              'ETP-SEM-020',
+              ['days', i, 'value'],
+              `value ${JSON.stringify(value)} observed for ${calendar} on ${tariffDay} is not declared by the plan; the day is missing`,
+            ),
+          ),
         ];
   });

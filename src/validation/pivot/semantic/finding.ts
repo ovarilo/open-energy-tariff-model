@@ -1,3 +1,4 @@
+import type { SpecVersion } from '../../../domain/pivot-common.ts';
 import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
 import type { PivotDocumentKind } from '../validate-document.ts';
 
@@ -49,6 +50,20 @@ export interface RuleViolation {
   readonly path: string;
   readonly detail: string;
 }
+
+/** What the consumer running the validation implements (§10.2, §11). */
+export interface PivotSemanticOptions {
+  /** Newest specification version the consumer implements. */
+  readonly implementedSpecVersion: SpecVersion;
+  /** Extension namespace URIs the consumer implements. */
+  readonly implementedExtensions: readonly string[];
+}
+
+/** A rule checked on one document alone. */
+export type DocumentRule<T> = (
+  document: T,
+  options: PivotSemanticOptions,
+) => readonly RuleViolation[];
 
 /** Builds a JSON Pointer (RFC 6901) from reference tokens, escaping `~` then `/`. */
 export const jsonPointer = (...tokens: readonly (string | number)[]): string =>

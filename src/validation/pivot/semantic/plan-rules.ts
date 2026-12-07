@@ -1,6 +1,7 @@
 import type { TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
-import { type DocumentRule, emptyTimeWindows, laterDuplicates } from './document-rules.ts';
-import { jsonPointer, type RuleViolation } from './finding.ts';
+import { emptyTimeWindows } from './document-rules.ts';
+import type { DocumentRule, RuleViolation } from './finding.ts';
+import { duplicateViolations, violation } from './helpers.ts';
 
 /**
  * Semantic rules checked on a tariff plan alone (§13): required extensions,
@@ -17,22 +18,20 @@ export const requiredExtensionsRule: DocumentRule<TariffPlan> = (
     implementedExtensions.includes(namespace)
       ? []
       : [
-          {
-            code: 'ETP-SEM-002',
-            path: jsonPointer('requiredExtensions', i),
-            detail: `required extension ${namespace} is not implemented by the consumer`,
-          } as const,
+          violation(
+            'ETP-SEM-002',
+            ['requiredExtensions', i],
+            `required extension ${namespace} is not implemented by the consumer`,
+          ),
         ],
   );
 
 /** ETP-SEM-004: version ids are unique within the plan. */
 export const versionIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
-  laterDuplicates(versions.map(({ id }, i) => ({ key: id, path: ['versions', i, 'id'] }))).map(
-    ({ key, path }) => ({
-      code: 'ETP-SEM-004',
-      path: jsonPointer(...path),
-      detail: `version id ${JSON.stringify(key)} is already used by an earlier version`,
-    }),
+  duplicateViolations(
+    versions.map(({ id }, i) => ({ key: id, path: ['versions', i, 'id'] })),
+    'ETP-SEM-004',
+    (key) => `version id ${JSON.stringify(key)} is already used by an earlier version`,
   );
 
 const isEmptyRange = ({ effective: { from, to } }: TariffPlanVersion) =>
@@ -43,11 +42,11 @@ export const effectiveRangeRule: DocumentRule<TariffPlan> = ({ versions }) =>
   versions.flatMap((version, i) =>
     isEmptyRange(version)
       ? [
-          {
-            code: 'ETP-SEM-005',
-            path: jsonPointer('versions', i, 'effective'),
-            detail: `effective range [${version.effective.from}, ${version.effective.to}) holds no date`,
-          } as const,
+          violation(
+            'ETP-SEM-005',
+            ['versions', i, 'effective'],
+            `effective range [${version.effective.from}, ${version.effective.to}) holds no date`,
+          ),
         ]
       : [],
   );
@@ -66,63 +65,61 @@ const shareADate = (a: TariffPlanVersion, b: TariffPlanVersion) => {
  */
 export const versionOverlapRule: DocumentRule<TariffPlan> = ({ versions }) =>
   versions.flatMap((later, j) =>
-    versions.slice(0, j).flatMap((earlier, i) =>
-      shareADate(earlier, later)
-        ? [
-            {
-              code: 'ETP-SEM-006',
-              path: jsonPointer('versions', j, 'effective'),
-              detail: `version ${JSON.stringify(later.id)} shares a date with version ${JSON.stringify(earlier.id)} at /versions/${i}`,
-            } as const,
-          ]
-        : [],
-    ),
+    versions
+      .slice(0, j)
+      .flatMap((earlier, i) =>
+        shareADate(earlier, later)
+          ? [
+              violation(
+                'ETP-SEM-006',
+                ['versions', j, 'effective'],
+                `version ${JSON.stringify(later.id)} shares a date with version ${JSON.stringify(earlier.id)} at /versions/${i}`,
+              ),
+            ]
+          : [],
+      ),
   );
 
 /** ETP-SEM-007: group ids are unique within a version. */
 export const groupIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
   versions.flatMap((version, v) =>
-    laterDuplicates(
+    duplicateViolations(
       version.componentGroups.map(({ id }, g) => ({
         key: id,
         path: ['versions', v, 'componentGroups', g, 'id'],
       })),
-    ).map(({ key, path }): RuleViolation => ({
-      code: 'ETP-SEM-007',
-      path: jsonPointer(...path),
-      detail: `group id ${JSON.stringify(key)} is already used in version ${JSON.stringify(version.id)}`,
-    })),
+      'ETP-SEM-007',
+      (key) =>
+        `group id ${JSON.stringify(key)} is already used in version ${JSON.stringify(version.id)}`,
+    ),
   );
 
 /** ETP-SEM-008: element ids are unique within a version, across its groups. */
 export const elementIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
   versions.flatMap((version, v) =>
-    laterDuplicates(
+    duplicateViolations(
       version.componentGroups.flatMap((group, g) =>
         group.elements.map(({ id }, e) => ({
           key: id,
           path: ['versions', v, 'componentGroups', g, 'elements', e, 'id'],
         })),
       ),
-    ).map(({ key, path }): RuleViolation => ({
-      code: 'ETP-SEM-008',
-      path: jsonPointer(...path),
-      detail: `element id ${JSON.stringify(key)} is already used in version ${JSON.stringify(version.id)}`,
-    })),
+      'ETP-SEM-008',
+      (key) =>
+        `element id ${JSON.stringify(key)} is already used in version ${JSON.stringify(version.id)}`,
+    ),
   );
 
 /** ETP-SEM-009: calendar ids are unique among the plan's calendar references. */
 export const calendarReferenceIdRule: DocumentRule<TariffPlan> = ({ calendarReferences }) =>
-  laterDuplicates(
+  duplicateViolations(
     calendarReferences.map(({ calendarId }, j) => ({
       key: calendarId,
       path: ['calendarReferences', j, 'calendarId'],
     })),
-  ).map(({ key, path }) => ({
-    code: 'ETP-SEM-009',
-    path: jsonPointer(...path),
-    detail: `calendar ${JSON.stringify(key)} is already declared by an earlier reference`,
-  }));
+    'ETP-SEM-009',
+    (key) => `calendar ${JSON.stringify(key)} is already declared by an earlier reference`,
+  );
 
 /** Every element of every version, with the reference tokens of its location. */
 const elementsOf = ({ versions }: TariffPlan) =>
@@ -148,21 +145,21 @@ export const calendarValueRule: DocumentRule<TariffPlan> = (plan) =>
     const reference = plan.calendarReferences.find((r) => r.calendarId === calendarId);
     if (reference === undefined) {
       return [
-        {
-          code: 'ETP-SEM-010',
-          path: jsonPointer(...at, 'conditions', 'calendarValue', 'calendarId'),
-          detail: `calendar ${JSON.stringify(calendarId)} is not declared in calendarReferences`,
-        },
+        violation(
+          'ETP-SEM-010',
+          [...at, 'conditions', 'calendarValue', 'calendarId'],
+          `calendar ${JSON.stringify(calendarId)} is not declared in calendarReferences`,
+        ),
       ];
     }
     return reference.values.includes(value)
       ? []
       : [
-          {
-            code: 'ETP-SEM-011',
-            path: jsonPointer(...at, 'conditions', 'calendarValue', 'value'),
-            detail: `value ${JSON.stringify(value)} is not one of the values of calendar ${JSON.stringify(calendarId)}`,
-          },
+          violation(
+            'ETP-SEM-011',
+            [...at, 'conditions', 'calendarValue', 'value'],
+            `value ${JSON.stringify(value)} is not one of the values of calendar ${JSON.stringify(calendarId)}`,
+          ),
         ];
   });
 
@@ -185,11 +182,11 @@ export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
         conditions.contractTimeBand !== undefined);
     return conditioned && priceComponents.some(({ dimension }) => dimension === 'SUBSCRIPTION')
       ? [
-          {
-            code: 'ETP-SEM-013',
-            path: jsonPointer(...at, 'conditions'),
-            detail: 'an element holding a SUBSCRIPTION component must not have conditions',
-          } as const,
+          violation(
+            'ETP-SEM-013',
+            [...at, 'conditions'],
+            'an element holding a SUBSCRIPTION component must not have conditions',
+          ),
         ]
       : [];
   });
@@ -197,14 +194,12 @@ export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
 /** ETP-SEM-014: no two components of one element have the same dimension. */
 export const componentDimensionRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element, at }) =>
-    laterDuplicates(
+    duplicateViolations(
       element.priceComponents.map(({ dimension }, k) => ({
         key: dimension,
         path: [...at, 'priceComponents', k],
       })),
-    ).map(({ key, path }): RuleViolation => ({
-      code: 'ETP-SEM-014',
-      path: jsonPointer(...path),
-      detail: `element ${JSON.stringify(element.id)} already has a ${key} component`,
-    })),
+      'ETP-SEM-014',
+      (key) => `element ${JSON.stringify(element.id)} already has a ${key} component`,
+    ),
   );
