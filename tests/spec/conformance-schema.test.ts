@@ -2,15 +2,15 @@
 // compiles under ajv strict mode, every manifest case gives its expected
 // outcome.
 import { describe, expect, test } from 'vite-plus/test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
+import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 
-const root = join(import.meta.dirname, '..', '..');
-const schemaDir = join(root, 'spec', 'schemas', '0.1');
-const conformanceDir = join(root, 'spec', 'conformance', '0.1');
-const exampleDir = join(root, 'spec', 'examples', '0.1');
+const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
+const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
+const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
 const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
 
 const documentSchemas = [
@@ -32,17 +32,6 @@ interface SchemaCase {
   readonly schema: string;
   readonly document: string;
   readonly expect: { readonly valid: true } | { readonly valid: false; errors: ExpectedError[] };
-}
-
-function readJson(path: string): unknown {
-  return JSON.parse(readFileSync(path, 'utf8'));
-}
-
-function jsonFilesIn(directory: string): string[] {
-  return readdirSync(directory)
-    .filter((name) => name.endsWith('.json'))
-    .sort()
-    .map((name) => join(directory, name));
 }
 
 function createValidator() {
