@@ -12,6 +12,7 @@ import type {
   TariffVersion,
   TimeWindow,
 } from '../domain/tariff.ts';
+import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** A legacy definition and its contract parameters, as Energy Tariff Pivot 0.1 documents. */
 export interface LegacyPivotDocuments {
@@ -68,18 +69,21 @@ export function legacyToPivotPlan(
 /**
  * Writes each legacy window that wraps midnight (`22:00`–`06:00`) as the two
  * windows 0.1 requires (`22:00`–`24:00`, `00:00`–`06:00`; ETP-SEM-012); they
- * cover the same minutes. A malformed window is kept for the resolver to refuse.
+ * cover the same minutes. Any other window, malformed ones included (`24:00`–`06:00`,
+ * `22:75`–`06:00`), is kept whole for the resolver to refuse: no half of it may apply.
  */
 function splitAtMidnight(windows: readonly TimeWindow[]): TimeWindow[] {
-  const hhmm = /^\d{2}:\d{2}$/;
-  return windows.flatMap((w) =>
-    hhmm.test(w.start) && hhmm.test(w.end) && w.start > w.end
-      ? [
-          { start: w.start, end: '24:00' },
-          ...(w.end === '00:00' ? [] : [{ start: '00:00', end: w.end }]),
-        ]
-      : [w],
-  );
+  return windows.flatMap((w) => {
+    const start = parseTime(w.start);
+    const end = parseTime(w.end);
+    if (start === undefined || end === undefined || start >= MINUTES_PER_DAY || start <= end) {
+      return [w];
+    }
+    return [
+      { start: w.start, end: '24:00' },
+      ...(end === 0 ? [] : [{ start: '00:00', end: w.end }]),
+    ];
+  });
 }
 
 function toPlanVersion(version: TariffVersion): TariffPlanVersion {

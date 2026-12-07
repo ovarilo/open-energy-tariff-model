@@ -27,6 +27,7 @@ import type {
   TimeWindow,
 } from '../domain/tariff.ts';
 import { legacyToPivotPlan } from './legacy-to-pivot.ts';
+import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** Half-open range of TARIFF days `[from, to)` to resolve. */
 export interface TariffDayPeriod {
@@ -78,8 +79,6 @@ export interface PlanResolutionRequest {
  * `data`.
  */
 export type PlanResolutionResult = ConversionResult<ResolvedScheduleDocument>;
-
-const MINUTES_PER_DAY = 24 * 60;
 
 /** Exact sums: never rounded to the default 20 significant digits. */
 const ExactDecimal = Decimal.clone({ precision: 1_000 });
@@ -623,13 +622,6 @@ function toSpans(window: TimeWindow): Span[] | undefined {
   const wrapped: Span[] = [{ start, end: MINUTES_PER_DAY }];
   if (end > 0) wrapped.unshift({ start: 0, end });
   return wrapped;
-}
-
-function parseTime(value: string): number | undefined {
-  const match = /^([01]\d|2[0-4]):([0-5]\d)$/.exec(value);
-  if (match === null) return undefined;
-  const minutes = Number(match[1]) * 60 + Number(match[2]);
-  return minutes > MINUTES_PER_DAY ? undefined : minutes;
 }
 
 function formatTime(minutes: number): string {
