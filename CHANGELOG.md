@@ -36,6 +36,9 @@
   memory whose category is missing or not one of §12.2 now counts as a loss for both: a LOSSLESS
   report holding one is reported under ETP-SEM-022 and refused by `toConversionReport`.
   Schema-valid reports are unaffected.
+- The conformance manifest schema refuses a conversion or round-trip case that expects
+  `UNSUPPORTED` and names an `output`, which no implementation could pass; no existing case is
+  judged differently and no manifest changes version.
 
 ### Added
 
