@@ -48,7 +48,10 @@ export interface ConversionFinding {
   readonly detail: string;
 }
 
-/** Categories that mark a loss: a LOSSLESS report holds none of them (§12.3, ETP-SEM-022). */
+/**
+ * Categories that mark a loss, the `Marks a loss` column of the table of
+ * §12.2: a LOSSLESS report holds none of them (§12.3, ETP-SEM-022).
+ */
 const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
   'UNSUPPORTED_FEATURE',
   'UNMAPPED_FIELD',
@@ -56,12 +59,19 @@ const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
   'PRECISION_LOSS',
 ]);
 
+/** Whether a value is one of the categories of §12.2. */
+export function isFindingCategory(category: unknown): category is FindingCategory {
+  return (FINDING_CATEGORIES as readonly unknown[]).includes(category);
+}
+
 /**
- * Whether a finding marks a loss (§12.3): only ASSUMPTION and LICENSING
- * findings do not. A finding with no category counts as a loss.
+ * Whether a finding marks a loss (§12.3), the one predicate of the LOSSLESS
+ * rule for converters and ETP-SEM-022 alike. A finding whose category is
+ * missing or not one of §12.2, which only an in-memory finding can carry,
+ * counts as a loss, so that no loss is ever hidden.
  */
 export function marksLoss(finding: { readonly category?: FindingCategory }): boolean {
-  return finding.category === undefined || LOSS_CATEGORIES.has(finding.category);
+  return !isFindingCategory(finding.category) || LOSS_CATEGORIES.has(finding.category);
 }
 
 /**
