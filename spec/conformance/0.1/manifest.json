@@ -112,6 +112,18 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-days-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-days-of-week.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/invalid/price-as-number",
       "kind": "schema",
       "category": "structural-validation",
@@ -820,6 +832,78 @@
       }
     },
     {
+      "id": "schema/invalid/empty-days-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/empty-days-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/duplicate-day-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/duplicate-day-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek",
+            "keyword": "uniqueItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/lower-case-day-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/lower-case-day-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek/0",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/abbreviated-day-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/abbreviated-day-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek/0",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/finding-path-not-json-pointer",
       "kind": "schema",
       "category": "structural-validation",
@@ -1021,6 +1105,24 @@
       "specSections": ["4.7", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json" },
       "expect": { "codes": ["ETP-SEM-013"] }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-with-days-of-week",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component", "day-of-week-conditions"],
+      "specSections": ["4.6", "4.7", "13"],
+      "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-days-of-week.json" },
+      "expect": { "codes": ["ETP-SEM-013"] }
+    },
+    {
+      "id": "semantic/valid-days-of-week",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6", "13"],
+      "documents": { "tariff-plan": "schema/valid/tariff-plan-days-of-week.json" },
+      "expect": { "codes": [] }
     },
     {
       "id": "semantic/etp-sem-014-duplicate-dimension-in-element",

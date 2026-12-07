@@ -73,6 +73,14 @@
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/lower-case-currency"]
     },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/invalid/duplicate-day-of-week",
+        "schema/valid/tariff-plan-days-of-week",
+        "semantic/etp-sem-013-subscription-with-days-of-week"
+      ]
+    },
     "decimal-scale": {
       "status": "SUPPORTED",
       "evidence": ["resolution/sum-keeps-largest-scale", "identity/decimal-scale-relevant"]
