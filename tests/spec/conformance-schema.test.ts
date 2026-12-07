@@ -5,11 +5,8 @@ import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { runCase } from '../../scripts/conformance/runner.ts';
-import {
-  referenceAjv,
-  referenceImplementation,
-  validateWithAjv,
-} from '../../scripts/conformance/reference.ts';
+import { referenceAjv, validateWithAjv } from '../../scripts/conformance/reference.ts';
+import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, exampleDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
 
 const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
@@ -37,11 +34,6 @@ interface SchemaCase {
 }
 
 const validate = validateWithAjv;
-const context = {
-  baseDir: conformanceDir,
-  scope: { kind: 'pivot' },
-  implementation: referenceImplementation(),
-} as const;
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly SchemaCase[];
@@ -78,7 +70,7 @@ describe('pivot v0.1 schema conformance manifest', () => {
 
   test.each(schemaCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     // Portable judgement: instance paths only, no error outside them.
-    const judged = runCase(c, context);
+    const judged = runCase(c, pivotContext);
     expect(judged.passed, judged.reason).toBe(true);
     // Reference only: ajv's text and the keyword hints, which a portable
     // runner does not compare.

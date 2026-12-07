@@ -5,7 +5,6 @@ import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { runCase } from '../../scripts/conformance/runner.ts';
-import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import {
   type PivotDocumentKind,
   resolvePlan,
@@ -14,13 +13,8 @@ import {
   toConversionReport,
   validatePivotDocument,
 } from '../../src/index.ts';
+import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
-
-const context = {
-  baseDir: conformanceDir,
-  scope: { kind: 'pivot' },
-  implementation: referenceImplementation(),
-} as const;
 
 interface ResolutionCase {
   readonly id: string;
@@ -103,7 +97,7 @@ describe('pivot v0.1 resolution conformance manifest', () => {
 
   test.each(resolutionCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     // Portable judgement: normalised schedule under JCS, or refusal by code.
-    const judged = runCase(c, context);
+    const judged = runCase(c, pivotContext);
     expect(judged.passed, judged.reason).toBe(true);
     // Reference only, stricter: the schedule as produced, gap details included.
     if ('schedule' in c.expect)

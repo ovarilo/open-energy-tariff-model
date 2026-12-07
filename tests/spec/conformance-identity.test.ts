@@ -4,14 +4,8 @@ import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { type ManifestCase, runCase } from '../../scripts/conformance/runner.ts';
-import { referenceImplementation } from '../../scripts/conformance/reference.ts';
+import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
-
-const context = {
-  baseDir: conformanceDir,
-  scope: { kind: 'pivot' },
-  implementation: referenceImplementation(),
-} as const;
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly ManifestCase[];
@@ -34,7 +28,7 @@ describe('pivot v0.1 identity conformance manifest', () => {
   });
 
   test.each(identityCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    const judged = runCase(c, context);
+    const judged = runCase(c, pivotContext);
     expect(judged.passed, judged.reason).toBe(true);
   });
 });

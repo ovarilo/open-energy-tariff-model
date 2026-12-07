@@ -5,19 +5,13 @@ import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { runCase } from '../../scripts/conformance/runner.ts';
-import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import {
   PIVOT_DOCUMENT_KINDS,
   type PivotDocumentKind,
   SEMANTIC_RULE_CODES,
 } from '../../src/index.ts';
+import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
-
-const context = {
-  baseDir: conformanceDir,
-  scope: { kind: 'pivot' },
-  implementation: referenceImplementation(),
-} as const;
 
 interface SemanticCase {
   readonly id: string;
@@ -64,7 +58,7 @@ describe('pivot v0.1 semantic conformance manifest', () => {
 
   test.each(semanticCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     // Portable judgement: schema-valid documents, the set of rule codes.
-    const judged = runCase(c, context);
+    const judged = runCase(c, pivotContext);
     expect(judged.passed, judged.reason).toBe(true);
   });
 });

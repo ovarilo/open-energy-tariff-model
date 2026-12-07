@@ -3,22 +3,14 @@
 // manifests that break it; every pivot case is classified.
 import { describe, expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
-import Ajv2020Module from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
+import { compileSchema } from '../support/conformance.ts';
 import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const manifestSchema = readJson(
   join(repositoryRoot, 'spec', 'conformance', 'manifest.schema.json'),
 ) as object;
 
-function compile() {
-  // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
-  const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
-  addFormatsModule.default(ajv);
-  return ajv.compile(manifestSchema);
-}
-
-const validate = compile();
+const validate = compileSchema(manifestSchema);
 const pivotManifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly Record<string, unknown>[];
 };

@@ -4,8 +4,6 @@
 // the feature and pass against the reference implementation.
 import { describe, expect, test } from 'vite-plus/test';
 import { join, relative } from 'node:path';
-import Ajv2020Module from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
 import {
   type CapabilityDeclaration,
   type CatalogFeature,
@@ -21,21 +19,16 @@ import {
 import { CAPABILITIES, jsonFiles } from '../../scripts/conformance/discovery.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import { referenceConverters } from '../../scripts/conformance/sources.ts';
+import { compileSchema } from '../support/conformance.ts';
 import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const capabilityDir = join(repositoryRoot, CAPABILITIES);
 const catalog = (readJson(join(conformanceDir, 'features.json')) as { features: CatalogFeature[] })
   .features;
 
-function compile() {
-  // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
-  const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
-  addFormatsModule.default(ajv);
-  return ajv.compile(
-    readJson(join(repositoryRoot, 'spec', 'conformance', 'capabilities.schema.json')) as object,
-  );
-}
-const validate = compile();
+const validate = compileSchema(
+  readJson(join(repositoryRoot, 'spec', 'conformance', 'capabilities.schema.json')) as object,
+);
 
 const declarationPaths = jsonFiles(repositoryRoot, CAPABILITIES).map((path) =>
   join(repositoryRoot, path),

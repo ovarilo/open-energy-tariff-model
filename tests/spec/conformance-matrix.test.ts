@@ -5,8 +5,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Ajv2020Module from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
 import type { CapabilityDeclaration } from '../../scripts/conformance/capabilities.ts';
 import {
   buildMatrix,
@@ -17,6 +15,7 @@ import {
   renderMatrixMarkdown,
 } from '../../scripts/conformance/matrix.ts';
 import { generateMatrixFiles } from '../../scripts/conformance/matrix-files.ts';
+import { compileSchema } from '../support/conformance.ts';
 import { readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const catalog: CatalogEntry[] = [
@@ -281,9 +280,7 @@ describe('matrix rendering', () => {
 });
 
 describe('matrix schema', () => {
-  const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
-  addFormatsModule.default(ajv);
-  const validate = ajv.compile(
+  const validate = compileSchema(
     readJson(join(repositoryRoot, 'docs', 'compatibility', 'matrix.schema.json')) as object,
   );
 

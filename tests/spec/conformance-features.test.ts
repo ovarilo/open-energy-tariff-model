@@ -6,8 +6,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Ajv2020Module from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
+import { compileSchema } from '../support/conformance.ts';
 import {
   conformanceDir,
   conformanceManifestPaths,
@@ -33,13 +32,7 @@ const catalog = readJson(join(conformanceDir, 'features.json')) as {
   readonly features: readonly Feature[];
 };
 
-function compile() {
-  // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
-  const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
-  addFormatsModule.default(ajv);
-  return ajv.compile(catalogSchema);
-}
-const validate = compile();
+const validate = compileSchema(catalogSchema);
 
 const ids = catalog.features.map((f) => f.id);
 const citations = conformanceManifestPaths().flatMap((path) =>
