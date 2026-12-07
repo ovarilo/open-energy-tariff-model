@@ -1,0 +1,129 @@
+import type { Contract } from '../domain/contract.ts';
+import { SPEC_VERSION } from '../domain/pivot-common.ts';
+import type {
+  ComponentGroup,
+  TariffElement,
+  TariffPlan,
+  TariffPlanVersion,
+} from '../domain/tariff-plan.ts';
+import type {
+  ContractParameters,
+  TariffDefinition,
+  TariffVersion,
+  TimeWindow,
+} from '../domain/tariff.ts';
+
+/** A legacy definition and its contract parameters, as Energy Tariff Pivot 0.1 documents. */
+export interface LegacyPivotDocuments {
+  readonly plan: TariffPlan;
+  readonly contract?: Contract;
+}
+
+/**
+ * TEMPORARY: maps a legacy `TariffDefinition` (and its `ContractParameters`)
+ * to a pivot 0.1 `TariffPlan` (and `Contract`), so that the legacy importers
+ * keep feeding the pivot resolver. Removed in PR 5 of #58, when the importers
+ * emit the pivot model directly.
+ *
+ * Each version gets an `EXCLUSIVE` group `energy` (one element per energy
+ * charge, ids and conditions kept) and a `SUM` group `subscription` (one
+ * condition-free element per fixed charge, ids kept); a group is emitted only
+ * when it has an element. `supplier` becomes `provider.name` and `offer` the
+ * plan `name`. A fixed charge's `notes` have no field in 0.1 and are dropped:
+ * the resolver never read them.
+ */
+export function legacyToPivotPlan(
+  definition: TariffDefinition,
+  contractParameters?: ContractParameters,
+): LegacyPivotDocuments {
+  const plan: TariffPlan = {
+    specVersion: SPEC_VERSION,
+    id: definition.id,
+    ...(definition.supplier === undefined ? {} : { provider: { name: definition.supplier } }),
+    name: definition.offer,
+    currency: definition.currency,
+    timeZone: definition.timeZone,
+    priceBasis: definition.priceBasis,
+    calendarReferences: definition.calendarDependencies.map((d) => ({
+      calendarId: d.calendar,
+      dayStartsAt: d.dayStartsAt,
+      values: d.values,
+    })),
+    versions: definition.versions.map(toPlanVersion),
+    provenance: definition.provenance,
+  };
+  if (contractParameters === undefined) return { plan };
+  const { subscribedPowerKva, offPeakWindows } = contractParameters;
+  const contract: Contract = {
+    specVersion: SPEC_VERSION,
+    tariffPlanId: contractParameters.tariffId,
+    parameters: {
+      ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
+      ...(offPeakWindows === undefined ? {} : { offPeakWindows: splitAtMidnight(offPeakWindows) }),
+    },
+  };
+  return { plan, contract };
+}
+
+/**
+ * Writes each legacy window that wraps midnight (`22:00`–`06:00`) as the two
+ * windows 0.1 requires (`22:00`–`24:00`, `00:00`–`06:00`; ETP-SEM-012); they
+ * cover the same minutes. A malformed window is kept for the resolver to refuse.
+ */
+function splitAtMidnight(windows: readonly TimeWindow[]): TimeWindow[] {
+  const hhmm = /^\d{2}:\d{2}$/;
+  return windows.flatMap((w) =>
+    hhmm.test(w.start) && hhmm.test(w.end) && w.start > w.end
+      ? [
+          { start: w.start, end: '24:00' },
+          ...(w.end === '00:00' ? [] : [{ start: '00:00', end: w.end }]),
+        ]
+      : [w],
+  );
+}
+
+function toPlanVersion(version: TariffVersion): TariffPlanVersion {
+  const energy: TariffElement[] = [];
+  const subscription: TariffElement[] = [];
+  for (const component of version.components) {
+    if (component.kind === 'ENERGY') {
+      const { calendarValue, timeWindows, contractTimeBand } = component.applicability;
+      energy.push({
+        id: component.id,
+        conditions: {
+          ...(calendarValue === undefined
+            ? {}
+            : {
+                calendarValue: { calendarId: calendarValue.calendar, value: calendarValue.value },
+              }),
+          ...(timeWindows === undefined ? {} : { timeWindows: splitAtMidnight(timeWindows) }),
+          ...(contractTimeBand === undefined ? {} : { contractTimeBand }),
+        },
+        priceComponents: [{ dimension: 'ENERGY', price: component.pricePerKwh }],
+      });
+    } else {
+      subscription.push({
+        id: component.id,
+        priceComponents: [
+          { dimension: 'SUBSCRIPTION', price: component.amount, period: component.period },
+        ],
+      });
+    }
+  }
+  const groups: ComponentGroup[] = [
+    ...(energy.length === 0
+      ? []
+      : [{ id: 'energy', composition: 'EXCLUSIVE' as const, elements: energy }]),
+    ...(subscription.length === 0
+      ? []
+      : [{ id: 'subscription', composition: 'SUM' as const, elements: subscription }]),
+  ];
+  return {
+    id: version.id,
+    effective: version.effective,
+    ...(version.subscribedPowerKva === undefined
+      ? {}
+      : { parameters: { subscribedPowerKva: version.subscribedPowerKva } }),
+    componentGroups: groups,
+  };
+}
