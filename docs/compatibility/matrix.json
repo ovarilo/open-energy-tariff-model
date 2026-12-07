@@ -1428,6 +1428,7 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/free-of-charge-flat",
+            "conversion/impossible-date-time",
             "conversion/invalid-document",
             "conversion/invalid-json",
             "conversion/time-zone-invalid-name",
