@@ -85,7 +85,7 @@ export const timeZoneRule: DocumentRule<{ readonly timeZone: string }> = ({ time
       ];
 
 /** Minutes since the start of the local date; `24:00` is its end (§3.3). */
-const minutesOf = (time: string) => {
+export const minutesOf = (time: string) => {
   const [hours, minutes] = time.split(':');
   return Number(hours) * 60 + Number(minutes);
 };
