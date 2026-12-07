@@ -381,6 +381,23 @@
       }
     },
     {
+      "id": "round-trip/object/binary-fractions",
+      "kind": "round-trip",
+      "category": "native-preservation",
+      "features": ["native-preservation"],
+      "specSections": ["12.4"],
+      "description": "Energy prices of 0.1 and 0.3 have no exact binary floating-point value, but each is emitted as the same decimal lexeme it was read from: no finding, LOSSLESS.",
+      "input": {
+        "document": "tariffs/binary-fractions.json"
+      },
+      "via": "native-object",
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "expected/binary-fractions.json"
+      }
+    },
+    {
       "id": "round-trip/object/parsed-input",
       "kind": "round-trip",
       "category": "native-preservation",

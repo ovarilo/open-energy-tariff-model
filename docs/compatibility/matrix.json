@@ -30,8 +30,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/native/manifest.json",
       "cases": {
-        "total": 20,
-        "passed": 20
+        "total": 21,
+        "passed": 21
       }
     },
     {

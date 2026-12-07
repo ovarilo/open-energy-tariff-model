@@ -1,0 +1,30 @@
+{
+  "country_code": "FR",
+  "party_id": "ETP",
+  "id": "NATIVE-BINARY-FRACTIONS",
+  "currency": "EUR",
+  "elements": [
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.1,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "max_kwh": 20
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.3,
+          "step_size": 1
+        }
+      ]
+    }
+  ],
+  "last_updated": "2026-12-01T09:00:00Z"
+}

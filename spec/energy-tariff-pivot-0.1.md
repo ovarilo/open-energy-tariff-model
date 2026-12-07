@@ -851,11 +851,16 @@ included.
 - Emitted from the bytes it was read from, the document MUST be those bytes,
   unchanged: whitespace, member order, number notation, escapes and any byte
   order mark included. The report is `LOSSLESS`.
-- Emitted from a parsed representation, each number whose parsed value is not
-  the exact value of its source lexeme MUST be reported as a `PRECISION_LOSS`
-  finding whose path is the JSON Pointer of that number, and the report is
-  then `PARTIAL` (section 12.3). A lexeme that differs only in notation or
-  scale (`0.2500`, `2.5E-1`) denotes the same value: it is not a loss.
+- Emitted from a parsed representation, each number whose emitted lexeme
+  denotes a decimal value different from the decimal value of its source
+  lexeme MUST be reported as a `PRECISION_LOSS` finding whose path is the
+  JSON Pointer of that number, and the report is then `PARTIAL` (section
+  12.3). Both lexemes are read as exact decimal numbers; how the adapter
+  holds the number in between does not matter. A lexeme that differs only
+  in notation or scale (`0.2500`, `2.5E-1`) denotes the same value: it is
+  not a loss. Neither is `0.1` emitted as `0.1`, although binary floating
+  point cannot hold it exactly; `9007199254740993` emitted as
+  `9007199254740992` is.
 - A document handed to the adapter already parsed has no source text. A loss
   that happened before the import cannot be detected, so none is reported,
   and the adapter makes no byte-for-byte promise for it.
