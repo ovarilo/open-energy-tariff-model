@@ -5,13 +5,14 @@
 ### Changed
 
 - **Breaking:** the tariff model is now the Energy Tariff Pivot 0.1. The legacy intermediate
-  representation, `resolveTariff` and the unversioned schemas
+  representation, `resolveTariff`, `nativeOcpiToTariffDefinition` and the unversioned schemas
   `schemas/tariff-definition.schema.json`, `schemas/calendar-observations.schema.json` and
   `schemas/contract-parameters.schema.json` are removed; use the 0.1 types (`TariffPlan`,
   `Contract`, `CalendarObservationSnapshotDocument`, `ResolvedScheduleDocument`), `resolvePlan`
-  and the schemas in `spec/schemas/0.1/`.
-- **Breaking:** the package entry lists its public API by name instead of re-exporting whole
-  modules; anything not listed in `src/index.ts` is internal.
+  instead of `resolveTariff`, `nativeOcpiToTariffPlan` instead of
+  `nativeOcpiToTariffDefinition`, and the schemas in `spec/schemas/0.1/`.
+- The package entry lists its public API by name instead of re-exporting whole modules;
+  anything not listed in `src/index.ts` is internal.
 - Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
   files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
 

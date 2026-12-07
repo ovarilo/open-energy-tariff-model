@@ -35,14 +35,14 @@ by #58.
 - **Semantic rules** cover what a schema cannot express: uniqueness of
   identifiers, ordering of dates and windows, references between members, and
   rules that apply when documents are combined. Each has a stable `ETP-SEM-NNN`
-  code, listed in RFC Section 13, which is the single list of them. A validator
-  for these rules (`src/validation/pivot`) arrives in a later change of this
-  repository.
+  code, listed in RFC Section 13, which is the single list of them. The
+  validator in `src/validation/pivot` checks them.
 - **The TypeScript code is the reference implementation.** It is not
   normative; tests keep it aligned with the specification: every example and
-  conformance document validates today, and the schema enumerations will be
-  checked against the code's constant lists once the domain types move to the
-  0.1 model. Where the code differs from the prose, the code is wrong.
+  conformance document validates, and `tests/domain/pivot-enums.test.ts`
+  checks the schema enumerations and the semantic rule codes against the
+  code's constant lists. Where the code differs from the prose, the code is
+  wrong.
 
 To tell whether a constraint is structural or semantic, look it up in RFC
 Section 13: a constraint with an `ETP-SEM` code is semantic, any other
