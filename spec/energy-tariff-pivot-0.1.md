@@ -1030,7 +1030,9 @@ Facts about OCPI are taken from
 | Conversion loss reporting                   | Not part of the protocol                             | Conversion reports                                        | ETP only          |
 
 The OCPI exporter projects a resolved schedule onto OCPI tariff elements over
-a bounded period; it reports every ETP feature it cannot carry.
+a bounded period; it reports every ETP feature it cannot carry. The mapping of
+an OCPI 2.2.1 tariff into ETP is specified field by field in
+[docs/sources/ocpi-2.2.1.md](../docs/sources/ocpi-2.2.1.md).
 
 ## Annex C. Registered future dimensions (non-normative)
 
