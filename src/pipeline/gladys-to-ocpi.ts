@@ -2,7 +2,8 @@ import type { CalendarObservationSnapshot } from '../domain/calendar-observation
 import { withFindingsOf, type ConversionResult } from '../domain/conversion.ts';
 import type { ScheduleGap } from '../domain/resolved-schedule.ts';
 import type { ResolvedSchedule } from '../domain/schedule.ts';
-import type { ContractParameters, LocalDate } from '../domain/tariff.ts';
+import type { LocalDate } from '../domain/pivot-common.ts';
+import type { ContractParameters } from '../domain/tariff.ts';
 import type { TariffPlan } from '../domain/tariff-plan.ts';
 import {
   exportOcpiTariff221,

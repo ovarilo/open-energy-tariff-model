@@ -4,7 +4,7 @@ import {
   mergeObservationSnapshots,
   type ObservationFindingCode,
 } from '../domain/calendar-observation.ts';
-import type { LocalDate } from '../domain/tariff.ts';
+import type { LocalDate } from '../domain/pivot-common.ts';
 import { chained, lastEventIdOf } from './event-chain.ts';
 import {
   type CalendarChange,

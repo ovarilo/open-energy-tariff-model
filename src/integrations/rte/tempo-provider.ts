@@ -11,7 +11,7 @@ import type {
 } from '../../domain/calendar-observation-provider.ts';
 import { isRecord } from '../../domain/guards.ts';
 import { nextDay, tariffDaysOf } from '../../domain/tariff-day-range.ts';
-import type { LocalDate } from '../../domain/tariff.ts';
+import type { LocalDate } from '../../domain/pivot-common.ts';
 import type { RetryPolicy } from '../http/fetch-with-retry.ts';
 import { instantString } from '../jourtempo/parse.ts';
 import { createRteClient } from './client.ts';

@@ -1,6 +1,6 @@
 import { isRecord } from '../../domain/guards.ts';
 import { parseLocalDate } from '../../domain/tariff-day-range.ts';
-import type { LocalDate } from '../../domain/tariff.ts';
+import type { LocalDate } from '../../domain/pivot-common.ts';
 
 export { isRecord } from '../../domain/guards.ts';
 

@@ -1,5 +1,5 @@
 import type { ScheduleGap, ScheduleInterval } from './resolved-schedule.ts';
-import type { PriceBasis } from './tariff.ts';
+import type { PriceBasis } from './pivot-common.ts';
 
 /**
  * Energy prices of a tariff resolved over a bounded period: the output of
