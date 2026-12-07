@@ -1,16 +1,38 @@
 import { Decimal } from 'decimal.js';
 import type { CalendarObservations } from '../domain/calendar.ts';
+import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
+import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
+import type { Contract } from '../domain/contract.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
-import type { ResolutionGap, ResolvedInterval, ResolvedSchedule } from '../domain/schedule.ts';
+import { SPEC_VERSION } from '../domain/pivot-common.ts';
+import type {
+  IntervalContribution,
+  ResolvedScheduleDocument,
+  ScheduleGap,
+  ScheduleInterval,
+} from '../domain/resolved-schedule.ts';
+import type { ResolutionGap, ResolvedSchedule } from '../domain/schedule.ts';
+import type {
+  ComponentGroup,
+  TariffElement,
+  TariffPlan,
+  TariffPlanVersion,
+} from '../domain/tariff-plan.ts';
 import type {
   ContractParameters,
-  EnergyCharge,
+  DecimalString,
   LocalDate,
   TariffDefinition,
-  TariffVersion,
   TimeWindow,
 } from '../domain/tariff.ts';
+import { legacyToPivotPlan } from './legacy-to-pivot.ts';
+
+/** Half-open range of TARIFF days `[from, to)` to resolve. */
+export interface TariffDayPeriod {
+  readonly fromTariffDay: LocalDate;
+  readonly toTariffDay: LocalDate;
+}
 
 export interface ResolutionRequest {
   readonly definition: TariffDefinition;
@@ -21,7 +43,7 @@ export interface ResolutionRequest {
    * calendar dependency's `dayStartsAt` (06:00 for Tempo), or at 00:00 when the
    * definition has no calendar dependency.
    */
-  readonly period: { readonly fromTariffDay: LocalDate; readonly toTariffDay: LocalDate };
+  readonly period: TariffDayPeriod;
 }
 
 /** A resolution result, with every period that could not be resolved, in order. */
@@ -29,7 +51,38 @@ export type ResolutionResult = ConversionResult<ResolvedSchedule> & {
   readonly gaps: readonly ResolutionGap[];
 };
 
+export interface PlanResolutionRequest {
+  readonly plan: TariffPlan;
+  readonly contract?: Contract;
+  /**
+   * Snapshots of the plan's calendars, merged per calendar (specification
+   * §6.3). Only `CONFIRMED` days with a value select an element (ETP-SEM-021):
+   * a `PROVISIONAL`, `UNKNOWN`, conflicting or missing day is a
+   * `MISSING_CALENDAR_VALUE` gap.
+   */
+  readonly observations: readonly CalendarObservationSnapshot[];
+  /**
+   * Half-open range of tariff days `[from, to)`; a tariff day starts at the
+   * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
+   */
+  readonly period: TariffDayPeriod;
+}
+
+/**
+ * A resolved schedule document. Without gaps the status is `LOSSLESS`, or
+ * `PARTIAL` when a version used has `SUBSCRIPTION` components (reported as
+ * `FIXED_SUBSCRIPTION_CHARGE`, never priced). With gaps the status is
+ * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
+ * still carries the document, intervals and gaps, so that the gaps can be
+ * inspected. A refused request (invalid period, zone, windows, power) has no
+ * `data`.
+ */
+export type PlanResolutionResult = ConversionResult<ResolvedScheduleDocument>;
+
 const MINUTES_PER_DAY = 24 * 60;
+
+/** Exact sums: never rounded to the default 20 significant digits. */
+const ExactDecimal = Decimal.clone({ precision: 1_000 });
 
 /** Half-open range of minutes of a local date, `[start, end)`, end up to 1440. */
 interface Span {
@@ -37,70 +90,162 @@ interface Span {
   readonly end: number;
 }
 
-/** What a selected component contributes to an interval. */
+/** The CONFIRMED value of a calendar for a tariff day, if any. */
+type ConfirmedValue = (calendarId: string, tariffDay: LocalDate) => string | undefined;
+
+type CalendarValue = NonNullable<ScheduleInterval['calendarValue']>;
+
+/** What the matching elements contribute to an interval. */
 type Pricing = Pick<
-  ResolvedInterval,
-  'pricePerKwh' | 'versionId' | 'componentId' | 'calendarValue'
+  ScheduleInterval,
+  'pricePerKwh' | 'versionId' | 'contributions' | 'calendarValue'
 >;
 
-type Outcome =
-  | { readonly kind: 'interval'; readonly interval: Pricing }
-  | { readonly kind: 'gap'; readonly reason: ResolutionGap['reason']; readonly detail: string };
+type Gap = {
+  readonly kind: 'gap';
+  readonly reason: ScheduleGap['reason'];
+  readonly detail: string;
+};
+type Outcome = { readonly kind: 'interval'; readonly interval: Pricing } | Gap;
+
+type Resolution =
+  | { readonly kind: 'refused'; readonly warning: string }
+  | {
+      readonly kind: 'resolved';
+      readonly schedule: ResolvedScheduleDocument;
+      readonly subscriptions: readonly UnmappedFeature[];
+    };
 
 /**
- * Resolves the energy prices of a tariff over a bounded period of tariff days.
+ * Resolves the `ENERGY` prices of a pivot 0.1 plan over a bounded period of
+ * tariff days (specification §7): per span, the component groups of the
+ * effective version add up, each selecting its elements by its composition
+ * (`EXCLUSIVE`, `FIRST_MATCH`, `SUM`). Sums are exact decimals.
  *
- * ASSUMPTION (docs/architecture.md, open question): a version takes effect at
- * 00:00 local time on its effective date, even inside a tariff day that started
- * the day before (Tempo 00:00-06:00 slice).
+ * ASSUMPTION (specification §8.1, open question #21): a version takes effect
+ * at 00:00 local time on its effective date, even inside a tariff day that
+ * started the day before (Tempo 00:00-06:00 slice).
  *
  * Deterministic: reads neither the clock nor any random source.
  */
-export function resolveTariff(request: ResolutionRequest): ResolutionResult {
-  const { definition, contract, calendars, period } = request;
-  const reject = (warning: string): ResolutionResult => ({ ...unsupported([warning]), gaps: [] });
+export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResult {
+  let confirmed: ConfirmedValue;
+  try {
+    confirmed = confirmedValues(request.observations);
+  } catch (error) {
+    return unsupported([`Calendar observations cannot be combined: ${(error as Error).message}`]);
+  }
+  const resolution = resolve(request.plan, request.contract, confirmed, request.period);
+  if (resolution.kind === 'refused') return unsupported([resolution.warning]);
+  const { schedule, subscriptions } = resolution;
+  const first = schedule.gaps[0];
+  if (first !== undefined) {
+    return {
+      status: 'UNSUPPORTED',
+      data: schedule,
+      warnings: [gapWarning(first)],
+      unmappedFeatures: subscriptions,
+    };
+  }
+  return subscriptions.length > 0 ? partial(schedule, subscriptions) : lossless(schedule);
+}
 
-  if (definition.calendarDependencies.length > 1) {
-    return reject(
-      `Tariff ${definition.id} depends on ${definition.calendarDependencies.length} calendars; ` +
+/**
+ * Resolves a legacy definition: maps it with `legacyToPivotPlan` and resolves
+ * it like `resolvePlan`, from observations that are CONFIRMED by construction
+ * (`confirmedCalendarObservations`). A schedule with gaps yields no `data`;
+ * the gaps are returned alongside.
+ */
+export function resolveTariff(request: ResolutionRequest): ResolutionResult {
+  const { definition, contract: parameters, calendars, period } = request;
+  const { plan, contract } = legacyToPivotPlan(definition, parameters);
+  const resolution = resolve(
+    plan,
+    contract,
+    (calendarId, tariffDay) => calendars.find((c) => c.calendar === calendarId)?.days[tariffDay],
+    period,
+  );
+  if (resolution.kind === 'refused') return { ...unsupported([resolution.warning]), gaps: [] };
+  const { specVersion: _, gaps, ...schedule } = resolution.schedule;
+  const first = gaps[0];
+  if (first !== undefined) return { ...unsupported([gapWarning(first)]), gaps };
+  const { subscriptions } = resolution;
+  return {
+    ...(subscriptions.length > 0 ? partial(schedule, subscriptions) : lossless(schedule)),
+    gaps: [],
+  };
+}
+
+function gapWarning(gap: ScheduleGap): string {
+  return (
+    `Cannot resolve from ${gap.start} (${gap.reason}). ${gap.detail} ` +
+    'Shrink the period to end before this tariff day.'
+  );
+}
+
+/** CONFIRMED values of the snapshots, merged per calendar. */
+function confirmedValues(snapshots: readonly CalendarObservationSnapshot[]): ConfirmedValue {
+  const byCalendar = Map.groupBy(snapshots, (s) => s.calendar);
+  const values = new Map<string, ReadonlyMap<LocalDate, string>>();
+  for (const [calendar, group] of byCalendar) {
+    const days = mergeObservationSnapshots(group).days.flatMap((d) =>
+      d.status === 'CONFIRMED' && d.value !== undefined ? [[d.tariffDay, d.value] as const] : [],
+    );
+    values.set(calendar, new Map(days));
+  }
+  return (calendarId, tariffDay) => values.get(calendarId)?.get(tariffDay);
+}
+
+function resolve(
+  plan: TariffPlan,
+  contract: Contract | undefined,
+  confirmed: ConfirmedValue,
+  period: TariffDayPeriod,
+): Resolution {
+  const refuse = (warning: string): Resolution => ({ kind: 'refused', warning });
+
+  if (plan.calendarReferences.length > 1) {
+    return refuse(
+      `Tariff ${plan.id} depends on ${plan.calendarReferences.length} calendars; ` +
         'resolution supports at most one calendar dependency in M0.',
     );
   }
-  const dependency = definition.calendarDependencies[0];
-  const dayStartsAt = dependency === undefined ? 0 : parseTime(dependency.dayStartsAt);
+  const reference = plan.calendarReferences[0];
+  const dayStartsAt = reference === undefined ? 0 : parseTime(reference.dayStartsAt);
   if (dayStartsAt === undefined || dayStartsAt >= MINUTES_PER_DAY) {
-    return reject(`Calendar day start ${dependency?.dayStartsAt} is not a valid HH:MM time.`);
+    return refuse(`Calendar day start ${reference?.dayStartsAt} is not a valid HH:MM time.`);
   }
 
   const from = parseDate(period.fromTariffDay);
   const to = parseDate(period.toTariffDay);
   if (from === undefined || to === undefined) {
-    return reject(
+    return refuse(
       `Period ${period.fromTariffDay}..${period.toTariffDay} does not hold valid local dates.`,
     );
   }
   if (Temporal.PlainDate.compare(from, to) >= 0) {
-    return reject(`Period [${period.fromTariffDay}, ${period.toTariffDay}) is empty or inverted.`);
+    return refuse(`Period [${period.fromTariffDay}, ${period.toTariffDay}) is empty or inverted.`);
   }
-  const timeZone = definition.timeZone;
+  const timeZone = plan.timeZone;
   try {
     from.toZonedDateTime({ timeZone });
   } catch {
-    return reject(`Time zone ${timeZone} is not a known IANA time zone.`);
+    return refuse(`Time zone ${timeZone} is not a known IANA time zone.`);
   }
 
-  const offPeak = contract?.offPeakWindows?.map(toSpans);
+  const terms = contract?.parameters;
+  const offPeak = terms?.offPeakWindows?.map(toSpans);
   if (offPeak?.some((spans) => spans === undefined)) {
-    return reject('Contract off-peak windows are not valid HH:MM windows.');
+    return refuse('Contract off-peak windows are not valid HH:MM windows.');
   }
   const offPeakSpans = offPeak?.flat() as Span[] | undefined;
 
   const zoned = (date: Temporal.PlainDate, minute: number): string =>
     zonedAt(date, minute, timeZone).toString();
 
-  const intervals: ResolvedInterval[] = [];
-  const gaps: ResolutionGap[] = [];
-  const versionsUsed: TariffVersion[] = [];
+  const intervals: ScheduleInterval[] = [];
+  const gaps: ScheduleGap[] = [];
+  const versionsUsed: TariffPlanVersion[] = [];
   const checkedPower = new Set<string>();
 
   for (let date = from; Temporal.PlainDate.compare(date, to) <= 0; date = date.add({ days: 1 })) {
@@ -108,26 +253,23 @@ export function resolveTariff(request: ResolutionRequest): ResolutionResult {
     const upper = date.equals(to) ? dayStartsAt : MINUTES_PER_DAY;
     if (lower >= upper) continue;
 
-    const version = effectiveVersion(definition, date);
-    if (version !== undefined && contract?.subscribedPowerKva !== undefined) {
+    const version = effectiveVersion(plan, date);
+    const versionPower = version?.parameters?.subscribedPowerKva;
+    if (version !== undefined && terms?.subscribedPowerKva !== undefined) {
       if (!checkedPower.has(version.id)) {
         checkedPower.add(version.id);
-        if (
-          version.subscribedPowerKva !== undefined &&
-          !samePower(version.subscribedPowerKva, contract.subscribedPowerKva)
-        ) {
-          return reject(
-            `Contract subscribed power ${contract.subscribedPowerKva} kVA differs from ` +
-              `${version.subscribedPowerKva} kVA of version ${version.id}.`,
+        if (versionPower !== undefined && !samePower(versionPower, terms.subscribedPowerKva)) {
+          return refuse(
+            `Contract subscribed power ${terms.subscribedPowerKva} kVA differs from ` +
+              `${versionPower} kVA of version ${version.id}.`,
           );
         }
       }
     }
-    const energy = version?.components.filter((c): c is EnergyCharge => c.kind === 'ENERGY') ?? [];
 
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
-    for (const component of energy) {
-      for (const window of component.applicability.timeWindows ?? []) {
+    for (const element of version?.componentGroups.flatMap((g) => g.elements) ?? []) {
+      for (const window of element.conditions?.timeWindows ?? []) {
         for (const span of toSpans(window) ?? []) {
           cuts.add(span.start).add(span.end);
         }
@@ -145,6 +287,7 @@ export function resolveTariff(request: ResolutionRequest): ResolutionResult {
       gaps.push({
         reason: 'AMBIGUOUS_LOCAL_TIME',
         start: zoned(date, lower),
+        end: zoned(date, upper),
         detail:
           `Tariff day ${tariffDay}: boundary at local time ${local.toPlainDate()} ` +
           `${formatTime(unsafe.minute % MINUTES_PER_DAY)} is ${unsafe.kind} in ${timeZone}; ` +
@@ -157,13 +300,20 @@ export function resolveTariff(request: ResolutionRequest): ResolutionResult {
     for (let k = 0; k + 1 < points.length; k++) {
       const span: Span = { start: points[k]!, end: points[k + 1]! };
       const tariffDay = span.start >= dayStartsAt ? date : date.subtract({ days: 1 });
+      const scope: SelectionScope = {
+        span,
+        tariffDay: tariffDay.toString(),
+        confirmed,
+        contract,
+        offPeakSpans,
+      };
       const outcome =
         version === undefined
-          ? gap('NO_EFFECTIVE_VERSION', `No version of ${definition.id} is effective on ${date}.`)
-          : select(version, energy, span, tariffDay, calendars, contract, offPeakSpans);
+          ? gap('NO_EFFECTIVE_VERSION', `No version of ${plan.id} is effective on ${date}.`)
+          : price(version, scope);
 
       if (outcome.kind === 'interval') {
-        const interval: ResolvedInterval = {
+        const interval: ScheduleInterval = {
           ...outcome.interval,
           date: date.toString(),
           startTime: formatTime(span.start),
@@ -187,10 +337,13 @@ export function resolveTariff(request: ResolutionRequest): ResolutionResult {
           previous?.kind === 'gap' &&
           previous.reason === outcome.reason &&
           previous.detail === outcome.detail;
-        if (!sameAsPrevious) {
+        if (sameAsPrevious) {
+          gaps[gaps.length - 1] = { ...gaps.at(-1)!, end: zoned(date, span.end) };
+        } else {
           gaps.push({
             reason: outcome.reason,
             start: zoned(date, span.start),
+            end: zoned(date, span.end),
             detail: `Tariff day ${tariffDay}: ${outcome.detail}`,
           });
         }
@@ -199,122 +352,183 @@ export function resolveTariff(request: ResolutionRequest): ResolutionResult {
     }
   }
 
-  if (gaps.length > 0) {
-    const first = gaps[0]!;
-    return {
-      ...unsupported([
-        `Cannot resolve from ${first.start} (${first.reason}). ${first.detail} ` +
-          'Shrink the period to end before this tariff day.',
-      ]),
-      gaps,
-    };
-  }
-
-  const schedule: ResolvedSchedule = {
-    tariffId: definition.id,
-    currency: definition.currency,
+  const schedule: ResolvedScheduleDocument = {
+    specVersion: SPEC_VERSION,
+    tariffId: plan.id,
+    currency: plan.currency,
     timeZone,
-    priceBasis: definition.priceBasis,
+    priceBasis: plan.priceBasis,
     period: { start: zoned(from, dayStartsAt), end: zoned(to, dayStartsAt) },
     intervals,
     versionIds: versionsUsed.map((v) => v.id),
+    gaps,
   };
-  const fixed: UnmappedFeature[] = versionsUsed.flatMap((v) =>
-    v.components.flatMap((c) =>
-      c.kind === 'FIXED'
-        ? [
-            {
-              code: 'FIXED_SUBSCRIPTION_CHARGE' as const,
-              source: c.id,
-              detail:
-                `Version ${v.id} charges ${c.amount} ${definition.currency} per ${c.period}; ` +
-                'a resolved schedule carries energy prices only.',
-            },
-          ]
-        : [],
+  const subscriptions: UnmappedFeature[] = versionsUsed.flatMap((v) =>
+    v.componentGroups.flatMap((g) =>
+      g.elements.flatMap((e) =>
+        e.priceComponents.flatMap((c) =>
+          c.dimension === 'SUBSCRIPTION'
+            ? [
+                {
+                  code: 'FIXED_SUBSCRIPTION_CHARGE' as const,
+                  source: e.id,
+                  detail:
+                    `Version ${v.id} charges ` +
+                    (c.price === null ? 'an unknown amount' : `${c.price} ${plan.currency}`) +
+                    ` per ${c.period}; a resolved schedule carries energy prices only.`,
+                },
+              ]
+            : [],
+        ),
+      ),
     ),
   );
-  return { ...(fixed.length > 0 ? partial(schedule, fixed) : lossless(schedule)), gaps: [] };
+  return { kind: 'resolved', schedule, subscriptions };
 }
 
-function select(
-  version: TariffVersion,
-  energy: readonly EnergyCharge[],
-  span: Span,
-  tariffDay: Temporal.PlainDate,
-  calendars: readonly CalendarObservations[],
-  contract: ContractParameters | undefined,
-  offPeakSpans: readonly Span[] | undefined,
-): Outcome {
-  const candidates: {
-    component: EnergyCharge;
-    calendarValue?: ResolvedInterval['calendarValue'];
-  }[] = [];
-  for (const component of energy) {
-    const { calendarValue, timeWindows, contractTimeBand } = component.applicability;
-    let observed: ResolvedInterval['calendarValue'];
-    if (calendarValue !== undefined) {
-      const day = tariffDay.toString();
-      const value = calendars.find((c) => c.calendar === calendarValue.calendar)?.days[day];
-      if (value === undefined) {
-        return gap(
-          'MISSING_CALENDAR_VALUE',
-          `no ${calendarValue.calendar} observation for ${day}.`,
-        );
-      }
-      if (value !== calendarValue.value) continue;
-      observed = { calendar: calendarValue.calendar, calendarDay: day, value };
-    }
-    if (timeWindows !== undefined && !timeWindows.some((w) => covers(toSpans(w) ?? [], span))) {
-      continue;
-    }
-    if (contractTimeBand !== undefined) {
-      if (offPeakSpans === undefined) {
-        return gap(
-          'MISSING_CONTRACT_PARAMETER',
-          contract === undefined
-            ? `component ${component.id} needs the contract off-peak windows; no contract given.`
-            : `component ${component.id} needs the contract off-peak windows; none given.`,
-        );
-      }
-      const isOffPeak = covers(offPeakSpans, span);
-      if ((contractTimeBand === 'OFF_PEAK') !== isOffPeak) continue;
-    }
-    candidates.push(
-      observed === undefined ? { component } : { component, calendarValue: observed },
-    );
-  }
+/** What the selection of one span reads. */
+interface SelectionScope {
+  readonly span: Span;
+  readonly tariffDay: LocalDate;
+  readonly confirmed: ConfirmedValue;
+  readonly contract: Contract | undefined;
+  readonly offPeakSpans: readonly Span[] | undefined;
+}
 
-  if (candidates.length === 0) {
+/** An element whose conditions all hold, with its ENERGY price. */
+interface Match {
+  readonly element: TariffElement;
+  readonly price: DecimalString | null;
+  readonly calendarValue?: CalendarValue;
+}
+
+/**
+ * The ENERGY price of a span (§7.3): the groups add up in document order; the
+ * first gap met wins, then an `UNKNOWN_PRICE`; no contribution at all is a
+ * `NO_APPLICABLE_COMPONENT` gap, never a zero price.
+ */
+function price(version: TariffPlanVersion, scope: SelectionScope): Outcome {
+  const matches: (Match & { readonly groupId: string })[] = [];
+  for (const group of version.componentGroups) {
+    const selected = select(group, version, scope);
+    if ('kind' in selected) return selected;
+    matches.push(...selected.map((m) => ({ ...m, groupId: group.id })));
+  }
+  if (matches.length === 0) {
     return gap('NO_APPLICABLE_COMPONENT', `no energy component of ${version.id} applies.`);
   }
-  if (candidates.length > 1) {
-    return gap(
-      'AMBIGUOUS_COMPONENTS',
-      `components ${candidates.map((c) => c.component.id).join(', ')} of ${version.id} all apply.`,
-    );
+  const contributions: IntervalContribution[] = [];
+  for (const { groupId, element, price } of matches) {
+    if (price === null) {
+      return gap(
+        'UNKNOWN_PRICE',
+        `element ${element.id} of ${version.id} has an unknown energy price.`,
+      );
+    }
+    contributions.push({ groupId, elementId: element.id, price });
   }
-  const { component, calendarValue } = candidates[0]!;
+  const calendarValue = matches.find((m) => m.calendarValue !== undefined)?.calendarValue;
   return {
     kind: 'interval',
     interval: {
-      pricePerKwh: component.pricePerKwh,
+      pricePerKwh: sum(contributions.map((c) => c.price)),
       versionId: version.id,
-      componentId: component.id,
+      contributions,
       ...(calendarValue === undefined ? {} : { calendarValue }),
     },
   };
 }
 
-function gap(reason: ResolutionGap['reason'], detail: string): Outcome {
+/** The matching elements of a group for the span's ENERGY price (§7.2), or a gap. */
+function select(
+  group: ComponentGroup,
+  version: TariffPlanVersion,
+  scope: SelectionScope,
+): readonly Match[] | Gap {
+  const matches: Match[] = [];
+  let candidates = 0;
+  for (const element of group.elements) {
+    const energy = element.priceComponents.find((c) => c.dimension === 'ENERGY');
+    if (energy === undefined) continue;
+    candidates++;
+    const evaluated = evaluate(element, scope);
+    if (evaluated === undefined) continue;
+    if ('kind' in evaluated) return evaluated;
+    matches.push({ element, price: energy.price, ...evaluated });
+    if (group.composition === 'FIRST_MATCH') break;
+  }
+  if (matches.length === 0 && candidates > 0 && group.composition !== 'SUM') {
+    return gap('NO_APPLICABLE_COMPONENT', `no energy component of ${version.id} applies.`);
+  }
+  if (matches.length > 1 && group.composition === 'EXCLUSIVE') {
+    return gap(
+      'AMBIGUOUS_COMPONENTS',
+      `components ${matches.map((m) => m.element.id).join(', ')} of ${version.id} all apply.`,
+    );
+  }
+  return matches;
+}
+
+/**
+ * Tests an element's conditions in the order calendar value, time windows,
+ * contract time band, stopping at the first that does not hold (undefined).
+ * A missing input is a gap, never a false condition.
+ */
+function evaluate(
+  element: TariffElement,
+  scope: SelectionScope,
+): { readonly calendarValue?: CalendarValue } | Gap | undefined {
+  const { calendarValue, timeWindows, contractTimeBand } = element.conditions ?? {};
+  let observed: CalendarValue | undefined;
+  if (calendarValue !== undefined) {
+    const day = scope.tariffDay;
+    const value = scope.confirmed(calendarValue.calendarId, day);
+    if (value === undefined) {
+      return gap(
+        'MISSING_CALENDAR_VALUE',
+        `no ${calendarValue.calendarId} observation for ${day}.`,
+      );
+    }
+    if (value !== calendarValue.value) return undefined;
+    observed = { calendar: calendarValue.calendarId, calendarDay: day, value };
+  }
+  if (timeWindows !== undefined && !timeWindows.some((w) => covers(toSpans(w) ?? [], scope.span))) {
+    return undefined;
+  }
+  if (contractTimeBand !== undefined) {
+    if (scope.offPeakSpans === undefined) {
+      return gap(
+        'MISSING_CONTRACT_PARAMETER',
+        scope.contract === undefined
+          ? `component ${element.id} needs the contract off-peak windows; no contract given.`
+          : `component ${element.id} needs the contract off-peak windows; none given.`,
+      );
+    }
+    const isOffPeak = covers(scope.offPeakSpans, scope.span);
+    if ((contractTimeBand === 'OFF_PEAK') !== isOffPeak) return undefined;
+  }
+  return observed === undefined ? {} : { calendarValue: observed };
+}
+
+function gap(reason: ScheduleGap['reason'], detail: string): Gap {
   return { kind: 'gap', reason, detail };
 }
 
+/**
+ * The exact sum of decimal prices, written with the largest scale of its
+ * terms (`0.1800 + 0.0250 = 0.2050`); a single price is returned unchanged.
+ */
+function sum(prices: readonly DecimalString[]): DecimalString {
+  if (prices.length === 1) return prices[0]!;
+  const scale = Math.max(...prices.map((p) => p.split('.')[1]?.length ?? 0));
+  return prices.reduce((total, p) => total.plus(p), new ExactDecimal(0)).toFixed(scale);
+}
+
 function effectiveVersion(
-  definition: TariffDefinition,
+  plan: TariffPlan,
   date: Temporal.PlainDate,
-): TariffVersion | undefined {
-  return definition.versions.find(
+): TariffPlanVersion | undefined {
+  return plan.versions.find(
     (v) =>
       Temporal.PlainDate.compare(Temporal.PlainDate.from(v.effective.from), date) <= 0 &&
       (v.effective.to === undefined ||
@@ -322,13 +536,19 @@ function effectiveVersion(
   );
 }
 
-function sameSlot(a: ResolvedInterval, b: ResolvedInterval): boolean {
+function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
   return (
     a.date === b.date &&
     a.end === b.start &&
     a.versionId === b.versionId &&
-    a.componentId === b.componentId &&
     a.pricePerKwh === b.pricePerKwh &&
+    a.contributions.length === b.contributions.length &&
+    a.contributions.every(
+      (c, i) =>
+        c.groupId === b.contributions[i]!.groupId &&
+        c.elementId === b.contributions[i]!.elementId &&
+        c.price === b.contributions[i]!.price,
+    ) &&
     a.calendarValue?.calendar === b.calendarValue?.calendar &&
     a.calendarValue?.calendarDay === b.calendarValue?.calendarDay &&
     a.calendarValue?.value === b.calendarValue?.value
