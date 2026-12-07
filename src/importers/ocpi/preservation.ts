@@ -14,8 +14,8 @@ export function preserveNativeOcpiTariff221(tariff: Tariff221): NativeOcpiTariff
 }
 
 /**
- * The native document of a raw input: the parsed tariff, plus the source
- * lexeme of every price, read once at import.
+ * The native document of a raw input: the parsed tariff, its bytes for the
+ * passthrough, and the source lexeme of every price, read once at import.
  */
 export function preserveNativeOcpiTariff221Source(parsed: ParsedOcpiSource): NativeOcpiTariff221 {
   const tariff = parsed.json as Tariff221;
@@ -28,5 +28,5 @@ export function preserveNativeOcpiTariff221Source(parsed: ParsedOcpiSource): Nat
       }
     });
   });
-  return { ...preserveNativeOcpiTariff221(tariff), source: { priceLexemes } };
+  return { ...preserveNativeOcpiTariff221(tariff), source: { bytes: parsed.bytes, priceLexemes } };
 }

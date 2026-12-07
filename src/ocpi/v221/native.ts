@@ -11,6 +11,12 @@ export interface NativeOcpiTariff221 {
 /** What the raw text of a native tariff holds beyond its parsed JSON. */
 export interface NativeOcpiSource221 {
   /**
+   * The bytes the tariff was read from, byte order mark included, in a copy
+   * of the importer's own. Byte for byte only for a `Uint8Array` input; for
+   * a string input, they are its UTF-8 encoding.
+   */
+  readonly bytes: Uint8Array;
+  /**
    * Exact JSON lexeme of each price component's `price`, keyed by the JSON
    * Pointer of the price (`/elements/0/price_components/1/price`).
    */

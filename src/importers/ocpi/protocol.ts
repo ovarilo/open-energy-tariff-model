@@ -43,6 +43,8 @@ const NUMBER_SOURCE_UNAVAILABLE = [
 /** A parsed raw source, with the exact lexeme of each number. */
 export interface ParsedOcpiSource {
   readonly json: unknown;
+  /** The input bytes (a string's UTF-8 encoding), in a copy of their own. */
+  readonly bytes: Uint8Array;
   /** The JSON lexeme of `holder[key]` when that value is a number. */
   readonly numberLexeme: (holder: object, key: string) => string | undefined;
 }
@@ -56,13 +58,15 @@ export interface ParsedOcpiSource {
 export function parseOcpiSource(
   source: OcpiTariffSource,
 ): { readonly parsed: ParsedOcpiSource } | { readonly findings: readonly ConversionFinding[] } {
+  // Our own copy, read once: a later change to the caller's array alters nothing.
+  const bytes = typeof source === 'string' ? new TextEncoder().encode(source) : source.slice();
   let text: string;
   if (typeof source === 'string') {
     text = source.startsWith(BYTE_ORDER_MARK) ? source.slice(1) : source;
   } else {
     try {
       // ignoreBOM false (the default): the decoder drops a leading BOM.
-      text = new TextDecoder('utf-8', { fatal: true }).decode(source);
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch (error) {
       return {
         findings: [finding(JSON_INVALID, `The tariff is not valid UTF-8: ${String(error)}`)],
@@ -100,7 +104,9 @@ export function parseOcpiSource(
       ],
     };
   }
-  return { parsed: { json, numberLexeme: (holder, key) => lexemes.get(holder)?.get(key) } };
+  return {
+    parsed: { json, bytes, numberLexeme: (holder, key) => lexemes.get(holder)?.get(key) },
+  };
 }
 
 function finding(

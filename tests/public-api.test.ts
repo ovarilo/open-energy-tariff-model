@@ -54,6 +54,7 @@ const RUNTIME_EXPORTS = [
   'diffCalendarStates',
   'eventId',
   'exportNativeOcpiTariff221',
+  'exportNativeOcpiTariff221Source',
   'exportOcpiTariff221',
   'fetchWithRetry',
   'importGladysContract',

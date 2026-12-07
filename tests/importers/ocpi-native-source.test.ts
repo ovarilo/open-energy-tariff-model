@@ -5,6 +5,10 @@ import type { ConversionResult } from '../../src/domain/conversion.ts';
 import { planContentHash, versionContentHash } from '../../src/domain/identity.ts';
 import type { TariffPlan } from '../../src/domain/tariff-plan.ts';
 import {
+  exportNativeOcpiTariff221,
+  exportNativeOcpiTariff221Source,
+} from '../../src/exporters/ocpi/export-native.ts';
+import {
   importNativeOcpiTariff221,
   importNativeOcpiTariff221Source,
   NATIVE_OCPI_221_FORMAT,
@@ -190,6 +194,70 @@ describe('importNativeOcpiTariff221Source', () => {
           category: 'UNSUPPORTED_FEATURE',
         }),
       ]);
+    });
+  });
+});
+
+describe('exportNativeOcpiTariff221Source (passthrough of the original bytes)', () => {
+  /** Indented text with non-ASCII characters and a price written `0.250`. */
+  const prettyText = [
+    '{',
+    '  "country_code": "FR", "party_id": "OVA", "id": "BYTES", "currency": "EUR",',
+    '  "tariff_alt_text": [{ "language": "fr", "text": "Tarif nuit été – €/kWh" }],',
+    '  "elements": [',
+    '    { "price_components": [{ "type": "ENERGY", "price": 0.250, "step_size": 1 }] }',
+    '  ],',
+    '  "last_updated": "2026-11-30T00:00:00Z"',
+    '}',
+    '',
+  ].join('\n');
+
+  test('returns the original bytes, byte order mark included', () => {
+    const bytes = new Uint8Array([...BOM, ...utf8(prettyText)]);
+    const exported = exportNativeOcpiTariff221Source(
+      native(importNativeOcpiTariff221Source(bytes)),
+    );
+    expect(exported.status).toBe('LOSSLESS');
+    expect(exported.data).toEqual(bytes);
+    expect(new TextDecoder('utf-8', { ignoreBOM: true }).decode(exported.data)).toContain(
+      '"price": 0.250,',
+    );
+  });
+
+  test('keeps its own copy of the bytes, on import and on export', () => {
+    const bytes = utf8(prettyText);
+    const original = bytes.slice();
+    const imported = native(importNativeOcpiTariff221Source(bytes));
+    bytes.fill(0x20);
+    const first = exportNativeOcpiTariff221Source(imported).data!;
+    expect(first).toEqual(original);
+    first.fill(0x20);
+    expect(exportNativeOcpiTariff221Source(imported).data).toEqual(original);
+    expect(imported.tariff.id).toBe('BYTES');
+  });
+
+  test('re-emits a string input as its UTF-8 encoding', () => {
+    const exported = exportNativeOcpiTariff221Source(
+      native(importNativeOcpiTariff221Source(prettyText)),
+    );
+    expect(exported.data).toEqual(utf8(prettyText));
+  });
+
+  // No byte promise for object input: the original text is not known.
+  test('serializes a parsed-object input as the UTF-8 of its JSON', () => {
+    const json = JSON.parse(prettyText);
+    const exported = exportNativeOcpiTariff221Source(native(importNativeOcpiTariff221(json)));
+    expect(exported.status).toBe('LOSSLESS');
+    expect(exported.data).toEqual(utf8(JSON.stringify(json)));
+  });
+
+  test('leaves the parsed-object passthrough of a raw input unchanged', () => {
+    const exported = exportNativeOcpiTariff221(native(importNativeOcpiTariff221Source(prettyText)));
+    expect(exported).toStrictEqual({
+      status: 'LOSSLESS',
+      data: JSON.parse(prettyText),
+      warnings: [],
+      unmappedFeatures: [],
     });
   });
 });
