@@ -1409,6 +1409,123 @@
         "refused": true,
         "rule": "ETP-SEM-002"
       }
+    },
+    {
+      "id": "resolution/tempo-23-hour-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tariff-day-start", "dst-transitions", "calendar-value-conditions"],
+      "specSections": ["8.3", "8.6", "8.7"],
+      "description": "The Tempo tariff day of 2026-03-28 runs from 06:00 to 06:00 across the spring transition: 23 hours, priced without a gap since no boundary falls in the skipped hour.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-dst-2026.json"],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-03-29"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-tempo-23-hour-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/tempo-25-hour-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tariff-day-start", "dst-transitions", "calendar-value-conditions"],
+      "specSections": ["8.3", "8.6", "8.7"],
+      "description": "The Tempo tariff day of 2026-10-24 runs from 06:00 to 06:00 across the autumn transition: 25 hours, priced without a gap since no boundary falls in the repeated hour.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-dst-2026.json"],
+        "period": {
+          "fromTariffDay": "2026-10-24",
+          "toTariffDay": "2026-10-25"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-tempo-25-hour-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/repeated-local-boundary",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-transitions", "schedule-gaps"],
+      "specSections": ["8.7"],
+      "description": "A window boundary at 02:30 on 2026-10-25 occurs twice in Europe/Paris: the local date is an AMBIGUOUS_LOCAL_TIME gap from its first span boundary onward.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-repeated-local-boundary.json"
+      }
+    },
+    {
+      "id": "resolution/corrected-observation",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["corrected-observation", "calendar-value-conditions", "version-change"],
+      "specSections": ["8.2", "8.5"],
+      "description": "The same plan and period as resolution/tempo-day-start-and-version-change, resolved with the source's later correction of 2026-07-31 (RED to WHITE): the schedule changes, the plan and its versions do not (identity/tempo-example-plan).",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-corrected-2026-07-31.json"],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-corrected-observation.json"
+      }
+    },
+    {
+      "id": "resolution/conflicting-sources",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["conflicting-observations", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "8.5"],
+      "description": "An authoritative snapshot (RED) and a mirror snapshot (BLUE) disagree on 2026-07-31: authority does not settle the conflict, the tariff day is a MISSING_CALENDAR_VALUE gap.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json",
+          "resolution/calendar-observation-snapshot-mirror-conflict.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-conflicting-sources.json"
+      }
+    },
+    {
+      "id": "resolution/conflicting-day-observations",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["conflicting-observations", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "13"],
+      "description": "One snapshot holds two differing CONFIRMED observations of 2026-08-01 (ETP-SEM-018): the day is read as UNKNOWN, a MISSING_CALENDAR_VALUE gap, and neither value is picked.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-conflicting-days.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-conflicting-day-observations.json"
+      }
     }
   ]
 }
