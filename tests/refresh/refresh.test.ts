@@ -1170,6 +1170,31 @@ describe('refreshTempoProjections: validation', () => {
     expect(await state.load()).toBeUndefined();
   });
 
+  test('rejects a subscription holding a non-plain value before any call', async () => {
+    const source = provider(authoritative);
+    const state = new MemoryRefreshStateStore();
+    let loads = 0;
+    const counting: RefreshStateStore = {
+      load() {
+        loads += 1;
+        return state.load();
+      },
+      save: (next) => state.save(next),
+    };
+    const dated = subscription('dated', early.period);
+    const withDate = {
+      ...dated,
+      input: { ...dated.input, gladysFile: { at: new Date(0) } },
+    };
+    await expect(
+      run(cacheOf(source, new MemoryObservationStore()), counting, {
+        subscriptions: [withDate],
+      }),
+    ).rejects.toThrow(TypeError);
+    expect(loads).toBe(0);
+    expect(source.calls).toBe(0);
+  });
+
   test('rejects duplicate projection ids', async () => {
     await expect(
       run(
