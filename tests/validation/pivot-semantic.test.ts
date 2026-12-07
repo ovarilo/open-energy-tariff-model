@@ -198,6 +198,13 @@ describe('ETP-SEM-003 UNKNOWN_TIME_ZONE', () => {
       rule('tariff-plan'),
       rule('calendar-observation-snapshot'),
       rule('resolved-schedule'),
+      // Used together, the two zones also differ; no rule suppresses another.
+      finding(
+        'ETP-SEM-019',
+        'OBSERVATION_TIME_ZONE_MISMATCH',
+        'calendar-observation-snapshot',
+        '/timeZone',
+      ),
     ]);
   });
 });
