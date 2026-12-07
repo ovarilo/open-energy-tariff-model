@@ -399,6 +399,24 @@ describe('gaps and rejections', () => {
     ]);
   });
 
+  test.each([
+    ['24:00', '06:00'],
+    ['24:30', '06:00'],
+    ['22:75', '06:00'],
+  ])('a malformed component window %s-%s never applies, not even after midnight', (start, end) => {
+    const definition = withEnergy(base, [
+      { kind: 'ENERGY', id: 'all', pricePerKwh: '0.2', applicability: {} },
+      {
+        kind: 'ENERGY',
+        id: 'night',
+        pricePerKwh: '0.1',
+        applicability: { timeWindows: [{ start, end }] },
+      },
+    ]);
+    const s = schedule(resolve(definition, '2026-08-01', '2026-08-02'));
+    expect(s.intervals.map(row)).toEqual(['2026-08-01 00:00-24:00 all 0.2']);
+  });
+
   test('several applicable components are AMBIGUOUS_COMPONENTS', () => {
     const definition = withEnergy(base, [
       { kind: 'ENERGY', id: 'a', pricePerKwh: '0.2', applicability: {} },
