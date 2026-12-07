@@ -1,137 +1,115 @@
+// Repository fixtures and edge cases checked against the Energy Tariff Pivot
+// 0.1 schemas (`spec/schemas/0.1`). The conformance cases of the specification
+// run in tests/validation/pivot-validate-document.test.ts.
 import { describe, expect, test } from 'vite-plus/test';
 import { basename } from 'node:path';
-import { jsonFixturesIn, readJson, validateAgainst } from './support/fixtures.ts';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../scripts/calendar-fixture.ts';
+import { validatePivotDocument } from '../src/index.ts';
+import { jsonFixturesIn, readJson } from './support/fixtures.ts';
 
-const minimalTariff = {
-  id: 'example/6kVA',
-  offer: 'example',
+const minimalPlan = {
+  specVersion: '0.1',
+  id: 'example',
+  name: 'example',
   currency: 'EUR',
   timeZone: 'Europe/Paris',
   priceBasis: 'TAX_INCLUDED',
-  calendarDependencies: [],
+  calendarReferences: [],
   versions: [
     {
-      id: 'example/6kVA@2026-08-01',
+      id: 'example@2026-08-01',
       effective: { from: '2026-08-01' },
-      components: [
+      componentGroups: [
         {
-          kind: 'ENERGY',
-          id: 'energy-off-peak',
-          pricePerKwh: '0.1356',
-          applicability: { timeWindows: [{ start: '22:00', end: '24:00' }] },
+          id: 'energy',
+          composition: 'EXCLUSIVE',
+          elements: [{ id: 'energy', priceComponents: [{ dimension: 'ENERGY', price: '0.1000' }] }],
         },
-        { kind: 'FIXED', id: 'subscription', amount: '15.8317', period: 'MONTH' },
       ],
     },
   ],
   provenance: { format: 'synthetic', sourceId: 'example', licence: 'CC0-1.0' },
 };
 
-function withVersionComponent(component: object): object {
-  const [version] = minimalTariff.versions;
-  return { ...minimalTariff, versions: [{ ...version, components: [component] }] };
+function withVersion(changes: object): object {
+  const [version] = minimalPlan.versions;
+  return { ...minimalPlan, versions: [{ ...version, ...changes }] };
 }
 
-describe('tariff-definition schema', () => {
-  test('accepts a minimal tariff definition', () => {
-    const result = validateAgainst('tariff-definition', minimalTariff);
-    expect(result.errors).toBe('No errors');
-    expect(result.valid).toBe(true);
+describe('tariff-plan schema', () => {
+  test('accepts the minimal plan these cases derive from', () => {
+    expect(validatePivotDocument('tariff-plan', minimalPlan).ok).toBe(true);
   });
 
-  test.each([
-    ['a price as a JSON number', { kind: 'FIXED', id: 'f', amount: 15.83, period: 'MONTH' }],
-    ['a price with a decimal comma', { kind: 'FIXED', id: 'f', amount: '15,83', period: 'MONTH' }],
-    [
-      '24:00 as the start of a window',
-      {
-        kind: 'ENERGY',
-        id: 'e',
-        pricePerKwh: '0.1',
-        applicability: { timeWindows: [{ start: '24:00', end: '24:00' }] },
-      },
-    ],
-    [
-      'an unknown applicability condition',
-      { kind: 'ENERGY', id: 'e', pricePerKwh: '0.1', applicability: { weekdays: ['MONDAY'] } },
-    ],
-    ['an unknown component kind', { kind: 'POWER', id: 'p', amount: '1', period: 'MONTH' }],
-  ])('rejects %s', (_label, component) => {
-    expect(validateAgainst('tariff-definition', withVersionComponent(component)).valid).toBe(false);
+  test('rejects an unknown element condition', () => {
+    const plan = withVersion({
+      componentGroups: [
+        {
+          id: 'energy',
+          composition: 'EXCLUSIVE',
+          elements: [
+            {
+              id: 'energy',
+              conditions: { weekdays: ['MONDAY'] },
+              priceComponents: [{ dimension: 'ENERGY', price: '0.1000' }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(validatePivotDocument('tariff-plan', plan).ok).toBe(false);
   });
 
-  test('rejects an unknown top-level property', () => {
-    expect(validateAgainst('tariff-definition', { ...minimalTariff, taxes: [] }).valid).toBe(false);
-  });
-
-  test('rejects a version without components', () => {
-    const [version] = minimalTariff.versions;
-    const tariff = { ...minimalTariff, versions: [{ ...version, components: [] }] };
-    expect(validateAgainst('tariff-definition', tariff).valid).toBe(false);
-  });
-
-  test('rejects a date that is not YYYY-MM-DD', () => {
-    const [version] = minimalTariff.versions;
-    const tariff = {
-      ...minimalTariff,
-      versions: [{ ...version, effective: { from: '01/08/2026' } }],
-    };
-    expect(validateAgainst('tariff-definition', tariff).valid).toBe(false);
-  });
-
-  const irFixtures = jsonFixturesIn('ir');
-
-  test('finds the IR fixtures', () => {
-    expect(irFixtures.length).toBe(3);
-  });
-
-  test.each(irFixtures.map((path) => [basename(path), path]))('accepts %s', (_name, path) => {
-    const result = validateAgainst('tariff-definition', readJson(path));
-    expect(result.errors).toBe('No errors');
-    expect(result.valid).toBe(true);
+  test('rejects an effective date that is not YYYY-MM-DD', () => {
+    const plan = withVersion({ effective: { from: '01/08/2026' } });
+    expect(validatePivotDocument('tariff-plan', plan).ok).toBe(false);
   });
 });
 
-describe('calendar-observations schema', () => {
+describe('contract schema', () => {
+  const withOffPeakEnd = (end: string) => ({
+    specVersion: '0.1',
+    tariffPlanId: 'example',
+    parameters: { subscribedPowerKva: '6', offPeakWindows: [{ start: '22:00', end }] },
+  });
+
+  test('accepts an off-peak window that ends at 24:00', () => {
+    expect(validatePivotDocument('contract', withOffPeakEnd('24:00')).ok).toBe(true);
+  });
+
+  test('rejects a window with an invalid time', () => {
+    expect(validatePivotDocument('contract', withOffPeakEnd('25:00')).ok).toBe(false);
+  });
+});
+
+describe('calendar fixtures as calendar observation snapshots', () => {
   const calendars = [...jsonFixturesIn('calendars'), ...jsonFixturesIn('calendars', 'synthetic')];
+  const retrievedAt = '2026-12-01T00:00:00Z';
+  const snapshotOf = (path: string) => ({
+    specVersion: '0.1',
+    ...calendarFixtureSnapshot(readJson(path) as CalendarFixture, { retrievedAt }),
+  });
 
   test('finds the calendar fixtures', () => {
     expect(calendars.length).toBe(5);
   });
 
   test.each(calendars.map((path) => [basename(path), path]))('accepts %s', (_name, path) => {
-    const result = validateAgainst('calendar-observations', readJson(path));
-    expect(result.errors).toBe('No errors');
-    expect(result.valid).toBe(true);
+    const result = validatePivotDocument('calendar-observation-snapshot', snapshotOf(path));
+    expect(result.ok ? [] : result.errors).toEqual([]);
   });
 
-  test('rejects a day key that is not a local date', () => {
-    const observations = {
-      calendar: 'FR_TEMPO',
-      timeZone: 'Europe/Paris',
-      days: { '2026-3-1': 'BLUE' },
-      provenance: { format: 'synthetic', sourceId: 'x', licence: 'CC0-1.0' },
-    };
-    expect(validateAgainst('calendar-observations', observations).valid).toBe(false);
-  });
-});
-
-describe('contract-parameters schema', () => {
-  test('accepts off-peak windows that end at 24:00', () => {
-    const parameters = {
-      tariffId: 'synthetic-peak-off-peak/6kVA',
-      subscribedPowerKva: '6',
-      offPeakWindows: [
-        { start: '00:00', end: '06:00' },
-        { start: '22:00', end: '24:00' },
-      ],
-    };
-    expect(validateAgainst('contract-parameters', parameters).valid).toBe(true);
-  });
-
-  test('rejects a window with an invalid time', () => {
-    const parameters = { tariffId: 't', offPeakWindows: [{ start: '22:00', end: '25:00' }] };
-    expect(validateAgainst('contract-parameters', parameters).valid).toBe(false);
+  test('rejects a tariff day that is not a local date', () => {
+    const [first] = calendars;
+    const snapshot = snapshotOf(first!);
+    const [day] = snapshot.days;
+    const withTariffDay = (tariffDay: string) => ({ ...snapshot, days: [{ ...day, tariffDay }] });
+    expect(
+      validatePivotDocument('calendar-observation-snapshot', withTariffDay(day!.tariffDay)).ok,
+    ).toBe(true);
+    expect(
+      validatePivotDocument('calendar-observation-snapshot', withTariffDay('2026-3-1')).ok,
+    ).toBe(false);
   });
 });
 
@@ -143,9 +121,9 @@ describe('research fixtures', () => {
   });
 
   test.each(research.map((path) => [basename(path), path]))(
-    '%s is not a valid IR tariff definition',
+    '%s is not a valid tariff plan',
     (_name, path) => {
-      expect(validateAgainst('tariff-definition', readJson(path)).valid).toBe(false);
+      expect(validatePivotDocument('tariff-plan', readJson(path)).ok).toBe(false);
     },
   );
 });
