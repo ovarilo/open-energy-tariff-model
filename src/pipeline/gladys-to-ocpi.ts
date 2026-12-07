@@ -2,8 +2,8 @@ import type { CalendarObservationSnapshot } from '../domain/calendar-observation
 import { withFindingsOf, type ConversionResult } from '../domain/conversion.ts';
 import type { ScheduleGap } from '../domain/resolved-schedule.ts';
 import type { ResolvedSchedule } from '../domain/schedule.ts';
-import type { LocalDate } from '../domain/pivot-common.ts';
-import type { ContractParameters } from '../domain/tariff.ts';
+import type { Contract, ContractTerms } from '../domain/contract.ts';
+import { SPEC_VERSION, type LocalDate, type TimeWindow } from '../domain/pivot-common.ts';
 import type { TariffPlan } from '../domain/tariff-plan.ts';
 import {
   exportOcpiTariff221,
@@ -11,16 +11,19 @@ import {
 } from '../exporters/ocpi/export-tariff.ts';
 import { importGladysContract } from '../importers/gladys/import-contract.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
-import { legacyToPivotContract } from '../resolution/legacy-to-pivot.ts';
 import { resolvePlan } from '../resolution/resolve-tariff.ts';
+import { MINUTES_PER_DAY, parseTime } from '../resolution/time-of-day.ts';
 
 export interface GladysToOcpiInput {
   /** Parsed Gladys `contracts.json` (v1). Malformed input yields `UNSUPPORTED`. */
   readonly gladysFile: unknown;
   readonly key: string;
   readonly kva: string;
-  /** Contract parameters; `tariffId` is filled from the imported plan id. */
-  readonly contract?: Omit<ContractParameters, 'tariffId'>;
+  /**
+   * Terms of the subscribed contract; an off-peak window may wrap midnight
+   * (`22:00`–`06:00`), see `pivotContractOf`.
+   */
+  readonly contract?: ContractTerms;
   /**
    * Calendar observations; only their `CONFIRMED` days select a price. A
    * caller that must not bill provisional, stale or mirror days passes the
@@ -71,9 +74,7 @@ function resolve(plan: TariffPlan, input: GladysToOcpiInput): ConversionResult<R
     .map((s) => ({ ...s, timeZone: plan.timeZone }));
   const resolution = resolvePlan({
     plan: declaringObservedValues(plan, observations),
-    ...(input.contract === undefined
-      ? {}
-      : { contract: legacyToPivotContract({ ...input.contract, tariffId: plan.id }) }),
+    ...(input.contract === undefined ? {} : { contract: pivotContractOf(plan.id, input.contract) }),
     observations,
     period: input.period,
   });
@@ -92,6 +93,41 @@ function resolve(plan: TariffPlan, input: GladysToOcpiInput): ConversionResult<R
     };
   }
   return { ...resolution, data: schedule };
+}
+
+/**
+ * The 0.1 contract subscribing `terms` to the plan `tariffPlanId`. Each
+ * off-peak window that wraps midnight (`22:00`–`06:00`) is written as the
+ * two windows 0.1 requires (`22:00`–`24:00`, `00:00`–`06:00`; ETP-SEM-012);
+ * they cover the same minutes. Any other window, malformed ones included
+ * (`24:00`–`06:00`, `22:75`–`06:00`), is kept whole for the resolver to
+ * refuse: no half of it may apply. `terms` itself is never changed: it is
+ * part of the refresh subscription hash.
+ */
+export function pivotContractOf(tariffPlanId: string, terms: ContractTerms): Contract {
+  const { subscribedPowerKva, offPeakWindows } = terms;
+  return {
+    specVersion: SPEC_VERSION,
+    tariffPlanId,
+    parameters: {
+      ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
+      ...(offPeakWindows === undefined ? {} : { offPeakWindows: splitAtMidnight(offPeakWindows) }),
+    },
+  };
+}
+
+function splitAtMidnight(windows: readonly TimeWindow[]): TimeWindow[] {
+  return windows.flatMap((w) => {
+    const start = parseTime(w.start);
+    const end = parseTime(w.end);
+    if (start === undefined || end === undefined || start >= MINUTES_PER_DAY || start <= end) {
+      return [w];
+    }
+    return [
+      { start: w.start, end: '24:00' },
+      ...(end === 0 ? [] : [{ start: '00:00', end: w.end }]),
+    ];
+  });
 }
 
 function gapWarning(gap: ScheduleGap): string {
