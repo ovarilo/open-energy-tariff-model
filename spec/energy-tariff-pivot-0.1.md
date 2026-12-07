@@ -855,7 +855,8 @@ marked withdrawn.
   an observed `value` that is not among the `values` of the plan's calendar
   reference with the same `calendarId` MUST NOT select an element; the day is
   treated as missing (`MISSING_CALENDAR_VALUE` gap) and the consumer reports it.
-  Reported at the snapshot's `/days/<i>/value`.
+  Reported at the snapshot's `/days/<i>/value`. A snapshot whose calendar the
+  plan does not reference is not checked by this rule.
 - **ETP-SEM-021 NON_CONFIRMED_OBSERVATION_USED.** A resolver MUST evaluate a
   `calendarValue` condition only from a `CONFIRMED` observation. A span whose
   tariff day has only `PROVISIONAL` or `UNKNOWN` observations, or none, is a
@@ -870,7 +871,7 @@ marked withdrawn.
   `end`; intervals are sorted by `start`, and gaps are sorted by `start`; no two
   entries overlap, intervals and gaps taken together; each interval and each gap
   lies within `period`; and each `versionId` of an interval appears in
-  `versionIds`. Reported at the first offending interval or gap.
+  `versionIds`. Reported at an offending interval or gap.
 
 ## 14. Security and privacy considerations
 
