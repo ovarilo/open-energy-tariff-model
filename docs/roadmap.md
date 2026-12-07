@@ -1,87 +1,100 @@
 # Roadmap
 
-Provisional. M0 is the current milestone; M1–M7 are directions, not commitments, and each is
-reconsidered at the end of the previous one.
+Provisional. Milestones are directions, not commitments, and each is reconsidered at the end of
+the previous one. Responsibilities (directory, representation, resolution, conversion, rating,
+billing, transport) and their owners are defined in
+[architecture.md](architecture.md#responsibilities).
 
-Responsibilities (directory, resolution, conversion, rating, billing, transport) and their owners
-are defined in [architecture.md](architecture.md#responsibilities).
+The project is now RFC-first ([ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md)): the
+[Energy Tariff Pivot](../spec/README.md) specification comes first, and the TypeScript code is
+its reference implementation. ETP 0.1 is a draft RFC, not a stable format.
 
-## M0 — Discovery and interoperability POC
+## M0 — Discovery and interoperability proof of concept (done)
 
-Import existing energy tariff representations (Gladys energy-contracts v1 `contracts.json`), resolve
-the Tempo calendar, export time-bounded OCPI 2.2.1 tariffs and price them with the EV Charge
-Ledger. No rating engine, no catalogue. Evidence and decisions:
-[research/benchmark.md](research/benchmark.md), [architecture.md](architecture.md),
-[licensing.md](licensing.md).
+Gladys energy-contracts v1 import, Tempo resolution with a 06:00 day start, time-bounded OCPI
+2.2.1 export with a coverage validator, native OCPI passthrough, live Tempo observations (Jour
+Tempo, RTE), refresh events, and pricing through the EV Charge Ledger estimate API. Evidence:
+[research/benchmark.md](research/benchmark.md), [licensing.md](licensing.md).
 
-Issues to open once a GitHub repository exists (none exists yet):
+## M1 — Energy Tariff Pivot 0.1 and its reference implementation
 
-- [x] **Repository scaffold**: TypeScript/Bun toolchain, CI, Apache-2.0 licence, DCO and Conventional Commits checks.
-- [x] **Benchmark of existing tariff models**: record the research notes and the comparison matrix, with licences and inspected revisions.
-- [ ] **Licensing review**: settle the open items of `docs/licensing.md` (CRE excerpt integrity, Tempo redistribution, Gladys data, fixture licence).
-- [x] **French fixtures**: BASE, HP/HC and Tempo 6 kVA, a Tempo colour sample around DST changes, credited per source. First stored as a verbatim CRE excerpt; now synthetic (CC0-1.0), with the real CRE files checked by a gated test (see [fixtures/README.md](../fixtures/README.md)).
-- [x] **Gladys importer**: read the v1 `contracts.json` shape into the IR, reporting TTC basis, integer scaling and inclusive end dates.
-- [x] **Tempo resolution**: resolve a tariff over a period with a 06:00 day start; a missing colour is `MISSING_CALENDAR_VALUE`, never a default.
-- [x] **OCPI exporter and validation**: one OCPI 2.2.1 tariff per period, ENERGY elements covering each local date exactly once, excl.-VAT prices from an explicit VAT rate.
-- [x] **Native OCPI passthrough**: accept OCPI tariffs verbatim (`LOSSLESS`) and report what an energy-IR mapping would lose.
-- [x] **Ledger integration**: price exported tariffs through `POST /api/v1/prices/estimate` with a `charge_curve` split at price boundaries.
-- [x] **Conversion-semantics documentation**: document statuses, unmapped features, VAT conversion, day boundaries and the version-start assumption.
+Delivered by #23 (RFC v0.1) and #58 (TypeScript reference implementation), both still open
+until their review is done:
 
-Ticked items are implemented on the M0 branch; the issues themselves are still to be opened. The
-licensing review stays open: its unresolved items are listed in
-[licensing.md](licensing.md#unresolved-items).
+- the draft RFC [`spec/energy-tariff-pivot-0.1.md`](../spec/energy-tariff-pivot-0.1.md), its
+  JSON Schemas (`spec/schemas/0.1/`), synthetic examples and conformance cases (schema, semantic
+  and resolution cases with a manifest);
+- ADRs [0001](adr/0001-rfc-first-energy-tariff-pivot.md) (RFC first, name, licences, sources of
+  truth) and [0002](adr/0002-internal-modules-and-dependency-rules.md) (internal modules, with
+  dependency rules enforced by `tests/architecture/boundaries.test.ts`);
+- the 0.1 types in `src/domain`, schema and semantic validation with stable `ETP-SEM-NNN` codes
+  (`src/validation/pivot`), content identity (`versionContentHash`, `planContentHash`, RFC
+  8785);
+- a resolver of component groups (`EXCLUSIVE`, `FIRST_MATCH`, `SUM`) whose intervals list their
+  contributions;
+- the Gladys and native OCPI importers emitting 0.1 plans, conversion reports serialised to the
+  0.1 shape, and the legacy model and its three unversioned schemas removed;
+- an explicit public API in `src/index.ts`.
 
-Follow-up candidates, drafts only (title and one line, not yet issues):
+## Next steps
 
-- **Resolve DST-ambiguous window boundaries**: M0 refuses a boundary in a nonexistent or
-  repeated local time (`AMBIGUOUS_LOCAL_TIME`); define how such boundaries split the day instead.
-- **Check contract parameters against the definition**: verify that `Contract.tariffPlanId`
-  and the calendar time zone match the tariff definition.
-- **Validate contract-defined off-peak windows**: check delivery-point off-peak windows against
-  the Enedis rules instead of accepting any window.
-- **Confirm the version-change instant**: a contractual version takes effect at 00:00, not
-  06:00, even for the Tempo 00:00–06:00 slice; confirm against EDF and CRE sources.
-- **Real RTE Tempo connector** (optional, M4): read Tempo colours from RTE instead of fixtures.
+| Issue | Title                                                                      | What it adds                                                                                                                                                           |
+| ----- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #59   | Publish language-independent conformance fixtures and compatibility matrix | Extends the minimal `spec/conformance/0.1/` cases into a suite other implementations can run, and a matrix of what each one supports                                   |
+| #60   | Modularize native OCPI import as the pivot baseline                        | Splits the native OCPI importer; mapping OCPI elements to a `FIRST_MATCH` group would keep OCPI's first-match order and remove the `ELEMENT_ORDER` loss reported today |
+| #70   | Decouple refresh from the Gladys to OCPI pipeline                          | Refresh subscriptions would reference a pivot plan and an exporter instead of `GladysToOcpiInput` (`src/refresh/refresh.ts`, `src/refresh/plan.ts`)                    |
+| #71   | Specify resolution of nonexistent and repeated local boundaries (DST)      | A deterministic rule for such boundaries; 0.1 refuses them with an `AMBIGUOUS_LOCAL_TIME` gap                                                                          |
+
+Other open work that the 0.1 draft leaves out on purpose:
+
+| Issue    | Title                                                                             | Relation to ETP 0.1                                                                                      |
+| -------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| #63, #65 | Implement an EnergieID energy-cost importer; Implement a BO4E / hupe1980 importer | These sources drive the tax model (VAT, excise, CTA as components with rates), which 0.1 does not define |
+| #26      | Support dynamic calendar observations, market prices and change notifications     | Index-based prices; the name `PriceIndex` is reserved (RFC Annex D)                                      |
+| #21      | Confirm and represent the contractual tariff change instant                       | 0.1 assumes 00:00 local on the effective date; contract segments are not modelled                        |
+| #20      | Validate delivery-point off-peak windows and historical applicability             | 0.1 checks a contract window's shape (ETP-SEM-012), not the delivery point's rules                       |
+| #22      | Make version identifiers content-addressed and conversion provenance reproducible | Partly delivered: content identity of versions and plans                                                 |
+| #19      | Validate contract and calendar references before resolution                       | Partly delivered: semantic rules for contract and snapshot references                                    |
+| #66      | Extract a dedicated OCPI exporter from the reference core                         | The OCPI exporter still lives in this repository's `src/exporters/ocpi`                                  |
+| #37      | Support runtimes without native Temporal and fix the Gladys provenance note       | The code needs Node 26's native `Temporal`                                                               |
+
+The RFC lists its own open questions in
+[Annex E](../spec/energy-tariff-pivot-0.1.md#annex-e-open-questions).
+
+## Implementation limitations
+
+These concern the reference implementation, not the specification:
+
+- **`SUBSCRIPTION` components are not resolved.** `resolvePlan` reports each one of a version it
+  uses as a `FIXED_SUBSCRIPTION_CHARGE` unmapped feature, with a `PARTIAL` status; the resolved
+  schedule and the OCPI export carry ENERGY prices only (`src/resolution/resolve-tariff.ts`).
+- **Native OCPI order is not kept.** `nativeOcpiToTariffPlan` maps OCPI elements to an
+  `EXCLUSIVE` group and always reports `ELEMENT_ORDER`: overlapping elements become an
+  `AMBIGUOUS_COMPONENTS` gap where OCPI would take the first (#60).
+- **DST-ambiguous boundaries are refused** with an `AMBIGUOUS_LOCAL_TIME` gap (#71).
+- **The Gladys→OCPI pipeline keeps its pre-0.1 behaviour**: the first snapshot of a calendar
+  wins and is read in the plan's time zone, and a confirmed value counts whether the plan
+  declares it or not (`src/pipeline/gladys-to-ocpi.ts`).
+- **Gated suites not run on the 0.1 migration.** `test:ledger` (needs a local EV Charge Ledger)
+  and `test:gladys-release` (needs the downloaded Gladys release asset) were not run on the
+  changes of #23 and #58; run them before relying on the Ledger or the real Gladys data.
+
+## Later milestones
+
+- **M2 — Import/export adapters and conformance tests**: adapters for more formats (#60, #63,
+  #65, #66) and the shared conformance suite (#59).
+- **M3 — Catalogue interoperability**: read offers from several existing catalogues through the
+  pivot, keeping each catalogue's provenance and data licence per entry. This repository does
+  not become a catalogue.
+- **M4 — Dynamic calendars, prices and change notifications** (#26).
+- **M5 — Optional tariff management API**, for users who do not want to run the library
+  themselves; the library remains usable on its own.
+- **M6 — Progressive extraction of operational OCPI tariff management from the Ledger, if
+  justified.** Rating and billing stay in the Ledger.
+- **M7 — Managed commercial services, if justified**, within the boundaries below.
 
 Ledger-side follow-up candidates are listed in
 [ledger-integration.md](ledger-integration.md#ledger-side-follow-up-candidates).
-
-## M1 — Shared specification or adoption of an existing model
-
-Decide whether to adopt an existing model, extend one (the
-[recommendation](research/benchmark.md#recommendation) is to propose a calendar-dependency
-extension to tariff-core's versioning model) or join a neutral specification effort. Requires the
-maintainers' interest, which has not been sought yet (see
-[collaboration-proposal.md](collaboration-proposal.md)).
-
-## M2 — Import/export adapters and conformance tests
-
-Add adapters for the formats retained in M1 and publish shared fixtures with expected results, so
-other implementations can check themselves against the same cases.
-
-## M3 — Catalogue interoperability
-
-Read offers from several existing catalogues through the shared shape, keeping each catalogue's
-provenance and data licence per entry. This repository does not become a catalogue.
-
-## M4 — Dynamic calendars, prices and change notifications
-
-Live calendar observations (Tempo, EJP, others), dynamic market prices, and notifications when a
-calendar value, a tariff version or a resolved projection changes.
-
-## M5 — Optional tariff management API
-
-An API to store and resolve tariffs and contract parameters, for users who do not want to run the
-library themselves. Optional: the library remains usable on its own.
-
-## M6 — Progressive extraction of operational OCPI tariff management from the Ledger, if justified
-
-Move OCPI tariff storage and distribution out of the EV Charge Ledger only if M0–M5 show that the
-separation pays for itself. Rating and billing stay in the Ledger.
-
-## M7 — Managed commercial services, if justified
-
-Hosted services built on the open components, only if there is demand. See the boundaries below.
 
 ## Open-source and commercial boundaries
 
