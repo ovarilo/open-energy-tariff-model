@@ -529,6 +529,10 @@ describe('export conversion cases', () => {
     expect(judge(lossless, { synthetic: exporter(plan) })).toEqual([
       { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
     ]);
+    const unflagged = exportCase({ expect: { status: 'PARTIAL', findings: [], output: PLAN } });
+    expect(judge(unflagged, { synthetic: exporter(plan) })).toEqual([
+      { passed: false, reason: 'unexpected findings ROUNDED/PRECISION_LOSS' },
+    ]);
   });
 
   test('fail on an output, or an expected document, the format validator rejects', () => {
@@ -638,9 +642,9 @@ describe('round-trip cases', () => {
       via: 'native-object',
       expect: { status: 'PARTIAL', findings: [{ ...lost[0], path: '/y' }], output: PLAN },
     });
-    expect(judge(partial, { 'native-object': returning(plan, 'PARTIAL', lost) })[0]?.passed).toBe(
-      false,
-    );
+    expect(judge(partial, { 'native-object': returning(plan, 'PARTIAL', lost) })).toEqual([
+      { passed: false, reason: 'missing findings NUMBER_PRECISION_LOST/PRECISION_LOSS/y' },
+    ]);
   });
 
   test('refuse the same bytes from a parsed input or another path', () => {

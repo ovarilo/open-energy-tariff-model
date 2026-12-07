@@ -410,11 +410,8 @@ function judgeImport(c: CaseMembers, context: RunContext, source: string): Judge
   };
   const bytes = new Uint8Array(readFileSync(join(context.baseDir, input.document)));
   const actual = convert(parseOrUndefined(bytes), input.options ?? {}, bytes);
-  if (actual.status !== expected.status)
-    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
-  const findingFailure = compareFindings(actual.findings, expected.findings);
-  if (findingFailure !== undefined) return { failure: findingFailure, actual };
-  if (refusedWithOutput(actual)) return { failure: REFUSED_WITH_OUTPUT, actual };
+  const reportFailure = conversionReportFailure(actual, expected);
+  if (reportFailure !== undefined) return { failure: reportFailure, actual };
   if (expected.output === undefined) return { actual };
   if (actual.output === undefined) return { failure: 'no output, expected one', actual };
   const wanted = load(context, 'tariff-plan', expected.output);
@@ -459,11 +456,8 @@ function judgeExport(c: CaseMembers, context: RunContext, source: string): Judge
   );
   if (broken.length > 0) return { failure: `input breaks [${broken}]` };
   const actual = exporter.export(schedule, input.options ?? {});
-  if (actual.status !== expected.status)
-    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
-  const findingFailure = compareFindings(actual.findings, expected.findings);
-  if (findingFailure !== undefined) return { failure: findingFailure, actual };
-  if (refusedWithOutput(actual)) return { failure: REFUSED_WITH_OUTPUT, actual };
+  const reportFailure = conversionReportFailure(actual, expected);
+  if (reportFailure !== undefined) return { failure: reportFailure, actual };
   if (expected.output === undefined) return { actual };
   if (actual.output === undefined) return { failure: 'no output, expected one', actual };
   const invalid = exporter.validate(actual.output, schedule);
@@ -505,11 +499,8 @@ function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
       ? { period: input.period as SemanticLeg['period'], exportOptions: input.exportOptions ?? {} }
       : undefined;
   const actual = roundTrip(parseOrUndefined(bytes), input.options ?? {}, bytes, leg);
-  if (actual.status !== expected.status)
-    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
-  const findingFailure = compareFindings(actual.findings, expected.findings);
-  if (findingFailure !== undefined) return { failure: findingFailure, actual };
-  if (refusedWithOutput(actual)) return { failure: REFUSED_WITH_OUTPUT, actual };
+  const reportFailure = conversionReportFailure(actual, expected);
+  if (reportFailure !== undefined) return { failure: reportFailure, actual };
   // A semantic round-trip: the schedule is compared even when the export is refused.
   if (expected.schedule !== undefined) {
     if (actual.schedule === undefined) return { failure: 'no schedule, expected one', actual };
@@ -532,11 +523,28 @@ function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
     : { failure: 'output differs from the expected one', actual };
 }
 
-// UNSUPPORTED means no usable output (RFC section 12.1): a refusal that still
-// hands a document over fails, whether or not the case names an output.
-const REFUSED_WITH_OUTPUT = 'an UNSUPPORTED result carries an output';
-const refusedWithOutput = (actual: { readonly status: string; readonly output?: unknown }) =>
-  actual.status === 'UNSUPPORTED' && actual.output !== undefined;
+/**
+ * The first failure of a conversion report against the case: its status,
+ * then its findings as a set, then a refusal that still carries an output.
+ * UNSUPPORTED means no usable output (RFC section 12.1): a refusal that still
+ * hands a document over fails, whether or not the case names an output.
+ */
+function conversionReportFailure(
+  actual: {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: unknown;
+  },
+  expected: { readonly status: string; readonly findings: readonly ConversionFindingKey[] },
+): string | undefined {
+  if (actual.status !== expected.status)
+    return `status ${actual.status}, expected ${expected.status}`;
+  const findingFailure = compareFindings(actual.findings, expected.findings);
+  if (findingFailure !== undefined) return findingFailure;
+  if (actual.status === 'UNSUPPORTED' && actual.output !== undefined)
+    return 'an UNSUPPORTED result carries an output';
+  return undefined;
+}
 
 const sameBytesAs = (a: Uint8Array, b: Uint8Array) =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);

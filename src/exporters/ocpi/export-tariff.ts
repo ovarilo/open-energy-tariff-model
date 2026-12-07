@@ -207,7 +207,7 @@ function exportedPrices(
     const exported = Number(ocpiPrice);
     byPrice.set(price, exported);
     // The 4-decimal string can still lose digits when it becomes a JSON number.
-    const exportedValue = new Decimal(String(exported));
+    const exportedValue = new Exact(String(exported));
     if (!exportedValue.eq(rounded)) {
       roundings.push({
         code: 'PRICE_PRECISION',
