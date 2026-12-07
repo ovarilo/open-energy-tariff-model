@@ -1,10 +1,11 @@
 import type { TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
-import { type DocumentRule, laterDuplicates } from './document-rules.ts';
+import { type DocumentRule, emptyTimeWindows, laterDuplicates } from './document-rules.ts';
 import { jsonPointer, type RuleViolation } from './finding.ts';
 
 /**
  * Semantic rules checked on a tariff plan alone (§13): required extensions,
- * identifiers and effective ranges.
+ * identifiers, effective ranges, calendar references and values, time
+ * windows, subscription conditions and dimensions within an element.
  */
 
 /** ETP-SEM-002: every required namespace is one the consumer implements (§11). */
@@ -107,5 +108,103 @@ export const elementIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
       code: 'ETP-SEM-008',
       path: jsonPointer(...path),
       detail: `element id ${JSON.stringify(key)} is already used in version ${JSON.stringify(version.id)}`,
+    })),
+  );
+
+/** ETP-SEM-009: calendar ids are unique among the plan's calendar references. */
+export const calendarReferenceIdRule: DocumentRule<TariffPlan> = ({ calendarReferences }) =>
+  laterDuplicates(
+    calendarReferences.map(({ calendarId }, j) => ({
+      key: calendarId,
+      path: ['calendarReferences', j, 'calendarId'],
+    })),
+  ).map(({ key, path }) => ({
+    code: 'ETP-SEM-009',
+    path: jsonPointer(...path),
+    detail: `calendar ${JSON.stringify(key)} is already declared by an earlier reference`,
+  }));
+
+/** Every element of every version, with the reference tokens of its location. */
+const elementsOf = ({ versions }: TariffPlan) =>
+  versions.flatMap((version, v) =>
+    version.componentGroups.flatMap((group, g) =>
+      group.elements.map((element, e) => ({
+        element,
+        at: ['versions', v, 'componentGroups', g, 'elements', e] as const,
+      })),
+    ),
+  );
+
+/**
+ * ETP-SEM-010 and ETP-SEM-011: a `calendarValue` condition names a declared
+ * calendar reference, and one of its values. The value is not checked when
+ * the calendar is unknown.
+ */
+export const calendarValueRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element, at }): RuleViolation[] => {
+    const condition = element.conditions?.calendarValue;
+    if (condition === undefined) return [];
+    const { calendarId, value } = condition;
+    const reference = plan.calendarReferences.find((r) => r.calendarId === calendarId);
+    if (reference === undefined) {
+      return [
+        {
+          code: 'ETP-SEM-010',
+          path: jsonPointer(...at, 'conditions', 'calendarValue', 'calendarId'),
+          detail: `calendar ${JSON.stringify(calendarId)} is not declared in calendarReferences`,
+        },
+      ];
+    }
+    return reference.values.includes(value)
+      ? []
+      : [
+          {
+            code: 'ETP-SEM-011',
+            path: jsonPointer(...at, 'conditions', 'calendarValue', 'value'),
+            detail: `value ${JSON.stringify(value)} is not one of the values of calendar ${JSON.stringify(calendarId)}`,
+          },
+        ];
+  });
+
+/** ETP-SEM-012 on the time windows of the plan's conditions. */
+export const planTimeWindowRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element, at }) =>
+    emptyTimeWindows(element.conditions?.timeWindows ?? [], [...at, 'conditions', 'timeWindows']),
+  );
+
+/**
+ * ETP-SEM-013: an element holding a SUBSCRIPTION component has no
+ * `calendarValue`, `timeWindows` or `contractTimeBand` condition.
+ */
+export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element: { conditions, priceComponents }, at }) => {
+    const conditioned =
+      conditions !== undefined &&
+      (conditions.calendarValue !== undefined ||
+        conditions.timeWindows !== undefined ||
+        conditions.contractTimeBand !== undefined);
+    return conditioned && priceComponents.some(({ dimension }) => dimension === 'SUBSCRIPTION')
+      ? [
+          {
+            code: 'ETP-SEM-013',
+            path: jsonPointer(...at, 'conditions'),
+            detail: 'an element holding a SUBSCRIPTION component must not have conditions',
+          } as const,
+        ]
+      : [];
+  });
+
+/** ETP-SEM-014: no two components of one element have the same dimension. */
+export const componentDimensionRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element, at }) =>
+    laterDuplicates(
+      element.priceComponents.map(({ dimension }, k) => ({
+        key: dimension,
+        path: [...at, 'priceComponents', k],
+      })),
+    ).map(({ key, path }): RuleViolation => ({
+      code: 'ETP-SEM-014',
+      path: jsonPointer(...path),
+      detail: `element ${JSON.stringify(element.id)} already has a ${key} component`,
     })),
   );

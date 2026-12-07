@@ -4,6 +4,7 @@ import type { ConversionReport } from '../../domain/conversion-report.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
+  contractTimeWindowRule,
   type DocumentRule,
   type PivotSemanticOptions,
   specVersionRule,
@@ -11,10 +12,15 @@ import {
 } from './semantic/document-rules.ts';
 import { type SemanticFinding, toFinding } from './semantic/finding.ts';
 import {
+  calendarReferenceIdRule,
+  calendarValueRule,
+  componentDimensionRule,
   effectiveRangeRule,
   elementIdRule,
   groupIdRule,
+  planTimeWindowRule,
   requiredExtensionsRule,
+  subscriptionConditionRule,
   versionIdRule,
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
@@ -67,8 +73,13 @@ const DOCUMENT_RULES: {
     versionOverlapRule,
     groupIdRule,
     elementIdRule,
+    calendarReferenceIdRule,
+    calendarValueRule,
+    planTimeWindowRule,
+    subscriptionConditionRule,
+    componentDimensionRule,
   ],
-  contract: [specVersionRule],
+  contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [specVersionRule, timeZoneRule],
   'resolved-schedule': [specVersionRule, timeZoneRule],
   'conversion-report': [specVersionRule],
