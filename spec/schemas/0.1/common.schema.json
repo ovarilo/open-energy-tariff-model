@@ -29,7 +29,7 @@
       "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
     },
     "localEndTime": {
-      "description": "Local wall-clock time HH:MM that ends a window; 24:00 is the end of the day.",
+      "description": "Local wall-clock time HH:MM that ends a window or an interval; 24:00 is the end of the day.",
       "type": "string",
       "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
     },

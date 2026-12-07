@@ -6,7 +6,10 @@
   "type": "object",
   "properties": {
     "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
-    "tariffId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "tariffId": {
+      "description": "Identifier of the resolved tariff plan: the plan's id.",
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
+    },
     "currency": { "$ref": "common.schema.json#/$defs/currency" },
     "timeZone": { "$ref": "common.schema.json#/$defs/timeZone" },
     "priceBasis": { "$ref": "common.schema.json#/$defs/priceBasis" },
@@ -21,7 +24,7 @@
       "additionalProperties": false
     },
     "intervals": {
-      "description": "Contiguous, non-overlapping intervals ordered by start, each within one local date.",
+      "description": "Priced intervals, non-overlapping and ordered by start, each within one local date. Not contiguous in general: unpriced spans are listed in gaps instead.",
       "type": "array",
       "items": { "$ref": "#/$defs/interval" }
     },
@@ -62,12 +65,18 @@
           "$ref": "common.schema.json#/$defs/decimal"
         },
         "versionId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
-        "componentId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "componentId": {
+          "description": "Identifier of the tariff element that priced the interval.",
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
         "calendarValue": {
           "description": "Calendar observation that selected the price, if any.",
           "type": "object",
           "properties": {
-            "calendar": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+            "calendar": {
+              "description": "The calendarId of the plan's calendar reference.",
+              "$ref": "common.schema.json#/$defs/nonEmptyString"
+            },
             "calendarDay": { "$ref": "common.schema.json#/$defs/localDate" },
             "value": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
           },

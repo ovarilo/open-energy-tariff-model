@@ -191,6 +191,13 @@ expects from it.
 which calendar it reads; it never carries the observed values themselves
 (Section 8.2).
 
+The plan names a calendar `calendarId`, here and in `calendarValue`
+conditions. The calendar observation snapshot (Section 6) and the resolved
+schedule (Section 7.5) name the same identifier `calendar`, the name used by
+the reference implementation's existing shapes. Both fields hold the same
+identifier and are compared as exact strings; the difference is in the field
+name only.
+
 ### 4.3 Plan version
 
 | Field             | Req. | Meaning                                                                    |
@@ -281,6 +288,7 @@ A contract completes a plan with the parameters of one subscription.
 | ------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------- |
 | `specVersion`                   | yes  | `"0.1"`.                                                                                                          |
 | `tariffPlanId`                  | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                        |
+| `parameters`                    | yes  | Contract parameters; may be an empty object.                                                                      |
 | `parameters.subscribedPowerKva` | no   | Subscribed power in kVA (ETP-SEM-016).                                                                            |
 | `parameters.offPeakWindows`     | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. |
 
@@ -452,6 +460,14 @@ priced it and, when a calendar value selected it, `calendarValue { calendar,
 calendarDay, value }`. Adjacent spans with the same price, version, element and
 calendar value MAY be merged into one interval.
 
+Intervals are not contiguous in general: a span that could not be priced is
+absent from `intervals` and listed in `gaps` instead.
+
+Three field names of the schedule follow the reference implementation rather
+than the plan: `tariffId` holds the plan's `id`, `componentId` holds the `id`
+of a tariff element, and `calendarValue.calendar` holds the `calendarId` of a
+calendar reference (Section 4.2).
+
 Gap reasons:
 
 | Reason                       | Meaning                                                                |
@@ -622,8 +638,8 @@ values are defined by the owner of each namespace. A consumer that does not
 implement a namespace MUST ignore its member, and MUST NOT change how it reads
 the rest of the plan because of it.
 
-`requiredExtensions` lists namespace URIs without which the plan cannot be
-read correctly. A consumer MUST refuse a plan that lists a namespace it does
+`requiredExtensions` lists namespace URIs, without duplicates, without which
+the plan cannot be read correctly. A consumer MUST refuse a plan that lists a namespace it does
 not implement (ETP-SEM-002); it MUST NOT fall back to ignoring it. A producer
 SHOULD list a namespace as required only when ignoring it would change a price.
 
@@ -651,7 +667,8 @@ A converter MUST NOT drop a feature without a finding.
 ### 12.2 Findings
 
 A finding `{ code, category, path?, detail }` has a stable machine-readable
-`code` (uppercase letters, digits and underscores, defined by each converter),
+`code` (uppercase letters, digits and single underscores between them,
+starting with a letter, defined by each converter),
 a `category`, an optional JSON Pointer [RFC6901] `path` into the source
 document, and a human-readable `detail`.
 
