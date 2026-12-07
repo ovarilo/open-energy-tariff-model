@@ -97,7 +97,7 @@
         "parameters": {
           "type": "object",
           "properties": {
-            "subscribedPowerKva": { "$ref": "common.schema.json#/$defs/decimal" }
+            "subscribedPowerKva": { "$ref": "common.schema.json#/$defs/positiveDecimal" }
           },
           "additionalProperties": false
         },

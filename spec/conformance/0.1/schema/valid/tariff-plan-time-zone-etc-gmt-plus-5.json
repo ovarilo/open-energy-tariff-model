@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Etc/GMT+5",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "example@2026-08-01",
+      "effective": { "from": "2026-08-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            { "id": "energy", "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "example", "licence": "CC0-1.0" }
+}
