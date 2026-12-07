@@ -1,5 +1,8 @@
 import { Decimal } from 'decimal.js';
-import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
+import type {
+  CalendarObservationSnapshot,
+  ObservationStatus,
+} from '../domain/calendar-observation.ts';
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
 import { addDecimalStrings, isDecimalString } from '../domain/decimal-string.ts';
 import type { Contract } from '../domain/contract.ts';
@@ -71,14 +74,21 @@ interface Span {
 }
 
 /**
- * The CONFIRMED value of a calendar for a tariff day, if any, or the value
+ * The CONFIRMED value of a calendar for a tariff day, if any; the value
  * observed when the plan's calendar reference does not declare it
- * (ETP-SEM-020).
+ * (ETP-SEM-020); the status of a day observed but not CONFIRMED, with the
+ * finding that made it `UNKNOWN` when sources disagree; or undefined when
+ * the day is not observed.
  */
 type ConfirmedValue = (
   calendarId: string,
   tariffDay: LocalDate,
-) => string | { readonly undeclared: string } | undefined;
+) => string | { readonly undeclared: string } | Unconfirmed | undefined;
+
+interface Unconfirmed {
+  readonly unconfirmed: Exclude<ObservationStatus, 'CONFIRMED'>;
+  readonly conflict?: 'SOURCE_CONFLICT' | 'DUPLICATE_OBSERVATION';
+}
 
 type CalendarValue = NonNullable<ScheduleInterval['calendarValue']>;
 
@@ -151,7 +161,7 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
   const undeclared = new Map<string, string>();
   const confirmed: ConfirmedValue = (calendarId, tariffDay) => {
     const value = lookup(calendarId, tariffDay);
-    if (typeof value === 'object') {
+    if (typeof value === 'object' && 'undeclared' in value) {
       undeclared.set(
         `${calendarId} ${tariffDay}`,
         `ETP-SEM-020 UNDECLARED_OBSERVED_VALUE: ${calendarId} observed "${value.undeclared}" ` +
@@ -185,22 +195,37 @@ function gapWarning(gap: ScheduleGap): string {
 /**
  * CONFIRMED values of the snapshots, merged per calendar. A value that the
  * plan's reference to that calendar does not declare is returned as
- * `undeclared` and never selects an element (ETP-SEM-020).
+ * `undeclared` and never selects an element (ETP-SEM-020). A day observed
+ * but not CONFIRMED is returned as `unconfirmed`, with the conflict finding
+ * of the merge that made it `UNKNOWN`, if any.
  */
 function confirmedValues(
   snapshots: readonly CalendarObservationSnapshot[],
   plan: TariffPlan,
 ): ConfirmedValue {
   const byCalendar = Map.groupBy(snapshots, (s) => s.calendar);
-  const values = new Map<string, ReadonlyMap<LocalDate, string>>();
+  const values = new Map<string, ReadonlyMap<LocalDate, string | Unconfirmed>>();
   for (const [calendar, group] of byCalendar) {
-    const days = mergeObservationSnapshots(group).days.flatMap((d) =>
-      d.status === 'CONFIRMED' && d.value !== undefined ? [[d.tariffDay, d.value] as const] : [],
-    );
+    const merged = mergeObservationSnapshots(group);
+    const conflictOf = (tariffDay: LocalDate): Unconfirmed['conflict'] => {
+      for (const { code, tariffDay: day } of merged.findings) {
+        if (day !== tariffDay) continue;
+        if (code === 'SOURCE_CONFLICT' || code === 'DUPLICATE_OBSERVATION') return code;
+      }
+      return undefined;
+    };
+    const days = merged.days.flatMap((d): (readonly [LocalDate, string | Unconfirmed])[] => {
+      if (d.status === 'CONFIRMED') return d.value === undefined ? [] : [[d.tariffDay, d.value]];
+      const conflict = d.status === 'UNKNOWN' ? conflictOf(d.tariffDay) : undefined;
+      return [
+        [d.tariffDay, { unconfirmed: d.status, ...(conflict === undefined ? {} : { conflict }) }],
+      ];
+    });
     values.set(calendar, new Map(days));
   }
   return (calendarId, tariffDay) => {
     const value = values.get(calendarId)?.get(tariffDay);
+    if (typeof value === 'object') return value;
     const declared = plan.calendarReferences.find((r) => r.calendarId === calendarId)?.values;
     if (value === undefined || declared === undefined || declared.includes(value)) return value;
     return { undeclared: value };
@@ -514,6 +539,16 @@ function evaluate(
       return gap(
         'MISSING_CALENDAR_VALUE',
         `no ${calendarValue.calendarId} observation for ${day}.`,
+      );
+    }
+    if (typeof value === 'object' && 'unconfirmed' in value) {
+      return gap(
+        'MISSING_CALENDAR_VALUE',
+        value.conflict === undefined
+          ? `${calendarValue.calendarId} observation for ${day} is ${value.unconfirmed}, ` +
+              'not CONFIRMED.'
+          : `${calendarValue.calendarId} observations for ${day} conflict ` +
+              `(${value.conflict}), so the day is UNKNOWN, not CONFIRMED.`,
       );
     }
     if (typeof value === 'object') {
