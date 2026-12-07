@@ -382,6 +382,45 @@ describe('refused requests', () => {
     expect(result.data).toBeUndefined();
     expect(result.warnings).toEqual([expect.stringMatching(/ETP-SEM-019.*UTC/)]);
   });
+
+  describe('required extensions (ETP-SEM-002)', () => {
+    const demand = 'https://example.org/etp/demand';
+    const other = 'https://example.org/etp/other';
+    const requiring = { ...p, requiredExtensions: [demand, other] };
+
+    test('a plan requiring an extension the caller does not implement is refused', () => {
+      const result = resolvePlan({ plan: requiring, observations: [], period: DAY });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(new RegExp(`^ETP-SEM-002 .*${demand}.*${other}`)),
+      ]);
+    });
+
+    test('only the namespaces left unimplemented are named', () => {
+      const result = resolvePlan({
+        plan: requiring,
+        implementedExtensions: [demand],
+        observations: [],
+        period: DAY,
+      });
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([expect.stringMatching(/^ETP-SEM-002 /)]);
+      expect(result.warnings[0]).toContain(other);
+      expect(result.warnings[0]).not.toContain(demand);
+    });
+
+    test('a plan whose required extensions are all implemented resolves as before', () => {
+      const result = resolvePlan({
+        plan: requiring,
+        implementedExtensions: [other, demand],
+        observations: [],
+        period: DAY,
+      });
+      expect(result.status).toBe('LOSSLESS');
+      expect(result.data).toEqual(resolve(p));
+    });
+  });
 });
 
 describe('resolved schedule document', () => {
