@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"CONF-DATES","currency":"EUR","start_date_time":"2026-12-31T23:00:00Z","elements":[{"price_components":[{"type":"ENERGY","price":0.24,"step_size":1}],"restrictions":{"start_date":"2027-01-10","end_date":"2027-02-01"}},{"price_components":[{"type":"ENERGY","price":0.30,"step_size":1}]}],"last_updated":"2026-12-01T09:00:00Z"}

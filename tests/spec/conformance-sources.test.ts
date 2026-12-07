@@ -39,6 +39,12 @@ describe('source manifests', () => {
     );
   });
 
+  test('include the OCPI 2.2.1 import', () => {
+    expect(sourceManifests.map(([name]) => name)).toContain(
+      'conformance/sources/ocpi-2.2.1/manifest.json',
+    );
+  });
+
   describe.each(sourceManifests)('%s', (_name, path) => {
     const manifest = loadManifest(path);
     const baseDir = dirname(path);

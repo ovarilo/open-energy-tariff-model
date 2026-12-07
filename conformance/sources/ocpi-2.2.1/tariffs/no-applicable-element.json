@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"CONF-NOMATCH","currency":"EUR","start_date_time":"2026-12-31T23:00:00Z","elements":[{"price_components":[{"type":"ENERGY","price":0.34,"step_size":1}],"restrictions":{"start_time":"07:00","end_time":"22:00"}}],"last_updated":"2026-12-01T09:00:00Z"}

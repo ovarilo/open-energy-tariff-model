@@ -365,6 +365,13 @@ The case passes when:
 A runner without a converter for the manifest's `source` fails every
 conversion case of it.
 
+The document is read as it is stored: the converter receives its exact bytes
+as well as its JSON value, so that a source whose meaning depends on lexemes
+(the digits of a number, say) can be converted from the text, and a document
+that is not JSON at all can be a case. A document that does not parse as JSON
+has no JSON value; the converter decides what to report. Which of the two
+inputs a converter reads is an option of its source.
+
 ## Runner library
 
 [`scripts/conformance/runner.ts`](../../scripts/conformance/runner.ts) applies
@@ -373,7 +380,9 @@ implementation provides a `ConformanceImplementation`: the specification
 versions it supports (`specVersions`), schema validation
 returning instance paths, the semantic codes of a set of documents, a
 resolution returning a schedule or refusal codes, the content hashes of a
-plan, and optional converters keyed by source id. Then:
+plan, and optional converters keyed by source id. A converter is called as
+`convert(document, options, source)`: the parsed document (`undefined` when
+the file is not JSON), the case options and the file's bytes. Then:
 
 - `loadManifest(path)` reads a manifest and throws on a major format version
   other than 1;

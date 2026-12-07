@@ -1,0 +1,43 @@
+{
+  "specVersion": "0.1",
+  "id": "FR-ETP-CONF-REPLAY",
+  "name": "Conformance offer",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "FR-ETP-CONF-REPLAY@2027-01-01",
+      "effective": { "from": "2027-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "elements[0].price_components[0]",
+              "conditions": {
+                "timeWindows": [
+                  { "start": "22:30", "end": "24:00" },
+                  { "start": "00:00", "end": "06:30" }
+                ]
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1789" }]
+            },
+            {
+              "id": "elements[1].price_components[0]",
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "ocpi/2.2.1/tariff",
+    "sourceId": "FR-ETP-CONF-REPLAY",
+    "publishedAt": "2026-12-01T09:00:00Z",
+    "licence": "NOASSERTION"
+  }
+}

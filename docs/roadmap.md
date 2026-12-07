@@ -38,12 +38,12 @@ until their review is done:
 
 ## Next steps
 
-| Issue | Title                                                                      | What it adds                                                                                                                                                           |
-| ----- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #59   | Publish language-independent conformance fixtures and compatibility matrix | Extends the minimal `spec/conformance/0.1/` cases into a suite other implementations can run, and a matrix of what each one supports                                   |
-| #60   | Modularize native OCPI import as the pivot baseline                        | Splits the native OCPI importer; mapping OCPI elements to a `FIRST_MATCH` group would keep OCPI's first-match order and remove the `ELEMENT_ORDER` loss reported today |
-| #70   | Decouple refresh from the Gladys to OCPI pipeline                          | Refresh subscriptions would reference a pivot plan and an exporter instead of `GladysToOcpiInput` (`src/refresh/refresh.ts`, `src/refresh/plan.ts`)                    |
-| #71   | Specify resolution of nonexistent and repeated local boundaries (DST)      | A deterministic rule for such boundaries; 0.1 refuses them with an `AMBIGUOUS_LOCAL_TIME` gap                                                                          |
+| Issue | Title                                                                      | What it adds                                                                                                                                          |
+| ----- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #59   | Publish language-independent conformance fixtures and compatibility matrix | Extends the minimal `spec/conformance/0.1/` cases into a suite other implementations can run, and a matrix of what each one supports                  |
+| #60   | Modularize native OCPI import as the pivot baseline                        | Splits the native OCPI importer and maps OCPI elements to a `FIRST_MATCH` group, which keeps OCPI's first-match order without an `ELEMENT_ORDER` loss |
+| #70   | Decouple refresh from the Gladys to OCPI pipeline                          | Refresh subscriptions would reference a pivot plan and an exporter instead of `GladysToOcpiInput` (`src/refresh/refresh.ts`, `src/refresh/plan.ts`)   |
+| #71   | Specify resolution of nonexistent and repeated local boundaries (DST)      | A deterministic rule for such boundaries; 0.1 refuses them with an `AMBIGUOUS_LOCAL_TIME` gap                                                         |
 
 Other open work that the 0.1 draft leaves out on purpose:
 
@@ -68,9 +68,10 @@ These concern the reference implementation, not the specification:
 - **`SUBSCRIPTION` components are not resolved.** `resolvePlan` reports each one of a version it
   uses as a `FIXED_SUBSCRIPTION_CHARGE` unmapped feature, with a `PARTIAL` status; the resolved
   schedule and the OCPI export carry ENERGY prices only (`src/resolution/resolve-tariff.ts`).
-- **Native OCPI order is not kept.** `nativeOcpiToTariffPlan` maps OCPI elements to an
-  `EXCLUSIVE` group and always reports `ELEMENT_ORDER`: overlapping elements become an
-  `AMBIGUOUS_COMPONENTS` gap where OCPI would take the first (#60).
+- **Native OCPI tariffs map only their ENERGY dimension.** `nativeOcpiToTariffPlan` keeps OCPI's
+  element order in a `FIRST_MATCH` group, but session restrictions, `FLAT`, `TIME` and
+  `PARKING_TIME` components, VAT rates and validity boundaries inside a local day are reported
+  as losses (#60, #84, #85, #21).
 - **DST-ambiguous boundaries are refused** with an `AMBIGUOUS_LOCAL_TIME` gap (#71).
 - **The Gladys→OCPI pipeline keeps its pre-0.1 behaviour**: the first snapshot of a calendar
   wins and is read in the plan's time zone, and a confirmed value counts whether the plan

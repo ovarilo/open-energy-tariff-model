@@ -31,14 +31,27 @@ const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
 addFormatsModule.default(ajv);
 const schemaValidator = ajv.compile(tariffSchema);
 
+/** A JSON Schema error, located in the tariff. */
+export interface OcpiSchemaIssue {
+  /** JSON Pointer to the offending value; `""` is the whole document. */
+  readonly path: string;
+  /** The same text as the matching entry of `OcpiValidationResult.errors`. */
+  readonly message: string;
+}
+
 /** JSON Schema validation only. */
 export function validateOcpiTariff221Schema(tariff: unknown): OcpiValidationResult {
-  if (schemaValidator(tariff)) return { valid: true, errors: [] };
-  const errors = (schemaValidator.errors ?? []).map(
-    (error) =>
-      `schema: ${error.instancePath === '' ? '/' : error.instancePath} ${error.message ?? ''}`,
-  );
-  return { valid: false, errors };
+  const issues = ocpiTariff221SchemaIssues(tariff);
+  return { valid: issues.length === 0, errors: issues.map((issue) => issue.message) };
+}
+
+/** JSON Schema validation only, one located issue per error; empty when valid. */
+export function ocpiTariff221SchemaIssues(tariff: unknown): readonly OcpiSchemaIssue[] {
+  if (schemaValidator(tariff)) return [];
+  return (schemaValidator.errors ?? []).map((error) => ({
+    path: error.instancePath,
+    message: `schema: ${error.instancePath === '' ? '/' : error.instancePath} ${error.message ?? ''}`,
+  }));
 }
 
 /** Restrictions that depend on the session, so coverage by local time cannot check them. */

@@ -55,10 +55,16 @@ export interface ConversionOutcome {
   readonly output?: unknown;
 }
 
-/** Converts one source document; bound per source id of a `source` manifest. */
+/**
+ * Converts one source document; bound per source id of a `source` manifest.
+ * `document` is the file parsed as JSON, or `undefined` when it is not JSON;
+ * `source` holds the file's exact bytes, for converters that read lexemes or
+ * must judge text that does not parse.
+ */
 export type Converter = (
   document: unknown,
   options: Readonly<Record<string, unknown>>,
+  source: Uint8Array,
 ) => ConversionOutcome;
 
 /** What an implementation under test exposes to the runner. */
@@ -344,7 +350,8 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
     readonly output?: string;
     readonly compareProvenance?: boolean;
   };
-  const actual = convert(read(context, input.document), input.options ?? {});
+  const bytes = new Uint8Array(readFileSync(join(context.baseDir, input.document)));
+  const actual = convert(parseOrUndefined(bytes), input.options ?? {}, bytes);
   if (actual.status !== expected.status)
     return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
   const findingFailure = compareFindings(actual.findings, expected.findings);
@@ -368,6 +375,18 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
   return jcsCanonicalJson(strip(actual.output)) === jcsCanonicalJson(strip(wanted))
     ? { actual }
     : { failure: 'output differs from the expected one', actual };
+}
+
+/**
+ * The JSON value of `bytes` read as UTF-8 like `readFileSync(path, 'utf8')`
+ * (a BOM kept, so refused), or `undefined`, which no JSON text denotes.
+ */
+function parseOrUndefined(bytes: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)) as unknown;
+  } catch {
+    return undefined;
+  }
 }
 
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
