@@ -1,4 +1,4 @@
-import { Decimal } from 'decimal.js';
+import { nativeOcpiPrice } from './price.ts';
 import type { ConversionFinding, FindingCategory } from '../../domain/conversion-report.ts';
 import {
   partial,
@@ -123,7 +123,7 @@ export function nativeOcpiToTariffPlan(
       elements.push({
         id: path,
         ...(timeWindows === undefined ? {} : { conditions: { timeWindows } }),
-        priceComponents: [{ dimension: 'ENERGY', price: new Decimal(component.price).toFixed() }],
+        priceComponents: [{ dimension: 'ENERGY', price: nativeOcpiPrice(native, i, j) }],
       });
     });
   });

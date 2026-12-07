@@ -220,7 +220,7 @@ describe('nativeOcpiToTariffPlan', () => {
                     { start: '00:00', end: '06:00' },
                   ],
                 },
-                priceComponents: [{ dimension: 'ENERGY', price: '0.25' }],
+                priceComponents: [{ dimension: 'ENERGY', price: '0.2500' }],
               },
             ],
           },

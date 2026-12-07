@@ -167,9 +167,11 @@ export { exportNativeOcpiTariff221 } from './exporters/ocpi/export-native.ts';
 export {
   NATIVE_OCPI_221_FORMAT,
   importNativeOcpiTariff221,
+  importNativeOcpiTariff221Source,
   nativeOcpiToTariffPlan,
   type NativeOcpiMappingOptions,
   type NativeOcpiTariff221,
+  type OcpiTariffSource,
 } from './importers/ocpi/index.ts';
 export {
   projectGladysTariffToOcpi221,

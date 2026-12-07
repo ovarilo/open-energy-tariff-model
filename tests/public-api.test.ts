@@ -58,6 +58,7 @@ const RUNTIME_EXPORTS = [
   'fetchWithRetry',
   'importGladysContract',
   'importNativeOcpiTariff221',
+  'importNativeOcpiTariff221Source',
   'jsonPointer',
   'lossless',
   'mergeObservationSnapshots',

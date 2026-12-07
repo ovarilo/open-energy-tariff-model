@@ -1,0 +1,195 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
+import { toConversionReport, type ConversionReport } from '../../src/domain/conversion-report.ts';
+import type { ConversionResult } from '../../src/domain/conversion.ts';
+import { planContentHash, versionContentHash } from '../../src/domain/identity.ts';
+import type { TariffPlan } from '../../src/domain/tariff-plan.ts';
+import {
+  importNativeOcpiTariff221,
+  importNativeOcpiTariff221Source,
+  NATIVE_OCPI_221_FORMAT,
+  nativeOcpiToTariffPlan,
+  type NativeOcpiTariff221,
+} from '../../src/importers/ocpi/import-native.ts';
+import { ocpiPriceAtDeclaredScale } from '../../src/importers/ocpi/price.ts';
+import { fixturePath } from '../support/fixtures.ts';
+
+// Synthetic tariffs written for these tests (CC0-1.0, like fixtures/).
+
+const fixtureBytes = () =>
+  new Uint8Array(readFileSync(fixturePath('ocpi', 'native-charging-tariff.v221.json')));
+
+/** A one-element ENERGY tariff whose price is written as `priceLexeme`. */
+const tariffText = (priceLexeme: string) =>
+  `{"country_code":"FR","party_id":"OVA","id":"SRC","currency":"EUR",` +
+  `"start_date_time":"2026-03-28T23:00:00Z",` +
+  `"elements":[{"price_components":[{"type":"ENERGY","price":${priceLexeme},"step_size":1}]}],` +
+  `"last_updated":"2026-11-30T00:00:00Z"}`;
+
+const options = { timeZone: 'Europe/Paris', offer: 'Synthetic offer' };
+
+function native(result: ConversionResult<NativeOcpiTariff221>): NativeOcpiTariff221 {
+  if (result.data === undefined) throw new Error(result.warnings.join('\n'));
+  return result.data;
+}
+
+function plan(result: ConversionResult<NativeOcpiTariff221>): TariffPlan {
+  const mapped = nativeOcpiToTariffPlan(native(result), options);
+  if (mapped.data === undefined) throw new Error(mapped.warnings.join('\n'));
+  return mapped.data;
+}
+
+const energyPrices = (tariffPlan: TariffPlan) =>
+  tariffPlan.versions.flatMap((version) =>
+    version.componentGroups.flatMap((group) =>
+      group.elements.flatMap((element) => element.priceComponents.map((c) => c.price)),
+    ),
+  );
+
+function report(result: ConversionResult<unknown>): ConversionReport {
+  return toConversionReport(result, {
+    format: NATIVE_OCPI_221_FORMAT,
+    sourceId: 'source-test',
+    licence: 'CC0-1.0',
+  });
+}
+
+const utf8 = (text: string) => new TextEncoder().encode(text);
+const BOM = [0xef, 0xbb, 0xbf];
+
+describe('OCPI price at the declared scale (rule D)', () => {
+  test.each([
+    ['0.25', '0.2500'],
+    ['1', '1.0000'],
+    ['0.12345', '0.12345'],
+    ['0.25000000', '0.2500'],
+    ['0.123450', '0.12345'],
+    ['2.5e-1', '0.2500'],
+    ['1E2', '100.0000'],
+    ['-0.5', '-0.5000'],
+    ['-0', '0.0000'],
+    ['0', '0.0000'],
+    ['0.12345678901234567890', '0.1234567890123456789'],
+    ['1.000000000000000000001', '1.000000000000000000001'],
+  ])('%s is written %s', (lexeme, expected) => {
+    expect(ocpiPriceAtDeclaredScale(lexeme)).toBe(expected);
+  });
+});
+
+describe('importNativeOcpiTariff221Source', () => {
+  test('reads prices from their source lexemes, string or UTF-8 bytes', () => {
+    const text = tariffText('0.12345678901234567890');
+    expect(energyPrices(plan(importNativeOcpiTariff221Source(text)))).toEqual([
+      '0.1234567890123456789',
+    ]);
+    expect(energyPrices(plan(importNativeOcpiTariff221Source(utf8(text))))).toEqual([
+      '0.1234567890123456789',
+    ]);
+  });
+
+  // Digits beyond binary64 survive only in raw text: a parsed object already
+  // lost them, and nothing in it tells that it did, so no finding is emitted.
+  test('object input of digits beyond binary64 keeps only its shortest round-trip form', () => {
+    const text = tariffText('0.12345678901234567890');
+    const result = importNativeOcpiTariff221(JSON.parse(text));
+    expect(result.status).toBe('LOSSLESS');
+    const mapped = nativeOcpiToTariffPlan(native(result), options);
+    expect(energyPrices(mapped.data!)).toEqual(['0.12345678901234568']);
+    expect(mapped.unmappedFeatures.map((f) => f.code)).not.toContain('PRICE_PRECISION');
+  });
+
+  test.each(['0.25', '0.250', '0.25000000', '2.5e-1', '25E-2'])(
+    'raw %s and its parsed object give the same plan and hashes',
+    (lexeme) => {
+      const text = tariffText(lexeme);
+      const fromText = plan(importNativeOcpiTariff221Source(text));
+      const fromObject = plan(importNativeOcpiTariff221(JSON.parse(text)));
+      expect(energyPrices(fromText)).toEqual(['0.2500']);
+      expect(fromText).toStrictEqual(fromObject);
+      expect(planContentHash(fromText)).toBe(planContentHash(fromObject));
+      expect(versionContentHash(fromText.versions[0]!)).toBe(
+        versionContentHash(fromObject.versions[0]!),
+      );
+    },
+  );
+
+  test('the fixture gives the same plan and hashes from its bytes and its parsed object', () => {
+    const bytes = fixtureBytes();
+    const fromBytes = nativeOcpiToTariffPlan(
+      native(importNativeOcpiTariff221Source(bytes)),
+      options,
+    );
+    const fromObject = nativeOcpiToTariffPlan(
+      native(importNativeOcpiTariff221(JSON.parse(new TextDecoder().decode(bytes)))),
+      options,
+    );
+    expect(fromBytes).toStrictEqual(fromObject);
+    expect(planContentHash(fromBytes.data!)).toBe(planContentHash(fromObject.data!));
+    expect(versionContentHash(fromBytes.data!.versions[0]!)).toBe(
+      versionContentHash(fromObject.data!.versions[0]!),
+    );
+  });
+
+  test('ignores a leading BOM for parsing, in bytes and in text', () => {
+    const text = tariffText('0.3');
+    const fromBytes = importNativeOcpiTariff221Source(new Uint8Array([...BOM, ...utf8(text)]));
+    const fromText = importNativeOcpiTariff221Source(`${String.fromCodePoint(0xfeff)}${text}`);
+    expect(fromBytes.status).toBe('LOSSLESS');
+    expect(fromText.status).toBe('LOSSLESS');
+    expect(native(fromBytes).tariff).toEqual(JSON.parse(text));
+    expect(native(fromText).tariff).toEqual(JSON.parse(text));
+  });
+
+  test.each([
+    ['invalid UTF-8', new Uint8Array([0x7b, 0xff, 0x7d])],
+    ['invalid JSON bytes', utf8('{"id": ')],
+    ['invalid JSON text', '{"id": '],
+    ['an empty input', ''],
+  ])('refuses %s with one classified OCPI_JSON_INVALID finding', (_name, source) => {
+    const result = importNativeOcpiTariff221Source(source);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(report(result).findings).toEqual([
+      expect.objectContaining({ code: 'OCPI_JSON_INVALID', category: 'UNMAPPED_FIELD', path: '' }),
+    ]);
+  });
+
+  test('refuses a schema-invalid source with located findings', () => {
+    const result = importNativeOcpiTariff221Source(tariffText('"0.25"'));
+    expect(report(result).findings).toEqual([
+      expect.objectContaining({
+        code: 'OCPI_SCHEMA_INVALID',
+        category: 'UNMAPPED_FIELD',
+        path: '/elements/0/price_components/0/price',
+      }),
+    ]);
+  });
+
+  describe('on a runtime without the source text of numbers', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    test('refuses the source rather than reading prices through binary floating point', () => {
+      const parse = JSON.parse;
+      vi.spyOn(JSON, 'parse').mockImplementation((text, reviver) =>
+        parse(
+          text,
+          reviver === undefined
+            ? undefined
+            : function (this: unknown, key: string, value: unknown) {
+                return reviver.call(this, key, value);
+              },
+        ),
+      );
+      const result = importNativeOcpiTariff221Source(tariffText('0.25'));
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(report(result).findings).toEqual([
+        expect.objectContaining({
+          code: 'OCPI_NUMBER_SOURCE_UNAVAILABLE',
+          category: 'UNSUPPORTED_FEATURE',
+        }),
+      ]);
+    });
+  });
+});
