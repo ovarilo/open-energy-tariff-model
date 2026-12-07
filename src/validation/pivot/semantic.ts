@@ -36,6 +36,7 @@ import {
 } from './semantic/cross-document-rules.ts';
 import {
   losslessWithLossRule,
+  scheduleCoverageRule,
   scheduleIntervalOrderRule,
   statusWithoutFindingRule,
 } from './semantic/report-schedule-rules.ts';
@@ -97,7 +98,12 @@ const DOCUMENT_RULES: {
     observationCalendarRule,
     conflictingDayRule,
   ],
-  'resolved-schedule': [specVersionRule, timeZoneRule, scheduleIntervalOrderRule],
+  'resolved-schedule': [
+    specVersionRule,
+    timeZoneRule,
+    scheduleIntervalOrderRule,
+    scheduleCoverageRule,
+  ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };
 

@@ -22,7 +22,7 @@
       "evidence": ["export/flat", "export/two-windows"]
     },
     "schedule-gaps": { "status": "UNSUPPORTED", "evidence": ["export/gap"] },
-    "source-refusal": { "status": "SUPPORTED", "evidence": ["export/empty", "export/gap"] },
+    "source-refusal": { "status": "SUPPORTED", "evidence": ["export/gap"] },
     "time-windows": {
       "status": "SUPPORTED",
       "evidence": ["export/across-midnight", "export/two-windows"]

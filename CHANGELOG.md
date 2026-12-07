@@ -30,6 +30,13 @@
   `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
 - The resolver's refusal of a plan with several calendar dependencies now names the ETP 0.1
   reference resolver instead of milestone M0.
+- **Breaking:** a resolved schedule whose intervals and gaps do not cover its whole period, or
+  whose period is empty or inverted, is now invalid (`ETP-SEM-025 SCHEDULE_COVERAGE`). The
+  `export/empty` conformance case is removed: its input is no longer a conformant schedule.
+- `gaplessSchedule`, which the pipeline and the conformance export run before exporting, now
+  refuses a span in no interval and no gap as `SCHEDULE_UNCOVERED` (`MISSING_DATA`) instead of
+  letting the exporter refuse it as `OCPI_OUTPUT_INVALID`, and refuses an empty, inverted or
+  unreadable period as `PERIOD_INVALID` instead of passing it or throwing.
 - The categories that mark a loss are defined once: the ETP 0.1 findings table (§12.2) gains a
   `Marks a loss` column that §12.3 and ETP-SEM-022 refer to, with an unchanged meaning, and
   `validatePivotSemantics` applies the same predicate as `toConversionReport`. A finding built in

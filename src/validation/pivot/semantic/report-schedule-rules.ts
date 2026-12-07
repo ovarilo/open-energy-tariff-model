@@ -4,6 +4,7 @@ import {
   marksLoss,
 } from '../../../domain/conversion-report.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
+import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
 import type { DocumentRule } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
@@ -170,4 +171,33 @@ export const scheduleIntervalOrderRule: DocumentRule<ResolvedScheduleDocument> =
           `${defect.entry.path.join(' ')}: ${defect.reason}`,
         ),
       ];
+};
+
+/**
+ * ETP-SEM-025: the period is not empty, and its intervals and gaps together
+ * cover it. Reported at `/period`: once when its start is not earlier than
+ * its end, otherwise once per maximal uncovered span. Overlaps and entries
+ * beyond the period are ETP-SEM-024 defects; here each entry only covers
+ * its part inside the period, and an inverted entry covers nothing.
+ */
+export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
+  period,
+  intervals,
+  gaps,
+}) => {
+  if (!isNonEmptyPeriod(period))
+    return [
+      violation(
+        'ETP-SEM-025',
+        ['period'],
+        `period: start ${period.start} is not earlier than end ${period.end}`,
+      ),
+    ];
+  return uncoveredSpans(period, [...intervals, ...gaps]).map(({ start, end }) =>
+    violation(
+      'ETP-SEM-025',
+      ['period'],
+      `period: [${start}, ${end}) lies in no interval and no gap`,
+    ),
+  );
 };
