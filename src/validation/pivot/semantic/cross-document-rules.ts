@@ -25,8 +25,11 @@ export const contractPlanRule: PairRule<Contract, TariffPlan> = (contract, plan)
 
 /**
  * ETP-SEM-016: the contract's subscribed power equals, as a decimal, that of
- * every version declaring one. Without a period, every version of the plan
- * counts as used; each mismatching version gives one finding.
+ * every version declaring one. The validator is given no usage period, so
+ * every version of the plan counts as used; each mismatching version gives
+ * one finding. `resolvePlan` applies the rule to the versions used in the
+ * requested period only (specification §7.4); a period-scoped validation is
+ * tracked in #82.
  */
 export const subscribedPowerRule: PairRule<Contract, TariffPlan> = (contract, plan) => {
   const power = contract.parameters.subscribedPowerKva;
