@@ -256,12 +256,48 @@ separate elements.
 | Condition          | Holds for a span when                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------- |
 | `calendarValue`    | The CONFIRMED observation of `calendarId` for the span's tariff day equals `value` (Section 6.3). |
+| `daysOfWeek`       | The span lies on a local date whose day of the week is one of the listed days.                    |
 | `timeWindows`      | The span lies inside one of the listed windows (at least one window).                             |
 | `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.   |
 
 `calendarValue.calendarId` MUST name a declared calendar reference
 (ETP-SEM-010) and `calendarValue.value` MUST be one of its `values`
 (ETP-SEM-011).
+
+`daysOfWeek` lists ISO 8601 days of the week by their upper-case English
+names: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY` and
+`SUNDAY`. The list MUST hold at least one day and MUST NOT
+repeat a day; the schema enforces both. The day of the week is that of the
+civil local date, in the plan's `timeZone` (Section 8.6), of the instant being
+priced. It is not the day of the week of the tariff day (Section 8.3): a
+calendar reference never shifts it. With the French Tempo calendar, whose
+tariff day starts at 06:00, 03:00 on Saturday 2026-08-08 belongs to the tariff
+day of Friday 2026-08-07 but lies on a Saturday, so an element with
+`daysOfWeek: ["SATURDAY"]` applies to it. Spans are already cut at local
+00:00 (Section 7.1), so the condition is constant over a span. Like the
+other conditions, `daysOfWeek` combines with them by AND: an element with
+`daysOfWeek: ["SATURDAY", "SUNDAY"]` and a `timeWindows` condition applies
+only inside those windows on weekend days. Its input, the local date, is never
+missing.
+
+> **Note (non-normative).** A weekday selector is common to the tariff models
+> this project surveyed: tariff-core windows take a set of days `mon…sun`
+> ([tariff-core.md](../docs/research/tariff-core.md), line 63),
+> open-energy-tariffs schedule intervals take `days`
+> ([open-energy-tariffs.md](../docs/research/open-energy-tariffs.md), line 33),
+> EnergieID's `scheduled` formula takes weekday names
+> ([energieid-energy-cost.md](../docs/research/energieid-energy-cost.md),
+> line 59), ratebook splits its schedule between weekdays and weekends
+> ([ratebook.md](../docs/research/ratebook.md), line 47), and the Gladys rule
+> engine has a `weekdays` condition
+> ([gladys-energy-contracts.md](../docs/research/gladys-energy-contracts.md),
+> line 330). It is therefore a generic condition rather than an OCPI one. Two
+> alternatives were rejected. Deferring it and mapping an OCPI day-of-week
+> restriction to an unknown price would lose a price that the source states
+> exactly. Expressing the weekday as a calendar reference whose observations
+> name the day would require a snapshot of observations for a value that is
+> computed from the date, and would make a weekday a gap whenever that
+> snapshot is incomplete.
 
 `contractTimeBand` lets a plan price peak and off-peak hours whose windows are
 set per delivery point rather than by the offer: the plan says which band an
@@ -286,7 +322,8 @@ Both prices follow the plan's `priceBasis`. How a subscription charge is
 prorated over a partial period is a billing matter outside ETP.
 
 A `SUBSCRIPTION` component MUST sit in an element without conditions
-(ETP-SEM-013): a standing charge does not depend on the hour or the calendar.
+(ETP-SEM-013): a standing charge does not depend on the hour, the day of the
+week or the calendar.
 
 Other dimensions are registered for later versions (Annex C) and are rejected
 by the 0.1 schema.
@@ -437,8 +474,13 @@ _d_. A group with no candidate for _d_ contributes nothing to _d_ and is not an
 error.
 
 Each candidate is evaluated in document order. Its conditions are tested in
-the order `calendarValue`, `timeWindows`, `contractTimeBand`; evaluation of the
-element stops at the first condition that does not hold. A condition whose
+the order `calendarValue`, `daysOfWeek`, `timeWindows`, `contractTimeBand`;
+evaluation of the element stops at the first condition that does not hold.
+`daysOfWeek` and `timeWindows` have no input that can be missing. Testing
+`daysOfWeek` after `calendarValue` keeps a missing calendar value a gap even on
+a day the element does not select; testing it before `contractTimeBand` lets a
+day the element does not select stop the evaluation before a missing contract
+off-peak window is reached. A condition whose
 input is missing does not evaluate to false: it makes the whole span a gap,
 `MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3) or
 `MISSING_CONTRACT_PARAMETER` for a contract time band without contract
@@ -713,6 +755,11 @@ whatever their types: a number or a boolean there is serialised as RFC 8785
 prescribes. An implementation that hashes an in-memory value MUST refuse a
 non-finite number.
 
+The canonical form keeps the order of every array, as RFC 8785 does. Two
+`daysOfWeek` conditions that list the same days in another order, like two
+`timeWindows` conditions that list the same windows in another order, select
+the same spans but give versions of different content identities.
+
 `id` fields are producer labels; two versions with equal content identity are
 the same version. A plan's `id` is stable across its revisions, which add or
 replace versions (Section 8.2); 0.1 has no revision number, consumers compare
@@ -873,8 +920,9 @@ marked withdrawn.
   `start` MUST be earlier than `end`, with `24:00` read as the end of the date.
   Reported at the window.
 - **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
-  dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `timeWindows` or
-  `contractTimeBand` condition. Reported at the element's `conditions`.
+  dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `daysOfWeek`,
+  `timeWindows` or `contractTimeBand` condition. Reported at the element's
+  `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
   element have the same `dimension`. Reported at the second component.
 - **ETP-SEM-015 CONTRACT_PLAN_MISMATCH.** When a contract is used with a plan,
@@ -969,7 +1017,8 @@ Facts about OCPI are taken from
 | Session fee, time, parking time             | Flat, time and parking-time dimensions               | Not in core                                               | Profile (Annex A) |
 | Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month or year                     | ETP only          |
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
-| Day-of-week and date restrictions           | Present                                              | Absent in 0.1                                             | Not supported     |
+| Day-of-week restriction                     | Days of the week in the location's zone              | `daysOfWeek` on the local date in the plan's zone         | Retained          |
+| Date restrictions                           | Present                                              | Absent in 0.1, tracked in #87                             | Not supported     |
 | Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | ETP only          |
@@ -981,7 +1030,9 @@ Facts about OCPI are taken from
 | Conversion loss reporting                   | Not part of the protocol                             | Conversion reports                                        | ETP only          |
 
 The OCPI exporter projects a resolved schedule onto OCPI tariff elements over
-a bounded period; it reports every ETP feature it cannot carry.
+a bounded period; it reports every ETP feature it cannot carry. The mapping of
+an OCPI 2.2.1 tariff into ETP is specified field by field in
+[docs/sources/ocpi-2.2.1.md](../docs/sources/ocpi-2.2.1.md).
 
 ## Annex C. Registered future dimensions (non-normative)
 

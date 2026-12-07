@@ -1,0 +1,40 @@
+{
+  "specVersion": "0.1",
+  "id": "days-of-week-weekday-weekend",
+  "name": "days-of-week-weekday-weekend",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "days-of-week-weekday-weekend@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "weekday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }]
+            },
+            {
+              "id": "weekend",
+              "conditions": { "daysOfWeek": ["SATURDAY", "SUNDAY"] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "days-of-week-weekday-weekend",
+    "licence": "CC0-1.0"
+  }
+}

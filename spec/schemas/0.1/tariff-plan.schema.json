@@ -151,6 +151,15 @@
           "required": ["calendarId", "value"],
           "additionalProperties": false
         },
+        "daysOfWeek": {
+          "description": "ISO weekdays of the civil local date of the priced instant, not of the tariff day.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+          }
+        },
         "timeWindows": {
           "type": "array",
           "minItems": 1,

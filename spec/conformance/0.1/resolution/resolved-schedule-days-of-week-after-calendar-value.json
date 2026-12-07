@@ -1,0 +1,27 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "days-of-week-tempo",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T06:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "gaps": [
+    {
+      "reason": "MISSING_CALENDAR_VALUE",
+      "start": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no FR_TEMPO observation for 2026-08-01."
+    },
+    {
+      "reason": "MISSING_CALENDAR_VALUE",
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T06:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no FR_TEMPO observation for 2026-08-01."
+    }
+  ]
+}

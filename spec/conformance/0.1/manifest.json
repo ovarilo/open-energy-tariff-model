@@ -112,6 +112,18 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-days-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-days-of-week.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/invalid/price-as-number",
       "kind": "schema",
       "category": "structural-validation",
@@ -820,6 +832,78 @@
       }
     },
     {
+      "id": "schema/invalid/empty-days-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/empty-days-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/duplicate-day-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/duplicate-day-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek",
+            "keyword": "uniqueItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/lower-case-day-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/lower-case-day-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek/0",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/abbreviated-day-of-week",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/abbreviated-day-of-week.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/daysOfWeek/0",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/finding-path-not-json-pointer",
       "kind": "schema",
       "category": "structural-validation",
@@ -1021,6 +1105,24 @@
       "specSections": ["4.7", "13"],
       "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json" },
       "expect": { "codes": ["ETP-SEM-013"] }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-with-days-of-week",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component", "day-of-week-conditions"],
+      "specSections": ["4.6", "4.7", "13"],
+      "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-days-of-week.json" },
+      "expect": { "codes": ["ETP-SEM-013"] }
+    },
+    {
+      "id": "semantic/valid-days-of-week",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6", "13"],
+      "documents": { "tariff-plan": "schema/valid/tariff-plan-days-of-week.json" },
+      "expect": { "codes": [] }
     },
     {
       "id": "semantic/etp-sem-014-duplicate-dimension-in-element",
@@ -1583,6 +1685,123 @@
       "consumer": { "implementedExtensions": [] },
       "expect": {
         "schedule": "resolution/resolved-schedule-first-match.json"
+      }
+    },
+    {
+      "id": "resolution/days-of-week-weekday-weekend",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["day-of-week-conditions", "exclusive-composition"],
+      "specSections": ["4.6", "7.1"],
+      "description": "An EXCLUSIVE group with a weekday element and a weekend element, from Friday 2026-08-07 to Sunday 2026-08-09: each local date is priced by the element that lists its day of the week.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-days-of-week-weekday-weekend.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-07",
+          "toTariffDay": "2026-08-10"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-days-of-week-weekday-weekend.json"
+      }
+    },
+    {
+      "id": "resolution/days-of-week-23-hour-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["day-of-week-conditions", "dst-transitions"],
+      "specSections": ["4.6", "8.6", "8.7"],
+      "description": "Sunday 2026-03-29 lasts 23 hours in Europe/Paris: the weekend element prices it from local midnight to local midnight, and Monday starts at the next local midnight.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-days-of-week-weekday-weekend.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-31"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-days-of-week-23-hour-day.json"
+      }
+    },
+    {
+      "id": "resolution/days-of-week-local-date-not-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["day-of-week-conditions", "tariff-day-start", "calendar-value-conditions"],
+      "specSections": ["4.6", "7.1", "8.3"],
+      "description": "The RED Tempo tariff day of Friday 2026-07-31 runs to Saturday 06:00. From Saturday 00:00, 03:00 included, the span lies on a Saturday: the RED weekday element no longer applies and the weekend element prices it, though the tariff day is still Friday's.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-days-of-week-tempo.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-days-of-week-tempo-local-date.json"
+      }
+    },
+    {
+      "id": "resolution/days-of-week-first-match-fallback",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["day-of-week-conditions", "first-match-composition", "contract-time-bands"],
+      "specSections": ["4.6", "7.2"],
+      "description": "A FIRST_MATCH group whose first candidate prices weekday off-peak hours: on Friday 2026-08-07 it prices the contract's off-peak windows, on Saturday it never holds and the later candidate prices the whole day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-days-of-week-off-peak.json",
+        "contract": "resolution/contract-days-of-week-off-peak.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-07",
+          "toTariffDay": "2026-08-09"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-days-of-week-first-match-fallback.json"
+      }
+    },
+    {
+      "id": "resolution/days-of-week-after-calendar-value",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["day-of-week-conditions", "first-match-composition", "missing-observation"],
+      "specSections": ["7.2"],
+      "description": "On the weekend tariff day of Saturday 2026-08-01, the first candidate needs a RED Tempo value and a weekday. The calendar value is tested first and is not observed: the tariff day is a MISSING_CALENDAR_VALUE gap, though the weekday test would have failed and the weekend candidate would have priced.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-days-of-week-tempo.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-days-of-week-after-calendar-value.json"
+      }
+    },
+    {
+      "id": "resolution/days-of-week-before-contract-time-band",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["day-of-week-conditions", "first-match-composition", "contract-time-bands"],
+      "specSections": ["7.2"],
+      "description": "On Saturday 2026-08-08 without a contract, the first candidate needs a weekday and the contract's off-peak windows. The day of the week is tested first and does not hold, so the missing windows are never reached: no gap, the later candidate prices the day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-days-of-week-off-peak.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-08",
+          "toTariffDay": "2026-08-09"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-days-of-week-before-contract-time-band.json"
       }
     },
     {

@@ -1,0 +1,47 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "days-of-week-weekday-weekend",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-03-31T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1000",
+      "versionId": "days-of-week-weekday-weekend@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "weekend",
+          "price": "0.1000"
+        }
+      ],
+      "date": "2026-03-29",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2000",
+      "versionId": "days-of-week-weekday-weekend@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "weekday",
+          "price": "0.2000"
+        }
+      ],
+      "date": "2026-03-30",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-31T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["days-of-week-weekday-weekend@2026-01-01"],
+  "gaps": []
+}

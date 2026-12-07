@@ -25,7 +25,11 @@ The Energy Tariff Pivot specification under `spec/` carries its own licences, de
 | Examples and conformance cases (`spec/examples/`, `spec/conformance/`) | CC0-1.0 ([LICENSES/CC0-1.0.txt](../LICENSES/CC0-1.0.txt)): synthetic data, like the fixtures |
 
 OCPI is a conceptual reference only. Its specification is under CC BY-ND 4.0
-(`ocpi/ocpi`, `copyright.asciidoc` at commit `3979887793d934cdc64e2ca2c78b89cbbf79d56f`), which
+(`ocpi/ocpi`, `copyright.asciidoc` at tags `2.2.1` `480973547169dee2fe6d12b1a0fe604623efcbb5`,
+`v2.2.1-d2` `d7d82b6524106e0454101d8cde472cd6f807d9c7`, `v2.3.0`
+`5a675d3a21c045c64b7b0d00abbd422fe9947060` and `2.3.0-ed2`
+`f7f053ae79b3d2a95d38164e69e0226748909900`; see
+[sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md#upstream-sources)), which
 does not allow distributing adapted material, so no OCPI prose, table or schema is copied or
 adapted into `spec/`. Quoting OCPI in documentation stays under the recommendation recorded
 below. The OCPI 2.2.1 types in `src/ocpi/v221` and the tariff JSON Schema in `schemas/ocpi/`, written

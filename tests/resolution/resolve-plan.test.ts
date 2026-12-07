@@ -649,3 +649,181 @@ describe('resolved schedule document', () => {
     ).toEqual([]);
   });
 });
+
+describe('days of the week (§4.6, §7.2)', () => {
+  const WEEKDAYS = {
+    daysOfWeek: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+  } as const;
+  const WEEKEND = { daysOfWeek: ['SATURDAY', 'SUNDAY'] } as const;
+  const weekdayWeekend = (timeZone = 'Europe/Paris') => ({
+    ...local(
+      group(
+        'g',
+        'EXCLUSIVE',
+        element('week', '0.2000', WEEKDAYS),
+        element('end', '0.1000', WEEKEND),
+      ),
+    ),
+    timeZone,
+  });
+  /** `date start-end price elements`, with the instants' offsets. */
+  const dated = (s: ResolvedScheduleDocument) =>
+    s.intervals.map(
+      (i) =>
+        `${i.date} ${i.start.slice(11, 25)}-${i.end.slice(11, 25)} ${i.pricePerKwh} ` +
+        i.contributions.map((c) => c.elementId).join('+'),
+    );
+
+  test('an element applies only on the local dates whose weekday it lists', () => {
+    const s = resolve(weekdayWeekend(), {
+      period: { fromTariffDay: '2026-08-07', toTariffDay: '2026-08-10' },
+    });
+    expect(dated(s)).toEqual([
+      '2026-08-07 00:00:00+02:00-00:00:00+02:00 0.2000 week',
+      '2026-08-08 00:00:00+02:00-00:00:00+02:00 0.1000 end',
+      '2026-08-09 00:00:00+02:00-00:00:00+02:00 0.1000 end',
+    ]);
+    expect(s.gaps).toEqual([]);
+  });
+
+  test('combines with time windows by AND', () => {
+    const s = resolve(
+      local(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('weekend-am', '0.1000', { ...WEEKEND, ...MORNING }),
+          element('all', '0.3000'),
+        ),
+      ),
+      { period: { fromTariffDay: '2026-08-07', toTariffDay: '2026-08-09' } },
+    );
+    expect(dated(s)).toEqual([
+      '2026-08-07 00:00:00+02:00-00:00:00+02:00 0.3000 all',
+      '2026-08-08 00:00:00+02:00-12:00:00+02:00 0.1000 weekend-am',
+      '2026-08-08 12:00:00+02:00-00:00:00+02:00 0.3000 all',
+    ]);
+  });
+
+  test('the weekday is that of the local date, not of the Tempo tariff day', () => {
+    const blue = { calendarValue: { calendarId: 'FR_TEMPO', value: 'BLUE' } };
+    const s = resolve(
+      plan(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('weekend', '0.1000', { ...blue, ...WEEKEND }),
+          element('night', '0.1500', { ...blue, timeWindows: [{ start: '23:00', end: '06:00' }] }),
+          element('day', '0.2000', blue),
+        ),
+      ),
+      {
+        observations: [snapshot(['2026-08-07', 'CONFIRMED', 'BLUE'])],
+        period: { fromTariffDay: '2026-08-07', toTariffDay: '2026-08-08' },
+      },
+    );
+    // Friday's tariff day runs to Saturday 06:00: the 23:00-06:00 window is
+    // cut at local midnight, and its Saturday part is priced as Saturday.
+    expect(dated(s)).toEqual([
+      '2026-08-07 06:00:00+02:00-23:00:00+02:00 0.2000 day',
+      '2026-08-07 23:00:00+02:00-00:00:00+02:00 0.1500 night',
+      '2026-08-08 00:00:00+02:00-06:00:00+02:00 0.1000 weekend',
+    ]);
+    expect(s.intervals.map((i) => i.calendarValue?.calendarDay)).toEqual([
+      '2026-08-07',
+      '2026-08-07',
+      '2026-08-07',
+    ]);
+    expect(s.gaps).toEqual([]);
+  });
+
+  test.each([
+    [
+      '23-hour',
+      { fromTariffDay: '2026-03-28', toTariffDay: '2026-03-31' },
+      [
+        '2026-03-28 00:00:00+01:00-00:00:00+01:00 0.1000 end',
+        '2026-03-29 00:00:00+01:00-00:00:00+02:00 0.1000 end',
+        '2026-03-30 00:00:00+02:00-00:00:00+02:00 0.2000 week',
+      ],
+    ],
+    [
+      '25-hour',
+      { fromTariffDay: '2026-10-24', toTariffDay: '2026-10-27' },
+      [
+        '2026-10-24 00:00:00+02:00-00:00:00+02:00 0.1000 end',
+        '2026-10-25 00:00:00+02:00-00:00:00+01:00 0.1000 end',
+        '2026-10-26 00:00:00+01:00-00:00:00+01:00 0.2000 week',
+      ],
+    ],
+  ])('a %s day in Europe/Paris is one weekday from midnight to midnight', (_, period, expected) => {
+    const s = resolve(weekdayWeekend(), { period });
+    expect(dated(s)).toEqual(expected);
+    expect(s.gaps).toEqual([]);
+  });
+
+  test('a local date whose midnight does not exist stays an AMBIGUOUS_LOCAL_TIME gap (§8.7)', () => {
+    // America/Santiago skips 2026-09-06 00:00 (00:00 -> 01:00): the 00:00
+    // boundary of Sunday, and the 24:00 boundary of Saturday, do not exist.
+    expect(
+      Temporal.PlainDate.from('2026-09-06').toZonedDateTime('America/Santiago').toString(),
+    ).toBe('2026-09-06T01:00:00-03:00[America/Santiago]');
+    const s = resolve(weekdayWeekend('America/Santiago'), {
+      period: { fromTariffDay: '2026-09-04', toTariffDay: '2026-09-08' },
+    });
+    // Friday and Monday are priced; Saturday and Sunday each have a boundary
+    // at the nonexistent 2026-09-06 00:00, so neither is guessed.
+    expect(dated(s)).toEqual([
+      '2026-09-04 00:00:00-04:00-00:00:00-04:00 0.2000 week',
+      '2026-09-07 00:00:00-03:00-00:00:00-03:00 0.2000 week',
+    ]);
+    expect(s.gaps.map((g) => `${g.reason} ${g.start.slice(0, 25)} ${g.end.slice(0, 25)}`)).toEqual([
+      'AMBIGUOUS_LOCAL_TIME 2026-09-05T00:00:00-04:00 2026-09-06T01:00:00-03:00',
+      'AMBIGUOUS_LOCAL_TIME 2026-09-06T01:00:00-03:00 2026-09-07T00:00:00-03:00',
+    ]);
+  });
+
+  test('a calendar value is tested first: its missing input is a gap even on a day not selected', () => {
+    const s = resolve(
+      plan(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('red-weekday', '0.9000', {
+            calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' },
+            ...WEEKDAYS,
+          }),
+          element('all', '0.3000'),
+        ),
+      ),
+      { period: { fromTariffDay: '2026-08-08', toTariffDay: '2026-08-09' } },
+    );
+    expect(s.intervals).toEqual([]);
+    expect(gaps(s)).toEqual([
+      'MISSING_CALENDAR_VALUE 06:00-00:00',
+      'MISSING_CALENDAR_VALUE 00:00-06:00',
+    ]);
+  });
+
+  test('a day not selected stops the evaluation before a missing contract band input', () => {
+    const p = local(
+      group(
+        'g',
+        'FIRST_MATCH',
+        element('off-peak-weekday', '0.1000', { ...WEEKDAYS, contractTimeBand: 'OFF_PEAK' }),
+        element('all', '0.3000'),
+      ),
+    );
+    const saturday = resolve(p, {
+      period: { fromTariffDay: '2026-08-08', toTariffDay: '2026-08-09' },
+    });
+    expect(dated(saturday)).toEqual(['2026-08-08 00:00:00+02:00-00:00:00+02:00 0.3000 all']);
+    expect(saturday.gaps).toEqual([]);
+
+    const friday = resolve(p, {
+      period: { fromTariffDay: '2026-08-07', toTariffDay: '2026-08-08' },
+    });
+    expect(friday.intervals).toEqual([]);
+    expect(gaps(friday)).toEqual(['MISSING_CONTRACT_PARAMETER 00:00-00:00']);
+  });
+});

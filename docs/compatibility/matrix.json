@@ -36,8 +36,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 104,
-        "passed": 104
+        "total": 117,
+        "passed": 117
       }
     }
   ],
@@ -424,6 +424,41 @@
           "status": "SUPPORTED",
           "evidence": [
             "schema/invalid/lower-case-currency"
+          ]
+        }
+      }
+    },
+    {
+      "id": "day-of-week-conditions",
+      "title": "Conditions on the day of the week",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.6",
+        "7.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/days-of-week-23-hour-day",
+            "resolution/days-of-week-after-calendar-value",
+            "resolution/days-of-week-before-contract-time-band",
+            "resolution/days-of-week-first-match-fallback",
+            "resolution/days-of-week-local-date-not-tariff-day",
+            "resolution/days-of-week-weekday-weekend",
+            "schema/invalid/duplicate-day-of-week",
+            "schema/valid/tariff-plan-days-of-week",
+            "semantic/etp-sem-013-subscription-with-days-of-week"
           ]
         }
       }

@@ -115,6 +115,14 @@
       "issues": []
     },
     {
+      "id": "day-of-week-conditions",
+      "title": "Conditions on the day of the week",
+      "category": "temporal-resolution",
+      "specSections": ["4.6", "7.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "decimal-scale",
       "title": "Scale of decimal values",
       "category": "monetary-semantics",
