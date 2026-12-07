@@ -322,6 +322,14 @@
       "issues": []
     },
     {
+      "id": "source-refusal",
+      "title": "Refusal of a source document the converter cannot represent",
+      "category": "source-import",
+      "specSections": ["12.1", "12.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "spec-version",
       "title": "Specification version",
       "category": "structural-validation",

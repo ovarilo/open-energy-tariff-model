@@ -1,0 +1,132 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": { "kind": "source", "source": "gladys-contracts-v1", "direction": "import" },
+  "cases": [
+    {
+      "id": "conversion/synthetic-base-6kva",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "plan-versions",
+        "effective-dates",
+        "subscription-component",
+        "decimal-values",
+        "lossless-rule"
+      ],
+      "specSections": ["4.3", "4.7", "8.1", "12.3"],
+      "description": "A BASE contract with two dated versions and a monthly subscription; the key is assumed not to name a supplier.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",
+        "options": { "key": "synthetic-base", "kva": "6" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          { "code": "KEY_IS_NOT_A_SUPPLIER", "category": "ASSUMPTION", "path": "/synthetic-base" }
+        ],
+        "output": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/synthetic-peak-off-peak-6kva",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["contract-time-bands", "time-windows", "lossless-rule"],
+      "specSections": ["4.6", "5", "7.4", "12.3"],
+      "description": "A peak/off-peak contract whose windows come from the contract's time bands.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",
+        "options": { "key": "synthetic-peak-off-peak", "kva": "6" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "KEY_IS_NOT_A_SUPPLIER",
+            "category": "ASSUMPTION",
+            "path": "/synthetic-peak-off-peak"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION",
+            "path": "/synthetic-peak-off-peak/6"
+          }
+        ],
+        "output": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-peak-off-peak-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/synthetic-tempo-6kva",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "time-windows",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "12.3"],
+      "description": "A Tempo contract: six energy prices bound to the colour of the tariff day and to explicit windows.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",
+        "options": { "key": "synthetic-tempo", "kva": "6" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          { "code": "KEY_IS_NOT_A_SUPPLIER", "category": "ASSUMPTION", "path": "/synthetic-tempo" }
+        ],
+        "output": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json"
+      }
+    },
+    {
+      "id": "refusal/missing-contract-key",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "description": "The requested contract key is absent from the file: no plan, a missing-data finding.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",
+        "options": { "key": "synthetic-absent", "kva": "6" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "MISSING_CONTRACT_KEY", "category": "MISSING_DATA" }]
+      }
+    },
+    {
+      "id": "refusal/missing-subscribed-power",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "subscribed-power", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "description": "The key has no rows at the requested subscribed power: no plan, a missing-data finding.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",
+        "options": { "key": "synthetic-base", "kva": "9" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "MISSING_SUBSCRIBED_POWER", "category": "MISSING_DATA" }]
+      }
+    },
+    {
+      "id": "refusal/invalid-subscribed-power",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "subscribed-power", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "description": "The subscribed power option is not a number of kVA: no plan, a missing-data finding.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v1.synthetic-6kva.json",
+        "options": { "key": "synthetic-base", "kva": "six" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "INVALID_SUBSCRIBED_POWER", "category": "MISSING_DATA" }]
+      }
+    }
+  ]
+}
