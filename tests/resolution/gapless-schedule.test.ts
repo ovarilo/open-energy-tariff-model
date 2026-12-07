@@ -119,6 +119,30 @@ describe('gaplessSchedule', () => {
     ]);
   });
 
+  describe('refuses a period whose start is not earlier than its end (ETP-SEM-025)', () => {
+    const empty = (document: ResolvedScheduleDocument, start: string, end: string) => ({
+      ...document,
+      period: { start: at(start), end: at(end) },
+    });
+    const cases: [string, ResolvedScheduleDocument][] = [
+      ['an empty period', empty({ ...base(), intervals: [], gaps: [] }, '12:00', '12:00')],
+      ['an inverted period', empty({ ...base(), intervals: [], gaps: [] }, '24:00', '12:00')],
+      ['an inverted period around an interval', empty(holed('06:00', '12:00'), '24:00', '00:00')],
+    ];
+    test.each(cases)('%s', (_, document) => {
+      const result = gaplessSchedule(lossless(document));
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(toConversionReport(result, source).findings).toEqual([
+        expect.objectContaining({
+          code: 'PERIOD_INVALID',
+          category: 'MISSING_DATA',
+          path: '/period',
+        }),
+      ]);
+    });
+  });
+
   test('makes the conformance export refuse an undeclared hole as missing data', () => {
     // Before #98 the hole reached the exporter, which refused it as
     // OCPI_OUTPUT_INVALID (UNSUPPORTED_FEATURE, "would be priced 0").

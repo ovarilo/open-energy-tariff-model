@@ -1,6 +1,6 @@
 import type { ConversionReport, FindingCategory } from '../../../domain/conversion-report.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
-import { uncoveredSpans } from '../../../domain/schedule-coverage.ts';
+import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
 import type { DocumentRule } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
@@ -185,7 +185,7 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
   intervals,
   gaps,
 }) => {
-  if (!before(Temporal.Instant.from(period.start), Temporal.Instant.from(period.end)))
+  if (!isNonEmptyPeriod(period))
     return [
       violation(
         'ETP-SEM-025',

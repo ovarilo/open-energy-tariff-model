@@ -35,8 +35,8 @@
   `export/empty` conformance case is removed: its input is no longer a conformant schedule.
 - `gaplessSchedule`, which the pipeline and the conformance export run before exporting, now
   refuses a span in no interval and no gap as `SCHEDULE_UNCOVERED` (`MISSING_DATA`) instead of
-  letting the exporter refuse it as `OCPI_OUTPUT_INVALID`, and reports a period it cannot read
-  as `PERIOD_INVALID` instead of throwing.
+  letting the exporter refuse it as `OCPI_OUTPUT_INVALID`, and refuses an empty, inverted or
+  unreadable period as `PERIOD_INVALID` instead of passing it or throwing.
 
 ### Added
 

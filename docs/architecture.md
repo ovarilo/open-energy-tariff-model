@@ -122,8 +122,8 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   the requested period (ETP-SEM-025). The pipeline and the conformance export run
   `gaplessSchedule` (`src/resolution/gapless-schedule.ts`) before the exporter: it refuses a
   schedule with a declared gap (`SCHEDULE_GAP`) or with a span in no interval and no gap
-  (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for a period it cannot
-  read.
+  (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for an empty, inverted or
+  unreadable period.
 - **Export.** `exportOcpiTariff221` reads the interval totals; the projection rules are below.
 - **Pipeline.** `projectGladysTariffToOcpi221` (`src/pipeline/gladys-to-ocpi.ts`) chains the
   three steps for a Gladys contract. It keeps the behaviour it had before the pivot model: the
