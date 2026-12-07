@@ -308,6 +308,10 @@ hash with the one the implementation computes, as exact strings. When
 `versionContentHashes` is given, the implementation must report a hash for
 exactly the version ids it lists.
 
+Identity case documents live under `0.1/identity/`. The reference suite is
+[`tests/spec/conformance-identity.test.ts`](../../tests/spec/conformance-identity.test.ts);
+it also checks that every file of `0.1/identity/` is referenced by a case.
+
 ## Conversion cases
 
 A conversion case belongs to a source manifest (`scope.kind` is `source`): it

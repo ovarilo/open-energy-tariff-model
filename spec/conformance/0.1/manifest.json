@@ -1526,6 +1526,86 @@
       "expect": {
         "schedule": "resolution/resolved-schedule-conflicting-day-observations.json"
       }
+    },
+    {
+      "id": "identity/revision-1",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "plan-versions"],
+      "specSections": ["10.1"],
+      "description": "Content hashes of a plan revision with two versions.",
+      "document": "identity/tariff-plan-revision-1.json",
+      "expect": {
+        "planContentHash": "233f7d3cdaf72308f3d706ce2029277fbedeaf279740c44077a73c1103fae6ec",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0b164d1ae5bcd0322ac524c13395eb70b1815b53d0208f456443ea5471bf9f52",
+          "identity-example@2026-08-01": "f9a356f938ca72122bf00b2c1b2fdd662060a989766af73c4088b74cda64f3ba"
+        }
+      }
+    },
+    {
+      "id": "identity/member-order-irrelevant",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash"],
+      "specSections": ["10.1"],
+      "description": "identity/revision-1 written with every object's members in another order: the canonical form, hence every hash, is unchanged.",
+      "document": "identity/tariff-plan-revision-1-reordered.json",
+      "expect": {
+        "planContentHash": "233f7d3cdaf72308f3d706ce2029277fbedeaf279740c44077a73c1103fae6ec",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0b164d1ae5bcd0322ac524c13395eb70b1815b53d0208f456443ea5471bf9f52",
+          "identity-example@2026-08-01": "f9a356f938ca72122bf00b2c1b2fdd662060a989766af73c4088b74cda64f3ba"
+        }
+      }
+    },
+    {
+      "id": "identity/decimal-scale-relevant",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "decimal-scale"],
+      "specSections": ["3.2", "10.1"],
+      "description": "identity/revision-1 with the price of its second version written 0.25 instead of 0.2500: the scale is content, so that version and the plan get other hashes.",
+      "document": "identity/tariff-plan-revision-1-rescaled.json",
+      "expect": {
+        "planContentHash": "0723d47881876a289b8497a924728442ac5455698188066f7580097cf1fb9d84",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0b164d1ae5bcd0322ac524c13395eb70b1815b53d0208f456443ea5471bf9f52",
+          "identity-example@2026-08-01": "8f9e51ba33062a32fd509ad8c5f6f2ebb027894acdc1fcac14f83745734a34e6"
+        }
+      }
+    },
+    {
+      "id": "identity/historical-correction",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "historical-correction"],
+      "specSections": ["8.2", "10.1"],
+      "description": "A later revision of identity/revision-1 correcting the price of its first, past version: that version gets a new hash under the same id, the untouched version keeps its hash.",
+      "document": "identity/tariff-plan-revision-2-corrected.json",
+      "expect": {
+        "planContentHash": "45a73fdcc81412111bd4d6ad5c7447f3c42effc3a17ce9a5aec2af0df7ebe654",
+        "versionContentHashes": {
+          "identity-example@2026-01-01": "0ce72c3a96646fea164cd46aba000443d69228f23424c87d05dc53658fd9024f",
+          "identity-example@2026-08-01": "f9a356f938ca72122bf00b2c1b2fdd662060a989766af73c4088b74cda64f3ba"
+        }
+      }
+    },
+    {
+      "id": "identity/tempo-example-plan",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash", "corrected-observation"],
+      "specSections": ["8.2", "10.1"],
+      "description": "Hashes of the Tempo example plan, which resolution/tempo-day-start-and-version-change and resolution/corrected-observation both resolve: a corrected observation changes the schedule, never these hashes.",
+      "document": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+      "expect": {
+        "planContentHash": "2221ecced1ca38211b5a392d05a45f44b5527aae39d2b0a1e07cb8212e4f1273",
+        "versionContentHashes": {
+          "synthetic-tempo/6kVA@2026-02-01": "45f5138c033d8f6e62abe67f5f9624387080b375f475f09abb89658e726c1c8d",
+          "synthetic-tempo/6kVA@2026-08-01": "7c0a43a9b70431bff257628ff09445bc48c3e89bb2d7ea13f6ad8a8e40ecc901"
+        }
+      }
     }
   ]
 }
