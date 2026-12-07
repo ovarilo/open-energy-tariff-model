@@ -4,7 +4,6 @@
 // the feature and pass against the reference implementation.
 import { describe, expect, test } from 'vite-plus/test';
 import { join, relative } from 'node:path';
-import { readdirSync } from 'node:fs';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import {
@@ -19,11 +18,12 @@ import {
   loadManifest,
   runManifest,
 } from '../../scripts/conformance/runner.ts';
+import { CAPABILITIES, jsonFiles } from '../../scripts/conformance/discovery.ts';
 import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import { referenceConverters } from '../../scripts/conformance/sources.ts';
 import { conformanceDir, readJson, repositoryRoot } from '../support/fixtures.ts';
 
-const capabilityDir = join(repositoryRoot, 'conformance', 'capabilities');
+const capabilityDir = join(repositoryRoot, CAPABILITIES);
 const catalog = (readJson(join(conformanceDir, 'features.json')) as { features: CatalogFeature[] })
   .features;
 
@@ -37,10 +37,9 @@ function compile() {
 }
 const validate = compile();
 
-const declarationPaths = readdirSync(capabilityDir, { recursive: true, encoding: 'utf8' })
-  .filter((name) => name.endsWith('.json'))
-  .sort()
-  .map((name) => join(capabilityDir, name));
+const declarationPaths = jsonFiles(repositoryRoot, CAPABILITIES).map((path) =>
+  join(repositoryRoot, path),
+);
 const declarations = declarationPaths.map((path) => ({
   path,
   declaration: readJson(path) as CapabilityDeclaration,

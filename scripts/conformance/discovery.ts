@@ -1,0 +1,26 @@
+// Discovery of the conformance files of a repository checkout: capability
+// declarations and source manifests. File-system only, so the test fixtures
+// can share it without loading the runner or the reference implementation.
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const CAPABILITIES = 'conformance/capabilities';
+const SOURCES = 'conformance/sources';
+
+/** Repository-relative `.json` files under `dir`, sorted, with `/` separators. */
+export function jsonFiles(root: string, dir: string): string[] {
+  if (!existsSync(join(root, dir))) return [];
+  return readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => `${dir}/${name.split('\\').join('/')}`)
+    .sort();
+}
+
+/** Repository-relative source manifests (one directory per source), sorted by source. */
+export function sourceManifestPaths(root: string): string[] {
+  if (!existsSync(join(root, SOURCES))) return [];
+  return readdirSync(join(root, SOURCES))
+    .sort()
+    .map((source) => `${SOURCES}/${source}/manifest.json`)
+    .filter((path) => existsSync(join(root, path)));
+}

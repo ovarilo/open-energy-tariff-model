@@ -11,6 +11,7 @@ import {
   type PivotSemanticInput,
   planContentHash,
   resolvePlan,
+  SPEC_VERSION,
   type TariffPlan,
   validatePivotDocument,
   validatePivotSemantics,
@@ -18,13 +19,11 @@ import {
 } from '../../src/index.ts';
 import type { ConformanceImplementation, Converter } from './runner.ts';
 
-/** The specification version the reference implementation supports. */
-const SPEC_VERSION = '0.1';
 const repositoryRoot = join(import.meta.dirname, '..', '..');
-const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
-const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
+const schemaDir = join(repositoryRoot, 'spec', 'schemas', SPEC_VERSION);
+const idBase = `https://ovarilo.github.io/energy-tariff-ocpi/spec/${SPEC_VERSION}/`;
 
-/** ajv in strict mode with every 0.1 schema registered, collecting all errors. */
+/** ajv in strict mode with every schema of the spec version registered, collecting all errors. */
 function createValidator() {
   // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
   const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
@@ -38,14 +37,13 @@ function createValidator() {
 
 /** The reference validator, exported for the schema suite's strict-mode checks. */
 export const referenceAjv = createValidator();
-const ajv = referenceAjv;
 
 /** The reference schema validation, with ajv's keyword and message text. */
 export function validateWithAjv(schema: string, document: unknown) {
-  const validator = ajv.getSchema(`${idBase}${schema}.schema.json`);
+  const validator = referenceAjv.getSchema(`${idBase}${schema}.schema.json`);
   if (validator === undefined) throw new Error(`Schema ${schema} is not registered`);
   const valid = validator(document) as boolean;
-  return { valid, errors: validator.errors ?? [], text: ajv.errorsText(validator.errors) };
+  return { valid, errors: validator.errors ?? [], text: referenceAjv.errorsText(validator.errors) };
 }
 
 const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
