@@ -1,0 +1,50 @@
+{
+  "specVersion": "0.1",
+  "id": "sum-scale",
+  "name": "sum-scale",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "sum-scale@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "morning",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "morning-a",
+              "conditions": { "timeWindows": [{ "start": "00:00", "end": "12:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1" }]
+            },
+            {
+              "id": "morning-b",
+              "conditions": { "timeWindows": [{ "start": "00:00", "end": "12:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.25" }]
+            }
+          ]
+        },
+        {
+          "id": "afternoon",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "afternoon-a",
+              "conditions": { "timeWindows": [{ "start": "12:00", "end": "24:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.10" }]
+            },
+            {
+              "id": "afternoon-b",
+              "conditions": { "timeWindows": [{ "start": "12:00", "end": "24:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.2" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "sum-scale", "licence": "CC0-1.0" }
+}

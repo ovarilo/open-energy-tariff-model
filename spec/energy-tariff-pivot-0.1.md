@@ -657,6 +657,10 @@ of its source. A consumer MUST NOT round a price, or a sum of prices
 is the exporter's decision, and a loss of precision is reported in its
 conversion report with category `PRECISION_LOSS`.
 
+A sum of prices MUST keep the largest number of fractional digits among its
+terms, with no rounding: `0.1` + `0.25` is `0.35`, and `0.10` + `0.2` is
+`0.30`.
+
 ### 9.3 Tax basis
 
 `priceBasis` states whether all prices of the plan include taxes
