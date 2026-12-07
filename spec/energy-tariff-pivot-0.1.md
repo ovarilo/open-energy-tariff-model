@@ -450,6 +450,12 @@ a gap; a matching element whose price is `null` still makes the span an
 makes it a gap; and each interval lists exactly the elements that contributed
 (Section 7.5), so an addition that did not apply is visible by its absence.
 
+A group contributing nothing is fine as long as another group contributes. When
+no group of the version contributes any `ENERGY` component to a span, for
+instance because its only group is a `SUM` group with no match, the span is a
+`NO_APPLICABLE_COMPONENT` gap (Section 7.3): the absence of any energy price
+is never read as a zero price.
+
 A missing input only matters for the candidates that are evaluated:
 
 - `EXCLUSIVE` and `SUM` evaluate every candidate, so a missing input on any of
@@ -469,14 +475,16 @@ report; `FIRST_MATCH` fits rules ordered by priority; `SUM` fits surcharges.
 
 The groups of a version always add: the price of a span for dimension _d_ is
 the sum, over the groups, of their contributions to _d_. If any contribution is
-a gap, the span is that gap. If any selected component has a `null` price, the
-span is an `UNKNOWN_PRICE` gap (Section 9.4).
+a gap, the span is that gap. If no group contributes anything, the span is a
+`NO_APPLICABLE_COMPONENT` gap, never a zero price. If any selected component
+has a `null` price, the span is an `UNKNOWN_PRICE` gap (Section 9.4).
 
 When several gap reasons apply to one span, the resolver reports the first one
 met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
-`AMBIGUOUS_COMPONENTS` as found, then `UNKNOWN_PRICE`.
+`AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
+contributed, then `UNKNOWN_PRICE`.
 
 ### 7.4 Contract parameters
 
@@ -512,31 +520,31 @@ absent from `intervals` and listed in `gaps` instead. Intervals and gaps
 together are ordered, never overlap and lie within `period` (ETP-SEM-024).
 
 Carrying the gaps inside the schedule, and giving each gap an `end`, is new in
-0.1. The reference implementation's resolver currently returns its gaps
-alongside the schedule rather than in it, each with a `start` only
-(`ResolutionGap` in `src/domain/schedule.ts`); it will be aligned with this
-section.
+0.1. The reference implementation's `resolvePlan` returns the schedule in this
+shape, gaps included, each with its `start` and `end`. Its legacy entry point
+`resolveTariff` returns the same gaps, with their `end`, alongside a schedule
+that it only produces when the whole period is priced.
 
 Two field names of the schedule follow the reference implementation rather
 than the plan: `tariffId` holds the plan's `id`, and `calendarValue.calendar`
 holds the `calendarId` of a calendar reference (Section 4.2).
 
-`contributions` is new in 0.1. The reference implementation's resolved
-interval currently names a single element in `componentId`
-(`ResolvedInterval` in `src/domain/schedule.ts`); it will be aligned with this
-section.
+`contributions` is new in 0.1 and replaces the single element that earlier
+resolved intervals named. Each interval of the reference implementation
+carries its `contributions` as `{ groupId, elementId, price }` entries next to
+the total `pricePerKwh`.
 
 Gap reasons:
 
-| Reason                       | Meaning                                                                                      |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `MISSING_CALENDAR_VALUE`     | No CONFIRMED observation for a tariff day a condition needs.                                 |
-| `NO_EFFECTIVE_VERSION`       | No version of the plan covers the local date.                                                |
-| `NO_APPLICABLE_COMPONENT`    | An `EXCLUSIVE` or `FIRST_MATCH` group prices the dimension but none of its elements applies. |
-| `AMBIGUOUS_COMPONENTS`       | Several elements of an `EXCLUSIVE` group apply.                                              |
-| `MISSING_CONTRACT_PARAMETER` | An element needs a contract parameter that is not given.                                     |
-| `AMBIGUOUS_LOCAL_TIME`       | A span boundary is a nonexistent or repeated local time (Section 8.7).                       |
-| `UNKNOWN_PRICE`              | The selected price is `null` (Section 9.4).                                                  |
+| Reason                       | Meaning                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `MISSING_CALENDAR_VALUE`     | No CONFIRMED observation for a tariff day a condition needs.                                                                           |
+| `NO_EFFECTIVE_VERSION`       | No version of the plan covers the local date.                                                                                          |
+| `NO_APPLICABLE_COMPONENT`    | An `EXCLUSIVE` or `FIRST_MATCH` group prices the dimension but none of its elements applies, or no group contributes to the dimension. |
+| `AMBIGUOUS_COMPONENTS`       | Several elements of an `EXCLUSIVE` group apply.                                                                                        |
+| `MISSING_CONTRACT_PARAMETER` | An element needs a contract parameter that is not given.                                                                               |
+| `AMBIGUOUS_LOCAL_TIME`       | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
+| `UNKNOWN_PRICE`              | The selected price is `null` (Section 9.4).                                                                                            |
 
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
@@ -956,16 +964,15 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 
 ## Annex E. Open questions
 
-| #        | Question                                                                                                                      |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| #21      | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated?        |
-| #20      | How are off-peak windows sourced, dated and validated per delivery point?                                                     |
-| #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                         |
-| #26      | How are index-based (dynamic) prices represented (Annex D)?                                                                   |
-| #59      | Semantic and resolution conformance cases, compatibility matrix.                                                              |
-| #63, #65 | How are taxes and levies represented as components with rates?                                                                |
-| #22      | Content-addressed identifiers beyond version hashes.                                                                          |
-| —        | What is a span to which no group of the version contributes `ENERGY`, such as one whose only group is `SUM` and has no match? |
+| #        | Question                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| #21      | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
+| #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
+| #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
+| #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
+| #59      | Semantic and resolution conformance cases, compatibility matrix.                                                       |
+| #63, #65 | How are taxes and levies represented as components with rates?                                                         |
+| #22      | Content-addressed identifiers beyond version hashes.                                                                   |
 
 ## Annex F. References
 
