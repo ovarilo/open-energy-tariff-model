@@ -1,0 +1,923 @@
+# Energy Tariff Pivot (ETP) 0.1
+
+| Field    | Value                                                                              |
+| -------- | ---------------------------------------------------------------------------------- |
+| Status   | **Experimental draft — not stable, not community-approved**                        |
+| Version  | 0.1 (`specVersion: "0.1"`)                                                         |
+| Date     | 2026-12-07                                                                         |
+| Tracking | [#23](https://github.com/juherr/energy-tariff-ocpi/issues/23)                      |
+| Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
+| Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
+| Examples | [`examples/0.1/`](examples/0.1/), [`conformance/0.1/`](conformance/0.1/) (CC0-1.0) |
+
+SPDX-License-Identifier: CC-BY-4.0. Copyright the energy-tariff-ocpi
+contributors. This draft may change incompatibly in any 0.x release.
+
+## Abstract
+
+The Energy Tariff Pivot (ETP) is a neutral, JSON-based representation of
+electricity supply tariffs: a public offer, its successive versions, the price
+components of each version and the external calendars (such as the French
+Tempo day colours) that select among them. It is designed as an interchange
+format between tariff sources (supplier catalogues, regulated price lists,
+community databases) and tariff consumers (OCPI exporters, bill estimators,
+schedule projections). ETP describes prices; it does not compute bills.
+
+## 1. Introduction
+
+### 1.1 Scope
+
+ETP 0.1 defines five document types:
+
+| Document                      | Schema                                      | Purpose                                                           |
+| ----------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| Tariff plan                   | `tariff-plan.schema.json`                   | A public offer with its immutable versions.                       |
+| Contract                      | `contract.schema.json`                      | Private parameters of one subscription to a plan.                 |
+| Calendar observation snapshot | `calendar-observation-snapshot.schema.json` | Observed per-day values of an external calendar, from one source. |
+| Resolved schedule             | `resolved-schedule.schema.json`             | Energy prices of a plan over a bounded period, with gaps.         |
+| Conversion report             | `conversion-report.schema.json`             | Outcome of an import or export, with every loss or assumption.    |
+
+`common.schema.json` holds value shapes shared by the five schemas; it is not a
+document schema.
+
+### 1.2 Non-goals
+
+- ETP is not a rating or billing engine, and not a tariff catalogue: the
+  examples and conformance cases are synthetic.
+- ETP 0.1 has no expression language, no tiered pricing, no dynamic prices
+  (Annex D) and no tax components (Annex E).
+
+### 1.3 Sources of truth
+
+This prose is normative. The JSON Schemas enforce the structure of each
+document; a document that fails its schema is not an ETP document. Rules that a
+schema cannot express are listed in Section 13 with stable codes. Where this
+prose and a schema disagree, the disagreement is a defect of this draft and is
+resolved in favour of the prose in the next revision.
+
+The TypeScript code of this repository is the reference implementation. It is
+not normative: where it differs from this document, the code is wrong.
+
+## 2. Conventions and terminology
+
+### 2.1 Requirement keywords
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
+"SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this
+document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when,
+and only when, they appear in all capitals, as shown here.
+
+Sections and annexes marked "non-normative" contain no requirement.
+
+### 2.2 Terms
+
+- **Producer**: software that writes an ETP document (an importer, a resolver,
+  an exporter writing a report).
+- **Consumer**: software that reads an ETP document and acts on it (a resolver,
+  an exporter, a validator).
+- **Plan**, **version**, **group**, **element**, **component**: the objects of
+  Section 4. A **dimension** is what a component charges for (Section 4.7).
+- **Calendar**: an external categorical calendar that assigns one value to each
+  tariff day, such as `FR_TEMPO` with `BLUE`, `WHITE`, `RED`.
+- **Tariff day**: the calendar day to which a calendar value applies. It starts
+  at the calendar's `dayStartsAt` local time and lasts until the same local time
+  on the next date.
+- **Observation**: what one source reported for one tariff day of one calendar,
+  with a status.
+- **Span**: a half-open stretch of local wall-clock time `[start, end)` within
+  one local date, over which every condition of every element is constant.
+- **Gap**: a span that a resolver could not price, with a reason.
+- **Local date**, **local time**: a calendar date or wall-clock time in the
+  plan's time zone, without an offset.
+- **Instant**: an exact point in time, written with a UTC offset.
+
+## 3. Common values
+
+### 3.1 Specification version
+
+Every document carries `specVersion`. In 0.1 its value is the string `"0.1"`.
+Its meaning and the rules for consumers are in Section 10.2.
+
+### 3.2 Decimals
+
+Decimal quantities (prices, subscribed power) are JSON strings matching
+`^-?\d+(\.\d+)?$`: an optional minus sign, digits, and an optional dot followed
+by digits. No exponent, no plus sign, no thousands separator, no comma. The
+number of fractional digits is significant to the producer and MUST be kept by
+any consumer that re-emits the value (Section 9.2).
+
+ETP 0.1 documents contain no JSON number. Every quantity is a string, every
+count is implied by an array.
+
+### 3.3 Dates and times
+
+- A **local date** is `YYYY-MM-DD` and MUST be a valid Gregorian date.
+- A **local time** is `HH:MM`, from `00:00` to `23:59`.
+- A **local end time** is a local time or `24:00`, which denotes the end of the
+  local date. `24:00` is allowed only where a value ends a span or window.
+- A **time window** `{ start, end }` is the half-open local range
+  `[start, end)` within one local date. Its start MUST precede its end
+  (ETP-SEM-012). A window that crosses midnight is written as two windows, for
+  example `22:00–24:00` and `00:00–06:00`.
+- An **instant** is an RFC 3339 date-time with an offset.
+- A **zoned date-time** is an RFC 3339 date-time with its offset followed by
+  the IANA zone name in brackets, for example
+  `2026-08-01T06:00:00+02:00[Europe/Paris]`. It is used where a reader needs
+  both the exact instant and the local wall-clock time.
+
+### 3.4 Time zones
+
+A time zone is an IANA Time Zone Database name such as `Europe/Paris`. The
+schemas check only its shape. A consumer MUST refuse a document whose zone it
+does not know (ETP-SEM-003) rather than fall back to UTC or to its own zone.
+
+### 3.5 Currency
+
+A currency is an ISO 4217 alphabetic code (`EUR`). All prices of a plan are in
+its `currency`.
+
+### 3.6 Provenance
+
+`provenance` records where a plan's data comes from:
+
+| Field         | Req. | Meaning                                                              |
+| ------------- | ---- | -------------------------------------------------------------------- |
+| `format`      | yes  | Identifier of the source format (for example `gladys-contracts/v1`). |
+| `sourceId`    | yes  | Identifier of the data in the source.                                |
+| `uri`         | no   | Where the source can be fetched.                                     |
+| `publishedAt` | no   | Instant at which the source published the data (Section 8.4).        |
+| `retrievedAt` | no   | Instant at which the producer ingested the data (Section 8.4).       |
+| `licence`     | yes  | SPDX identifier of the data licence, or free text when none exists.  |
+| `attribution` | no   | Attribution text the licence requires.                               |
+| `notes`       | no   | Free-text remarks for humans; never interpreted.                     |
+
+A producer MUST NOT invent a licence: when the source states none, `licence`
+says so in words.
+
+## 4. Tariff plan
+
+### 4.1 Plan
+
+| Field                | Req. | Meaning                                                                |
+| -------------------- | ---- | ---------------------------------------------------------------------- |
+| `specVersion`        | yes  | `"0.1"`.                                                               |
+| `id`                 | yes  | Identifier of the plan, stable across its revisions.                   |
+| `provider`           | no   | `{ id?, name }` of the supplier that offers the plan.                  |
+| `name`               | yes  | Name of the offer.                                                     |
+| `currency`           | yes  | Currency of every price of the plan.                                   |
+| `timeZone`           | yes  | Zone of every local date and local time of the plan.                   |
+| `priceBasis`         | yes  | `TAX_INCLUDED` or `TAX_EXCLUDED` (Section 9.3).                        |
+| `calendarReferences` | yes  | Calendars the plan's conditions may read; may be empty.                |
+| `versions`           | yes  | At least one version (Section 4.3).                                    |
+| `provenance`         | yes  | Section 3.6.                                                           |
+| `extensions`         | no   | Extension data keyed by namespace URI (Section 11).                    |
+| `requiredExtensions` | no   | Namespace URIs a consumer must implement to use the plan (Section 11). |
+
+A plan is public data. It MUST NOT carry anything that identifies a customer or
+a delivery point; such data belongs to a contract (Section 5).
+
+### 4.2 Calendar reference
+
+A calendar reference declares an external calendar and the values the plan
+expects from it.
+
+| Field         | Req. | Meaning                                                                        |
+| ------------- | ---- | ------------------------------------------------------------------------------ |
+| `calendarId`  | yes  | Identifier of the calendar, matched against observation snapshots' `calendar`. |
+| `dayStartsAt` | yes  | Local time at which a tariff day of this calendar starts (`06:00` for Tempo).  |
+| `values`      | yes  | Every value the plan may meet, at least one, no duplicates.                    |
+
+`calendarId` values are unique within a plan (ETP-SEM-009). The plan declares
+which calendar it reads; it never carries the observed values themselves
+(Section 8.2).
+
+### 4.3 Plan version
+
+| Field             | Req. | Meaning                                                                    |
+| ----------------- | ---- | -------------------------------------------------------------------------- |
+| `id`              | yes  | Identifier of the version, unique within the plan (ETP-SEM-004).           |
+| `effective.from`  | yes  | First local date on which the version applies.                             |
+| `effective.to`    | no   | First local date on which it no longer applies; absent means open-ended.   |
+| `parameters`      | no   | `{ subscribedPowerKva? }`: the subscribed power the version is priced for. |
+| `componentGroups` | yes  | At least one group (Section 4.4).                                          |
+
+Effective ranges are half-open and expressed in the plan's zone (Section 8.1).
+Two versions of one plan MUST NOT share a local date (ETP-SEM-006).
+
+`parameters.subscribedPowerKva` is the subscribed (apparent) power in
+kilovolt-amperes for which the version's prices hold. A plan that prices
+several subscribed powers is published as one plan per power in 0.1.
+
+### 4.4 Component group
+
+| Field         | Req. | Meaning                                              |
+| ------------- | ---- | ---------------------------------------------------- |
+| `id`          | yes  | Identifier, unique within the version (ETP-SEM-007). |
+| `composition` | yes  | `EXCLUSIVE`, `FIRST_MATCH` or `SUM` (Section 7.2).   |
+| `elements`    | yes  | At least one element, in significant order.          |
+
+A group gathers the elements that compete for one charge, such as "the energy
+price by Tempo colour and hour". Independent charges that add up (an energy
+price and a subscription; an energy price and a separately published network
+charge) belong to different groups.
+
+### 4.5 Tariff element
+
+| Field             | Req. | Meaning                                                                |
+| ----------------- | ---- | ---------------------------------------------------------------------- |
+| `id`              | yes  | Identifier, unique within the version across its groups (ETP-SEM-008). |
+| `conditions`      | no   | Section 4.6. Absent or empty: the element always applies.              |
+| `priceComponents` | yes  | At least one component, at most one per dimension (ETP-SEM-014).       |
+
+### 4.6 Conditions
+
+All conditions present on an element MUST hold for the element to apply
+(logical AND). ETP 0.1 has no OR and no negation: alternatives are written as
+separate elements.
+
+| Condition          | Holds for a span when                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `calendarValue`    | The CONFIRMED observation of `calendarId` for the span's tariff day equals `value` (Section 6.3). |
+| `timeWindows`      | The span lies inside one of the listed windows (at least one window).                             |
+| `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.   |
+
+`calendarValue.calendarId` MUST name a declared calendar reference
+(ETP-SEM-010) and `calendarValue.value` MUST be one of its `values`
+(ETP-SEM-011).
+
+`contractTimeBand` lets a plan price peak and off-peak hours whose windows are
+set per delivery point rather than by the offer: the plan says which band an
+element prices, the contract says when each band applies.
+
+### 4.7 Price component
+
+| Field       | Req.                | Meaning                                               |
+| ----------- | ------------------- | ----------------------------------------------------- |
+| `dimension` | yes                 | `ENERGY` or `SUBSCRIPTION`.                           |
+| `price`     | yes                 | Decimal string, or `null` when unknown (Section 9.4). |
+| `period`    | `SUBSCRIPTION` only | `DAY`, `MONTH` or `YEAR`. Forbidden for `ENERGY`.     |
+
+Units and measurement of each dimension:
+
+| Dimension      | Measured quantity                                        | Unit of price           | Aggregation                                                    | Billing period |
+| -------------- | -------------------------------------------------------- | ----------------------- | -------------------------------------------------------------- | -------------- |
+| `ENERGY`       | Active energy consumed (withdrawn) at the delivery point | `currency` per kWh      | Energy of each span times the price that applies over it       | Not applicable |
+| `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period` | One charge per started or held `period`, as the biller decides | `period`       |
+
+Both prices follow the plan's `priceBasis`. How a subscription charge is
+prorated over a partial period is a billing matter outside ETP.
+
+A `SUBSCRIPTION` component MUST sit in an element without conditions
+(ETP-SEM-013): a standing charge does not depend on the hour or the calendar.
+
+Other dimensions are registered for later versions (Annex C) and are rejected
+by the 0.1 schema.
+
+## 5. Contract
+
+A contract completes a plan with the parameters of one subscription.
+
+| Field                           | Req. | Meaning                                                                                                           |
+| ------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------- |
+| `specVersion`                   | yes  | `"0.1"`.                                                                                                          |
+| `tariffPlanId`                  | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                        |
+| `parameters.subscribedPowerKva` | no   | Subscribed power in kVA (ETP-SEM-016).                                                                            |
+| `parameters.offPeakWindows`     | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. |
+
+A contract is private data. Producers and consumers MUST NOT publish it with
+the plan or in a public catalogue.
+
+ETP 0.1 has no contract segments: a change of subscribed power or off-peak
+windows during a contract is represented by a new contract document. How such
+a change is dated is open question #21 (Annex E).
+
+## 6. Calendar observation snapshot
+
+A snapshot holds what one source reported about one calendar at one time.
+
+| Field         | Req. | Meaning                                                           |
+| ------------- | ---- | ----------------------------------------------------------------- |
+| `specVersion` | yes  | `"0.1"`.                                                          |
+| `calendar`    | yes  | Identifier of the observed calendar.                              |
+| `timeZone`    | yes  | Zone in which the tariff days are dated.                          |
+| `source`      | yes  | `{ id, authority, uri?, licence, attribution }`.                  |
+| `retrievedAt` | yes  | Instant the snapshot was retrieved.                               |
+| `expiresAt`   | no   | Instant after which the snapshot is stale.                        |
+| `days`        | yes  | Per-day observations (Section 6.1); may be empty.                 |
+| `findings`    | yes  | Problems the producer met while reading the source (Section 6.2). |
+
+`source.authority` is `AUTHORITATIVE` when the source publishes the calendar
+itself and `MIRROR` when it republishes another source.
+
+### 6.1 Day observation
+
+| Field            | Req.              | Meaning                                                                 |
+| ---------------- | ----------------- | ----------------------------------------------------------------------- |
+| `calendar`       | yes               | Equal to the snapshot's `calendar` (ETP-SEM-017).                       |
+| `tariffDay`      | yes               | Local date of the tariff day in the snapshot's zone.                    |
+| `status`         | yes               | `CONFIRMED`, `PROVISIONAL` or `UNKNOWN`.                                |
+| `value`          | iff not `UNKNOWN` | The observed value.                                                     |
+| `source`         | yes               | Source of this observation.                                             |
+| `publishedAt`    | no                | Instant at which the source published or updated the value.             |
+| `retrievedAt`    | yes               | Instant at which this observation was retrieved.                        |
+| `expiresAt`      | no                | Expiry of this observation's own source snapshot. Transient, see below. |
+| `sourceRevision` | no                | Opaque revision label given by the source.                              |
+
+Statuses:
+
+- `CONFIRMED`: the source commits to the value for that tariff day.
+- `PROVISIONAL`: the source announces a value it may still change.
+- `UNKNOWN`: the day is known to exist but has no usable value (not yet
+  published, withdrawn, or conflicting). It carries no `value`.
+
+`expiresAt` on a day lets a consumer judge each day's freshness after merging
+snapshots of several sources. It is set when a snapshot is read and is not part
+of a stored observation; a producer that stores days MUST drop it.
+
+### 6.2 Snapshot findings
+
+A finding `{ code, tariffDay?, detail }` reports a source problem without
+changing data silently:
+
+| Code                    | Meaning                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| `SOURCE_CONFLICT`       | Sources disagree on a value; the day is reported `UNKNOWN`.      |
+| `UNEXPECTED_VALUE`      | The source reported a value outside the calendar's known values. |
+| `INCONSISTENT_DATE`     | The source dated a value inconsistently with the tariff day.     |
+| `DUPLICATE_OBSERVATION` | One source reported a day twice with different content.          |
+| `STALE`                 | The snapshot is past its expiry or the consumer's maximum age.   |
+
+### 6.3 Using observations
+
+- A consumer MUST resolve a `calendarValue` condition from a `CONFIRMED`
+  observation only (ETP-SEM-021). A `PROVISIONAL` or `UNKNOWN` observation, or
+  no observation at all, makes the span a `MISSING_CALENDAR_VALUE` gap.
+- A consumer MUST NOT replace a missing value with a default (for example
+  "blue unless told otherwise"), with the previous day's value, or with a
+  forecast.
+- When a snapshot holds several observations for one tariff day, a consumer
+  MUST treat identical ones as one and MUST treat differing ones as `UNKNOWN`
+  for that day (ETP-SEM-018).
+- When several snapshots of one calendar are combined, an `AUTHORITATIVE`
+  value prevails over a `MIRROR` one; two values that disagree make the day
+  `UNKNOWN` with a `SOURCE_CONFLICT` finding. No value is picked silently.
+- Staleness asks for a refresh and a report. It never changes a `CONFIRMED`
+  value already observed and never fills a gap.
+- A `CONFIRMED` value that is not among the calendar reference's `values` is
+  not used (ETP-SEM-020).
+
+## 7. Composition and resolution
+
+### 7.1 Resolution model
+
+Resolution turns a plan, an optional contract and calendar observations into
+prices over a bounded period. A resolver divides the period into spans: it cuts
+each local date at 00:00, at 24:00, at every `dayStartsAt` of the referenced
+calendars, at every boundary of every time window of the effective version and
+at every boundary of the contract's off-peak windows. Every condition is
+constant over a span.
+
+For each span, the resolver determines:
+
+1. the version effective on the span's local date (Section 8.1); none gives a
+   `NO_EFFECTIVE_VERSION` gap;
+2. for each dimension, the contribution of each group (Section 7.2);
+3. the price of the span for that dimension: the sum of the groups'
+   contributions (Section 7.3).
+
+### 7.2 Selection inside a group
+
+Selection is done per dimension. For a span and a dimension _d_, the
+**candidates** of a group are its elements that carry a component of dimension
+_d_. A group with no candidate for _d_ contributes nothing to _d_ and is not an
+error.
+
+Each candidate is evaluated in document order. Its conditions are tested in
+the order `calendarValue`, `timeWindows`, `contractTimeBand`; evaluation of the
+element stops at the first condition that does not hold. A condition whose
+input is missing does not evaluate to false: it makes the whole span a gap,
+`MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3) or
+`MISSING_CONTRACT_PARAMETER` for a contract time band without contract
+off-peak windows.
+
+The **matching** candidates are those whose conditions all hold. Then:
+
+| Composition   | Contribution of the group                                    | No match                  | Several matches            |
+| ------------- | ------------------------------------------------------------ | ------------------------- | -------------------------- |
+| `EXCLUSIVE`   | The price of the single matching candidate.                  | `NO_APPLICABLE_COMPONENT` | `AMBIGUOUS_COMPONENTS` gap |
+| `FIRST_MATCH` | The price of the first matching candidate in document order. | `NO_APPLICABLE_COMPONENT` | First one wins             |
+| `SUM`         | The sum of the prices of all matching candidates.            | `NO_APPLICABLE_COMPONENT` | All add                    |
+
+A group that has candidates for _d_ but no matching one makes the span a
+`NO_APPLICABLE_COMPONENT` gap in every composition: a resolver MUST NOT read
+"nothing matched" as a zero price. A plan that means zero writes an element
+with price `"0"`.
+
+`EXCLUSIVE` fits a regulated price grid, where an overlap is a data defect to
+report; `FIRST_MATCH` fits rules ordered by priority; `SUM` fits surcharges.
+
+### 7.3 Combining groups
+
+The groups of a version always add: the price of a span for dimension _d_ is
+the sum, over the groups, of their contributions to _d_. If any contribution is
+a gap, the span is that gap. If any selected component has a `null` price, the
+span is an `UNKNOWN_PRICE` gap (Section 9.4).
+
+When several gap reasons apply to one span, the resolver reports the first one
+met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
+groups in document order, each giving `MISSING_CALENDAR_VALUE`,
+`MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
+`AMBIGUOUS_COMPONENTS` as found, then `UNKNOWN_PRICE`.
+
+### 7.4 Contract parameters
+
+When a contract is given, its `tariffPlanId` MUST equal the plan's `id`
+(ETP-SEM-015), and its `subscribedPowerKva`, when present, MUST be numerically
+equal to the `subscribedPowerKva` of every version used that declares one
+(ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
+nearest power.
+
+### 7.5 Resolved schedule
+
+A resolved schedule records the `ENERGY` prices of a plan over a period. It
+names the plan (`tariffId`), copies its `currency`, `timeZone` and
+`priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
+and lists the priced `intervals` (ETP-SEM-024), the `versionIds` used in order
+of first use, and the unpriced `gaps` `{ reason, start, detail }` in order.
+
+Each interval gives its local `date`, `startTime`, `endTime` (`24:00` allowed),
+the same bounds as zoned date-times `start` and `end`, `pricePerKwh` (the
+summed `ENERGY` price), the `versionId`, the `componentId` of the element that
+priced it and, when a calendar value selected it, `calendarValue { calendar,
+calendarDay, value }`. Adjacent spans with the same price, version, element and
+calendar value MAY be merged into one interval.
+
+Gap reasons:
+
+| Reason                       | Meaning                                                                |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `MISSING_CALENDAR_VALUE`     | No CONFIRMED observation for a tariff day a condition needs.           |
+| `NO_EFFECTIVE_VERSION`       | No version of the plan covers the local date.                          |
+| `NO_APPLICABLE_COMPONENT`    | A group prices the dimension but none of its elements applies.         |
+| `AMBIGUOUS_COMPONENTS`       | Several elements of an `EXCLUSIVE` group apply.                        |
+| `MISSING_CONTRACT_PARAMETER` | An element needs a contract parameter that is not given.               |
+| `AMBIGUOUS_LOCAL_TIME`       | A span boundary is a nonexistent or repeated local time (Section 8.7). |
+| `UNKNOWN_PRICE`              | The selected price is `null` (Section 9.4).                            |
+
+A schedule with at least one gap is not a complete projection: a consumer MUST
+NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
+at all. A schedule carries `ENERGY` prices only; a resolver that meets
+`SUBSCRIPTION` components in a version it uses reports them in its conversion
+report rather than dropping them silently.
+
+## 8. Temporal semantics
+
+### 8.1 Effective dates
+
+A version with `effective { from, to }` applies to every local date _d_ of the
+plan's zone with `from ≤ d < to`; without `to`, to every _d_ with `from ≤ d`.
+A version takes effect at 00:00 local time on `from` and stops at 00:00 local
+time on `to`.
+
+This holds even for a calendar whose tariff day starts later: for Tempo, the
+slice 00:00–06:00 of the first effective date belongs to the previous tariff
+day but is priced by the new version. This is the current rule of 0.1, kept
+from the reference implementation; whether a version should instead start at
+the calendar's day start is open question #21 (Annex E).
+
+`from` MUST precede `to` (ETP-SEM-005).
+
+### 8.2 Immutable versions and calendar updates
+
+A published version is immutable: its content, and therefore its content hash
+(Section 10.1), never changes. A price change is a new version with its own
+effective range; a correction of erroneous data is a new plan revision in which
+the corrected version has a new content hash. Consumers that stored a version's
+hash detect the correction by comparing hashes.
+
+Calendar observations are not part of a plan. A new, provisional, confirmed or
+corrected observation changes the resolved schedule, never the plan and never a
+version. Tariff definitions and calendar observations are stored, versioned and
+transported separately.
+
+### 8.3 Calendar references and tariff days
+
+For a calendar reference with `dayStartsAt` _s_, the tariff day dated _D_
+covers local time from _D_ at _s_ to _D + 1 day_ at _s_. A span that starts on
+local date _L_ at local time _t_ belongs to tariff day _L_ when _t ≥ s_ and to
+tariff day _L − 1 day_ otherwise.
+
+For the French Tempo calendar `dayStartsAt` is `06:00`: the colour announced
+for 2026-03-02 applies from 2026-03-02 06:00 to 2026-03-03 06:00, Paris time.
+A plan without calendar reference has tariff days equal to local dates.
+
+### 8.4 Publication time and ingestion time
+
+`publishedAt` is when the source published or last updated the data;
+`retrievedAt` is when a producer ingested it. Neither MUST be substituted for
+the other; an unknown `publishedAt` is omitted. Neither is an effective date:
+prices follow `effective`, and calendar values follow `tariffDay`.
+
+### 8.5 Missing, provisional and corrected observations
+
+A missing value is never defaulted (Section 6.3). A provisional value is never
+used for pricing. A corrected value (a CONFIRMED observation that replaces an
+earlier one for the same tariff day) replaces it for every later resolution; a
+consumer that already exported a schedule built on the earlier value SHOULD
+detect the change and re-export.
+
+### 8.6 Time zones and local time
+
+Every local date and time of a plan is in the plan's `timeZone`, and every
+local time of a contract is in the zone of the plan it subscribes to. Time
+windows and off-peak windows are wall-clock times: `22:00–24:00` covers two
+hours on most days and their exact instants follow the zone's offset.
+
+A calendar observation snapshot used with a plan MUST be dated in the plan's
+zone (ETP-SEM-019).
+
+### 8.7 Daylight saving time
+
+On the date of a daylight saving transition, a local time may not exist (the
+clock jumps forward) or may occur twice (the clock goes back). A resolver MUST
+NOT guess an instant for such a boundary. When a span boundary of a local date
+(a window boundary, a day start, the period bounds) is a nonexistent or
+repeated local time, the resolver MUST report the local date from its first
+span boundary onward as an `AMBIGUOUS_LOCAL_TIME` gap. Authors avoid this by
+placing window boundaries outside the transition hour. A deterministic rule
+for such boundaries is open question #71 (Annex E).
+
+## 9. Monetary semantics
+
+### 9.1 Currency and decimal representation
+
+Every price of a plan is in the plan's `currency`; 0.1 has no currency
+conversion. Prices are decimal strings (Section 3.2). Producers and consumers MUST NOT pass
+a price through binary floating point at any stage: parsing, summing, comparing
+or serialising. Implementations use an arbitrary-precision decimal type.
+
+### 9.2 Rounding
+
+ETP prescribes no rounding. A producer MUST write the price with the precision
+of its source. A consumer MUST NOT round a price, or a sum of prices
+(Section 7.3), before it exports it; rounding to a target format's precision
+is the exporter's decision, and a loss of precision is reported in its
+conversion report with category `PRECISION_LOSS`.
+
+### 9.3 Tax basis
+
+`priceBasis` states whether all prices of the plan include taxes
+(`TAX_INCLUDED`) or exclude them (`TAX_EXCLUDED`). ETP 0.1 carries no tax rate
+and no tax component. A consumer MUST NOT infer a tax rate, convert a price
+from one basis to the other with an assumed rate, or relabel the basis. A
+conversion that needs a rate the source does not state reports it as
+`MISSING_DATA`.
+
+### 9.4 Zero, negative and unknown prices
+
+`"0"` is a valid price meaning "free". A negative `ENERGY` price is valid and
+means the consumer is paid for consumption. Neither is a placeholder.
+
+`price: null` means the price exists but is not known to the producer. It MUST
+NOT be read as zero, and a consumer MUST NOT fill it from another version,
+another element or a default. A span whose selected component has a `null`
+price is an `UNKNOWN_PRICE` gap. A producer MUST use `null` rather than omit a
+component it knows exists without knowing its price.
+
+## 10. Identity and versioning
+
+### 10.1 Content identity
+
+The content identity of a version is the lowercase hexadecimal SHA-256 digest
+[FIPS 180-4] of the UTF-8 bytes of the version object serialised with the JSON
+Canonicalization Scheme [RFC8785]. The version object is taken exactly as it
+appears in the plan, every member included. The content identity of a plan
+revision is computed the same way over the whole plan document.
+
+ETP 0.1 documents hold only strings, `null`, objects and arrays, so the
+canonical form is: no insignificant whitespace, object members sorted by the
+UTF-16 code units of their names, strings escaped as RFC 8785 prescribes. An
+implementation that hashes an in-memory value MUST refuse a non-finite number.
+
+`id` fields are producer labels; two versions with equal content identity are
+the same version. A plan's `id` is stable across its revisions, which add or
+replace versions (Section 8.2); 0.1 has no revision number, consumers compare
+content identities.
+
+### 10.2 Specification versions
+
+`specVersion` has the form `MAJOR.MINOR`. Within a major version ≥ 1, a minor
+version only adds optional members and values. While the major version is 0,
+any minor version MAY change incompatibly.
+
+A consumer MUST refuse a document whose major version it does not implement,
+and MUST refuse a document whose minor version is newer than the newest minor
+it implements for that major (ETP-SEM-001). A consumer MUST NOT drop unknown
+members to make a newer document fit an older schema.
+
+## 11. Extensions
+
+`extensions` is an object whose member names are namespace URIs and whose
+values are defined by the owner of each namespace. A consumer that does not
+implement a namespace MUST ignore its member, and MUST NOT change how it reads
+the rest of the plan because of it.
+
+`requiredExtensions` lists namespace URIs without which the plan cannot be
+read correctly. A consumer MUST refuse a plan that lists a namespace it does
+not implement (ETP-SEM-002); it MUST NOT fall back to ignoring it. A producer
+SHOULD list a namespace as required only when ignoring it would change a price.
+
+Extensions MUST NOT redefine a member of this specification. Extension data
+never makes a schema-invalid document valid.
+
+## 12. Conversion reports
+
+### 12.1 Report
+
+Every import into ETP and every export from ETP produces a conversion report
+with `specVersion`, a `status`, the `source` `{ format, sourceId, revision?,
+licence }` of the converted input, and `findings`: every feature that was not
+carried, approximated or assumed. Statuses:
+
+- `LOSSLESS`: the output carries every feature of the input that matters to
+  prices.
+- `PARTIAL`: an output is produced, but some features were not carried or were
+  assumed. At least one finding explains it (ETP-SEM-023).
+- `UNSUPPORTED`: no usable output; at least one finding explains why
+  (ETP-SEM-023).
+
+A converter MUST NOT drop a feature without a finding.
+
+### 12.2 Findings
+
+A finding `{ code, category, path?, detail }` has a stable machine-readable
+`code` (uppercase letters, digits and underscores, defined by each converter),
+a `category`, an optional JSON Pointer [RFC6901] `path` into the source
+document, and a human-readable `detail`.
+
+| Category              | Meaning                                                                |
+| --------------------- | ---------------------------------------------------------------------- |
+| `UNSUPPORTED_FEATURE` | The source uses a feature the target cannot express.                   |
+| `UNMAPPED_FIELD`      | A source field was not carried to the target.                          |
+| `ASSUMPTION`          | The converter supplied a value or reading the source does not state.   |
+| `MISSING_DATA`        | Data needed for a complete output is absent from the source.           |
+| `PRECISION_LOSS`      | A value was rounded or truncated.                                      |
+| `LICENSING`           | A licence condition restricts the use or redistribution of the output. |
+
+### 12.3 The LOSSLESS rule
+
+A report MUST NOT have status `LOSSLESS` if it holds a finding of category
+`UNSUPPORTED_FEATURE`, `UNMAPPED_FIELD`, `MISSING_DATA` or `PRECISION_LOSS`
+(ETP-SEM-022). Findings of category `ASSUMPTION` or `LICENSING` are compatible
+with `LOSSLESS`: they inform without marking a loss. A converter whose
+assumption changes a price SHOULD report the result as `PARTIAL`.
+
+## 13. Semantic rules
+
+The rules below cover what the JSON Schemas cannot express. Each has a stable
+code; a validator reports a violation with that code, the document concerned
+and, where one exists, a JSON Pointer to the offending value. A document that
+violates a rule marked **document** is invalid. A rule marked **use** applies
+when documents are combined or consumed; a consumer that violates it is not
+conformant.
+
+Codes are never reused. A rule withdrawn in a later version keeps its number,
+marked withdrawn.
+
+| Code        | Name                           | Applies to               | Kind     |
+| ----------- | ------------------------------ | ------------------------ | -------- |
+| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION       | every document           | use      |
+| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION | tariff plan              | use      |
+| ETP-SEM-003 | UNKNOWN_TIME_ZONE              | plan, snapshot, schedule | document |
+| ETP-SEM-004 | DUPLICATE_VERSION_ID           | tariff plan              | document |
+| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE          | tariff plan              | document |
+| ETP-SEM-006 | VERSION_OVERLAP                | tariff plan              | document |
+| ETP-SEM-007 | DUPLICATE_GROUP_ID             | tariff plan              | document |
+| ETP-SEM-008 | DUPLICATE_ELEMENT_ID           | tariff plan              | document |
+| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE   | tariff plan              | document |
+| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE     | tariff plan              | document |
+| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE         | tariff plan              | document |
+| ETP-SEM-012 | EMPTY_TIME_WINDOW              | tariff plan, contract    | document |
+| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION    | tariff plan              | document |
+| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT | tariff plan              | document |
+| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH         | contract with plan       | use      |
+| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH      | contract with plan       | use      |
+| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH  | snapshot                 | document |
+| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS   | snapshot                 | use      |
+| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH | snapshot with plan       | use      |
+| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE      | snapshot with plan       | use      |
+| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED | resolution               | use      |
+| ETP-SEM-022 | LOSSLESS_WITH_LOSS             | conversion report        | document |
+| ETP-SEM-023 | STATUS_WITHOUT_FINDING         | conversion report        | document |
+| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER        | resolved schedule        | document |
+
+- **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
+  `specVersion` and _M.n_ the newest version of major _M_ the consumer
+  implements. The consumer MUST refuse the document when it implements no
+  version of major _M_, or when _m > n_. Reported at `/specVersion`.
+- **ETP-SEM-002 UNSUPPORTED_REQUIRED_EXTENSION.** A consumer MUST refuse a plan
+  when an entry of `requiredExtensions` is a namespace it does not implement.
+  Reported at `/requiredExtensions/<i>` for each such entry.
+- **ETP-SEM-003 UNKNOWN_TIME_ZONE.** `timeZone` MUST name a zone or link of the
+  IANA Time Zone Database known to the validator. Reported at `/timeZone`.
+- **ETP-SEM-004 DUPLICATE_VERSION_ID.** No two entries of `versions` have the
+  same `id`. Reported at `/versions/<j>/id` for every entry after the first
+  holding that `id`.
+- **ETP-SEM-005 EMPTY_EFFECTIVE_RANGE.** When `effective.to` is present, it MUST
+  be a later date than `effective.from`. Reported at `/versions/<i>/effective`.
+- **ETP-SEM-006 VERSION_OVERLAP.** For any two versions _a_ and _b_, the ranges
+  `[a.from, a.to)` and `[b.from, b.to)`, where an absent `to` is unbounded, MUST
+  NOT share a date. Gaps between versions are allowed. Reported at
+  `/versions/<j>/effective` for the later of the two in document order.
+- **ETP-SEM-007 DUPLICATE_GROUP_ID.** Within one version, no two groups have the
+  same `id`. Reported at `/versions/<i>/componentGroups/<j>/id`.
+- **ETP-SEM-008 DUPLICATE_ELEMENT_ID.** Within one version, no two elements have
+  the same `id`, whether in the same group or not. Reported at the second
+  element's `id`.
+- **ETP-SEM-009 DUPLICATE_CALENDAR_REFERENCE.** No two entries of
+  `calendarReferences` have the same `calendarId`. Reported at
+  `/calendarReferences/<j>/calendarId`.
+- **ETP-SEM-010 UNKNOWN_CALENDAR_REFERENCE.** Every `conditions.calendarValue.calendarId`
+  MUST equal the `calendarId` of an entry of `calendarReferences`. Reported at
+  the condition's `calendarId`.
+- **ETP-SEM-011 UNKNOWN_CALENDAR_VALUE.** Every `conditions.calendarValue.value`
+  MUST be one of the `values` of the referenced calendar. Reported at the
+  condition's `value`. Not reported when ETP-SEM-010 already applies to the same
+  condition.
+- **ETP-SEM-012 EMPTY_TIME_WINDOW.** In every time window of a plan
+  (`conditions.timeWindows`) and of a contract (`parameters.offPeakWindows`),
+  `start` MUST be earlier than `end`, with `24:00` read as the end of the date.
+  Reported at the window.
+- **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
+  dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `timeWindows` or
+  `contractTimeBand` condition. Reported at the element's `conditions`.
+- **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
+  element have the same `dimension`. Reported at the second component.
+- **ETP-SEM-015 CONTRACT_PLAN_MISMATCH.** When a contract is used with a plan,
+  its `tariffPlanId` MUST equal the plan's `id`; the consumer refuses the pair
+  otherwise. Reported at the contract's `/tariffPlanId`.
+- **ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH.** When a contract with
+  `parameters.subscribedPowerKva` is used with a version that has
+  `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
+  (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. Reported at
+  the contract's `/parameters/subscribedPowerKva`.
+- **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
+  `calendar` equal to the snapshot's `calendar`. Reported at
+  `/days/<i>/calendar`.
+- **ETP-SEM-018 CONFLICTING_DAY_OBSERVATIONS.** When a snapshot holds more than
+  one entry of `days` for one `tariffDay`, a consumer MUST treat entries with the
+  same source, status and value as one, and MUST treat the day as `UNKNOWN` when
+  they differ. It MUST NOT pick one of the differing entries.
+- **ETP-SEM-019 OBSERVATION_TIME_ZONE_MISMATCH.** A snapshot used to resolve a
+  plan MUST have the same `timeZone` as the plan; the consumer refuses the
+  snapshot otherwise. Reported at the snapshot's `/timeZone`.
+- **ETP-SEM-020 UNDECLARED_OBSERVED_VALUE.** When a snapshot is used with a plan,
+  an observed `value` that is not among the `values` of the plan's calendar
+  reference with the same `calendarId` MUST NOT select an element; the day is
+  treated as missing (`MISSING_CALENDAR_VALUE` gap) and the consumer reports it.
+- **ETP-SEM-021 NON_CONFIRMED_OBSERVATION_USED.** A resolver MUST evaluate a
+  `calendarValue` condition only from a `CONFIRMED` observation. A span whose
+  tariff day has only `PROVISIONAL` or `UNKNOWN` observations, or none, is a
+  `MISSING_CALENDAR_VALUE` gap, never an interval.
+- **ETP-SEM-022 LOSSLESS_WITH_LOSS.** A report with status `LOSSLESS` MUST NOT
+  hold a finding of category `UNSUPPORTED_FEATURE`, `UNMAPPED_FIELD`,
+  `MISSING_DATA` or `PRECISION_LOSS`. Reported at `/status`.
+- **ETP-SEM-023 STATUS_WITHOUT_FINDING.** A report with status `PARTIAL` or
+  `UNSUPPORTED` MUST hold at least one finding. Reported at `/findings`.
+- **ETP-SEM-024 SCHEDULE_INTERVAL_ORDER.** In a resolved schedule, each interval
+  has `startTime` earlier than `endTime`; intervals are sorted by `start`; no two
+  intervals overlap; each interval lies within `period`; and each `versionId` of
+  an interval appears in `versionIds`. Reported at the first offending interval.
+
+## 14. Security and privacy considerations
+
+A contract, combined with a delivery point, is personal data (Section 5);
+plans and snapshots are public. A consumer MUST validate a document against
+its schema and Section 13 before use, and SHOULD bound the periods it resolves.
+
+## 15. Conformance
+
+A **conforming document** validates against its schema and violates no
+**document** rule of Section 13. A **conforming consumer** refuses
+non-conforming documents, applies the **use** rules and, when it resolves
+plans, follows Sections 6.3, 7 and 8.
+
+Language-independent cases are described in
+[`conformance/README.md`](conformance/README.md). ETP 0.1 ships schema cases
+only; semantic and resolution cases are tracked in #59.
+
+## Annex A. EV-charging profile (non-normative)
+
+Public EV charging prices sessions: a fee per session, prices per hour plugged
+in or parked, minimum and maximum session prices, step sizes and reservation
+fees. None belongs to an energy supply offer or to the ETP core. Such features
+stay in the native OCPI passthrough and the OCPI exporter, which reports in its
+conversion report any feature it cannot carry. A later version may define an EV
+profile as an extension namespace (Section 11) using dimensions of Annex C.
+
+## Annex B. Comparison with OCPI Tariffs (non-normative)
+
+OCPI 2.2.1 defines how a charge point operator publishes the price of a
+charging session to roaming partners. ETP is a supply-tariff model that this
+project exports to OCPI, so the two share some concepts. This annex compares
+them in this project's own words; it reproduces no text or schema of OCPI.
+Facts about OCPI are taken from
+[docs/research/ocpi-tariffs.md](../docs/research/ocpi-tariffs.md) (spec tag
+`v2.2.1-d2`, commit `d7d82b6`).
+
+| Concept                                     | OCPI 2.2.1                                           | ETP 0.1                                                   | Verdict           |
+| ------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- | ----------------- |
+| Tariff with currency                        | One tariff object per offer and validity window      | Plan with several versions                                | Generalized       |
+| Validity period                             | Start and end as UTC timestamps on the tariff        | Half-open local-date ranges per version                   | Generalized       |
+| Element with price components               | Elements listing components and restrictions         | Elements inside groups, with conditions                   | Retained          |
+| Combination of elements                     | First matching element per dimension, dimensions add | `EXCLUSIVE`, `FIRST_MATCH` or `SUM` per group, groups add | Generalized       |
+| No matching element                         | The dimension costs nothing                          | Explicit `NO_APPLICABLE_COMPONENT` gap                    | Not retained      |
+| Energy price per kWh                        | Energy dimension                                     | `ENERGY`                                                  | Retained          |
+| Session fee, time, parking time             | Flat, time and parking-time dimensions               | Not in core                                               | Profile (Annex A) |
+| Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month or year                     | ETP only          |
+| Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
+| Day-of-week and date restrictions           | Present                                              | Absent in 0.1                                             | Not supported     |
+| Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
+| Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
+| Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | ETP only          |
+| Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | ETP only          |
+| Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, no rate                           | Generalized       |
+| Step size, minimum and maximum price        | Present                                              | Absent                                                    | Profile (Annex A) |
+| Time zone                                   | Carried by the location, not the tariff              | Carried by the plan                                       | Generalized       |
+| Unknown price                               | Not representable                                    | `null` price, `UNKNOWN_PRICE` gap                         | ETP only          |
+| Conversion loss reporting                   | Not part of the protocol                             | Conversion reports                                        | ETP only          |
+
+The OCPI exporter projects a resolved schedule onto OCPI tariff elements over
+a bounded period; it reports every ETP feature it cannot carry.
+
+## Annex C. Registered future dimensions (non-normative)
+
+These dimension names are reserved for later versions or profiles. The 0.1
+schema rejects them; a producer MUST NOT emit them in a 0.1 document.
+
+| Dimension         | Intended meaning                                                  |
+| ----------------- | ----------------------------------------------------------------- |
+| `FLAT`            | A fixed amount per occurrence (per session in the EV profile).    |
+| `TIME`            | A price per unit of elapsed time while a service is used.         |
+| `CAPACITY`        | A price per unit of subscribed or contracted capacity per period. |
+| `DEMAND`          | A price per unit of measured peak power over a billing period.    |
+| `REACTIVE_ENERGY` | A price per kvarh of reactive energy beyond an allowance.         |
+| `FEED_IN_ENERGY`  | A price per kWh of energy injected into the grid.                 |
+
+## Annex D. PriceIndex (reserved, non-normative)
+
+Dynamic offers derive prices from a published index (a day-ahead market price
+plus a margin, say). The name `PriceIndex` is reserved for that future object;
+0.1 defines nothing under it. Design work is tracked in #26.
+
+## Annex E. Open questions
+
+| #        | Question                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| #21      | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
+| #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
+| #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
+| #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
+| #59      | Semantic and resolution conformance cases, compatibility matrix.                                                       |
+| #63, #65 | How are taxes and levies represented as components with rates?                                                         |
+| #22      | Content-addressed identifiers beyond version hashes.                                                                   |
+| —        | Should a resolved interval name every contributing element when several groups add up? 0.1 names one.                  |
+| —        | Should `NO_APPLICABLE_COMPONENT` remain a gap for `SUM` groups, or may a `SUM` group contribute nothing?               |
+
+## Annex F. References
+
+### Normative
+
+- [RFC2119] RFC 2119, Key words for use in RFCs to Indicate Requirement Levels.
+- [RFC8174] RFC 8174, Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words.
+- [RFC3339] RFC 3339, Date and Time on the Internet: Timestamps.
+- [RFC6901] RFC 6901, JavaScript Object Notation (JSON) Pointer.
+- [RFC8785] RFC 8785, JSON Canonicalization Scheme (JCS).
+- [FIPS 180-4] NIST, "Secure Hash Standard (SHS)", FIPS PUB 180-4, August 2015.
+- [ISO 4217] ISO, "Codes for the representation of currencies".
+- [IANA TZ] IANA Time Zone Database, <https://www.iana.org/time-zones>.
+- [JSON Schema] JSON Schema draft 2020-12, <https://json-schema.org/draft/2020-12>.
+
+### Informative
+
+Research notes of this repository, each recording the upstream revision it
+inspected:
+
+| Note                                                                      | Subject                                   | Pinned revision                                       |
+| ------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
+| [benchmark.md](../docs/research/benchmark.md)                             | Cross-project comparison                  | see each note                                         |
+| [ocpi-tariffs.md](../docs/research/ocpi-tariffs.md)                       | OCPI 2.2.1 Tariffs, `ocpi-tariffs` crate  | spec `v2.2.1-d2` (`d7d82b6`); crate `0.54.0`          |
+| [ev-charge-ledger.md](../docs/research/ev-charge-ledger.md)               | EV Charge Ledger estimate API             | `6d0b423` (crate `=0.51.0`)                           |
+| [gladys-energy-contracts.md](../docs/research/gladys-energy-contracts.md) | Gladys contract catalogue and rule engine | `207bf96`; Gladys core `6632ec8`                      |
+| [french-tariff-data.md](../docs/research/french-tariff-data.md)           | CRE price history, Tempo and EJP rules    | CRE files of 2026-11-30 (sha256 in note)              |
+| [tariff-core.md](../docs/research/tariff-core.md)                         | Plan, version and contract schema (AU)    | `28e9335` (`2026.10.1`)                               |
+| [tariff-catalogue.md](../docs/research/tariff-catalogue.md)               | Append-only tariff catalogue              | `c006d7d`                                             |
+| [energieid-energy-cost.md](../docs/research/energieid-energy-cost.md)     | Bill calculator, Belgian data             | `52f477b` (`v0.9.0`)                                  |
+| [open-energy-tariffs.md](../docs/research/open-energy-tariffs.md)         | Community tariff database                 | `0fcb9f1`                                             |
+| [bo4e-mako.md](../docs/research/bo4e-mako.md)                             | BO4E schemas, mako, billing (DE)          | BO4E `v202607.1.0`; mako `v0.48.0`; billing `v0.17.0` |
+| [ratebook.md](../docs/research/ratebook.md)                               | US tariff schema and dataset              | `d6acd29` (`v0.2.0`)                                  |
+| [edf-simulateur-prix.md](../docs/research/edf-simulateur-prix.md)         | French offer comparator, Tempo and EJP    | `fedfe3f`                                             |
+
+OCPI is used as a conceptual reference only. Its specification text is
+licensed CC BY-ND 4.0 (`ocpi/ocpi`, `copyright.asciidoc` at `3979887793d9`);
+this document contains none of it.
