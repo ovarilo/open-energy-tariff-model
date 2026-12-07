@@ -221,6 +221,16 @@ describe('SUM', () => {
     expect(gaps(s)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
   });
 
+  test('a total keeps the largest number of fractional digits of its terms, unrounded (§9.2)', () => {
+    const s = resolve(
+      local(
+        group('g', 'SUM', element('a', '0.1', MORNING), element('b', '0.25', MORNING)),
+        group('h', 'SUM', element('c', '0.10', AFTERNOON), element('d', '0.2', AFTERNOON)),
+      ),
+    );
+    expect(s.intervals.map((i) => i.pricePerKwh)).toStrictEqual(['0.35', '0.30']);
+  });
+
   test('a total of more than 20 significant digits is exact, never rounded', () => {
     const s = resolve(
       local(group('g', 'SUM', element('long', '0.12345678901234567890123'), element('b', '0.1'))),
