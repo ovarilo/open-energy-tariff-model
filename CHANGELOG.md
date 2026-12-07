@@ -30,6 +30,9 @@
   `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
 - The resolver's refusal of a plan with several calendar dependencies now names the ETP 0.1
   reference resolver instead of milestone M0.
+- The conformance manifest schema refuses a conversion or round-trip case that expects
+  `UNSUPPORTED` and names an `output`, which no implementation could pass; no existing case is
+  judged differently and no manifest changes version.
 
 ### Added
 
