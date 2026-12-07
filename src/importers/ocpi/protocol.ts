@@ -4,10 +4,12 @@ import {
   withClassifiedWarnings,
   type ConversionResult,
 } from '../../domain/conversion.ts';
+import { jsonPointer } from '../../domain/json-pointer.ts';
 import { ocpiTariff221SchemaIssues } from '../../validation/ocpi/validate-tariff.ts';
 
 /**
- * OCPI protocol checks of a native tariff: the OCPI 2.2.1 JSON Schema only.
+ * OCPI protocol checks of a native tariff: the OCPI 2.2.1 JSON Schema, and
+ * DateTime values that match its pattern but name no instant.
  * Whether the pivot can carry the tariff is the mapping's concern, and the
  * projection coverage checks of `validateOcpiTariff221` stay with the
  * exporter (#35).
@@ -16,15 +18,59 @@ import { ocpiTariff221SchemaIssues } from '../../validation/ocpi/validate-tariff
 /** A value that does not match the OCPI 2.2.1 tariff schema is not carried. */
 const SCHEMA_INVALID = ['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD'] as const;
 
-/** One classified finding per schema error, located by JSON Pointer; empty when valid. */
+/**
+ * One classified finding per schema error, located by JSON Pointer, then one
+ * per DateTime field that the schema pattern accepts but that names no
+ * instant; empty when valid.
+ */
 export function ocpiSchemaFindings(json: unknown): readonly ConversionFinding[] {
   const [code, category] = SCHEMA_INVALID;
-  return ocpiTariff221SchemaIssues(json).map((issue) => ({
+  const schemaFindings = ocpiTariff221SchemaIssues(json).map((issue) => ({
     code,
     category,
     path: issue.path,
     detail: issue.message,
   }));
+  const reported = new Set<string | undefined>(schemaFindings.map((finding) => finding.path));
+  return [
+    ...schemaFindings,
+    ...ocpiDateTimeFindings(json).filter((finding) => !reported.has(finding.path)),
+  ];
+}
+
+/** An OCPI DateTime, which is UTC whether or not it ends with `Z`. */
+export function ocpiInstant(value: string): Temporal.Instant {
+  return Temporal.Instant.from(value.endsWith('Z') ? value : `${value}Z`);
+}
+
+const DATE_TIME_FIELDS = ['last_updated', 'start_date_time', 'end_date_time'] as const;
+
+/**
+ * One `OCPI_SCHEMA_INVALID` finding per DateTime field of the tariff that
+ * does not parse as `ocpiInstant` parses it: the schema pattern bounds each
+ * part but not the calendar, so `2024-02-30T00:00:00Z` matches it. Fields
+ * that are absent or not strings are left to the schema.
+ */
+export function ocpiDateTimeFindings(json: unknown): readonly ConversionFinding[] {
+  if (typeof json !== 'object' || json === null) return [];
+  const [code, category] = SCHEMA_INVALID;
+  return DATE_TIME_FIELDS.flatMap((field) => {
+    const value: unknown = (json as Record<string, unknown>)[field];
+    if (typeof value !== 'string') return [];
+    try {
+      ocpiInstant(value);
+      return [];
+    } catch {
+      return [
+        {
+          code,
+          category,
+          path: jsonPointer(field),
+          detail: `${field} = ${JSON.stringify(value)} is not a date and time that exists`,
+        },
+      ];
+    }
+  });
 }
 
 /** Raw input: UTF-8 bytes, or text already decoded. */

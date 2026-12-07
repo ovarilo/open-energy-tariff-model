@@ -284,10 +284,13 @@ a zero one. An invalid time zone
 (`NO_WHOLE_LOCAL_DAY`) also give no plan. A schema-invalid tariff is refused with classified
 findings before any mapping (validation of the OCPI protocol only; projection
 coverage stays with #35, Separate OCPI protocol validation from projection
-coverage validation). Cases: `ocpi:conversion/free-of-charge-flat`,
+coverage validation). So is a DateTime that matches the schema pattern but
+names no day of the calendar, such as 30 February: one `OCPI_SCHEMA_INVALID`
+finding per such field. Cases: `ocpi:conversion/free-of-charge-flat`,
 `ocpi:conversion/time-zone-missing`, `ocpi:conversion/time-zone-invalid-name`,
 `ocpi:conversion/time-zone-invalid-offset`,
 `ocpi:conversion/validity-no-whole-day`, `ocpi:conversion/invalid-document`,
+`ocpi:conversion/impossible-date-time`,
 `ocpi:conversion/invalid-json`.
 
 The import is `LOSSLESS` when all of the following hold:

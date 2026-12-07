@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { toConversionReport } from '../../src/domain/conversion-report.ts';
+import type { ConversionResult } from '../../src/domain/conversion.ts';
 import type { TariffPlan } from '../../src/domain/tariff-plan.ts';
 import { exportNativeOcpiTariff221 } from '../../src/exporters/ocpi/export-native.ts';
 import {
   importNativeOcpiTariff221,
+  importNativeOcpiTariff221Source,
   NATIVE_OCPI_221_FORMAT,
   nativeOcpiToTariffPlan,
   type NativeOcpiTariff221,
@@ -391,4 +393,63 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
       validatePivotSemantics({ report: schemaValid('conversion-report', converted) }, consumer),
     ).toEqual([]);
   });
+});
+
+describe('impossible OCPI DateTime values', () => {
+  // The schema pattern bounds each part, not the calendar: 30 February and
+  // 31 April match it but name no instant.
+  const fields = [
+    ['last_updated', '2024-02-30T00:00:00Z'],
+    ['start_date_time', '2024-04-31T00:00:00Z'],
+    ['end_date_time', '2024-02-30T00:00:00'],
+  ] as const;
+  const withField = (field: string, value: string) => ({
+    ...(minimal().tariff as object),
+    [field]: value,
+  });
+  const findingsOf = (result: ConversionResult<unknown>) =>
+    toConversionReport(result, {
+      format: NATIVE_OCPI_221_FORMAT,
+      sourceId: 'impossible-date-time',
+      licence: 'CC0-1.0',
+    }).findings.map(({ code, category, path }) => [code, category, path]);
+
+  test.each(fields)('refuses %s = %s in a parsed object', (field, value) => {
+    const result = importNativeOcpiTariff221(withField(field, value));
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(findingsOf(result)).toEqual([['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD', `/${field}`]]);
+  });
+
+  test.each(fields)('refuses %s = %s in a raw source', (field, value) => {
+    const result = importNativeOcpiTariff221Source(JSON.stringify(withField(field, value)));
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(findingsOf(result)).toEqual([['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD', `/${field}`]]);
+  });
+
+  test('reports one finding per impossible field', () => {
+    const tariff = Object.fromEntries(fields.map(([field, value]) => [field, value]));
+    const result = importNativeOcpiTariff221({ ...(minimal().tariff as object), ...tariff });
+    expect(findingsOf(result)).toEqual(
+      fields.map(([field]) => ['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD', `/${field}`]),
+    );
+  });
+
+  test.each(fields)(
+    'nativeOcpiToTariffPlan refuses %s = %s in a hand-built native tariff, without throwing',
+    (field, value) => {
+      const native = {
+        kind: 'NATIVE_OCPI_2.2.1',
+        tariff: withField(field, value),
+      } as unknown as NativeOcpiTariff221; // built by hand, bypassing the import
+      const result = nativeOcpiToTariffPlan(native, {
+        timeZone: 'Europe/Paris',
+        offer: 'Synthetic offer',
+      });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(findingsOf(result)).toEqual([['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD', `/${field}`]]);
+    },
+  );
 });

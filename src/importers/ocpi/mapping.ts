@@ -29,6 +29,7 @@ import {
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
+import { ocpiDateTimeFindings, ocpiInstant, refused } from './protocol.ts';
 
 /**
  * Mapping a native OCPI 2.2.1 tariff to a pivot tariff plan exists to show
@@ -91,6 +92,10 @@ export function nativeOcpiToTariffPlan(
   options: NativeOcpiMappingOptions,
 ): ConversionResult<TariffPlan> {
   const { tariff } = native;
+  // A native tariff built without the importer may hold a DateTime that
+  // names no instant, such as 30 February: refused as the importer does.
+  const dateTimeFindings = ocpiDateTimeFindings(tariff);
+  if (dateTimeFindings.length > 0) return refused(dateTimeFindings);
   const unmapped: UnmappedFeature[] = [];
   const warnings: ConversionFinding[] = [];
   const elements: TariffElement[] = [];
@@ -112,11 +117,14 @@ export function nativeOcpiToTariffPlan(
 
   tariff.elements.forEach((element, i) => {
     const restrictions = element.restrictions ?? {};
+    const consequence = element.price_components.some((component) => component.type === 'ENERGY')
+      ? 'an ENERGY price under it is mapped as unknown'
+      : 'the element prices no ENERGY; its other dimensions are not mapped';
     const restrictionFinding = (key: string, code: UnmappedFeatureCode, detail: string) =>
       unmapped.push({
         code,
         source: `elements[${i}].restrictions.${key}`,
-        detail,
+        detail: `${detail}; ${consequence}`,
         category: 'UNSUPPORTED_FEATURE',
         path: jsonPointer('elements', i, 'restrictions', key),
       });
@@ -128,8 +136,8 @@ export function nativeOcpiToTariffPlan(
         key,
         code,
         code === 'EFFECTIVE_DATES'
-          ? `Restriction ${key} = ${String(restrictions[key])} would need a version per date range; an ENERGY price under it is mapped as unknown`
-          : `Restriction ${key} = ${JSON.stringify(restrictions[key])} cannot be evaluated by the energy IR; an ENERGY price under it is mapped as unknown`,
+          ? `Restriction ${key} = ${String(restrictions[key])} would need a version per date range`
+          : `Restriction ${key} = ${JSON.stringify(restrictions[key])} cannot be evaluated by the energy IR`,
       );
     }
     const window = timeWindowOf(restrictions);
@@ -138,7 +146,7 @@ export function nativeOcpiToTariffPlan(
       restrictionFinding(
         'start_time',
         'PRICING_RESTRICTION',
-        `start_time equal to end_time (${restrictions.start_time}) has no defined meaning; an ENERGY price under it is mapped as unknown`,
+        `start_time equal to end_time (${restrictions.start_time}) has no defined meaning`,
       );
     }
     const days = daysOf(restrictions.day_of_week);
@@ -147,7 +155,7 @@ export function nativeOcpiToTariffPlan(
       restrictionFinding(
         'day_of_week',
         'PRICING_RESTRICTION',
-        'An empty day_of_week has no defined meaning; an ENERGY price under it is mapped as unknown',
+        'An empty day_of_week has no defined meaning',
       );
     }
 
@@ -302,7 +310,7 @@ export function nativeOcpiToTariffPlan(
     provenance: {
       format: NATIVE_OCPI_221_FORMAT,
       sourceId: id,
-      publishedAt: instantOf(tariff.last_updated).toString(),
+      publishedAt: ocpiInstant(tariff.last_updated).toString(),
       licence: 'NOASSERTION',
     },
   };
@@ -326,11 +334,6 @@ function ianaTimeZone(timeZone: unknown): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/** An OCPI DateTime, which is UTC whether or not it ends with `Z`. */
-function instantOf(value: string): Temporal.Instant {
-  return Temporal.Instant.from(value.endsWith('Z') ? value : `${value}Z`);
 }
 
 /**
@@ -440,7 +443,7 @@ function effectiveDates(
   const localDate = (field: 'start_date_time' | 'end_date_time'): LocalDate | undefined => {
     const value = tariff[field];
     if (value === undefined) return undefined;
-    const local = instantOf(value).toZonedDateTimeISO(timeZone);
+    const local = ocpiInstant(value).toZonedDateTimeISO(timeZone);
     if (local.equals(local.startOfDay())) return local.toPlainDate().toString();
     const isStart = field === 'start_date_time';
     const date = (isStart ? local.toPlainDate().add({ days: 1 }) : local.toPlainDate()).toString();

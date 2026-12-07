@@ -721,6 +721,29 @@
       }
     },
     {
+      "id": "conversion/impossible-date-time",
+      "kind": "conversion",
+      "category": "structural-validation",
+      "features": ["source-refusal"],
+      "specSections": ["12.2"],
+      "description": "A validity start on 30 February and a last update on 31 April: both match the DateTime pattern but name no instant, so the tariff is refused before any mapping, one finding per field.",
+      "input": {
+        "document": "tariffs/impossible-date-time.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          { "code": "OCPI_SCHEMA_INVALID", "category": "UNMAPPED_FIELD", "path": "/last_updated" },
+          {
+            "code": "OCPI_SCHEMA_INVALID",
+            "category": "UNMAPPED_FIELD",
+            "path": "/start_date_time"
+          }
+        ]
+      }
+    },
+    {
       "id": "conversion/invalid-json",
       "kind": "conversion",
       "category": "structural-validation",
