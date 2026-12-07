@@ -366,9 +366,12 @@ changing data silently:
 - When a snapshot holds several observations for one tariff day, a consumer
   MUST treat identical ones as one and MUST treat differing ones as `UNKNOWN`
   for that day (ETP-SEM-018).
-- When several snapshots of one calendar are combined, an `AUTHORITATIVE`
-  value prevails over a `MIRROR` one; two values that disagree make the day
-  `UNKNOWN` with a `SOURCE_CONFLICT` finding. No value is picked silently.
+- When several snapshots of one calendar are combined, any two sources whose
+  observations of a day carry different values make that day `UNKNOWN` with a
+  `SOURCE_CONFLICT` finding, whatever their authority: no value is picked
+  silently. Authority only chooses among observations that agree: the
+  `AUTHORITATIVE` one is kept over a `MIRROR` one, and a `MIRROR` observation
+  is kept only where no authoritative one carries a value.
 - Staleness asks for a refresh and a report. It never changes a `CONFIRMED`
   value already observed and never fills a gap.
 - A `CONFIRMED` value that is not among the calendar reference's `values` is
@@ -421,6 +424,18 @@ A group that has candidates for _d_ but no matching one makes the span a
 "nothing matched" as a zero price. A plan that means zero writes an element
 with price `"0"`.
 
+A missing input only matters for the candidates that are evaluated:
+
+- `EXCLUSIVE` and `SUM` evaluate every candidate, so a missing input on any of
+  them makes the span a gap.
+- `FIRST_MATCH` evaluates the candidates in document order and stops at the
+  first matching one. A missing input on a candidate evaluated before that
+  match makes the span a gap (`MISSING_CALENDAR_VALUE` or
+  `MISSING_CONTRACT_PARAMETER`); the candidates after the first match are not
+  evaluated, so a value missing for them does not matter.
+
+Resolution conformance cases for these rules come with issue #59.
+
 `EXCLUSIVE` fits a regulated price grid, where an overlap is a data defect to
 report; `FIRST_MATCH` fits rules ordered by priority; `SUM` fits surcharges.
 
@@ -451,7 +466,9 @@ A resolved schedule records the `ENERGY` prices of a plan over a period. It
 names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
 and lists the priced `intervals` (ETP-SEM-024), the `versionIds` used in order
-of first use, and the unpriced `gaps` `{ reason, start, detail }` in order.
+of first use, and the unpriced `gaps` `{ reason, start, end, detail }` in order.
+A gap covers the half-open span `[start, end)` given as zoned date-times;
+adjacent spans with the same reason MAY be merged into one gap.
 
 Each interval gives its local `date`, `startTime`, `endTime` (`24:00` allowed),
 the same bounds as zoned date-times `start` and `end`, `pricePerKwh` (the
@@ -461,7 +478,14 @@ calendarDay, value }`. Adjacent spans with the same price, version, element and
 calendar value MAY be merged into one interval.
 
 Intervals are not contiguous in general: a span that could not be priced is
-absent from `intervals` and listed in `gaps` instead.
+absent from `intervals` and listed in `gaps` instead. Intervals and gaps
+together are ordered, never overlap and lie within `period` (ETP-SEM-024).
+
+Carrying the gaps inside the schedule, and giving each gap an `end`, is new in
+0.1. The reference implementation's resolver currently returns its gaps
+alongside the schedule rather than in it, each with a `start` only
+(`ResolutionGap` in `src/domain/schedule.ts`); it will be aligned with this
+section.
 
 Three field names of the schedule follow the reference implementation rather
 than the plan: `tariffId` holds the plan's `id`, `componentId` holds the `id`
@@ -802,9 +826,11 @@ marked withdrawn.
 - **ETP-SEM-023 STATUS_WITHOUT_FINDING.** A report with status `PARTIAL` or
   `UNSUPPORTED` MUST hold at least one finding. Reported at `/findings`.
 - **ETP-SEM-024 SCHEDULE_INTERVAL_ORDER.** In a resolved schedule, each interval
-  has `startTime` earlier than `endTime`; intervals are sorted by `start`; no two
-  intervals overlap; each interval lies within `period`; and each `versionId` of
-  an interval appears in `versionIds`. Reported at the first offending interval.
+  has `startTime` earlier than `endTime` and each gap has `start` earlier than
+  `end`; intervals are sorted by `start`, and gaps are sorted by `start`; no two
+  entries overlap, intervals and gaps taken together; each interval and each gap
+  lies within `period`; and each `versionId` of an interval appears in
+  `versionIds`. Reported at the first offending interval or gap.
 
 ## 14. Security and privacy considerations
 
