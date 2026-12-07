@@ -220,6 +220,18 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
     ).toEqual([at('/intervals/1'), uncovered]);
   });
 
+  test('two overlapping gaps, at the later one, without a coverage finding', () => {
+    expect(
+      check((s) => {
+        const gap = s.gaps[0]!;
+        s.gaps = [
+          { ...gap, end: zoned('2026-08-01', '20:00') },
+          { ...gap, start: zoned('2026-08-01', '18:00') },
+        ];
+      }),
+    ).toEqual([at('/gaps/1')]);
+  });
+
   test('an interval and a gap that overlap, at the later of the two', () => {
     expect(check((s) => void (s.gaps[0]!.start = zoned('2026-08-01', '11:00')))).toEqual([
       at('/gaps/0'),
