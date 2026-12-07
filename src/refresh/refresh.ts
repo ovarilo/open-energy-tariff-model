@@ -10,6 +10,7 @@ import {
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
 import type { UnmappedFeature, ConversionStatus } from '../domain/conversion.ts';
 import type { ResolvedSchedule } from '../domain/schedule.ts';
+import { contentHash } from '../domain/identity.ts';
 import { latest } from '../domain/instants.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 import type { LocalDate } from '../domain/tariff.ts';
@@ -18,7 +19,6 @@ import { projectGladysTariffToOcpi221 } from '../pipeline/gladys-to-ocpi.ts';
 import { diffCalendarStates } from './diff.ts';
 import { chained, lastEventIdOf } from './event-chain.ts';
 import {
-  contentHash,
   projectionUpdatedEvent,
   type RefreshEvent,
   type RefreshEventSource,
