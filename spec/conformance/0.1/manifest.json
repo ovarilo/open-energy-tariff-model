@@ -1053,6 +1053,21 @@
       }
     },
     {
+      "id": "resolution/sum-keeps-largest-scale",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-scale.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-scale.json"
+      }
+    },
+    {
       "id": "resolution/unknown-price",
       "kind": "resolution",
       "input": {
