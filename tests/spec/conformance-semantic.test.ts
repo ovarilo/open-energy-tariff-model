@@ -2,8 +2,8 @@
 // case of the manifest names schema-valid documents whose semantic
 // validation reports exactly the expected rule codes.
 import { describe, expect, test } from 'vite-plus/test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import {
   PIVOT_DOCUMENT_KINDS,
   type PivotDocumentKind,
@@ -12,8 +12,9 @@ import {
   validatePivotDocument,
   validatePivotSemantics,
 } from '../../src/index.ts';
+import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 
-const conformanceDir = join(import.meta.dirname, '..', '..', 'spec', 'conformance', '0.1');
+const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
 
 interface SemanticCase {
   readonly id: string;
@@ -34,8 +35,6 @@ const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
   'conversion-report': 'report',
 };
 
-const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
-
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly { readonly kind: string }[];
 };
@@ -54,9 +53,9 @@ describe('pivot v0.1 semantic conformance manifest', () => {
     const referenced = new Set(semanticCases.flatMap((c) => Object.values(c.documents)));
     for (const document of referenced)
       expect(existsSync(join(conformanceDir, document)), document).toBe(true);
-    const onDisk = readdirSync(join(conformanceDir, 'semantic'))
-      .filter((name) => name.endsWith('.json'))
-      .map((name) => `semantic/${name}`);
+    const onDisk = jsonFilesIn(join(conformanceDir, 'semantic')).map((path) =>
+      relative(conformanceDir, path),
+    );
     for (const document of onDisk) expect(referenced, document).toContain(document);
   });
 
