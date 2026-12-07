@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/calendar-observation-snapshot.schema.json",
+  "title": "Energy Tariff Pivot 0.1 calendar observation snapshot",
+  "description": "Per-day observations of an external calendar retrieved from one source. Kept separate from tariff plans: a new observation never creates a plan version.",
+  "type": "object",
+  "properties": {
+    "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
+    "calendar": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "timeZone": { "$ref": "common.schema.json#/$defs/timeZone" },
+    "source": { "$ref": "#/$defs/source" },
+    "retrievedAt": { "$ref": "common.schema.json#/$defs/instant" },
+    "expiresAt": {
+      "description": "Instant after which the snapshot is stale.",
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "days": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/day" }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "required": ["specVersion", "calendar", "timeZone", "source", "retrievedAt", "days", "findings"],
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "authority": {
+          "description": "Whether the source publishes the calendar itself or republishes it.",
+          "enum": ["AUTHORITATIVE", "MIRROR"]
+        },
+        "uri": { "type": "string", "format": "uri" },
+        "licence": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "attribution": { "type": "string" }
+      },
+      "required": ["id", "authority", "licence", "attribution"],
+      "additionalProperties": false
+    },
+    "day": {
+      "description": "Observation of one tariff day. The value is absent if and only if the status is UNKNOWN.",
+      "type": "object",
+      "properties": {
+        "calendar": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "tariffDay": { "$ref": "common.schema.json#/$defs/localDate" },
+        "status": { "enum": ["CONFIRMED", "PROVISIONAL", "UNKNOWN"] },
+        "value": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "source": { "$ref": "#/$defs/source" },
+        "publishedAt": { "$ref": "common.schema.json#/$defs/instant" },
+        "retrievedAt": { "$ref": "common.schema.json#/$defs/instant" },
+        "expiresAt": {
+          "description": "Expiry of this observation's own source snapshot. Transient: set when a snapshot is read, never part of a stored day.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "sourceRevision": { "type": "string" }
+      },
+      "required": ["calendar", "tariffDay", "status", "source", "retrievedAt"],
+      "additionalProperties": false,
+      "if": {
+        "type": "object",
+        "properties": { "status": { "const": "UNKNOWN" } },
+        "required": ["status"]
+      },
+      "then": { "properties": { "value": false } },
+      "else": { "type": "object", "properties": { "value": true }, "required": ["value"] }
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "SOURCE_CONFLICT",
+            "UNEXPECTED_VALUE",
+            "INCONSISTENT_DATE",
+            "DUPLICATE_OBSERVATION",
+            "STALE"
+          ]
+        },
+        "tariffDay": { "$ref": "common.schema.json#/$defs/localDate" },
+        "detail": { "type": "string" }
+      },
+      "required": ["code", "detail"],
+      "additionalProperties": false
+    }
+  }
+}

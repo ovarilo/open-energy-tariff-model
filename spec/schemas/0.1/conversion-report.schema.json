@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/conversion-report.schema.json",
+  "title": "Energy Tariff Pivot 0.1 conversion report",
+  "description": "Outcome of an import or an export: its status and every feature that was not carried, approximated or assumed.",
+  "type": "object",
+  "properties": {
+    "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
+    "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
+    "source": {
+      "type": "object",
+      "properties": {
+        "format": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "sourceId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "revision": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "licence": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+      },
+      "required": ["format", "sourceId", "licence"],
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "required": ["specVersion", "status", "source", "findings"],
+  "additionalProperties": false,
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "description": "Stable machine-readable code.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+        },
+        "category": {
+          "enum": [
+            "UNSUPPORTED_FEATURE",
+            "UNMAPPED_FIELD",
+            "ASSUMPTION",
+            "MISSING_DATA",
+            "PRECISION_LOSS",
+            "LICENSING"
+          ]
+        },
+        "path": {
+          "description": "JSON Pointer to the concerned value in the source document.",
+          "type": "string",
+          "format": "json-pointer"
+        },
+        "detail": { "type": "string" }
+      },
+      "required": ["code", "category", "detail"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/tariff-plan.schema.json",
+  "title": "Energy Tariff Pivot 0.1 tariff plan",
+  "description": "A public energy supply offer: its immutable versions, the price components of each and the calendars that select them. Independent of any customer.",
+  "type": "object",
+  "properties": {
+    "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
+    "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "provider": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "name": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "name": {
+      "description": "Name of the offer.",
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
+    },
+    "currency": { "$ref": "common.schema.json#/$defs/currency" },
+    "timeZone": {
+      "description": "Zone in which every local date and time of the plan is expressed.",
+      "$ref": "common.schema.json#/$defs/timeZone"
+    },
+    "priceBasis": { "$ref": "common.schema.json#/$defs/priceBasis" },
+    "calendarReferences": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/calendarReference" }
+    },
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/version" }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" },
+    "extensions": {
+      "description": "Extension data keyed by namespace URI. Ignorable unless listed in requiredExtensions.",
+      "type": "object",
+      "propertyNames": { "format": "uri" }
+    },
+    "requiredExtensions": {
+      "description": "Namespace URIs a consumer must implement to use the plan.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "format": "uri" }
+    }
+  },
+  "required": [
+    "specVersion",
+    "id",
+    "name",
+    "currency",
+    "timeZone",
+    "priceBasis",
+    "calendarReferences",
+    "versions",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "calendarReference": {
+      "description": "An external categorical calendar whose observed values select prices.",
+      "type": "object",
+      "properties": {
+        "calendarId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "dayStartsAt": {
+          "description": "Local time at which a calendar day starts.",
+          "$ref": "common.schema.json#/$defs/localTime"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+        }
+      },
+      "required": ["calendarId", "dayStartsAt", "values"],
+      "additionalProperties": false
+    },
+    "version": {
+      "description": "An immutable version of the plan, effective over a half-open range of local dates.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "effective": {
+          "type": "object",
+          "properties": {
+            "from": { "$ref": "common.schema.json#/$defs/localDate" },
+            "to": { "$ref": "common.schema.json#/$defs/localDate" }
+          },
+          "required": ["from"],
+          "additionalProperties": false
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "subscribedPowerKva": { "$ref": "common.schema.json#/$defs/decimal" }
+          },
+          "additionalProperties": false
+        },
+        "componentGroups": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/componentGroup" }
+        }
+      },
+      "required": ["id", "effective", "componentGroups"],
+      "additionalProperties": false
+    },
+    "componentGroup": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "composition": { "enum": ["EXCLUSIVE", "FIRST_MATCH", "SUM"] },
+        "elements": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/element" }
+        }
+      },
+      "required": ["id", "composition", "elements"],
+      "additionalProperties": false
+    },
+    "element": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "conditions": { "$ref": "#/$defs/conditions" },
+        "priceComponents": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/priceComponent" }
+        }
+      },
+      "required": ["id", "priceComponents"],
+      "additionalProperties": false
+    },
+    "conditions": {
+      "description": "Conditions that must all hold for the element to apply.",
+      "type": "object",
+      "properties": {
+        "calendarValue": {
+          "type": "object",
+          "properties": {
+            "calendarId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+            "value": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+          },
+          "required": ["calendarId", "value"],
+          "additionalProperties": false
+        },
+        "timeWindows": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "common.schema.json#/$defs/timeWindow" }
+        },
+        "contractTimeBand": {
+          "description": "Band whose windows the contract defines, not the plan.",
+          "enum": ["PEAK", "OFF_PEAK"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "priceComponent": {
+      "type": "object",
+      "properties": {
+        "dimension": { "enum": ["ENERGY", "SUBSCRIPTION"] },
+        "price": { "$ref": "common.schema.json#/$defs/price" },
+        "period": { "enum": ["DAY", "MONTH", "YEAR"] }
+      },
+      "required": ["dimension", "price"],
+      "additionalProperties": false,
+      "if": {
+        "type": "object",
+        "properties": { "dimension": { "const": "SUBSCRIPTION" } },
+        "required": ["dimension"]
+      },
+      "then": { "type": "object", "properties": { "period": true }, "required": ["period"] },
+      "else": { "properties": { "period": false } }
+    }
+  }
+}
