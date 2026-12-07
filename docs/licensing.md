@@ -20,7 +20,7 @@ The Energy Tariff Pivot specification under `spec/` carries its own licences, de
 
 | Item                                                                   | Licence                                                                                      |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| RFC prose (`spec/*.md`)                                                | CC-BY-4.0 ([LICENSES/CC-BY-4.0.txt](../LICENSES/CC-BY-4.0.txt))                              |
+| RFC prose (`spec/energy-tariff-pivot-*.md`)                            | CC-BY-4.0 ([LICENSES/CC-BY-4.0.txt](../LICENSES/CC-BY-4.0.txt))                              |
 | JSON Schemas (`spec/schemas/`)                                         | Apache-2.0 ([LICENSE](../LICENSE)), like the code                                            |
 | Examples and conformance cases (`spec/examples/`, `spec/conformance/`) | CC0-1.0 ([LICENSES/CC0-1.0.txt](../LICENSES/CC0-1.0.txt)): synthetic data, like the fixtures |
 
