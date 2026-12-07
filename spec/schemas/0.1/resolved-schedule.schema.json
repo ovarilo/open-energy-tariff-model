@@ -24,7 +24,7 @@
       "additionalProperties": false
     },
     "intervals": {
-      "description": "Priced intervals, non-overlapping and ordered by start, each within one local date. Not contiguous in general: unpriced spans are listed in gaps instead.",
+      "description": "Priced intervals, non-overlapping and ordered by start, each within one local date. Not contiguous in general: unpriced spans are listed in gaps instead, and intervals and gaps together cover the period (ETP-SEM-025).",
       "type": "array",
       "items": { "$ref": "#/$defs/interval" }
     },
@@ -34,7 +34,7 @@
       "items": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
     },
     "gaps": {
-      "description": "Spans that could not be resolved, half-open, ordered by start. Together with the intervals they never overlap and lie within the period.",
+      "description": "Spans that could not be resolved, half-open, ordered by start. Together with the intervals they never overlap, lie within the period (ETP-SEM-024) and cover it (ETP-SEM-025).",
       "type": "array",
       "items": { "$ref": "#/$defs/gap" }
     }

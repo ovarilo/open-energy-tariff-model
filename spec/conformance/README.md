@@ -394,7 +394,10 @@ The case passes when:
 
 A runner without an exporter for the manifest's `source` fails every export
 conversion case of it. A schedule with a gap has a span without a price, which
-an exporter must not fill with a default: it expects `UNSUPPORTED`.
+an exporter must not fill with a default: it expects `UNSUPPORTED`. A schedule
+whose intervals and gaps leave a span of its period uncovered, or whose period
+is empty, is not a valid input (ETP-SEM-025), so no export case shows it; the
+semantic cases of ETP-SEM-025 do.
 
 ## Round-trip cases
 
