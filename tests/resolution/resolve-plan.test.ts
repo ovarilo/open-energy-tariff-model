@@ -1,0 +1,354 @@
+import { describe, expect, test } from 'vite-plus/test';
+import { resolvePlan, SPEC_VERSION } from '../../src/index.ts';
+import type {
+  CalendarObservationSnapshot,
+  ComponentGroup,
+  Composition,
+  ObservationStatus,
+  PlanResolutionRequest,
+  PriceValue,
+  ResolvedScheduleDocument,
+  TariffConditions,
+  TariffElement,
+  TariffPlan,
+} from '../../src/index.ts';
+import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
+import { validatePivotDocument } from '../../src/validation/pivot/validate-document.ts';
+
+const DAY = { fromTariffDay: '2026-08-01', toTariffDay: '2026-08-02' };
+const MORNING = { timeWindows: [{ start: '00:00', end: '12:00' }] };
+const AFTERNOON = { timeWindows: [{ start: '12:00', end: '24:00' }] };
+
+const element = (id: string, price: PriceValue, conditions?: TariffConditions): TariffElement => ({
+  id,
+  ...(conditions === undefined ? {} : { conditions }),
+  priceComponents: [{ dimension: 'ENERGY', price }],
+});
+const group = (
+  id: string,
+  composition: Composition,
+  ...elements: TariffElement[]
+): ComponentGroup => ({ id, composition, elements });
+
+function plan(...componentGroups: ComponentGroup[]): TariffPlan {
+  return {
+    specVersion: SPEC_VERSION,
+    id: 'synthetic-plan',
+    name: 'synthetic',
+    currency: 'EUR',
+    timeZone: 'Europe/Paris',
+    priceBasis: 'TAX_INCLUDED',
+    calendarReferences: [{ calendarId: 'FR_TEMPO', dayStartsAt: '06:00', values: ['BLUE', 'RED'] }],
+    versions: [{ id: 'v1', effective: { from: '2026-01-01' }, componentGroups }],
+    provenance: { format: 'synthetic', sourceId: 'synthetic-plan', licence: 'CC0-1.0' },
+  };
+}
+
+/** A plan without calendar reference: tariff days are local dates. */
+const local = (...groups: ComponentGroup[]): TariffPlan => ({
+  ...plan(...groups),
+  calendarReferences: [],
+});
+
+function snapshot(
+  ...days: [tariffDay: string, status: ObservationStatus, value?: string | undefined][]
+): CalendarObservationSnapshot {
+  const source = {
+    id: 'synthetic-source',
+    authority: 'AUTHORITATIVE' as const,
+    licence: 'CC0-1.0',
+    attribution: 'synthetic',
+  };
+  const retrievedAt = '2026-07-31T12:00:00+02:00';
+  return {
+    calendar: 'FR_TEMPO',
+    timeZone: 'Europe/Paris',
+    source,
+    retrievedAt,
+    days: days.map(([tariffDay, status, value]) => ({
+      calendar: 'FR_TEMPO',
+      tariffDay,
+      status,
+      ...(value === undefined ? {} : { value }),
+      source,
+      retrievedAt,
+    })),
+    findings: [],
+  };
+}
+
+function resolve(
+  p: TariffPlan,
+  extra: Partial<PlanResolutionRequest> = {},
+): ResolvedScheduleDocument {
+  const result = resolvePlan({ plan: p, observations: [], period: DAY, ...extra });
+  if (result.data === undefined) throw new Error(`no schedule: ${result.warnings.join('; ')}`);
+  return result.data;
+}
+
+/** Compact view: `startTime-endTime price group/element=price+...`. */
+const rows = (s: ResolvedScheduleDocument) =>
+  s.intervals.map(
+    (i) =>
+      `${i.startTime}-${i.endTime} ${i.pricePerKwh} ` +
+      i.contributions.map((c) => `${c.groupId}/${c.elementId}=${c.price}`).join('+'),
+  );
+const gaps = (s: ResolvedScheduleDocument) =>
+  s.gaps.map((g) => `${g.reason} ${g.start.slice(11, 16)}-${g.end.slice(11, 16)}`);
+
+describe('EXCLUSIVE', () => {
+  test('the single matching element prices the span', () => {
+    const s = resolve(
+      local(
+        group(
+          'g',
+          'EXCLUSIVE',
+          element('am', '0.1000', MORNING),
+          element('pm', '0.2000', AFTERNOON),
+        ),
+      ),
+    );
+    expect(rows(s)).toEqual(['00:00-12:00 0.1000 g/am=0.1000', '12:00-24:00 0.2000 g/pm=0.2000']);
+    expect(s.gaps).toEqual([]);
+  });
+
+  test('no matching element is a NO_APPLICABLE_COMPONENT gap, several an AMBIGUOUS_COMPONENTS gap', () => {
+    const s = resolve(
+      local(group('g', 'EXCLUSIVE', element('am', '0.1000', MORNING), element('all', '0.3000'))),
+    );
+    expect(rows(s)).toEqual(['12:00-24:00 0.3000 g/all=0.3000']);
+    expect(gaps(s)).toEqual(['AMBIGUOUS_COMPONENTS 00:00-12:00']);
+
+    const none = resolve(local(group('g', 'EXCLUSIVE', element('am', '0.1000', MORNING))));
+    expect(gaps(none)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
+    expect(none.gaps[0]!.end).toBe('2026-08-02T00:00:00+02:00[Europe/Paris]');
+  });
+});
+
+describe('FIRST_MATCH', () => {
+  test('the first matching element in document order wins', () => {
+    const s = resolve(
+      local(group('g', 'FIRST_MATCH', element('am', '0.1000', MORNING), element('all', '0.3000'))),
+    );
+    expect(rows(s)).toEqual(['00:00-12:00 0.1000 g/am=0.1000', '12:00-24:00 0.3000 g/all=0.3000']);
+  });
+
+  test('no matching element is a NO_APPLICABLE_COMPONENT gap', () => {
+    const s = resolve(local(group('g', 'FIRST_MATCH', element('am', '0.1000', MORNING))));
+    expect(rows(s)).toEqual(['00:00-12:00 0.1000 g/am=0.1000']);
+    expect(gaps(s)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
+  });
+
+  test('a missing input after the first match does not matter', () => {
+    const s = resolve(
+      plan(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('all', '0.3000'),
+          element('red', '0.9000', { calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' } }),
+        ),
+      ),
+    );
+    expect(s.gaps).toEqual([]);
+  });
+
+  test('a missing input before the first match is a gap', () => {
+    const s = resolve(
+      plan(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('red', '0.9000', { calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' } }),
+          element('all', '0.3000'),
+        ),
+      ),
+    );
+    expect(s.intervals).toEqual([]);
+    expect(gaps(s)).toEqual([
+      'MISSING_CALENDAR_VALUE 06:00-00:00',
+      'MISSING_CALENDAR_VALUE 00:00-06:00',
+    ]);
+  });
+});
+
+describe('SUM', () => {
+  test('every matching element adds, groups in document order', () => {
+    const s = resolve(
+      local(
+        group('energy', 'EXCLUSIVE', element('base', '0.1800')),
+        group('extra', 'SUM', element('am', '0.0250', MORNING), element('all', '0.00125')),
+      ),
+    );
+    expect(rows(s)).toEqual([
+      '00:00-12:00 0.20625 energy/base=0.1800+extra/am=0.0250+extra/all=0.00125',
+      '12:00-24:00 0.18125 energy/base=0.1800+extra/all=0.00125',
+    ]);
+  });
+
+  test('a SUM group with no matching element contributes nothing', () => {
+    const s = resolve(
+      local(
+        group('energy', 'EXCLUSIVE', element('base', '0.1800')),
+        group('extra', 'SUM', element('am', '0.0250', MORNING)),
+      ),
+    );
+    expect(rows(s)).toEqual([
+      '00:00-12:00 0.2050 energy/base=0.1800+extra/am=0.0250',
+      '12:00-24:00 0.1800 energy/base=0.1800',
+    ]);
+    expect(s.gaps).toEqual([]);
+  });
+
+  test('a span to which no group contributes is a NO_APPLICABLE_COMPONENT gap', () => {
+    const s = resolve(local(group('extra', 'SUM', element('am', '0.0250', MORNING))));
+    expect(rows(s)).toEqual(['00:00-12:00 0.0250 extra/am=0.0250']);
+    expect(gaps(s)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
+  });
+
+  test('zero and negative prices add like any other', () => {
+    const s = resolve(
+      local(
+        group(
+          'g',
+          'SUM',
+          element('zero', '0'),
+          element('credit', '-0.0500'),
+          element('base', '0.2000'),
+        ),
+      ),
+    );
+    expect(rows(s)).toEqual(['00:00-24:00 0.1500 g/zero=0+g/credit=-0.0500+g/base=0.2000']);
+  });
+});
+
+describe('unknown prices', () => {
+  test('a selected null price is an UNKNOWN_PRICE gap, never a zero', () => {
+    const s = resolve(
+      local(
+        group('g', 'EXCLUSIVE', element('am', null, MORNING), element('pm', '0.2000', AFTERNOON)),
+      ),
+    );
+    expect(rows(s)).toEqual(['12:00-24:00 0.2000 g/pm=0.2000']);
+    expect(gaps(s)).toEqual(['UNKNOWN_PRICE 00:00-12:00']);
+  });
+
+  test('a null price of an element that is not selected does not matter', () => {
+    const s = resolve(
+      local(group('g', 'FIRST_MATCH', element('all', '0.3000'), element('never', null))),
+    );
+    expect(s.gaps).toEqual([]);
+  });
+
+  test('a gap of a later group outranks an unknown price', () => {
+    const s = resolve(
+      plan(
+        group('g1', 'EXCLUSIVE', element('all', null)),
+        group(
+          'g2',
+          'SUM',
+          element('red', '0.9000', { calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' } }),
+        ),
+      ),
+    );
+    expect(new Set(s.gaps.map((g) => g.reason))).toEqual(new Set(['MISSING_CALENDAR_VALUE']));
+  });
+});
+
+describe('calendar observations (ETP-SEM-021)', () => {
+  const tempo = plan(
+    group(
+      'g',
+      'EXCLUSIVE',
+      element('blue', '0.1500', { calendarValue: { calendarId: 'FR_TEMPO', value: 'BLUE' } }),
+      element('red', '0.7000', { calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' } }),
+    ),
+  );
+  const at = (status: ObservationStatus, value?: string) =>
+    resolve(tempo, {
+      observations: [snapshot(['2026-07-31', 'CONFIRMED', 'BLUE'], ['2026-08-01', status, value])],
+    });
+
+  test('a CONFIRMED observation selects the element and is recorded', () => {
+    const s = at('CONFIRMED', 'RED');
+    expect(rows(s)).toEqual(['06:00-24:00 0.7000 g/red=0.7000', '00:00-06:00 0.7000 g/red=0.7000']);
+    expect(s.intervals[1]!.calendarValue).toEqual({
+      calendar: 'FR_TEMPO',
+      calendarDay: '2026-08-01',
+      value: 'RED',
+    });
+  });
+
+  test.each([
+    ['PROVISIONAL', 'RED'],
+    ['UNKNOWN', undefined],
+  ] as const)('a %s observation is a MISSING_CALENDAR_VALUE gap', (status, value) => {
+    const s = at(status, value);
+    expect(s.intervals).toEqual([]);
+    expect(gaps(s)).toEqual([
+      'MISSING_CALENDAR_VALUE 06:00-00:00',
+      'MISSING_CALENDAR_VALUE 00:00-06:00',
+    ]);
+  });
+});
+
+describe('resolved schedule document', () => {
+  test('a schedule with gaps is UNSUPPORTED but still carries its intervals and gaps', () => {
+    const result = resolvePlan({
+      plan: local(group('g', 'EXCLUSIVE', element('am', '0.1000', MORNING))),
+      observations: [],
+      period: DAY,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.warnings[0]).toMatch(/NO_APPLICABLE_COMPONENT/);
+    expect(result.data?.intervals).toHaveLength(1);
+    expect(result.data?.gaps).toHaveLength(1);
+  });
+
+  test('subscription components are reported, not priced', () => {
+    const p = local(group('energy', 'EXCLUSIVE', element('base', '0.1800')));
+    const withSubscription: TariffPlan = {
+      ...p,
+      versions: [
+        {
+          ...p.versions[0]!,
+          componentGroups: [
+            ...p.versions[0]!.componentGroups,
+            {
+              id: 'standing',
+              composition: 'SUM',
+              elements: [
+                {
+                  id: 'sub',
+                  priceComponents: [{ dimension: 'SUBSCRIPTION', price: '12.00', period: 'MONTH' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const result = resolvePlan({ plan: withSubscription, observations: [], period: DAY });
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures.map((f) => [f.code, f.source])).toEqual([
+      ['FIXED_SUBSCRIPTION_CHARGE', 'sub'],
+    ]);
+  });
+
+  test.each([
+    ['without gaps', local(group('g', 'EXCLUSIVE', element('all', '0.1000')))],
+    [
+      'with gaps',
+      local(group('g', 'EXCLUSIVE', element('am', null, MORNING), element('pm', '0.2', AFTERNOON))),
+    ],
+  ])('the schedule %s validates against the 0.1 schema and rules', (_, p) => {
+    const s = resolve(p);
+    expect(validatePivotDocument('resolved-schedule', s)).toMatchObject({ ok: true });
+    expect(
+      validatePivotSemantics(
+        { schedule: s },
+        { implementedSpecVersion: SPEC_VERSION, implementedExtensions: [] },
+      ),
+    ).toEqual([]);
+  });
+});
