@@ -105,6 +105,11 @@ while the manifest format may evolve within one specification version.
   renamed member. A runner refuses a manifest of a major version it does not
   implement.
 
+Forbidding `output` in a case that expects `UNSUPPORTED` was such a patch
+clarification: the runner already failed any such case, since an
+`UNSUPPORTED` result carries no output, so no existing case is judged
+differently and no manifest changed version.
+
 A runner also refuses a manifest whose `specVersion` the implementation under
 test does not support: its cases check another specification.
 
@@ -345,10 +350,10 @@ A conversion case belongs to a source manifest (`scope.kind` is `source`): it
 converts one document of the source format and checks the conversion report
 and, optionally, the pivot document produced.
 
-| Member   | Meaning                                                                                                                                                                                                         |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`  | `{ "document": "<path>", "options": { ... } }`: the source document and the converter options, which the source defines (default `{}`).                                                                         |
-| `expect` | `status` (`LOSSLESS`, `PARTIAL` or `UNSUPPORTED`); `findings`, each `{ "code", "category", "path"? }`; optional `output`, the path of the expected tariff plan; optional `compareProvenance` (default `false`). |
+| Member   | Meaning                                                                                                                                                                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`  | `{ "document": "<path>", "options": { ... } }`: the source document and the converter options, which the source defines (default `{}`).                                                                                                                     |
+| `expect` | `status` (`LOSSLESS`, `PARTIAL` or `UNSUPPORTED`); `findings`, each `{ "code", "category", "path"? }`; optional `output`, the path of the expected tariff plan, forbidden when the status is `UNSUPPORTED`; optional `compareProvenance` (default `false`). |
 
 The case passes when:
 
@@ -358,9 +363,10 @@ The case passes when:
    finding gives one, and every reported finding matches an expected one the
    same way. A finding's human text is not compared;
 3. when the status is `UNSUPPORTED`, the converter returns no output (RFC
-   section 12.1: no usable output), whether or not the case gives `output`.
-   With `LOSSLESS` or `PARTIAL`, an absent `output` means the produced
-   document is not compared;
+   section 12.1: no usable output). The manifest schema refuses a case that
+   expects `UNSUPPORTED` and names an `output`, and the runner fails any
+   result that carries one. With `LOSSLESS` or `PARTIAL`, an absent `output`
+   means the produced document is not compared;
 4. when `output` is given, the produced plan is schema-valid, produces no
    section 13 code for a consumer implementing no extension, and equals the
    expected plan under JCS, its top-level `provenance` left out unless
@@ -404,11 +410,11 @@ names, then checks the conversion report and the emitted document. The
 native paths exercise native preservation (section 12.4). The kind came with
 manifest format 1.1.0; the `semantic` path with 1.2.0.
 
-| Member   | Meaning                                                                                                                                                                                                                                                                                  |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`  | As for a conversion case. The option `input` is the source's: `"raw"` (the default) reads the document's bytes, `"object"` its parsed JSON value.                                                                                                                                        |
-| `via`    | `native-bytes`: emit the original bytes kept at import. `native-object`: emit the parsed document again. `semantic`: go through the pivot, see [Semantic round-trips](#semantic-round-trips).                                                                                            |
-| `expect` | `status` and `findings` as for a conversion case; `output`, required unless the status is `UNSUPPORTED` or `via` is `semantic`: either `{ "sameBytesAsInput": true }`, allowed only with `via: native-bytes` and a raw input, or the path of the expected document in the source format. |
+| Member   | Meaning                                                                                                                                                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `input`  | As for a conversion case. The option `input` is the source's: `"raw"` (the default) reads the document's bytes, `"object"` its parsed JSON value.                                                                                                                                                                  |
+| `via`    | `native-bytes`: emit the original bytes kept at import. `native-object`: emit the parsed document again. `semantic`: go through the pivot, see [Semantic round-trips](#semantic-round-trips).                                                                                                                      |
+| `expect` | `status` and `findings` as for a conversion case; `output`, forbidden when the status is `UNSUPPORTED` and otherwise required unless `via` is `semantic`: either `{ "sameBytesAsInput": true }`, allowed only with `via: native-bytes` and a raw input, or the path of the expected document in the source format. |
 
 The case passes when:
 
@@ -451,7 +457,7 @@ that survives, not the bytes.
 | `input.period`        | Required: `{ fromTariffDay, toTariffDay }`, the tariff days to resolve, as in a resolution case.                                                     |
 | `input.exportOptions` | Required: the export options, as for an export conversion case.                                                                                      |
 | `expect.schedule`     | Path of the expected resolved schedule. Required when the status is `LOSSLESS` or `PARTIAL`; allowed with `UNSUPPORTED`, to show where the gaps are. |
-| `expect.output`       | Optional path of the expected document in the source format; never `sameBytesAsInput`.                                                               |
+| `expect.output`       | Optional path of the expected document in the source format; never `sameBytesAsInput`, and forbidden when the status is `UNSUPPORTED`.               |
 
 The status is the worst of the import, the resolution and the export, in the
 order `LOSSLESS`, `PARTIAL`, `UNSUPPORTED`; the findings are those of the three

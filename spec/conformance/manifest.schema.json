@@ -285,6 +285,22 @@
         "required": ["code", "category"]
       }
     },
+    "unsupportedWithoutOutput": {
+      "description": "An UNSUPPORTED result has no usable output (RFC section 12.1): a case expecting UNSUPPORTED names no output.",
+      "type": "object",
+      "properties": {
+        "expect": {
+          "if": {
+            "type": "object",
+            "properties": { "status": { "const": "UNSUPPORTED" } },
+            "required": ["status"]
+          },
+          "then": {
+            "not": { "type": "object", "properties": { "output": true }, "required": ["output"] }
+          }
+        }
+      }
+    },
     "conversionInput": {
       "type": "object",
       "properties": {
@@ -316,7 +332,7 @@
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
             "findings": { "$ref": "#/$defs/findings" },
             "output": {
-              "description": "The expected emitted document. An UNSUPPORTED result must carry none, whether or not this is given.",
+              "description": "The expected emitted document. Forbidden with UNSUPPORTED, whose result must carry no emitted document.",
               "oneOf": [
                 {
                   "description": "Path of the expected source document, compared under JCS.",
@@ -337,6 +353,7 @@
       },
       "required": ["input", "via", "expect"],
       "allOf": [
+        { "$ref": "#/$defs/unsupportedWithoutOutput" },
         {
           "if": {
             "type": "object",
@@ -435,7 +452,7 @@
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
             "findings": { "$ref": "#/$defs/findings" },
             "output": {
-              "description": "Path of the expected document: a tariff plan for an import, a document in the source format for an export. Absent, the produced document is not compared; an UNSUPPORTED result must carry none either way.",
+              "description": "Path of the expected document: a tariff plan for an import, a document in the source format for an export. With LOSSLESS or PARTIAL, absent means the produced document is not compared. Forbidden with UNSUPPORTED, whose result must carry no output.",
               "$ref": "#/$defs/path"
             },
             "compareProvenance": {
@@ -446,7 +463,8 @@
           "required": ["status", "findings"]
         }
       },
-      "required": ["input", "expect"]
+      "required": ["input", "expect"],
+      "allOf": [{ "$ref": "#/$defs/unsupportedWithoutOutput" }]
     }
   }
 }

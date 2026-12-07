@@ -107,6 +107,94 @@ describe('conformance manifest schema', () => {
     expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  test('accepts every case kind expecting UNSUPPORTED without an output', () => {
+    const refused = { status: 'UNSUPPORTED', findings: [] };
+    const importCase = { ...conversionCase, expect: refused };
+    const exportCase = { ...conversionCase, id: 'conversion/export', expect: refused };
+    const bytes = { ...roundTripCase, expect: refused };
+    const object = {
+      ...roundTripCase,
+      id: 'round-trip/object',
+      via: 'native-object',
+      input: { document: 'base.json', options: { input: 'object' } },
+      expect: refused,
+    };
+    const semantic = { ...semanticCase, expect: refused };
+    const semanticWithSchedule = {
+      ...semanticCase,
+      id: 'round-trip/semantic/gapped',
+      expect: { ...refused, schedule: 'gapped.json' },
+    };
+    const lossless = { ...conversionCase, expect: { status: 'LOSSLESS', findings: [] } };
+    for (const manifest of [
+      { ...minimal, scope: sourceScope, cases: [importCase, lossless] },
+      { ...minimal, scope: exportScope, cases: [exportCase] },
+      roundTrips(bytes, object, semantic, semanticWithSchedule),
+    ]) {
+      expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
+    }
+  });
+
+  const unsupported = (output: unknown, members: object = {}) => ({
+    status: 'UNSUPPORTED',
+    findings: [],
+    output,
+    ...members,
+  });
+
+  test.each([
+    [
+      'an import conversion case',
+      {
+        ...minimal,
+        scope: sourceScope,
+        cases: [{ ...conversionCase, expect: unsupported('x.json') }],
+      },
+    ],
+    [
+      'an export conversion case',
+      {
+        ...minimal,
+        scope: exportScope,
+        cases: [{ ...conversionCase, expect: unsupported('x.json') }],
+      },
+    ],
+    [
+      'a native-bytes round-trip naming a document',
+      roundTrips({ ...roundTripCase, expect: unsupported('x.json') }),
+    ],
+    [
+      'a native-bytes round-trip expecting the same bytes',
+      roundTrips({
+        ...roundTripCase,
+        input: { document: 'base.json', options: { input: 'raw' } },
+        expect: unsupported({ sameBytesAsInput: true }),
+      }),
+    ],
+    [
+      'a native-object round-trip',
+      roundTrips({
+        ...roundTripCase,
+        via: 'native-object',
+        input: { document: 'base.json', options: { input: 'object' } },
+        expect: unsupported('x.json'),
+      }),
+    ],
+    [
+      'a semantic round-trip without a schedule',
+      roundTrips({ ...semanticCase, expect: unsupported('x.json') }),
+    ],
+    [
+      'a semantic round-trip with a schedule',
+      roundTrips({ ...semanticCase, expect: unsupported('x.json', { schedule: 'gapped.json' }) }),
+    ],
+  ])('refuses %s expecting UNSUPPORTED with an output', (_name, manifest) => {
+    expect(validate(JSON.parse(JSON.stringify(manifest)))).toBe(false);
+    expect(validate.errors, JSON.stringify(validate.errors)).toContainEqual(
+      expect.objectContaining({ keyword: 'not', instancePath: '/cases/0/expect' }),
+    );
+  });
+
   test.each([
     ['without manifestVersion', { ...minimal, manifestVersion: undefined }],
     ['of another major version', { ...minimal, manifestVersion: '2.0.0' }],
