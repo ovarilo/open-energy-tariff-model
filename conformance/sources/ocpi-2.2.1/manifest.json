@@ -1,0 +1,361 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": { "kind": "source", "source": "ocpi-2.2.1", "direction": "import" },
+  "cases": [
+    {
+      "id": "conversion/multi-match-first-wins",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "time-windows"],
+      "specSections": ["7.2", "4.6"],
+      "description": "Two time-restricted elements both apply at midday: the first in document order prices, and the plan keeps that order.",
+      "input": {
+        "document": "tariffs/multi-match-first-wins.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/multi-match-first-wins.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/unrestricted-fallback",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "day-of-week-conditions"],
+      "specSections": ["7.2", "4.6"],
+      "description": "A weekend element, then an element with an empty restrictions object that prices every other day and covers the whole week.",
+      "input": {
+        "document": "tariffs/unrestricted-fallback.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/unrestricted-fallback.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/order-changes-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "time-windows"],
+      "specSections": ["7.2"],
+      "description": "An unrestricted element stands before a night element, so it wins at every hour; the plan keeps the night element second, where it never prices.",
+      "input": {
+        "document": "tariffs/order-changes-price.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/order-changes-price.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/different-dimensions",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "closed-dimension-set"],
+      "specSections": ["7.2", "4.7"],
+      "description": "The first element prices time only; the energy price comes from the second element, next to a session fee the plan does not carry.",
+      "input": {
+        "document": "tariffs/different-dimensions.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/0"
+          },
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/1/price_components/0"
+          }
+        ],
+        "output": "plans/different-dimensions.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/no-applicable-element",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "schedule-gaps"],
+      "specSections": ["7.2", "9.4"],
+      "description": "The only energy element is limited to daytime hours: OCPI charges nothing for energy at night, the pivot reports a gap, so the import is partial.",
+      "input": {
+        "document": "tariffs/no-applicable-element.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          { "code": "NO_MATCH_IS_FREE", "category": "UNSUPPORTED_FEATURE", "path": "/elements" }
+        ]
+      }
+    },
+    {
+      "id": "conversion/windows-tiling-day-still-not-free",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "time-windows"],
+      "specSections": ["7.2", "4.6"],
+      "description": "Two windows tile every day without an unrestricted energy element; the importer does not detect the tiling and still reports that no match is free.",
+      "input": {
+        "document": "tariffs/windows-tiling-day-still-not-free.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          { "code": "NO_MATCH_IS_FREE", "category": "UNSUPPORTED_FEATURE", "path": "/elements" }
+        ]
+      }
+    },
+    {
+      "id": "conversion/session-restriction-unknown-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["unknown-price", "first-match-composition"],
+      "specSections": ["9.4", "7.2"],
+      "description": "An element limited by the energy delivered so far keeps its place with an unknown price, so the unrestricted element after it never takes over.",
+      "input": {
+        "document": "tariffs/session-restriction-unknown-price.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/min_kwh"
+          }
+        ],
+        "output": "plans/session-restriction-unknown-price.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/flat-only-restricted-element",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["first-match-composition", "closed-dimension-set"],
+      "specSections": ["7.2", "4.7"],
+      "description": "A restricted element that prices only a session fee is no energy candidate: the unrestricted energy element alone forms the group.",
+      "input": {
+        "document": "tariffs/flat-only-restricted-element.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/max_duration"
+          },
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/0"
+          }
+        ],
+        "output": "plans/flat-only-restricted-element.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/reservation-element",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["unknown-price", "closed-dimension-set"],
+      "specSections": ["9.4", "4.7"],
+      "description": "A reservation element prices time only; a second reservation element that carries energy becomes a candidate with an unknown price.",
+      "input": {
+        "document": "tariffs/reservation-element.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/reservation"
+          },
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/0"
+          },
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/1/restrictions/reservation"
+          }
+        ],
+        "output": "plans/reservation-element.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/element-date-range",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["unknown-price", "effective-dates"],
+      "specSections": ["9.4", "4.3"],
+      "description": "An element limited to a range of dates has no pivot equivalent: it keeps its place with an unknown price before the unrestricted element.",
+      "input": {
+        "document": "tariffs/element-date-range.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/start_date"
+          },
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/end_date"
+          }
+        ],
+        "output": "plans/element-date-range.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/day-of-week",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "unknown-price"],
+      "specSections": ["4.6", "9.4"],
+      "description": "A list of weekdays maps to the same days; an empty list has no defined meaning and gives an element with an unknown price.",
+      "input": {
+        "document": "tariffs/day-of-week.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/1/restrictions/day_of_week"
+          }
+        ],
+        "output": "plans/day-of-week.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/window-past-midnight-day-of-week",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "time-windows", "unknown-price"],
+      "specSections": ["4.6", "9.4"],
+      "description": "A late window on two weekdays: the part after midnight keeps the price only on the day both readings agree on, and is unknown on the two days they disagree on.",
+      "input": {
+        "document": "tariffs/window-past-midnight-day-of-week.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "WEEKDAY_AFTER_MIDNIGHT_AMBIGUOUS",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/day_of_week"
+          }
+        ],
+        "output": "plans/window-past-midnight-day-of-week.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/start-time-equals-end-time",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["time-windows", "unknown-price"],
+      "specSections": ["4.6", "9.4"],
+      "description": "A window whose start equals its end has no defined meaning: the element prices nothing known over the whole day and the next element is never reached.",
+      "input": {
+        "document": "tariffs/start-time-equals-end-time.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/start_time"
+          }
+        ],
+        "output": "plans/start-time-equals-end-time.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/multiple-energy-components",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["unknown-price", "price-components"],
+      "specSections": ["9.4", "4.7"],
+      "description": "One unrestricted element with two energy components: OCPI does not say which applies, so the price is unknown, while the element still covers every hour.",
+      "input": {
+        "document": "tariffs/multiple-energy-components.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "MULTIPLE_ENERGY_COMPONENTS",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0"
+          }
+        ],
+        "output": "plans/multiple-energy-components.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/lossless-time-of-day",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "lossless-rule",
+        "time-windows",
+        "day-of-week-conditions",
+        "first-match-composition"
+      ],
+      "specSections": ["12.3", "4.6", "7.2"],
+      "description": "Energy only, no VAT, steps of 1 Wh, time and weekday restrictions and an unrestricted element last: the import loses nothing.",
+      "input": {
+        "document": "tariffs/lossless-time-of-day.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/lossless-time-of-day.json",
+        "compareProvenance": true
+      }
+    }
+  ]
+}

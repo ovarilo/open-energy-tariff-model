@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"CONF-DIMS","currency":"EUR","start_date_time":"2026-12-31T23:00:00Z","elements":[{"price_components":[{"type":"TIME","price":1.80,"step_size":60}]},{"price_components":[{"type":"FLAT","price":0.60,"step_size":1},{"type":"ENERGY","price":0.26,"step_size":1}]}],"last_updated":"2026-12-01T09:00:00Z"}

@@ -1,0 +1,57 @@
+{
+  "specVersion": "0.1",
+  "id": "FR-ETP-CONF-LATE",
+  "name": "Conformance offer",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "FR-ETP-CONF-LATE@2027-01-01",
+      "effective": { "from": "2027-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "elements[0].price_components[0]",
+              "conditions": {
+                "daysOfWeek": ["FRIDAY", "SATURDAY"],
+                "timeWindows": [{ "start": "22:00", "end": "24:00" }]
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1700" }]
+            },
+            {
+              "id": "elements[0].price_components[0]#after-midnight",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY"],
+                "timeWindows": [{ "start": "00:00", "end": "04:00" }]
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1700" }]
+            },
+            {
+              "id": "elements[0].price_components[0]#after-midnight-ambiguous",
+              "conditions": {
+                "daysOfWeek": ["FRIDAY", "SUNDAY"],
+                "timeWindows": [{ "start": "00:00", "end": "04:00" }]
+              },
+              "priceComponents": [{ "dimension": "ENERGY", "price": null }]
+            },
+            {
+              "id": "elements[1].price_components[0]",
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.3100" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "ocpi/2.2.1/tariff",
+    "sourceId": "FR-ETP-CONF-LATE",
+    "publishedAt": "2026-12-01T09:00:00Z",
+    "licence": "NOASSERTION"
+  }
+}

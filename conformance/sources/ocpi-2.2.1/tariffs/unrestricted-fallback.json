@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"CONF-FALLBACK","currency":"EUR","start_date_time":"2026-12-31T23:00:00Z","elements":[{"price_components":[{"type":"ENERGY","price":0.21,"step_size":1}],"restrictions":{"day_of_week":["SATURDAY","SUNDAY"]}},{"price_components":[{"type":"ENERGY","price":0.33,"step_size":1}],"restrictions":{}}],"last_updated":"2026-12-01T09:00:00Z"}
