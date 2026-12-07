@@ -129,19 +129,23 @@ a wrong price for that day. A gap gives none.
 
 ### `last_updated`
 
-| Aspect | Mapping                                                                                                                                                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OCPI   | When the CPO last changed the tariff object; it drives incremental synchronisation.                                                                                                                                             |
-| Pivot  | `provenance.publishedAt`, as an RFC 3339 instant in UTC (RFC §3.6, §8.4: when the source published or last updated the data). Not an effective date. `provenance.licence` stays `NOASSERTION` and `provenance.notes` is absent. |
-| Loss   | None.                                                                                                                                                                                                                           |
-| Cases  | Every `ocpi:conversion/*` case checks `provenance.publishedAt`; no dedicated case.                                                                                                                                              |
+| Aspect      | Mapping                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI        | When the CPO last changed the tariff object; it drives incremental synchronisation.                                                                                                                                             |
+| Pivot       | `provenance.publishedAt`, as an RFC 3339 instant in UTC (RFC §3.6, §8.4: when the source published or last updated the data). Not an effective date. `provenance.licence` stays `NOASSERTION` and `provenance.notes` is absent. |
+| Assumptions | `LAST_UPDATED_AS_PUBLISHED_AT`, `ASSUMPTION`, path `/last_updated`, on every plan: the instant is a modification, not necessarily the first publication. An `ASSUMPTION` keeps the report `LOSSLESS` (RFC §12.3).               |
+| Loss        | None.                                                                                                                                                                                                                           |
+| Cases       | Every `ocpi:conversion/*` case that gives a plan checks `provenance.publishedAt` and expects the assumption; no dedicated case.                                                                                                 |
 
-`last_updated` fits `provenance.publishedAt` because RFC §8.4 defines that
-field as the instant at which the source published or last updated the data.
-For an OCPI tariff, it is therefore the time of the latest change to the
-object, which may be an edit made long after the tariff was first
-published; the first publication instant is not carried. Keeping both
-instants apart is tracked in #95.
+RFC §8.4 lets `provenance.publishedAt` hold either the instant the source
+published the data or the instant it last updated it, so `last_updated` is
+an allowed value. It is still the weaker of the two readings: the CPO moves
+it on every edit of the object, so a tariff first offered in January and
+corrected in June carries June. A reader of the plan cannot tell which
+reading applies, and the importer does not guess: it keeps the value and
+says so with the `LAST_UPDATED_AS_PUBLISHED_AT` assumption, so no report
+presents the instant as a certain first publication. The first publication
+instant is not carried; keeping both instants apart is tracked in #95.
 
 ### `elements` and TariffElement
 

@@ -16,7 +16,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/multi-match-first-wins.json",
         "compareProvenance": true
       }
@@ -34,7 +40,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/unrestricted-fallback.json",
         "compareProvenance": true
       }
@@ -52,7 +64,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/order-changes-price.json",
         "compareProvenance": true
       }
@@ -80,6 +98,11 @@
             "code": "NON_ENERGY_DIMENSION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/1/price_components/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/different-dimensions.json",
@@ -100,7 +123,12 @@
       "expect": {
         "status": "PARTIAL",
         "findings": [
-          { "code": "NO_MATCH_IS_FREE", "category": "UNSUPPORTED_FEATURE", "path": "/elements" }
+          { "code": "NO_MATCH_IS_FREE", "category": "UNSUPPORTED_FEATURE", "path": "/elements" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
         ]
       }
     },
@@ -118,7 +146,12 @@
       "expect": {
         "status": "PARTIAL",
         "findings": [
-          { "code": "NO_MATCH_IS_FREE", "category": "UNSUPPORTED_FEATURE", "path": "/elements" }
+          { "code": "NO_MATCH_IS_FREE", "category": "UNSUPPORTED_FEATURE", "path": "/elements" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
         ]
       }
     },
@@ -140,6 +173,11 @@
             "code": "PRICING_RESTRICTION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/restrictions/min_kwh"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/session-restriction-unknown-price.json",
@@ -169,6 +207,11 @@
             "code": "NON_ENERGY_DIMENSION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/price_components/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/flat-only-restricted-element.json",
@@ -203,6 +246,11 @@
             "code": "PRICING_RESTRICTION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/1/restrictions/reservation"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/reservation-element.json",
@@ -232,6 +280,11 @@
             "code": "EFFECTIVE_DATES",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/restrictions/end_date"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/element-date-range.json",
@@ -256,6 +309,11 @@
             "code": "PRICING_RESTRICTION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/1/restrictions/day_of_week"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/day-of-week.json",
@@ -280,6 +338,11 @@
             "code": "WEEKDAY_AFTER_MIDNIGHT_AMBIGUOUS",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/restrictions/day_of_week"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/window-past-midnight-day-of-week.json",
@@ -304,6 +367,11 @@
             "code": "PRICING_RESTRICTION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/restrictions/start_time"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/start-time-equals-end-time.json",
@@ -328,6 +396,11 @@
             "code": "MULTIPLE_ENERGY_COMPONENTS",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/multiple-energy-components.json",
@@ -352,7 +425,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/lossless-time-of-day.json",
         "compareProvenance": true
       }
@@ -370,7 +449,14 @@
       },
       "expect": {
         "status": "PARTIAL",
-        "findings": [{ "code": "TAXES", "category": "UNMAPPED_FIELD" }]
+        "findings": [
+          { "code": "TAXES", "category": "UNMAPPED_FIELD" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ]
       }
     },
     {
@@ -384,7 +470,16 @@
         "document": "tariffs/vat-rate-absent.json",
         "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
       },
-      "expect": { "status": "LOSSLESS", "findings": [] }
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ]
+      }
     },
     {
       "id": "conversion/vat-rate-zero",
@@ -399,7 +494,14 @@
       },
       "expect": {
         "status": "PARTIAL",
-        "findings": [{ "code": "TAXES", "category": "UNMAPPED_FIELD" }]
+        "findings": [
+          { "code": "TAXES", "category": "UNMAPPED_FIELD" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ]
       }
     },
     {
@@ -415,7 +517,14 @@
       },
       "expect": {
         "status": "PARTIAL",
-        "findings": [{ "code": "TAXES", "category": "UNMAPPED_FIELD" }]
+        "findings": [
+          { "code": "TAXES", "category": "UNMAPPED_FIELD" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ]
       }
     },
     {
@@ -433,7 +542,12 @@
         "status": "PARTIAL",
         "findings": [
           { "code": "OTHER", "category": "UNSUPPORTED_FEATURE", "path": "/min_price" },
-          { "code": "OTHER", "category": "UNSUPPORTED_FEATURE", "path": "/max_price" }
+          { "code": "OTHER", "category": "UNSUPPORTED_FEATURE", "path": "/max_price" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
         ]
       }
     },
@@ -455,6 +569,11 @@
             "code": "PRICING_RESTRICTION",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/price_components/0/step_size"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ]
       }
@@ -476,7 +595,12 @@
           { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/type" },
           { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/tariff_alt_text" },
           { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/tariff_alt_url" },
-          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/energy_mix" }
+          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/energy_mix" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
         ]
       }
     },
@@ -516,7 +640,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/price-scale.json",
         "compareProvenance": true
       }
@@ -539,6 +669,11 @@
             "code": "PRICE_OUT_OF_RANGE",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/elements/0/price_components/0/price"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
           }
         ],
         "output": "plans/price-out-of-range.json",
@@ -558,7 +693,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/validity-at-local-midnight.json",
         "compareProvenance": true
       }
@@ -578,7 +719,12 @@
         "status": "PARTIAL",
         "findings": [
           { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/start_date_time" },
-          { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/end_date_time" }
+          { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/end_date_time" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
         ],
         "output": "plans/validity-partial-day.json",
         "compareProvenance": true
@@ -597,7 +743,14 @@
       },
       "expect": {
         "status": "PARTIAL",
-        "findings": [{ "code": "OPEN_START_DATE", "category": "UNSUPPORTED_FEATURE" }],
+        "findings": [
+          { "code": "OPEN_START_DATE", "category": "UNSUPPORTED_FEATURE" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/validity-missing.json",
         "compareProvenance": true
       }
@@ -639,7 +792,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/validity-dst-day.json",
         "compareProvenance": true
       }
@@ -772,7 +931,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/identical-replay.json",
         "compareProvenance": true
       }
@@ -790,7 +955,13 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
         "output": "plans/identical-replay.json",
         "compareProvenance": true
       }

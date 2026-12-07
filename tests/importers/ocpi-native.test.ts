@@ -268,7 +268,10 @@ describe('nativeOcpiToTariffPlan', () => {
   test('takes the version dates from the validity window in the given time zone', () => {
     const result = nativeOcpiToTariffPlan(windowed(), options);
     expect(result.data?.versions[0]?.effective).toEqual({ from: '2026-03-29', to: '2026-05-01' });
-    expect(result.classifiedWarnings?.map((w) => w.code)).toEqual(['NO_MATCH_IS_FREE']);
+    expect(result.classifiedWarnings?.map((w) => w.code)).toEqual([
+      'NO_MATCH_IS_FREE',
+      'LAST_UPDATED_AS_PUBLISHED_AT',
+    ]);
     expect(validPlan(result.data)).toEqual([]);
   });
 
@@ -309,6 +312,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     expect(findings(importedFixture())).toEqual([
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
+      ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
       ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/1/price_components/0/step_size'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/restrictions/min_kwh'],
@@ -327,11 +331,13 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     ]);
   });
 
-  test('maps a clean tariff without any finding, as LOSSLESS', () => {
+  test('maps a clean tariff as LOSSLESS, with only the last_updated assumption', () => {
     const converted = report(minimal());
 
     expect(converted.status).toBe('LOSSLESS');
-    expect(findings(minimal())).toEqual([]);
+    expect(findings(minimal())).toEqual([
+      ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
+    ]);
     expect(
       validatePivotSemantics({ report: schemaValid('conversion-report', converted) }, consumer),
     ).toEqual([]);
@@ -354,6 +360,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     expect(findings(dated())).toEqual([
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
+      ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
       ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE', '/elements/0/restrictions/start_date'],
     ]);
   });

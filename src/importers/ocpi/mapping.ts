@@ -293,6 +293,15 @@ export function nativeOcpiToTariffPlan(
   if (elements.length === 0 || noWholeDay) {
     return withClassifiedWarnings((details) => unsupported(details, unmapped), warnings);
   }
+  // RFC §8.4 lets publishedAt be a last update, but the report must not
+  // present a modification instant as a certain first publication.
+  warnings.push({
+    code: 'LAST_UPDATED_AS_PUBLISHED_AT',
+    category: 'ASSUMPTION',
+    path: jsonPointer('last_updated'),
+    detail:
+      'provenance.publishedAt is taken from last_updated, the instant of the last modification of the tariff object, not necessarily its first publication (#95 tracks keeping both apart)',
+  });
   const id = `${tariff.country_code}-${tariff.party_id}-${tariff.id}`;
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,

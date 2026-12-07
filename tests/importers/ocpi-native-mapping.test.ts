@@ -11,6 +11,7 @@ import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import {
   dataOf,
   nativeFindingRows,
+  nativeReport,
   syntheticMappingOptions as options,
 } from '../support/ocpi-native.ts';
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
@@ -69,7 +70,20 @@ function validPlan(result: ConversionResult<TariffPlan>): TariffPlan {
 const candidates = (plan: TariffPlan): readonly TariffElement[] =>
   plan.versions[0]!.componentGroups[0]!.elements;
 
-const findings = (result: ConversionResult<TariffPlan>) => nativeFindingRows(result, 'FR-OVA-MAP');
+const LAST_UPDATED_ASSUMPTION = ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'];
+
+/**
+ * The finding rows of `result`, without the `last_updated` assumption that
+ * every plan carries: checked here to be present exactly once when there is
+ * a plan, and absent otherwise.
+ */
+function findings(result: ConversionResult<TariffPlan>) {
+  const rows = nativeFindingRows(result, 'FR-OVA-MAP');
+  const isAssumption = (row: unknown[]) =>
+    JSON.stringify(row) === JSON.stringify(LAST_UPDATED_ASSUMPTION);
+  expect(rows.filter(isAssumption)).toHaveLength(result.data === undefined ? 0 : 1);
+  return rows.filter((row) => !isAssumption(row));
+}
 
 /**
  * The resolved local day(s) from `from` (2026-08-07 is a Friday), one row
@@ -643,6 +657,18 @@ describe('provenance and identity', () => {
       publishedAt: '2026-11-30T00:00:00Z',
       licence: 'NOASSERTION',
     });
+  });
+
+  test('reports last_updated as publishedAt as an assumption, which keeps LOSSLESS', () => {
+    const result = mapped(FALLBACK);
+
+    expect(nativeReport(result, 'FR-OVA-MAP').findings).toContainEqual({
+      code: 'LAST_UPDATED_AS_PUBLISHED_AT',
+      category: 'ASSUMPTION',
+      path: '/last_updated',
+      detail: expect.stringMatching(/last modification.*not necessarily.*first publication.*#95/),
+    });
+    expect(result.status).toBe('LOSSLESS');
   });
 
   test('identical content gives identical plans and hashes', () => {
