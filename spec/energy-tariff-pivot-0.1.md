@@ -403,6 +403,12 @@ calendars, at every boundary of every time window of the effective version and
 at every boundary of the contract's off-peak windows. Every condition is
 constant over a span.
 
+The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
+starts on local date `from` at the `dayStartsAt` of the plan's calendar
+reference, or at 00:00 for a plan without calendar reference, and ends on local
+date `to` at the same local time. The resolved schedule gives these two bounds
+as its `period` (Section 7.5).
+
 For each span, the resolver determines:
 
 1. the version effective on the span's local date (Section 8.1); none gives a
@@ -466,7 +472,7 @@ A missing input only matters for the candidates that are evaluated:
   `MISSING_CONTRACT_PARAMETER`); the candidates after the first match are not
   evaluated, so a value missing for them does not matter.
 
-Resolution conformance cases for these rules come with issue #59.
+The resolution conformance cases (Section 15) show these rules.
 
 `EXCLUSIVE` fits a regulated price grid, where an overlap is a data defect to
 report; `FIRST_MATCH` fits rules ordered by priority; `SUM` fits surcharges.
@@ -895,8 +901,9 @@ non-conforming documents, applies the **use** rules and, when it resolves
 plans, follows Sections 6.3, 7 and 8.
 
 Language-independent cases are described in
-[`conformance/README.md`](conformance/README.md). ETP 0.1 ships schema cases
-only; semantic and resolution cases are tracked in #59.
+[`conformance/README.md`](conformance/README.md). ETP 0.1 ships schema,
+semantic and resolution cases; a fuller suite and a compatibility matrix are
+tracked in #59.
 
 ## Annex A. EV-charging profile (non-normative)
 
@@ -970,7 +977,7 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 | #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
 | #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
 | #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #59      | Semantic and resolution conformance cases, compatibility matrix.                                                       |
+| #59      | A fuller conformance suite and a compatibility matrix.                                                                 |
 | #63, #65 | How are taxes and levies represented as components with rates?                                                         |
 | #22      | Content-addressed identifiers beyond version hashes.                                                                   |
 
