@@ -111,6 +111,61 @@ describe('native OCPI 2.2.1 passthrough', () => {
     expect(result.data).toBeUndefined();
     expect(result.warnings.join('\n')).toContain('currency');
   });
+
+  // Characterization: the gated Ledger suite passes these objects to the
+  // Ledger, so a parsed-object import and its export keep their exact shape.
+  test('keeps the result shape of a parsed-object import and of its export', () => {
+    const json = fixture();
+    const result = importNativeOcpiTariff221(json);
+    expect(result).toStrictEqual({
+      status: 'LOSSLESS',
+      data: { kind: 'NATIVE_OCPI_2.2.1', tariff: json },
+      warnings: [],
+      unmappedFeatures: [],
+    });
+    expect(exportNativeOcpiTariff221(result.data!)).toStrictEqual({
+      status: 'LOSSLESS',
+      data: json,
+      warnings: [],
+      unmappedFeatures: [],
+    });
+  });
+
+  test('reports every schema error as a classified finding with its JSON Pointer', () => {
+    const { elements: _elements, ...withoutElements } = fixture() as Record<string, unknown>;
+    const result = importNativeOcpiTariff221({ ...withoutElements, currency: 'euro' });
+    expect(result.status).toBe('UNSUPPORTED');
+    const report = toConversionReport(result, {
+      format: NATIVE_OCPI_221_FORMAT,
+      sourceId: 'invalid',
+      licence: 'CC0-1.0',
+    });
+    expect(report.status).toBe('UNSUPPORTED');
+    expect(report.findings.length).toBeGreaterThanOrEqual(2);
+    for (const finding of report.findings) {
+      expect(finding).toMatchObject({ code: 'OCPI_SCHEMA_INVALID', category: 'UNMAPPED_FIELD' });
+      expect(finding.path).toBeDefined();
+    }
+    expect(report.findings.map((finding) => finding.path)).toEqual(
+      expect.arrayContaining(['', '/currency']),
+    );
+  });
+
+  test('reports a non-object input at the document root', () => {
+    const result = importNativeOcpiTariff221('not a tariff');
+    const report = toConversionReport(result, {
+      format: NATIVE_OCPI_221_FORMAT,
+      sourceId: 'invalid',
+      licence: 'CC0-1.0',
+    });
+    expect(report.findings).toEqual([
+      expect.objectContaining({
+        code: 'OCPI_SCHEMA_INVALID',
+        category: 'UNMAPPED_FIELD',
+        path: '',
+      }),
+    ]);
+  });
 });
 
 describe('nativeOcpiToTariffPlan', () => {
