@@ -1,0 +1,110 @@
+import type { PriceValue, SpecVersion, TariffPlanProvenance } from './pivot-common.ts';
+import type {
+  ContractTimeBand,
+  DecimalString,
+  LocalDate,
+  LocalTime,
+  PriceBasis,
+  TimeWindow,
+} from './tariff.ts';
+
+/**
+ * Tariff plan of the Energy Tariff Pivot 0.1
+ * (`spec/schemas/0.1/tariff-plan.schema.json`, specification §4): a public
+ * offer, its immutable versions and the calendars that select their prices.
+ * Mirrors the schema: optional members are optional, decimals are strings.
+ */
+
+/** How the elements of a component group are selected (§7.2). */
+export const COMPOSITIONS = ['EXCLUSIVE', 'FIRST_MATCH', 'SUM'] as const;
+export type Composition = (typeof COMPOSITIONS)[number];
+
+/** Band whose windows the contract defines, not the plan (§4.6). */
+export const CONTRACT_TIME_BANDS = [
+  'PEAK',
+  'OFF_PEAK',
+] as const satisfies readonly ContractTimeBand[];
+
+/** Dimensions a price component may price in 0.1 (§4.7). */
+export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;
+export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
+
+/** Periods of a SUBSCRIPTION price (§4.7). */
+export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'YEAR'] as const;
+export type SubscriptionPeriod = (typeof SUBSCRIPTION_PERIODS)[number];
+
+export interface TariffPlan {
+  readonly specVersion: SpecVersion;
+  readonly id: string;
+  readonly provider?: TariffPlanProvider;
+  /** Name of the offer. */
+  readonly name: string;
+  /** ISO 4217 alphabetic code. */
+  readonly currency: string;
+  /** IANA zone in which every local date and time of the plan is expressed. */
+  readonly timeZone: string;
+  readonly priceBasis: PriceBasis;
+  readonly calendarReferences: readonly CalendarReference[];
+  readonly versions: readonly TariffPlanVersion[];
+  readonly provenance: TariffPlanProvenance;
+  /** Extension data keyed by namespace URI (§11). Opaque to this model. */
+  readonly extensions?: Readonly<Record<string, unknown>>;
+  /** Namespace URIs a consumer must implement to use the plan (§11). */
+  readonly requiredExtensions?: readonly string[];
+}
+
+export interface TariffPlanProvider {
+  readonly id?: string;
+  readonly name: string;
+}
+
+/** An external categorical calendar whose observed values select prices (§4.2). */
+export interface CalendarReference {
+  readonly calendarId: string;
+  /** Local time at which a calendar day starts (Tempo: 06:00). */
+  readonly dayStartsAt: LocalTime;
+  readonly values: readonly string[];
+}
+
+/** An immutable version, effective over half-open local dates `[from, to)` (§4.3). */
+export interface TariffPlanVersion {
+  readonly id: string;
+  readonly effective: { readonly from: LocalDate; readonly to?: LocalDate };
+  readonly parameters?: { readonly subscribedPowerKva?: DecimalString };
+  readonly componentGroups: readonly ComponentGroup[];
+}
+
+export interface ComponentGroup {
+  readonly id: string;
+  readonly composition: Composition;
+  readonly elements: readonly TariffElement[];
+}
+
+export interface TariffElement {
+  readonly id: string;
+  readonly conditions?: TariffConditions;
+  readonly priceComponents: readonly PriceComponent[];
+}
+
+/** Conditions that must all hold for an element to apply (§4.6). */
+export interface TariffConditions {
+  readonly calendarValue?: { readonly calendarId: string; readonly value: string };
+  /** Local half-open windows; `end` may be `"24:00"`. */
+  readonly timeWindows?: readonly TimeWindow[];
+  readonly contractTimeBand?: ContractTimeBand;
+}
+
+export type PriceComponent = EnergyPriceComponent | SubscriptionPriceComponent;
+
+/** Price per kWh of measured active energy consumed. */
+export interface EnergyPriceComponent {
+  readonly dimension: 'ENERGY';
+  readonly price: PriceValue;
+}
+
+/** Price per subscription period. */
+export interface SubscriptionPriceComponent {
+  readonly dimension: 'SUBSCRIPTION';
+  readonly price: PriceValue;
+  readonly period: SubscriptionPeriod;
+}

@@ -1,0 +1,108 @@
+// Alignment of the pivot v0.1 TypeScript model with its normative sources:
+// every `enum` of spec/schemas/0.1 equals, in order, the matching exported
+// const array, every schema enum is mapped here, and the semantic rule codes
+// equal the table of the specification (§13). Either side drifting fails.
+import { describe, expect, expectTypeOf, test } from 'vite-plus/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  COMPOSITIONS,
+  CONTRACT_TIME_BANDS,
+  type ContractTimeBand,
+  type ConversionStatus,
+  FINDING_CATEGORIES,
+  GAP_REASONS,
+  OBSERVATION_FINDING_CODES,
+  OBSERVATION_STATUSES,
+  type ObservationFindingCode,
+  type ObservationStatus,
+  PRICE_BASES,
+  PRICE_DIMENSIONS,
+  type PriceBasis,
+  REPORT_STATUSES,
+  SEMANTIC_RULE_CODES,
+  SOURCE_AUTHORITIES,
+  SPEC_VERSION,
+  SUBSCRIPTION_PERIODS,
+  type SourceAuthority,
+} from '../../src/index.ts';
+import { repositoryRoot } from '../support/fixtures.ts';
+
+const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
+
+const schemas = new Map(
+  readdirSync(schemaDir)
+    .filter((name) => name.endsWith('.schema.json'))
+    .map((name) => [name, JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as unknown]),
+);
+
+/** Every `enum` keyword of a schema, keyed `<file>#<JSON Pointer of the keyword's parent>`. */
+function enumsOf(file: string, node: unknown, pointer = ''): [string, unknown][] {
+  if (Array.isArray(node)) return node.flatMap((item, i) => enumsOf(file, item, `${pointer}/${i}`));
+  if (node === null || typeof node !== 'object') return [];
+  return Object.entries(node).flatMap(([key, value]) =>
+    key === 'enum'
+      ? [[`${file}#${pointer}`, value] as [string, unknown]]
+      : enumsOf(file, value, `${pointer}/${key}`),
+  );
+}
+
+const schemaEnums = new Map([...schemas].flatMap(([file, schema]) => enumsOf(file, schema)));
+
+const ALIGNED: Readonly<Record<string, readonly string[]>> = {
+  'common.schema.json#/$defs/priceBasis': PRICE_BASES,
+  'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
+  'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
+  'tariff-plan.schema.json#/$defs/priceComponent/properties/dimension': PRICE_DIMENSIONS,
+  'tariff-plan.schema.json#/$defs/priceComponent/properties/period': SUBSCRIPTION_PERIODS,
+  'calendar-observation-snapshot.schema.json#/$defs/source/properties/authority':
+    SOURCE_AUTHORITIES,
+  'calendar-observation-snapshot.schema.json#/$defs/day/properties/status': OBSERVATION_STATUSES,
+  'calendar-observation-snapshot.schema.json#/$defs/finding/properties/code':
+    OBSERVATION_FINDING_CODES,
+  'resolved-schedule.schema.json#/$defs/gap/properties/reason': GAP_REASONS,
+  'conversion-report.schema.json#/properties/status': REPORT_STATUSES,
+  'conversion-report.schema.json#/$defs/finding/properties/category': FINDING_CATEGORIES,
+};
+
+describe('pivot v0.1 enums', () => {
+  test('finds the enums of the schemas', () => {
+    expect(schemaEnums.size).toBeGreaterThan(0);
+  });
+
+  test('maps every schema enum to a const array, and only existing ones', () => {
+    expect([...schemaEnums.keys()].sort()).toEqual(Object.keys(ALIGNED).sort());
+  });
+
+  test.each(Object.entries(ALIGNED))('%s equals its const array', (location, values) => {
+    expect(values).toEqual(schemaEnums.get(location));
+  });
+
+  test('spec version equals the schema constant', () => {
+    const common = schemas.get('common.schema.json') as {
+      $defs: { specVersion: { const: string } };
+    };
+    expect(SPEC_VERSION).toBe(common.$defs.specVersion.const);
+  });
+
+  test('legacy unions reused by the pivot model have exactly the array members', () => {
+    expectTypeOf<(typeof PRICE_BASES)[number]>().toEqualTypeOf<PriceBasis>();
+    expectTypeOf<(typeof CONTRACT_TIME_BANDS)[number]>().toEqualTypeOf<ContractTimeBand>();
+    expectTypeOf<(typeof OBSERVATION_STATUSES)[number]>().toEqualTypeOf<ObservationStatus>();
+    expectTypeOf<(typeof SOURCE_AUTHORITIES)[number]>().toEqualTypeOf<SourceAuthority>();
+    expectTypeOf<
+      (typeof OBSERVATION_FINDING_CODES)[number]
+    >().toEqualTypeOf<ObservationFindingCode>();
+    expectTypeOf<(typeof REPORT_STATUSES)[number]>().toEqualTypeOf<ConversionStatus>();
+  });
+});
+
+describe('pivot v0.1 semantic rule codes', () => {
+  test('equal the codes of the rule table of the specification, in order', () => {
+    const rfc = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+    const section = rfc.slice(rfc.indexOf('## 13. Semantic rules'), rfc.indexOf('## 14.'));
+    const tableCodes = [...section.matchAll(/^\| (ETP-SEM-\d{3}) \|/gm)].map((m) => m[1]);
+    expect(tableCodes.length).toBeGreaterThan(0);
+    expect(SEMANTIC_RULE_CODES).toEqual(tableCodes);
+  });
+});
