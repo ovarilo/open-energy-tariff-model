@@ -48,7 +48,8 @@ const before = (a: Temporal.Instant, b: Temporal.Instant) => Temporal.Instant.co
 /**
  * ETP-SEM-024: intervals and gaps are well formed, ordered, disjoint and
  * within the period. Zoned date-times are compared as instants. Only the
- * first offending entry is reported, scanning in this order: each interval
+ * first offending entry is reported; the specification fixes no traversal
+ * order, and this one is the implementation's choice: each interval
  * in document order (start time before end time, within the period, version
  * listed, start not before the previous interval's), then each gap in
  * document order (start before end, within the period, start not before the
