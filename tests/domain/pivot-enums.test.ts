@@ -3,8 +3,8 @@
 // const array, every schema enum is mapped here, and the semantic rule codes
 // equal the table of the specification (§13). Either side drifting fails.
 import { describe, expect, expectTypeOf, test } from 'vite-plus/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import {
   COMPOSITIONS,
   CONTRACT_TIME_BANDS,
@@ -26,14 +26,14 @@ import {
   SUBSCRIPTION_PERIODS,
   type SourceAuthority,
 } from '../../src/index.ts';
-import { repositoryRoot } from '../support/fixtures.ts';
+import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
 
 const schemas = new Map(
-  readdirSync(schemaDir)
-    .filter((name) => name.endsWith('.schema.json'))
-    .map((name) => [name, JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as unknown]),
+  jsonFilesIn(schemaDir)
+    .filter((path) => path.endsWith('.schema.json'))
+    .map((path) => [basename(path), readJson(path)]),
 );
 
 /** Every `enum` keyword of a schema, keyed `<file>#<JSON Pointer of the keyword's parent>`. */

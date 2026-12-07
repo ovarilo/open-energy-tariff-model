@@ -6,6 +6,12 @@ import addFormatsModule from 'ajv-formats';
 
 export const repositoryRoot = join(import.meta.dirname, '..', '..');
 
+/** Conformance cases and their manifest for the Energy Tariff Pivot 0.1. */
+export const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
+
+/** Worked examples of the Energy Tariff Pivot 0.1. */
+export const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
+
 export function fixturePath(...segments: string[]): string {
   return join(repositoryRoot, 'fixtures', ...segments);
 }

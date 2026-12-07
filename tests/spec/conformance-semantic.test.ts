@@ -12,9 +12,8 @@ import {
   validatePivotDocument,
   validatePivotSemantics,
 } from '../../src/index.ts';
-import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
-
-const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
+import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
+import { SLOT_OF } from '../validation/pivot-semantic-fixtures.ts';
 
 interface SemanticCase {
   readonly id: string;
@@ -26,14 +25,6 @@ interface SemanticCase {
 
 /** Rules no case can show: see spec/conformance/README.md. */
 const RULES_WITHOUT_CASE = ['ETP-SEM-001', 'ETP-SEM-021'];
-
-const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
-  'tariff-plan': 'plan',
-  contract: 'contract',
-  'calendar-observation-snapshot': 'snapshot',
-  'resolved-schedule': 'schedule',
-  'conversion-report': 'report',
-};
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly { readonly kind: string }[];

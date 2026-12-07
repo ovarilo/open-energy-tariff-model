@@ -1,15 +1,34 @@
 // Shared documents for the semantic validation tests: one schema-valid
 // document per kind, cloned and edited by each test, so that a negative case
 // differs from its control by the single value under test.
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { expect } from 'vite-plus/test';
 import {
   type PivotDocumentKind,
   type PivotDocuments,
+  type PivotSemanticInput,
   type TariffPlan,
   validatePivotDocument,
 } from '../../src/index.ts';
-import { repositoryRoot } from '../support/fixtures.ts';
+import { conformanceDir, readJson } from '../support/fixtures.ts';
+
+/** The input slot of `validatePivotSemantics` that holds each document kind. */
+export const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
+  'tariff-plan': 'plan',
+  contract: 'contract',
+  'calendar-observation-snapshot': 'snapshot',
+  'resolved-schedule': 'schedule',
+  'conversion-report': 'report',
+};
+
+/** The finding a semantic rule reports, with any non-blank detail. */
+export const finding = (code: string, name: string, document: PivotDocumentKind, path: string) => ({
+  code,
+  name,
+  document,
+  path,
+  detail: expect.stringMatching(/\S/),
+});
 
 /** Deep writable view of a readonly document, for edits on a clone. */
 export type Draft<T> = T extends readonly (infer U)[]
@@ -36,15 +55,7 @@ export const schemaValid = <K extends PivotDocumentKind>(
 };
 
 const conformanceDocument = <K extends PivotDocumentKind>(kind: K, name: string) =>
-  schemaValid(
-    kind,
-    JSON.parse(
-      readFileSync(
-        join(repositoryRoot, 'spec', 'conformance', '0.1', 'schema', 'valid', name),
-        'utf8',
-      ),
-    ),
-  );
+  schemaValid(kind, readJson(join(conformanceDir, 'schema', 'valid', name)));
 
 /**
  * A plan with one calendar reference, one version, an energy group whose

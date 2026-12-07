@@ -17,19 +17,12 @@ import {
   consumer,
   contract,
   edited,
+  finding,
   plan,
   report,
   schedule,
   snapshot,
 } from './pivot-semantic-fixtures.ts';
-
-const finding = (code: string, name: string, document: PivotDocumentKind, path: string) => ({
-  code,
-  name,
-  document,
-  path,
-  detail: expect.stringMatching(/\S/),
-});
 
 /** Casts a document whose `specVersion` the 0.1 types cannot hold. */
 const withSpecVersion = <T>(doc: T, specVersion: string): T =>

@@ -3,7 +3,6 @@
 // vectors are the RFC's own published examples. canonicalJson, the refresh
 // canonical form, is pinned separately: its output must not change.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import {
@@ -15,7 +14,7 @@ import {
 } from '../../src/domain/identity.ts';
 import * as entry from '../../src/index.ts';
 import type { TariffPlan } from '../../src/index.ts';
-import { repositoryRoot } from '../support/fixtures.ts';
+import { exampleDir, readJson } from '../support/fixtures.ts';
 
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
@@ -196,17 +195,8 @@ describe('canonicalJson (refresh canonical form)', () => {
 });
 
 describe('pivot content identity (§10.1)', () => {
-  const plan = JSON.parse(
-    readFileSync(
-      join(
-        repositoryRoot,
-        'spec',
-        'examples',
-        '0.1',
-        'tariff-plan.gladys-synthetic-peak-off-peak-6kva.json',
-      ),
-      'utf8',
-    ),
+  const plan = readJson(
+    join(exampleDir, 'tariff-plan.gladys-synthetic-peak-off-peak-6kva.json'),
   ) as TariffPlan;
   const version = plan.versions[0]!;
 

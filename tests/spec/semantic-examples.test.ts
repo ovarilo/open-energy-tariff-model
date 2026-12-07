@@ -3,23 +3,9 @@
 // together (the contract with its plan, the Tempo snapshot with the Tempo plan).
 import { describe, expect, test } from 'vite-plus/test';
 import { basename, join } from 'node:path';
-import {
-  type PivotDocumentKind,
-  type PivotSemanticInput,
-  validatePivotSemantics,
-} from '../../src/index.ts';
-import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
-import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
-
-const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
-
-const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
-  'tariff-plan': 'plan',
-  contract: 'contract',
-  'calendar-observation-snapshot': 'snapshot',
-  'resolved-schedule': 'schedule',
-  'conversion-report': 'report',
-};
+import { type PivotDocumentKind, validatePivotSemantics } from '../../src/index.ts';
+import { exampleDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
+import { consumer, schemaValid, SLOT_OF } from '../validation/pivot-semantic-fixtures.ts';
 
 const example = (name: string) => {
   const kind = name.split('.')[0] as PivotDocumentKind;
