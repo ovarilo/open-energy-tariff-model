@@ -7,6 +7,7 @@ import {
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
 import type { EnergyCharge, LocalDate, TariffDefinition, TimeWindow } from '../../domain/tariff.ts';
+import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221Schema } from '../../validation/ocpi/validate-tariff.ts';
 
@@ -18,10 +19,7 @@ import { validateOcpiTariff221Schema } from '../../validation/ocpi/validate-tari
 
 export const NATIVE_OCPI_221_FORMAT = 'ocpi/2.2.1/tariff';
 
-export interface NativeOcpiTariff221 {
-  readonly kind: 'NATIVE_OCPI_2.2.1';
-  readonly tariff: Tariff221;
-}
+export type { NativeOcpiTariff221 };
 
 export function importNativeOcpiTariff221(json: unknown): ConversionResult<NativeOcpiTariff221> {
   const schema = validateOcpiTariff221Schema(json);
