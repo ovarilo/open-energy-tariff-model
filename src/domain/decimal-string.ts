@@ -8,6 +8,9 @@ export const decimalStringsEqual = (a: DecimalString, b: DecimalString): boolean
 /** The decimal grammar of the specification (§3.2): no exponent, no plus sign. */
 const DECIMAL = /^(-?)(\d+)(?:\.(\d+))?$/;
 
+/** Whether a price is written in the decimal grammar of the specification (§3.2). */
+export const isDecimalString = (value: string): boolean => DECIMAL.test(value);
+
 /**
  * The exact sum of decimal strings, written with the largest number of
  * fractional digits among its terms and never rounded (specification §9.2):
@@ -16,7 +19,9 @@ const DECIMAL = /^(-?)(\d+)(?:\.(\d+))?$/;
  * common number of fractional digits, so no digit count limits the result.
  *
  * @throws RangeError when there is no term, or when a sum of two or more terms
- *   holds one that is not a decimal string.
+ *   holds one that is not a decimal string. Both are internal-invariant
+ *   guards: the resolver refuses a plan with a price outside the grammar
+ *   before it adds any (see `isDecimalString`).
  */
 export function addDecimalStrings(terms: readonly DecimalString[]): DecimalString {
   if (terms.length === 1) return terms[0]!;

@@ -2,7 +2,7 @@ import { Decimal } from 'decimal.js';
 import type { CalendarObservations } from '../domain/calendar.ts';
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
-import { addDecimalStrings } from '../domain/decimal-string.ts';
+import { addDecimalStrings, isDecimalString } from '../domain/decimal-string.ts';
 import type { Contract } from '../domain/contract.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
@@ -84,7 +84,9 @@ export interface PlanResolutionRequest {
  * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
  * still carries the document, intervals and gaps, so that the gaps can be
  * inspected. A refused request (unimplemented required extension, invalid
- * period, zone, windows, power) has no `data`.
+ * period, zone, windows, power, a price outside the decimal grammar of
+ * §3.2 in any version) has no `data`; a `null` price is not refused, it
+ * stays an `UNKNOWN_PRICE` gap.
  */
 export type PlanResolutionResult = ConversionResult<ResolvedScheduleDocument>;
 
@@ -300,6 +302,22 @@ function resolve(
     return refuse('Contract off-peak windows are not valid HH:MM windows.');
   }
   const offPeakSpans = offPeak?.flat() as Span[] | undefined;
+
+  for (const version of plan.versions) {
+    for (const group of version.componentGroups) {
+      for (const element of group.elements) {
+        const malformed = element.priceComponents.find(
+          (c) => c.price !== null && !isDecimalString(c.price),
+        );
+        if (malformed !== undefined) {
+          return refuse(
+            `Price ${malformed.price} of element ${element.id} in group ${group.id} of version ` +
+              `${version.id} is not a decimal string (specification §3.2).`,
+          );
+        }
+      }
+    }
+  }
 
   const zoned = (date: Temporal.PlainDate, minute: number): string =>
     zonedAt(date, minute, timeZone).toString();
