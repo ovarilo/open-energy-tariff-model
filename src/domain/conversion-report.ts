@@ -57,6 +57,14 @@ const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
 ]);
 
 /**
+ * Whether a finding marks a loss (§12.3): only ASSUMPTION and LICENSING
+ * findings do not. A finding with no category counts as a loss.
+ */
+export function marksLoss(finding: { readonly category?: FindingCategory }): boolean {
+  return finding.category === undefined || LOSS_CATEGORIES.has(finding.category);
+}
+
+/**
  * Serializes a conversion result into a 0.1 conversion report: its
  * classified warnings, then its unmapped features, in order. The status is
  * the result's own.
@@ -87,7 +95,7 @@ export function toConversionReport(
       return finding(code, category, path, detail);
     }),
   ];
-  const loss = findings.find((f) => LOSS_CATEGORIES.has(f.category));
+  const loss = findings.find(marksLoss);
   if (result.status === 'LOSSLESS' && loss !== undefined) {
     throw new RangeError(`A LOSSLESS result holds the ${loss.category} finding ${loss.code}.`);
   }

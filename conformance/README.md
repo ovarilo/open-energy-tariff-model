@@ -20,6 +20,17 @@ repository:
 with the options `key` and `kva`, and compares the plans with the worked
 examples of [`spec/examples/0.1/`](../spec/examples/0.1/).
 
+`sources/ocpi-2.2.1/` imports OCPI 2.2.1 Tariff objects written for these
+cases: one file per case under `tariffs/` (the time-zone cases and the replay
+cases share one; `invalid-json.txt` is not JSON on purpose), the expected plans
+under `plans/`.
+The options are `timeZone` (the Location's IANA zone) and `offer` (the plan
+name); the converter reads the raw bytes, which keep the price lexemes, unless
+`input` is `"object"`, which selects the parsed document. The tariff files are
+kept out of the formatter, which would rewrite their numbers. Each case id
+`conversion/<name>` is the `ocpi:conversion/<name>` that
+[`docs/sources/ocpi-2.2.1.md`](../docs/sources/ocpi-2.2.1.md) cites.
+
 ## Licence
 
 The files of this directory, and the fixtures and examples they reference, are

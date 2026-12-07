@@ -3,6 +3,7 @@
 // run with no executed or a skipped case as evidence, and judges each kind
 // with the comparison rules of spec/conformance/README.md.
 import { describe, expect, test } from 'vite-plus/test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type ConformanceImplementation,
@@ -396,7 +397,7 @@ describe('conversion cases', () => {
 
   const withOutput =
     (output: unknown): Converter =>
-    () => ({ ...converter({}, {}), output });
+    () => ({ ...converter({}, {}, new Uint8Array()), output });
   const expectingPlan = source(conversion({ status: 'PARTIAL', findings, output: PLAN }));
 
   test('fail on another output', () => {
@@ -416,6 +417,32 @@ describe('conversion cases', () => {
     expect(outcome(expectingPlan, { synthetic: withOutput(undefined) })).toEqual([
       { passed: false, reason: 'no output, expected one' },
     ]);
+  });
+
+  test('hand the converter the parsed document and its exact bytes', () => {
+    const seen: [unknown, Uint8Array][] = [];
+    const spy: Converter = (document, options, source) => {
+      seen.push([document, source]);
+      return converter(document, options, source);
+    };
+    expect(
+      outcome(source(conversion({ status: 'PARTIAL', findings })), { synthetic: spy }),
+    ).toEqual([{ passed: true, reason: '' }]);
+    expect(seen).toEqual([[plan, new Uint8Array(readFileSync(join(conformanceDir, PLAN)))]]);
+  });
+
+  test('hand a document that is not JSON as undefined, with its bytes', () => {
+    const seen: [unknown, string][] = [];
+    const spy: Converter = (document, options, source) => {
+      seen.push([document, new TextDecoder().decode(source).slice(0, 2)]);
+      return converter(document, options, source);
+    };
+    const c = {
+      ...conversion({ status: 'PARTIAL', findings }),
+      input: { document: '../README.md' },
+    };
+    expect(outcome(source(c), { synthetic: spy })).toEqual([{ passed: true, reason: '' }]);
+    expect(seen).toEqual([[undefined, '# ']]);
   });
 
   test('fail without a converter for the source, or in a pivot manifest', () => {

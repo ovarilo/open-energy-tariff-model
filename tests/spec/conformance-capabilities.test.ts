@@ -53,10 +53,11 @@ function evidenceOf(declaration: CapabilityDeclaration) {
 }
 
 describe('capability declarations', () => {
-  test('declare the reference core, the Gladys importer and the OCPI exporter', () => {
+  test('declare the reference core, the Gladys and OCPI importers and the OCPI exporter', () => {
     expect(declarations.map((d) => d.declaration.component).sort()).toEqual([
       'exporter/ocpi-2.2.1',
       'importer/gladys-contracts-v1',
+      'importer/ocpi-2.2.1',
       'reference-core',
     ]);
   });

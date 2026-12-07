@@ -34,7 +34,6 @@ export type UnmappedFeatureCode =
   | 'EFFECTIVE_DATES'
   | 'PRICE_PRECISION'
   | 'NON_ENERGY_DIMENSION'
-  | 'ELEMENT_ORDER'
   | 'OTHER';
 
 export interface ConversionResult<T> {
@@ -77,6 +76,11 @@ export function unsupported<T>(
   unmappedFeatures: readonly UnmappedFeature[] = [],
 ): ConversionResult<T> {
   return { status: 'UNSUPPORTED', warnings, unmappedFeatures };
+}
+
+/** An `UNSUPPORTED` result whose warnings are the given classified findings. */
+export function refused<T>(findings: readonly ConversionFinding[]): ConversionResult<T> {
+  return withClassifiedWarnings((details) => unsupported<T>(details), findings);
 }
 
 /**

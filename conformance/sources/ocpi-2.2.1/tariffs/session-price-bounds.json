@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"CONF-BOUNDS","currency":"EUR","start_date_time":"2026-12-31T23:00:00Z","min_price":{"excl_vat":1.5,"incl_vat":1.8},"max_price":{"excl_vat":40},"elements":[{"price_components":[{"type":"ENERGY","price":0.31,"step_size":1}]}],"last_updated":"2026-12-01T09:00:00Z"}
