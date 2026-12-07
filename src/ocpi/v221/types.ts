@@ -1,12 +1,16 @@
 /**
- * OCPI 2.2.1 Tariff module types, written from the specification text
- * (`mod_tariffs.asciidoc`, `types.asciidoc` and the EnergyMix classes of
- * `mod_locations.asciidoc`, tag `v2.2.1-d2`). Field names and cardinalities
- * follow the spec; `?` cardinality maps to an optional property and `*` to an
- * optional array.
+ * TypeScript shapes of the OCPI 2.2.1 Tariff object (`ocpi/ocpi`, tag
+ * `v2.2.1-d2`: `mod_tariffs.asciidoc`, `types.asciidoc` and the EnergyMix
+ * classes of `mod_locations.asciidoc`; OCPI © EVRoaming Foundation). Written
+ * by this project, not part of OCPI and not endorsed by the EVRoaming
+ * Foundation; only interoperability facts come from the specification (object and field names,
+ * value types, cardinalities, enumeration values). The comments are this
+ * project's own and reproduce no OCPI text; the specification holds the
+ * normative rules. See `docs/licensing.md`.
  *
- * Numbers are JSON numbers with at most 4 decimals (`types.asciidoc`); prices
- * exclude VAT and `vat` is a percentage.
+ * A field OCPI marks optional is an optional property here, and a list field
+ * an optional array. Prices are JSON numbers, before VAT; `vat` is a rate in
+ * percent.
  */
 
 /** RFC 3339 UTC timestamp, for example `2026-03-28T05:00:00Z`. */
@@ -33,9 +37,9 @@ export type DayOfWeek =
 export type ReservationRestrictionType = 'RESERVATION' | 'RESERVATION_EXPIRES';
 
 export interface DisplayText {
-  /** ISO 639-1 language code, string(2). */
+  /** Two-letter language code (ISO 639-1). */
   language: string;
-  /** string(512), no markup. */
+  /** Plain text of at most 512 characters. */
   text: string;
 }
 
@@ -76,21 +80,25 @@ export interface EnergyMix {
 
 export interface PriceComponent {
   type: TariffDimensionType;
-  /** Price per unit, excluding VAT. */
+  /** Amount for one unit of the dimension, before VAT. */
   price: number;
-  /** VAT percentage; omitted means no VAT applies (not 0 %). */
+  /** Rate in percent. Absent and `0` differ: absent says that no VAT applies at all. */
   vat?: number;
   step_size: number;
 }
 
 export interface TariffRestrictions {
-  /** `HH:MM` local time, inclusive. */
+  /** `HH:MM` in the Location's time zone; the window opens at this minute. */
   start_time?: string;
-  /** `HH:MM` local time, exclusive; `00:00` is the end of the day; wraps when earlier than `start_time`. */
+  /**
+   * `HH:MM` in the Location's time zone; the window closes at this minute.
+   * `00:00` closes it at midnight; a value before `start_time` makes the
+   * window run past midnight into the next day.
+   */
   end_time?: string;
-  /** `YYYY-MM-DD` local date, inclusive. */
+  /** `YYYY-MM-DD` in the Location's time zone; the first day in the range. */
   start_date?: string;
-  /** `YYYY-MM-DD` local date, exclusive. */
+  /** `YYYY-MM-DD` in the Location's time zone; the first day after the range. */
   end_date?: string;
   min_kwh?: number;
   max_kwh?: number;

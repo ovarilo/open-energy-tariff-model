@@ -46,6 +46,12 @@
 - The conformance manifest schema refuses a conversion or round-trip case that expects
   `UNSUPPORTED` and names an `output`, which no implementation could pass; no existing case is
   judged differently and no manifest changes version.
+- The OCPI 2.2.1 tariff JSON Schema and TypeScript types now state that they take only
+  interoperability facts (names, types, enumeration values, limits, patterns) from OCPI and
+  reproduce none of its text; comments that followed the specification's wording were
+  rewritten. The licensing review (CC BY-ND 4.0) and its open questions are recorded in
+  [docs/licensing.md](docs/licensing.md#ocpi-221-schema-and-types-issue-80). Validation is
+  unchanged.
 
 ### Added
 
