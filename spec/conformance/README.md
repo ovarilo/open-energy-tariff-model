@@ -40,14 +40,13 @@ validates each one against the schema named by its file name prefix
 | Field      | Meaning                                                                                                                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`       | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                             |
-| `kind`     | What the case checks. Only `schema` exists in 0.1.                                                                                                                                        |
+| `kind`     | What the case checks: `schema` (fields of this table) or `semantic` (see [Semantic cases](#semantic-cases)).                                                                              |
 | `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
 | `document` | Path of the case document, relative to `0.1/`.                                                                                                                                            |
 | `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }` with the errors the document must produce.                                                                                  |
 
-Other `kind` values are reserved. Semantic cases (rules that JSON Schema cannot
-express, reported with stable codes) and resolution cases (a plan, a contract
-and calendar observations in, a resolved schedule out) will be added by
+Other `kind` values are reserved. Resolution cases (a plan, a contract and
+calendar observations in, a resolved schedule out) will be added by
 [#59](https://github.com/juherr/energy-tariff-ocpi/issues/59). A runner must
 skip, not fail, a case whose kind it does not know.
 
@@ -74,14 +73,70 @@ The reference runner is
 file is referenced by the manifest and exists, and that every document schema
 has at least one valid case.
 
+## Semantic cases
+
+A semantic case checks the rules of section 13 of the specification, which
+JSON Schema cannot express. It names one or more schema-valid documents, read
+together as the specification's "use" rules combine them (a contract with its
+plan, a snapshot with a plan), and the rule codes their validation reports:
+
+```json
+{
+  "id": "semantic/etp-sem-015-contract-plan-mismatch",
+  "kind": "semantic",
+  "documents": {
+    "tariff-plan": "schema/valid/tariff-plan-minimal.json",
+    "contract": "semantic/contract-other-plan.json"
+  },
+  "consumer": { "implementedExtensions": [] },
+  "expect": { "codes": ["ETP-SEM-015"] }
+}
+```
+
+| Field       | Meaning                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | Unique, stable identifier: `semantic/etp-sem-<nnn>-<rule name>` for a case showing a rule, `semantic/valid-<what>` for a case expecting no code.                                    |
+| `documents` | At most one document per document schema, keyed by the schema name (`tariff-plan`, `contract`, ...), each a path relative to `0.1/`. A case may reuse any case document.            |
+| `consumer`  | Optional. What the consumer under test implements: `implementedExtensions`, the extension namespace URIs (default: none). The consumer always implements specification version 0.1. |
+| `expect`    | `{ "codes": [...] }`: the rule codes the documents must produce together; `[]` for a valid control.                                                                                 |
+
+### How a semantic case is judged
+
+The runner first validates every document against its schema; a document that
+is not schema-valid fails the case. It then checks the documents alone and
+together, as a consumer implementing 0.1 and the extensions of `consumer`, and
+collects the codes of every violation reported. The case passes when the set of
+codes reported equals the set of `expect.codes`: each expected code is
+reported, and no other code is. Paths and counts of findings are not compared.
+
+Each case document is the smallest schema-valid document that shows its rule,
+so a case fails for the reason it states and no other.
+
+Two rules have no case:
+
+- **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
+  `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
+  refuses.
+- **ETP-SEM-021 NON_CONFIRMED_OBSERVATION_USED.** It constrains a resolver, not
+  a document, so it is shown by the reference resolver's tests and by the
+  resolution cases, not by a semantic case.
+
+The reference runner is
+[`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
+It also checks that every file of `0.1/semantic/` is referenced by a case, that
+every referenced document exists, and that the cases together show every rule
+of section 13 but the two above.
+
 ## Adding a case
 
 1. Write the document under `0.1/schema/valid/` or `0.1/schema/invalid/`,
    named for what it shows (`window-starting-at-24-00.json`). Start an invalid
-   case from a valid document and break one thing.
+   case from a valid document and break one thing. A semantic case document
+   goes under `0.1/semantic/`, named for what it holds
+   (`contract-other-plan.json`).
 2. Add its entry to `0.1/manifest.json`. For an invalid case, list each
    expected `instancePath` and `keyword`; run the reference runner to see the
-   errors the validator reports.
+   errors the validator reports. For a semantic case, list the expected codes.
 3. Run `mise exec -- bun run test tests/spec`.
 
 The cases are written by hand; no generator produces them.
