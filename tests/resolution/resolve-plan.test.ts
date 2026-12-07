@@ -290,6 +290,49 @@ describe('calendar observations (ETP-SEM-021)', () => {
       'MISSING_CALENDAR_VALUE 00:00-06:00',
     ]);
   });
+
+  test('a CONFIRMED value the calendar reference does not declare is a reported MISSING_CALENDAR_VALUE gap (ETP-SEM-020)', () => {
+    const result = resolvePlan({
+      plan: tempo,
+      observations: [snapshot(['2026-08-01', 'CONFIRMED', 'WHITE'])],
+      period: DAY,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data?.intervals).toEqual([]);
+    expect(gaps(result.data!)).toEqual([
+      'MISSING_CALENDAR_VALUE 06:00-00:00',
+      'MISSING_CALENDAR_VALUE 00:00-06:00',
+    ]);
+    expect(result.data!.gaps[0]!.detail).toMatch(/WHITE.*ETP-SEM-020/);
+    expect(result.warnings).toContainEqual(expect.stringMatching(/ETP-SEM-020.*WHITE.*2026-08-01/));
+  });
+});
+
+describe('refused requests', () => {
+  const p = local(group('g', 'EXCLUSIVE', element('all', '0.1000')));
+
+  test('a contract for another plan is refused (ETP-SEM-015)', () => {
+    const result = resolvePlan({
+      plan: p,
+      contract: { specVersion: SPEC_VERSION, tariffPlanId: 'other-plan', parameters: {} },
+      observations: [],
+      period: DAY,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([expect.stringMatching(/ETP-SEM-015.*other-plan/)]);
+  });
+
+  test('a snapshot in another time zone is refused (ETP-SEM-019)', () => {
+    const result = resolvePlan({
+      plan: p,
+      observations: [{ ...snapshot(['2026-08-01', 'CONFIRMED', 'BLUE']), timeZone: 'UTC' }],
+      period: DAY,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([expect.stringMatching(/ETP-SEM-019.*UTC/)]);
+  });
 });
 
 describe('resolved schedule document', () => {

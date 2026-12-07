@@ -90,8 +90,15 @@ interface Span {
   readonly end: number;
 }
 
-/** The CONFIRMED value of a calendar for a tariff day, if any. */
-type ConfirmedValue = (calendarId: string, tariffDay: LocalDate) => string | undefined;
+/**
+ * The CONFIRMED value of a calendar for a tariff day, if any, or the value
+ * observed when the plan's calendar reference does not declare it
+ * (ETP-SEM-020).
+ */
+type ConfirmedValue = (
+  calendarId: string,
+  tariffDay: LocalDate,
+) => string | { readonly undeclared: string } | undefined;
 
 type CalendarValue = NonNullable<ScheduleInterval['calendarValue']>;
 
@@ -129,13 +136,39 @@ type Resolution =
  * Deterministic: reads neither the clock nor any random source.
  */
 export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResult {
-  let confirmed: ConfirmedValue;
+  const { plan, contract } = request;
+  if (contract !== undefined && contract.tariffPlanId !== plan.id) {
+    return unsupported([
+      `ETP-SEM-015 CONTRACT_PLAN_MISMATCH: the contract subscribes to ${contract.tariffPlanId}, ` +
+        `not to ${plan.id}.`,
+    ]);
+  }
+  const otherZone = request.observations.find((s) => s.timeZone !== plan.timeZone);
+  if (otherZone !== undefined) {
+    return unsupported([
+      `ETP-SEM-019 OBSERVATION_TIME_ZONE_MISMATCH: the ${otherZone.calendar} snapshot is in ` +
+        `${otherZone.timeZone}, the plan ${plan.id} in ${plan.timeZone}.`,
+    ]);
+  }
+  let lookup: ConfirmedValue;
   try {
-    confirmed = confirmedValues(request.observations);
+    lookup = confirmedValues(request.observations, plan);
   } catch (error) {
     return unsupported([`Calendar observations cannot be combined: ${(error as Error).message}`]);
   }
-  const resolution = resolve(request.plan, request.contract, confirmed, request.period);
+  const undeclared = new Map<string, string>();
+  const confirmed: ConfirmedValue = (calendarId, tariffDay) => {
+    const value = lookup(calendarId, tariffDay);
+    if (typeof value === 'object') {
+      undeclared.set(
+        `${calendarId} ${tariffDay}`,
+        `ETP-SEM-020 UNDECLARED_OBSERVED_VALUE: ${calendarId} observed "${value.undeclared}" ` +
+          `for ${tariffDay}, which the plan does not declare; the day is not priced.`,
+      );
+    }
+    return value;
+  };
+  const resolution = resolve(plan, contract, confirmed, request.period);
   if (resolution.kind === 'refused') return unsupported([resolution.warning]);
   const { schedule, subscriptions } = resolution;
   const first = schedule.gaps[0];
@@ -143,7 +176,7 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     return {
       status: 'UNSUPPORTED',
       data: schedule,
-      warnings: [gapWarning(first)],
+      warnings: [gapWarning(first), ...undeclared.values()],
       unmappedFeatures: subscriptions,
     };
   }
@@ -183,8 +216,15 @@ function gapWarning(gap: ScheduleGap): string {
   );
 }
 
-/** CONFIRMED values of the snapshots, merged per calendar. */
-function confirmedValues(snapshots: readonly CalendarObservationSnapshot[]): ConfirmedValue {
+/**
+ * CONFIRMED values of the snapshots, merged per calendar. A value that the
+ * plan's reference to that calendar does not declare is returned as
+ * `undeclared` and never selects an element (ETP-SEM-020).
+ */
+function confirmedValues(
+  snapshots: readonly CalendarObservationSnapshot[],
+  plan: TariffPlan,
+): ConfirmedValue {
   const byCalendar = Map.groupBy(snapshots, (s) => s.calendar);
   const values = new Map<string, ReadonlyMap<LocalDate, string>>();
   for (const [calendar, group] of byCalendar) {
@@ -193,7 +233,12 @@ function confirmedValues(snapshots: readonly CalendarObservationSnapshot[]): Con
     );
     values.set(calendar, new Map(days));
   }
-  return (calendarId, tariffDay) => values.get(calendarId)?.get(tariffDay);
+  return (calendarId, tariffDay) => {
+    const value = values.get(calendarId)?.get(tariffDay);
+    const declared = plan.calendarReferences.find((r) => r.calendarId === calendarId)?.values;
+    if (value === undefined || declared === undefined || declared.includes(value)) return value;
+    return { undeclared: value };
+  };
 }
 
 function resolve(
@@ -487,6 +532,13 @@ function evaluate(
       return gap(
         'MISSING_CALENDAR_VALUE',
         `no ${calendarValue.calendarId} observation for ${day}.`,
+      );
+    }
+    if (typeof value === 'object') {
+      return gap(
+        'MISSING_CALENDAR_VALUE',
+        `${calendarValue.calendarId} observed "${value.undeclared}" for ${day}, which the plan ` +
+          'does not declare (ETP-SEM-020).',
       );
     }
     if (value !== calendarValue.value) return undefined;
