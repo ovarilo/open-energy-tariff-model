@@ -735,7 +735,11 @@ carried, approximated or assumed. Statuses:
 - `PARTIAL`: an output is produced, but some features were not carried or were
   assumed. At least one finding explains it (ETP-SEM-023).
 - `UNSUPPORTED`: no usable output; at least one finding explains why
-  (ETP-SEM-023).
+  (ETP-SEM-023). A resolution whose schedule has gaps (Section 7.5) is
+  reported `UNSUPPORTED` yet may still return that schedule, for inspection
+  only: it is not a complete projection, so, as Section 7.5 requires, a
+  consumer MUST NOT bill or export the gapped spans and SHOULD NOT export the
+  schedule at all.
 
 A converter MUST NOT drop a feature without a finding.
 
