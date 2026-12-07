@@ -102,3 +102,10 @@ maps to the formats that already exist instead of competing with them.
   in documentation, follows the existing recommendation in [docs/licensing.md](../licensing.md).
 - The model stays experimental (0.x): breaking changes are allowed until independent
   implementations and a community governance exist (#23).
+
+## Notes
+
+- 2026-12-07: the migration of decision 6 is complete. The unversioned
+  `schemas/tariff-definition`, `calendar-observations` and `contract-parameters` schemas and the
+  `fixtures/ir/` golden files were removed in the fifth pull request of #58;
+  [`spec/schemas/0.1/`](../../spec/schemas/0.1/) is the only schema set of the model.
