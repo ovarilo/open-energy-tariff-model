@@ -25,6 +25,7 @@ interface ResolutionCase {
     readonly observations: readonly string[];
     readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
   };
+  readonly consumer?: { readonly implementedExtensions?: readonly string[] };
   readonly expect:
     | { readonly schedule: string }
     | { readonly refused: true; readonly rule: SemanticRuleCode };
@@ -83,6 +84,7 @@ describe('pivot v0.1 resolution conformance manifest', () => {
       ...(contract === undefined ? {} : { contract }),
       observations,
       period: c.input.period,
+      implementedExtensions: c.consumer?.implementedExtensions ?? [],
     });
     if ('refused' in c.expect) {
       expect(result.status).toBe('UNSUPPORTED');

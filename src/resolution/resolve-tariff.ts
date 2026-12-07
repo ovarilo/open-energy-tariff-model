@@ -68,6 +68,12 @@ export interface PlanResolutionRequest {
    * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
    */
   readonly period: TariffDayPeriod;
+  /**
+   * Extension namespace URIs the caller implements (default: none). A plan
+   * whose `requiredExtensions` lists any other namespace is refused
+   * (specification §11, ETP-SEM-002).
+   */
+  readonly implementedExtensions?: readonly string[];
 }
 
 /**
@@ -76,8 +82,8 @@ export interface PlanResolutionRequest {
  * `FIXED_SUBSCRIPTION_CHARGE`, never priced). With gaps the status is
  * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
  * still carries the document, intervals and gaps, so that the gaps can be
- * inspected. A refused request (invalid period, zone, windows, power) has no
- * `data`.
+ * inspected. A refused request (unimplemented required extension, invalid
+ * period, zone, windows, power) has no `data`.
  */
 export type PlanResolutionResult = ConversionResult<ResolvedScheduleDocument>;
 
@@ -136,7 +142,19 @@ type Resolution =
  * Deterministic: reads neither the clock nor any random source.
  */
 export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResult {
-  const { plan, contract } = request;
+  const { plan, contract, implementedExtensions = [] } = request;
+  const unimplemented = (plan.requiredExtensions ?? []).filter(
+    (namespace) => !implementedExtensions.includes(namespace),
+  );
+  if (unimplemented.length > 0) {
+    return unsupported([
+      `ETP-SEM-002 UNSUPPORTED_REQUIRED_EXTENSION: plan ${plan.id}: ` +
+        unimplemented
+          .map((namespace) => `required extension ${namespace} is not implemented by the consumer`)
+          .join('; ') +
+        '.',
+    ]);
+  }
   if (contract !== undefined && contract.tariffPlanId !== plan.id) {
     return unsupported([
       `ETP-SEM-015 CONTRACT_PLAN_MISMATCH: the contract subscribes to ${contract.tariffPlanId}, ` +
