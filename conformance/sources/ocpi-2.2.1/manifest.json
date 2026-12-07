@@ -356,6 +356,436 @@
         "output": "plans/lossless-time-of-day.json",
         "compareProvenance": true
       }
+    },
+    {
+      "id": "conversion/vat-rate-present",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["tax-rates", "conversion-report"],
+      "specSections": ["9.3", "12.2"],
+      "description": "One energy component carries a 20 % VAT rate: the price stays excluding VAT and the rate is reported as unmapped, without a path.",
+      "input": {
+        "document": "tariffs/vat-rate-present.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [{ "code": "TAXES", "category": "UNMAPPED_FIELD" }]
+      }
+    },
+    {
+      "id": "conversion/vat-rate-absent",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["tax-rates", "conversion-report"],
+      "specSections": ["9.3", "12.3"],
+      "description": "The same tariff without any VAT rate: nothing is lost, so the import is lossless.",
+      "input": {
+        "document": "tariffs/vat-rate-absent.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": { "status": "LOSSLESS", "findings": [] }
+    },
+    {
+      "id": "conversion/vat-rate-zero",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["tax-rates", "conversion-report"],
+      "specSections": ["9.3", "12.2"],
+      "description": "An explicit 0 % VAT rate is a fact the plan cannot carry, unlike an absent rate: it is reported like any other rate.",
+      "input": {
+        "document": "tariffs/vat-rate-zero.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [{ "code": "TAXES", "category": "UNMAPPED_FIELD" }]
+      }
+    },
+    {
+      "id": "conversion/vat-rate-different",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["tax-rates", "conversion-report"],
+      "specSections": ["9.3", "12.2"],
+      "description": "Two energy elements carry different VAT rates: one finding without a path covers every rate.",
+      "input": {
+        "document": "tariffs/vat-rate-different.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [{ "code": "TAXES", "category": "UNMAPPED_FIELD" }]
+      }
+    },
+    {
+      "id": "conversion/session-price-bounds",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["ev-charging-profile", "conversion-report"],
+      "specSections": ["12.2", "A"],
+      "description": "A session floor (with and without VAT) and a session ceiling bound what is billed; the plan has no session total, so each bound is a lost feature.",
+      "input": {
+        "document": "tariffs/session-price-bounds.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          { "code": "OTHER", "category": "UNSUPPORTED_FEATURE", "path": "/min_price" },
+          { "code": "OTHER", "category": "UNSUPPORTED_FEATURE", "path": "/max_price" }
+        ]
+      }
+    },
+    {
+      "id": "conversion/energy-step-size",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["ev-charging-profile", "price-components"],
+      "specSections": ["4.7", "12.2", "A"],
+      "description": "Energy billed in steps of 500 Wh: the price is still mapped, the step is reported on its own field.",
+      "input": {
+        "document": "tariffs/energy-step-size.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/0/step_size"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conversion/descriptive-fields-unmapped",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.2"],
+      "description": "Tariff type, alternative text and URL, and energy mix change no price: each is reported as an unmapped field.",
+      "input": {
+        "document": "tariffs/descriptive-fields-unmapped.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/type" },
+          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/tariff_alt_text" },
+          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/tariff_alt_url" },
+          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/energy_mix" }
+        ]
+      }
+    },
+    {
+      "id": "conversion/free-of-charge-flat",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "zero-price", "closed-dimension-set"],
+      "specSections": ["12.3", "9.4", "4.7"],
+      "description": "A single unrestricted flat fee at zero holds no energy price: no plan, and no zero energy price is invented.",
+      "input": {
+        "document": "tariffs/free-of-charge-flat.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          { "code": "NO_ENERGY_COMPONENT", "category": "UNSUPPORTED_FEATURE" },
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conversion/price-scale",
+      "kind": "conversion",
+      "category": "monetary-semantics",
+      "features": ["decimal-scale", "arbitrary-precision", "decimal-values"],
+      "specSections": ["3.2", "9.1", "9.2"],
+      "description": "Price lexemes 0.25, 0.12345 and 1 become 0.2500, 0.12345 and 1.0000: at least the four decimals OCPI declares, extra digits kept, never rounded.",
+      "input": {
+        "document": "tariffs/price-scale.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/price-scale.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/price-out-of-range",
+      "kind": "conversion",
+      "category": "monetary-semantics",
+      "features": ["unknown-price", "decimal-values"],
+      "specSections": ["9.4", "9.1"],
+      "description": "A daytime price written with an exponent has more integer digits than the bound: its element keeps its window with an unknown price, never a rounded or zero one.",
+      "input": {
+        "document": "tariffs/price-out-of-range.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_OUT_OF_RANGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/0/price"
+          }
+        ],
+        "output": "plans/price-out-of-range.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/validity-at-local-midnight",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates", "plan-versions", "local-dates-and-times"],
+      "specSections": ["4.3", "8.1"],
+      "description": "Start and end instants fall on local midnights in winter and in summer: the version covers exactly those dates, with no finding.",
+      "input": {
+        "document": "tariffs/validity-at-local-midnight.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/validity-at-local-midnight.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/validity-partial-day",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates", "schedule-gaps"],
+      "specSections": ["8.1", "7.1"],
+      "description": "Start and end instants cut a local day: the version keeps only the whole days between them and leaves both partial days to a gap.",
+      "input": {
+        "document": "tariffs/validity-partial-day.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/start_date_time" },
+          { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/end_date_time" }
+        ],
+        "output": "plans/validity-partial-day.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/validity-missing",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates", "finding-categories"],
+      "specSections": ["8.1", "12.3"],
+      "description": "No validity at all: the version opens on 1970-01-01 with no end, an assumption that leaves the import lossless.",
+      "input": {
+        "document": "tariffs/validity-missing.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [{ "code": "OPEN_START_DATE", "category": "ASSUMPTION" }],
+        "output": "plans/validity-missing.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/validity-no-whole-day",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates", "source-refusal"],
+      "specSections": ["8.1", "12.3"],
+      "description": "The validity lasts twelve hours inside one local day: no whole day remains, so there is no plan.",
+      "input": {
+        "document": "tariffs/validity-no-whole-day.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "NO_WHOLE_LOCAL_DAY",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/end_date_time"
+          },
+          { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/start_date_time" },
+          { "code": "EFFECTIVE_DATES", "category": "PRECISION_LOSS", "path": "/end_date_time" }
+        ]
+      }
+    },
+    {
+      "id": "conversion/validity-dst-day",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates", "dst-transitions", "time-zones"],
+      "specSections": ["8.1", "8.7", "3.4"],
+      "description": "The validity starts at local midnight on the spring-forward day and ends at local midnight on the fall-back day, each under that day's offset: both dates are exact.",
+      "input": {
+        "document": "tariffs/validity-dst-day.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/validity-dst-day.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/time-zone-missing",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["time-zones", "source-refusal"],
+      "specSections": ["3.4", "8.6"],
+      "description": "No Location zone is given: the importer derives none from the country code and gives no plan.",
+      "input": {
+        "document": "tariffs/time-zone.json",
+        "options": { "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "TIME_ZONE_INVALID", "category": "MISSING_DATA" }]
+      }
+    },
+    {
+      "id": "conversion/time-zone-invalid-name",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["time-zones", "source-refusal"],
+      "specSections": ["3.4", "8.6"],
+      "description": "The Location zone is not a known IANA name: no plan.",
+      "input": {
+        "document": "tariffs/time-zone.json",
+        "options": { "timeZone": "Europe/Atlantis", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "TIME_ZONE_INVALID", "category": "MISSING_DATA" }]
+      }
+    },
+    {
+      "id": "conversion/time-zone-invalid-offset",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["time-zones", "source-refusal"],
+      "specSections": ["3.4", "8.6"],
+      "description": "The Location zone is a fixed UTC offset, which has no daylight saving rules of its own: no plan.",
+      "input": {
+        "document": "tariffs/time-zone.json",
+        "options": { "timeZone": "+01:00", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "TIME_ZONE_INVALID", "category": "MISSING_DATA" }]
+      }
+    },
+    {
+      "id": "conversion/invalid-document",
+      "kind": "conversion",
+      "category": "structural-validation",
+      "features": ["source-refusal"],
+      "specSections": ["12.2"],
+      "description": "A tariff without currency, with a price written as a string and an unknown dimension: refused before any mapping, one finding per schema error.",
+      "input": {
+        "document": "tariffs/invalid-document.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          { "code": "OCPI_SCHEMA_INVALID", "category": "UNMAPPED_FIELD", "path": "" },
+          {
+            "code": "OCPI_SCHEMA_INVALID",
+            "category": "UNMAPPED_FIELD",
+            "path": "/elements/0/price_components/0/price"
+          },
+          {
+            "code": "OCPI_SCHEMA_INVALID",
+            "category": "UNMAPPED_FIELD",
+            "path": "/elements/1/price_components/0/type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conversion/invalid-json",
+      "kind": "conversion",
+      "category": "structural-validation",
+      "features": ["source-refusal"],
+      "specSections": ["12.2"],
+      "description": "Truncated text that is not JSON: refused before any mapping.",
+      "input": {
+        "document": "tariffs/invalid-json.txt",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [{ "code": "OCPI_JSON_INVALID", "category": "UNMAPPED_FIELD" }]
+      }
+    },
+    {
+      "id": "identity/identical-replay-raw",
+      "kind": "conversion",
+      "category": "content-identity",
+      "features": ["content-hash", "arbitrary-precision"],
+      "specSections": ["10.1", "9.1"],
+      "description": "The tariff read from its raw bytes gives the replay plan.",
+      "input": {
+        "document": "tariffs/identical-replay.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/identical-replay.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "identity/identical-replay-object",
+      "kind": "conversion",
+      "category": "content-identity",
+      "features": ["content-hash", "arbitrary-precision"],
+      "specSections": ["10.1", "9.1"],
+      "description": "The same tariff read as a parsed object gives the same replay plan, so the same document and hashes as from raw bytes.",
+      "input": {
+        "document": "tariffs/identical-replay.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer", "input": "object" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/identical-replay.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "identity/identical-replay",
+      "kind": "identity",
+      "category": "content-identity",
+      "features": ["content-hash"],
+      "specSections": ["10.1"],
+      "description": "The replay plan that both inputs give, with its plan and version content hashes pinned.",
+      "document": "plans/identical-replay.json",
+      "expect": {
+        "planContentHash": "83c244ecfebdeecb6002be51f902527c0d6d0709d129797dc60cc710a2b8d7d4",
+        "versionContentHashes": {
+          "FR-ETP-CONF-REPLAY@2027-01-01": "22f58e552e3a6e36a322dc8d7065e00a88422fa08ab462dfff635adabb9161f6"
+        }
+      }
     }
   ]
 }

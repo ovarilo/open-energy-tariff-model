@@ -1,0 +1,1 @@
+{"country_code":"FR","party_id":"ETP","id":"CONF-NOT-JSON","currency":"EUR","elements":[{"price_components":[{"type":"ENERGY","price":0.31,
