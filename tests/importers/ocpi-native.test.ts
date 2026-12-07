@@ -1,18 +1,66 @@
 import { describe, expect, test } from 'vite-plus/test';
+import { toConversionReport } from '../../src/domain/conversion-report.ts';
+import type { TariffPlan } from '../../src/domain/tariff-plan.ts';
 import { exportNativeOcpiTariff221 } from '../../src/exporters/ocpi/export-native.ts';
 import {
   importNativeOcpiTariff221,
-  nativeOcpiToTariffDefinition,
+  NATIVE_OCPI_221_FORMAT,
+  nativeOcpiToTariffPlan,
   type NativeOcpiTariff221,
 } from '../../src/importers/ocpi/import-native.ts';
-import { readFixture, validateAgainst } from '../support/fixtures.ts';
+import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
+import { readFixture } from '../support/fixtures.ts';
+import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 const fixture = () => readFixture('ocpi', 'native-charging-tariff.v221.json');
 
-function importedFixture(): NativeOcpiTariff221 {
-  const result = importNativeOcpiTariff221(fixture());
+function imported(json: unknown): NativeOcpiTariff221 {
+  const result = importNativeOcpiTariff221(json);
   if (result.data === undefined) throw new Error(result.warnings.join('\n'));
   return result.data;
+}
+
+const importedFixture = () => imported(fixture());
+
+/** The fixture with a validity window that starts and ends at a local midnight. */
+const windowed = () =>
+  imported({
+    ...(fixture() as object),
+    start_date_time: '2026-03-28T23:00:00Z',
+    end_date_time: '2026-04-30T22:00:00Z',
+  });
+
+/** The fixture with every optional tariff field and a start off local midnight. */
+const everyField = () =>
+  imported({
+    ...(fixture() as object),
+    tariff_alt_url: 'https://example.com/tariffs/synth-ac-22',
+    min_price: { excl_vat: 1, incl_vat: 1.2 },
+    max_price: { excl_vat: 40, incl_vat: 48 },
+    energy_mix: { is_green_energy: true },
+    start_date_time: '2026-03-28T12:00:00Z',
+  });
+
+/** A tariff whose only ENERGY element is restricted by date. */
+const dated = () =>
+  imported({
+    country_code: 'FR',
+    party_id: 'OVA',
+    id: 'DATED',
+    currency: 'EUR',
+    elements: [
+      {
+        price_components: [{ type: 'ENERGY', price: 0.3, step_size: 1 }],
+        restrictions: { start_date: '2026-06-01' },
+      },
+    ],
+    last_updated: '2026-11-30T00:00:00Z',
+  });
+
+/** The semantic findings of a schema-valid plan; fails when the plan is absent. */
+function validPlan(plan: TariffPlan | undefined) {
+  expect(plan).toBeDefined();
+  return validatePivotSemantics({ plan: schemaValid('tariff-plan', plan) }, consumer);
 }
 
 describe('native OCPI 2.2.1 passthrough', () => {
@@ -53,11 +101,11 @@ describe('native OCPI 2.2.1 passthrough', () => {
   });
 });
 
-describe('nativeOcpiToTariffDefinition', () => {
+describe('nativeOcpiToTariffPlan', () => {
   const options = { timeZone: 'Europe/Paris', offer: 'Synthetic AC 22 kW' };
 
   test('maps only the plain ENERGY element and names everything else', () => {
-    const result = nativeOcpiToTariffDefinition(importedFixture(), options);
+    const result = nativeOcpiToTariffPlan(importedFixture(), options);
     expect(result.status).toBe('PARTIAL');
     const features = result.unmappedFeatures.map(({ code, source }) => [code, source]);
     expect(features).toEqual(
@@ -85,64 +133,125 @@ describe('nativeOcpiToTariffDefinition', () => {
       result.unmappedFeatures.find((f) => f.source === 'elements[5].price_components[0]'),
     ).toMatchObject({ detail: expect.stringContaining('PARKING_TIME') });
 
-    const definition = result.data;
-    expect(definition?.priceBasis).toBe('TAX_EXCLUDED');
-    expect(definition?.versions).toEqual([
+    const plan = result.data;
+    expect(plan?.priceBasis).toBe('TAX_EXCLUDED');
+    expect(plan?.versions).toEqual([
       {
         id: 'FR-OVA-SYNTH-AC-22@1970-01-01',
         effective: { from: '1970-01-01' },
-        components: [
+        componentGroups: [
           {
-            kind: 'ENERGY',
-            id: 'elements[1].price_components[0]',
-            pricePerKwh: '0.25',
-            applicability: {
-              timeWindows: [
-                { start: '22:00', end: '24:00' },
-                { start: '00:00', end: '06:00' },
-              ],
-            },
+            id: 'energy-group',
+            composition: 'EXCLUSIVE',
+            elements: [
+              {
+                id: 'elements[1].price_components[0]',
+                conditions: {
+                  timeWindows: [
+                    { start: '22:00', end: '24:00' },
+                    { start: '00:00', end: '06:00' },
+                  ],
+                },
+                priceComponents: [{ dimension: 'ENERGY', price: '0.25' }],
+              },
+            ],
           },
         ],
       },
     ]);
     expect(result.warnings.join('\n')).toContain('1970-01-01');
-    expect(validateAgainst('tariff-definition', definition).errors).toBe('No errors');
+    expect(validPlan(plan)).toEqual([]);
   });
 
   test('takes the version dates from the validity window in the given time zone', () => {
-    const tariff = {
-      ...(fixture() as object),
-      start_date_time: '2026-03-28T23:00:00Z',
-      end_date_time: '2026-04-30T22:00:00Z',
-    };
-    const native = importNativeOcpiTariff221(tariff).data;
-    if (native === undefined) throw new Error('fixture variant should import');
-    const result = nativeOcpiToTariffDefinition(native, options);
+    const result = nativeOcpiToTariffPlan(windowed(), options);
     expect(result.data?.versions[0]?.effective).toEqual({ from: '2026-03-29', to: '2026-05-01' });
     expect(result.warnings).toEqual([]);
+    expect(validPlan(result.data)).toEqual([]);
   });
 
   test('leaves ENERGY elements restricted by date unmapped', () => {
-    const tariff = {
-      country_code: 'FR',
-      party_id: 'OVA',
-      id: 'DATED',
-      currency: 'EUR',
-      elements: [
-        {
-          price_components: [{ type: 'ENERGY', price: 0.3, step_size: 1 }],
-          restrictions: { start_date: '2026-06-01' },
-        },
-      ],
-      last_updated: '2026-11-30T00:00:00Z',
-    };
-    const native = importNativeOcpiTariff221(tariff).data;
-    if (native === undefined) throw new Error('tariff should import');
-    const result = nativeOcpiToTariffDefinition(native, options);
+    const result = nativeOcpiToTariffPlan(dated(), options);
     expect(result.status).toBe('UNSUPPORTED');
     expect(result.unmappedFeatures.map(({ code, source }) => [code, source])).toEqual([
       ['EFFECTIVE_DATES', 'elements[0].restrictions.start_date'],
     ]);
+  });
+});
+
+describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
+  const options = { timeZone: 'Europe/Paris', offer: 'Synthetic AC 22 kW' };
+  const lossCategories = [
+    'UNSUPPORTED_FEATURE',
+    'UNMAPPED_FIELD',
+    'MISSING_DATA',
+    'PRECISION_LOSS',
+  ];
+  const report = (native: NativeOcpiTariff221) =>
+    toConversionReport(nativeOcpiToTariffPlan(native, options), {
+      format: NATIVE_OCPI_221_FORMAT,
+      sourceId: `${native.tariff.country_code}-${native.tariff.party_id}-${native.tariff.id}`,
+      licence: 'NOASSERTION',
+    });
+  const findings = (native: NativeOcpiTariff221) =>
+    report(native).findings.map(({ code, category, path }) => [code, category, path]);
+
+  test('classifies every finding of the fixture', () => {
+    expect(findings(importedFixture())).toEqual([
+      ['OPEN_START_DATE', 'ASSUMPTION', undefined],
+      ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/1/price_components/0/step_size'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/restrictions/min_kwh'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/restrictions/day_of_week'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/price_components/0/step_size'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/restrictions/min_kwh'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/restrictions/max_kwh'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/restrictions/day_of_week'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/price_components/0/step_size'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/4/restrictions/min_power'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/4/restrictions/max_duration'],
+      ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/4/price_components/0'],
+      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/5/restrictions/min_duration'],
+      ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/5/price_components/0'],
+      ['TAXES', 'UNMAPPED_FIELD', undefined],
+      ['OTHER', 'UNMAPPED_FIELD', '/type'],
+      ['OTHER', 'UNMAPPED_FIELD', '/tariff_alt_text'],
+    ]);
+  });
+
+  test('classifies the tariff fields, price bounds and a validity window off midnight', () => {
+    expect(findings(everyField())).toEqual(
+      expect.arrayContaining([
+        ['OTHER', 'UNMAPPED_FIELD', '/tariff_alt_url'],
+        ['OTHER', 'UNSUPPORTED_FEATURE', '/min_price'],
+        ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
+        ['OTHER', 'UNMAPPED_FIELD', '/energy_mix'],
+        ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
+      ]),
+    );
+    expect(validPlan(nativeOcpiToTariffPlan(everyField(), options).data)).toEqual([]);
+  });
+
+  test('classifies a dated element and the absence of any ENERGY price as unsupported', () => {
+    expect(findings(dated())).toEqual([
+      ['OPEN_START_DATE', 'ASSUMPTION', undefined],
+      ['NO_ENERGY_COMPONENT', 'UNSUPPORTED_FEATURE', undefined],
+      ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE', '/elements/0/restrictions/start_date'],
+    ]);
+  });
+
+  test.each([
+    ['the fixture', importedFixture, 'PARTIAL'],
+    ['the fixture with a validity window', windowed, 'PARTIAL'],
+    ['the fixture with every tariff field', everyField, 'PARTIAL'],
+    ['a dated tariff', dated, 'UNSUPPORTED'],
+  ] as const)('%s reports %s, as its categories require', (_label, native, status) => {
+    const converted = report(native());
+
+    expect(converted.status).toBe(status);
+    expect(converted.findings.some((f) => lossCategories.includes(f.category))).toBe(true);
+    expect(
+      validatePivotSemantics({ report: schemaValid('conversion-report', converted) }, consumer),
+    ).toEqual([]);
   });
 });
