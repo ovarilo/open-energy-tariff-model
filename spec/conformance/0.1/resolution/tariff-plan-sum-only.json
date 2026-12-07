@@ -1,0 +1,29 @@
+{
+  "specVersion": "0.1",
+  "id": "sum-only",
+  "name": "sum-only",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "sum-only@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "surcharges",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "evening-surcharge",
+              "conditions": { "timeWindows": [{ "start": "18:00", "end": "20:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.0500" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "sum-only", "licence": "CC0-1.0" }
+}

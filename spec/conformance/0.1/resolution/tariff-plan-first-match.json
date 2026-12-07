@@ -1,0 +1,30 @@
+{
+  "specVersion": "0.1",
+  "id": "first-match",
+  "name": "first-match",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "first-match@2026-01-01",
+      "effective": { "from": "2026-01-01" },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "midday",
+              "conditions": { "timeWindows": [{ "start": "12:00", "end": "14:00" }] },
+              "priceComponents": [{ "dimension": "ENERGY", "price": "0.1000" }]
+            },
+            { "id": "all-day", "priceComponents": [{ "dimension": "ENERGY", "price": "0.2000" }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": { "format": "synthetic", "sourceId": "first-match", "licence": "CC0-1.0" }
+}

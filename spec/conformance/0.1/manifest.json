@@ -896,6 +896,192 @@
       "kind": "semantic",
       "documents": { "resolved-schedule": "semantic/resolved-schedule-undeclared-version.json" },
       "expect": { "codes": ["ETP-SEM-024"] }
+    },
+    {
+      "id": "resolution/base",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-base.json"
+      }
+    },
+    {
+      "id": "resolution/peak-off-peak",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-peak-off-peak-6kva.json",
+        "contract": "resolution/contract-peak-off-peak-6kva.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-peak-off-peak.json"
+      }
+    },
+    {
+      "id": "resolution/tempo-day-start-and-version-change",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "../../examples/0.1/resolved-schedule.gladys-synthetic-tempo-6kva-2026-07-31.json"
+      }
+    },
+    {
+      "id": "resolution/missing-observation",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-missing-observation.json"
+      }
+    },
+    {
+      "id": "resolution/provisional-observation",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": ["resolution/calendar-observation-snapshot-provisional.json"],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-missing-observation.json"
+      }
+    },
+    {
+      "id": "resolution/boundary-in-dst-gap",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-30"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-boundary-in-dst-gap.json"
+      }
+    },
+    {
+      "id": "resolution/exclusive-overlap",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-overlap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-overlap.json"
+      }
+    },
+    {
+      "id": "resolution/first-match-order",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-first-match.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-first-match.json"
+      }
+    },
+    {
+      "id": "resolution/sum-group-without-match",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-surcharge.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-surcharge.json"
+      }
+    },
+    {
+      "id": "resolution/no-group-contributes",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-only.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-only.json"
+      }
+    },
+    {
+      "id": "resolution/unknown-price",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "schema/valid/tariff-plan-unknown-and-negative-prices.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-unknown-price.json"
+      }
+    },
+    {
+      "id": "resolution/refused-contract-of-other-plan",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "schema/valid/tariff-plan-minimal.json",
+        "contract": "semantic/contract-other-plan.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true
+      }
     }
   ]
 }
