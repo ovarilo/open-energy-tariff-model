@@ -34,7 +34,6 @@ export type UnmappedFeatureCode =
   | 'EFFECTIVE_DATES'
   | 'PRICE_PRECISION'
   | 'NON_ENERGY_DIMENSION'
-  | 'ELEMENT_ORDER'
   | 'OTHER';
 
 export interface ConversionResult<T> {

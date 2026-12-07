@@ -8,6 +8,7 @@ import {
   nativeOcpiToTariffPlan,
   type NativeOcpiTariff221,
 } from '../../src/importers/ocpi/import-native.ts';
+import { resolvePlan } from '../../src/resolution/resolve-tariff.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import { readFixture } from '../support/fixtures.ts';
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
@@ -171,7 +172,7 @@ describe('native OCPI 2.2.1 passthrough', () => {
 describe('nativeOcpiToTariffPlan', () => {
   const options = { timeZone: 'Europe/Paris', offer: 'Synthetic AC 22 kW' };
 
-  test('maps only the plain ENERGY element and names everything else', () => {
+  test('maps every ENERGY element in OCPI order and names everything else', () => {
     const result = nativeOcpiToTariffPlan(importedFixture(), options);
     expect(result.status).toBe('PARTIAL');
     const features = result.unmappedFeatures.map(({ code, source }) => [code, source]);
@@ -180,7 +181,6 @@ describe('nativeOcpiToTariffPlan', () => {
         ['NON_ENERGY_DIMENSION', 'elements[0].price_components[0]'],
         ['PRICING_RESTRICTION', 'elements[1].price_components[0].step_size'],
         ['PRICING_RESTRICTION', 'elements[2].restrictions.min_kwh'],
-        ['PRICING_RESTRICTION', 'elements[2].restrictions.day_of_week'],
         ['PRICING_RESTRICTION', 'elements[3].restrictions.min_kwh'],
         ['PRICING_RESTRICTION', 'elements[3].restrictions.max_kwh'],
         ['NON_ENERGY_DIMENSION', 'elements[4].price_components[0]'],
@@ -191,9 +191,12 @@ describe('nativeOcpiToTariffPlan', () => {
         ['OTHER', 'type'],
         ['OTHER', 'tariff_alt_text'],
         ['TAXES', 'elements[*].price_components[*].vat'],
-        ['ELEMENT_ORDER', 'elements'],
       ]),
     );
+    expect(features).not.toContainEqual([
+      'PRICING_RESTRICTION',
+      'elements[2].restrictions.day_of_week',
+    ]);
     expect(
       result.unmappedFeatures.find((f) => f.source === 'elements[4].price_components[0]'),
     ).toMatchObject({ detail: expect.stringContaining('TIME') });
@@ -210,7 +213,7 @@ describe('nativeOcpiToTariffPlan', () => {
         componentGroups: [
           {
             id: 'energy-group',
-            composition: 'EXCLUSIVE',
+            composition: 'FIRST_MATCH',
             elements: [
               {
                 id: 'elements[1].price_components[0]',
@@ -222,6 +225,27 @@ describe('nativeOcpiToTariffPlan', () => {
                 },
                 priceComponents: [{ dimension: 'ENERGY', price: '0.2500' }],
               },
+              {
+                // min_kwh cannot be evaluated: unknown price, never a later element's.
+                id: 'elements[2].price_components[0]',
+                conditions: { daysOfWeek: ['SATURDAY', 'SUNDAY'] },
+                priceComponents: [{ dimension: 'ENERGY', price: null }],
+              },
+              {
+                id: 'elements[3].price_components[0]',
+                conditions: {
+                  daysOfWeek: [
+                    'MONDAY',
+                    'TUESDAY',
+                    'WEDNESDAY',
+                    'THURSDAY',
+                    'FRIDAY',
+                    'SATURDAY',
+                    'SUNDAY',
+                  ],
+                },
+                priceComponents: [{ dimension: 'ENERGY', price: null }],
+              },
             ],
           },
         ],
@@ -231,19 +255,43 @@ describe('nativeOcpiToTariffPlan', () => {
     expect(validPlan(plan)).toEqual([]);
   });
 
+  test('prices the fixture at night and leaves the kWh-restricted day price unknown', () => {
+    const plan = nativeOcpiToTariffPlan(importedFixture(), options).data!;
+    const schedule = resolvePlan({
+      plan,
+      observations: [],
+      period: { fromTariffDay: '2026-08-07', toTariffDay: '2026-08-08' },
+    }).data!;
+
+    expect(schedule.intervals.map((i) => [i.startTime, i.endTime, i.pricePerKwh])).toEqual([
+      ['00:00', '06:00', '0.2500'],
+      ['22:00', '24:00', '0.2500'],
+    ]);
+    expect(
+      schedule.gaps.map((g) => [g.reason, g.start.slice(11, 16), g.end.slice(11, 16)]),
+    ).toEqual([['UNKNOWN_PRICE', '06:00', '22:00']]);
+  });
+
   test('takes the version dates from the validity window in the given time zone', () => {
     const result = nativeOcpiToTariffPlan(windowed(), options);
     expect(result.data?.versions[0]?.effective).toEqual({ from: '2026-03-29', to: '2026-05-01' });
-    expect(result.warnings).toEqual([]);
+    expect(result.classifiedWarnings?.map((w) => w.code)).toEqual(['NO_MATCH_IS_FREE']);
     expect(validPlan(result.data)).toEqual([]);
   });
 
-  test('leaves ENERGY elements restricted by date unmapped', () => {
+  test('keeps ENERGY elements restricted by date with an unknown price', () => {
     const result = nativeOcpiToTariffPlan(dated(), options);
-    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.status).toBe('PARTIAL');
     expect(result.unmappedFeatures.map(({ code, source }) => [code, source])).toEqual([
       ['EFFECTIVE_DATES', 'elements[0].restrictions.start_date'],
     ]);
+    expect(result.data?.versions[0]?.componentGroups[0]?.elements).toEqual([
+      {
+        id: 'elements[0].price_components[0]',
+        priceComponents: [{ dimension: 'ENERGY', price: null }],
+      },
+    ]);
+    expect(validPlan(result.data)).toEqual([]);
   });
 });
 
@@ -266,15 +314,14 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
 
   test('classifies every finding of the fixture', () => {
     expect(findings(importedFixture())).toEqual([
+      ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OPEN_START_DATE', 'ASSUMPTION', undefined],
       ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/1/price_components/0/step_size'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/restrictions/min_kwh'],
-      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/restrictions/day_of_week'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/price_components/0/step_size'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/restrictions/min_kwh'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/restrictions/max_kwh'],
-      ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/restrictions/day_of_week'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/3/price_components/0/step_size'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/4/restrictions/min_power'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/4/restrictions/max_duration'],
@@ -284,15 +331,14 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
       ['TAXES', 'UNMAPPED_FIELD', undefined],
       ['OTHER', 'UNMAPPED_FIELD', '/type'],
       ['OTHER', 'UNMAPPED_FIELD', '/tariff_alt_text'],
-      ['ELEMENT_ORDER', 'UNSUPPORTED_FEATURE', '/elements'],
     ]);
   });
 
-  test('names the lost element order of a clean tariff, its only finding', () => {
+  test('maps a clean tariff without any finding, as LOSSLESS', () => {
     const converted = report(minimal());
 
-    expect(converted.status).toBe('PARTIAL');
-    expect(findings(minimal())).toEqual([['ELEMENT_ORDER', 'UNSUPPORTED_FEATURE', '/elements']]);
+    expect(converted.status).toBe('LOSSLESS');
+    expect(findings(minimal())).toEqual([]);
     expect(
       validatePivotSemantics({ report: schemaValid('conversion-report', converted) }, consumer),
     ).toEqual([]);
@@ -306,26 +352,36 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
         ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
         ['OTHER', 'UNMAPPED_FIELD', '/energy_mix'],
         ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
-        ['ELEMENT_ORDER', 'UNSUPPORTED_FEATURE', '/elements'],
       ]),
     );
     expect(validPlan(nativeOcpiToTariffPlan(everyField(), options).data)).toEqual([]);
   });
 
-  test('classifies a dated element and the absence of any ENERGY price as unsupported', () => {
+  test('classifies a dated element, mapped with an unknown price', () => {
     expect(findings(dated())).toEqual([
+      ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OPEN_START_DATE', 'ASSUMPTION', undefined],
-      ['NO_ENERGY_COMPONENT', 'UNSUPPORTED_FEATURE', undefined],
       ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE', '/elements/0/restrictions/start_date'],
     ]);
+  });
+
+  test('classifies the absence of any ENERGY price as unsupported', () => {
+    const flatOnly = imported({
+      ...(minimal().tariff as object),
+      elements: [{ price_components: [{ type: 'FLAT', price: 1, step_size: 1 }] }],
+    });
+    expect(findings(flatOnly)).toEqual([
+      ['NO_ENERGY_COMPONENT', 'UNSUPPORTED_FEATURE', undefined],
+      ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
+    ]);
+    expect(report(flatOnly).status).toBe('UNSUPPORTED');
   });
 
   test.each([
     ['the fixture', importedFixture, 'PARTIAL'],
     ['the fixture with a validity window', windowed, 'PARTIAL'],
     ['the fixture with every tariff field', everyField, 'PARTIAL'],
-    ['a clean tariff', minimal, 'PARTIAL'],
-    ['a dated tariff', dated, 'UNSUPPORTED'],
+    ['a dated tariff', dated, 'PARTIAL'],
   ] as const)('%s reports %s, as its categories require', (_label, native, status) => {
     const converted = report(native());
 

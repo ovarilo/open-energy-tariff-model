@@ -5,14 +5,27 @@ import {
 } from './price.ts';
 import type { ConversionFinding, FindingCategory } from '../../domain/conversion-report.ts';
 import {
+  lossless,
   partial,
   unsupported,
   withClassifiedWarnings,
   type ConversionResult,
   type UnmappedFeature,
+  type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
-import { SPEC_VERSION, type LocalDate, type TimeWindow } from '../../domain/pivot-common.ts';
-import type { TariffElement, TariffPlan } from '../../domain/tariff-plan.ts';
+import {
+  SPEC_VERSION,
+  type LocalDate,
+  type PriceValue,
+  type TimeWindow,
+} from '../../domain/pivot-common.ts';
+import {
+  DAYS_OF_WEEK,
+  type DayOfWeek,
+  type TariffConditions,
+  type TariffElement,
+  type TariffPlan,
+} from '../../domain/tariff-plan.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
@@ -31,19 +44,23 @@ export interface NativeOcpiMappingOptions {
 }
 
 const TIME_RESTRICTIONS = ['start_time', 'end_time'] as const;
-const DATE_RESTRICTIONS = ['start_date', 'end_date'] as const;
-const PRICING_RESTRICTIONS = [
-  'min_kwh',
-  'max_kwh',
-  'min_current',
-  'max_current',
-  'min_power',
-  'max_power',
-  'min_duration',
-  'max_duration',
-  'day_of_week',
-  'reservation',
-] as const satisfies readonly (keyof TariffRestrictions)[];
+/**
+ * Restrictions the pivot cannot evaluate, with their finding code: an
+ * ENERGY price under one of them is mapped as unknown, never dropped.
+ */
+const UNEVALUABLE_RESTRICTIONS = [
+  ['min_kwh', 'PRICING_RESTRICTION'],
+  ['max_kwh', 'PRICING_RESTRICTION'],
+  ['min_current', 'PRICING_RESTRICTION'],
+  ['max_current', 'PRICING_RESTRICTION'],
+  ['min_power', 'PRICING_RESTRICTION'],
+  ['max_power', 'PRICING_RESTRICTION'],
+  ['min_duration', 'PRICING_RESTRICTION'],
+  ['max_duration', 'PRICING_RESTRICTION'],
+  ['reservation', 'PRICING_RESTRICTION'],
+  ['start_date', 'EFFECTIVE_DATES'],
+  ['end_date', 'EFFECTIVE_DATES'],
+] as const satisfies readonly (readonly [keyof TariffRestrictions, UnmappedFeatureCode])[];
 /**
  * Tariff fields the plan does not carry, with their finding category: price
  * bounds change what is billed, so the plan cannot express them; the others
@@ -61,10 +78,13 @@ const OTHER_FIELDS = [
 const OPEN_START: LocalDate = '1970-01-01';
 
 /**
- * Maps the ENERGY components whose element is restricted by time of day only,
- * each as an element of one EXCLUSIVE energy group. Everything else is named
- * in `unmappedFeatures`; date-restricted elements are left unmapped because a
- * version has no per-element dates. Every warning and feature is classified.
+ * Maps the ENERGY components of the tariff to one FIRST_MATCH energy group,
+ * in OCPI element order (RFC §7.2). Each element that carries an ENERGY
+ * component gives a candidate on the conditions the pivot can represent
+ * (`daysOfWeek`, `timeWindows`); a restriction it cannot evaluate keeps the
+ * candidate with an unknown price (RFC §9.4) rather than letting a later
+ * element win. Everything else is named in `unmappedFeatures` or in the
+ * classified warnings.
  */
 export function nativeOcpiToTariffPlan(
   native: NativeOcpiTariff221,
@@ -77,30 +97,46 @@ export function nativeOcpiToTariffPlan(
 
   tariff.elements.forEach((element, i) => {
     const restrictions = element.restrictions ?? {};
-    const restrictionPath = (key: string) => `elements[${i}].restrictions.${key}`;
-    for (const key of PRICING_RESTRICTIONS) {
+    const restrictionFinding = (key: string, code: UnmappedFeatureCode, detail: string) =>
+      unmapped.push({
+        code,
+        source: `elements[${i}].restrictions.${key}`,
+        detail,
+        category: 'UNSUPPORTED_FEATURE',
+        path: jsonPointer('elements', i, 'restrictions', key),
+      });
+    let evaluable = true;
+    for (const [key, code] of UNEVALUABLE_RESTRICTIONS) {
       if (restrictions[key] === undefined) continue;
-      unmapped.push({
-        code: 'PRICING_RESTRICTION',
-        source: restrictionPath(key),
-        detail: `Restriction ${key} = ${JSON.stringify(restrictions[key])} has no equivalent in the energy IR; the element is not mapped`,
-        category: 'UNSUPPORTED_FEATURE',
-        path: jsonPointer('elements', i, 'restrictions', key),
-      });
+      evaluable = false;
+      restrictionFinding(
+        key,
+        code,
+        code === 'EFFECTIVE_DATES'
+          ? `Restriction ${key} = ${String(restrictions[key])} would need a version per date range; an ENERGY price under it is mapped as unknown`
+          : `Restriction ${key} = ${JSON.stringify(restrictions[key])} cannot be evaluated by the energy IR; an ENERGY price under it is mapped as unknown`,
+      );
     }
-    const dated = DATE_RESTRICTIONS.filter((key) => restrictions[key] !== undefined);
-    for (const key of dated) {
-      unmapped.push({
-        code: 'EFFECTIVE_DATES',
-        source: restrictionPath(key),
-        detail: `Restriction ${key} = ${String(restrictions[key])} would need a version per date range; the element is not mapped`,
-        category: 'UNSUPPORTED_FEATURE',
-        path: jsonPointer('elements', i, 'restrictions', key),
-      });
+    const window = timeWindowOf(restrictions);
+    if (window === 'UNDEFINED') {
+      evaluable = false;
+      restrictionFinding(
+        'start_time',
+        'PRICING_RESTRICTION',
+        `start_time equal to end_time (${restrictions.start_time}) has no defined meaning; an ENERGY price under it is mapped as unknown`,
+      );
     }
-    const mappable =
-      dated.length === 0 && PRICING_RESTRICTIONS.every((key) => restrictions[key] === undefined);
+    const days = daysOf(restrictions.day_of_week);
+    if (days === 'UNDEFINED') {
+      evaluable = false;
+      restrictionFinding(
+        'day_of_week',
+        'PRICING_RESTRICTION',
+        'An empty day_of_week has no defined meaning; an ENERGY price under it is mapped as unknown',
+      );
+    }
 
+    const energy: { readonly j: number; readonly price: string | undefined }[] = [];
     element.price_components.forEach((component, j) => {
       const path = `elements[${i}].price_components[${j}]`;
       if (component.type !== 'ENERGY') {
@@ -122,8 +158,6 @@ export function nativeOcpiToTariffPlan(
           path: jsonPointer('elements', i, 'price_components', j, 'step_size'),
         });
       }
-      if (!mappable) return;
-      const timeWindows = timeWindowsOf(restrictions);
       const { price, lexeme } = nativeOcpiPrice(native, i, j);
       if (price === undefined) {
         // An unknown price (RFC §9.4), never a zero or a rounded one.
@@ -135,13 +169,50 @@ export function nativeOcpiToTariffPlan(
           detail: `Price ${shown} exceeds ${OCPI_PRICE_MAX_INTEGER_DIGITS} integer or ${OCPI_PRICE_MAX_FRACTION_DIGITS} fractional digits; the element is mapped with an unknown price`,
         });
       }
-      elements.push({
-        id: path,
-        ...(timeWindows === undefined ? {} : { conditions: { timeWindows } }),
-        priceComponents: [{ dimension: 'ENERGY', price: price ?? null }],
-      });
+      energy.push({ j, price });
     });
+    // A FLAT-only (or TIME-only…) element is no ENERGY candidate, in OCPI as in the pivot.
+    const [first] = energy;
+    if (first === undefined) return;
+    if (energy.length > 1) {
+      // OCPI lets only one component per dimension apply but does not say which.
+      evaluable = false;
+      warnings.push({
+        code: 'MULTIPLE_ENERGY_COMPONENTS',
+        category: 'UNSUPPORTED_FEATURE',
+        path: jsonPointer('elements', i),
+        detail: `Element ${i} has ${energy.length} ENERGY price components and OCPI does not say which one applies; the element is mapped with an unknown price`,
+      });
+    }
+    const price: PriceValue = evaluable ? (first.price ?? null) : null;
+    const candidates = candidatesOf(
+      `elements[${i}].price_components[${first.j}]`,
+      price,
+      days === 'UNDEFINED' ? undefined : days,
+      window === 'UNDEFINED' ? undefined : window,
+    );
+    elements.push(...candidates.elements);
+    if (candidates.ambiguousAfterMidnight) {
+      warnings.push({
+        code: 'WEEKDAY_AFTER_MIDNIGHT_AMBIGUOUS',
+        category: 'UNSUPPORTED_FEATURE',
+        path: jsonPointer('elements', i, 'restrictions', 'day_of_week'),
+        detail: `Element ${i} has a window past midnight and day_of_week; OCPI does not say which day the part after midnight belongs to, so it is mapped with an unknown price where the two readings differ`,
+      });
+    }
   });
+  const lastEnergy = tariff.elements.findLast((element) =>
+    element.price_components.some((component) => component.type === 'ENERGY'),
+  );
+  if (lastEnergy !== undefined && Object.keys(lastEnergy.restrictions ?? {}).length > 0) {
+    warnings.push({
+      code: 'NO_MATCH_IS_FREE',
+      category: 'UNSUPPORTED_FEATURE',
+      path: jsonPointer('elements'),
+      detail:
+        'The last ENERGY element is restricted: where no element applies OCPI charges nothing for energy, while the pivot reports a gap',
+    });
+  }
 
   const vatRates = [
     ...new Set(
@@ -181,14 +252,6 @@ export function nativeOcpiToTariffPlan(
     });
     return withClassifiedWarnings((details) => unsupported(details, unmapped), warnings);
   }
-  unmapped.push({
-    code: 'ELEMENT_ORDER',
-    source: 'elements',
-    detail:
-      'OCPI applies the first matching element; the elements map to an EXCLUSIVE group, where overlapping elements become an AMBIGUOUS_COMPONENTS gap instead',
-    category: 'UNSUPPORTED_FEATURE',
-    path: jsonPointer('elements'),
-  });
   const id = `${tariff.country_code}-${tariff.party_id}-${tariff.id}`;
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
@@ -202,35 +265,104 @@ export function nativeOcpiToTariffPlan(
       {
         id: `${id}@${effective.from}`,
         effective,
-        componentGroups: [{ id: 'energy-group', composition: 'EXCLUSIVE', elements }],
+        componentGroups: [{ id: 'energy-group', composition: 'FIRST_MATCH', elements }],
       },
     ],
-    provenance: {
-      format: NATIVE_OCPI_221_FORMAT,
-      sourceId: id,
-      licence: 'NOASSERTION',
-      notes: [
-        'OCPI evaluates elements in order, first match wins; this mapping uses an EXCLUSIVE group, so the order is not kept (finding ELEMENT_ORDER)',
-      ],
-    },
+    provenance: { format: NATIVE_OCPI_221_FORMAT, sourceId: id, licence: 'NOASSERTION' },
   };
+  if (unmapped.length === 0 && warnings.length === 0) return lossless(plan);
   return withClassifiedWarnings((details) => partial(plan, unmapped, details), warnings);
 }
 
-function timeWindowsOf(restrictions: TariffRestrictions): TimeWindow[] | undefined {
+/**
+ * The daily window of `start_time`/`end_time`, `undefined` when neither is
+ * set, or `'UNDEFINED'` when both are equal and not midnight: OCPI gives
+ * that no meaning. An absent start is 00:00; an absent or 00:00 end is
+ * 24:00, so 00:00 to 00:00 is the whole day. `end < start` wraps past
+ * midnight.
+ */
+function timeWindowOf(restrictions: TariffRestrictions): TimeWindow | 'UNDEFINED' | undefined {
   if (TIME_RESTRICTIONS.every((key) => restrictions[key] === undefined)) return undefined;
   const start = restrictions.start_time ?? '00:00';
   const end =
     restrictions.end_time === undefined || restrictions.end_time === '00:00'
       ? '24:00'
       : restrictions.end_time;
-  // An end before the start wraps around midnight: split it at the end of the day.
-  return end < start
-    ? [
-        { start, end: '24:00' },
-        { start: '00:00', end },
-      ]
-    : [{ start, end }];
+  return start === end ? 'UNDEFINED' : { start, end };
+}
+
+/** `day_of_week` in RFC order without duplicates; `'UNDEFINED'` for an empty list. */
+function daysOf(
+  days: readonly DayOfWeek[] | undefined,
+): readonly DayOfWeek[] | 'UNDEFINED' | undefined {
+  if (days === undefined) return undefined;
+  if (days.length === 0) return 'UNDEFINED';
+  return DAYS_OF_WEEK.filter((day) => days.includes(day));
+}
+
+/** The day after each of `days`, in RFC order (SUNDAY is followed by MONDAY). */
+function nextDays(days: readonly DayOfWeek[]): readonly DayOfWeek[] {
+  return DAYS_OF_WEEK.filter((_, k) => days.includes(DAYS_OF_WEEK[(k + 6) % 7]!));
+}
+
+/**
+ * The candidates of one OCPI element, adjacent and in this order. A window
+ * past midnight is split at midnight. With `day_of_week` (days D), OCPI does
+ * not say whether the part after midnight belongs to the day it starts on or
+ * to the next one, so only what both readings agree on keeps the price: the
+ * part before midnight on D, the part after midnight on the days in both D
+ * and next(D) (`#after-midnight`). The days in only one of them get an
+ * unknown price (`#after-midnight-ambiguous`). Empty parts are left out.
+ */
+function candidatesOf(
+  id: string,
+  price: PriceValue,
+  days: readonly DayOfWeek[] | undefined,
+  window: TimeWindow | undefined,
+): { readonly elements: readonly TariffElement[]; readonly ambiguousAfterMidnight: boolean } {
+  const candidate = (
+    suffix: string,
+    elementPrice: PriceValue,
+    daysOfWeek: readonly DayOfWeek[] | undefined,
+    timeWindows: readonly TimeWindow[] | undefined,
+  ): TariffElement => {
+    const conditions: TariffConditions = {
+      ...(daysOfWeek === undefined ? {} : { daysOfWeek }),
+      ...(timeWindows === undefined ? {} : { timeWindows }),
+    };
+    return {
+      id: `${id}${suffix}`,
+      ...(Object.keys(conditions).length === 0 ? {} : { conditions }),
+      priceComponents: [{ dimension: 'ENERGY', price: elementPrice }],
+    };
+  };
+  if (window === undefined || window.end >= window.start) {
+    return {
+      elements: [candidate('', price, days, window === undefined ? undefined : [window])],
+      ambiguousAfterMidnight: false,
+    };
+  }
+  const before: TimeWindow = { start: window.start, end: '24:00' };
+  const after: TimeWindow = { start: '00:00', end: window.end };
+  if (days === undefined) {
+    return {
+      elements: [candidate('', price, undefined, [before, after])],
+      ambiguousAfterMidnight: false,
+    };
+  }
+  const next = nextDays(days);
+  const agreed = days.filter((day) => next.includes(day));
+  const ambiguous = DAYS_OF_WEEK.filter((day) => days.includes(day) !== next.includes(day));
+  return {
+    elements: [
+      candidate('', price, days, [before]),
+      ...(agreed.length === 0 ? [] : [candidate('#after-midnight', price, agreed, [after])]),
+      ...(ambiguous.length === 0
+        ? []
+        : [candidate('#after-midnight-ambiguous', null, ambiguous, [after])]),
+    ],
+    ambiguousAfterMidnight: ambiguous.length > 0,
+  };
 }
 
 function effectiveDates(
