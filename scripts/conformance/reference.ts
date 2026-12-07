@@ -1,0 +1,108 @@
+// Binding of the reference implementation to the conformance runner: ajv for
+// the schemas, the pivot validator, `resolvePlan` and the content hashes.
+// Converters are bound by the caller per source, so the pivot run loads no
+// importer.
+import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import Ajv2020Module from 'ajv/dist/2020.js';
+import addFormatsModule from 'ajv-formats';
+import {
+  type PivotDocumentKind,
+  type PivotSemanticInput,
+  planContentHash,
+  resolvePlan,
+  type TariffPlan,
+  validatePivotDocument,
+  validatePivotSemantics,
+  versionContentHash,
+} from '../../src/index.ts';
+import type { ConformanceImplementation, Converter } from './runner.ts';
+
+const repositoryRoot = join(import.meta.dirname, '..', '..');
+const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
+const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
+
+/** ajv in strict mode with every 0.1 schema registered, collecting all errors. */
+function createValidator() {
+  // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
+  const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
+  addFormatsModule.default(ajv);
+  for (const name of readdirSync(schemaDir)
+    .filter((n) => n.endsWith('.json'))
+    .sort())
+    ajv.addSchema(JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as object);
+  return ajv;
+}
+
+/** The reference validator, exported for the schema suite's strict-mode checks. */
+export const referenceAjv = createValidator();
+const ajv = referenceAjv;
+
+/** The reference schema validation, with ajv's keyword and message text. */
+export function validateWithAjv(schema: string, document: unknown) {
+  const validator = ajv.getSchema(`${idBase}${schema}.schema.json`);
+  if (validator === undefined) throw new Error(`Schema ${schema} is not registered`);
+  const valid = validator(document) as boolean;
+  return { valid, errors: validator.errors ?? [], text: ajv.errorsText(validator.errors) };
+}
+
+const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
+  'tariff-plan': 'plan',
+  contract: 'contract',
+  'calendar-observation-snapshot': 'snapshot',
+  'resolved-schedule': 'schedule',
+  'conversion-report': 'report',
+};
+
+/** Reads a document through the typed validator; the runner has checked its schema. */
+function typed<K extends PivotDocumentKind>(kind: K, document: unknown) {
+  const result = validatePivotDocument(kind, document);
+  if (!result.ok) throw new Error(`not a valid ${kind}`);
+  return result.value;
+}
+
+/** Rule codes the reference resolver starts its refusal warnings with. */
+const refusalCodes = (warnings: readonly string[]) =>
+  warnings.flatMap((w) => /^(ETP-SEM-\d{3}) /.exec(w)?.[1] ?? []);
+
+export function referenceImplementation(
+  converters: Readonly<Record<string, Converter>> = {},
+): ConformanceImplementation {
+  return {
+    validateSchema: validateWithAjv,
+    semanticCodes(documents, consumer) {
+      const input: Record<string, unknown> = {};
+      for (const [kind, document] of Object.entries(documents))
+        input[SLOT_OF[kind as PivotDocumentKind]] = typed(kind as PivotDocumentKind, document);
+      const findings = validatePivotSemantics(input as PivotSemanticInput, {
+        implementedSpecVersion: '0.1',
+        implementedExtensions: consumer.implementedExtensions,
+      });
+      return [...new Set(findings.map((f) => f.code))];
+    },
+    resolve({ tariffPlan, contract, observations, period, consumer }) {
+      const result = resolvePlan({
+        plan: typed('tariff-plan', tariffPlan),
+        ...(contract === undefined ? {} : { contract: typed('contract', contract) }),
+        observations: observations.map((o) => typed('calendar-observation-snapshot', o)),
+        period,
+        implementedExtensions: consumer.implementedExtensions,
+      });
+      if (result.data !== undefined) return { schedule: result.data };
+      // No schedule at all, not even a gapped one: a refusal (§7.5, §11).
+      if (result.status !== 'UNSUPPORTED')
+        throw new Error(`${result.status} result without a schedule`);
+      return { refused: refusalCodes(result.warnings) };
+    },
+    contentHashes(plan) {
+      const p = plan as TariffPlan;
+      return {
+        planContentHash: planContentHash(p),
+        versionContentHashes: Object.fromEntries(
+          p.versions.map((v) => [v.id, versionContentHash(v)]),
+        ),
+      };
+    },
+    converters,
+  };
+}

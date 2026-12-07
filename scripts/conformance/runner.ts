@@ -1,0 +1,429 @@
+// Portable runner of the conformance manifests (spec/conformance/README.md):
+// it reads one manifest, runs every case against an implementation binding
+// and judges the outcome with the comparison rules of the README. It knows
+// no implementation: `reference.ts` binds the reference one.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { jcsCanonicalJson } from '../../src/domain/identity.ts';
+
+/** Manifest format major version this runner implements. */
+export const MANIFEST_MAJOR = 1;
+
+export type ManifestScope =
+  | { readonly kind: 'pivot' }
+  | { readonly kind: 'source'; readonly source: string; readonly direction: 'import' | 'export' };
+
+/** A case as the manifest holds it; kind-specific members are read by kind. */
+export interface ManifestCase {
+  readonly id: string;
+  readonly kind: string;
+  readonly category?: string;
+  readonly features?: readonly string[];
+  readonly specSections?: readonly string[];
+  readonly description?: string;
+  readonly [member: string]: unknown;
+}
+
+export interface ConformanceManifest {
+  readonly manifestVersion: string;
+  readonly specVersion: string;
+  readonly scope: ManifestScope;
+  readonly cases: readonly ManifestCase[];
+}
+
+export interface Consumer {
+  readonly implementedExtensions: readonly string[];
+}
+
+export interface ResolutionInput {
+  readonly tariffPlan: unknown;
+  readonly contract?: unknown;
+  readonly observations: readonly unknown[];
+  readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
+  readonly consumer: Consumer;
+}
+
+export interface ConversionFindingKey {
+  readonly code: string;
+  readonly category: string;
+  readonly path?: string;
+}
+
+export interface ConversionOutcome {
+  readonly status: string;
+  readonly findings: readonly ConversionFindingKey[];
+  readonly output?: unknown;
+}
+
+/** Converts one source document; bound per source id of a `source` manifest. */
+export type Converter = (
+  document: unknown,
+  options: Readonly<Record<string, unknown>>,
+) => ConversionOutcome;
+
+/** What an implementation under test exposes to the runner. */
+export interface ConformanceImplementation {
+  /** Validates `document` against a document schema; errors carry JSON Pointers. */
+  validateSchema(
+    schema: string,
+    document: unknown,
+  ): { readonly valid: boolean; readonly errors: readonly { readonly instancePath: string }[] };
+  /** Rule codes that schema-valid documents, keyed by schema name, produce together. */
+  semanticCodes(
+    documents: Readonly<Record<string, unknown>>,
+    consumer: Consumer,
+  ): readonly string[];
+  /** A resolved schedule, or the rule codes of a refusal. */
+  resolve(
+    input: ResolutionInput,
+  ): { readonly schedule: unknown } | { readonly refused: readonly string[] };
+  /** Content identity of a plan revision and of each version, keyed by version id (§10.1). */
+  contentHashes(plan: unknown): {
+    readonly planContentHash: string;
+    readonly versionContentHashes: Readonly<Record<string, string>>;
+  };
+  /** Converters keyed by the `scope.source` of a source manifest. */
+  readonly converters?: Readonly<Record<string, Converter>>;
+}
+
+export interface CaseResult {
+  readonly caseId: string;
+  readonly kind: string;
+  readonly passed: boolean;
+  /** Set when the runner does not know the case's kind: neither passed nor judged. */
+  readonly skipped?: true;
+  /** Why the case failed or was skipped; empty when it passed. */
+  readonly reason: string;
+  /** What the implementation produced (schedule, outcome), for stricter callers. */
+  readonly actual?: unknown;
+}
+
+export interface RunContext {
+  /** Directory that case paths are relative to: the manifest's own. */
+  readonly baseDir: string;
+  readonly scope: ManifestScope;
+  readonly implementation: ConformanceImplementation;
+}
+
+/** Reads a manifest file; throws on a major format version this runner does not implement. */
+export function loadManifest(path: string): ConformanceManifest {
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as ConformanceManifest;
+  checkVersion(manifest);
+  return manifest;
+}
+
+/** Runs every case of `manifest`; case paths are relative to `baseDir`. */
+export function runManifest(
+  manifest: ConformanceManifest,
+  options: { readonly baseDir: string; readonly implementation: ConformanceImplementation },
+): CaseResult[] {
+  checkVersion(manifest);
+  const context: RunContext = { ...options, scope: manifest.scope };
+  return manifest.cases.map((c) => runCase(c, context));
+}
+
+/**
+ * What makes a run unfit as evidence: no case executed, or a case skipped
+ * because its kind is unknown. A consumer may skip unknown kinds; the
+ * reference suite must not.
+ */
+export function runProblems(results: readonly CaseResult[]): string[] {
+  const problems = results
+    .filter((r) => r.skipped === true)
+    .map((r) => `${r.caseId}: skipped, ${r.reason}`);
+  if (results.every((r) => r.skipped === true)) problems.unshift('no case was executed');
+  return problems;
+}
+
+/** Runs one case; any object with an `id` and a `kind` is accepted, its other members read by kind. */
+export function runCase(
+  c: { readonly id: string; readonly kind: string },
+  context: RunContext,
+): CaseResult {
+  const members = c as unknown as CaseMembers;
+  const judge = JUDGES[c.kind];
+  if (judge === undefined) {
+    return {
+      caseId: c.id,
+      kind: c.kind,
+      passed: false,
+      skipped: true,
+      reason: `kind "${c.kind}" is not implemented by this runner`,
+    };
+  }
+  try {
+    const { failure, actual } = judge(members, context);
+    return {
+      caseId: c.id,
+      kind: c.kind,
+      passed: failure === undefined,
+      reason: failure ?? '',
+      ...(actual === undefined ? {} : { actual }),
+    };
+  } catch (error) {
+    return { caseId: c.id, kind: c.kind, passed: false, reason: `threw: ${String(error)}` };
+  }
+}
+
+function checkVersion(manifest: ConformanceManifest): void {
+  const major = Number(/^(\d+)\./.exec(String(manifest.manifestVersion))?.[1]);
+  if (major !== MANIFEST_MAJOR)
+    throw new RangeError(
+      `Manifest format ${String(manifest.manifestVersion)} is not ${MANIFEST_MAJOR}.x.`,
+    );
+}
+
+/** A failure message, or none, and what the implementation produced. */
+interface Judgement {
+  readonly failure?: string;
+  readonly actual?: unknown;
+}
+/** A case with its kind-specific members, read by name. */
+type CaseMembers = ManifestCase & Readonly<Record<string, unknown>>;
+type Judge = (c: CaseMembers, context: RunContext) => Judgement;
+
+const JUDGES: Readonly<Record<string, Judge>> = {
+  schema: judgeSchema,
+  semantic: judgeSemantic,
+  resolution: judgeResolution,
+  identity: judgeIdentity,
+  conversion: judgeConversion,
+};
+
+const read = (context: RunContext, path: string): unknown =>
+  JSON.parse(readFileSync(join(context.baseDir, path), 'utf8'));
+
+/** Reads a case document and checks it against its schema. */
+function load(context: RunContext, schema: string, path: string): unknown {
+  const document = read(context, path);
+  const { valid, errors } = context.implementation.validateSchema(schema, document);
+  if (!valid)
+    throw new Error(`${path} is not a valid ${schema}: ${errors.map((e) => e.instancePath)}`);
+  return document;
+}
+
+const consumerOf = (c: CaseMembers): Consumer => ({
+  implementedExtensions:
+    (c['consumer'] as Partial<Consumer> | undefined)?.implementedExtensions ?? [],
+});
+
+// Schema cases: the set of instance paths, keywords ignored (README).
+function judgeSchema(c: CaseMembers, context: RunContext): Judgement {
+  const expected = c['expect'] as {
+    readonly valid: boolean;
+    readonly errors?: readonly { readonly instancePath: string }[];
+  };
+  const result = context.implementation.validateSchema(
+    c['schema'] as string,
+    read(context, c['document'] as string),
+  );
+  const actual = new Set(result.errors.map((e) => e.instancePath));
+  if (expected.valid)
+    return result.valid ? {} : { failure: `rejected at ${[...actual].join(', ')}` };
+  if (result.valid) return { failure: 'accepted, expected a rejection' };
+  const paths = new Set((expected.errors ?? []).map((e) => e.instancePath));
+  const missing = [...paths].filter((p) => !actual.has(p));
+  const unexpected = [...actual].filter((p) => !paths.has(p));
+  if (missing.length > 0) return { failure: `no error at ${missing.join(', ')}` };
+  if (unexpected.length > 0) return { failure: `unexpected error at ${unexpected.join(', ')}` };
+  return {};
+}
+
+// Semantic cases: the set of rule codes.
+function judgeSemantic(c: CaseMembers, context: RunContext): Judgement {
+  const documents = Object.fromEntries(
+    Object.entries(c['documents'] as Record<string, string>).map(([schema, path]) => [
+      schema,
+      load(context, schema, path),
+    ]),
+  );
+  const codes = context.implementation.semanticCodes(documents, consumerOf(c));
+  const expected = (c['expect'] as { readonly codes: readonly string[] }).codes;
+  return sameSet(codes, expected)
+    ? { actual: codes }
+    : {
+        failure: `codes [${[...new Set(codes)].sort()}], expected [${[...expected].sort()}]`,
+        actual: codes,
+      };
+}
+
+// Resolution cases: a normalised schedule under JCS, or a refusal by rule code.
+function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
+  const input = c['input'] as {
+    readonly tariffPlan: string;
+    readonly contract?: string;
+    readonly observations: readonly string[];
+    readonly period: ResolutionInput['period'];
+  };
+  const expected = c['expect'] as { readonly schedule: string } | { readonly rule: string };
+  const outcome = context.implementation.resolve({
+    tariffPlan: load(context, 'tariff-plan', input.tariffPlan),
+    ...(input.contract === undefined
+      ? {}
+      : { contract: load(context, 'contract', input.contract) }),
+    observations: input.observations.map((p) => load(context, 'calendar-observation-snapshot', p)),
+    period: input.period,
+    consumer: consumerOf(c),
+  });
+  if ('rule' in expected) {
+    if ('schedule' in outcome)
+      return {
+        failure: `produced a schedule, expected a refusal by ${expected.rule}`,
+        actual: outcome,
+      };
+    return outcome.refused.includes(expected.rule)
+      ? { actual: outcome }
+      : {
+          failure: `refused with [${outcome.refused}], expected ${expected.rule}`,
+          actual: outcome,
+        };
+  }
+  const schedule = load(context, 'resolved-schedule', expected.schedule);
+  if (!('schedule' in outcome))
+    return { failure: `refused with [${outcome.refused}], expected a schedule`, actual: outcome };
+  const equal =
+    jcsCanonicalJson(normaliseSchedule(outcome.schedule)) ===
+    jcsCanonicalJson(normaliseSchedule(schedule));
+  return equal
+    ? { actual: outcome.schedule }
+    : { failure: 'schedule differs from the expected one', actual: outcome.schedule };
+}
+
+// Identity cases: lowercase hex SHA-256 strings, compared exactly.
+function judgeIdentity(c: CaseMembers, context: RunContext): Judgement {
+  const plan = load(context, 'tariff-plan', c['document'] as string);
+  const expected = c['expect'] as {
+    readonly planContentHash?: string;
+    readonly versionContentHashes?: Readonly<Record<string, string>>;
+  };
+  const actual = context.implementation.contentHashes(plan);
+  if (expected.planContentHash !== undefined && actual.planContentHash !== expected.planContentHash)
+    return { failure: `plan hash ${actual.planContentHash}`, actual };
+  if (
+    expected.versionContentHashes !== undefined &&
+    jcsCanonicalJson(actual.versionContentHashes) !==
+      jcsCanonicalJson(expected.versionContentHashes)
+  )
+    return { failure: `version hashes ${JSON.stringify(actual.versionContentHashes)}`, actual };
+  return { actual };
+}
+
+// Conversion cases: status, findings as a set, output under JCS.
+function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
+  const { scope, implementation } = context;
+  if (scope.kind !== 'source') return { failure: 'a conversion case needs a source manifest' };
+  const convert = implementation.converters?.[scope.source];
+  if (convert === undefined) return { failure: `no converter is bound to ${scope.source}` };
+  const input = c['input'] as {
+    readonly document: string;
+    readonly options?: Readonly<Record<string, unknown>>;
+  };
+  const expected = c['expect'] as {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: string;
+    readonly compareProvenance?: boolean;
+  };
+  const actual = convert(read(context, input.document), input.options ?? {});
+  if (actual.status !== expected.status)
+    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
+  const findingFailure = compareFindings(actual.findings, expected.findings);
+  if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  if (expected.output === undefined) return { actual };
+  if (actual.output === undefined) return { failure: 'no output, expected one', actual };
+  const wanted = load(context, 'tariff-plan', expected.output);
+  const { valid, errors } = implementation.validateSchema('tariff-plan', actual.output);
+  if (!valid)
+    return {
+      failure: `output is not a valid tariff-plan: ${errors.map((e) => e.instancePath)}`,
+      actual,
+    };
+  const codes = implementation.semanticCodes(
+    { 'tariff-plan': actual.output },
+    { implementedExtensions: [] },
+  );
+  if (codes.length > 0) return { failure: `output breaks [${codes}]`, actual };
+  const strip = (plan: unknown) =>
+    expected.compareProvenance === true ? plan : withoutMember(plan, 'provenance');
+  return jcsCanonicalJson(strip(actual.output)) === jcsCanonicalJson(strip(wanted))
+    ? { actual }
+    : { failure: 'output differs from the expected one', actual };
+}
+
+function sameSet(a: readonly string[], b: readonly string[]): boolean {
+  const x = new Set(a);
+  const y = new Set(b);
+  return x.size === y.size && [...x].every((v) => y.has(v));
+}
+
+/**
+ * Findings as a set: each expected finding matches an actual one with the
+ * same code and category, and the same path when it gives one; each actual
+ * finding matches an expected one the same way.
+ */
+export function compareFindings(
+  actual: readonly ConversionFindingKey[],
+  expected: readonly ConversionFindingKey[],
+): string | undefined {
+  const matches = (e: ConversionFindingKey, a: ConversionFindingKey) =>
+    e.code === a.code && e.category === a.category && (e.path === undefined || e.path === a.path);
+  const key = (f: ConversionFindingKey) => `${f.code}/${f.category}${f.path ?? ''}`;
+  const missing = expected.filter((e) => !actual.some((a) => matches(e, a)));
+  const unexpected = actual.filter((a) => !expected.some((e) => matches(e, a)));
+  if (missing.length > 0) return `missing findings ${missing.map(key).join(', ')}`;
+  if (unexpected.length > 0) return `unexpected findings ${unexpected.map(key).join(', ')}`;
+  return undefined;
+}
+
+function withoutMember(value: unknown, member: string): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== member));
+}
+
+interface Gap {
+  readonly reason: string;
+  readonly start: string;
+  readonly end: string;
+}
+interface Interval {
+  readonly date: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly start: string;
+  readonly end: string;
+  readonly pricePerKwh: string;
+  readonly versionId: string;
+  readonly contributions: unknown;
+  readonly calendarValue?: unknown;
+}
+
+/**
+ * The README's schedule normalisation: gap `detail` dropped, adjacent gaps of
+ * one reason merged, adjacent intervals of one date with equal price,
+ * version, contributions and calendar value merged. Arrays keep their order.
+ */
+export function normaliseSchedule(schedule: unknown): unknown {
+  const s = schedule as { readonly gaps: readonly Gap[]; readonly intervals: readonly Interval[] };
+  const gaps: Gap[] = [];
+  for (const { reason, start, end } of s.gaps) {
+    const last = gaps.at(-1);
+    if (last !== undefined && last.reason === reason && last.end === start)
+      gaps[gaps.length - 1] = { ...last, end };
+    else gaps.push({ reason, start, end });
+  }
+  const same = (a: Interval, b: Interval) =>
+    a.date === b.date &&
+    a.endTime === b.startTime &&
+    a.pricePerKwh === b.pricePerKwh &&
+    a.versionId === b.versionId &&
+    jcsCanonicalJson(a.contributions) === jcsCanonicalJson(b.contributions) &&
+    jcsCanonicalJson(a.calendarValue ?? null) === jcsCanonicalJson(b.calendarValue ?? null);
+  const intervals: Interval[] = [];
+  for (const interval of s.intervals) {
+    const last = intervals.at(-1);
+    if (last !== undefined && same(last, interval))
+      intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end: interval.end };
+    else intervals.push(interval);
+  }
+  return { ...s, gaps, intervals };
+}

@@ -4,17 +4,21 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { runCase } from '../../scripts/conformance/runner.ts';
+import { referenceImplementation } from '../../scripts/conformance/reference.ts';
 import {
-  type CalendarObservationSnapshot,
-  type Contract,
   type PivotDocumentKind,
-  resolvePlan,
   SEMANTIC_RULE_CODES,
   type SemanticRuleCode,
-  type TariffPlan,
   validatePivotDocument,
 } from '../../src/index.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
+
+const context = {
+  baseDir: conformanceDir,
+  scope: { kind: 'pivot' },
+  implementation: referenceImplementation(),
+} as const;
 
 interface ResolutionCase {
   readonly id: string;
@@ -73,30 +77,11 @@ describe('pivot v0.1 resolution conformance manifest', () => {
   });
 
   test.each(resolutionCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
-    const plan: TariffPlan = load('tariff-plan', c.input.tariffPlan);
-    const contract: Contract | undefined =
-      c.input.contract === undefined ? undefined : load('contract', c.input.contract);
-    const observations: CalendarObservationSnapshot[] = c.input.observations.map((document) =>
-      load('calendar-observation-snapshot', document),
-    );
-    const result = resolvePlan({
-      plan,
-      ...(contract === undefined ? {} : { contract }),
-      observations,
-      period: c.input.period,
-      implementedExtensions: c.consumer?.implementedExtensions ?? [],
-    });
-    if ('refused' in c.expect) {
-      expect(result.status).toBe('UNSUPPORTED');
-      expect(result.data).toBeUndefined();
-      const rule = c.expect.rule;
-      expect(
-        result.warnings.some((warning) => warning.startsWith(`${rule} `)),
-        `a warning carries ${rule}:\n${result.warnings.join('\n')}`,
-      ).toBe(true);
-      return;
-    }
-    const expected = load('resolved-schedule', c.expect.schedule);
-    expect(result.data, result.warnings.join('\n')).toEqual(expected);
+    // Portable judgement: normalised schedule under JCS, or refusal by code.
+    const judged = runCase(c, context);
+    expect(judged.passed, judged.reason).toBe(true);
+    // Reference only, stricter: the schedule as produced, gap details included.
+    if ('schedule' in c.expect)
+      expect(judged.actual).toEqual(load('resolved-schedule', c.expect.schedule));
   });
 });

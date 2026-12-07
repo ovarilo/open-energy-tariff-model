@@ -1,20 +1,17 @@
 // Schema conformance of the Energy Tariff Pivot v0.1: every JSON Schema
 // compiles under ajv strict mode, every manifest case gives its expected
-// outcome.
+// outcome under the portable runner, and ajv reports the keyword hints.
 import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import Ajv2020Module from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
+import { runCase } from '../../scripts/conformance/runner.ts';
 import {
-  conformanceDir,
-  exampleDir,
-  jsonFilesIn,
-  readJson,
-  repositoryRoot,
-} from '../support/fixtures.ts';
+  referenceAjv,
+  referenceImplementation,
+  validateWithAjv,
+} from '../../scripts/conformance/reference.ts';
+import { conformanceDir, exampleDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
 
-const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
 const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
 
 const documentSchemas = [
@@ -27,7 +24,8 @@ const documentSchemas = [
 
 interface ExpectedError {
   readonly instancePath: string;
-  readonly keyword: string;
+  /** Non-normative hint: the keyword ajv reports at that path. */
+  readonly keyword?: string;
 }
 
 interface SchemaCase {
@@ -38,22 +36,12 @@ interface SchemaCase {
   readonly expect: { readonly valid: true } | { readonly valid: false; errors: ExpectedError[] };
 }
 
-function createValidator() {
-  // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
-  const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
-  addFormatsModule.default(ajv);
-  for (const file of jsonFilesIn(schemaDir)) ajv.addSchema(readJson(file) as object);
-  return ajv;
-}
-
-const ajv = createValidator();
-
-function validate(schema: string, document: unknown) {
-  const validator = ajv.getSchema(`${idBase}${schema}.schema.json`);
-  if (validator === undefined) throw new Error(`Schema ${schema} is not registered`);
-  const valid = validator(document) as boolean;
-  return { valid, errors: validator.errors ?? [], text: ajv.errorsText(validator.errors) };
-}
+const validate = validateWithAjv;
+const context = {
+  baseDir: conformanceDir,
+  scope: { kind: 'pivot' },
+  implementation: referenceImplementation(),
+} as const;
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly SchemaCase[];
@@ -62,8 +50,8 @@ const schemaCases = manifest.cases.filter((c) => c.kind === 'schema');
 
 describe('pivot v0.1 schemas', () => {
   test.each(documentSchemas)('%s compiles in strict mode', (name) => {
-    expect(() => ajv.getSchema(`${idBase}${name}.schema.json`)).not.toThrow();
-    expect(ajv.getSchema(`${idBase}${name}.schema.json`)).toBeDefined();
+    expect(() => referenceAjv.getSchema(`${idBase}${name}.schema.json`)).not.toThrow();
+    expect(referenceAjv.getSchema(`${idBase}${name}.schema.json`)).toBeDefined();
   });
 });
 
@@ -89,18 +77,19 @@ describe('pivot v0.1 schema conformance manifest', () => {
   });
 
   test.each(schemaCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
+    // Portable judgement: instance paths only, no error outside them.
+    const judged = runCase(c, context);
+    expect(judged.passed, judged.reason).toBe(true);
+    // Reference only: ajv's text and the keyword hints, which a portable
+    // runner does not compare.
     const result = validate(c.schema, readJson(join(conformanceDir, c.document)));
     if (c.expect.valid) {
       expect(result.text).toBe('No errors');
-      expect(result.valid).toBe(true);
       return;
     }
-    expect(result.valid).toBe(false);
     const actual = result.errors.map((e) => ({ instancePath: e.instancePath, keyword: e.keyword }));
-    for (const error of c.expect.errors) expect(actual).toContainEqual(error);
-    // Minimal-but-otherwise-valid: no error outside the expected locations.
-    const paths = c.expect.errors.map((e) => e.instancePath);
-    for (const error of actual) expect(paths).toContain(error.instancePath);
+    for (const error of c.expect.errors)
+      if (error.keyword !== undefined) expect(actual).toContainEqual(error);
   });
 });
 
