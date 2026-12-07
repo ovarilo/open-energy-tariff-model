@@ -28,7 +28,7 @@ import {
   SUBSCRIPTION_PERIODS,
   type SourceAuthority,
 } from '../../src/index.ts';
-import { LOSS_CATEGORIES } from '../../src/domain/conversion-report.ts';
+import { marksLoss } from '../../src/domain/conversion-report.ts';
 import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
@@ -125,6 +125,11 @@ describe('pivot v0.1 finding categories', () => {
   test('mark a loss exactly where the table of the specification says so (§12.2)', () => {
     const marked = rows.filter(([, loss]) => loss).map(([category]) => category);
     expect(marked.length).toBeGreaterThan(0);
-    expect([...LOSS_CATEGORIES].sort()).toEqual(marked.sort());
+    // Every category of the enum and every row of the table, keyed by
+    // category, so that a category missing on either side fails too.
+    const verdicts = Object.fromEntries(
+      FINDING_CATEGORIES.map((category) => [category, marksLoss({ category })]),
+    );
+    expect(verdicts).toEqual(Object.fromEntries(rows));
   });
 });

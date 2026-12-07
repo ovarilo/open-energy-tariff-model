@@ -52,7 +52,7 @@ export interface ConversionFinding {
  * Categories that mark a loss, the `Marks a loss` column of the table of
  * §12.2: a LOSSLESS report holds none of them (§12.3, ETP-SEM-022).
  */
-export const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
+const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
   'UNSUPPORTED_FEATURE',
   'UNMAPPED_FIELD',
   'MISSING_DATA',
