@@ -123,6 +123,21 @@ describe('EXCLUSIVE', () => {
     expect(gaps(none)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
     expect(none.gaps[0]!.end).toBe('2026-08-02T00:00:00+02:00[Europe/Paris]');
   });
+
+  test('a missing input after a match is a gap: every candidate is evaluated (§7.2)', () => {
+    const s = resolve(
+      local(
+        group(
+          'g',
+          'EXCLUSIVE',
+          element('all', '0.3000'),
+          element('hc', '0.1000', { contractTimeBand: 'OFF_PEAK' }),
+        ),
+      ),
+    );
+    expect(s.intervals).toEqual([]);
+    expect(gaps(s)).toEqual(['MISSING_CONTRACT_PARAMETER 00:00-00:00']);
+  });
 });
 
 describe('FIRST_MATCH', () => {
@@ -223,6 +238,21 @@ describe('SUM', () => {
       ),
     );
     expect(rows(s)).toEqual(['00:00-24:00 0.205 energy/base=0.18+extra/fee=0.025']);
+  });
+
+  test('a missing input after a match is a gap: every candidate is evaluated (§7.2)', () => {
+    const s = resolve(
+      local(
+        group(
+          'g',
+          'SUM',
+          element('all', '0.3000'),
+          element('hc', '0.1000', { contractTimeBand: 'OFF_PEAK' }),
+        ),
+      ),
+    );
+    expect(s.intervals).toEqual([]);
+    expect(gaps(s)).toEqual(['MISSING_CONTRACT_PARAMETER 00:00-00:00']);
   });
 
   test('zero and negative prices add like any other', () => {
