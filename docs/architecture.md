@@ -47,13 +47,13 @@ The boundaries are folders under `src/`, not workspace packages (ADR 0002). Each
 import only what its row allows; `tests/architecture/boundaries.test.ts` resolves every
 `import … from` and `export … from` of `src/**/*.ts` and fails on any other edge.
 
-| Layer       | Modules                                                                                      | May import                                                                                                                         |
-| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Core        | `domain`                                                                                     | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                         |
-| Core        | `resolution`                                                                                 | `domain`, `decimal.js`                                                                                                             |
-| Core        | `validation/pivot`                                                                           | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                     |
-| Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`           | The core and their own format; an importer never imports another importer, an exporter never imports an importer                   |
-| Composition | `calendar-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table; network code lives only in `integrations` (`ledger`, `http`, `jourtempo`, `rte`) |
+| Layer       | Modules                                                                                      | May import                                                                                                                                                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core        | `domain`                                                                                     | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                                                                                                                       |
+| Core        | `resolution`                                                                                 | `domain`, `decimal.js`                                                                                                                                                                                                           |
+| Core        | `validation/pivot`                                                                           | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                                                                                                                   |
+| Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`           | The core and their own format; an importer never imports another importer, an exporter never imports an importer                                                                                                                 |
+| Composition | `calendar-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table (`scripts/` composes freely and is not checked by the boundary test, which scans only `src/`); network code lives only in `integrations` (`ledger`, `http`, `jourtempo`, `rte`) |
 
 The core never imports `ocpi`, `importers`, `exporters`, `pipeline`, `refresh`, `calendar-sync`
 or `integrations`. A new module, or a new edge, is a reviewed change to the test's table.
@@ -135,10 +135,10 @@ Pointer to the source member; a report that is not `LOSSLESS` must hold at least
 Two canonical JSON functions live in `src/domain/identity.ts`, the only core file allowed to
 import `node:crypto`:
 
-| Function           | Serialisation                                                                                                                              | Used by                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `canonicalJson`    | `JSON.stringify` with members sorted by UTF-16 code units. **Not RFC 8785** for integer-like member names, which JavaScript iterates first | `contentHash` and the refresh layer: event ids, day revisions, `tariffContentHash`, `subscriptionHash`. Kept byte-identical so that pinned refresh hashes do not move |
-| `jcsCanonicalJson` | Strict RFC 8785 (JCS), integer-like names included                                                                                         | `versionContentHash` and `planContentHash`, the content identity of RFC Section 10.1. Internal: only the two hash functions are public                                |
+| Function           | Serialisation                                                                                                                              | Used by                                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `canonicalJson`    | `JSON.stringify` with members sorted by UTF-16 code units. **Not RFC 8785** for integer-like member names, which JavaScript iterates first | `contentHash` and the refresh layer: event ids, day revisions, `tariffContentHash`, `subscriptionHash`; the conflicting-day rule of the snapshot validation (`validation/pivot/semantic/snapshot-rules.ts`). Kept byte-identical so that pinned refresh hashes do not move |
+| `jcsCanonicalJson` | Strict RFC 8785 (JCS), integer-like names included                                                                                         | `versionContentHash` and `planContentHash`, the content identity of RFC Section 10.1. Internal: only the two hash functions are public                                                                                                                                     |
 
 The pinned subscription hashes cover data keyed by subscribed power in kVA (`"6"`, `"9"`…),
 exactly the integer-like names on which the two serialisations differ. The RFC defines content identity
@@ -147,7 +147,7 @@ with RFC 8785 and does not describe the refresh hashes.
 ## Public API
 
 `src/index.ts` names every public symbol explicitly; there is no `export *`, so a module's new
-export stays internal until it is listed there, and `tests/public-api.test.ts` pins the list.
+export stays internal until it is listed there, and `tests/public-api.test.ts` pins its runtime exports (type-only exports are not pinned).
 In outline:
 
 - ETP 0.1 types and constants (`TariffPlan`, `Contract`, `CalendarObservationSnapshotDocument`,
