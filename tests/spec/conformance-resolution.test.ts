@@ -9,6 +9,8 @@ import {
   type Contract,
   type PivotDocumentKind,
   resolvePlan,
+  SEMANTIC_RULE_CODES,
+  type SemanticRuleCode,
   type TariffPlan,
   validatePivotDocument,
 } from '../../src/index.ts';
@@ -23,7 +25,9 @@ interface ResolutionCase {
     readonly observations: readonly string[];
     readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
   };
-  readonly expect: { readonly schedule: string } | { readonly refused: true };
+  readonly expect:
+    | { readonly schedule: string }
+    | { readonly refused: true; readonly rule: SemanticRuleCode };
 }
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
@@ -52,6 +56,11 @@ describe('pivot v0.1 resolution conformance manifest', () => {
     expect(resolutionCases.some((c) => 'refused' in c.expect)).toBe(true);
   });
 
+  test('names the semantic rule of every refusal', () => {
+    for (const c of resolutionCases)
+      if ('refused' in c.expect) expect(SEMANTIC_RULE_CODES, c.id).toContain(c.expect.rule);
+  });
+
   test('references every resolution case file, and only existing ones', () => {
     const referenced = new Set(resolutionCases.flatMap(documentsOf));
     for (const document of referenced)
@@ -78,6 +87,11 @@ describe('pivot v0.1 resolution conformance manifest', () => {
     if ('refused' in c.expect) {
       expect(result.status).toBe('UNSUPPORTED');
       expect(result.data).toBeUndefined();
+      const rule = c.expect.rule;
+      expect(
+        result.warnings.some((warning) => warning.startsWith(`${rule} `)),
+        `a warning carries ${rule}:\n${result.warnings.join('\n')}`,
+      ).toBe(true);
       return;
     }
     const expected = load('resolved-schedule', c.expect.schedule);

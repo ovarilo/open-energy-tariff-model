@@ -145,14 +145,14 @@ resolver must refuse the request.
 }
 ```
 
-| Field                | Meaning                                                                                                                                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | Unique, stable identifier: `resolution/<what the case shows>`.                                                                                                                                                              |
-| `input.tariffPlan`   | Path of the plan to resolve, relative to `0.1/`.                                                                                                                                                                            |
-| `input.contract`     | Optional. Path of the contract to resolve the plan with.                                                                                                                                                                    |
-| `input.observations` | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                 |
-| `input.period`       | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time. |
-| `expect`             | `{ "schedule": "<path>" }`, the resolved schedule the resolver must produce, gaps included; or `{ "refused": true }` when the resolver must refuse the request and produce no schedule.                                     |
+| Field                | Meaning                                                                                                                                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | Unique, stable identifier: `resolution/<what the case shows>`.                                                                                                                                                                                                                |
+| `input.tariffPlan`   | Path of the plan to resolve, relative to `0.1/`.                                                                                                                                                                                                                              |
+| `input.contract`     | Optional. Path of the contract to resolve the plan with.                                                                                                                                                                                                                      |
+| `input.observations` | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
+| `input.period`       | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
+| `expect`             | `{ "schedule": "<path>" }`, the resolved schedule the resolver must produce, gaps included; or `{ "refused": true, "rule": "<code>" }` when the resolver must refuse the request and produce no schedule, `rule` naming the section 13 rule (`ETP-SEM-...`) the inputs break. |
 
 Paths may point anywhere under `spec/`: a case reuses the worked examples
 (`../../examples/0.1/...`) and the documents of other cases.
@@ -163,8 +163,10 @@ The runner first validates every input document against its schema, and the
 expected schedule against `resolved-schedule`; a document that is not
 schema-valid fails the case. It then resolves the inputs.
 
-- A case expecting `refused` passes when the resolver refuses the request:
-  it produces no schedule, gapped or not.
+- A case expecting `refused` passes when the resolver refuses the request
+  for the expected reason: it produces no schedule, gapped or not, and reports
+  the code given by `rule`. How the code is reported is up to the
+  implementation; the reference resolver starts one of its warnings with it.
 - A case expecting a schedule passes when the resolver produces a schedule
   equal to the expected one after both are normalised:
 
