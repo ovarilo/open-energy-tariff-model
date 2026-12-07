@@ -206,6 +206,25 @@ describe('SUM', () => {
     expect(gaps(s)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
   });
 
+  test('a total of more than 20 significant digits is exact, never rounded', () => {
+    const s = resolve(
+      local(group('g', 'SUM', element('long', '0.12345678901234567890123'), element('b', '0.1'))),
+    );
+    expect(rows(s)).toEqual([
+      '00:00-24:00 0.22345678901234567890123 g/long=0.12345678901234567890123+g/b=0.1',
+    ]);
+  });
+
+  test('a total across groups takes the largest scale of its terms', () => {
+    const s = resolve(
+      local(
+        group('energy', 'EXCLUSIVE', element('base', '0.18')),
+        group('extra', 'SUM', element('fee', '0.025')),
+      ),
+    );
+    expect(rows(s)).toEqual(['00:00-24:00 0.205 energy/base=0.18+extra/fee=0.025']);
+  });
+
   test('zero and negative prices add like any other', () => {
     const s = resolve(
       local(
