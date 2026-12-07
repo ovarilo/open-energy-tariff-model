@@ -1,0 +1,7 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "synthetic-peak-off-peak/6kVA",
+  "parameters": {
+    "subscribedPowerKva": "6"
+  }
+}

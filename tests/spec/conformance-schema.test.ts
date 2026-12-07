@@ -10,6 +10,7 @@ import addFormatsModule from 'ajv-formats';
 const root = join(import.meta.dirname, '..', '..');
 const schemaDir = join(root, 'spec', 'schemas', '0.1');
 const conformanceDir = join(root, 'spec', 'conformance', '0.1');
+const exampleDir = join(root, 'spec', 'examples', '0.1');
 const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
 
 const documentSchemas = [
@@ -107,5 +108,27 @@ describe('pivot v0.1 schema conformance manifest', () => {
     // Minimal-but-otherwise-valid: no error outside the expected locations.
     const paths = c.expect.errors.map((e) => e.instancePath);
     for (const error of actual) expect(paths).toContain(error.instancePath);
+  });
+});
+
+describe('pivot v0.1 examples', () => {
+  const examples = jsonFilesIn(exampleDir);
+
+  test('exist', () => {
+    expect(examples.length).toBeGreaterThan(0);
+  });
+
+  test('cover every document schema but the resolved schedule', () => {
+    const covered = new Set(examples.map((f) => relative(exampleDir, f).split('.')[0]));
+    for (const name of documentSchemas.filter((s) => s !== 'resolved-schedule'))
+      expect(covered).toContain(name);
+  });
+
+  test.each(examples.map((f) => [relative(exampleDir, f), f] as const))('%s', (name, file) => {
+    const schema = name.split('.')[0]!;
+    expect(documentSchemas).toContain(schema);
+    const result = validate(schema, readJson(file));
+    expect(result.text).toBe('No errors');
+    expect(result.valid).toBe(true);
   });
 });

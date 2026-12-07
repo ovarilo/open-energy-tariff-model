@@ -1,0 +1,106 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-base/6kVA",
+  "name": "synthetic-base",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-base/6kVA@2026-02-01",
+      "effective": {
+        "from": "2026-02-01",
+        "to": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1800"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.0000",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-base/6kVA@2026-08-01",
+      "effective": {
+        "from": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.5000",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "gladys-energy-contracts/v1",
+    "sourceId": "synthetic-base",
+    "licence": "NOASSERTION",
+    "notes": [
+      "The Gladys v1 format carries no time zone; Gladys hard-codes Europe/Paris.",
+      "Gladys keeps only tax-included (TTC) prices, as integers in units of 0.0001 EUR.",
+      "The energy-contracts repository declares no licence for its data; reuse rights follow the upstream source (CRE for the EDF keys)."
+    ]
+  }
+}
