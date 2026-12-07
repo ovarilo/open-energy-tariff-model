@@ -392,8 +392,13 @@ in another language applies the same rules with its own runner.
    the case, of the resolver or of the specification, never a reason to copy
    the resolver's output.
 3. Run `mise exec -- bun run test tests/spec`.
+4. Run `mise exec -- bun run conformance:matrix` and commit the regenerated
+   [compatibility matrix](../../docs/compatibility/README.md), which counts
+   the cases of every manifest; a test fails while it is out of date.
 
 The cases are maintained by hand; no generator in the repository produces them.
+To add the cases of a new source format, follow
+[registering a new source](../../docs/compatibility/README.md#registering-a-new-source).
 
 ## Licence
 

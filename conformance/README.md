@@ -11,7 +11,9 @@ repository:
   are bound by source id in
   [`scripts/conformance/sources.ts`](../scripts/conformance/sources.ts).
 - `capabilities/`: what each component claims to support, feature by feature,
-  with the cases that prove it.
+  with the cases that prove it. The
+  [compatibility matrix](../docs/compatibility/README.md) is generated from
+  these declarations, which also explains how to register a new source.
 
 `sources/gladys-contracts-v1/` converts the synthetic Gladys file
 [`fixtures/sources/gladys/contracts-v1.synthetic-6kva.json`](../fixtures/README.md)
