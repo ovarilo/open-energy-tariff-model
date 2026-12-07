@@ -308,7 +308,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
   test('classifies every finding of the fixture', () => {
     expect(findings(importedFixture())).toEqual([
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
-      ['OPEN_START_DATE', 'ASSUMPTION', undefined],
+      ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/1/price_components/0/step_size'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/2/restrictions/min_kwh'],
@@ -353,7 +353,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
   test('classifies a dated element, mapped with an unknown price', () => {
     expect(findings(dated())).toEqual([
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
-      ['OPEN_START_DATE', 'ASSUMPTION', undefined],
+      ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE', '/elements/0/restrictions/start_date'],
     ]);
   });

@@ -590,14 +590,14 @@
       "category": "source-import",
       "features": ["effective-dates", "finding-categories"],
       "specSections": ["8.1", "12.3"],
-      "description": "No validity at all: the version opens on 1970-01-01 with no end, an assumption that leaves the import lossless.",
+      "description": "No validity at all: the version opens on 1970-01-01 with no end; the pivot has no open lower bound, so the import is partial.",
       "input": {
         "document": "tariffs/validity-missing.json",
         "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
       },
       "expect": {
-        "status": "LOSSLESS",
-        "findings": [{ "code": "OPEN_START_DATE", "category": "ASSUMPTION" }],
+        "status": "PARTIAL",
+        "findings": [{ "code": "OPEN_START_DATE", "category": "UNSUPPORTED_FEATURE" }],
         "output": "plans/validity-missing.json",
         "compareProvenance": true
       }

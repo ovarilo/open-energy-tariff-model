@@ -494,12 +494,14 @@ describe('ENERGY coverage', () => {
 });
 
 describe('report status (RFC §12.3)', () => {
-  test('is LOSSLESS when the only finding is an assumption', () => {
+  // The pivot has no open lower bound (#94): 1970-01-01 stands in for it.
+  test('is PARTIAL when start_date_time is absent, open from 1970-01-01', () => {
     const result = mappedTariff({ start_date_time: undefined });
 
-    validPlan(result);
-    expect(findings(result)).toEqual([['OPEN_START_DATE', 'ASSUMPTION', undefined]]);
-    expect(result.status).toBe('LOSSLESS');
+    expect(validPlan(result).versions[0]!.effective.from).toBe('1970-01-01');
+    expect(findings(result)).toEqual([['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined]]);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.warnings.join('\n')).toMatch(/no open lower bound.*#94/);
   });
 
   test('is LOSSLESS for time of day and day of week with an unrestricted fallback inside whole days', () => {

@@ -460,8 +460,8 @@ function effectiveDates(
   if (from === undefined) {
     warnings.push({
       code: 'OPEN_START_DATE',
-      category: 'ASSUMPTION',
-      detail: `start_date_time is absent: the version is open from ${OPEN_START}`,
+      category: 'UNSUPPORTED_FEATURE',
+      detail: `start_date_time is absent, but the pivot has no open lower bound (#94): the version starts on ${OPEN_START}`,
     });
   }
   return { from: from ?? OPEN_START, ...(to === undefined ? {} : { to }) };
