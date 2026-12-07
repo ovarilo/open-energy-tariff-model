@@ -1,6 +1,7 @@
 # Licensing
 
-Status on 2026-11-30, from the [research notes](research/README.md). This is a record of what was
+Status on 2026-11-30, from the [research notes](research/README.md); the specification's
+licences were added on 2026-12-07. This is a record of what was
 read, not legal advice. Software licences and dataset licences are kept apart: a permissive code
 licence says nothing about the data a project ships, and the reverse.
 
@@ -8,7 +9,7 @@ licence says nothing about the data a project ships, and the reverse.
 
 | Item                                             | Licence                                                   | Note                                                                                                                                                    |
 | ------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code                                             | Apache-2.0 ([LICENSE](../LICENSE))                        | **Recommendation:** keep Apache-2.0 for code                                                                                                            |
+| Code                                             | Apache-2.0 ([LICENSE](../LICENSE))                        | Kept: [ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md) changes no existing licence; the JSON Schemas under `spec/schemas/` share it                |
 | Synthetic fixtures (invented values, own format) | CC0-1.0 ([LICENSES/CC0-1.0.txt](../LICENSES/CC0-1.0.txt)) | **Decided** 2026-11-30: every fixture is synthetic and CC0-1.0 unless [fixtures/LICENSE.md](../fixtures/LICENSE.md) lists it as an exception            |
 | Real third-party data in fixtures                | The source's terms, never Apache-2.0 or CC0-1.0           | Only the Tempo colour sample and its missing-day derivative (Licence Ouverte 2.0, « RTE, via Jour Tempo »); each states its source, date, URL and terms |
 
@@ -27,7 +28,17 @@ OCPI is a conceptual reference only. Its specification is under CC BY-ND 4.0
 (`ocpi/ocpi`, `copyright.asciidoc` at commit `3979887793d934cdc64e2ca2c78b89cbbf79d56f`), which
 does not allow distributing adapted material, so no OCPI prose, table or schema is copied or
 adapted into `spec/`. Quoting OCPI in documentation stays under the recommendation recorded
-below.
+below. The OCPI 2.2.1 types in `src/ocpi/v221` and the tariff JSON Schema in `schemas/ocpi/`, written
+by this project, describe the format the exporter targets; they are not part of the
+specification.
+
+### Data licences inside ETP documents
+
+The licence of a tariff's data travels with the data: every tariff plan records it in
+`provenance.licence`, as an SPDX identifier or, when the source states none, in words (RFC
+Section 3.6). A producer must not invent one. The Gladys importer sets `NOASSERTION` and adds a
+note that energy-contracts declares no licence for its data, so reuse rights follow the upstream
+source (CRE for the EDF keys) (`src/importers/gladys/import-contract.ts`).
 
 ## Software and dataset licences per project
 
