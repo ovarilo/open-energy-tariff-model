@@ -1,24 +1,154 @@
-export * from './domain/calendar-observation.ts';
-export type * from './domain/calendar-observation-provider.ts';
-export * from './calendar-sync/static-provider.ts';
-export * from './calendar-sync/observation-store.ts';
-export * from './calendar-sync/observation-cache.ts';
-export * from './domain/conversion.ts';
-export type * from './domain/schedule.ts';
-export * from './domain/pivot-common.ts';
-export * from './domain/tariff-plan.ts';
-export type * from './domain/contract.ts';
-export * from './domain/calendar-observation-snapshot.ts';
-export * from './domain/resolved-schedule.ts';
-export * from './domain/conversion-report.ts';
-export * from './domain/semantic-rules.ts';
-// canonicalJson and contentHash reach the entry through refresh/events.ts.
+// The public API of the package. Every symbol is named here on purpose:
+// a module's new export does not become public until it is listed below.
+export {
+  CALENDAR_OBSERVATION_FORMAT,
+  assessFreshness,
+  confirmedCalendarObservations,
+  mergeObservationSnapshots,
+  type CalendarDayObservation,
+  type CalendarObservationSnapshot,
+  type ConfirmedProjection,
+  type ConfirmedProjectionOptions,
+  type ExcludedObservation,
+  type ExclusionReason,
+  type Freshness,
+  type FreshnessPolicy,
+  type ObservationFinding,
+  type ObservationFindingCode,
+  type ObservationSource,
+  type ObservationStatus,
+  type ProjectionFreshness,
+  type SourceAuthority,
+} from './domain/calendar-observation.ts';
+export type {
+  CalendarObservationProvider,
+  ProviderFailure,
+  ProviderFailureCode,
+  ProviderResult,
+  TariffDayRange,
+} from './domain/calendar-observation-provider.ts';
+export {
+  createStaticTempoProvider,
+  type StaticTempoProviderOptions,
+} from './calendar-sync/static-provider.ts';
+export {
+  JsonFileObservationStore,
+  MemoryObservationStore,
+  type ObservationStore,
+  type StoredDay,
+  type StoredObservationState,
+  type StoredSourceSnapshot,
+  type StoredSourceState,
+} from './calendar-sync/observation-store.ts';
+export {
+  createObservationCache,
+  type ObservationCache,
+  type ObservationCacheOptions,
+  type ObservationCachePolicy,
+  type ObservationRefreshResult,
+  type SourceFailure,
+} from './calendar-sync/observation-cache.ts';
+export {
+  lossless,
+  partial,
+  unsupported,
+  withClassifiedWarnings,
+  withFindingsOf,
+  type ConversionResult,
+  type ConversionStatus,
+  type UnmappedFeature,
+  type UnmappedFeatureCode,
+} from './domain/conversion.ts';
+export type { ResolvedInterval, ResolvedSchedule } from './domain/schedule.ts';
+export {
+  PRICE_BASES,
+  SPEC_VERSION,
+  type DecimalString,
+  type LocalDate,
+  type LocalTime,
+  type PriceBasis,
+  type PriceValue,
+  type Provenance,
+  type SpecVersion,
+  type TariffPlanProvenance,
+  type TimeWindow,
+} from './domain/pivot-common.ts';
+export {
+  COMPOSITIONS,
+  CONTRACT_TIME_BANDS,
+  PRICE_DIMENSIONS,
+  SUBSCRIPTION_PERIODS,
+  type CalendarReference,
+  type ComponentGroup,
+  type Composition,
+  type ContractTimeBand,
+  type EnergyPriceComponent,
+  type PriceComponent,
+  type PriceDimension,
+  type SubscriptionPeriod,
+  type SubscriptionPriceComponent,
+  type TariffConditions,
+  type TariffElement,
+  type TariffPlan,
+  type TariffPlanProvider,
+  type TariffPlanVersion,
+} from './domain/tariff-plan.ts';
+export type { Contract, ContractTerms } from './domain/contract.ts';
+export {
+  OBSERVATION_FINDING_CODES,
+  OBSERVATION_STATUSES,
+  SOURCE_AUTHORITIES,
+  type CalendarObservationSnapshotDocument,
+} from './domain/calendar-observation-snapshot.ts';
+export {
+  GAP_REASONS,
+  type GapReason,
+  type IntervalContribution,
+  type ResolvedScheduleDocument,
+  type ScheduleGap,
+  type ScheduleInterval,
+} from './domain/resolved-schedule.ts';
+export {
+  FINDING_CATEGORIES,
+  REPORT_STATUSES,
+  toConversionReport,
+  type ConversionFinding,
+  type ConversionReport,
+  type ConversionReportSource,
+  type FindingCategory,
+} from './domain/conversion-report.ts';
+export { SEMANTIC_RULE_CODES, type SemanticRuleCode } from './domain/semantic-rules.ts';
+// The strict JCS serializer behind these hashes stays internal.
 export { planContentHash, versionContentHash } from './domain/identity.ts';
-export type * from './domain/price-index.ts';
-export * from './validation/pivot/validate-document.ts';
-export * from './validation/pivot/semantic.ts';
-export * from './importers/gladys/index.ts';
-export * from './resolution/index.ts';
+export type { PriceIndexObservation, PriceIndexObservationProvider } from './domain/price-index.ts';
+export {
+  PIVOT_DOCUMENT_KINDS,
+  validatePivotDocument,
+  type PivotDocumentKind,
+  type PivotDocuments,
+  type PivotSchemaError,
+  type PivotValidationResult,
+} from './validation/pivot/validate-document.ts';
+export {
+  SEMANTIC_RULE_NAMES,
+  jsonPointer,
+  validatePivotSemantics,
+  type PivotSemanticInput,
+  type PivotSemanticOptions,
+  type SemanticFinding,
+} from './validation/pivot/semantic.ts';
+export {
+  GLADYS_V1_FORMAT,
+  importGladysContract,
+  type GladysImport,
+  type GladysImportOptions,
+} from './importers/gladys/index.ts';
+export {
+  resolvePlan,
+  type PlanResolutionRequest,
+  type PlanResolutionResult,
+  type TariffDayPeriod,
+} from './resolution/index.ts';
 export type * as Ocpi221 from './ocpi/v221/types.ts';
 export type { Tariff221 } from './ocpi/v221/types.ts';
 export {
@@ -32,20 +162,106 @@ export {
   type OcpiTariffExportOptions,
 } from './exporters/ocpi/export-tariff.ts';
 export { exportNativeOcpiTariff221 } from './exporters/ocpi/export-native.ts';
-export * from './importers/ocpi/index.ts';
+export {
+  NATIVE_OCPI_221_FORMAT,
+  importNativeOcpiTariff221,
+  nativeOcpiToTariffPlan,
+  type NativeOcpiMappingOptions,
+  type NativeOcpiTariff221,
+} from './importers/ocpi/index.ts';
 export {
   projectGladysTariffToOcpi221,
   type GladysToOcpiInput,
   type GladysToOcpiResult,
 } from './pipeline/gladys-to-ocpi.ts';
-export * from './integrations/ledger/charge-curve.ts';
-export * from './integrations/ledger/client.ts';
-export * from './integrations/ledger/session-guard.ts';
-export * from './integrations/http/fetch-with-retry.ts';
-export * from './integrations/jourtempo/provider.ts';
-export * from './integrations/rte/tempo-provider.ts';
-export * from './refresh/events.ts';
-export * from './refresh/diff.ts';
-export * from './refresh/plan.ts';
-export * from './refresh/refresh-state-store.ts';
-export * from './refresh/refresh.ts';
+export {
+  ChargeCurveError,
+  splitConstantPowerSession,
+  type ChargeCurveErrorCode,
+  type ChargeCurveInterval,
+  type ConstantPowerSession,
+  type SplitSession,
+} from './integrations/ledger/charge-curve.ts';
+export {
+  createLedgerClient,
+  type LedgerClient,
+  type LedgerClientOptions,
+  type LedgerEstimateRequest,
+  type LedgerEstimateResult,
+  type LedgerFailure,
+  type LedgerLintWarning,
+  type LedgerValidateResult,
+} from './integrations/ledger/client.ts';
+export {
+  checkLedgerSession,
+  type LedgerProjectedEstimateRequest,
+  type LedgerUnsafeSession,
+  type LedgerUnsafeSessionReason,
+} from './integrations/ledger/session-guard.ts';
+export {
+  defaultRetryPolicy,
+  fetchWithRetry,
+  type FetchWithRetryOptions,
+  type FetchWithRetryResult,
+  type RetryPolicy,
+} from './integrations/http/fetch-with-retry.ts';
+export {
+  JOUR_TEMPO_BASE_URL,
+  JOUR_TEMPO_SOURCE,
+  createJourTempoProvider,
+  type JourTempoProviderOptions,
+} from './integrations/jourtempo/provider.ts';
+export {
+  RTE_DATA_BASE_URL,
+  RTE_TEMPO_SOURCE,
+  createRteTempoProvider,
+  type RteTempoProviderOptions,
+} from './integrations/rte/tempo-provider.ts';
+export {
+  calendarUpdatedEvent,
+  canonicalJson,
+  contentHash,
+  dayRevision,
+  eventId,
+  projectionUpdatedEvent,
+  tariffVersionPublishedEvent,
+  type CalendarChange,
+  type CalendarUpdatedEvent,
+  type CalendarUpdatedInput,
+  type DayRevisionMetadata,
+  type DefinitionRevisionMetadata,
+  type ProjectionRevisionMetadata,
+  type ProjectionUpdatedEvent,
+  type ProjectionUpdatedInput,
+  type RefreshEvent,
+  type RefreshEventSource,
+  type RefreshEventType,
+  type TariffVersionPublishedEvent,
+  type TariffVersionPublishedInput,
+} from './refresh/events.ts';
+export { diffCalendarStates } from './refresh/diff.ts';
+export { affectedProjections, type ProjectionSubscription } from './refresh/plan.ts';
+export {
+  JsonFileRefreshStateStore,
+  MemoryRefreshStateStore,
+  type LastEventIds,
+  type ProjectionRecord,
+  type PublishedRevision,
+  type RefreshState,
+  type RefreshStateStore,
+} from './refresh/refresh-state-store.ts';
+export {
+  MAX_TARIFF_ID_BASE_LENGTH,
+  defaultRevisionPolicy,
+  refreshTempoProjections,
+  subscriptionHash,
+  tariffContentHash,
+  trustPolicyHash,
+  type ProjectionRefresh,
+  type ProjectionRefreshStatus,
+  type RefreshReport,
+  type RefreshTempoProjectionsInput,
+  type RefreshTempoProjectionsResult,
+  type RevisionPolicy,
+  type UnresolvedReason,
+} from './refresh/refresh.ts';
