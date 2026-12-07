@@ -53,6 +53,8 @@ export interface ConversionOutcome {
   readonly status: string;
   readonly findings: readonly ConversionFindingKey[];
   readonly output?: unknown;
+  /** The resolved schedule a semantic round-trip went through, gaps included. */
+  readonly schedule?: unknown;
 }
 
 /**
@@ -92,7 +94,44 @@ export interface ConformanceImplementation {
   };
   /** Converters keyed by the `scope.source` of a source manifest. */
   readonly converters?: Readonly<Record<string, Converter>>;
+  /** Round-trips keyed by the `scope.source` of a source manifest, then by `via`. */
+  readonly roundTrips?: Readonly<Record<string, Readonly<Record<string, RoundTrip>>>>;
+  /** Schedule exporters keyed by the `scope.source` of an export manifest. */
+  readonly exporters?: Readonly<Record<string, ScheduleExporter>>;
 }
+
+/**
+ * Exports a resolved schedule to a source format; bound per source id of an
+ * export manifest. `export` takes the schema-valid resolved-schedule document
+ * and the case's options; its outcome's `output` is the emitted document as a
+ * JSON value. `validate` says why a document is not valid in the format for
+ * the schedule it was exported from: empty when it is.
+ */
+export interface ScheduleExporter {
+  export(schedule: unknown, options: Readonly<Record<string, unknown>>): ConversionOutcome;
+  validate(document: unknown, schedule: unknown): readonly string[];
+}
+
+/** What a semantic round-trip needs beyond the import options. */
+export interface SemanticLeg {
+  readonly period: ResolutionInput['period'];
+  readonly exportOptions: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Reads one source document and emits it again in its own format, by the
+ * path a round-trip case names in `via`. Called like a `Converter`; the
+ * outcome's `output` is the emitted document: bytes (a `Uint8Array`) or a
+ * JSON value. A `semantic` round-trip also receives the evaluation period
+ * and the export options, and returns the resolved schedule it went through
+ * as `schedule`.
+ */
+export type RoundTrip = (
+  document: unknown,
+  options: Readonly<Record<string, unknown>>,
+  source: Uint8Array,
+  leg?: SemanticLeg,
+) => ConversionOutcome;
 
 export interface CaseResult {
   readonly caseId: string;
@@ -169,7 +208,9 @@ export function runCase(
     };
   }
   try {
-    const { failure, actual } = judge(members, context);
+    const { failure, actual, skipped } = judge(members, context);
+    if (skipped !== undefined)
+      return { caseId: c.id, kind: c.kind, passed: false, skipped: true, reason: skipped };
     return {
       caseId: c.id,
       kind: c.kind,
@@ -190,10 +231,11 @@ function checkVersion(manifest: ConformanceManifest): void {
     );
 }
 
-/** A failure message, or none, and what the implementation produced. */
+/** A failure message, or none, and what the implementation produced; or why the case is skipped. */
 interface Judgement {
   readonly failure?: string;
   readonly actual?: unknown;
+  readonly skipped?: string;
 }
 /** A case with its kind-specific members, read by name. */
 type CaseMembers = ManifestCase & Readonly<Record<string, unknown>>;
@@ -205,6 +247,7 @@ const JUDGES: Readonly<Record<string, Judge>> = {
   resolution: judgeResolution,
   identity: judgeIdentity,
   conversion: judgeConversion,
+  'round-trip': judgeRoundTrip,
 };
 
 const read = (context: RunContext, path: string): unknown =>
@@ -298,21 +341,27 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
   const schedule = load(context, 'resolved-schedule', expected.schedule);
   if (!('schedule' in outcome))
     return { failure: `refused with [${outcome.refused}], expected a schedule`, actual: outcome };
-  const { valid, errors } = context.implementation.validateSchema(
-    'resolved-schedule',
-    outcome.schedule,
-  );
-  if (!valid)
-    return {
-      failure: `produced schedule is not a valid resolved-schedule: ${errors.map((e) => e.instancePath)}`,
-      actual: outcome.schedule,
-    };
-  const equal =
-    jcsCanonicalJson(normaliseSchedule(outcome.schedule)) ===
-    jcsCanonicalJson(normaliseSchedule(schedule));
-  return equal
+  const failure = scheduleFailure(context, outcome.schedule, schedule);
+  return failure === undefined
     ? { actual: outcome.schedule }
-    : { failure: 'schedule differs from the expected one', actual: outcome.schedule };
+    : { failure, actual: outcome.schedule };
+}
+
+/**
+ * Why `produced` does not match the expected resolved `schedule`: it is not
+ * a valid resolved-schedule, or differs from it after normalisation.
+ */
+function scheduleFailure(
+  context: RunContext,
+  produced: unknown,
+  schedule: unknown,
+): string | undefined {
+  const { valid, errors } = context.implementation.validateSchema('resolved-schedule', produced);
+  if (!valid)
+    return `produced schedule is not a valid resolved-schedule: ${errors.map((e) => e.instancePath)}`;
+  const equal =
+    jcsCanonicalJson(normaliseSchedule(produced)) === jcsCanonicalJson(normaliseSchedule(schedule));
+  return equal ? undefined : 'schedule differs from the expected one';
 }
 
 // Identity cases: lowercase hex SHA-256 strings, compared exactly.
@@ -334,12 +383,21 @@ function judgeIdentity(c: CaseMembers, context: RunContext): Judgement {
   return { actual };
 }
 
-// Conversion cases: status, findings as a set, output under JCS.
+// Conversion cases: status, findings as a set, output under JCS; an import
+// reads a source document into a tariff plan, an export writes a resolved
+// schedule in the source format.
 function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
-  const { scope, implementation } = context;
+  const { scope } = context;
   if (scope.kind !== 'source') return { failure: 'a conversion case needs a source manifest' };
-  const convert = implementation.converters?.[scope.source];
-  if (convert === undefined) return { failure: `no converter is bound to ${scope.source}` };
+  return scope.direction === 'export'
+    ? judgeExport(c, context, scope.source)
+    : judgeImport(c, context, scope.source);
+}
+
+function judgeImport(c: CaseMembers, context: RunContext, source: string): Judgement {
+  const { implementation } = context;
+  const convert = implementation.converters?.[source];
+  if (convert === undefined) return { failure: `no converter is bound to ${source}` };
   const input = c['input'] as {
     readonly document: string;
     readonly options?: Readonly<Record<string, unknown>>;
@@ -352,10 +410,8 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
   };
   const bytes = new Uint8Array(readFileSync(join(context.baseDir, input.document)));
   const actual = convert(parseOrUndefined(bytes), input.options ?? {}, bytes);
-  if (actual.status !== expected.status)
-    return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
-  const findingFailure = compareFindings(actual.findings, expected.findings);
-  if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  const reportFailure = conversionReportFailure(actual, expected);
+  if (reportFailure !== undefined) return { failure: reportFailure, actual };
   if (expected.output === undefined) return { actual };
   if (actual.output === undefined) return { failure: 'no output, expected one', actual };
   const wanted = load(context, 'tariff-plan', expected.output);
@@ -376,6 +432,122 @@ function judgeConversion(c: CaseMembers, context: RunContext): Judgement {
     ? { actual }
     : { failure: 'output differs from the expected one', actual };
 }
+
+// Export cases: the input is a resolved schedule, schema-valid and breaking
+// no rule; the output and the expected document must both pass the format
+// validator, then compare under JCS.
+function judgeExport(c: CaseMembers, context: RunContext, source: string): Judgement {
+  const { implementation } = context;
+  const exporter = implementation.exporters?.[source];
+  if (exporter === undefined) return { failure: `no exporter is bound to ${source}` };
+  const input = c['input'] as {
+    readonly document: string;
+    readonly options?: Readonly<Record<string, unknown>>;
+  };
+  const expected = c['expect'] as {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: string;
+  };
+  const schedule = load(context, 'resolved-schedule', input.document);
+  const broken = implementation.semanticCodes(
+    { 'resolved-schedule': schedule },
+    { implementedExtensions: [] },
+  );
+  if (broken.length > 0) return { failure: `input breaks [${broken}]` };
+  const actual = exporter.export(schedule, input.options ?? {});
+  const reportFailure = conversionReportFailure(actual, expected);
+  if (reportFailure !== undefined) return { failure: reportFailure, actual };
+  if (expected.output === undefined) return { actual };
+  if (actual.output === undefined) return { failure: 'no output, expected one', actual };
+  const invalid = exporter.validate(actual.output, schedule);
+  if (invalid.length > 0) return { failure: `output is not valid: ${invalid.join('; ')}`, actual };
+  const wanted = read(context, expected.output);
+  const wrong = exporter.validate(wanted, schedule);
+  if (wrong.length > 0)
+    return { failure: `expected output is not valid: ${wrong.join('; ')}`, actual };
+  return jcsCanonicalJson(actual.output) === jcsCanonicalJson(wanted)
+    ? { actual }
+    : { failure: 'output differs from the expected one', actual };
+}
+
+// Round-trip cases: status, findings as a set, then the emitted document:
+// byte for byte against the input, or under JCS against an expected one.
+function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
+  const { scope, implementation } = context;
+  if (scope.kind !== 'source') return { failure: 'a round-trip case needs a source manifest' };
+  const via = c['via'] as string;
+  const input = c['input'] as {
+    readonly document: string;
+    readonly options?: Readonly<Record<string, unknown>>;
+  } & Partial<SemanticLeg>;
+  const expected = c['expect'] as {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: string | { readonly sameBytesAsInput: true };
+    readonly schedule?: string;
+  };
+  const sameBytes = typeof expected.output === 'object';
+  if (sameBytes && (via !== 'native-bytes' || (input.options?.['input'] ?? 'raw') !== 'raw'))
+    return { failure: 'sameBytesAsInput needs via native-bytes and a raw input' };
+  const roundTrip = implementation.roundTrips?.[scope.source]?.[via];
+  if (roundTrip === undefined)
+    return { skipped: `no ${via} round-trip is bound to ${scope.source}` };
+  const bytes = new Uint8Array(readFileSync(join(context.baseDir, input.document)));
+  const leg =
+    via === 'semantic'
+      ? { period: input.period as SemanticLeg['period'], exportOptions: input.exportOptions ?? {} }
+      : undefined;
+  const actual = roundTrip(parseOrUndefined(bytes), input.options ?? {}, bytes, leg);
+  const reportFailure = conversionReportFailure(actual, expected);
+  if (reportFailure !== undefined) return { failure: reportFailure, actual };
+  // A semantic round-trip: the schedule is compared even when the export is refused.
+  if (expected.schedule !== undefined) {
+    if (actual.schedule === undefined) return { failure: 'no schedule, expected one', actual };
+    const wanted = load(context, 'resolved-schedule', expected.schedule);
+    const failure = scheduleFailure(context, actual.schedule, wanted);
+    if (failure !== undefined) return { failure, actual };
+  }
+  if (expected.output === undefined) return { actual };
+  if (actual.output === undefined) return { failure: 'no output, expected one', actual };
+  if (sameBytes)
+    return actual.output instanceof Uint8Array && sameBytesAs(actual.output, bytes)
+      ? { actual }
+      : { failure: 'output bytes differ from the input bytes', actual };
+  const emitted =
+    actual.output instanceof Uint8Array
+      ? (JSON.parse(new TextDecoder().decode(actual.output)) as unknown)
+      : actual.output;
+  return jcsCanonicalJson(emitted) === jcsCanonicalJson(read(context, expected.output))
+    ? { actual }
+    : { failure: 'output differs from the expected one', actual };
+}
+
+/**
+ * The first failure of a conversion report against the case: its status,
+ * then its findings as a set, then a refusal that still carries an output.
+ * UNSUPPORTED means no usable output (RFC section 12.1): a refusal that still
+ * hands a document over fails, whether or not the case names an output.
+ */
+function conversionReportFailure(
+  actual: {
+    readonly status: string;
+    readonly findings: readonly ConversionFindingKey[];
+    readonly output?: unknown;
+  },
+  expected: { readonly status: string; readonly findings: readonly ConversionFindingKey[] },
+): string | undefined {
+  if (actual.status !== expected.status)
+    return `status ${actual.status}, expected ${expected.status}`;
+  const findingFailure = compareFindings(actual.findings, expected.findings);
+  if (findingFailure !== undefined) return findingFailure;
+  if (actual.status === 'UNSUPPORTED' && actual.output !== undefined)
+    return 'an UNSUPPORTED result carries an output';
+  return undefined;
+}
+
+const sameBytesAs = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
 
 /**
  * The JSON value of `bytes` read as UTF-8 like `readFileSync(path, 'utf8')`

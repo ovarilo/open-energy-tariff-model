@@ -1,0 +1,29 @@
+{
+  "component": "exporter/ocpi-2.2.1-native",
+  "specVersion": "0.1",
+  "scope": { "kind": "source", "source": "ocpi-2.2.1", "direction": "export" },
+  "manifest": "conformance/sources/ocpi-2.2.1/native/manifest.json",
+  "claims": {
+    "native-preservation": {
+      "status": "PASSTHROUGH",
+      "evidence": [
+        "round-trip/bytes/bom",
+        "round-trip/bytes/decimal-scale",
+        "round-trip/bytes/formatting",
+        "round-trip/bytes/high-precision",
+        "round-trip/bytes/mapping-partial",
+        "round-trip/bytes/mapping-unsupported",
+        "round-trip/bytes/member-order",
+        "round-trip/bytes/numeric-restrictions",
+        "round-trip/bytes/scientific-notation",
+        "round-trip/bytes/several-dimensions",
+        "round-trip/bytes/underflow",
+        "round-trip/bytes/utf8-text",
+        "round-trip/bytes/vat-and-price-bounds",
+        "round-trip/object/decimal-scale",
+        "round-trip/object/parsed-input",
+        "round-trip/object/scientific-notation"
+      ]
+    }
+  }
+}

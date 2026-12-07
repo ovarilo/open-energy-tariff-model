@@ -48,19 +48,19 @@ validates every manifest against.
 }
 ```
 
-| Member            | Meaning                                                                                                                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `manifestVersion` | Version of the manifest format, `MAJOR.MINOR.PATCH`. See [Versioning](#versioning).                                                                                                                                      |
-| `specVersion`     | Version of the specification the cases check (`"0.1"`). It moves with the specification, not with the manifest format.                                                                                                   |
-| `scope`           | `{ "kind": "pivot" }` for cases on pivot documents only, or `{ "kind": "source", "source": "<id>", "direction": "import" \| "export" }` for the cases of one source format. A pivot manifest holds no `conversion` case. |
-| `cases`           | The cases, in any order.                                                                                                                                                                                                 |
+| Member            | Meaning                                                                                                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifestVersion` | Version of the manifest format, `MAJOR.MINOR.PATCH`. See [Versioning](#versioning).                                                                                                                                                      |
+| `specVersion`     | Version of the specification the cases check (`"0.1"`). It moves with the specification, not with the manifest format.                                                                                                                   |
+| `scope`           | `{ "kind": "pivot" }` for cases on pivot documents only, or `{ "kind": "source", "source": "<id>", "direction": "import" \| "export" }` for the cases of one source format. A pivot manifest holds no `conversion` or `round-trip` case. |
+| `cases`           | The cases, in any order.                                                                                                                                                                                                                 |
 
 Every case has these members; the others depend on its `kind`:
 
 | Member         | Meaning                                                                                                                                                                                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`           | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                                                                                                                    |
-| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity` or `conversion` (sections below).                                                                                                                                                                           |
+| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity`, `conversion` or `round-trip` (sections below).                                                                                                                                                             |
 | `category`     | Optional. The area the case covers: `structural-validation`, `semantic-validation`, `temporal-resolution`, `monetary-semantics`, `component-composition`, `content-identity`, `extension-handling`, `source-import`, `format-conversion`, `native-preservation` or `round-trip`. |
 | `features`     | Optional. Identifiers (kebab case) of the features the case exercises.                                                                                                                                                                                                           |
 | `specSections` | Optional. Sections of the specification the case checks (`"7.2"`, or a letter for an appendix).                                                                                                                                                                                  |
@@ -357,7 +357,11 @@ The case passes when:
    with the same `code` and `category`, and the same `path` when the expected
    finding gives one, and every reported finding matches an expected one the
    same way. A finding's human text is not compared;
-3. when `output` is given, the produced plan is schema-valid, produces no
+3. when the status is `UNSUPPORTED`, the converter returns no output (RFC
+   section 12.1: no usable output), whether or not the case gives `output`.
+   With `LOSSLESS` or `PARTIAL`, an absent `output` means the produced
+   document is not compared;
+4. when `output` is given, the produced plan is schema-valid, produces no
    section 13 code for a consumer implementing no extension, and equals the
    expected plan under JCS, its top-level `provenance` left out unless
    `compareProvenance` is `true`.
@@ -372,6 +376,105 @@ that is not JSON at all can be a case. A document that does not parse as JSON
 has no JSON value; the converter decides what to report. Which of the two
 inputs a converter reads is an option of its source.
 
+### Export conversion cases
+
+In a manifest whose `scope.direction` is `export`, a conversion case goes the
+other way: `input.document` is a resolved schedule (section 7.5) and
+`input.options` are the exporter's options, which the source defines; the
+optional `output` is the path of the expected document in the source format.
+The case passes when:
+
+1. the input is a valid `resolved-schedule` that produces no section 13 code;
+2. the status and findings match, and an `UNSUPPORTED` result carries no
+   output, as for an import;
+3. when `output` is given, the emitted document and the expected one are both
+   valid documents of the source format for that schedule, by the source's
+   own validator (for OCPI 2.2.1, the reference validator, in the schedule's
+   time zone), and they are equal under JCS.
+
+A runner without an exporter for the manifest's `source` fails every export
+conversion case of it. A schedule with a gap has a span without a price, which
+an exporter must not fill with a default: it expects `UNSUPPORTED`.
+
+## Round-trip cases
+
+A round-trip case belongs to a source manifest: it reads one document of the
+source format and emits it again in that same format, by the path `via`
+names, then checks the conversion report and the emitted document. The
+native paths exercise native preservation (section 12.4). The kind came with
+manifest format 1.1.0; the `semantic` path with 1.2.0.
+
+| Member   | Meaning                                                                                                                                                                                                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`  | As for a conversion case. The option `input` is the source's: `"raw"` (the default) reads the document's bytes, `"object"` its parsed JSON value.                                                                                                                                        |
+| `via`    | `native-bytes`: emit the original bytes kept at import. `native-object`: emit the parsed document again. `semantic`: go through the pivot, see [Semantic round-trips](#semantic-round-trips).                                                                                            |
+| `expect` | `status` and `findings` as for a conversion case; `output`, required unless the status is `UNSUPPORTED` or `via` is `semantic`: either `{ "sameBytesAsInput": true }`, allowed only with `via: native-bytes` and a raw input, or the path of the expected document in the source format. |
+
+The case passes when:
+
+1. the status is the expected one;
+2. the findings match as a set, as for a conversion case. A precision loss is
+   expected with its `path`, the JSON Pointer of the number. An `UNSUPPORTED`
+   result carries no emitted document, as for a conversion case;
+3. with `sameBytesAsInput`, the emitted document is bytes equal to the input
+   file, byte order mark included;
+4. with a path, the emitted document (its JSON value, or its bytes read as
+   UTF-8 JSON) equals the expected document under JCS. It is a document of
+   the source format, not a pivot document: it is neither schema-validated nor
+   checked against section 13.
+
+Under JCS, two numbers are equal when they denote the same binary64 value:
+the expected document cannot show which digits were lost. The findings do.
+
+The three paths prove different things. `native-bytes` is the strongest: the
+document comes back byte for byte. `native-object` proves only that the parsed
+document comes back, with a `PRECISION_LOSS` finding for each number its
+parsed value no longer states exactly; a document handed over already parsed
+has no source text, so a loss that happened before the import cannot show (a
+`LOSSLESS` object round-trip says nothing about the digits the caller lost).
+`semantic` proves that the prices and their validity survive the pivot, not
+the document.
+
+A runner without a round-trip for the manifest's `source` and `via` skips the
+case and says so; the reference suite treats a skipped case as a failure.
+
+### Semantic round-trips
+
+With `via: semantic`, the document is imported into a tariff plan, the plan is
+resolved over a period without calendar observations, and the resolved
+schedule is exported back to the source format. The case checks the meaning
+that survives, not the bytes.
+
+| Member                | Meaning                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input.options`       | The import options, as for an import conversion case.                                                                                                |
+| `input.period`        | Required: `{ fromTariffDay, toTariffDay }`, the tariff days to resolve, as in a resolution case.                                                     |
+| `input.exportOptions` | Required: the export options, as for an export conversion case.                                                                                      |
+| `expect.schedule`     | Path of the expected resolved schedule. Required when the status is `LOSSLESS` or `PARTIAL`; allowed with `UNSUPPORTED`, to show where the gaps are. |
+| `expect.output`       | Optional path of the expected document in the source format; never `sameBytesAsInput`.                                                               |
+
+The status is the worst of the import, the resolution and the export, in the
+order `LOSSLESS`, `PARTIAL`, `UNSUPPORTED`; the findings are those of the three
+reports, in that order. A gap is reported once: the export refuses a schedule
+with gaps with one `SCHEDULE_GAP` finding per gap, so the resolution reports
+the features it could not carry (a subscription, say) but not its gaps again.
+An import that refuses ends the round-trip with its own report. The case
+passes when:
+
+1. the status and the findings match, and an `UNSUPPORTED` result carries no
+   emitted document, as for a conversion case;
+2. when `expect.schedule` is given, the schedule the round-trip went through is
+   a valid `resolved-schedule` and equals the expected one after the
+   normalisation of a resolution case, also when the export refused it;
+3. when `expect.output` is given, the emitted document equals it under JCS.
+
+The tax rate an exporter writes comes from its options, not from the source:
+for OCPI 2.2.1 the `vat` of the source is reported at import and the `vat`
+emitted is `exportOptions.vatRatePercent`. A semantic round-trip therefore
+compares prices excluding VAT. A schedule with a gap keeps a span without a
+price: the export refuses it, and the expected schedule shows that no default
+or fallback price was put in its place.
+
 ## Runner library
 
 [`scripts/conformance/runner.ts`](../../scripts/conformance/runner.ts) applies
@@ -380,9 +483,18 @@ implementation provides a `ConformanceImplementation`: the specification
 versions it supports (`specVersions`), schema validation
 returning instance paths, the semantic codes of a set of documents, a
 resolution returning a schedule or refusal codes, the content hashes of a
-plan, and optional converters keyed by source id. A converter is called as
+plan, optional converters keyed by source id, and optional round-trips keyed
+by source id, then by `via`. A converter is called as
 `convert(document, options, source)`: the parsed document (`undefined` when
-the file is not JSON), the case options and the file's bytes. Then:
+the file is not JSON), the case options and the file's bytes. A round-trip is
+called the same way and returns the emitted document as `output`: a
+`Uint8Array` or a JSON value. A `semantic` round-trip also receives
+`{ period, exportOptions }` as a fourth argument and returns the resolved
+schedule it went through as `schedule`. Optional schedule exporters, keyed by source
+id, serve export conversion cases: `export(schedule, options)` returns the
+outcome with the emitted document as `output`, and `validate(document,
+schedule)` returns why a document of the format is invalid for that schedule
+(empty when it is valid). Then:
 
 - `loadManifest(path)` reads a manifest and throws on a major format version
   other than 1;
@@ -391,13 +503,14 @@ the file is not JSON), the case options and the file's bytes. Then:
   in `specVersions` (the reference implementation supports `"0.1"`); it runs
   every case and
   returns one `{ caseId, kind, passed, reason }` per case, with
-  `skipped: true` for an unknown kind and `actual` holding what the
+  `skipped: true` for an unknown kind or an unbound round-trip, and `actual` holding what the
   implementation produced;
 - `runProblems(results)` lists what makes a run unfit as evidence: no case
-  executed, or a case skipped for an unknown kind.
+  executed, or a skipped case.
 
 [`scripts/conformance/reference.ts`](../../scripts/conformance/reference.ts)
-binds the reference implementation (`referenceImplementation(converters)`);
+binds the reference implementation
+(`referenceImplementation(converters, roundTrips, exporters)`);
 the suites under `tests/spec/` run the manifests through it. An implementation
 in another language applies the same rules with its own runner.
 
@@ -424,7 +537,7 @@ in another language applies the same rules with its own runner.
 
 The cases are maintained by hand; no generator in the repository produces them.
 To add the cases of a new source format, follow
-[registering a new source](../../docs/compatibility/README.md#registering-a-new-source).
+[adding a source importer](../../docs/compatibility/README.md#adding-a-source-importer).
 
 ## Licence
 

@@ -1,0 +1,75 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-night",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "synthetic-night@2026-08-01",
+      "contributions": [{ "groupId": "energy", "elementId": "night", "price": "0.1500" }]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T22:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2500",
+      "versionId": "synthetic-night@2026-08-01",
+      "contributions": [{ "groupId": "energy", "elementId": "day", "price": "0.2500" }]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "synthetic-night@2026-08-01",
+      "contributions": [{ "groupId": "energy", "elementId": "night", "price": "0.1500" }]
+    },
+    {
+      "date": "2026-08-02",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T06:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "synthetic-night@2026-08-01",
+      "contributions": [{ "groupId": "energy", "elementId": "night", "price": "0.1500" }]
+    },
+    {
+      "date": "2026-08-02",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-08-02T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T22:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2500",
+      "versionId": "synthetic-night@2026-08-01",
+      "contributions": [{ "groupId": "energy", "elementId": "day", "price": "0.2500" }]
+    },
+    {
+      "date": "2026-08-02",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-08-02T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "synthetic-night@2026-08-01",
+      "contributions": [{ "groupId": "energy", "elementId": "night", "price": "0.1500" }]
+    }
+  ],
+  "versionIds": ["synthetic-night@2026-08-01"],
+  "gaps": []
+}

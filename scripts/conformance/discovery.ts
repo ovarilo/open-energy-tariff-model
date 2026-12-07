@@ -16,11 +16,20 @@ export function jsonFiles(root: string, dir: string): string[] {
     .sort();
 }
 
-/** Repository-relative source manifests (one directory per source), sorted by source. */
+/**
+ * Repository-relative source manifests, sorted: one directory per source,
+ * holding `manifest.json` and, for a further component of the same source,
+ * `<name>/manifest.json`.
+ */
 export function sourceManifestPaths(root: string): string[] {
   if (!existsSync(join(root, SOURCES))) return [];
-  return readdirSync(join(root, SOURCES))
-    .sort()
-    .map((source) => `${SOURCES}/${source}/manifest.json`)
+  const below = (dir: string) =>
+    readdirSync(join(root, dir), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${dir}/${entry.name}`)
+      .sort();
+  return below(SOURCES)
+    .flatMap((source) => [source, ...below(source)])
+    .map((dir) => `${dir}/manifest.json`)
     .filter((path) => existsSync(join(root, path)));
 }

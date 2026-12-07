@@ -1,0 +1,13 @@
+{
+    "country_code" : "FR",
+	"party_id":"ETP",
+    "id":   "NATIVE-FORMAT",
+    "currency": "EUR",
+    "elements": [
+        {
+            "price_components": [ { "type": "ENERGY", "price": 0.25, "step_size": 1 } ]
+        }
+    ],
+
+    "last_updated": "2026-12-01T09:00:00Z"
+}

@@ -58,13 +58,17 @@ const DEMONSTRATING_OUTCOMES: Readonly<Partial<Record<CapabilityStatus, readonly
   SUPPORTED_WITH_LOSS: ['LOSSLESS', 'PARTIAL'],
 };
 
+/** Case kinds that check the pivot alone and expect no conversion status. */
+const PIVOT_KINDS: ReadonlySet<string> = new Set(['schema', 'semantic', 'resolution', 'identity']);
+
 /**
- * Whether a passing case demonstrates a positive claim: a conversion case by
- * the status it expects; a pivot case (schema, semantic, resolution, identity)
- * always, an invalid document demonstrating that the rule is enforced.
+ * Whether a passing case demonstrates a positive claim: a pivot case (schema,
+ * semantic, resolution, identity) always, an invalid document demonstrating
+ * that the rule is enforced; any other case (conversion, round-trip) by the
+ * conversion status it expects.
  */
 function demonstrates(c: ManifestCase, outcomes: readonly string[]): boolean {
-  if (c.kind !== 'conversion') return true;
+  if (PIVOT_KINDS.has(c.kind)) return true;
   const status = (c['expect'] as { readonly status?: unknown } | undefined)?.status;
   return typeof status === 'string' && outcomes.includes(status);
 }

@@ -1,0 +1,6 @@
+{
+  "specVersion": "0.1",
+  "status": "UNSUPPORTED",
+  "source": { "format": "synthetic", "sourceId": "example", "licence": "CC0-1.0" },
+  "findings": []
+}

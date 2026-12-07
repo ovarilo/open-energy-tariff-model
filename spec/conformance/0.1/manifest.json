@@ -52,6 +52,42 @@
       }
     },
     {
+      "id": "schema/valid/conversion-report-lossless-assumption",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "schema": "conversion-report",
+      "document": "schema/valid/conversion-report-lossless-assumption.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/conversion-report-lossless-licensing",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "schema": "conversion-report",
+      "document": "schema/valid/conversion-report-lossless-licensing.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/conversion-report-lossless-assumption-and-licensing",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "schema": "conversion-report",
+      "document": "schema/valid/conversion-report-lossless-assumption-and-licensing.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/valid/tariff-plan-unknown-and-negative-prices",
       "kind": "schema",
       "category": "structural-validation",
@@ -1222,6 +1258,50 @@
         "conversion-report": "semantic/conversion-report-partial-without-finding.json"
       },
       "expect": { "codes": ["ETP-SEM-023"] }
+    },
+    {
+      "id": "semantic/etp-sem-023-unsupported-without-finding",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["conversion-report"],
+      "specSections": ["12.1", "13"],
+      "documents": {
+        "conversion-report": "semantic/conversion-report-unsupported-without-finding.json"
+      },
+      "expect": { "codes": ["ETP-SEM-023"] }
+    },
+    {
+      "id": "semantic/valid-lossless-assumption",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["lossless-rule"],
+      "specSections": ["12.3", "13"],
+      "documents": {
+        "conversion-report": "schema/valid/conversion-report-lossless-assumption.json"
+      },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/valid-lossless-licensing",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["lossless-rule"],
+      "specSections": ["12.3", "13"],
+      "documents": {
+        "conversion-report": "schema/valid/conversion-report-lossless-licensing.json"
+      },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/valid-lossless-assumption-and-licensing",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["lossless-rule"],
+      "specSections": ["12.3", "13"],
+      "documents": {
+        "conversion-report": "schema/valid/conversion-report-lossless-assumption-and-licensing.json"
+      },
+      "expect": { "codes": [] }
     },
     {
       "id": "semantic/etp-sem-024-schedule-interval-order",

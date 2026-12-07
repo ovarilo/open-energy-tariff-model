@@ -26,13 +26,13 @@
     }
   },
   "then": {
-    "description": "A pivot manifest runs without any source adapter: it holds no conversion case.",
+    "description": "A pivot manifest runs without any source adapter: it holds no conversion or round-trip case.",
     "properties": {
       "cases": {
         "type": "array",
         "items": {
           "type": "object",
-          "properties": { "kind": { "not": { "const": "conversion" } } }
+          "properties": { "kind": { "not": { "enum": ["conversion", "round-trip"] } } }
         }
       }
     }
@@ -139,6 +139,10 @@
         {
           "if": { "type": "object", "properties": { "kind": { "const": "conversion" } } },
           "then": { "$ref": "#/$defs/conversionCase" }
+        },
+        {
+          "if": { "type": "object", "properties": { "kind": { "const": "round-trip" } } },
+          "then": { "$ref": "#/$defs/roundTripCase" }
         }
       ]
     },
@@ -214,14 +218,7 @@
             "tariffPlan": { "$ref": "#/$defs/path" },
             "contract": { "$ref": "#/$defs/path" },
             "observations": { "type": "array", "items": { "$ref": "#/$defs/path" } },
-            "period": {
-              "type": "object",
-              "properties": {
-                "fromTariffDay": { "type": "string", "format": "date" },
-                "toTariffDay": { "type": "string", "format": "date" }
-              },
-              "required": ["fromTariffDay", "toTariffDay"]
-            }
+            "period": { "$ref": "#/$defs/period" }
           },
           "required": ["tariffPlan", "observations", "period"]
         },
@@ -266,44 +263,179 @@
       },
       "required": ["document", "expect"]
     },
-    "conversionCase": {
+    "findings": {
+      "description": "Expected conversion findings, compared as a set on code, category and, when given, path.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+          "category": {
+            "enum": [
+              "UNSUPPORTED_FEATURE",
+              "UNMAPPED_FIELD",
+              "ASSUMPTION",
+              "MISSING_DATA",
+              "PRECISION_LOSS",
+              "LICENSING"
+            ]
+          },
+          "path": { "$ref": "#/$defs/jsonPointer" }
+        },
+        "required": ["code", "category"]
+      }
+    },
+    "conversionInput": {
       "type": "object",
       "properties": {
-        "input": {
-          "type": "object",
-          "properties": {
-            "document": { "$ref": "#/$defs/path" },
-            "options": { "type": "object" }
-          },
-          "required": ["document"]
+        "document": { "$ref": "#/$defs/path" },
+        "options": { "type": "object" }
+      },
+      "required": ["document"]
+    },
+    "period": {
+      "description": "Tariff days from fromTariffDay included to toTariffDay excluded.",
+      "type": "object",
+      "properties": {
+        "fromTariffDay": { "type": "string", "format": "date" },
+        "toTariffDay": { "type": "string", "format": "date" }
+      },
+      "required": ["fromTariffDay", "toTariffDay"]
+    },
+    "roundTripCase": {
+      "type": "object",
+      "properties": {
+        "input": { "$ref": "#/$defs/conversionInput" },
+        "via": {
+          "description": "The path back to the source format: from the original bytes, from the parsed document, or through a tariff plan and its resolved schedule (semantic).",
+          "enum": ["native-bytes", "native-object", "semantic"]
         },
         "expect": {
           "type": "object",
           "properties": {
             "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
-            "findings": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
-                  "category": {
-                    "enum": [
-                      "UNSUPPORTED_FEATURE",
-                      "UNMAPPED_FIELD",
-                      "ASSUMPTION",
-                      "MISSING_DATA",
-                      "PRECISION_LOSS",
-                      "LICENSING"
-                    ]
-                  },
-                  "path": { "$ref": "#/$defs/jsonPointer" }
-                },
-                "required": ["code", "category"]
-              }
-            },
+            "findings": { "$ref": "#/$defs/findings" },
             "output": {
-              "description": "Path of the expected pivot document (a tariff plan).",
+              "description": "The expected emitted document. An UNSUPPORTED result must carry none, whether or not this is given.",
+              "oneOf": [
+                {
+                  "description": "Path of the expected source document, compared under JCS.",
+                  "$ref": "#/$defs/path"
+                },
+                {
+                  "description": "The emitted bytes equal the input bytes.",
+                  "type": "object",
+                  "properties": { "sameBytesAsInput": { "const": true } },
+                  "required": ["sameBytesAsInput"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": ["status", "findings"]
+        }
+      },
+      "required": ["input", "via", "expect"],
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "via": { "const": "semantic" } },
+            "required": ["via"]
+          },
+          "then": { "$ref": "#/$defs/semanticRoundTrip" },
+          "else": {
+            "properties": {
+              "expect": {
+                "if": {
+                  "type": "object",
+                  "properties": { "status": { "enum": ["LOSSLESS", "PARTIAL"] } }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": { "output": true },
+                  "required": ["output"]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "if": {
+        "type": "object",
+        "properties": {
+          "expect": {
+            "type": "object",
+            "properties": { "output": { "type": "object" } },
+            "required": ["output"]
+          }
+        },
+        "required": ["expect"]
+      },
+      "then": {
+        "description": "The same bytes can only come from the original bytes of a raw input.",
+        "properties": {
+          "via": { "const": "native-bytes" },
+          "input": {
+            "type": "object",
+            "properties": {
+              "options": {
+                "type": "object",
+                "properties": { "input": { "const": "raw" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "semanticRoundTrip": {
+      "description": "Import into a tariff plan, resolve over the period, export the schedule again.",
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "options": { "description": "The import options, as for a conversion case." },
+            "period": { "$ref": "#/$defs/period" },
+            "exportOptions": {
+              "description": "The export options, as for an export conversion case.",
+              "type": "object"
+            }
+          },
+          "required": ["period", "exportOptions"]
+        },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "schedule": {
+              "description": "Path of the expected resolved schedule, compared as in a resolution case.",
+              "$ref": "#/$defs/path"
+            },
+            "output": { "$ref": "#/$defs/path" }
+          },
+          "if": {
+            "type": "object",
+            "properties": { "status": { "enum": ["LOSSLESS", "PARTIAL"] } }
+          },
+          "then": {
+            "type": "object",
+            "properties": { "schedule": true },
+            "required": ["schedule"]
+          }
+        }
+      }
+    },
+    "conversionCase": {
+      "type": "object",
+      "properties": {
+        "input": { "$ref": "#/$defs/conversionInput" },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "status": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
+            "findings": { "$ref": "#/$defs/findings" },
+            "output": {
+              "description": "Path of the expected document: a tariff plan for an import, a document in the source format for an export. Absent, the produced document is not compared; an UNSUPPORTED result must carry none either way.",
               "$ref": "#/$defs/path"
             },
             "compareProvenance": {

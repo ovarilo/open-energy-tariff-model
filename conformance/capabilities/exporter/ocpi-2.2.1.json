@@ -2,5 +2,32 @@
   "component": "exporter/ocpi-2.2.1",
   "specVersion": "0.1",
   "scope": { "kind": "source", "source": "ocpi-2.2.1", "direction": "export" },
-  "claims": {}
+  "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
+  "claims": {
+    "arbitrary-precision": { "status": "SUPPORTED_WITH_LOSS", "evidence": ["export/rounded"] },
+    "conversion-report": { "status": "SUPPORTED", "evidence": ["export/tax-included"] },
+    "currency": { "status": "SUPPORTED", "evidence": ["export/flat"] },
+    "decimal-scale": { "status": "SUPPORTED", "evidence": ["export/four-decimals"] },
+    "decimal-values": { "status": "SUPPORTED", "evidence": ["export/four-decimals"] },
+    "dst-transitions": { "status": "SUPPORTED", "evidence": ["export/dst-day"] },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["export/rounded", "export/tax-included"]
+    },
+    "local-dates-and-times": { "status": "SUPPORTED", "evidence": ["export/across-midnight"] },
+    "lossless-rule": { "status": "SUPPORTED", "evidence": ["export/flat"] },
+    "negative-price": { "status": "SUPPORTED", "evidence": ["export/negative-price"] },
+    "resolved-schedule": {
+      "status": "SUPPORTED",
+      "evidence": ["export/flat", "export/two-windows"]
+    },
+    "schedule-gaps": { "status": "UNSUPPORTED", "evidence": ["export/gap"] },
+    "source-refusal": { "status": "SUPPORTED", "evidence": ["export/empty", "export/gap"] },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["export/across-midnight", "export/two-windows"]
+    },
+    "time-zones": { "status": "SUPPORTED", "evidence": ["export/dst-day"] },
+    "zero-price": { "status": "SUPPORTED", "evidence": ["export/zero-price"] }
+  }
 }

@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "FR-ETP-RT-LATE",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-01-02T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2027-01-01",
+      "startTime": "04:00",
+      "endTime": "22:00",
+      "start": "2027-01-01T04:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T22:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.3100",
+      "versionId": "FR-ETP-RT-LATE@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[1].price_components[0]",
+          "price": "0.3100"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2027-01-01T22:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-02T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1700",
+      "versionId": "FR-ETP-RT-LATE@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[0].price_components[0]",
+          "price": "0.1700"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["FR-ETP-RT-LATE@2027-01-01"],
+  "gaps": [
+    {
+      "reason": "UNKNOWN_PRICE",
+      "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T04:00:00+01:00[Europe/Paris]",
+      "detail": "the part after midnight has no known price"
+    }
+  ]
+}

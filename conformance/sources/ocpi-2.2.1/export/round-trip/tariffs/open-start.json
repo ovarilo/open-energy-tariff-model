@@ -1,0 +1,9 @@
+{
+  "id": "RT-OPEN-START",
+  "country_code": "FR",
+  "party_id": "ETP",
+  "currency": "EUR",
+  "last_updated": "2026-12-01T09:00:00Z",
+  "end_date_time": "2027-01-01T23:00:00Z",
+  "elements": [{ "price_components": [{ "type": "ENERGY", "price": 0.25, "step_size": 1 }] }]
+}

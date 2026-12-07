@@ -1,0 +1,15 @@
+{
+  "id": "RT-NO-MATCH",
+  "country_code": "FR",
+  "party_id": "ETP",
+  "currency": "EUR",
+  "last_updated": "2026-12-01T09:00:00Z",
+  "start_date_time": "2026-12-31T23:00:00Z",
+  "end_date_time": "2027-01-01T23:00:00Z",
+  "elements": [
+    {
+      "price_components": [{ "type": "ENERGY", "price": 0.34, "step_size": 1 }],
+      "restrictions": { "start_time": "07:00", "end_time": "22:00" }
+    }
+  ]
+}

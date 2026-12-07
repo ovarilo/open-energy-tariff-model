@@ -1,0 +1,14 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-empty",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "gaps": []
+}

@@ -35,6 +35,31 @@ const conversionCase = {
   input: { document: 'base.json', options: { kva: '6' } },
   expect: { status: 'PARTIAL', findings: [{ code: 'TAXES', category: 'UNMAPPED_FIELD' }] },
 };
+const exportScope = { kind: 'source', source: 'ocpi-2.2.1', direction: 'export' };
+const roundTripCase = {
+  id: 'round-trip/base',
+  kind: 'round-trip',
+  input: { document: 'base.json' },
+  via: 'native-bytes',
+  expect: { status: 'LOSSLESS', findings: [], output: { sameBytesAsInput: true } },
+};
+const roundTrips = (...cases: object[]) => ({ ...minimal, scope: exportScope, cases });
+const semanticCase = {
+  id: 'round-trip/semantic/base',
+  kind: 'round-trip',
+  via: 'semantic',
+  input: {
+    document: 'base.json',
+    options: { timeZone: 'Europe/Paris' },
+    period: { fromTariffDay: '2027-01-01', toTariffDay: '2027-01-02' },
+    exportOptions: { vatRatePercent: '20' },
+  },
+  expect: { status: 'LOSSLESS', findings: [], schedule: 'schedule.json' },
+};
+const semanticInput = (members: object) => ({
+  ...semanticCase,
+  input: { ...semanticCase.input, ...members },
+});
 
 describe('conformance manifest schema', () => {
   test('accepts the pivot manifest', () => {
@@ -53,6 +78,33 @@ describe('conformance manifest schema', () => {
     const future = { id: 'future/case', kind: 'future-kind', anything: 1 };
     const extra = { ...schemaCase, laterMember: true };
     expect(validate({ ...minimal, cases: [identity, future, extra] })).toBe(true);
+  });
+
+  test('accepts round-trip cases expecting the same bytes, a document or a refusal', () => {
+    const document = {
+      ...roundTripCase,
+      via: 'native-object',
+      input: { document: 'base.json', options: { input: 'object' } },
+      expect: { status: 'PARTIAL', findings: [], output: 'expected.json' },
+    };
+    const refusal = { ...roundTripCase, expect: { status: 'UNSUPPORTED', findings: [] } };
+    const raw = { ...roundTripCase, input: { document: 'base.json', options: { input: 'raw' } } };
+    const manifest = roundTrips(roundTripCase, document, refusal, raw);
+    expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  test('accepts semantic round-trips with a schedule, an output, or a refused schedule', () => {
+    const withOutput = {
+      ...semanticCase,
+      expect: { ...semanticCase.expect, status: 'PARTIAL', output: 'expected.json' },
+    };
+    const refusedWithSchedule = {
+      ...semanticCase,
+      expect: { status: 'UNSUPPORTED', findings: [], schedule: 'gapped.json' },
+    };
+    const refused = { ...semanticCase, expect: { status: 'UNSUPPORTED', findings: [] } };
+    const manifest = roundTrips(semanticCase, withOutput, refusedWithSchedule, refused);
+    expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
   });
 
   test.each([
@@ -84,6 +136,51 @@ describe('conformance manifest schema', () => {
       },
     ],
     ['with a conversion case in a pivot manifest', { ...minimal, cases: [conversionCase] }],
+    ['with a round-trip case in a pivot manifest', { ...minimal, cases: [roundTripCase] }],
+    ['with a round-trip case of an unknown path', roundTrips({ ...roundTripCase, via: 'pivot' })],
+    [
+      'with a round-trip case expecting the same bytes from a parsed input',
+      roundTrips({ ...roundTripCase, input: { document: 'b.json', options: { input: 'object' } } }),
+    ],
+    [
+      'with a round-trip case expecting the same bytes through the object path',
+      roundTrips({ ...roundTripCase, via: 'native-object' }),
+    ],
+    [
+      'with a round-trip case expecting an output without giving it',
+      roundTrips({ ...roundTripCase, expect: { status: 'LOSSLESS', findings: [] } }),
+    ],
+    [
+      'with a round-trip case expecting the same bytes as false',
+      roundTrips({
+        ...roundTripCase,
+        expect: { ...roundTripCase.expect, output: { sameBytesAsInput: false } },
+      }),
+    ],
+    ['with a semantic round-trip without period', roundTrips(semanticInput({ period: undefined }))],
+    [
+      'with a semantic round-trip of a period without its end',
+      roundTrips(semanticInput({ period: { fromTariffDay: '2027-01-01' } })),
+    ],
+    [
+      'with a semantic round-trip without export options',
+      roundTrips(semanticInput({ exportOptions: undefined })),
+    ],
+    [
+      'with a semantic round-trip expecting the same bytes',
+      roundTrips({
+        ...semanticCase,
+        expect: { ...semanticCase.expect, output: { sameBytesAsInput: true } },
+      }),
+    ],
+    [
+      'with a lossless semantic round-trip without its schedule',
+      roundTrips({ ...semanticCase, expect: { status: 'LOSSLESS', findings: [] } }),
+    ],
+    [
+      'with a partial semantic round-trip without its schedule',
+      roundTrips({ ...semanticCase, expect: { status: 'PARTIAL', findings: [] } }),
+    ],
     [
       'with a conversion finding of an unknown category',
       {

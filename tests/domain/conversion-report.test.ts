@@ -18,6 +18,12 @@ const assumption: ConversionFinding = {
   detail: 'The key names no supplier.',
 };
 
+const licensing: ConversionFinding = {
+  code: 'SOURCE_LICENCE',
+  category: 'LICENSING',
+  detail: 'The source licence forbids derivative works.',
+};
+
 describe('toConversionReport', () => {
   test('serializes classified warnings, then classified unmapped features', () => {
     const result: ConversionResult<string> = {
@@ -58,6 +64,24 @@ describe('toConversionReport', () => {
       status: 'LOSSLESS',
       findings: [assumption],
     });
+  });
+
+  test.each([
+    ['licensing findings only', [licensing]],
+    ['assumption and licensing findings', [assumption, licensing]],
+  ])('keeps a LOSSLESS status with %s (§12.3)', (_, findings) => {
+    const result = {
+      ...lossless(
+        'data',
+        findings.map((f) => f.detail),
+      ),
+      classifiedWarnings: findings,
+    };
+
+    const report = toConversionReport(result, source);
+
+    expect(report).toMatchObject({ status: 'LOSSLESS', findings });
+    expect(validatePivotDocument('conversion-report', report).ok).toBe(true);
   });
 
   test('omits the path of a finding that has none', () => {

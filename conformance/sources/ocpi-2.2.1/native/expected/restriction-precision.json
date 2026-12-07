@@ -1,0 +1,30 @@
+{
+  "country_code": "FR",
+  "party_id": "ETP",
+  "id": "NATIVE-RESTRICTION",
+  "currency": "EUR",
+  "elements": [
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.29,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "max_kwh": 9007199254740992
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.35,
+          "step_size": 1
+        }
+      ]
+    }
+  ],
+  "last_updated": "2026-12-01T09:00:00Z"
+}

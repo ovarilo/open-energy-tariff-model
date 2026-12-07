@@ -2,10 +2,13 @@ import { Decimal } from 'decimal.js';
 import {
   lossless,
   partial,
+  refused,
   unsupported,
+  withClassifiedWarnings,
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
+import type { ConversionFinding } from '../../domain/conversion-report.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
 import type { DecimalString, LocalDate } from '../../domain/pivot-common.ts';
 import type { Tariff221, TariffElement, TariffRestrictions } from '../../ocpi/v221/types.ts';
@@ -40,11 +43,18 @@ export function exportOcpiTariff221(
   options: OcpiTariffExportOptions,
 ): ConversionResult<Tariff221> {
   if (schedule.intervals.length === 0) {
-    return unsupported([`Schedule of ${schedule.tariffId} has no interval to export`]);
+    return refused([
+      missing('EMPTY_SCHEDULE', `Schedule of ${schedule.tariffId} has no interval to export`),
+    ]);
   }
   const rate = parseDecimal(options.vatRatePercent);
   if (rate === undefined) {
-    return unsupported([`vatRatePercent "${options.vatRatePercent}" is not a decimal number`]);
+    return refused([
+      missing(
+        'VAT_RATE_INVALID',
+        `vatRatePercent "${options.vatRatePercent}" is not a decimal number`,
+      ),
+    ]);
   }
   let startDateTime: string;
   let endDateTime: string;
@@ -52,14 +62,20 @@ export function exportOcpiTariff221(
     startDateTime = toUtc(schedule.period.start);
     endDateTime = toUtc(schedule.period.end);
   } catch (error) {
-    return unsupported([`Cannot convert the schedule period to UTC: ${String(error)}`]);
+    return refused([
+      missing('PERIOD_INVALID', `Cannot convert the schedule period to UTC: ${String(error)}`),
+    ]);
   }
 
   const divisor =
     schedule.priceBasis === 'TAX_INCLUDED' ? new Exact(1).plus(rate.div(100)) : undefined;
   const prices = exportedPrices(schedule.intervals, divisor);
   if (prices.invalid.length > 0) {
-    return unsupported(prices.invalid.map((price) => `Price "${price}" is not a decimal number`));
+    return refused(
+      prices.invalid.map((price) =>
+        missing('PRICE_INVALID', `Price "${price}" is not a decimal number`),
+      ),
+    );
   }
 
   const tariff: Tariff221 = {
@@ -86,6 +102,9 @@ export function exportOcpiTariff221(
   if (divisor !== undefined) {
     unmapped.push({
       code: 'TAXES',
+      // OCPI states a price excluding VAT and nothing else: it cannot say that
+      // the price still embeds the excise and the CTA.
+      category: 'UNSUPPORTED_FEATURE',
       source: 'priceBasis',
       detail:
         `Prices are tax included; VAT at ${rate.toString()} % was extracted because OCPI prices ` +
@@ -96,8 +115,20 @@ export function exportOcpiTariff221(
   unmapped.push(...calendarDependencies(schedule.intervals));
 
   const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
-  if (!validation.valid) return unsupported(validation.errors, unmapped);
+  if (!validation.valid) {
+    const rejections = validation.errors.map((detail): ConversionFinding => ({
+      code: 'OCPI_OUTPUT_INVALID',
+      category: 'UNSUPPORTED_FEATURE',
+      detail,
+    }));
+    return withClassifiedWarnings((details) => unsupported(details, unmapped), rejections);
+  }
   return unmapped.length === 0 ? lossless(tariff) : partial(tariff, unmapped);
+}
+
+/** A refusal for an input value that is absent or unusable. */
+function missing(code: string, detail: string): ConversionFinding {
+  return { code, category: 'MISSING_DATA', detail };
 }
 
 function parseDecimal(value: string): Decimal | undefined {
@@ -173,12 +204,24 @@ function exportedPrices(
     const exact = divisor === undefined ? source : source.div(divisor);
     const rounded = roundOcpiPrice(exact);
     const ocpiPrice = rounded.toFixed(OCPI_DECIMALS);
-    byPrice.set(price, Number(ocpiPrice));
+    const exported = Number(ocpiPrice);
+    byPrice.set(price, exported);
+    // The 4-decimal string can still lose digits when it becomes a JSON number.
+    const exportedValue = new Exact(String(exported));
+    if (!exportedValue.eq(rounded)) {
+      roundings.push({
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: priceSources.join(', '),
+        detail: `Source price ${price} is exported as the JSON number ${String(exported)}: ${ocpiPrice} does not survive as a number (delta ${exportedValue.minus(rounded).toString()})`,
+      });
+    }
     if (!rounded.eq(exact)) {
       const computation =
         divisor === undefined ? price : `${price} / ${divisor.toString()} = ${exact.toString()}`;
       roundings.push({
         code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
         source: priceSources.join(', '),
         detail: `Source price ${computation} is exported as ${ocpiPrice} (delta ${rounded.minus(exact).toString()})`,
       });
@@ -278,6 +321,9 @@ function calendarDependencies(intervals: readonly ResolvedInterval[]): UnmappedF
   }
   return [...days].map(([calendar, calendarDays]) => ({
     code: 'EXTERNAL_CALENDAR_DEPENDENCY',
+    // The exported tariff freezes the observed values: OCPI cannot express a
+    // price that follows a calendar.
+    category: 'UNSUPPORTED_FEATURE',
     source: calendar,
     detail:
       `Prices follow the ${calendar} observations of ${calendarDays.join(', ')}; the tariff is ` +

@@ -222,13 +222,18 @@ describe('projectGladysTariffToOcpi221', () => {
     // SHA-256 of JSON.stringify(result), recorded on the legacy resolver. The
     // only changes since: the plan's energy group is `energy-group`, not `energy`,
     // and the HP/HC warning names `Contract.parameters.offPeakWindows` (text only),
-    // and the subscription finding carries its category (#59).
+    // and the subscription finding carries its category (#59), and so do the
+    // exporter's findings (#59).
     const legacyJson = (result: unknown) =>
       JSON.stringify(result)
         .replaceAll('"groupId":"energy-group"', '"groupId":"energy"')
         .replaceAll(
-          '"code":"FIXED_SUBSCRIPTION_CHARGE","category":"UNSUPPORTED_FEATURE"',
-          '"code":"FIXED_SUBSCRIPTION_CHARGE"',
+          /"code":"(FIXED_SUBSCRIPTION_CHARGE|TAXES|EXTERNAL_CALENDAR_DEPENDENCY)","category":"UNSUPPORTED_FEATURE"/g,
+          '"code":"$1"',
+        )
+        .replaceAll(
+          '"code":"PRICE_PRECISION","category":"PRECISION_LOSS"',
+          '"code":"PRICE_PRECISION"',
         );
     test.each([
       ['Tempo', tempoInput, 'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0'],

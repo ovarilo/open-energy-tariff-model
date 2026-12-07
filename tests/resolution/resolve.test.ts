@@ -466,7 +466,7 @@ describe('gaps and rejections', () => {
     );
   });
 
-  test('more than one calendar dependency is UNSUPPORTED (M0 limit)', () => {
+  test('more than one calendar dependency is UNSUPPORTED (ETP 0.1 reference limit)', () => {
     const plan: TariffPlan = {
       ...tempo,
       calendarReferences: [
@@ -476,7 +476,8 @@ describe('gaps and rejections', () => {
     };
     const result = resolve(plan, '2026-08-01', '2026-08-02', { calendars: [versionChange] });
     expect(result.status).toBe('UNSUPPORTED');
-    expect(result.warnings[0]).toMatch(/M0/);
+    expect(result.warnings[0]).toMatch(/ETP 0.1/);
+    expect(result.warnings[0]).not.toMatch(/M0/);
   });
 });
 
