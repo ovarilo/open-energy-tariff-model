@@ -102,10 +102,12 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
 
 - **Import.** `importGladysContract` turns one Gladys v1 contract into a `TariffPlan` and the
   contract terms (subscribed power, off-peak windows). `nativeOcpiToTariffPlan` maps an OCPI 2.2.1
-  tariff's ENERGY elements to one `EXCLUSIVE` group and reports what it cannot carry (other
-  dimensions, kWh and duration restrictions, taxes), plus `ELEMENT_ORDER`: OCPI applies the first
-  matching element, an `EXCLUSIVE` group turns overlapping elements into an
-  `AMBIGUOUS_COMPONENTS` gap (`src/importers/ocpi/import-native.ts`). `importNativeOcpiTariff221`
+  tariff's ENERGY elements, in document order, to one `FIRST_MATCH` group, so the first matching
+  element wins as in OCPI; an element under a restriction the pivot cannot evaluate keeps its
+  place with an unknown price. It reports what it cannot carry (other dimensions, session
+  restrictions, taxes, partial validity days, OCPI's free energy where no element applies) and
+  refuses a time zone that is not an IANA zone name (`src/importers/ocpi/mapping.ts`,
+  [docs/sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md)). `importNativeOcpiTariff221`
   keeps a native tariff verbatim (`LOSSLESS`) for the passthrough export.
 - **Resolution.** `resolvePlan` (`src/resolution/resolve-tariff.ts`) applies RFC Section 7: spans
   cut at midnight, calendar day starts and window boundaries; per group, `EXCLUSIVE` (exactly
