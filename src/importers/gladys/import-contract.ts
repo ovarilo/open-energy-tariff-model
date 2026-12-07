@@ -166,7 +166,7 @@ function importOrFail(
       path: jsonPointer(key, kva),
       detail:
         `Peak and off-peak hours of "${key}" depend on the delivery point; supply them with ` +
-        'ContractParameters.offPeakWindows.',
+        'Contract.parameters.offPeakWindows.',
     });
   }
 
