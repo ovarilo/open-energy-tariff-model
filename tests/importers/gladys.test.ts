@@ -1,32 +1,48 @@
+import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
-import { importGladysContract } from '../../src/index.ts';
-import type {
-  EnergyCharge,
-  FixedCharge,
-  TariffDefinition,
-  TariffVersion,
+import {
+  importGladysContract,
+  toConversionReport,
+  validatePivotSemantics,
+  type ConversionResult,
+  type GladysImport,
+  type TariffElement,
+  type TariffPlan,
+  type TariffPlanVersion,
 } from '../../src/index.ts';
-import { readFixture, validateAgainst } from '../support/fixtures.ts';
+import { exampleDir, readFixture, readJson } from '../support/fixtures.ts';
+import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 const file = readFixture('sources', 'gladys', 'contracts-v1.synthetic-6kva.json');
 
-function imported(key: string): TariffDefinition {
+function imported(key: string): TariffPlan {
   const result = importGladysContract(file, key, '6', {});
   expect(result.status).toBe('LOSSLESS');
   if (result.data === undefined) throw new Error('no data');
-  return result.data;
+  return result.data.plan;
 }
 
-function version(tariff: TariffDefinition, from: string): TariffVersion {
-  const found = tariff.versions.find((v) => v.effective.from === from);
+function version(plan: TariffPlan, from: string): TariffPlanVersion {
+  const found = plan.versions.find((v) => v.effective.from === from);
   if (found === undefined) throw new Error(`no version from ${from}`);
   return found;
 }
 
-const energy = (v: TariffVersion) =>
-  v.components.filter((c): c is EnergyCharge => c.kind === 'ENERGY');
-const fixed = (v: TariffVersion) =>
-  v.components.filter((c): c is FixedCharge => c.kind === 'FIXED');
+const elements = (v: TariffPlanVersion, dimension: 'ENERGY' | 'SUBSCRIPTION') =>
+  v.componentGroups
+    .flatMap((group) => group.elements)
+    .filter((element) => element.priceComponents.some((c) => c.dimension === dimension));
+const energy = (v: TariffPlanVersion) =>
+  elements(v, 'ENERGY').map((element) => ({
+    price: element.priceComponents[0]!.price,
+    conditions: element.conditions,
+  }));
+const fixed = (v: TariffPlanVersion) =>
+  elements(v, 'SUBSCRIPTION').flatMap((element: TariffElement) =>
+    element.priceComponents.flatMap((c) =>
+      c.dimension === 'SUBSCRIPTION' ? [{ amount: c.price, period: c.period }] : [],
+    ),
+  );
 
 /** A single-key Gladys file whose rows are the given overrides of a base row. */
 function fileWith(contract: string, rows: object[]): unknown {
@@ -45,53 +61,60 @@ function fileWith(contract: string, rows: object[]): unknown {
 
 describe('importGladysContract: BASE', () => {
   test('imports both versions with exact decimal prices', () => {
-    const tariff = imported('synthetic-base');
-    expect(tariff.versions.map((v) => v.id)).toEqual([
+    const plan = imported('synthetic-base');
+    expect(plan.versions.map((v) => v.id)).toEqual([
       'synthetic-base/6kVA@2026-02-01',
       'synthetic-base/6kVA@2026-08-01',
     ]);
-    const prices = tariff.versions.map((v) =>
-      energy(v).map((c) => [c.pricePerKwh, c.applicability]),
-    );
-    expect(prices).toEqual([[['0.1800', {}]], [['0.2000', {}]]]);
+    const prices = plan.versions.map((v) => energy(v).map((c) => [c.price, c.conditions]));
+    expect(prices).toEqual([[['0.1800', undefined]], [['0.2000', undefined]]]);
   });
 
   test('converts the inclusive Gladys end_date into an exclusive effective.to', () => {
-    const tariff = imported('synthetic-base');
-    expect(tariff.versions.map((v) => v.effective)).toEqual([
+    const plan = imported('synthetic-base');
+    expect(plan.versions.map((v) => v.effective)).toEqual([
       { from: '2026-02-01', to: '2026-08-01' },
       { from: '2026-08-01' },
     ]);
   });
 
-  test('keeps the subscription as a monthly fixed charge with a rounding note', () => {
-    const tariff = imported('synthetic-base');
-    const subscriptions = tariff.versions.map((v) => fixed(v));
+  test('keeps the subscription as a monthly price with a rounding note', () => {
+    const plan = imported('synthetic-base');
+    const subscriptions = plan.versions.map((v) => fixed(v));
     expect(subscriptions.map((list) => list.map((c) => [c.amount, c.period]))).toEqual([
       [['15.0000', 'MONTH']],
       [['15.5000', 'MONTH']],
     ]);
-    expect(subscriptions[1]?.[0]?.notes?.join(' ')).toMatch(/annual.*12.*round/i);
+    expect(plan.provenance.notes?.join(' ')).toMatch(/annual.*12.*round/i);
   });
 
   test('describes the source and its limits', () => {
-    const tariff = imported('synthetic-base');
-    expect(tariff).toMatchObject({
+    const plan = imported('synthetic-base');
+    expect(plan).toMatchObject({
+      specVersion: '0.1',
       id: 'synthetic-base/6kVA',
-      offer: 'synthetic-base',
+      name: 'synthetic-base',
       currency: 'EUR',
       timeZone: 'Europe/Paris',
       priceBasis: 'TAX_INCLUDED',
-      calendarDependencies: [],
+      calendarReferences: [],
       provenance: {
         format: 'gladys-energy-contracts/v1',
         sourceId: 'synthetic-base',
         licence: 'NOASSERTION',
       },
     });
-    expect(tariff.supplier).toBeUndefined();
-    expect(tariff.versions.every((v) => v.subscribedPowerKva === '6')).toBe(true);
-    expect(tariff.provenance.notes?.join(' ')).toMatch(/Europe\/Paris/);
+    expect(plan.provider).toBeUndefined();
+    expect(plan.versions.every((v) => v.parameters?.subscribedPowerKva === '6')).toBe(true);
+    expect(plan.provenance.notes?.join(' ')).toMatch(/Europe\/Paris/);
+  });
+
+  test('pairs the plan with a contract at the imported subscribed power', () => {
+    expect(importGladysContract(file, 'synthetic-base', '6', {}).data?.contract).toEqual({
+      specVersion: '0.1',
+      tariffPlanId: 'synthetic-base/6kVA',
+      parameters: { subscribedPowerKva: '6' },
+    });
   });
 
   test('warns that the key does not identify a supplier', () => {
@@ -104,7 +127,7 @@ describe('importGladysContract: BASE', () => {
       uri: 'https://example.test/contracts.json',
       retrievedAt: '2026-11-30',
     });
-    expect(result.data?.provenance).toMatchObject({
+    expect(result.data?.plan.provenance).toMatchObject({
       uri: 'https://example.test/contracts.json',
       retrievedAt: '2026-11-30',
     });
@@ -117,16 +140,16 @@ describe('importGladysContract: BASE', () => {
     [Number.MAX_SAFE_INTEGER, '900719925474.0991'],
   ])('converts the integer price %d to %s exactly', (price, expected) => {
     const result = importGladysContract(fileWith('base', [{ price }]), 'key', '6', {});
-    const [first] = result.data?.versions ?? [];
-    expect(first && energy(first)[0]?.pricePerKwh).toBe(expected);
+    const [first] = result.data?.plan.versions ?? [];
+    expect(first && energy(first)[0]?.price).toBe(expected);
   });
 });
 
 describe('importGladysContract: HP/HC', () => {
   test('imports peak and off-peak prices bound to contract time bands', () => {
-    const tariff = imported('synthetic-peak-off-peak');
+    const plan = imported('synthetic-peak-off-peak');
     const bands = (from: string) =>
-      energy(version(tariff, from)).map((c) => [c.applicability.contractTimeBand, c.pricePerKwh]);
+      energy(version(plan, from)).map((c) => [c.conditions?.contractTimeBand, c.price]);
     expect(bands('2026-02-01')).toEqual([
       ['OFF_PEAK', '0.1500'],
       ['PEAK', '0.2400'],
@@ -135,7 +158,7 @@ describe('importGladysContract: HP/HC', () => {
       ['OFF_PEAK', '0.1620'],
       ['PEAK', '0.2600'],
     ]);
-    expect(fixed(version(tariff, '2026-08-01')).map((c) => c.amount)).toEqual(['16.1000']);
+    expect(fixed(version(plan, '2026-08-01')).map((c) => c.amount)).toEqual(['16.1000']);
   });
 
   test('warns that the windows come from the contract parameters', () => {
@@ -146,30 +169,30 @@ describe('importGladysContract: HP/HC', () => {
 });
 
 describe('importGladysContract: Tempo', () => {
-  const tariff = imported('synthetic-tempo');
+  const plan = imported('synthetic-tempo');
   const offPeak = [
     { start: '00:00', end: '06:00' },
     { start: '22:00', end: '24:00' },
   ];
   const peak = [{ start: '06:00', end: '22:00' }];
 
-  function priceFor(from: string, colour: string, windows: object[]): string | undefined {
-    return energy(version(tariff, from)).find(
+  function priceFor(from: string, colour: string, windows: object[]) {
+    return energy(version(plan, from)).find(
       (c) =>
-        c.applicability.calendarValue?.calendar === 'FR_TEMPO' &&
-        c.applicability.calendarValue.value === colour &&
-        JSON.stringify(c.applicability.timeWindows) === JSON.stringify(windows),
-    )?.pricePerKwh;
+        c.conditions?.calendarValue?.calendarId === 'FR_TEMPO' &&
+        c.conditions.calendarValue.value === colour &&
+        JSON.stringify(c.conditions.timeWindows) === JSON.stringify(windows),
+    )?.price;
   }
 
-  test('declares the Tempo calendar dependency', () => {
-    expect(tariff.calendarDependencies).toEqual([
-      { calendar: 'FR_TEMPO', dayStartsAt: '06:00', values: ['BLUE', 'WHITE', 'RED'] },
+  test('declares the Tempo calendar reference', () => {
+    expect(plan.calendarReferences).toEqual([
+      { calendarId: 'FR_TEMPO', dayStartsAt: '06:00', values: ['BLUE', 'WHITE', 'RED'] },
     ]);
   });
 
   test('has six energy prices per version', () => {
-    expect(tariff.versions.map((v) => energy(v).length)).toEqual([6, 6]);
+    expect(plan.versions.map((v) => energy(v).length)).toEqual([6, 6]);
   });
 
   test('BLUE off-peak', () => {
@@ -203,7 +226,7 @@ describe('importGladysContract: Tempo', () => {
   });
 
   test('keeps the subscription', () => {
-    expect(tariff.versions.map((v) => fixed(v).map((c) => c.amount))).toEqual([
+    expect(plan.versions.map((v) => fixed(v).map((c) => c.amount))).toEqual([
       ['15.3000'],
       ['15.8000'],
     ]);
@@ -307,11 +330,92 @@ describe('importGladysContract: unsupported input', () => {
   });
 });
 
-describe('importGladysContract: golden files', () => {
-  test.each(['synthetic-base', 'synthetic-peak-off-peak', 'synthetic-tempo'])('%s', (key) => {
-    const tariff = imported(key);
-    expect(tariff).toEqual(readFixture('ir', `${key}.6kva.json`));
-    const result = validateAgainst('tariff-definition', tariff);
-    expect(result.errors).toBe('No errors');
+const keys = ['synthetic-base', 'synthetic-peak-off-peak', 'synthetic-tempo'] as const;
+const example = (name: string) => readJson(join(exampleDir, name));
+const sourceOf = (key: string) => ({
+  format: 'gladys-energy-contracts/v1',
+  sourceId: key,
+  licence: 'NOASSERTION',
+});
+
+describe('importGladysContract: the pivot examples are its output', () => {
+  test.each(keys)('%s is its tariff-plan example, valid', (key) => {
+    const { plan, contract } = importGladysContract(file, key, '6', {}).data!;
+
+    expect(plan).toEqual(example(`tariff-plan.gladys-${key}-6kva.json`));
+    schemaValid('tariff-plan', plan);
+    schemaValid('contract', contract);
+    expect(validatePivotSemantics({ plan, contract }, consumer)).toEqual([]);
+  });
+
+  test('the HP/HC contract and conversion report are the examples', () => {
+    const result = importGladysContract(file, 'synthetic-peak-off-peak', '6', {});
+    const report = toConversionReport(result, sourceOf('synthetic-peak-off-peak'));
+
+    expect(result.data?.contract).toEqual(
+      example('contract.gladys-synthetic-peak-off-peak-6kva.json'),
+    );
+    expect(report).toEqual(example('conversion-report.gladys-synthetic-peak-off-peak-6kva.json'));
+    expect(
+      validatePivotSemantics({ report: schemaValid('conversion-report', report) }, consumer),
+    ).toEqual([]);
+  });
+});
+
+describe('importGladysContract: conversion report (D11)', () => {
+  const lossCategories = [
+    'UNSUPPORTED_FEATURE',
+    'UNMAPPED_FIELD',
+    'MISSING_DATA',
+    'PRECISION_LOSS',
+  ];
+  const failures: [string, unknown, string][] = [
+    ['a non-object file', null, 'NOT_A_GLADYS_V1_FILE'],
+    ['a missing key', { other: {} }, 'MISSING_CONTRACT_KEY'],
+    ['a missing kVA', { key: { '9': [] } }, 'MISSING_SUBSCRIBED_POWER'],
+    ['an empty row list', { key: { '6': [] } }, 'NO_ROWS'],
+    ['a row with an extra field', fileWith('base', [{ comment: 'x' }]), 'MALFORMED_ROW'],
+    ['a string price', fileWith('base', [{ price: '2001' }]), 'MALFORMED_FIELD'],
+    ['another currency', fileWith('base', [{ currency: 'pound' }]), 'UNSUPPORTED_CURRENCY'],
+    ['an unknown contract type', fileWith('ejp', [{}]), 'UNKNOWN_CONTRACT_TYPE'],
+    ['two BASE prices', fileWith('base', [{}, { price: 1 }]), 'UNSUPPORTED_ROW_LAYOUT'],
+    [
+      'a Tempo row without slots',
+      fileWith('edf-tempo', [{ hour_slots: 'TO_REPLACE_PEAK', day_type: 'blue' }]),
+      'MISSING_HOUR_SLOTS',
+    ],
+  ];
+
+  const status = (result: ConversionResult<GladysImport>, key: string) => {
+    const report = toConversionReport(result, sourceOf(key));
+    const lost = report.findings.some((f) => lossCategories.includes(f.category));
+    return { report, lost };
+  };
+
+  test.each(keys)('%s is LOSSLESS with ASSUMPTION findings only', (key) => {
+    const { report, lost } = status(importGladysContract(file, key, '6', {}), key);
+
+    expect(report.status).toBe('LOSSLESS');
+    expect(lost).toBe(false);
+    expect(report.findings.map((f) => [f.code, f.category])).toEqual([
+      ['KEY_IS_NOT_A_SUPPLIER', 'ASSUMPTION'],
+      ...(key === 'synthetic-peak-off-peak' ? [['CONTRACT_TIME_BANDS', 'ASSUMPTION']] : []),
+    ]);
+  });
+
+  test.each(failures)('%s is UNSUPPORTED with a %s loss', (_label, input, code) => {
+    const { report, lost } = status(importGladysContract(input, 'key', '6', {}), 'key');
+
+    expect(report.status).toBe('UNSUPPORTED');
+    expect(lost).toBe(true);
+    expect(report.findings.map((f) => f.code)).toEqual([code]);
+  });
+
+  test('an invalid subscribed power is reported as missing data', () => {
+    const { report } = status(importGladysContract(file, 'synthetic-base', 'six', {}), 'key');
+
+    expect(report.findings.map((f) => [f.code, f.category])).toEqual([
+      ['INVALID_SUBSCRIBED_POWER', 'MISSING_DATA'],
+    ]);
   });
 });

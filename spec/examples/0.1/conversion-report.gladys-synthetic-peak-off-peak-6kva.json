@@ -1,6 +1,6 @@
 {
   "specVersion": "0.1",
-  "status": "PARTIAL",
+  "status": "LOSSLESS",
   "source": {
     "format": "gladys-energy-contracts/v1",
     "sourceId": "synthetic-peak-off-peak",
@@ -8,16 +8,16 @@
   },
   "findings": [
     {
-      "code": "UNMAPPED_NOTE",
-      "category": "UNMAPPED_FIELD",
-      "path": "/synthetic-peak-off-peak/6/2/price",
-      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable. Illustrative category: the Gladys importer's classification of this note is settled by #58."
+      "code": "KEY_IS_NOT_A_SUPPLIER",
+      "category": "ASSUMPTION",
+      "path": "/synthetic-peak-off-peak",
+      "detail": "Gladys key \"synthetic-peak-off-peak\" names a catalogue entry, not a supplier or an offer; the supplier is left unset."
     },
     {
-      "code": "UNMAPPED_NOTE",
-      "category": "UNMAPPED_FIELD",
-      "path": "/synthetic-peak-off-peak/6/5/price",
-      "detail": "Gladys derives this monthly amount from the annual CRE price divided by 12 and rounds it to 0.0001 EUR; the annual price is not recoverable. Illustrative category: the Gladys importer's classification of this note is settled by #58."
+      "code": "CONTRACT_TIME_BANDS",
+      "category": "ASSUMPTION",
+      "path": "/synthetic-peak-off-peak/6",
+      "detail": "Peak and off-peak hours of \"synthetic-peak-off-peak\" depend on the delivery point; supply them with ContractParameters.offPeakWindows."
     }
   ]
 }
