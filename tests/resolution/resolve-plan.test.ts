@@ -269,6 +269,38 @@ describe('SUM', () => {
     );
     expect(rows(s)).toEqual(['00:00-24:00 0.1500 g/zero=0+g/credit=-0.0500+g/base=0.2000']);
   });
+
+  const total = (...prices: string[]) =>
+    resolve(local(group('g', 'SUM', ...prices.map((p, i) => element(`e${i}`, p))))).intervals[0]!
+      .pricePerKwh;
+
+  test.each([
+    [['0.1800', '0.0250'], '0.2050'],
+    [['1', '2'], '3'],
+    [['-1', '-2'], '-3'],
+    [['-0.30', '0.1'], '-0.20'],
+    [['-0.5', '0.25'], '-0.25'],
+    [['-0.10', '0.10'], '0.00'],
+    [['-0', '-0'], '0'],
+    [['-0.00', '-0.0'], '0.00'],
+    [['0', '-0.000'], '0.000'],
+    [['007.5', '1'], '8.5'],
+    [['-007', '3'], '-4'],
+    [['00', '00.0'], '0.0'],
+    [['007.50'], '007.50'],
+  ])('%j add up to %s: the largest scale, no rounding, zero never signed', (prices, expected) => {
+    expect(total(...prices)).toBe(expected);
+  });
+
+  test('a single price is kept as written', () => {
+    expect(total('-0')).toBe('-0');
+  });
+
+  test('a total of more than 1,000 significant digits is exact', () => {
+    const tiny = `0.${'0'.repeat(1_000)}1`;
+    expect(total('1', tiny)).toBe(`1.${'0'.repeat(1_000)}1`);
+    expect(total(`-${tiny}`, tiny)).toBe(`0.${'0'.repeat(1_001)}`);
+  });
 });
 
 describe('unknown prices', () => {
