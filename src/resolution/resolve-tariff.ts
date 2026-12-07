@@ -21,13 +21,8 @@ import type {
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
-import type {
-  ContractParameters,
-  DecimalString,
-  LocalDate,
-  TariffDefinition,
-  TimeWindow,
-} from '../domain/tariff.ts';
+import type { DecimalString, LocalDate, TimeWindow } from '../domain/pivot-common.ts';
+import type { ContractParameters, TariffDefinition } from '../domain/tariff.ts';
 import { legacyToPivotPlan } from './legacy-to-pivot.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 

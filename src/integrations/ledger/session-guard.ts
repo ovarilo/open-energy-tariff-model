@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
-import type { DecimalString } from '../../domain/tariff.ts';
+import type { DecimalString } from '../../domain/pivot-common.ts';
 import { exportedOcpiEnergyPrice } from '../../exporters/ocpi/export-tariff.ts';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
 import {

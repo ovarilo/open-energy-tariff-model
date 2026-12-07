@@ -8,8 +8,13 @@ import {
   type ClassifiedWarning,
   type ConversionResult,
 } from '../../domain/conversion.ts';
-import { SPEC_VERSION, type TariffPlanProvenance } from '../../domain/pivot-common.ts';
-import type { DecimalString, LocalDate, TimeWindow } from '../../domain/tariff.ts';
+import {
+  SPEC_VERSION,
+  type DecimalString,
+  type LocalDate,
+  type TariffPlanProvenance,
+  type TimeWindow,
+} from '../../domain/pivot-common.ts';
 import type {
   CalendarReference,
   ComponentGroup,

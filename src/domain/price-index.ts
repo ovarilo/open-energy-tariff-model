@@ -1,5 +1,5 @@
 import type { ProviderFailure } from './calendar-observation-provider.ts';
-import type { DecimalString } from './tariff.ts';
+import type { DecimalString } from './pivot-common.ts';
 
 /**
  * EXPERIMENTAL, not part of the Energy Tariff Pivot 0.1. The specification

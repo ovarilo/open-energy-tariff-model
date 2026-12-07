@@ -1,12 +1,13 @@
-import type { PriceValue, SpecVersion, TariffPlanProvenance } from './pivot-common.ts';
 import type {
-  ContractTimeBand,
   DecimalString,
   LocalDate,
   LocalTime,
   PriceBasis,
+  PriceValue,
+  SpecVersion,
+  TariffPlanProvenance,
   TimeWindow,
-} from './tariff.ts';
+} from './pivot-common.ts';
 
 /**
  * Tariff plan of the Energy Tariff Pivot 0.1
@@ -20,10 +21,8 @@ export const COMPOSITIONS = ['EXCLUSIVE', 'FIRST_MATCH', 'SUM'] as const;
 export type Composition = (typeof COMPOSITIONS)[number];
 
 /** Band whose windows the contract defines, not the plan (§4.6). */
-export const CONTRACT_TIME_BANDS = [
-  'PEAK',
-  'OFF_PEAK',
-] as const satisfies readonly ContractTimeBand[];
+export const CONTRACT_TIME_BANDS = ['PEAK', 'OFF_PEAK'] as const;
+export type ContractTimeBand = (typeof CONTRACT_TIME_BANDS)[number];
 
 /** Dimensions a price component may price in 0.1 (§4.7). */
 export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;

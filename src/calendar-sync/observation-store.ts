@@ -5,7 +5,7 @@ import type {
   ObservationSource,
 } from '../domain/calendar-observation.ts';
 import type { ProviderFailure } from '../domain/calendar-observation-provider.ts';
-import type { LocalDate } from '../domain/tariff.ts';
+import type { LocalDate } from '../domain/pivot-common.ts';
 import { writeJsonAtomic } from './json-file.ts';
 
 /**

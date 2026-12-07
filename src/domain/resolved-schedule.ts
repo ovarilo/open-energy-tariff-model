@@ -1,5 +1,4 @@
-import type { SpecVersion } from './pivot-common.ts';
-import type { DecimalString, LocalDate, PriceBasis } from './tariff.ts';
+import type { DecimalString, LocalDate, PriceBasis, SpecVersion } from './pivot-common.ts';
 
 /**
  * Resolved schedule of the Energy Tariff Pivot 0.1

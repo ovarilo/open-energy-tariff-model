@@ -13,7 +13,7 @@ import type { ResolvedSchedule } from '../domain/schedule.ts';
 import { contentHash } from '../domain/identity.ts';
 import { latest } from '../domain/instants.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
-import type { LocalDate } from '../domain/tariff.ts';
+import type { LocalDate } from '../domain/pivot-common.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
 import { projectGladysTariffToOcpi221 } from '../pipeline/gladys-to-ocpi.ts';
 import { diffCalendarStates } from './diff.ts';

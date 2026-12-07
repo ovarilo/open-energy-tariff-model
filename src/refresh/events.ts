@@ -6,7 +6,7 @@ import type {
   SourceAuthority,
 } from '../domain/calendar-observation.ts';
 import { contentHash } from '../domain/identity.ts';
-import type { LocalDate } from '../domain/tariff.ts';
+import type { LocalDate } from '../domain/pivot-common.ts';
 import { chained } from './event-chain.ts';
 
 /**

@@ -1,5 +1,5 @@
 import type { Contract } from '../../../domain/contract.ts';
-import type { TimeWindow } from '../../../domain/tariff.ts';
+import type { TimeWindow } from '../../../domain/pivot-common.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 

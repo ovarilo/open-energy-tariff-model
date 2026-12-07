@@ -9,8 +9,7 @@ import {
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
-import { SPEC_VERSION } from '../../domain/pivot-common.ts';
-import type { LocalDate, TimeWindow } from '../../domain/tariff.ts';
+import { SPEC_VERSION, type LocalDate, type TimeWindow } from '../../domain/pivot-common.ts';
 import type { TariffElement, TariffPlan } from '../../domain/tariff-plan.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
