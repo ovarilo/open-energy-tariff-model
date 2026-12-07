@@ -95,6 +95,21 @@ export function nativeOcpiToTariffPlan(
   const warnings: ConversionFinding[] = [];
   const elements: TariffElement[] = [];
 
+  const timeZone = ianaTimeZone(options.timeZone);
+  if (timeZone === undefined) {
+    // Never derived from country_code, which may span several zones.
+    return withClassifiedWarnings(
+      (details) => unsupported<TariffPlan>(details),
+      [
+        {
+          code: 'TIME_ZONE_INVALID',
+          category: 'MISSING_DATA',
+          detail: `Time zone ${JSON.stringify(options.timeZone)} is not an IANA zone name; the tariff's local times cannot be placed`,
+        },
+      ],
+    );
+  }
+
   tariff.elements.forEach((element, i) => {
     const restrictions = element.restrictions ?? {};
     const restrictionFinding = (key: string, code: UnmappedFeatureCode, detail: string) =>
@@ -201,16 +216,21 @@ export function nativeOcpiToTariffPlan(
       });
     }
   });
-  const lastEnergy = tariff.elements.findLast((element) =>
-    element.price_components.some((component) => component.type === 'ENERGY'),
+  // Where no ENERGY element applies OCPI charges nothing for energy; only an
+  // unrestricted ENERGY element, wherever it stands, rules that out. A set of
+  // windows that tiles the day is not detected.
+  const covered = tariff.elements.some(
+    (element) =>
+      element.price_components.some((component) => component.type === 'ENERGY') &&
+      Object.values(element.restrictions ?? {}).every((value) => value === undefined),
   );
-  if (lastEnergy !== undefined && Object.keys(lastEnergy.restrictions ?? {}).length > 0) {
+  if (elements.length > 0 && !covered) {
     warnings.push({
       code: 'NO_MATCH_IS_FREE',
       category: 'UNSUPPORTED_FEATURE',
       path: jsonPointer('elements'),
       detail:
-        'The last ENERGY element is restricted: where no element applies OCPI charges nothing for energy, while the pivot reports a gap',
+        'Every ENERGY element is restricted: where none applies OCPI charges nothing for energy, while the pivot reports a gap',
     });
   }
 
@@ -243,13 +263,24 @@ export function nativeOcpiToTariffPlan(
     });
   }
 
-  const effective = effectiveDates(tariff, options.timeZone, unmapped, warnings);
+  const effective = effectiveDates(tariff, timeZone, unmapped, warnings);
   if (elements.length === 0) {
     warnings.push({
       code: 'NO_ENERGY_COMPONENT',
       category: 'UNSUPPORTED_FEATURE',
       detail: 'No ENERGY price component could be mapped to the energy IR',
     });
+  }
+  const noWholeDay = effective.to !== undefined && effective.from >= effective.to;
+  if (noWholeDay) {
+    warnings.push({
+      code: 'NO_WHOLE_LOCAL_DAY',
+      category: 'UNSUPPORTED_FEATURE',
+      path: jsonPointer('end_date_time'),
+      detail: `The validity holds no whole local day in ${timeZone}, so no version can carry it`,
+    });
+  }
+  if (elements.length === 0 || noWholeDay) {
     return withClassifiedWarnings((details) => unsupported(details, unmapped), warnings);
   }
   const id = `${tariff.country_code}-${tariff.party_id}-${tariff.id}`;
@@ -258,7 +289,7 @@ export function nativeOcpiToTariffPlan(
     id,
     name: options.offer,
     currency: tariff.currency,
-    timeZone: options.timeZone,
+    timeZone,
     priceBasis: 'TAX_EXCLUDED',
     calendarReferences: [],
     versions: [
@@ -268,10 +299,38 @@ export function nativeOcpiToTariffPlan(
         componentGroups: [{ id: 'energy-group', composition: 'FIRST_MATCH', elements }],
       },
     ],
-    provenance: { format: NATIVE_OCPI_221_FORMAT, sourceId: id, licence: 'NOASSERTION' },
+    provenance: {
+      format: NATIVE_OCPI_221_FORMAT,
+      sourceId: id,
+      publishedAt: instantOf(tariff.last_updated).toString(),
+      licence: 'NOASSERTION',
+    },
   };
-  if (unmapped.length === 0 && warnings.length === 0) return lossless(plan);
+  // RFC §12.3: assumptions and licensing notes mark no loss.
+  const informative = (finding: { readonly category?: FindingCategory }) =>
+    finding.category === 'ASSUMPTION' || finding.category === 'LICENSING';
+  if (unmapped.every(informative) && warnings.every(informative)) {
+    return withClassifiedWarnings((details) => lossless(plan, details), warnings);
+  }
   return withClassifiedWarnings((details) => partial(plan, unmapped, details), warnings);
+}
+
+/**
+ * The zone as Temporal names it, or `undefined` when `timeZone` is not an
+ * IANA zone name: missing, empty, unknown, or a UTC offset such as `+01:00`.
+ */
+function ianaTimeZone(timeZone: unknown): string | undefined {
+  if (typeof timeZone !== 'string' || /^[+-]/.test(timeZone)) return undefined;
+  try {
+    return new Temporal.ZonedDateTime(0n, timeZone).timeZoneId;
+  } catch {
+    return undefined;
+  }
+}
+
+/** An OCPI DateTime, which is UTC whether or not it ends with `Z`. */
+function instantOf(value: string): Temporal.Instant {
+  return Temporal.Instant.from(value.endsWith('Z') ? value : `${value}Z`);
 }
 
 /**
@@ -365,6 +424,13 @@ function candidatesOf(
   };
 }
 
+/**
+ * The whole local days, in `timeZone`, inside [start_date_time,
+ * end_date_time): `from` is the date of the start when it is a local
+ * midnight, else the next date; `to` is the date of the end. A boundary off
+ * midnight leaves its partial day to no version (a `NO_EFFECTIVE_VERSION`
+ * gap), which neither price would get right. `from >= to` means no whole day.
+ */
 function effectiveDates(
   tariff: Tariff221,
   timeZone: string,
@@ -374,19 +440,18 @@ function effectiveDates(
   const localDate = (field: 'start_date_time' | 'end_date_time'): LocalDate | undefined => {
     const value = tariff[field];
     if (value === undefined) return undefined;
-    const local = Temporal.Instant.from(
-      value.endsWith('Z') ? value : `${value}Z`,
-    ).toZonedDateTimeISO(timeZone);
-    if (!local.equals(local.startOfDay())) {
-      unmapped.push({
-        code: 'EFFECTIVE_DATES',
-        source: field,
-        detail: `${value} is not a local midnight in ${timeZone}; the version uses the date ${local.toPlainDate().toString()}`,
-        category: 'PRECISION_LOSS',
-        path: jsonPointer(field),
-      });
-    }
-    return local.toPlainDate().toString();
+    const local = instantOf(value).toZonedDateTimeISO(timeZone);
+    if (local.equals(local.startOfDay())) return local.toPlainDate().toString();
+    const isStart = field === 'start_date_time';
+    const date = (isStart ? local.toPlainDate().add({ days: 1 }) : local.toPlainDate()).toString();
+    unmapped.push({
+      code: 'EFFECTIVE_DATES',
+      source: field,
+      detail: `${value} is not a local midnight in ${timeZone}; the version ${isStart ? 'starts' : 'ends'} on ${date} and the day it cuts is left without a version`,
+      category: 'PRECISION_LOSS',
+      path: jsonPointer(field),
+    });
+    return date;
   };
   const from = localDate('start_date_time');
   const to = localDate('end_date_time');

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { toConversionReport } from '../../src/domain/conversion-report.ts';
 import type { ConversionResult } from '../../src/domain/conversion.ts';
+import { planContentHash, versionContentHash } from '../../src/domain/identity.ts';
 import type { TariffElement, TariffPlan } from '../../src/domain/tariff-plan.ts';
 import {
   importNativeOcpiTariff221,
@@ -30,17 +31,33 @@ const FALLBACK = energy(0.3);
 
 /** Maps a tariff of `elements` that starts at a local midnight in Paris. */
 function mapped(...elements: Element[]): ConversionResult<TariffPlan> {
-  const imported = importNativeOcpiTariff221({
-    country_code: 'FR',
-    party_id: 'OVA',
-    id: 'MAP',
-    currency: 'EUR',
-    start_date_time: '2026-03-28T23:00:00Z',
-    elements,
-    last_updated: '2026-11-30T00:00:00Z',
-  });
+  return mappedTariff({}, elements);
+}
+
+/**
+ * Maps the tariff of `mapped` with its top-level fields replaced by
+ * `overrides` (a field set to `undefined` is left out).
+ */
+function mappedTariff(
+  overrides: Record<string, unknown>,
+  elements: Element[] = [FALLBACK],
+  mappingOptions: { timeZone: string; offer: string } = options,
+): ConversionResult<TariffPlan> {
+  const tariff = Object.fromEntries(
+    Object.entries({
+      country_code: 'FR',
+      party_id: 'OVA',
+      id: 'MAP',
+      currency: 'EUR',
+      start_date_time: '2026-03-28T23:00:00Z',
+      elements,
+      last_updated: '2026-11-30T00:00:00Z',
+      ...overrides,
+    }).filter(([, value]) => value !== undefined),
+  );
+  const imported = importNativeOcpiTariff221(tariff);
   if (imported.data === undefined) throw new Error(imported.warnings.join('\n'));
-  return nativeOcpiToTariffPlan(imported.data, options);
+  return nativeOcpiToTariffPlan(imported.data, mappingOptions);
 }
 
 /** The plan of `result`, checked against the schema and the semantic rules. */
@@ -420,5 +437,237 @@ describe('no applicable element (minimal NO_MATCH_IS_FREE)', () => {
     validPlan(result);
     expect(result.status).toBe('PARTIAL');
     expect(findings(result)).toEqual([['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements']]);
+  });
+});
+
+describe('ENERGY coverage', () => {
+  const NIGHT = energy(0.2, { start_time: '22:00', end_time: '06:00' });
+  const DAY = energy(0.3, { start_time: '06:00', end_time: '22:00' });
+
+  test('an unrestricted ENERGY element anywhere in the list covers every instant', () => {
+    const result = mapped(FALLBACK, NIGHT);
+
+    expect(findings(result)).toEqual([]);
+    expect(result.status).toBe('LOSSLESS');
+    expect(resolved(validPlan(result))).toEqual([
+      '2026-08-07 00:00-24:00 0.3000 elements[0].price_components[0]',
+    ]);
+  });
+
+  test('present but empty restrictions count as no restriction', () => {
+    const result = mapped({ ...FALLBACK, restrictions: {} }, NIGHT);
+
+    validPlan(result);
+    expect(findings(result)).toEqual([]);
+    expect(result.status).toBe('LOSSLESS');
+  });
+
+  test('windows that tile the day without an unrestricted element still report NO_MATCH_IS_FREE', () => {
+    const result = mapped(NIGHT, DAY);
+
+    // Tiling is not detected (docs/sources/ocpi-2.2.1.md, No applicable element).
+    expect(resolved(validPlan(result))).toEqual([
+      '2026-08-07 00:00-06:00 0.2000 elements[0].price_components[0]',
+      '2026-08-07 06:00-22:00 0.3000 elements[1].price_components[0]',
+      '2026-08-07 22:00-24:00 0.2000 elements[0].price_components[0]',
+    ]);
+    expect(findings(result)).toEqual([['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements']]);
+    expect(result.status).toBe('PARTIAL');
+  });
+
+  test('an unrestricted element with an unknown price still covers: no free hole', () => {
+    const twoEnergy: Element = {
+      price_components: [
+        { type: 'ENERGY', price: 0.3, step_size: 1 },
+        { type: 'ENERGY', price: 0.4, step_size: 1 },
+      ],
+    };
+    const result = mapped(twoEnergy, NIGHT);
+
+    validPlan(result);
+    expect(findings(result)).toEqual([
+      ['MULTIPLE_ENERGY_COMPONENTS', 'UNSUPPORTED_FEATURE', '/elements/0'],
+    ]);
+  });
+
+  test('an unrestricted element without ENERGY does not cover the ENERGY dimension', () => {
+    const flat: Element = { price_components: [{ type: 'FLAT', price: 1, step_size: 1 }] };
+    const result = mapped(NIGHT, flat);
+
+    expect(findings(result)).toEqual([
+      ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
+      ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/1/price_components/0'],
+    ]);
+  });
+});
+
+describe('report status (RFC §12.3)', () => {
+  test('is LOSSLESS when the only finding is an assumption', () => {
+    const result = mappedTariff({ start_date_time: undefined });
+
+    validPlan(result);
+    expect(findings(result)).toEqual([['OPEN_START_DATE', 'ASSUMPTION', undefined]]);
+    expect(result.status).toBe('LOSSLESS');
+  });
+
+  test('is LOSSLESS for time of day and day of week with an unrestricted fallback inside whole days', () => {
+    const result = mappedTariff({ end_date_time: '2026-10-24T22:00:00Z' }, [
+      energy(0.2, { start_time: '22:00', end_time: '06:00' }),
+      energy(0.25, { day_of_week: ['SATURDAY', 'SUNDAY'] }),
+      FALLBACK,
+    ]);
+
+    expect(validPlan(result).versions[0]!.effective).toEqual({
+      from: '2026-03-29',
+      to: '2026-10-25',
+    });
+    expect(findings(result)).toEqual([]);
+    expect(result.status).toBe('LOSSLESS');
+  });
+
+  test('a free-of-charge tariff (one unrestricted FLAT at 0) is UNSUPPORTED', () => {
+    const result = mapped({ price_components: [{ type: 'FLAT', price: 0, step_size: 1 }] });
+
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(findings(result)).toEqual([
+      ['NO_ENERGY_COMPONENT', 'UNSUPPORTED_FEATURE', undefined],
+      ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
+    ]);
+  });
+});
+
+describe('validity reduced to whole local days', () => {
+  test('boundaries at a local midnight map exactly, without finding', () => {
+    const result = mappedTariff({ end_date_time: '2026-04-30T22:00:00Z' });
+
+    expect(validPlan(result).versions[0]!.effective).toEqual({
+      from: '2026-03-29',
+      to: '2026-05-01',
+    });
+    expect(findings(result)).toEqual([]);
+  });
+
+  test('boundaries inside a local day leave that day to NO_EFFECTIVE_VERSION', () => {
+    const result = mappedTariff({
+      start_date_time: '2026-08-07T10:00:00Z',
+      end_date_time: '2026-08-09T10:00:00Z',
+    });
+    const plan = validPlan(result);
+
+    expect(plan.versions[0]!.effective).toEqual({ from: '2026-08-08', to: '2026-08-09' });
+    expect(plan.versions[0]!.id).toBe('FR-OVA-MAP@2026-08-08');
+    expect(findings(result)).toEqual([
+      ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
+      ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/end_date_time'],
+    ]);
+    expect(result.status).toBe('PARTIAL');
+    // Neither the price before nor the one after: no price on a partial day.
+    expect(resolved(plan, '2026-08-07', '2026-08-10')).toEqual([
+      '2026-08-07 00:00-24:00 NO_EFFECTIVE_VERSION',
+      '2026-08-08 00:00-24:00 0.3000 elements[0].price_components[0]',
+      '2026-08-09 00:00-24:00 NO_EFFECTIVE_VERSION',
+    ]);
+  });
+
+  test('a 23-hour day at the DST change is a whole day from midnight to midnight', () => {
+    // Europe/Paris moves to summer time on 2026-03-29.
+    const result = mappedTariff({
+      start_date_time: '2026-03-28T23:00:00Z',
+      end_date_time: '2026-03-29T22:00:00Z',
+    });
+
+    expect(validPlan(result).versions[0]!.effective).toEqual({
+      from: '2026-03-29',
+      to: '2026-03-30',
+    });
+    expect(findings(result)).toEqual([]);
+  });
+
+  test('a start one UTC midnight into the DST change day is not a local midnight', () => {
+    const result = mappedTariff({
+      start_date_time: '2026-03-29T00:00:00Z',
+      end_date_time: '2026-03-30T22:00:00Z',
+    });
+
+    expect(validPlan(result).versions[0]!.effective).toEqual({
+      from: '2026-03-30',
+      to: '2026-03-31',
+    });
+    expect(findings(result)).toEqual([['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time']]);
+  });
+
+  test.each([
+    ['inside one local day', '2026-08-07T08:00:00Z', '2026-08-07T16:00:00Z'],
+    ['across one local midnight', '2026-08-07T10:00:00Z', '2026-08-08T10:00:00Z'],
+    ['ending before it starts', '2026-08-09T22:00:00Z', '2026-08-07T22:00:00Z'],
+  ])('a validity %s holds no whole day and gives no plan', (_label, start, end) => {
+    const result = mappedTariff({ start_date_time: start, end_date_time: end });
+
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(findings(result)).toContainEqual([
+      'NO_WHOLE_LOCAL_DAY',
+      'UNSUPPORTED_FEATURE',
+      '/end_date_time',
+    ]);
+  });
+});
+
+describe('time zone', () => {
+  test.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['unknown', 'Europe/Atlantis'],
+    ['an offset', '+01:00'],
+  ])('refuses a time zone that is %s', (_label, timeZone) => {
+    const result = mappedTariff({}, [FALLBACK], {
+      offer: 'Synthetic offer',
+      timeZone: timeZone as string,
+    });
+
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(findings(result)).toEqual([['TIME_ZONE_INVALID', 'MISSING_DATA', undefined]]);
+  });
+
+  test('is never taken from country_code', () => {
+    const result = mappedTariff({}, [FALLBACK], {
+      offer: 'Synthetic offer',
+      timeZone: 'America/Cayenne',
+    });
+
+    expect(validPlan(result).timeZone).toBe('America/Cayenne');
+  });
+});
+
+describe('provenance and identity', () => {
+  test('records the source format, identity and last_updated, without notes', () => {
+    expect(validPlan(mapped(FALLBACK)).provenance).toEqual({
+      format: 'ocpi/2.2.1/tariff',
+      sourceId: 'FR-OVA-MAP',
+      publishedAt: '2026-11-30T00:00:00Z',
+      licence: 'NOASSERTION',
+    });
+  });
+
+  test('identical content gives identical plans and hashes', () => {
+    const first = validPlan(mapped(FALLBACK));
+    const second = validPlan(mapped(FALLBACK));
+
+    expect(second).toEqual(first);
+    expect(planContentHash(second)).toBe(planContentHash(first));
+    expect(versionContentHash(second.versions[0]!)).toBe(versionContentHash(first.versions[0]!));
+  });
+
+  test('a changed price under the same OCPI id keeps the plan id and changes the version hash', () => {
+    const before = validPlan(mapped(FALLBACK));
+    const after = validPlan(mapped(energy(0.31)));
+
+    expect(after.id).toBe(before.id);
+    expect(after.versions[0]!.id).toBe(before.versions[0]!.id);
+    expect(versionContentHash(after.versions[0]!)).not.toBe(
+      versionContentHash(before.versions[0]!),
+    );
   });
 });
