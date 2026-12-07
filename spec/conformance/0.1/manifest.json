@@ -1080,7 +1080,24 @@
         }
       },
       "expect": {
-        "refused": true
+        "refused": true,
+        "rule": "ETP-SEM-015"
+      }
+    },
+    {
+      "id": "resolution/refused-observation-in-other-time-zone",
+      "kind": "resolution",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-other-time-zone.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-019"
       }
     }
   ]
