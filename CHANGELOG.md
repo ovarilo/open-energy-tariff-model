@@ -29,7 +29,10 @@
 - Resolve component groups as `EXCLUSIVE` (exactly one element applies), `FIRST_MATCH` (the
   first applicable element in document order) or `SUM` (every applicable element adds). Each
   resolved interval lists the elements that contributed to its price; a missing input, an
-  unknown price or a span with no energy price is a gap, never a zero.
+  unknown price or a span with no energy price is a gap, never a zero. Prices that add up are
+  summed exactly, whatever their number of digits. A plan that requires an extension the caller
+  does not list in `implementedExtensions` is refused (`ETP-SEM-002`) instead of resolved, and
+  so is a plan with a price that is not a decimal string.
 - Compute the content identity of a plan version and of a plan (`versionContentHash`,
   `planContentHash`) as SHA-256 over strict RFC 8785 canonical JSON. Refresh hashes keep their
   earlier serialisation, so published revisions do not move.
