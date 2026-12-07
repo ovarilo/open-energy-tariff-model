@@ -150,6 +150,12 @@ describe('claimProblems', () => {
       converts('u1', 'UNSUPPORTED'),
       converts('u2', 'UNSUPPORTED'),
       converts('p', 'PARTIAL'),
+      {
+        id: 'r',
+        kind: 'round-trip',
+        features: ['time-windows'],
+        expect: { status: 'UNSUPPORTED' },
+      },
       { id: 'i', kind: 'schema', features: ['time-windows'], expect: { valid: false } },
     ],
   };
@@ -157,6 +163,7 @@ describe('claimProblems', () => {
     { caseId: 'a', kind: 'conversion', passed: true, reason: '' },
     { caseId: 'b', kind: 'conversion', passed: false, reason: 'status PARTIAL' },
     { caseId: 'c', kind: 'conversion', passed: true, reason: '' },
+    { caseId: 'r', kind: 'round-trip', passed: true, reason: '' },
     ...['u1', 'u2', 'p'].map((caseId) => ({
       caseId,
       kind: 'conversion',
@@ -247,6 +254,14 @@ describe('claimProblems', () => {
 
     test('any expected outcome demonstrates an outcome-independent feature', () => {
       expect(claim('SUPPORTED', ['u1', 'u2'], 'source-refusal')).toEqual([]);
+    });
+
+    test('a refused round-trip does not back a positive claim', () => {
+      expect(claim('PASSTHROUGH', ['r'])).toEqual([
+        'time-windows: PASSTHROUGH claimed, but no evidence case expects a LOSSLESS conversion: ' +
+          'a case that passes by expecting another status does not demonstrate support',
+      ]);
+      expect(claim('SUPPORTED_WITH_LOSS', ['r'])).toHaveLength(1);
     });
 
     test('an invalid pivot case still demonstrates enforcement', () => {
