@@ -1,5 +1,5 @@
-import type { ConversionStatus } from './conversion.ts';
-import type { SpecVersion } from './pivot-common.ts';
+import type { ConversionResult, ConversionStatus } from './conversion.ts';
+import { SPEC_VERSION, type SpecVersion } from './pivot-common.ts';
 
 /**
  * Conversion report of the Energy Tariff Pivot 0.1
@@ -46,4 +46,56 @@ export interface ConversionFinding {
   /** JSON Pointer to the concerned value in the source document. */
   readonly path?: string;
   readonly detail: string;
+}
+
+/** Categories that mark a loss: a LOSSLESS report holds none of them (§12.3, ETP-SEM-022). */
+const LOSS_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
+  'UNSUPPORTED_FEATURE',
+  'UNMAPPED_FIELD',
+  'MISSING_DATA',
+  'PRECISION_LOSS',
+]);
+
+/**
+ * Serializes a conversion result into a 0.1 conversion report: its
+ * classified warnings, then its unmapped features, in order. The status is
+ * the result's own.
+ *
+ * @throws RangeError when a warning or an unmapped feature is not
+ * classified, or when a LOSSLESS result holds a finding that marks a loss.
+ */
+export function toConversionReport(
+  result: ConversionResult<unknown>,
+  source: ConversionReportSource,
+): ConversionReport {
+  const classified = result.classifiedWarnings ?? [];
+  const unclassified = result.warnings.find((w, i) => classified[i]?.detail !== w);
+  if (unclassified !== undefined || classified.length !== result.warnings.length) {
+    throw new RangeError(
+      `Warning "${unclassified ?? classified.at(-1)?.detail}" is not classified.`,
+    );
+  }
+  const findings: ConversionFinding[] = [
+    ...classified.map(({ code, category, path, detail }) => finding(code, category, path, detail)),
+    ...result.unmappedFeatures.map(({ code, category, path, detail }) => {
+      if (category === undefined) {
+        throw new RangeError(`Unmapped feature ${code} (${detail}) is not classified.`);
+      }
+      return finding(code, category, path, detail);
+    }),
+  ];
+  const loss = findings.find((f) => LOSS_CATEGORIES.has(f.category));
+  if (result.status === 'LOSSLESS' && loss !== undefined) {
+    throw new RangeError(`A LOSSLESS result holds the ${loss.category} finding ${loss.code}.`);
+  }
+  return { specVersion: SPEC_VERSION, status: result.status, source, findings };
+}
+
+function finding(
+  code: string,
+  category: FindingCategory,
+  path: string | undefined,
+  detail: string,
+): ConversionFinding {
+  return { code, category, ...(path === undefined ? {} : { path }), detail };
 }
