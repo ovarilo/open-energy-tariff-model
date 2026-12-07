@@ -427,6 +427,34 @@ describe('calendar observations (ETP-SEM-021)', () => {
       'MISSING_CALENDAR_VALUE 06:00-00:00',
       'MISSING_CALENDAR_VALUE 00:00-06:00',
     ]);
+    expect(s.gaps[0]!.detail).toBe(
+      `Tariff day 2026-08-01: FR_TEMPO observation for 2026-08-01 is ${status}, not CONFIRMED.`,
+    );
+  });
+
+  test('a day without observation keeps the "no observation" detail', () => {
+    const s = resolve(tempo, { observations: [snapshot(['2026-07-31', 'CONFIRMED', 'BLUE'])] });
+    expect(s.gaps[0]!.detail).toBe(
+      'Tariff day 2026-08-01: no FR_TEMPO observation for 2026-08-01.',
+    );
+  });
+
+  test('a day on which sources disagree names the conflict', () => {
+    const mirror = snapshot(['2026-08-01', 'CONFIRMED', 'BLUE']);
+    const s = resolve(tempo, {
+      observations: [
+        snapshot(['2026-08-01', 'CONFIRMED', 'RED']),
+        { ...mirror, source: { ...mirror.source, id: 'other-source' } },
+      ].map((o) => ({ ...o, days: o.days.map((d) => ({ ...d, source: o.source })) })),
+    });
+    expect(gaps(s)).toEqual([
+      'MISSING_CALENDAR_VALUE 06:00-00:00',
+      'MISSING_CALENDAR_VALUE 00:00-06:00',
+    ]);
+    expect(s.gaps[0]!.detail).toBe(
+      'Tariff day 2026-08-01: FR_TEMPO observations for 2026-08-01 conflict ' +
+        '(SOURCE_CONFLICT), so the day is UNKNOWN, not CONFIRMED.',
+    );
   });
 
   test('a CONFIRMED value the calendar reference does not declare is a reported MISSING_CALENDAR_VALUE gap (ETP-SEM-020)', () => {
