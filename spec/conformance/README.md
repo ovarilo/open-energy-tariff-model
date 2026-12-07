@@ -139,7 +139,7 @@ of section 13 but the two above.
    errors the validator reports. For a semantic case, list the expected codes.
 3. Run `mise exec -- bun run test tests/spec`.
 
-The cases are written by hand; no generator produces them.
+The cases are maintained by hand; no generator in the repository produces them.
 
 ## Licence
 
