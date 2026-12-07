@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { describe, expect, test } from 'vite-plus/test';
 import type { CalendarObservations } from '../../src/domain/calendar.ts';
-import type { TariffComponent } from '../../src/domain/tariff.ts';
+import type { TariffElement, TariffPlanVersion } from '../../src/domain/tariff-plan.ts';
 import { importGladysContract, projectGladysTariffToOcpi221 } from '../../src/index.ts';
 import {
   CRE_FILES,
@@ -87,19 +87,22 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
   const imported = (key: string) => {
     const result = importGladysContract(gladysFile, key, '6');
     expect(result.status, result.warnings.join('\n')).toBe('LOSSLESS');
-    const versions = result.data!.versions;
+    const versions = result.data!.plan.versions;
     expect(versions.map((version) => version.effective.from)).toEqual(['2026-02-01', '2026-08-01']);
     return versions;
   };
 
-  const priceOf = (components: readonly TariffComponent[], id: string) => {
+  const elementsOf = (version: TariffPlanVersion) =>
+    version.componentGroups.flatMap((group) => group.elements);
+
+  const priceOf = (components: readonly TariffElement[], id: string) => {
     const component = components.find((candidate) => candidate.id === id);
     if (component === undefined) throw new Error(`No component ${id}`);
-    return new Decimal(component.kind === 'ENERGY' ? component.pricePerKwh : component.amount);
+    return new Decimal(component.priceComponents[0]!.price!);
   };
 
   const expectPrices = (
-    components: readonly TariffComponent[],
+    components: readonly TariffElement[],
     expected: Record<string, Decimal>,
   ) => {
     expect(components.map((component) => component.id).sort()).toEqual(
@@ -114,7 +117,7 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
     const versions = imported('edf-base');
     cre.base.forEach((row, i) => {
       expect(versions[i]!.effective.from).toBe(isoDate(row['DATE_DEBUT']));
-      expectPrices(versions[i]!.components, {
+      expectPrices(elementsOf(versions[i]!), {
         energy: euros(row['PART_VARIABLE_TTC']),
         subscription: monthly(row['PART_FIXE_TTC']),
       });
@@ -125,7 +128,7 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
     const versions = imported('edf-peak-off-peak');
     cre.hphc.forEach((row, i) => {
       expect(versions[i]!.effective.from).toBe(isoDate(row['DATE_DEBUT']));
-      expectPrices(versions[i]!.components, {
+      expectPrices(elementsOf(versions[i]!), {
         'energy-off-peak': euros(row['PART_VARIABLE_HC_TTC']),
         'energy-peak': euros(row['PART_VARIABLE_HP_TTC']),
         subscription: monthly(row['PART_FIXE_TTC']),
@@ -144,7 +147,7 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
         expected[`energy-${colour}-off-peak`] = euros(row[`PART_VARIABLE_HC${creColour}_TTC`]);
         expected[`energy-${colour}-peak`] = euros(row[`PART_VARIABLE_HP${creColour}_TTC`]);
       }
-      expectPrices(versions[i]!.components, expected);
+      expectPrices(elementsOf(versions[i]!), expected);
     });
   });
 

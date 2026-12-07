@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vite-plus/test';
 import type { ConversionStatus } from '../../src/domain/conversion.ts';
-import type { TariffVersion } from '../../src/domain/tariff.ts';
+import type { TariffPlanVersion } from '../../src/domain/tariff-plan.ts';
 import { importGladysContract } from '../../src/index.ts';
 import { readFixture } from '../support/fixtures.ts';
 
@@ -28,10 +28,10 @@ const EDF_KEYS = [
 ] as const;
 
 /** The versions without their prices, with the source key replaced by `KEY`. */
-function shape(versions: readonly TariffVersion[], key: string): unknown {
+function shape(versions: readonly TariffPlanVersion[], key: string): unknown {
   return JSON.parse(
     JSON.stringify(versions, (field, value: unknown) =>
-      field === 'pricePerKwh' || field === 'amount' ? undefined : value,
+      field === 'price' ? undefined : value,
     ).replaceAll(`${key}/`, 'KEY/'),
   );
 }
@@ -54,9 +54,9 @@ describe.skipIf(!assetPath)('Gladys energy-contracts release asset', () => {
       expect(real.status, real.warnings.join('\n')).toBe('LOSSLESS');
       expect(synthetic.status).toBe('LOSSLESS');
 
-      const latest = real.data!.versions.slice(-2);
+      const latest = real.data!.plan.versions.slice(-2);
       expect(latest.map((version) => version.effective.from)).toEqual(['2026-02-01', '2026-08-01']);
-      expect(shape(latest, key)).toEqual(shape(synthetic.data!.versions, syntheticKey));
+      expect(shape(latest, key)).toEqual(shape(synthetic.data!.plan.versions, syntheticKey));
     },
   );
 

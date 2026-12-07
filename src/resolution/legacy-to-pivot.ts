@@ -54,8 +54,17 @@ export function legacyToPivotPlan(
     provenance: definition.provenance,
   };
   if (contractParameters === undefined) return { plan };
+  return { plan, contract: legacyToPivotContract(contractParameters) };
+}
+
+/**
+ * TEMPORARY: maps legacy `ContractParameters` to a pivot 0.1 `Contract`,
+ * splitting off-peak windows across midnight. Also used by the Gladys to
+ * OCPI pipeline until its input takes a `Contract` (#58).
+ */
+export function legacyToPivotContract(contractParameters: ContractParameters): Contract {
   const { subscribedPowerKva, offPeakWindows } = contractParameters;
-  const contract: Contract = {
+  return {
     specVersion: SPEC_VERSION,
     tariffPlanId: contractParameters.tariffId,
     parameters: {
@@ -63,7 +72,6 @@ export function legacyToPivotPlan(
       ...(offPeakWindows === undefined ? {} : { offPeakWindows: splitAtMidnight(offPeakWindows) }),
     },
   };
-  return { plan, contract };
 }
 
 /**
