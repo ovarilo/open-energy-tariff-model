@@ -1,4 +1,4 @@
-import type { ScheduleGap, ScheduleInterval } from './resolved-schedule.ts';
+import type { ScheduleInterval } from './resolved-schedule.ts';
 import type { PriceBasis } from './pivot-common.ts';
 
 /**
@@ -26,6 +26,3 @@ export interface ResolvedSchedule {
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */
 export type ResolvedInterval = ScheduleInterval;
-
-/** Why a span `[start, end)` could not be resolved. */
-export type ResolutionGap = ScheduleGap;

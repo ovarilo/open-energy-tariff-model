@@ -4,7 +4,7 @@ import type { LocalDate } from '../../domain/pivot-common.ts';
 
 export { isRecord } from '../../domain/guards.ts';
 
-/** A Tempo colour as the IR names it; `undefined` stands for Jour Tempo's `inconnu`. */
+/** A Tempo colour as the Tempo calendar values name it; `undefined` stands for Jour Tempo's `inconnu`. */
 export type TempoValue = 'BLUE' | 'WHITE' | 'RED' | undefined;
 
 const CODES: Readonly<Record<string, TempoValue>> = {

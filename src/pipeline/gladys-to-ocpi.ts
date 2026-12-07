@@ -1,6 +1,5 @@
 import type { CalendarObservationSnapshot } from '../domain/calendar-observation.ts';
 import { withFindingsOf, type ConversionResult } from '../domain/conversion.ts';
-import type { ScheduleGap } from '../domain/resolved-schedule.ts';
 import type { ResolvedSchedule } from '../domain/schedule.ts';
 import type { Contract, ContractTerms } from '../domain/contract.ts';
 import { SPEC_VERSION, type LocalDate, type TimeWindow } from '../domain/pivot-common.ts';
@@ -11,6 +10,7 @@ import {
 } from '../exporters/ocpi/export-tariff.ts';
 import { importGladysContract } from '../importers/gladys/import-contract.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
+import { gapWarning } from '../resolution/gap-warning.ts';
 import { resolvePlan } from '../resolution/resolve-tariff.ts';
 import { MINUTES_PER_DAY, parseTime } from '../resolution/time-of-day.ts';
 
@@ -129,13 +129,6 @@ function splitAtMidnight(windows: readonly TimeWindow[]): TimeWindow[] {
       ...(end === 0 ? [] : [{ start: '00:00', end: w.end }]),
     ];
   });
-}
-
-function gapWarning(gap: ScheduleGap): string {
-  return (
-    `Cannot resolve from ${gap.start} (${gap.reason}). ${gap.detail} ` +
-    'Shrink the period to end before this tariff day.'
-  );
 }
 
 /**
