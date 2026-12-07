@@ -1,4 +1,4 @@
-import { jsonPointer } from '../../domain/json-pointer.ts';
+import { jsonNumbers } from '../../domain/json-pointer.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
 import type { ParsedOcpiSource } from './protocol.ts';
@@ -15,18 +15,15 @@ export function preserveNativeOcpiTariff221(tariff: Tariff221): NativeOcpiTariff
 
 /**
  * The native document of a raw input: the parsed tariff, its bytes for the
- * passthrough, and the source lexeme of every price, read once at import.
+ * passthrough, and the source lexeme of every number (prices, `vat`,
+ * `step_size`, restrictions, price bounds), read once at import.
  */
 export function preserveNativeOcpiTariff221Source(parsed: ParsedOcpiSource): NativeOcpiTariff221 {
   const tariff = parsed.json as Tariff221;
-  const priceLexemes = new Map<string, string>();
-  tariff.elements.forEach((element, i) => {
-    element.price_components.forEach((component, j) => {
-      const lexeme = parsed.numberLexeme(component, 'price');
-      if (lexeme !== undefined) {
-        priceLexemes.set(jsonPointer('elements', i, 'price_components', j, 'price'), lexeme);
-      }
-    });
-  });
-  return { ...preserveNativeOcpiTariff221(tariff), source: { bytes: parsed.bytes, priceLexemes } };
+  const numberLexemes = new Map<string, string>();
+  for (const { pointer, holder, key } of jsonNumbers(tariff)) {
+    const lexeme = parsed.numberLexeme(holder, key);
+    if (lexeme !== undefined) numberLexemes.set(pointer, lexeme);
+  }
+  return { ...preserveNativeOcpiTariff221(tariff), source: { bytes: parsed.bytes, numberLexemes } };
 }

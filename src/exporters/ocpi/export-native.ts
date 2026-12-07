@@ -6,20 +6,26 @@ import {
   type ConversionResult,
 } from '../../domain/conversion.ts';
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
-import { jsonPointer } from '../../domain/json-pointer.ts';
+import { jsonNumbers } from '../../domain/json-pointer.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221 } from '../../ocpi/v221/types.ts';
 
 /**
  * Returns the tariff of a native OCPI import as a parsed object, in a clone.
  *
- * A tariff imported from its raw text keeps the source lexeme of each
- * price: a price whose parsed number is not that exact value (digits beyond
- * binary64, a lexeme that underflows or overflows) gives a
- * `PRICE_PRECISION_LOST` finding, and the result is PARTIAL with the data
- * still returned. Only prices are checked. For a raw-text import,
- * `exportNativeOcpiTariff221Source` is the lossless path. A tariff imported
- * as a parsed object has no lexemes, so no such loss can be detected.
+ * A tariff imported from its raw text keeps the source lexeme of every JSON
+ * number: prices, `vat`, `step_size`, the restriction numbers and the price
+ * bounds alike. A number whose parsed value is not that exact value (digits
+ * beyond binary64, an integer above 2^53, a lexeme that underflows or
+ * overflows) gives a `NUMBER_PRECISION_LOST` finding at its JSON Pointer,
+ * and the result is PARTIAL with the data still returned. A lexeme that
+ * differs only in scale or notation (`0.2500`, `5e-1`) is the same value
+ * and gives none. For a raw-text import, `exportNativeOcpiTariff221Source`
+ * is the lossless path.
+ *
+ * Limit: a tariff imported as a parsed object has no lexemes. Its digits
+ * beyond binary64 were lost before the importer saw it, so no loss can be
+ * detected and its object export is always LOSSLESS.
  */
 export function exportNativeOcpiTariff221(
   native: NativeOcpiTariff221,
@@ -32,25 +38,24 @@ export function exportNativeOcpiTariff221(
 }
 
 function precisionLosses(native: NativeOcpiTariff221): ConversionFinding[] {
-  const findings: ConversionFinding[] = [];
-  native.tariff.elements.forEach((element, i) => {
-    element.price_components.forEach((component, j) => {
-      const path = jsonPointer('elements', i, 'price_components', j, 'price');
-      const lexeme = native.source?.priceLexemes.get(path);
-      if (lexeme === undefined || holdsExactly(component.price, lexeme)) return;
-      findings.push({
-        code: 'PRICE_PRECISION_LOST',
+  const lexemes = native.source?.numberLexemes;
+  if (lexemes === undefined) return [];
+  return jsonNumbers(native.tariff).flatMap(({ pointer, value }) => {
+    const lexeme = lexemes.get(pointer);
+    if (lexeme === undefined || holdsExactly(value, lexeme)) return [];
+    return [
+      {
+        code: 'NUMBER_PRECISION_LOST',
         category: 'PRECISION_LOSS',
-        path,
-        detail: `the source price ${lexeme} parses to ${String(component.price)}; the bytes export keeps it exact`,
-      });
-    });
+        path: pointer,
+        detail: `the source number ${lexeme} parses to ${String(value)}; the bytes export keeps it exact`,
+      },
+    ];
   });
-  return findings;
 }
 
-function holdsExactly(price: number, lexeme: string): boolean {
-  return Number.isFinite(price) && new Decimal(lexeme).eq(new Decimal(String(price)));
+function holdsExactly(value: number, lexeme: string): boolean {
+  return Number.isFinite(value) && new Decimal(lexeme).eq(new Decimal(String(value)));
 }
 
 /**

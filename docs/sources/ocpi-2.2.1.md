@@ -275,6 +275,19 @@ importer.
 - **Passthrough.** When raw text is given, the native tariff keeps the
   original bytes, so an OCPI → native → OCPI round trip returns them
   unchanged. Otherwise it keeps a deep copy of the parsed object (unchanged by PR3).
+- **Object export of a raw-text import.** The import records the source
+  lexeme of every JSON number of the tariff, not only prices: `vat`,
+  `step_size`, the restriction numbers (`min_kwh` to `max_duration`) and
+  `min_price`/`max_price` too. Handing the tariff back as a parsed object
+  (`exportNativeOcpiTariff221`) goes through binary64, so each number whose
+  parsed value differs from its lexeme, such as a `max_duration` of
+  `9007199254740993` or a `vat` with twenty decimals, gives
+  `NUMBER_PRECISION_LOST` (`PRECISION_LOSS`, on that number's JSON Pointer)
+  and a `PARTIAL` result that still carries the object. A lexeme that only
+  writes the same value differently (`0.2500`, `5e-1`) gives nothing. The
+  bytes export (`exportNativeOcpiTariff221Source`) stays the lossless path.
+  The limit that remains: a tariff imported as a parsed object has no
+  lexemes, so its object export cannot detect a loss and is `LOSSLESS`.
 - **Hash.** Two imports of identical input give identical plans and version
   hashes (RFC §10.1). Cases: `ocpi:identity/identical-replay-raw` and
   `ocpi:identity/identical-replay-object` give the same plan from the

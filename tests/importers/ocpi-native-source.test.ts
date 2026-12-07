@@ -346,7 +346,7 @@ describe('exportNativeOcpiTariff221Source (passthrough of the original bytes)', 
       expect(exported.data!.elements[0]!.price_components[0]!.price).toBe(parsed);
       expect(report(exported).findings).toEqual([
         {
-          code: 'PRICE_PRECISION_LOST',
+          code: 'NUMBER_PRECISION_LOST',
           category: 'PRECISION_LOSS',
           path: '/elements/0/price_components/0/price',
           detail: expect.stringContaining(lexeme),
@@ -354,6 +354,77 @@ describe('exportNativeOcpiTariff221Source (passthrough of the original bytes)', 
       ]);
     },
   );
+
+  /** A tariff whose `vat`, `min_kwh`, `max_duration` and `min_price.excl_vat` are the given lexemes. */
+  const numbersText = ({ vat = '20', minKwh = '1', maxDuration = '3600', minPrice = '0.5' }) =>
+    `{"country_code":"FR","party_id":"OVA","id":"NUM","currency":"EUR",` +
+    `"min_price":{"excl_vat":${minPrice},"incl_vat":0.6},` +
+    `"elements":[{"price_components":[{"type":"ENERGY","price":0.25,"vat":${vat},"step_size":1}],` +
+    `"restrictions":{"min_kwh":${minKwh},"max_duration":${maxDuration}}}],` +
+    `"last_updated":"2026-11-30T00:00:00Z"}`;
+
+  test.each([
+    ['max_duration', { maxDuration: '9007199254740993' }, '/elements/0/restrictions/max_duration'],
+    ['min_kwh', { minKwh: '1.12345678901234567890' }, '/elements/0/restrictions/min_kwh'],
+    ['vat', { vat: '20.000000000000000001' }, '/elements/0/price_components/0/vat'],
+    ['min_price.excl_vat', { minPrice: '0.123456789012345678' }, '/min_price/excl_vat'],
+  ])(
+    'a raw %s that its number does not hold makes the object export PARTIAL',
+    (_label, lexemes, path) => {
+      const exported = exportNativeOcpiTariff221(
+        native(importNativeOcpiTariff221Source(numbersText(lexemes))),
+      );
+      const lexeme = Object.values(lexemes)[0]!;
+      expect(exported.status).toBe('PARTIAL');
+      expect(report(exported).findings).toEqual([
+        {
+          code: 'NUMBER_PRECISION_LOST',
+          category: 'PRECISION_LOSS',
+          path,
+          detail: expect.stringContaining(lexeme),
+        },
+      ]);
+    },
+  );
+
+  test('numbers that differ from their lexeme only in scale give no finding', () => {
+    const exported = exportNativeOcpiTariff221(
+      native(
+        importNativeOcpiTariff221Source(
+          numbersText({
+            vat: '20.0000',
+            minKwh: '1.2500',
+            maxDuration: '3600.0',
+            minPrice: '5e-1',
+          }),
+        ),
+      ),
+    );
+    expect(exported.status).toBe('LOSSLESS');
+    expect(exported.classifiedWarnings ?? []).toEqual([]);
+  });
+
+  test('an object input has no lexemes: no number is reported, the export is LOSSLESS', () => {
+    const text = numbersText({ maxDuration: '9007199254740993', vat: '20.000000000000000001' });
+    const exported = exportNativeOcpiTariff221(native(importNativeOcpiTariff221(JSON.parse(text))));
+    expect(exported.status).toBe('LOSSLESS');
+    expect(exported.classifiedWarnings ?? []).toEqual([]);
+  });
+
+  test('the raw import keeps the lexeme of every number, keyed by JSON Pointer', () => {
+    const imported = native(
+      importNativeOcpiTariff221Source(numbersText({ maxDuration: '9007199254740993' })),
+    );
+    expect(Object.fromEntries(imported.source!.numberLexemes)).toEqual({
+      '/min_price/excl_vat': '0.5',
+      '/min_price/incl_vat': '0.6',
+      '/elements/0/price_components/0/price': '0.25',
+      '/elements/0/price_components/0/vat': '20',
+      '/elements/0/price_components/0/step_size': '1',
+      '/elements/0/restrictions/min_kwh': '1',
+      '/elements/0/restrictions/max_duration': '9007199254740993',
+    });
+  });
 
   test('a non-finite parsed price of a raw input is a precision loss', () => {
     const imported = native(importNativeOcpiTariff221Source(tariffText('1')));

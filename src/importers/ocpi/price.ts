@@ -58,7 +58,7 @@ export function nativeOcpiPrice(
   element: number,
   component: number,
 ): NativeOcpiPrice {
-  const sourced = native.source?.priceLexemes.get(
+  const sourced = native.source?.numberLexemes.get(
     jsonPointer('elements', element, 'price_components', component, 'price'),
   );
   const lexeme =

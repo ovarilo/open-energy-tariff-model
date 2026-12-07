@@ -17,8 +17,9 @@ export interface NativeOcpiSource221 {
    */
   readonly bytes: Uint8Array;
   /**
-   * Exact JSON lexeme of each price component's `price`, keyed by the JSON
-   * Pointer of the price (`/elements/0/price_components/1/price`).
+   * Exact JSON lexeme of every number of the tariff, keyed by its JSON
+   * Pointer (`/elements/0/price_components/1/price`,
+   * `/elements/0/restrictions/max_duration`, `/min_price/excl_vat`).
    */
-  readonly priceLexemes: ReadonlyMap<string, string>;
+  readonly numberLexemes: ReadonlyMap<string, string>;
 }
