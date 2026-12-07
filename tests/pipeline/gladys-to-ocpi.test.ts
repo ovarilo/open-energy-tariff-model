@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vite-plus/test';
 import type { CalendarObservations } from '../../src/domain/calendar.ts';
 import { projectGladysTariffToOcpi221 } from '../../src/index.ts';
@@ -201,6 +202,77 @@ describe('projectGladysTariffToOcpi221', () => {
       expect(types.length).toBeGreaterThan(0);
       expect(types).not.toContain('FLAT');
     }
+  });
+
+  describe('pins whole results, warnings included, across the pivot migration (#58)', () => {
+    const hphc = { gladysFile, key: 'synthetic-peak-off-peak', kva: '6', calendars: [], ocpi };
+    const wrap = [{ start: '22:00', end: '06:00' }];
+    const purple = { ...tempoCalendar, days: { ...tempoCalendar.days, '2026-03-28': 'PURPLE' } };
+    const missingDay = { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' };
+    // SHA-256 of JSON.stringify(result), recorded on the legacy resolver.
+    test.each([
+      ['Tempo', tempoInput, 'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0'],
+      [
+        'a missing Tempo day',
+        { ...tempoInput, calendars: [missingDayCalendar], period: missingDay },
+        'f53ce3ed6be6626bcfff6be720d4c00dfd807d9bcd410c69d7c9282d34f346f3',
+      ],
+      [
+        'HP/HC without contract',
+        { ...hphc, period: june },
+        '4654e25e249afd2df40032b0601261c564cd08fc128698bc2d19b6a23883514f',
+      ],
+      [
+        'HP/HC with a window across midnight',
+        { ...hphc, period: june, contract: { subscribedPowerKva: '6', offPeakWindows: wrap } },
+        'f7730f7627e9141efe264bce1b427269aa087f9bf76a5843b1a5aef5861fcfe2',
+      ],
+      [
+        'HP/HC with a contract but no windows',
+        { ...hphc, period: june, contract: { subscribedPowerKva: '6' } },
+        '91bd1f591e58cccd6490ae193e9f6f44482b1234a90934b5f587e0762b2303e8',
+      ],
+      [
+        'HP/HC with another subscribed power',
+        { ...hphc, period: june, contract: { subscribedPowerKva: '9', offPeakWindows: wrap } },
+        '5444cf50da02f8bf2740d9d15eac9a5f7f2f1e53f5fcccca60d707ad22c84d30',
+      ],
+      [
+        'BASE',
+        { ...hphc, key: 'synthetic-base', period: june },
+        'c4d51ae2d39045d51a4367997b2997896c3f95e49c2522d68f21154b3c3642e4',
+      ],
+      [
+        'the first of two calendars with the same id',
+        { ...tempoInput, calendars: [tempoCalendar, purple] },
+        'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0',
+      ],
+      [
+        'a calendar in another time zone',
+        { ...tempoInput, calendars: [{ ...tempoCalendar, timeZone: 'UTC' }] },
+        'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0',
+      ],
+      [
+        'a calendar value the plan does not declare',
+        { ...tempoInput, calendars: [purple] },
+        '2aba357a62b1f8bf4bf0c6ff340260c429fe6f92bb0b881610432f44a3e840ae',
+      ],
+    ])('%s', (_name, input, sha256) => {
+      const result = projectGladysTariffToOcpi221(input);
+      expect(createHash('sha256').update(JSON.stringify(result)).digest('hex')).toBe(sha256);
+    });
+
+    test('a value the plan does not declare stays a NO_APPLICABLE_COMPONENT gap', () => {
+      const result = projectGladysTariffToOcpi221({ ...tempoInput, calendars: [purple] });
+
+      expect(result.warnings.slice(1, 3)).toEqual([
+        'Cannot resolve from 2026-03-28T06:00:00+01:00[Europe/Paris] (NO_APPLICABLE_COMPONENT). ' +
+          'Tariff day 2026-03-28: no energy component of synthetic-tempo/6kVA@2026-02-01 ' +
+          'applies. Shrink the period to end before this tariff day.',
+        expect.stringMatching(/^NO_APPLICABLE_COMPONENT at 2026-03-28T06:00:00\+01:00/),
+      ]);
+      expect(result.unmappedFeatures).toEqual([]);
+    });
   });
 
   test.each([null, 'not a file', {}, { 'synthetic-tempo': { '6': [{ price: 'x' }] } }])(
