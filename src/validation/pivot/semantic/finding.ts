@@ -1,0 +1,61 @@
+import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
+import type { PivotDocumentKind } from '../validate-document.ts';
+
+/** Name of each semantic rule, as in the rule table of the specification (§13). */
+export const SEMANTIC_RULE_NAMES = {
+  'ETP-SEM-001': 'UNSUPPORTED_SPEC_VERSION',
+  'ETP-SEM-002': 'UNSUPPORTED_REQUIRED_EXTENSION',
+  'ETP-SEM-003': 'UNKNOWN_TIME_ZONE',
+  'ETP-SEM-004': 'DUPLICATE_VERSION_ID',
+  'ETP-SEM-005': 'EMPTY_EFFECTIVE_RANGE',
+  'ETP-SEM-006': 'VERSION_OVERLAP',
+  'ETP-SEM-007': 'DUPLICATE_GROUP_ID',
+  'ETP-SEM-008': 'DUPLICATE_ELEMENT_ID',
+  'ETP-SEM-009': 'DUPLICATE_CALENDAR_REFERENCE',
+  'ETP-SEM-010': 'UNKNOWN_CALENDAR_REFERENCE',
+  'ETP-SEM-011': 'UNKNOWN_CALENDAR_VALUE',
+  'ETP-SEM-012': 'EMPTY_TIME_WINDOW',
+  'ETP-SEM-013': 'SUBSCRIPTION_WITH_CONDITION',
+  'ETP-SEM-014': 'DUPLICATE_DIMENSION_IN_ELEMENT',
+  'ETP-SEM-015': 'CONTRACT_PLAN_MISMATCH',
+  'ETP-SEM-016': 'SUBSCRIBED_POWER_MISMATCH',
+  'ETP-SEM-017': 'OBSERVATION_CALENDAR_MISMATCH',
+  'ETP-SEM-018': 'CONFLICTING_DAY_OBSERVATIONS',
+  'ETP-SEM-019': 'OBSERVATION_TIME_ZONE_MISMATCH',
+  'ETP-SEM-020': 'UNDECLARED_OBSERVED_VALUE',
+  'ETP-SEM-021': 'NON_CONFIRMED_OBSERVATION_USED',
+  'ETP-SEM-022': 'LOSSLESS_WITH_LOSS',
+  'ETP-SEM-023': 'STATUS_WITHOUT_FINDING',
+  'ETP-SEM-024': 'SCHEDULE_INTERVAL_ORDER',
+} as const satisfies Readonly<Record<SemanticRuleCode, string>>;
+
+/**
+ * A violation of a semantic rule, reported as §13 prescribes: the rule's code
+ * and name, the document concerned and, where one exists, a JSON Pointer
+ * (RFC 6901) to the offending value in that document.
+ */
+export interface SemanticFinding {
+  readonly code: SemanticRuleCode;
+  readonly name: (typeof SEMANTIC_RULE_NAMES)[SemanticRuleCode];
+  readonly document: PivotDocumentKind;
+  readonly path?: string;
+  /** Human-readable explanation; never parsed. */
+  readonly detail: string;
+}
+
+/** A violation found inside one document, before the document is named. */
+export interface RuleViolation {
+  readonly code: SemanticRuleCode;
+  readonly path: string;
+  readonly detail: string;
+}
+
+/** Builds a JSON Pointer (RFC 6901) from reference tokens, escaping `~` then `/`. */
+export const jsonPointer = (...tokens: readonly (string | number)[]): string =>
+  tokens.map((token) => `/${String(token).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('');
+
+/** Names the document and the rule of a violation found in it. */
+export const toFinding = (
+  document: PivotDocumentKind,
+  { code, path, detail }: RuleViolation,
+): SemanticFinding => ({ code, name: SEMANTIC_RULE_NAMES[code], document, path, detail });
