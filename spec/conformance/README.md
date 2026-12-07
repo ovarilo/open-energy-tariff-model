@@ -177,8 +177,10 @@ schema-valid fails the case. It then resolves the inputs.
   3. adjacent intervals of the same `date`, the `endTime` of one equal to the
      `startTime` of the next, with equal `pricePerKwh`, `versionId`,
      `contributions` and `calendarValue`, are merged into one;
-  4. decimal strings (`pricePerKwh`, contribution `price`) are compared by
-     numeric value, not by their number of fractional digits.
+  4. decimal strings (`pricePerKwh`, contribution `price`) are compared as
+     strings, not by numeric value: their number of fractional digits is
+     part of the expected result (sections 3.2 and 9.2), so `0.30` does not
+     match `0.3`.
 
   Equality is JSON value equality: the order of array items counts, the order
   of object members does not.
