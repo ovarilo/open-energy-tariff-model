@@ -615,6 +615,97 @@ describe('round-trip cases', () => {
     expect(judge({ ...viaObject, expect: sameBytes }, bound)).toEqual([{ passed: false, reason }]);
   });
 
+  describe('through the pivot (semantic)', () => {
+    const SCHEDULE = 'resolution/resolved-schedule-base.json';
+    const schedule = readJson(join(conformanceDir, SCHEDULE)) as Record<string, unknown>;
+    const period = { fromTariffDay: '2027-01-01', toTariffDay: '2027-01-02' };
+    const semantic = (expect: object): ManifestCase =>
+      roundTrip({
+        via: 'semantic',
+        input: { document: PLAN, options: { timeZone: 'Europe/Paris' }, period, exportOptions: {} },
+        expect,
+      });
+    const giving =
+      (produced: unknown, output: unknown = plan, status = 'LOSSLESS'): RoundTrip =>
+      () => ({ status, findings: [], output, schedule: produced });
+    const lossless = { status: 'LOSSLESS', findings: [], schedule: SCHEDULE };
+
+    test('hand over the period and export options, and compare schedule and output', () => {
+      const seen: unknown[] = [];
+      const spy: RoundTrip = (document, options, source, leg) => {
+        seen.push(document, options, source.length, leg);
+        return { status: 'LOSSLESS', findings: [], output: reordered, schedule };
+      };
+      const c = semantic({ ...lossless, output: PLAN });
+      expect(judge(c, { semantic: spy })).toEqual(pass);
+      const exportOptions = { vatRatePercent: '20' };
+      const withOptions = roundTrip({
+        ...c,
+        input: { ...(c['input'] as object), exportOptions },
+      });
+      expect(judge(withOptions, { semantic: spy })).toEqual(pass);
+      expect(seen).toEqual([
+        plan,
+        { timeZone: 'Europe/Paris' },
+        bytes.length,
+        { period, exportOptions: {} },
+        plan,
+        { timeZone: 'Europe/Paris' },
+        bytes.length,
+        { period, exportOptions },
+      ]);
+    });
+
+    test('compare the schedule after normalisation, and fail on another one', () => {
+      const [whole] = schedule['intervals'] as Record<string, unknown>[];
+      const noon = '2026-08-01T12:00:00+02:00[Europe/Paris]';
+      const split = {
+        ...schedule,
+        intervals: [
+          { ...whole, endTime: '12:00', end: noon },
+          { ...whole, startTime: '12:00', start: noon },
+        ],
+      };
+      expect(judge(semantic(lossless), { semantic: giving(split) })).toEqual(pass);
+      const dearer = { ...split, intervals: [{ ...whole, pricePerKwh: '0.2001' }] };
+      expect(judge(semantic(lossless), { semantic: giving(dearer) })).toEqual([
+        { passed: false, reason: 'schedule differs from the expected one' },
+      ]);
+    });
+
+    test('fail on a missing or invalid schedule, another status or another output', () => {
+      expect(judge(semantic(lossless), { semantic: giving(undefined) })).toEqual([
+        { passed: false, reason: 'no schedule, expected one' },
+      ]);
+      const [invalid] = judge(semantic(lossless), { semantic: giving({ ...schedule, gaps: 1 }) });
+      expect(invalid?.reason).toMatch(/^produced schedule is not a valid resolved-schedule/);
+      expect(judge(semantic(lossless), { semantic: giving(schedule, plan, 'PARTIAL') })).toEqual([
+        { passed: false, reason: 'status PARTIAL, expected LOSSLESS' },
+      ]);
+      const c = semantic({ ...lossless, output: PLAN });
+      expect(judge(c, { semantic: giving(schedule, { ...plan, name: 'other' }) })).toEqual([
+        { passed: false, reason: 'output differs from the expected one' },
+      ]);
+    });
+
+    test('compare the schedule of a refused export too', () => {
+      const refused = { status: 'UNSUPPORTED', findings: [], schedule: SCHEDULE };
+      const gapped = { ...schedule, intervals: [], gaps: [] };
+      expect(
+        judge(semantic(refused), { semantic: giving(schedule, undefined, 'UNSUPPORTED') }),
+      ).toEqual(pass);
+      expect(
+        judge(semantic(refused), { semantic: giving(gapped, undefined, 'UNSUPPORTED') }),
+      ).toEqual([{ passed: false, reason: 'schedule differs from the expected one' }]);
+    });
+
+    test('skip a source without a semantic round-trip', () => {
+      expect(judge(semantic(lossless), {})).toEqual([
+        { passed: false, skipped: true, reason: 'no semantic round-trip is bound to synthetic' },
+      ]);
+    });
+  });
+
   test('skip a path the source does not bind, and fail in a pivot manifest', () => {
     const c = roundTrip({ expect: sameBytes });
     expect(judge(c, {})).toEqual([

@@ -53,6 +53,8 @@ export interface ConversionOutcome {
   readonly status: string;
   readonly findings: readonly ConversionFindingKey[];
   readonly output?: unknown;
+  /** The resolved schedule a semantic round-trip went through, gaps included. */
+  readonly schedule?: unknown;
 }
 
 /**
@@ -110,13 +112,26 @@ export interface ScheduleExporter {
   validate(document: unknown, schedule: unknown): readonly string[];
 }
 
+/** What a semantic round-trip needs beyond the import options. */
+export interface SemanticLeg {
+  readonly period: ResolutionInput['period'];
+  readonly exportOptions: Readonly<Record<string, unknown>>;
+}
+
 /**
  * Reads one source document and emits it again in its own format, by the
  * path a round-trip case names in `via`. Called like a `Converter`; the
  * outcome's `output` is the emitted document: bytes (a `Uint8Array`) or a
- * JSON value.
+ * JSON value. A `semantic` round-trip also receives the evaluation period
+ * and the export options, and returns the resolved schedule it went through
+ * as `schedule`.
  */
-export type RoundTrip = Converter;
+export type RoundTrip = (
+  document: unknown,
+  options: Readonly<Record<string, unknown>>,
+  source: Uint8Array,
+  leg?: SemanticLeg,
+) => ConversionOutcome;
 
 export interface CaseResult {
   readonly caseId: string;
@@ -326,21 +341,27 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
   const schedule = load(context, 'resolved-schedule', expected.schedule);
   if (!('schedule' in outcome))
     return { failure: `refused with [${outcome.refused}], expected a schedule`, actual: outcome };
-  const { valid, errors } = context.implementation.validateSchema(
-    'resolved-schedule',
-    outcome.schedule,
-  );
-  if (!valid)
-    return {
-      failure: `produced schedule is not a valid resolved-schedule: ${errors.map((e) => e.instancePath)}`,
-      actual: outcome.schedule,
-    };
-  const equal =
-    jcsCanonicalJson(normaliseSchedule(outcome.schedule)) ===
-    jcsCanonicalJson(normaliseSchedule(schedule));
-  return equal
+  const failure = scheduleFailure(context, outcome.schedule, schedule);
+  return failure === undefined
     ? { actual: outcome.schedule }
-    : { failure: 'schedule differs from the expected one', actual: outcome.schedule };
+    : { failure, actual: outcome.schedule };
+}
+
+/**
+ * Why `produced` does not match the expected resolved `schedule`: it is not
+ * a valid resolved-schedule, or differs from it after normalisation.
+ */
+function scheduleFailure(
+  context: RunContext,
+  produced: unknown,
+  schedule: unknown,
+): string | undefined {
+  const { valid, errors } = context.implementation.validateSchema('resolved-schedule', produced);
+  if (!valid)
+    return `produced schedule is not a valid resolved-schedule: ${errors.map((e) => e.instancePath)}`;
+  const equal =
+    jcsCanonicalJson(normaliseSchedule(produced)) === jcsCanonicalJson(normaliseSchedule(schedule));
+  return equal ? undefined : 'schedule differs from the expected one';
 }
 
 // Identity cases: lowercase hex SHA-256 strings, compared exactly.
@@ -463,11 +484,12 @@ function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
   const input = c['input'] as {
     readonly document: string;
     readonly options?: Readonly<Record<string, unknown>>;
-  };
+  } & Partial<SemanticLeg>;
   const expected = c['expect'] as {
     readonly status: string;
     readonly findings: readonly ConversionFindingKey[];
     readonly output?: string | { readonly sameBytesAsInput: true };
+    readonly schedule?: string;
   };
   const sameBytes = typeof expected.output === 'object';
   if (sameBytes && (via !== 'native-bytes' || (input.options?.['input'] ?? 'raw') !== 'raw'))
@@ -476,11 +498,22 @@ function judgeRoundTrip(c: CaseMembers, context: RunContext): Judgement {
   if (roundTrip === undefined)
     return { skipped: `no ${via} round-trip is bound to ${scope.source}` };
   const bytes = new Uint8Array(readFileSync(join(context.baseDir, input.document)));
-  const actual = roundTrip(parseOrUndefined(bytes), input.options ?? {}, bytes);
+  const leg =
+    via === 'semantic'
+      ? { period: input.period as SemanticLeg['period'], exportOptions: input.exportOptions ?? {} }
+      : undefined;
+  const actual = roundTrip(parseOrUndefined(bytes), input.options ?? {}, bytes, leg);
   if (actual.status !== expected.status)
     return { failure: `status ${actual.status}, expected ${expected.status}`, actual };
   const findingFailure = compareFindings(actual.findings, expected.findings);
   if (findingFailure !== undefined) return { failure: findingFailure, actual };
+  // A semantic round-trip: the schedule is compared even when the export is refused.
+  if (expected.schedule !== undefined) {
+    if (actual.schedule === undefined) return { failure: 'no schedule, expected one', actual };
+    const wanted = load(context, 'resolved-schedule', expected.schedule);
+    const failure = scheduleFailure(context, actual.schedule, wanted);
+    if (failure !== undefined) return { failure, actual };
+  }
   if (expected.output === undefined) return { actual };
   if (actual.output === undefined) return { failure: 'no output, expected one', actual };
   if (sameBytes)

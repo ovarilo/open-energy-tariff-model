@@ -1,0 +1,95 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "FR-ETP-RT-FIRST-MATCH",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-01-02T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2027-01-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T06:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.2200",
+      "versionId": "FR-ETP-RT-FIRST-MATCH@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[2].price_components[0]",
+          "price": "0.2200"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "startTime": "06:00",
+      "endTime": "07:00",
+      "start": "2027-01-01T06:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T07:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.2700",
+      "versionId": "FR-ETP-RT-FIRST-MATCH@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[1].price_components[0]",
+          "price": "0.2700"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "startTime": "07:00",
+      "endTime": "19:00",
+      "start": "2027-01-01T07:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T19:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.3100",
+      "versionId": "FR-ETP-RT-FIRST-MATCH@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[0].price_components[0]",
+          "price": "0.3100"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "startTime": "19:00",
+      "endTime": "21:00",
+      "start": "2027-01-01T19:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T21:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.2700",
+      "versionId": "FR-ETP-RT-FIRST-MATCH@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[1].price_components[0]",
+          "price": "0.2700"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2027-01-01T21:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-02T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.2200",
+      "versionId": "FR-ETP-RT-FIRST-MATCH@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[2].price_components[0]",
+          "price": "0.2200"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["FR-ETP-RT-FIRST-MATCH@2027-01-01"],
+  "gaps": []
+}

@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.1.0",
+  "manifestVersion": "1.2.0",
   "specVersion": "0.1",
   "scope": {
     "kind": "source",
@@ -281,6 +281,906 @@
             "category": "MISSING_DATA"
           }
         ]
+      }
+    },
+    {
+      "id": "round-trip/semantic/flat",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["resolved-schedule", "effective-dates", "lossless-rule"],
+      "specSections": ["7.5", "4.3", "12.3"],
+      "description": "An unrestricted energy price valid for one whole local day resolves to one interval and comes back as one element bounded by that day.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/flat.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/flat.json",
+        "output": "round-trip/expected/flat.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/zero",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["zero-price"],
+      "specSections": ["9.4"],
+      "description": "An explicit zero energy price stays a zero price through the plan and the schedule, not a missing one.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/zero.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/zero.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/negative",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["negative-price"],
+      "specSections": ["9.4"],
+      "description": "A negative energy price stays negative through the plan, the schedule and the export.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/negative.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/negative.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/four-decimals",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["decimal-scale", "decimal-values"],
+      "specSections": ["3.2", "9.2"],
+      "description": "A price with exactly four decimals comes back without rounding.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/four-decimals.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/four-decimals.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/first-match",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["first-match-composition", "time-windows"],
+      "specSections": ["7.2", "4.6"],
+      "description": "Three elements match at midday; the first listed sets each minute, the wider window and the unrestricted one only fill what the earlier ones leave.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/first-match.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/first-match.json",
+        "output": "round-trip/expected/first-match.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/fallback",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["first-match-composition", "time-windows"],
+      "specSections": ["7.2", "4.6"],
+      "description": "A restricted element listed before an unrestricted one prices its window; the unrestricted element prices the rest of the day.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/fallback.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/fallback.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/order-shadowed",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["first-match-composition"],
+      "specSections": ["7.2"],
+      "description": "The same two elements as the fallback case in the other order: the unrestricted element comes first and prices the whole day.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/order-shadowed.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/order-shadowed.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/windows",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["time-windows"],
+      "specSections": ["4.6"],
+      "description": "Two windows that do not overlap, with an unrestricted fallback, give five intervals and five elements.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/windows.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/windows.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/across-midnight",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["time-windows", "local-dates-and-times"],
+      "specSections": ["4.6", "3.3"],
+      "description": "A window from 22:00 to 06:00 prices both ends of the local day; the export writes one element per end.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/across-midnight.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/across-midnight.json",
+        "output": "round-trip/expected/across-midnight.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/weekday",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "description": "A weekend element ahead of an unrestricted one: Friday 2027-01-01 takes the fallback, Saturday 2027-01-02 the weekend price.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/weekday.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-03"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/weekday.json",
+        "output": "round-trip/expected/weekday.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/dst-day",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["dst-transitions", "time-zones"],
+      "specSections": ["8.7", "3.4"],
+      "description": "On the spring-forward day in Europe/Paris, a window from 01:00 to 04:00 spans two hours of real time and keeps its local times through the round-trip.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/dst-day.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-03-28",
+          "toTariffDay": "2027-03-29"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/dst-day.json",
+        "output": "round-trip/expected/dst-day.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/non-energy",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["closed-dimension-set"],
+      "specSections": ["4.7", "12.3"],
+      "description": "A TIME component next to the energy price is lost at import: the energy price comes back alone, so the round-trip is partial.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/non-energy.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/price_components/1"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/non-energy.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/session-restriction",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["unknown-price", "first-match-composition"],
+      "specSections": ["9.4", "7.2"],
+      "description": "An element restricted by session energy comes first: its price is unknown, so the day is a gap and the export refuses it; the unrestricted price behind it is never selected instead.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/session-restriction.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/session-restriction.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/source-vat",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["tax-rates"],
+      "specSections": ["9.3", "12.2"],
+      "description": "The source vat is not carried by the plan; the vat written on export comes from the export options, so only the price excluding VAT goes round.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/source-vat.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TAXES",
+            "category": "UNMAPPED_FIELD"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/source-vat.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/step-size",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["price-components"],
+      "specSections": ["4.7", "12.3"],
+      "description": "A step_size of 500 Wh is lost at import; the export writes a step_size of 1.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/step-size.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/step-size.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/price-bounds",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["conversion-report"],
+      "specSections": ["12.2", "12.3"],
+      "description": "Session minimum and maximum prices are lost at import; only the energy price comes back.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/price-bounds.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "OTHER",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "OTHER",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/price-bounds.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/no-match-is-free",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["schedule-gaps", "first-match-composition"],
+      "specSections": ["9.4", "7.2"],
+      "description": "Outside the only window no element applies; the pivot leaves those hours as gaps, never as a free price, and the export refuses them.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/no-match-is-free.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "NO_MATCH_IS_FREE",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          },
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/1"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/no-match-is-free.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/unknown-price",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["unknown-price"],
+      "specSections": ["9.4"],
+      "description": "Two energy prices in one element give an unknown price, never zero: the day is a gap and the export refuses it.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/unknown-price.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "MULTIPLE_ENERGY_COMPONENTS",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/unknown-price.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/partial-day-validity",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["effective-dates", "schedule-gaps"],
+      "specSections": ["4.3", "7.5"],
+      "description": "The validity ends at noon on the second day: that day is left without a version, a gap the export refuses.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/partial-day-validity.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-03"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "PRECISION_LOSS",
+            "path": "/end_date_time"
+          },
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/partial-day-validity.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/open-start",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["effective-dates"],
+      "specSections": ["4.3"],
+      "description": "Without start_date_time the pivot has no open lower bound (#94): the version starts on 1970-01-01, a loss reported at import.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/open-start.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "OPEN_START_DATE",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/open-start.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/weekday-after-midnight",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["day-of-week-conditions", "time-windows", "unknown-price"],
+      "specSections": ["4.6", "9.4"],
+      "description": "A Friday window from 22:00 to 04:00: OCPI does not say which day the hours after midnight belong to, so Friday 00:00 to 04:00 has an unknown price and the export refuses the day.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/weekday-after-midnight.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "WEEKDAY_AFTER_MIDNIGHT_AMBIGUOUS",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/elements/0/restrictions/day_of_week"
+          },
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/weekday-after-midnight.json"
+      }
+    },
+    {
+      "id": "round-trip/semantic/five-decimals",
+      "kind": "round-trip",
+      "category": "round-trip",
+      "features": ["arbitrary-precision", "finding-categories"],
+      "specSections": ["9.1", "12.2"],
+      "description": "A price of 0.12345 is kept exactly by the plan and the schedule, then rounded to four decimals on export.",
+      "via": "semantic",
+      "input": {
+        "document": "round-trip/tariffs/five-decimals.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        },
+        "period": {
+          "fromTariffDay": "2027-01-01",
+          "toTariffDay": "2027-01-02"
+        },
+        "exportOptions": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_PRECISION",
+            "category": "PRECISION_LOSS"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "schedule": "round-trip/schedules/five-decimals.json"
       }
     }
   ]

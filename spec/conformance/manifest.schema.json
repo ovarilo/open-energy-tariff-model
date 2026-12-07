@@ -218,14 +218,7 @@
             "tariffPlan": { "$ref": "#/$defs/path" },
             "contract": { "$ref": "#/$defs/path" },
             "observations": { "type": "array", "items": { "$ref": "#/$defs/path" } },
-            "period": {
-              "type": "object",
-              "properties": {
-                "fromTariffDay": { "type": "string", "format": "date" },
-                "toTariffDay": { "type": "string", "format": "date" }
-              },
-              "required": ["fromTariffDay", "toTariffDay"]
-            }
+            "period": { "$ref": "#/$defs/period" }
           },
           "required": ["tariffPlan", "observations", "period"]
         },
@@ -300,13 +293,22 @@
       },
       "required": ["document"]
     },
+    "period": {
+      "description": "Tariff days from fromTariffDay included to toTariffDay excluded.",
+      "type": "object",
+      "properties": {
+        "fromTariffDay": { "type": "string", "format": "date" },
+        "toTariffDay": { "type": "string", "format": "date" }
+      },
+      "required": ["fromTariffDay", "toTariffDay"]
+    },
     "roundTripCase": {
       "type": "object",
       "properties": {
         "input": { "$ref": "#/$defs/conversionInput" },
         "via": {
-          "description": "The path back to the source format: from the original bytes, or from the parsed document.",
-          "enum": ["native-bytes", "native-object"]
+          "description": "The path back to the source format: from the original bytes, from the parsed document, or through a tariff plan and its resolved schedule (semantic).",
+          "enum": ["native-bytes", "native-object", "semantic"]
         },
         "expect": {
           "type": "object",
@@ -329,15 +331,35 @@
               ]
             }
           },
-          "required": ["status", "findings"],
-          "if": {
-            "type": "object",
-            "properties": { "status": { "enum": ["LOSSLESS", "PARTIAL"] } }
-          },
-          "then": { "type": "object", "properties": { "output": true }, "required": ["output"] }
+          "required": ["status", "findings"]
         }
       },
       "required": ["input", "via", "expect"],
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "via": { "const": "semantic" } },
+            "required": ["via"]
+          },
+          "then": { "$ref": "#/$defs/semanticRoundTrip" },
+          "else": {
+            "properties": {
+              "expect": {
+                "if": {
+                  "type": "object",
+                  "properties": { "status": { "enum": ["LOSSLESS", "PARTIAL"] } }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": { "output": true },
+                  "required": ["output"]
+                }
+              }
+            }
+          }
+        }
+      ],
       "if": {
         "type": "object",
         "properties": {
@@ -361,6 +383,43 @@
                 "properties": { "input": { "const": "raw" } }
               }
             }
+          }
+        }
+      }
+    },
+    "semanticRoundTrip": {
+      "description": "Import into a tariff plan, resolve over the period, export the schedule again.",
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "options": { "description": "The import options, as for a conversion case." },
+            "period": { "$ref": "#/$defs/period" },
+            "exportOptions": {
+              "description": "The export options, as for an export conversion case.",
+              "type": "object"
+            }
+          },
+          "required": ["period", "exportOptions"]
+        },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "schedule": {
+              "description": "Path of the expected resolved schedule, compared as in a resolution case.",
+              "$ref": "#/$defs/path"
+            },
+            "output": { "$ref": "#/$defs/path" }
+          },
+          "if": {
+            "type": "object",
+            "properties": { "status": { "enum": ["LOSSLESS", "PARTIAL"] } }
+          },
+          "then": {
+            "type": "object",
+            "properties": { "schedule": true },
+            "required": ["schedule"]
           }
         }
       }

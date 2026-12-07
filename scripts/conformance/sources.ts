@@ -17,7 +17,9 @@ import {
   nativeOcpiToTariffPlan,
   type OcpiTariffExportOptions,
   type ResolvedScheduleDocument,
+  resolvePlan,
   SPEC_VERSION,
+  type TariffPlan,
   toConversionReport,
   validateOcpiTariff221,
 } from '../../src/index.ts';
@@ -129,6 +131,40 @@ const ocpi221Export: ScheduleExporter = {
     }).errors,
 };
 
+const STATUS_RANK: Readonly<Record<string, number>> = { LOSSLESS: 0, PARTIAL: 1, UNSUPPORTED: 2 };
+
+/**
+ * OCPI 2.2.1 Tariff imported into a tariff plan (options as for the
+ * converter), resolved without observations over the case's period, then
+ * exported as a schedule (export options as for the exporter). The status
+ * is the worse of the two legs; the findings are the import's then the
+ * export's, each report built apart. An import refusal is returned as is;
+ * a resolver refusal throws, since an imported plan needs no calendar.
+ */
+const ocpi221Semantic: RoundTrip = (document, options, source, leg) => {
+  if (leg === undefined) throw new Error('a semantic round-trip needs a period and export options');
+  const imported = ocpi221(document, options, source);
+  if (imported.output === undefined) return imported;
+  const resolution = resolvePlan({
+    plan: imported.output as TariffPlan,
+    observations: [],
+    period: leg.period,
+  });
+  if (resolution.data === undefined)
+    throw new Error(`the resolver refused the imported plan: ${resolution.warnings.join(' ')}`);
+  const exported = ocpi221Export.export(resolution.data, leg.exportOptions);
+  const status =
+    (STATUS_RANK[exported.status] ?? 0) > (STATUS_RANK[imported.status] ?? 0)
+      ? exported.status
+      : imported.status;
+  return {
+    status,
+    findings: [...imported.findings, ...exported.findings],
+    schedule: resolution.data,
+    ...(exported.output === undefined ? {} : { output: exported.output }),
+  };
+};
+
 /** The reference converters, for `referenceImplementation(referenceConverters)`. */
 export const referenceConverters: Readonly<Record<string, Converter>> = {
   'gladys-contracts-v1': gladysContractsV1,
@@ -140,6 +176,7 @@ export const referenceRoundTrips: Readonly<Record<string, Readonly<Record<string
   'ocpi-2.2.1': {
     'native-bytes': ocpi221Native(exportNativeOcpiTariff221Source),
     'native-object': ocpi221Native(exportNativeOcpiTariff221),
+    semantic: ocpi221Semantic,
   },
 };
 

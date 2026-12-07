@@ -395,15 +395,15 @@ an exporter must not fill with a default: it expects `UNSUPPORTED`.
 
 A round-trip case belongs to a source manifest: it reads one document of the
 source format and emits it again in that same format, by the path `via`
-names, then checks the conversion report and the emitted document. It
-exercises native preservation (section 12.4). The kind came with manifest
-format 1.1.0.
+names, then checks the conversion report and the emitted document. The
+native paths exercise native preservation (section 12.4). The kind came with
+manifest format 1.1.0; the `semantic` path with 1.2.0.
 
-| Member   | Meaning                                                                                                                                                                                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`  | As for a conversion case. The option `input` is the source's: `"raw"` (the default) reads the document's bytes, `"object"` its parsed JSON value.                                                                                                                 |
-| `via`    | `native-bytes`: emit the original bytes kept at import. `native-object`: emit the parsed document again.                                                                                                                                                          |
-| `expect` | `status` and `findings` as for a conversion case; `output`, required unless the status is `UNSUPPORTED`: either `{ "sameBytesAsInput": true }`, allowed only with `via: native-bytes` and a raw input, or the path of the expected document in the source format. |
+| Member   | Meaning                                                                                                                                                                                                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`  | As for a conversion case. The option `input` is the source's: `"raw"` (the default) reads the document's bytes, `"object"` its parsed JSON value.                                                                                                                                        |
+| `via`    | `native-bytes`: emit the original bytes kept at import. `native-object`: emit the parsed document again. `semantic`: go through the pivot, see [Semantic round-trips](#semantic-round-trips).                                                                                            |
+| `expect` | `status` and `findings` as for a conversion case; `output`, required unless the status is `UNSUPPORTED` or `via` is `semantic`: either `{ "sameBytesAsInput": true }`, allowed only with `via: native-bytes` and a raw input, or the path of the expected document in the source format. |
 
 The case passes when:
 
@@ -423,6 +423,39 @@ the expected document cannot show which digits were lost. The findings do.
 A runner without a round-trip for the manifest's `source` and `via` skips the
 case and says so; the reference suite treats a skipped case as a failure.
 
+### Semantic round-trips
+
+With `via: semantic`, the document is imported into a tariff plan, the plan is
+resolved over a period without calendar observations, and the resolved
+schedule is exported back to the source format. The case checks the meaning
+that survives, not the bytes.
+
+| Member                | Meaning                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input.options`       | The import options, as for an import conversion case.                                                                                                |
+| `input.period`        | Required: `{ fromTariffDay, toTariffDay }`, the tariff days to resolve, as in a resolution case.                                                     |
+| `input.exportOptions` | Required: the export options, as for an export conversion case.                                                                                      |
+| `expect.schedule`     | Path of the expected resolved schedule. Required when the status is `LOSSLESS` or `PARTIAL`; allowed with `UNSUPPORTED`, to show where the gaps are. |
+| `expect.output`       | Optional path of the expected document in the source format; never `sameBytesAsInput`.                                                               |
+
+The status is the worse of the import and the export, in the order
+`LOSSLESS`, `PARTIAL`, `UNSUPPORTED`; the findings are those of both reports.
+An import that refuses ends the round-trip with its own report. The case
+passes when:
+
+1. the status and the findings match, as for a conversion case;
+2. when `expect.schedule` is given, the schedule the round-trip went through is
+   a valid `resolved-schedule` and equals the expected one after the
+   normalisation of a resolution case, also when the export refused it;
+3. when `expect.output` is given, the emitted document equals it under JCS.
+
+The tax rate an exporter writes comes from its options, not from the source:
+for OCPI 2.2.1 the `vat` of the source is reported at import and the `vat`
+emitted is `exportOptions.vatRatePercent`. A semantic round-trip therefore
+compares prices excluding VAT. A schedule with a gap keeps a span without a
+price: the export refuses it, and the expected schedule shows that no default
+or fallback price was put in its place.
+
 ## Runner library
 
 [`scripts/conformance/runner.ts`](../../scripts/conformance/runner.ts) applies
@@ -436,7 +469,9 @@ by source id, then by `via`. A converter is called as
 `convert(document, options, source)`: the parsed document (`undefined` when
 the file is not JSON), the case options and the file's bytes. A round-trip is
 called the same way and returns the emitted document as `output`: a
-`Uint8Array` or a JSON value. Optional schedule exporters, keyed by source
+`Uint8Array` or a JSON value. A `semantic` round-trip also receives
+`{ period, exportOptions }` as a fourth argument and returns the resolved
+schedule it went through as `schedule`. Optional schedule exporters, keyed by source
 id, serve export conversion cases: `export(schedule, options)` returns the
 outcome with the emitted document as `output`, and `validate(document,
 schedule)` returns why a document of the format is invalid for that schedule

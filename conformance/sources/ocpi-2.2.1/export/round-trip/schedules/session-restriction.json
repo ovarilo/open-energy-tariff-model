@@ -1,0 +1,21 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "FR-ETP-RT-SESSION",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-01-02T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "gaps": [
+    {
+      "reason": "UNKNOWN_PRICE",
+      "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-02T00:00:00+01:00[Europe/Paris]",
+      "detail": "the first matching element has no known price"
+    }
+  ]
+}

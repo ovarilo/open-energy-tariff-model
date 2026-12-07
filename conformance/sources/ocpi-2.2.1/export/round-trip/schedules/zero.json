@@ -1,0 +1,31 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "FR-ETP-RT-ZERO",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-01-02T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2027-01-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-02T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.0000",
+      "versionId": "FR-ETP-RT-ZERO@2027-01-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "elements[0].price_components[0]",
+          "price": "0.0000"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["FR-ETP-RT-ZERO@2027-01-01"],
+  "gaps": []
+}
