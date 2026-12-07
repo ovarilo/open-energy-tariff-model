@@ -4,10 +4,10 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repositoryRoot } from '../support/fixtures.ts';
 
-const root = join(import.meta.dirname, '..', '..');
-const schemaDir = join(root, 'spec', 'schemas', '0.1');
-const prose = readFileSync(join(root, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
+const prose = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
 
 const schemas = readdirSync(schemaDir)
   .filter((name) => name.endsWith('.schema.json'))
