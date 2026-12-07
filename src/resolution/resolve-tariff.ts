@@ -427,6 +427,9 @@ function resolve(
             ? [
                 {
                   code: 'FIXED_SUBSCRIPTION_CHARGE' as const,
+                  // A resolved schedule carries ENERGY prices only (§7.5): it
+                  // cannot express a subscription, a loss under §12.3.
+                  category: 'UNSUPPORTED_FEATURE' as const,
                   source: e.id,
                   detail:
                     `Version ${v.id} charges ` +
