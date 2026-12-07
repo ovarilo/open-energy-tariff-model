@@ -57,6 +57,18 @@ const dated = () =>
     last_updated: '2026-11-30T00:00:00Z',
   });
 
+/** A clean tariff: one plain ENERGY element, no VAT, a start at local midnight. */
+const minimal = () =>
+  imported({
+    country_code: 'FR',
+    party_id: 'OVA',
+    id: 'MIN',
+    currency: 'EUR',
+    start_date_time: '2026-03-28T23:00:00Z',
+    elements: [{ price_components: [{ type: 'ENERGY', price: 0.3, step_size: 1 }] }],
+    last_updated: '2026-11-30T00:00:00Z',
+  });
+
 /** The semantic findings of a schema-valid plan; fails when the plan is absent. */
 function validPlan(plan: TariffPlan | undefined) {
   expect(plan).toBeDefined();
@@ -124,6 +136,7 @@ describe('nativeOcpiToTariffPlan', () => {
         ['OTHER', 'type'],
         ['OTHER', 'tariff_alt_text'],
         ['TAXES', 'elements[*].price_components[*].vat'],
+        ['ELEMENT_ORDER', 'elements'],
       ]),
     );
     expect(
@@ -216,7 +229,18 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
       ['TAXES', 'UNMAPPED_FIELD', undefined],
       ['OTHER', 'UNMAPPED_FIELD', '/type'],
       ['OTHER', 'UNMAPPED_FIELD', '/tariff_alt_text'],
+      ['ELEMENT_ORDER', 'UNSUPPORTED_FEATURE', '/elements'],
     ]);
+  });
+
+  test('names the lost element order of a clean tariff, its only finding', () => {
+    const converted = report(minimal());
+
+    expect(converted.status).toBe('PARTIAL');
+    expect(findings(minimal())).toEqual([['ELEMENT_ORDER', 'UNSUPPORTED_FEATURE', '/elements']]);
+    expect(
+      validatePivotSemantics({ report: schemaValid('conversion-report', converted) }, consumer),
+    ).toEqual([]);
   });
 
   test('classifies the tariff fields, price bounds and a validity window off midnight', () => {
@@ -227,6 +251,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
         ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
         ['OTHER', 'UNMAPPED_FIELD', '/energy_mix'],
         ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
+        ['ELEMENT_ORDER', 'UNSUPPORTED_FEATURE', '/elements'],
       ]),
     );
     expect(validPlan(nativeOcpiToTariffPlan(everyField(), options).data)).toEqual([]);
@@ -244,6 +269,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     ['the fixture', importedFixture, 'PARTIAL'],
     ['the fixture with a validity window', windowed, 'PARTIAL'],
     ['the fixture with every tariff field', everyField, 'PARTIAL'],
+    ['a clean tariff', minimal, 'PARTIAL'],
     ['a dated tariff', dated, 'UNSUPPORTED'],
   ] as const)('%s reports %s, as its categories require', (_label, native, status) => {
     const converted = report(native());

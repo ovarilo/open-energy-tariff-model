@@ -94,4 +94,13 @@ describe('toConversionReport', () => {
       expect(() => toConversionReport(result, source)).toThrow(/LOSSLESS/);
     },
   );
+
+  test.each([
+    ['PARTIAL', partial('data', [])],
+    ['UNSUPPORTED', unsupported([])],
+  ] as const)('refuses a %s result without a finding (ETP-SEM-023)', (status, result) => {
+    expect(() => toConversionReport(result, source)).toThrow(
+      new RegExp(`${status} result holds no finding`),
+    );
+  });
 });

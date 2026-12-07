@@ -178,6 +178,14 @@ export function nativeOcpiToTariffPlan(
     });
     return withClassifiedWarnings((details) => unsupported(details, unmapped), warnings);
   }
+  unmapped.push({
+    code: 'ELEMENT_ORDER',
+    source: 'elements',
+    detail:
+      'OCPI applies the first matching element; the elements map to an EXCLUSIVE group, where overlapping elements become an AMBIGUOUS_COMPONENTS gap instead',
+    category: 'UNSUPPORTED_FEATURE',
+    path: jsonPointer('elements'),
+  });
   const id = `${tariff.country_code}-${tariff.party_id}-${tariff.id}`;
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
@@ -198,7 +206,9 @@ export function nativeOcpiToTariffPlan(
       format: NATIVE_OCPI_221_FORMAT,
       sourceId: id,
       licence: 'NOASSERTION',
-      notes: ['OCPI evaluates elements in order, first match wins; the IR has no element order'],
+      notes: [
+        'OCPI evaluates elements in order, first match wins; this mapping uses an EXCLUSIVE group, so the order is not kept (finding ELEMENT_ORDER)',
+      ],
     },
   };
   return withClassifiedWarnings((details) => partial(plan, unmapped, details), warnings);
