@@ -3,7 +3,11 @@ import {
   OCPI_PRICE_MAX_FRACTION_DIGITS,
   OCPI_PRICE_MAX_INTEGER_DIGITS,
 } from './price.ts';
-import type { ConversionFinding, FindingCategory } from '../../domain/conversion-report.ts';
+import {
+  marksLoss,
+  type ConversionFinding,
+  type FindingCategory,
+} from '../../domain/conversion-report.ts';
 import {
   lossless,
   partial,
@@ -312,10 +316,7 @@ export function nativeOcpiToTariffPlan(
       licence: 'NOASSERTION',
     },
   };
-  // RFC §12.3: assumptions and licensing notes mark no loss.
-  const informative = (finding: { readonly category?: FindingCategory }) =>
-    finding.category === 'ASSUMPTION' || finding.category === 'LICENSING';
-  if (unmapped.every(informative) && warnings.every(informative)) {
+  if (![...unmapped, ...warnings].some(marksLoss)) {
     return withClassifiedWarnings((details) => lossless(plan, details), warnings);
   }
   return withClassifiedWarnings((details) => partial(plan, unmapped, details), warnings);
