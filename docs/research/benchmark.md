@@ -98,7 +98,7 @@ Gladys separates for France.
 
 | Finding | M0 decision |
 |---|---|
-| No model has both robust versioning and categorical calendars, and the best candidates are weeks old | Minimal **experimental** IR in `src/domain` (`TariffDefinition`, `TariffVersion`, `CalendarDependency`, `CalendarObservations`). It is not a proposed standard; no existing model is adopted as canonical in M0 |
+| No model has both robust versioning and categorical calendars, and the best candidates are weeks old | Minimal **experimental** IR in `src/domain` (since replaced by the Energy Tariff Pivot 0.1, see ADR 0001). It is not a proposed standard; no existing model is adopted as canonical in M0 |
 | Among the sources read, Gladys v1 `contracts.json` carries BASE, HP/HC and Tempo in one machine-readable shape; CRE splits them over three CSVs, OET skips Tempo, EDF_Simulateur_Prix is GPL-3.0 with no machine export format | M0 importer reads the v1 shape; fixtures reproduce the **format** only (see [../licensing.md](../licensing.md)) |
 | Gladys and EDF_Simulateur_Prix default a missing colour silently | A missing calendar day is **unknown**; resolution reports `MISSING_CALENDAR_VALUE` |
 | The Ledger prices a session with **one** tariff, the first active at session start ([ev-charge-ledger.md](ev-charge-ledger.md) §2.1, crate 0.51.0 `src/price/tariff.rs:186-194`; same in 0.54.0, [ocpi-tariffs.md](ocpi-tariffs.md) `price/tariff.rs:462-470`) | Export one OCPI tariff per requested range, ENERGY elements restricted by `start_date`/`end_date` and `start_time`/`end_time` |

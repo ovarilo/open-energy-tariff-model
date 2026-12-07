@@ -22,10 +22,10 @@ Extracting operational tariff management from the Ledger is out of scope for M0 
 Gladys contracts.json (v1)          OCPI 2.2.1 Tariff (native)
         |                                   |
         v                                   v
-importers/gladys ──> TariffDefinition    importers/ocpi ──> NativeOcpiTariff (verbatim)
+importers/gladys ──> TariffPlan          importers/ocpi ──> NativeOcpiTariff (verbatim)
         |                                   |
-        | + ContractParameters              |
-        | + CalendarObservations            |
+        | + Contract                        |
+        | + CalendarObservationSnapshot     |
         v                                   |
 resolution ──> ResolvedSchedule             |
         |                                   |
@@ -45,24 +45,24 @@ accumulate: a pipeline is never better than its worst step.
 
 ## Model
 
-The intermediate representation (IR) lives in `src/domain/` and is mirrored by JSON Schemas in
-`schemas/`. It is deliberately minimal and is **not** a proposal for a shared specification; the
+The intermediate representation (IR) lives in `src/domain/` and is specified by the Energy Tariff
+Pivot 0.1, with its JSON Schemas in `spec/schemas/0.1/`. It is deliberately minimal and is **not** a proposal for a shared specification; the
 [benchmark](research/benchmark.md) explains why no existing model was adopted as canonical in M0
 and what M1 should converge on.
 
 | Concept               | Type                          | Notes                                                                                                                    |
 | --------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Public offer          | `TariffDefinition`            | Supplier, offer, currency, IANA time zone, price basis (tax-included or not), provenance and licence.                    |
+| Public offer          | `TariffPlan`                  | Supplier, offer, currency, IANA time zone, price basis (tax-included or not), provenance and licence.                    |
 | Contract version      | `TariffVersion`               | Immutable, half-open `[from, to)` effective local dates, subscribed power. A contractual price change creates a version. |
 | Price                 | `EnergyCharge`, `FixedCharge` | Decimal strings only. Fixed charges are carried, never dropped.                                                          |
 | Applicability         | `Applicability`               | Calendar value, explicit time windows, or a contract-defined band (HP/HC off-peak hours depend on the delivery point).   |
-| Subscribed contract   | `ContractParameters`          | Subscribed power, off-peak windows. Private: never in a public catalogue.                                                |
-| Calendar observations | `CalendarObservations`        | Separate from definitions. A new Tempo colour is an observation, not a version. A missing day is unknown.                |
+| Subscribed contract   | `Contract`                    | Subscribed power, off-peak windows. Private: never in a public catalogue.                                                |
+| Calendar observations | `CalendarObservationSnapshot` | Separate from definitions. A new Tempo colour is an observation, not a version. A missing day is unknown.                |
 | Projection            | `ResolvedSchedule`            | Local intervals split at local midnight with the version, component and calendar value that selected each price.         |
 
 ## Calendar observations
 
-Live calendars reach the resolver through a richer model kept apart from `CalendarObservations`
+Live calendars reach the resolver as calendar observation snapshots
 (details in [Live Tempo observations](tempo-live.md)):
 
 ```text
@@ -71,7 +71,7 @@ provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calend
                                          confirmedCalendarObservations <──┘
                                                        |
                                                        v
-                                  CalendarObservations ──> resolution (unchanged)
+                     confirmed CalendarObservationSnapshot ──> resolution (resolvePlan)
 ```
 
 - Each day is `CONFIRMED`, `PROVISIONAL` or `UNKNOWN` (no value); each source is
@@ -80,7 +80,7 @@ provider (Jour Tempo, static) ──> CalendarObservationSnapshot ──> calend
 - Only `CONFIRMED` days are projected, mirror days only with an explicit `acceptMirror`.
   Every other day is listed as excluded and stays absent, so the resolver reports
   `MISSING_CALENDAR_VALUE`; a provisional or unknown colour is never billed.
-- `CalendarObservations`, its JSON Schema and `resolveTariff()` are unchanged.
+- `resolvePlan()` reads only the confirmed snapshot.
 - RTE (`src/integrations/rte/`, source `rte`, `AUTHORITATIVE`) is the second network provider
   next to Jour Tempo. Several providers can feed one cache: on a day both answer, the
   authoritative source wins and a disagreement excludes the day.
@@ -174,7 +174,7 @@ src/integrations/  network code only: ledger/ (EV Charge Ledger client), http/ (
                    rte/ (RTE OAuth client and Tempo provider)
 scripts/           demo (offline), tempo:live (live Tempo projection) and tempo:refresh
                    (refresh events and projection revisions, JSON)
-schemas/           JSON Schemas mirroring the IR
+schemas/ocpi/      OCPI 2.2.1 tariff JSON Schema read by validation/ocpi
 fixtures/          verbatim, derived and synthetic fixtures with provenance
 tests/             unit and integration tests
 ```

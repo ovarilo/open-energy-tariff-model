@@ -533,10 +533,8 @@ absent from `intervals` and listed in `gaps` instead. Intervals and gaps
 together are ordered, never overlap and lie within `period` (ETP-SEM-024).
 
 Carrying the gaps inside the schedule, and giving each gap an `end`, is new in
-0.1. The reference implementation's `resolvePlan` returns the schedule in this
-shape, gaps included, each with its `start` and `end`. Its legacy entry point
-`resolveTariff` returns the same gaps, with their `end`, alongside a schedule
-that it only produces when the whole period is priced.
+0.1. The reference implementation's resolver, `resolvePlan`, returns the
+schedule in this shape, gaps included, each with its `start` and `end`.
 
 Two field names of the schedule follow the reference implementation rather
 than the plan: `tariffId` holds the plan's `id`, and `calendarValue.calendar`
