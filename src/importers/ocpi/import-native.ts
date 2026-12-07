@@ -14,7 +14,7 @@ import type { TariffElement, TariffPlan } from '../../domain/tariff-plan.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221Schema } from '../../validation/ocpi/validate-tariff.ts';
-import { jsonPointer } from '../../validation/pivot/semantic/finding.ts';
+import { jsonPointer } from '../../domain/json-pointer.ts';
 
 /**
  * Native OCPI 2.2.1 tariffs (charging tariffs published by a CPO) are kept

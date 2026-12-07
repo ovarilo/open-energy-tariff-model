@@ -22,7 +22,7 @@ import type {
   TariffPlan,
   TariffPlanVersion,
 } from '../../domain/tariff-plan.ts';
-import { jsonPointer } from '../../validation/pivot/semantic/finding.ts';
+import { jsonPointer } from '../../domain/json-pointer.ts';
 
 /**
  * Importer for the Gladys Assistant energy-contracts `contracts.json` (v1)

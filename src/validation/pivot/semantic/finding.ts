@@ -65,9 +65,7 @@ export type DocumentRule<T> = (
   options: PivotSemanticOptions,
 ) => readonly RuleViolation[];
 
-/** Builds a JSON Pointer (RFC 6901) from reference tokens, escaping `~` then `/`. */
-export const jsonPointer = (...tokens: readonly (string | number)[]): string =>
-  tokens.map((token) => `/${String(token).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('');
+export { jsonPointer } from '../../../domain/json-pointer.ts';
 
 /** Names the document and the rule of a violation found in it. */
 export const toFinding = (
