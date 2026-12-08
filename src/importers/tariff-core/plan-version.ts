@@ -201,10 +201,11 @@ export function decimal(value: unknown, path: string): DecimalString {
   if (typeof value !== 'string' || !DECIMAL_TEXT.test(value)) {
     malformed(path, `${path} ${JSON.stringify(value)} is not a decimal.`);
   }
-  if (ETP_DECIMAL.test(value)) return value;
   // Expanding `1e999999999` to plain digits would exhaust memory, and a
   // lexeme past decimal.js limits turns into Infinity or 0: bound the written
-  // exponent before parsing, then the magnitude. No tariff value needs 1e±30.
+  // exponent before parsing, then the magnitude and the decimal places of
+  // every notation. No tariff value needs 1e±30 or more than 30 places, and
+  // the bound keeps any value within ExactDecimal's precision.
   const exponent = /[eE]([+-]?)(\d+)$/.exec(value);
   const digits = exponent?.[2]?.replace(/^0+/, '') ?? '';
   if (digits.length > 2 || Number(digits) > MAX_DECIMAL_EXPONENT) {
@@ -213,17 +214,29 @@ export function decimal(value: unknown, path: string): DecimalString {
       `${path} ${JSON.stringify(value)} has an exponent outside ±${MAX_DECIMAL_EXPONENT}.`,
     );
   }
-  const parsed = new Decimal(value);
-  if (!parsed.isFinite() || (!parsed.isZero() && Math.abs(parsed.e) > MAX_DECIMAL_EXPONENT)) {
+  const parsed = new ExactDecimal(value);
+  if (
+    !parsed.isFinite() ||
+    (!parsed.isZero() && Math.abs(parsed.e) > MAX_DECIMAL_EXPONENT) ||
+    parsed.decimalPlaces() > MAX_DECIMAL_EXPONENT
+  ) {
     malformed(
       path,
-      `${path} ${JSON.stringify(value)} is a decimal outside 1e±${MAX_DECIMAL_EXPONENT}.`,
+      `${path} ${JSON.stringify(value)} is a decimal outside 1e±${MAX_DECIMAL_EXPONENT} or with ` +
+        `more than ${MAX_DECIMAL_EXPONENT} decimal places.`,
     );
   }
-  return parsed.toFixed();
+  return ETP_DECIMAL.test(value) ? value : parsed.toFixed();
 }
 
 const MAX_DECIMAL_EXPONENT = 30;
+
+/**
+ * decimal.js rounds arithmetic to 20 significant digits by default. A bounded
+ * decimal has at most 61 digits, 64 once shifted from Wh or MWh to kWh: 100
+ * keeps every unit conversion exact.
+ */
+const ExactDecimal = Decimal.clone({ precision: 100 });
 
 function localDate(value: unknown, path: string): LocalDate {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -841,7 +854,7 @@ function usagePrice(
     return null;
   }
   const value = decimal(rate, `${path}/rate`);
-  return factor === '1' ? value : new Decimal(value).times(factor).toFixed();
+  return factor === '1' ? value : new ExactDecimal(value).times(factor).toFixed();
 }
 
 /**

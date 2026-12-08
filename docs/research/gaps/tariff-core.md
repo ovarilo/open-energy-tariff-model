@@ -88,4 +88,6 @@ below are relative to that revision.
   only by the gated test.
 - **GAP-019, numbers (importer-limitation):** fractional JSON numbers are
   refused because a parsed number lost its lexeme; exponents beyond ±30 are
-  refused before parsing so that rewriting them cannot exhaust memory.
+  refused before parsing so that rewriting them cannot exhaust memory, and any
+  decimal outside 1e±30 or with more than 30 decimal places is refused, plain
+  digits included.

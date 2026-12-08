@@ -398,6 +398,22 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
     ]);
   });
 
+  test.each([
+    `1${'0'.repeat(31)}`,
+    `-1${'0'.repeat(31)}`,
+    `0.${'0'.repeat(30)}1`,
+    `0.${'1'.repeat(31)}`,
+    '1.5e-30',
+  ])('a decimal past 1e±30 or 30 decimal places (%s) is refused, in any notation', (rate) => {
+    const result = importTariffCorePlan({
+      ...history()[0],
+      components: [{ kind: 'usage', rate }],
+    });
+    expect(codes(result)).toEqual([
+      'MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:/components/0/rate',
+    ]);
+  });
+
   test('a decimal in exponent notation within bounds is rewritten exactly', () => {
     const plan = valid(
       importTariffCorePlan({ ...history()[0], components: [{ kind: 'usage', rate: '2.5E-1' }] }),
@@ -472,6 +488,20 @@ describe('importTariffCorePlan: features ETP 0.1 cannot express', () => {
     expect(priceAt(resolve(plan, '2026-01-05', '2026-01-06'), '2026-01-05', '12:00')).toBe(
       '0.12345',
     );
+  });
+
+  test.each([
+    ['MWh', '0.123456789012345678901234567', '0.000123456789012345678901234567'],
+    ['Wh', '1.23456789012345678901234567', '1234.56789012345678901234567'],
+  ])('a %s rate past 20 significant digits keeps every digit', (unit, rate, perKwh) => {
+    const plan = valid(
+      importTariffCorePlan({
+        ...history()[0],
+        components: [{ kind: 'usage', quantity_unit: unit, rate }],
+      }),
+    );
+    const [component] = plan.versions[0]!.componentGroups[0]!.elements[0]!.priceComponents;
+    expect(component!.price).toBe(perKwh);
   });
 
   test.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(

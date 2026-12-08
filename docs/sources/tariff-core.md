@@ -55,7 +55,7 @@ The module is not exported from `src/index.ts` yet (see the PR).
 | ---------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | `usage`, import, `general`, fixed `rate` | `ENERGY` element in group `energy` (`FIRST_MATCH`)           | LOSSLESS                                                                                |
 | `usage` with `stack: true`               | `ENERGY` element in group `energy-stack` (`SUM`)             | LOSSLESS                                                                                |
-| `quantity_unit` `Wh`/`MWh`               | price converted exactly to per kWh                           | LOSSLESS                                                                                |
+| `quantity_unit` `Wh`/`MWh`               | price converted exactly to per kWh (no 20-digit rounding)    | LOSSLESS                                                                                |
 | `usage` with `blocks`                    | `price: null`                                                | PARTIAL (`CONSUMPTION_TIERS`)                                                           |
 | `usage` with a `RateSource` rate         | `price: null`                                                | PARTIAL (`OTHER`, Annex D)                                                              |
 | `usage` without rate or blocks           | `price: null`                                                | PARTIAL (`MISSING_DATA`)                                                                |
@@ -145,6 +145,7 @@ semantics-valid, and a whole day resolves at 0.36955 / 0.2895 / 0.229 without ga
 ## Limitations
 
 - Fractional JSON numbers are refused (the parsed value lost its lexeme);
-  exponents beyond ±30 are refused.
+  a decimal outside 1e±30 or with more than 30 decimal places is refused, in
+  any notation, plain digits included.
 - The upstream content hash is not recomputed or verified.
 - YAML input is not read; parse it to JSON first.
