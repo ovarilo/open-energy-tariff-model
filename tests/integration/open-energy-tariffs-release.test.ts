@@ -62,5 +62,5 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes }));
-  });
+  }, 120_000);
 });

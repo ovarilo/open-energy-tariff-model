@@ -115,11 +115,12 @@ const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'other'];
 /** Upstream day names, Monday first like {@link DAYS_OF_WEEK}. */
 const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** `weekend` is Saturday and Sunday upstream (packages/sdk-js/cost.mjs, `WE`). */
-const DAY_SETS: Readonly<Record<string, readonly number[]>> = {
-  all: [0, 1, 2, 3, 4, 5, 6],
-  weekday: [0, 1, 2, 3, 4],
-  weekend: [5, 6],
-};
+/** A Map, not an object: an input key such as `constructor` must not reach a prototype member. */
+const DAY_SETS: ReadonlyMap<string, readonly number[]> = new Map([
+  ['all', [0, 1, 2, 3, 4, 5, 6]],
+  ['weekday', [0, 1, 2, 3, 4]],
+  ['weekend', [5, 6]],
+]);
 const MINUTES_PER_DAY = 1440;
 
 /** Attribution the AER requires for CDR data (upstream ATTRIBUTION.md, "AER"). */
@@ -564,7 +565,7 @@ function uncovered(minutesOfDay: Int32Array): string {
 
 function daysOf(value: unknown, path: string): number[] {
   if (typeof value === 'string') {
-    const set = DAY_SETS[value];
+    const set = DAY_SETS.get(value);
     if (set === undefined) fail(MALFORMED, path, `Unknown day set ${JSON.stringify(value)}.`);
     return [...set];
   }
@@ -580,7 +581,7 @@ function daysOf(value: unknown, path: string): number[] {
 }
 
 function dayKey(days: readonly number[]): string {
-  for (const [name, set] of Object.entries(DAY_SETS)) {
+  for (const [name, set] of DAY_SETS) {
     if (set.join() === days.join()) return name;
   }
   return days.map((day) => DAY_NAMES[day]).join('-');

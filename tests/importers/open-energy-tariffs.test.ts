@@ -279,7 +279,7 @@ describe('a CC0 US URDB entry (upstream file, USD)', () => {
 });
 
 describe('a French regulated tariff (synthetic, mirrors the EDF Tarif Bleu HP/HC entry)', () => {
-  const entry = synthetic('fr-edf-tarif-bleu-hp-hc-6-kva');
+  const entry = synthetic('fr-regulated-hp-hc-6-kva');
   const result = importEntry(entry);
   const plan = planOf(result);
 
@@ -438,6 +438,25 @@ describe('features that would misprice are refused', () => {
       (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[3]!.to = '24:30';
     });
     expect(codes(importEntry(entry))).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
+  });
+
+  test.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+    'a day set named like an Object.prototype member (%s) is malformed, never a throw',
+    (days) => {
+      const entry = edited(cerius() as Entry, (e) => {
+        (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!.days = days;
+      });
+      const result = importEntry(entry);
+      expect(codes(result)).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
+      expect(result.classifiedWarnings?.[0]?.path).toBe('/tariff/import/schedule/0/days');
+    },
+  );
+
+  test('a band id named like an Object.prototype member is an unknown band', () => {
+    const entry = edited(cerius() as Entry, (e) => {
+      (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!.band = '__proto__';
+    });
+    expect(codes(importEntry(entry))).toEqual(['MISSING_DATA:UNKNOWN_BAND']);
   });
 
   test('an interval naming an unknown band: UNSUPPORTED', () => {

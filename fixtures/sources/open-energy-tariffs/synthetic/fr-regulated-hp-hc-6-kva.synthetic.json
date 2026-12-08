@@ -1,11 +1,11 @@
 {
   "meta": {
-    "id": "fr-enedis-edf-tarif-bleu-hp-hc-6-kva",
+    "id": "fr-enedis-synthetic-supplier-regulated-hp-hc-6-kva",
     "schemaVersion": "1",
     "country": "FR",
     "distributor": "Enedis",
-    "provider": "EDF",
-    "plan": "Tarif Bleu HP/HC 6 kVA",
+    "provider": "Synthetic Supplier",
+    "plan": "Synthetic regulated HP/HC 6 kVA",
     "currency": "EUR",
     "unit": "kWh",
     "timezone": "Europe/Paris",
@@ -14,7 +14,7 @@
     "license": "other",
     "updated": "2026-12-02",
     "verified": false,
-    "notes": "SYNTHETIC: shaped like tariffs/FR/national/edf/tarif-bleu-hp-hc-6-kva.json at 2c18d5b; the rates are invented, not CRE values.",
+    "notes": "SYNTHETIC: shaped like tariffs/FR/national/edf/tarif-bleu-hp-hc-6-kva.json at 2c18d5b; identity and rates are invented, not EDF or CRE values.",
     "coverage": {
       "national": true
     }

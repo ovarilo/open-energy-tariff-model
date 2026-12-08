@@ -56,9 +56,11 @@ could offer an element display name and a network operator.
 
 **Open start (GAP-002).** Upstream reads a missing `validFrom` as "always";
 94% of entries have none. ETP requires `effective.from`. The importer writes
-`0001-01-01` and an `ASSUMPTION` (`VALID_FROM_NOT_STATED`). Either the pivot
-allows an open start or it names a sentinel; today every importer would
-invent its own.
+`0001-01-01` and an `ASSUMPTION` (`VALID_FROM_NOT_STATED`). The OCPI exporter
+works from a bounded resolved schedule, so the sentinel does not reach OCPI
+`start_date`; a consumer reading `effective.from` directly cannot tell it
+from a real date. Either the pivot allows an open start or it names a
+sentinel; today every importer would invent its own.
 
 ## Ambiguities upstream
 
@@ -78,8 +80,9 @@ Friday–Saturday weekend only have flat entries so far.
 
 **Versions (GAP-010).** One mutable file per plan; `history[]` is documented in
 ARCHITECTURE.md but the closed v1 schema rejects it and no entry uses it. 536
-entries already carry a future `validFrom` (CH rates for 2027) with the current
-rates overwritten. The importer maps one entry to one version
+entries carry a `validFrom` later than their `updated` date (CH rates from
+2027-01-01): the file holds only those rates, so resolving an earlier date
+finds no version. The importer maps one entry to one version
 (`<meta.id>@<validFrom>`): a new `validFrom` is a new version id, an in-place
 correction keeps the id and changes the content hash (RFC §8.2). `history[]` is
 refused as `UNKNOWN_MEMBER`; the experimental fixture
