@@ -1,0 +1,36 @@
+{
+  "_typ": "TARIF",
+  "_version": "202607.1.0",
+  "_id": "synthetic-trailing-zero",
+  "bezeichnung": "Synthetic Strom Eintarif",
+  "anbietername": "Synthetic Stadtwerke",
+  "sparte": "STROM",
+  "kundentypen": null,
+  "registeranzahl": "EINTARIF",
+  "tariftyp": null,
+  "tarifmerkmale": null,
+  "website": null,
+  "energiemix": null,
+  "vertragskonditionen": null,
+  "preisgarantie": null,
+  "berechnungsparameter": null,
+  "regionspreise": [
+    {
+      "_typ": "REGIONSPREIS",
+      "tarifpreiszeitscheiben": [
+        {
+          "_typ": "TARIFPREISZEITSCHEIBE",
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-01-01" },
+          "einheitsPreispositionen": [
+            {
+              "_typ": "EINHEITSPREISPOSITION",
+              "bezeichnung": "Arbeitspreis",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 31.870, "einheit": "CT", "bezugswert": "KWH" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "_typ": "TARIFPREISBLATT",
+  "_version": "202607.1.0",
+  "_id": "synthetic-strom-messpreis-quartal",
+  "bezeichnung": "Synthetic Strom Basis Quartal",
+  "anbietername": "Synthetic Stadtwerke",
+  "sparte": "STROM",
+  "registeranzahl": "EINTARIF",
+  "zeitlicheGueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-01-01" },
+  "tarifpreise": [
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "GRUNDPREIS",
+      "einheit": "EUR",
+      "bezugseinheit": "JAHR",
+      "preisstaffeln": [{ "_typ": "PREISSTAFFEL", "preis": 118 }]
+    },
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "ARBEITSPREIS_EINTARIF",
+      "einheit": "CT",
+      "bezugseinheit": "KWH",
+      "preisstaffeln": [{ "_typ": "PREISSTAFFEL", "preis": 29.4 }]
+    },
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "MESSPREIS",
+      "einheit": "EUR",
+      "bezugseinheit": "QUARTAL",
+      "preisstaffeln": [{ "_typ": "PREISSTAFFEL", "preis": 6.5 }]
+    }
+  ]
+}

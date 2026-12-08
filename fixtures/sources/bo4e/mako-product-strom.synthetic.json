@@ -1,0 +1,18 @@
+{
+  "category": "STROM",
+  "name": "Synthetic Strom Zuhause",
+  "sparte": "STROM",
+  "register_count": "Eintarif",
+  "valid_from": "2026-01-01",
+  "valid_to": "2026-12-31",
+  "product_status": "PUBLISHED",
+  "data": {
+    "_typ": "TARIFPREISBLATT",
+    "bezeichnung": "Synthetic Strom Zuhause 2026",
+    "zeitlicheGueltigkeit": { "startdatum": "2026-01-01", "enddatum": "2026-12-31" },
+    "tarifpreise": [
+      { "preistyp": "GRUNDPREIS", "preisstaffeln": [{ "preis": "20" }] },
+      { "preistyp": "ARBEITSPREIS_EINTARIF", "preisstaffeln": [{ "preis": "32" }] }
+    ]
+  }
+}

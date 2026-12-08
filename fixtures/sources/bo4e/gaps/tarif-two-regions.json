@@ -1,0 +1,67 @@
+{
+  "_typ": "TARIF",
+  "_version": "202607.1.0",
+  "_id": "synthetic-two-regions",
+  "bezeichnung": "Synthetic Strom Regional",
+  "anbietername": "Synthetic Stadtwerke",
+  "sparte": "STROM",
+  "kundentypen": null,
+  "registeranzahl": "EINTARIF",
+  "tariftyp": null,
+  "tarifmerkmale": null,
+  "website": null,
+  "energiemix": null,
+  "vertragskonditionen": null,
+  "preisgarantie": null,
+  "berechnungsparameter": null,
+  "regionspreise": [
+    {
+      "_typ": "REGIONSPREIS",
+      "regionszeitscheiben": [
+        {
+          "_typ": "REGIONSZEITSCHEIBE",
+          "region": { "_typ": "REGION", "bezeichnung": "Synthetic Netzgebiet Nord" },
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-01-01" }
+        }
+      ],
+      "tarifpreiszeitscheiben": [
+        {
+          "_typ": "TARIFPREISZEITSCHEIBE",
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-01-01" },
+          "einheitsPreispositionen": [
+            {
+              "_typ": "EINHEITSPREISPOSITION",
+              "bezeichnung": "Arbeitspreis",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 30.2, "einheit": "CT", "bezugswert": "KWH" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_typ": "REGIONSPREIS",
+      "regionszeitscheiben": [
+        {
+          "_typ": "REGIONSZEITSCHEIBE",
+          "region": { "_typ": "REGION", "bezeichnung": "Synthetic Netzgebiet Sued" },
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-01-01" }
+        }
+      ],
+      "tarifpreiszeitscheiben": [
+        {
+          "_typ": "TARIFPREISZEITSCHEIBE",
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-01-01" },
+          "einheitsPreispositionen": [
+            {
+              "_typ": "EINHEITSPREISPOSITION",
+              "bezeichnung": "Arbeitspreis",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 32.6, "einheit": "CT", "bezugswert": "KWH" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
