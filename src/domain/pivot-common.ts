@@ -15,6 +15,31 @@
 export const SPEC_VERSION = '0.1';
 export type SpecVersion = typeof SPEC_VERSION;
 
+const SPEC_VERSION_FORM = /^(\d+)\.(\d+)$/;
+
+const parseSpecVersion = (value: unknown) => {
+  const match = typeof value === 'string' ? SPEC_VERSION_FORM.exec(value) : null;
+  return match === null ? undefined : { major: BigInt(match[1]!), minor: BigInt(match[2]!) };
+};
+
+/**
+ * Whether a consumer implementing `implemented` reads a document whose
+ * `specVersion` is `specVersion` (specification §10.2, ETP-SEM-001): the same
+ * major, and a minor no newer than the implemented one. `specVersion` is read
+ * as found, so a document the 0.1 types cannot describe is judged too; a value
+ * that is not `MAJOR.MINOR` names no implemented version.
+ *
+ * @throws Error when `implemented` is not `MAJOR.MINOR`.
+ */
+export function isImplementedSpecVersion(specVersion: unknown, implemented: string): boolean {
+  const found = parseSpecVersion(specVersion);
+  const consumer = parseSpecVersion(implemented);
+  if (consumer === undefined) {
+    throw new Error(`Implemented specification version is not MAJOR.MINOR: ${implemented}`);
+  }
+  return found !== undefined && found.major === consumer.major && found.minor <= consumer.minor;
+}
+
 /** Decimal number serialized as a string, for example `"0.1356"`. */
 export type DecimalString = string;
 /** ISO 8601 local date, `YYYY-MM-DD`. */

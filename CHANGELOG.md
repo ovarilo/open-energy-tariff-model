@@ -116,6 +116,18 @@
   expects an outcome the RFC already required. `resolvePlan`'s power mismatch refusal now starts
   with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance runner can read its code; the
   refusal itself is unchanged.
+- **Breaking:** `resolvePlan` refuses a plan, a contract or a calendar snapshot document whose
+  `specVersion` it does not implement, such as `0.2`, `1.0` or a value that is not
+  `MAJOR.MINOR`, with an `ETP-SEM-001 UNSUPPORTED_SPEC_VERSION` warning and no schedule, instead
+  of resolving it and labelling the schedule `0.1`. An in-memory snapshot without `specVersion`
+  is resolved as before.
+- **Breaking:** `resolvePlan` refuses a plan time window or a contract off-peak window whose start
+  is not earlier than its end (`ETP-SEM-012 EMPTY_TIME_WINDOW`), in every version of the plan,
+  instead of reading `22:00–06:00` as wrapping midnight and silently skipping `10:00–10:00`, which
+  let the next `FIRST_MATCH` element price the window's minutes. Write a window that crosses
+  midnight as two windows (`22:00–24:00`, `00:00–06:00`), as the Gladys→OCPI pipeline and the
+  OCPI importer already do. A plan window whose bound is not `HH:MM` now refuses the request too,
+  instead of never applying. Two `refused` resolution conformance cases cover ETP-SEM-012.
 
 ### Added
 
@@ -212,6 +224,14 @@
   import an OCPI tariff, resolve it and export it again, comparing the schedule and prices
   excluding VAT. Export conversion cases check the OCPI 2.2.1 schedule exporter, which now has
   its own capability claims in the matrix.
+
+### Fixed
+
+- The OCPI 2.2.1 exporter reports `PRICE_PRECISION` (`PRECISION_LOSS`) for a tax-included price
+  whose VAT quotient needs more than 20 significant digits, such as
+  `0.14808000000000000000000012` at 20 % VAT exported as `0.1234`: the loss is decided exactly,
+  as `rounded × (1 + VAT) ≠ price`, and the quotient keeps as many digits as the price and the
+  divisor hold.
 
 ### Notes
 

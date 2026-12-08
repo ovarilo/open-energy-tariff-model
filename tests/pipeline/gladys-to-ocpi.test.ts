@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Decimal } from 'decimal.js';
 import { describe, expect, test } from 'vite-plus/test';
 import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import { projectGladysTariffToOcpi221, SPEC_VERSION } from '../../src/index.ts';
@@ -224,9 +225,26 @@ describe('projectGladysTariffToOcpi221', () => {
     // and the HP/HC warning names `Contract.parameters.offPeakWindows` (text only),
     // and the subscription finding carries its category (#59), and so do the
     // exporter's findings (#59), and the power mismatch refusal starts with its
-    // rule code (#23, text only).
+    // rule code (#23, text only), and a VAT rounding states its exact delta on
+    // the source price instead of a 20-digit quotient (text only: the legacy
+    // text is rebuilt from it at the legacy precision).
+    const legacyRounding = (_: string, price: string, divisor: string, exported: string) => {
+      const source = new Decimal(price);
+      const vat = new Decimal(divisor);
+      const Wide = Decimal.clone({
+        precision: Math.max(20, source.sd() + vat.sd()),
+        rounding: Decimal.ROUND_HALF_EVEN,
+      });
+      const quotient = new Wide(source).div(vat);
+      const delta = new Wide(exported).minus(quotient);
+      return `Source price ${price} / ${divisor} = ${quotient.toString()} is exported as ${exported} (delta ${delta.toString()})`;
+    };
     const legacyJson = (result: unknown) =>
       JSON.stringify(result)
+        .replaceAll(
+          /Source price (\S+) \/ (\S+) is exported as (\S+) \(\S+ × \S+ = \S+, delta \S+ on the source price\)/g,
+          legacyRounding,
+        )
         .replaceAll('"groupId":"energy-group"', '"groupId":"energy"')
         .replaceAll(
           'ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power',
