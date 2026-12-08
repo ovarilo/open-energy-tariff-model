@@ -53,7 +53,7 @@ const PLAN_KEYS = new Set([
   'notes',
 ]);
 
-const COMPONENT_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
+const COMPONENT_KEY_SETS = {
   fixed: new Set(['kind', 'label', 'register', 'unit', 'rate', 'season']),
   usage: new Set([
     'kind',
@@ -87,14 +87,24 @@ const COMPONENT_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
   incentive: new Set(['kind', 'label', 'description', 'value', 'details']),
 };
 
-const FIXED_PERIODS: Readonly<Record<string, SubscriptionPeriod>> = {
-  per_day: 'DAY',
-  per_month: 'MONTH',
-  per_year: 'YEAR',
-};
+// Tables keyed by input values are Maps: a plain object would answer for
+// inherited keys such as "constructor" or "__proto__".
+const COMPONENT_KEYS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries(COMPONENT_KEY_SETS),
+);
+
+const FIXED_PERIODS: ReadonlyMap<string, SubscriptionPeriod> = new Map([
+  ['per_day', 'DAY'],
+  ['per_month', 'MONTH'],
+  ['per_year', 'YEAR'],
+]);
 
 /** Exact factor from a price per unit to a price per kWh. */
-const KWH_FACTORS: Readonly<Record<string, string>> = { Wh: '1000', kWh: '1', MWh: '0.001' };
+const KWH_FACTORS: ReadonlyMap<string, string> = new Map([
+  ['Wh', '1000'],
+  ['kWh', '1'],
+  ['MWh', '0.001'],
+]);
 
 const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const MINUTES_PER_DAY = 24 * 60;
@@ -572,7 +582,7 @@ function mapComponents(
       ['fixed', 'usage', 'demand', 'discount', 'incentive'],
       `${path}/kind`,
     );
-    const component = object(value, path, COMPONENT_KEYS[kind]!);
+    const component = object(value, path, COMPONENT_KEYS.get(kind)!);
     if (present(component, 'season')) {
       fail(
         'SEASONAL_COMPONENT',
@@ -664,7 +674,7 @@ function fixedElement(
   );
   const rate = decimal(component['rate'], `${path}/rate`);
   const fixedLabel = string(component['label'], `${path}/label`);
-  const period = FIXED_PERIODS[unit];
+  const period = FIXED_PERIODS.get(unit);
   if (period === undefined) {
     findings.drop(
       'FIXED_SUBSCRIPTION_CHARGE',
@@ -734,7 +744,7 @@ function usageElements(
     );
     return undefined;
   }
-  const factor = KWH_FACTORS[unit];
+  const factor = KWH_FACTORS.get(unit);
   if (factor === undefined) {
     fail(
       'UNSUPPORTED_QUANTITY_UNIT',

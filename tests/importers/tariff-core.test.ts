@@ -417,6 +417,19 @@ describe('importTariffCorePlan: features ETP 0.1 cannot express', () => {
     );
   });
 
+  test.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+    'a quantity_unit named like an object property (%s) is refused as an unknown unit',
+    (unit) => {
+      const result = importTariffCorePlan({
+        ...history()[0],
+        components: [{ kind: 'usage', quantity_unit: unit, rate: '0.25' }],
+      });
+      expect(codes(result)).toEqual([
+        'UNSUPPORTED_QUANTITY_UNIT:UNSUPPORTED_FEATURE:/components/0/quantity_unit',
+      ]);
+    },
+  );
+
   test('demand, discounts and quarterly charges are reported, incentives kept as notes', () => {
     const result = importTariffCorePlan(
       withComponents(
