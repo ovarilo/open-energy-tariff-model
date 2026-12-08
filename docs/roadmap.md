@@ -25,8 +25,9 @@ until their review is done:
   JSON Schemas (`spec/schemas/0.1/`), synthetic examples and conformance cases (schema, semantic
   and resolution cases with a manifest);
 - ADRs [0001](adr/0001-rfc-first-energy-tariff-pivot.md) (RFC first, name, licences, sources of
-  truth) and [0002](adr/0002-internal-modules-and-dependency-rules.md) (internal modules, with
-  dependency rules enforced by `tests/architecture/boundaries.test.ts`);
+  truth), [0002](adr/0002-internal-modules-and-dependency-rules.md) (internal modules, with
+  dependency rules enforced by `tests/architecture/boundaries.test.ts`) and
+  [0003](adr/0003-etp-draft-revision-policy.md) (revision labels of the draft);
 - the 0.1 types in `src/domain`, schema and semantic validation with stable `ETP-SEM-NNN` codes
   (`src/validation/pivot`), content identity (`versionContentHash`, `planContentHash`, RFC
   8785);
@@ -72,9 +73,9 @@ request still under review; both issues stay open until it is merged:
 Follow-ups found while delivering phase 2: #84 (tax rates alongside the price basis), #85
 (EV-charging profile extension namespace), #86 (OCPI 2.3.0 importer adapter), #87 (OCPI
 restriction date ranges as pivot versions), #88 (demand charges), #89 (consumption-tiered
-pricing), #94 (open lower bound for plan validity), #95 (publication and last modification
-instants apart) and #96 (revision policy for the 0.1 schemas before the first external
-release).
+pricing), #94 (open lower bound for plan validity) and #95 (publication and last modification
+instants apart). #96 (revision policy for the 0.1 schemas before the first external release) is
+decided in [ADR 0003](adr/0003-etp-draft-revision-policy.md).
 
 Other open work that the 0.1 draft leaves out on purpose:
 

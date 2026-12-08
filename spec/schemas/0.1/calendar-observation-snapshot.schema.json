@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/calendar-observation-snapshot.schema.json",
+  "$comment": "ETP revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
   "title": "Energy Tariff Pivot 0.1 calendar observation snapshot",
   "description": "Per-day observations of an external calendar retrieved from one source. Kept separate from tariff plans: a new observation never creates a plan version.",
   "type": "object",

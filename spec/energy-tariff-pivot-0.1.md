@@ -4,6 +4,7 @@
 | -------- | ---------------------------------------------------------------------------------- |
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
+| Revision | `0.1.0-alpha.1`, in preparation: not tagged yet (Section 10.3)                     |
 | Date     | 2026-12-07                                                                         |
 | Tracking | [#23](https://github.com/juherr/energy-tariff-ocpi/issues/23)                      |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
@@ -96,7 +97,9 @@ Sections and annexes marked "non-normative" contain no requirement.
 ### 3.1 Specification version
 
 Every document carries `specVersion`. In 0.1 its value is the string `"0.1"`.
-Its meaning and the rules for consumers are in Section 10.2.
+Its meaning and the rules for consumers are in Section 10.2. `specVersion`
+names the specification version, not a revision of it: every revision of 0.1
+(Section 10.3) keeps the value `"0.1"`.
 
 ### 3.2 Decimals
 
@@ -786,6 +789,34 @@ A consumer MUST refuse a document whose major version it does not implement,
 and MUST refuse a document whose minor version is newer than the newest minor
 it implements for that major (ETP-SEM-001). A consumer MUST NOT drop unknown
 members to make a newer document fit an older schema.
+
+### 10.3 Revisions of a draft version
+
+While the major version is 0, the prose, the schemas and the conformance cases
+of a version change between published revisions. Each published revision has a
+label `MAJOR.MINOR.0-alpha.N`: its `MAJOR.MINOR` is the `specVersion`, and `N`
+starts at 1 and grows by one with each revision that changes a requirement, a
+schema or the expected outcome of a conformance case. The label of this text is
+in its status table and in the `$comment` of every schema of `schemas/0.1/`.
+
+A revision is published as the git tag `etp-v<label>` of this repository (for
+example `etp-v0.1.0-alpha.1`). The tag fixes the RFC, the schemas, the examples
+and the conformance cases of the revision; it is never moved. A text whose
+status table says "not tagged" is a revision in preparation, not a published
+one.
+
+Documents do not carry a revision: every revision of 0.1 keeps `specVersion`
+`"0.1"`, and no member records the revision. A document conforms to a revision
+when it conforms (Section 15) to the RFC and schemas of that revision's tag. A
+later revision of the same draft version MAY make such a document
+non-conforming or change its meaning; the changelog of this repository marks
+every such change as breaking. A revision that specifies an outcome the
+previous one left open is such a change when an output or document that
+conformed before no longer conforms, whatever the reference implementation
+already did (Section 1.3).
+
+ETP defines no revision negotiation. A consumer validates a document against
+the revision it implements, and says which one in its own documentation.
 
 ## 11. Extensions
 
