@@ -1,0 +1,800 @@
+import { Decimal } from 'decimal.js';
+import {
+  marksLoss,
+  type ConversionFinding,
+  type ConversionReportSource,
+  type FindingCategory,
+} from '../../domain/conversion-report.ts';
+import {
+  lossless,
+  partial,
+  refused,
+  withClassifiedWarnings,
+  type ConversionResult,
+  type UnmappedFeature,
+} from '../../domain/conversion.ts';
+import { jsonPointer } from '../../domain/json-pointer.ts';
+import {
+  LICENCE_NOT_STATED,
+  PRICE_BASES,
+  SPEC_VERSION,
+  type DecimalString,
+  type LocalDate,
+  type PriceBasis,
+  type TariffPlanProvenance,
+} from '../../domain/pivot-common.ts';
+import {
+  DAYS_OF_WEEK,
+  type ComponentGroup,
+  type DayOfWeek,
+  type TariffElement,
+  type TariffPlan,
+} from '../../domain/tariff-plan.ts';
+
+/**
+ * Importer for one entry of the open-energy-tariffs catalogue
+ * (https://github.com/botts7/open-energy-tariffs), canonical schema v1
+ * (`schema/v1/tariff.schema.json`): `{ meta, tariff }`. See
+ * docs/sources/open-energy-tariffs.md for the mapping.
+ */
+
+export const OPEN_ENERGY_TARIFFS_V1_FORMAT = 'open-energy-tariffs/v1';
+
+/**
+ * Namespace of the plan extension that carries the entry's fields the pivot
+ * has no member for (band labels and roles, region, coverage, verification
+ * dates). Never required: no price depends on it.
+ */
+export const OPEN_ENERGY_TARIFFS_EXTENSION =
+  'https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1';
+
+/**
+ * Start of the version of an entry without `validFrom`, which the upstream
+ * schema reads as "always" (tariff.schema.json:83). The pivot needs a first
+ * effective date; this is the earliest four-digit one.
+ */
+const ALWAYS_FROM: LocalDate = '0001-01-01';
+
+export interface OpenEnergyTariffsImportOptions {
+  /**
+   * Whether the entry's rates include taxes. The catalogue has no tax field,
+   * so the caller states it; without it the import is `UNSUPPORTED`.
+   */
+  readonly priceBasis?: PriceBasis;
+  /** Commit SHA of the catalogue the entry was read from. */
+  readonly revision?: string;
+  /** Where the entry was retrieved from. */
+  readonly uri?: string;
+  /** When the entry was retrieved, an RFC 3339 instant. */
+  readonly retrievedAt?: string;
+}
+
+const TOP_FIELDS = ['meta', 'tariff'];
+const META_FIELDS = [
+  'id',
+  'schemaVersion',
+  'country',
+  'region',
+  'regions',
+  'distributor',
+  'provider',
+  'plan',
+  'currency',
+  'unit',
+  'timezone',
+  'source',
+  'sourceUrl',
+  'license',
+  'contributor',
+  'sourceId',
+  'sourceUpdated',
+  'updated',
+  'verified',
+  'verifiedAgainst',
+  'notes',
+  'coverage',
+];
+/** Meta fields mapped to plan members; the others travel in the extension. */
+const MAPPED_META = new Set(['id', 'schemaVersion', 'provider', 'plan', 'currency', 'timezone']);
+const TARIFF_FIELDS = [
+  'kind',
+  'validFrom',
+  'supply',
+  'import',
+  'export',
+  'controlledLoad',
+  'seasons',
+  'demand',
+];
+const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule'];
+const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers'];
+const INTERVAL_FIELDS = ['days', 'from', 'to', 'band'];
+const SOURCES = ['manual', 'cdr', 'urdb', 'provider', 'other'];
+const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'other'];
+
+/** Upstream day names, Monday first like {@link DAYS_OF_WEEK}. */
+const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+/** `weekend` is Saturday and Sunday upstream (packages/sdk-js/cost.mjs, `WE`). */
+const DAY_SETS: Readonly<Record<string, readonly number[]>> = {
+  all: [0, 1, 2, 3, 4, 5, 6],
+  weekday: [0, 1, 2, 3, 4],
+  weekend: [5, 6],
+};
+const MINUTES_PER_DAY = 1440;
+
+/** Attribution the AER requires for CDR data (upstream ATTRIBUTION.md, "AER"). */
+const AER_ATTRIBUTION =
+  "Australian energy plan data via the AER's public Consumer Data Right (CDR) Product " +
+  'Reference Data API. © Australian Energy Regulator / retailers. Not endorsed by the AER.';
+const AER_TERMS =
+  'AER CDR Product Reference Data: public data without an open licence; attribution to the ' +
+  'AER required (open-energy-tariffs ATTRIBUTION.md)';
+const OTHER_TERMS =
+  'Terms other than CC0-1.0 and CC-BY-4.0, stated only in the entry notes ' +
+  '(open-energy-tariffs meta.license "other")';
+
+/** Input the importer cannot represent; caught and reported, never thrown to the caller. */
+class UnsupportedInput extends Error {
+  constructor(readonly finding: ConversionFinding) {
+    super(finding.detail);
+  }
+}
+
+const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
+
+function fail(
+  [code, category]: readonly [string, FindingCategory],
+  path: string,
+  detail: string,
+): never {
+  throw new UnsupportedInput({ code, category, path, detail });
+}
+
+/**
+ * Imports one open-energy-tariffs v1 entry as an ETP 0.1 tariff plan. Never
+ * throws: malformed input, or a feature that would misprice (seasonal rates,
+ * consumption tiers), yields an `UNSUPPORTED` result. Features dropped
+ * without changing an import price (export, controlled load, demand) make it
+ * `PARTIAL`. Every warning is classified.
+ */
+export function importOpenEnergyTariffsEntry(
+  entry: unknown,
+  options: OpenEnergyTariffsImportOptions = {},
+): ConversionResult<TariffPlan> {
+  try {
+    return importOrFail(entry, options);
+  } catch (error) {
+    if (error instanceof UnsupportedInput) return refused<TariffPlan>([error.finding]);
+    throw error;
+  }
+}
+
+/**
+ * The `source` of the conversion report of `entry`, read as far as the entry
+ * allows: an entry without an id gets `unknown`, one without a known licence
+ * {@link LICENCE_NOT_STATED}.
+ */
+export function openEnergyTariffsReportSource(
+  entry: unknown,
+  revision?: string,
+): ConversionReportSource {
+  const meta = isRecord(entry) && isRecord(entry.meta) ? entry.meta : {};
+  const id = typeof meta.id === 'string' && meta.id !== '' ? meta.id : 'unknown';
+  return {
+    format: OPEN_ENERGY_TARIFFS_V1_FORMAT,
+    sourceId: id,
+    ...(revision === undefined ? {} : { revision }),
+    licence:
+      typeof meta.license === 'string' && LICENSES.includes(meta.license)
+        ? licenceOf(meta.license, meta.source).licence
+        : LICENCE_NOT_STATED,
+  };
+}
+
+interface Band {
+  readonly id: string;
+  readonly rate: DecimalString;
+}
+
+function importOrFail(
+  entry: unknown,
+  options: OpenEnergyTariffsImportOptions,
+): ConversionResult<TariffPlan> {
+  if (!isRecord(entry) || !isRecord(entry.meta) || !isRecord(entry.tariff)) {
+    fail(
+      ['NOT_AN_ENTRY', 'UNSUPPORTED_FEATURE'],
+      '',
+      'The value is not an open-energy-tariffs entry: an object with a meta and a tariff object.',
+    );
+  }
+  closed(entry, TOP_FIELDS, '');
+  const meta = entry.meta;
+  const tariff = entry.tariff;
+  closed(meta, META_FIELDS, '/meta');
+  closed(tariff, TARIFF_FIELDS, '/tariff');
+
+  if (meta.schemaVersion !== '1') {
+    fail(
+      ['UNSUPPORTED_SCHEMA_VERSION', 'UNSUPPORTED_FEATURE'],
+      '/meta/schemaVersion',
+      `Entry schemaVersion ${JSON.stringify(meta.schemaVersion)} is not "1".`,
+    );
+  }
+  const id = text(meta, 'id', '/meta');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) {
+    fail(MALFORMED, '/meta/id', `meta.id ${JSON.stringify(id)} is not a lowercase slug.`);
+  }
+  const provider = text(meta, 'provider', '/meta');
+  const name = text(meta, 'plan', '/meta');
+  const currency = text(meta, 'currency', '/meta');
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    fail(MALFORMED, '/meta/currency', `meta.currency ${currency} is not an ISO 4217 code.`);
+  }
+  const source = text(meta, 'source', '/meta');
+  if (!SOURCES.includes(source)) {
+    fail(MALFORMED, '/meta/source', `Unknown meta.source ${JSON.stringify(source)}.`);
+  }
+  const license = text(meta, 'license', '/meta');
+  if (!LICENSES.includes(license)) {
+    fail(MALFORMED, '/meta/license', `Unknown meta.license ${JSON.stringify(license)}.`);
+  }
+  localDate(meta.updated, '/meta/updated');
+  if (meta.unit !== undefined && meta.unit !== 'kWh') {
+    fail(
+      ['UNSUPPORTED_UNIT', 'UNSUPPORTED_FEATURE'],
+      '/meta/unit',
+      `Rates per ${JSON.stringify(meta.unit)} are not rates per kWh.`,
+    );
+  }
+  const timeZone = timeZoneOf(meta.timezone);
+  const priceBasis = options.priceBasis;
+  if (priceBasis === undefined || !PRICE_BASES.includes(priceBasis)) {
+    fail(
+      ['PRICE_BASIS_NOT_STATED', 'MISSING_DATA'],
+      '',
+      'An open-energy-tariffs entry has no tax field; the caller must state whether its ' +
+        'rates include taxes (options.priceBasis).',
+    );
+  }
+
+  const kind = tariff.kind;
+  if (kind !== 'flat' && kind !== 'tou') {
+    fail(MALFORMED, '/tariff/kind', `Unknown tariff.kind ${JSON.stringify(kind)}.`);
+  }
+  const from =
+    tariff.validFrom === undefined ? ALWAYS_FROM : localDate(tariff.validFrom, '/tariff/validFrom');
+
+  const warnings: ConversionFinding[] = [
+    {
+      code: 'PRICE_BASIS_FROM_CALLER',
+      category: 'ASSUMPTION',
+      detail: `The entry states no tax basis; ${priceBasis} is the caller's statement.`,
+    },
+  ];
+  if (tariff.validFrom === undefined) {
+    warnings.push({
+      code: 'VALID_FROM_NOT_STATED',
+      category: 'ASSUMPTION',
+      path: '/tariff',
+      detail:
+        'The entry has no validFrom, which upstream reads as "always"; the version is ' +
+        `effective from ${ALWAYS_FROM}.`,
+    });
+  }
+
+  const energy = energyGroup(kind, tariff.import, warnings);
+  const groups: ComponentGroup[] = [energy];
+  if (tariff.supply !== undefined) {
+    const supply = record(tariff.supply, '/tariff/supply');
+    closed(supply, ['daily'], '/tariff/supply');
+    groups.push({
+      id: 'supply-group',
+      composition: 'EXCLUSIVE',
+      elements: [
+        {
+          id: 'supply',
+          priceComponents: [
+            {
+              dimension: 'SUBSCRIPTION',
+              price: rate(supply.daily, '/tariff/supply/daily'),
+              period: 'DAY',
+            },
+          ],
+        },
+      ],
+    });
+  }
+
+  const unmapped = droppedFeatures(tariff);
+  const licence = licenceOf(license, source);
+  if (licence.finding !== undefined) warnings.push(licence.finding);
+
+  const plan: TariffPlan = {
+    specVersion: SPEC_VERSION,
+    id,
+    provider: { name: provider },
+    name,
+    currency,
+    timeZone,
+    priceBasis,
+    calendarReferences: [],
+    versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
+    provenance: provenance(meta, id, licence, options),
+    extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff) },
+  };
+  // An assumption that sets a price (a whole day read from equal bounds) makes it PARTIAL (§12.3).
+  const pricedAssumption = warnings.some((w) => w.code === 'EQUAL_BOUNDS_WHOLE_DAY');
+  const isPartial = unmapped.length > 0 || pricedAssumption || warnings.some(marksLoss);
+  return withClassifiedWarnings(
+    (details) => (isPartial ? partial(plan, unmapped, details) : lossless(plan, details)),
+    warnings,
+  );
+}
+
+function energyGroup(
+  kind: 'flat' | 'tou',
+  value: unknown,
+  warnings: ConversionFinding[],
+): ComponentGroup {
+  const structure = record(value, '/tariff/import');
+  closed(structure, RATE_STRUCTURE_FIELDS, '/tariff/import');
+  if (kind === 'flat') {
+    if (structure.bands !== undefined || structure.schedule !== undefined) {
+      fail(
+        ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+        '/tariff/import',
+        'A flat entry also carries bands or a schedule.',
+      );
+    }
+    return {
+      id: 'energy-group',
+      composition: 'EXCLUSIVE',
+      elements: [
+        {
+          id: 'import-flat',
+          priceComponents: [
+            { dimension: 'ENERGY', price: rate(structure.flatRate, '/tariff/import/flatRate') },
+          ],
+        },
+      ],
+    };
+  }
+  if (structure.flatRate !== undefined) {
+    fail(
+      ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+      '/tariff/import/flatRate',
+      'A tou entry also carries a flat rate.',
+    );
+  }
+  const bands = parseBands(structure.bands);
+  return {
+    id: 'energy-group',
+    composition: 'EXCLUSIVE',
+    elements: scheduleElements(structure.schedule, bands, warnings),
+  };
+}
+
+function parseBands(value: unknown): ReadonlyMap<string, Band> {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(MALFORMED, '/tariff/import/bands', 'A tou entry needs a non-empty bands array.');
+  }
+  const bands = new Map<string, Band>();
+  value.forEach((item: unknown, index) => {
+    const path = `/tariff/import/bands/${index}`;
+    const band = record(item, path);
+    closed(band, BAND_FIELDS, path);
+    const id = text(band, 'id', path);
+    text(band, 'name', path);
+    if (band.tiers !== undefined && (!Array.isArray(band.tiers) || band.tiers.length > 0)) {
+      fail(
+        ['CONSUMPTION_TIERS', 'UNSUPPORTED_FEATURE'],
+        `${path}/tiers`,
+        `Band ${id} prices by cumulative consumption tiers, which ETP 0.1 cannot express.`,
+      );
+    }
+    if (
+      band.seasonRates !== undefined &&
+      (!isRecord(band.seasonRates) || Object.keys(band.seasonRates).length > 0)
+    ) {
+      fail(
+        ['SEASONAL_RATES', 'UNSUPPORTED_FEATURE'],
+        `${path}/seasonRates`,
+        `Band ${id} has month-based season rates; ETP 0.1 has no month condition, and its ` +
+          'default rate would misprice the season.',
+      );
+    }
+    if (bands.has(id)) fail(MALFORMED, `${path}/id`, `Band id ${id} is repeated.`);
+    bands.set(id, { id, rate: rate(band.rate, `${path}/rate`) });
+  });
+  return bands;
+}
+
+interface PaintedElement {
+  readonly band: Band;
+  readonly days: readonly number[];
+  readonly windows: [number, number][];
+}
+
+/**
+ * One element per (band, day set), in the order the schedule first names
+ * them, with its windows merged and sorted. Windows crossing midnight are
+ * split (ETP-SEM-012); uncovered minutes are reported, never filled.
+ */
+function scheduleElements(
+  value: unknown,
+  bands: ReadonlyMap<string, Band>,
+  warnings: ConversionFinding[],
+): TariffElement[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(MALFORMED, '/tariff/import/schedule', 'A tou entry needs a non-empty schedule.');
+  }
+  const painted = new Map<string, PaintedElement>();
+  value.forEach((item: unknown, index) => {
+    const path = `/tariff/import/schedule/${index}`;
+    const interval = record(item, path);
+    closed(interval, INTERVAL_FIELDS, path);
+    const bandId = text(interval, 'band', path);
+    const band = bands.get(bandId);
+    if (band === undefined) {
+      fail(['UNKNOWN_BAND', 'MISSING_DATA'], `${path}/band`, `No band has the id ${bandId}.`);
+    }
+    const days = daysOf(interval.days, `${path}/days`);
+    const start = minutes(interval.from, `${path}/from`, false);
+    const end = minutes(interval.to, `${path}/to`, true);
+    const windows: [number, number][] = [];
+    if (start === end) {
+      warnings.push({
+        code: 'EQUAL_BOUNDS_WHOLE_DAY',
+        category: 'ASSUMPTION',
+        path,
+        detail:
+          `Interval ${interval.from as string}-${interval.to as string} has equal bounds, which ` +
+          'the schema leaves undefined; it is read as the whole day, as the upstream SDK ' +
+          '(packages/sdk-js/cost.mjs, hourlyRates) paints it.',
+      });
+      windows.push([0, MINUTES_PER_DAY]);
+    } else if (start < end) {
+      windows.push([start, end]);
+    } else {
+      windows.push([start, MINUTES_PER_DAY]);
+      if (end > 0) windows.push([0, end]);
+    }
+    const key = `${bandId}\u0000${days.join()}`;
+    const element = painted.get(key) ?? { band, days, windows: [] };
+    element.windows.push(...windows);
+    painted.set(key, element);
+  });
+
+  const elements = [...painted.values()].map((element) => ({
+    ...element,
+    windows: mergeWindows(element.windows),
+  }));
+  checkCoverage(elements, warnings);
+  const ids = new Set<string>();
+  return elements.map(({ band, days, windows }) => {
+    const id = `import-${band.id}-${dayKey(days)}`;
+    if (ids.has(id)) {
+      fail(MALFORMED, '/tariff/import/bands', `Two band and day pairs give the element id ${id}.`);
+    }
+    ids.add(id);
+    return {
+      id,
+      conditions: {
+        ...(days.length === 7
+          ? {}
+          : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
+        timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
+      },
+      priceComponents: [{ dimension: 'ENERGY', price: band.rate }],
+    };
+  });
+}
+
+function mergeWindows(windows: readonly [number, number][]): [number, number][] {
+  const merged: [number, number][] = [];
+  for (const [start, end] of [...windows].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    const last = merged.at(-1);
+    if (last !== undefined && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
+/**
+ * Paints every minute of the week with its element: a minute two elements
+ * claim is an overlap (an `AMBIGUOUS_COMPONENTS` gap once resolved), a
+ * minute none claims a hole (a `NO_APPLICABLE_COMPONENT` gap).
+ */
+function checkCoverage(elements: readonly PaintedElement[], warnings: ConversionFinding[]): void {
+  const week = Array.from({ length: 7 }, () => new Int32Array(MINUTES_PER_DAY).fill(-1));
+  let overlap: string | undefined;
+  elements.forEach((element, index) => {
+    for (const day of element.days) {
+      const minutesOfDay = week[day]!;
+      for (const [start, end] of element.windows) {
+        for (let minute = start; minute < end; minute++) {
+          if (minutesOfDay[minute] !== -1 && overlap === undefined) {
+            overlap = `${DAY_NAMES[day]} ${clock(minute)}`;
+          }
+          minutesOfDay[minute] = index;
+        }
+      }
+    }
+  });
+  if (overlap !== undefined) {
+    warnings.push({
+      code: 'OVERLAPPING_INTERVALS',
+      category: 'UNSUPPORTED_FEATURE',
+      path: '/tariff/import/schedule',
+      detail:
+        `Intervals of different bands overlap (first at ${overlap}); the upstream SDK lets the ` +
+        'last one win, an order the EXCLUSIVE group does not carry.',
+    });
+  }
+  const holes = week.map((minutesOfDay) => uncovered(minutesOfDay));
+  const byHoles = new Map<string, string[]>();
+  holes.forEach((ranges, day) => {
+    if (ranges === '') return;
+    byHoles.set(ranges, [...(byHoles.get(ranges) ?? []), DAY_NAMES[day]!]);
+  });
+  if (byHoles.size > 0) {
+    const listed = [...byHoles].map(([ranges, days]) => `${days.join(',')}: ${ranges}`);
+    warnings.push({
+      code: 'SCHEDULE_NOT_COVERED',
+      category: 'MISSING_DATA',
+      path: '/tariff/import/schedule',
+      detail: `The schedule prices no band over ${listed.join('; ')}; these spans stay unpriced.`,
+    });
+  }
+}
+
+function uncovered(minutesOfDay: Int32Array): string {
+  const ranges: string[] = [];
+  let start: number | undefined;
+  for (let minute = 0; minute <= MINUTES_PER_DAY; minute++) {
+    const free = minute < MINUTES_PER_DAY && minutesOfDay[minute] === -1;
+    if (free && start === undefined) start = minute;
+    if (!free && start !== undefined) {
+      ranges.push(`${clock(start)}-${clock(minute)}`);
+      start = undefined;
+    }
+  }
+  return ranges.join(', ');
+}
+
+function daysOf(value: unknown, path: string): number[] {
+  if (typeof value === 'string') {
+    const set = DAY_SETS[value];
+    if (set === undefined) fail(MALFORMED, path, `Unknown day set ${JSON.stringify(value)}.`);
+    return [...set];
+  }
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(MALFORMED, path, 'days is neither a day set nor a non-empty list of days.');
+  }
+  const days = value.map((day: unknown) => {
+    const index = DAY_NAMES.indexOf(day as (typeof DAY_NAMES)[number]);
+    if (index === -1) fail(MALFORMED, path, `Unknown day ${JSON.stringify(day)}.`);
+    return index;
+  });
+  return [...new Set(days)].sort((a, b) => a - b);
+}
+
+function dayKey(days: readonly number[]): string {
+  for (const [name, set] of Object.entries(DAY_SETS)) {
+    if (set.join() === days.join()) return name;
+  }
+  return days.map((day) => DAY_NAMES[day]).join('-');
+}
+
+/** Minutes since midnight of an upstream `HH:MM`; `24:00` only as an end. */
+function minutes(value: unknown, path: string, isEnd: boolean): number {
+  const match = typeof value === 'string' ? /^([01]\d|2[0-4]):([0-5]\d)$/.exec(value) : null;
+  const total = match === null ? NaN : Number(match[1]) * 60 + Number(match[2]);
+  if (!(total <= MINUTES_PER_DAY) || (!isEnd && total === MINUTES_PER_DAY)) {
+    fail(MALFORMED, path, `${JSON.stringify(value)} is not a local time HH:MM up to 24:00.`);
+  }
+  return total;
+}
+
+function clock(total: number): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+/** Features dropped without changing an import price. */
+function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
+  const dropped: UnmappedFeature[] = [];
+  if (tariff.export !== undefined) {
+    dropped.push({
+      code: 'NON_ENERGY_DIMENSION',
+      category: 'UNSUPPORTED_FEATURE',
+      source: 'tariff.export',
+      path: '/tariff/export',
+      detail:
+        'The feed-in (export) rate structure is not carried: ETP 0.1 prices consumed energy ' +
+        'only (FEED_IN_ENERGY is registered for later versions, Annex C).',
+    });
+  }
+  if (Array.isArray(tariff.controlledLoad) && tariff.controlledLoad.length > 0) {
+    dropped.push({
+      code: 'OTHER',
+      category: 'UNSUPPORTED_FEATURE',
+      source: 'tariff.controlledLoad',
+      path: '/tariff/controlledLoad',
+      detail:
+        'Rates of separately metered controlled-load circuits are not carried: ETP 0.1 has no ' +
+        'metering register or circuit dimension.',
+    });
+  }
+  if (Array.isArray(tariff.demand) && tariff.demand.length > 0) {
+    dropped.push({
+      code: 'POWER_BASED_CHARGE',
+      category: 'UNSUPPORTED_FEATURE',
+      source: 'tariff.demand',
+      path: '/tariff/demand',
+      detail: 'Demand charges per kW are not carried: ETP 0.1 has no DEMAND dimension.',
+    });
+  }
+  return dropped;
+}
+
+interface Licence {
+  readonly licence: string;
+  readonly attribution?: string;
+  readonly finding?: ConversionFinding;
+}
+
+/** The entry's `meta.license` in the three forms of §3.6, with its LICENSING finding. */
+function licenceOf(license: string, source: unknown): Licence {
+  if (license === 'CC0-1.0') return { licence: 'CC0-1.0' };
+  if (license === 'CC-BY-4.0') {
+    return {
+      licence: 'CC-BY-4.0',
+      finding: {
+        code: 'ATTRIBUTION_REQUIRED',
+        category: 'LICENSING',
+        path: '/meta/license',
+        detail:
+          'CC-BY-4.0 requires attributing the licensor on reuse; the entry names it only in ' +
+          'its notes and sourceUrl.',
+      },
+    };
+  }
+  if (source === 'cdr') {
+    return {
+      licence: AER_TERMS,
+      attribution: AER_ATTRIBUTION,
+      finding: {
+        code: 'ATTRIBUTION_REQUIRED',
+        category: 'LICENSING',
+        path: '/meta/license',
+        detail: 'AER CDR data has no open licence; any display must carry the AER attribution.',
+      },
+    };
+  }
+  return {
+    licence: OTHER_TERMS,
+    finding: {
+      code: 'LICENCE_NOT_OPEN',
+      category: 'LICENSING',
+      path: '/meta/license',
+      detail:
+        'The catalogue records this entry under terms other than CC0-1.0 or CC-BY-4.0; reuse ' +
+        'and redistribution rights follow the source named in the entry notes.',
+    },
+  };
+}
+
+function provenance(
+  meta: Record<string, unknown>,
+  id: string,
+  licence: Licence,
+  options: OpenEnergyTariffsImportOptions,
+): TariffPlanProvenance {
+  const attribution =
+    licence.attribution ??
+    (licence.licence === 'CC-BY-4.0'
+      ? `${meta.provider as string}, via the open-energy-tariffs catalogue entry ${id}` +
+        (typeof meta.sourceUrl === 'string' ? ` (source: ${meta.sourceUrl})` : '')
+      : undefined);
+  return {
+    format: OPEN_ENERGY_TARIFFS_V1_FORMAT,
+    sourceId: id,
+    ...(options.uri === undefined ? {} : { uri: options.uri }),
+    ...(options.retrievedAt === undefined ? {} : { retrievedAt: options.retrievedAt }),
+    licence: licence.licence,
+    ...(attribution === undefined ? {} : { attribution }),
+    notes: [
+      ...(options.revision === undefined ? [] : [`Upstream revision ${options.revision}.`]),
+      ...(typeof meta.notes === 'string' && meta.notes !== '' ? [meta.notes] : []),
+      ...(meta.verified === true
+        ? []
+        : ['Upstream marks these rates as not verified against an authoritative source.']),
+    ],
+  };
+}
+
+/** The entry's fields the pivot has no member for, verbatim. */
+function extension(
+  meta: Record<string, unknown>,
+  tariff: Record<string, unknown>,
+): Record<string, unknown> {
+  const structure = tariff.import as Record<string, unknown>;
+  return {
+    meta: Object.fromEntries(Object.entries(meta).filter(([key]) => !MAPPED_META.has(key))),
+    ...(structure.bands === undefined ? {} : { importBands: structure.bands }),
+    ...(tariff.seasons === undefined ? {} : { seasons: tariff.seasons }),
+  };
+}
+
+function timeZoneOf(value: unknown): string {
+  if (value === undefined) {
+    fail(
+      ['TIME_ZONE_NOT_STATED', 'MISSING_DATA'],
+      '/meta/timezone',
+      'The entry has no meta.timezone; its local times cannot be placed in time.',
+    );
+  }
+  const iana = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z][A-Za-z0-9_+-]*)*$/;
+  if (typeof value === 'string' && iana.test(value)) {
+    try {
+      Temporal.PlainDate.from('2026-01-01').toZonedDateTime(value);
+      return value;
+    } catch {
+      // Unknown zone: reported below.
+    }
+  }
+  fail(
+    ['TIME_ZONE_UNKNOWN', 'MISSING_DATA'],
+    '/meta/timezone',
+    `meta.timezone ${JSON.stringify(value)} is not a known IANA zone.`,
+  );
+}
+
+/** A non-negative JSON number as an exact decimal string, never rounded. */
+function rate(value: unknown, path: string): DecimalString {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    fail(MALFORMED, path, `${JSON.stringify(value)} is not a non-negative number.`);
+  }
+  return new Decimal(value).toFixed();
+}
+
+function localDate(value: unknown, path: string): LocalDate {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    fail(MALFORMED, path, `${JSON.stringify(value)} is not a YYYY-MM-DD date.`);
+  }
+  try {
+    return Temporal.PlainDate.from(value, { overflow: 'reject' }).toString();
+  } catch {
+    fail(MALFORMED, path, `${value} is not a calendar date.`);
+  }
+}
+
+function text(object: Record<string, unknown>, field: string, path: string): string {
+  const value = object[field];
+  if (typeof value !== 'string' || value === '') {
+    fail(MALFORMED, `${path}/${field}`, `${field} is not a non-empty string.`);
+  }
+  return value;
+}
+
+function record(value: unknown, path: string): Record<string, unknown> {
+  if (!isRecord(value)) fail(MALFORMED, path, 'The value is not an object.');
+  return value;
+}
+
+/** The v1 schema is closed (`additionalProperties: false`): an unknown member is refused. */
+function closed(object: Record<string, unknown>, fields: readonly string[], path: string): void {
+  const unknown = Object.keys(object).find((key) => !fields.includes(key));
+  if (unknown !== undefined) {
+    fail(
+      ['UNKNOWN_MEMBER', 'UNSUPPORTED_FEATURE'],
+      `${path}${jsonPointer(unknown)}`,
+      `Member ${unknown} is not part of the v1 schema at ${path === '' ? 'the root' : path}.`,
+    );
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

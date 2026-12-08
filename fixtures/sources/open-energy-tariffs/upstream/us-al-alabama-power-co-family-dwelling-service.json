@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "id": "us-al-alabama-power-co-family-dwelling-service",
+    "schemaVersion": "1",
+    "country": "US",
+    "region": "AL",
+    "provider": "Alabama Power Co",
+    "plan": "Family Dwelling Service",
+    "currency": "USD",
+    "unit": "kWh",
+    "timezone": "America/Chicago",
+    "source": "urdb",
+    "sourceUrl": "https://apps.openei.org/USURDB/rate/view/53c3fb575257a3d37e5b36b6",
+    "license": "CC0-1.0",
+    "updated": "2026-12-05",
+    "verified": false,
+    "notes": "Imported from OpenEI URDB (CC0). User-submitted data — verify against an authoritative source/bill. Seasonal variation across months was not modelled (v1); used January.",
+    "coverage": {
+      "utilityId": "195"
+    }
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "p0",
+          "name": "Period 1",
+          "rate": 0.10751
+        },
+        {
+          "id": "p1",
+          "name": "Period 2",
+          "rate": 0.10751
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "p0"
+        }
+      ]
+    },
+    "supply": {
+      "daily": 0.48127
+    }
+  }
+}

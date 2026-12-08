@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "id": "xx-synthetic-sdk-cost-test-tou",
+    "schemaVersion": "1",
+    "country": "AU",
+    "provider": "Synthetic",
+    "plan": "SDK cost test TOU",
+    "currency": "AUD",
+    "unit": "kWh",
+    "timezone": "Australia/Sydney",
+    "source": "manual",
+    "sourceUrl": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/packages/sdk-js/cost.test.mjs",
+    "license": "CC0-1.0",
+    "updated": "2026-12-08",
+    "verified": false,
+    "notes": "SYNTHETIC: the `tou` tariff of packages/sdk-js/cost.test.mjs:6-16 at 2c18d5b wrapped in a v1 entry, so the importer can be checked against the SDK test's expected hourly rates (cost.test.mjs:25-31)."
+  },
+  "tariff": {
+    "kind": "tou",
+    "supply": {
+      "daily": 0.5
+    },
+    "import": {
+      "bands": [
+        {
+          "id": "pk",
+          "name": "Peak",
+          "rate": 0.4
+        },
+        {
+          "id": "off",
+          "name": "Off",
+          "rate": 0.1
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "00:00",
+          "to": "07:00",
+          "band": "off"
+        },
+        {
+          "days": "all",
+          "from": "07:00",
+          "to": "22:00",
+          "band": "pk"
+        },
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "24:00",
+          "band": "off"
+        }
+      ]
+    }
+  }
+}

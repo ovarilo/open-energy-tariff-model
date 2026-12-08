@@ -1,0 +1,169 @@
+# open-energy-tariffs → ETP 0.1 mapping
+
+Status: implemented by `src/importers/open-energy-tariffs/` (issue #64).
+Gaps: [docs/research/gaps/open-energy-tariffs.md](../research/gaps/open-energy-tariffs.md).
+Prior survey: [docs/research/open-energy-tariffs.md](../research/open-energy-tariffs.md)
+(revision `0fcb9f1`).
+
+## Source
+
+|                 |                                                                                                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository      | https://github.com/botts7/open-energy-tariffs                                                                                                                                                                                    |
+| Pinned revision | `2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7` (2026-12-08), no tag or release                                                                                                                                                       |
+| Input format    | One JSON entry per plan under `tariffs/<CC>/…`, canonical schema v1 `schema/v1/tariff.schema.json` (`meta.schemaVersion: "1"`). The schema, LICENSE, LICENSING.md, ARCHITECTURE.md and the JS SDK are unchanged since `0fcb9f1`. |
+| Size at the pin | 10,951 entries in 72 country directories, 35 currencies; 9,932 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                |
+| Code licence    | MIT text with an appended data note; GitHub reports `NOASSERTION` (LICENSE:23-28)                                                                                                                                                |
+| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (97), `other` (10,503)                                                                                                                                                   |
+| Format id       | `open-energy-tariffs/v1` (`OPEN_ENERGY_TARIFFS_V1_FORMAT`)                                                                                                                                                                       |
+
+The importer reads one already-parsed entry (`importOpenEnergyTariffsEntry`).
+It does no I/O, runs no upstream code and copies no catalogue data. Upstream's
+own semantics are read from the schema and, where the schema is silent, from
+the SDK (`packages/sdk-js/cost.mjs`, `index.mjs`).
+
+## Inputs besides the entry
+
+| Option               | Req. | Rule                                                                                                                                                                                                            |
+| -------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priceBasis`         | yes  | Whether rates include taxes. The catalogue has no tax field; without it the result is `UNSUPPORTED`, `MISSING_DATA` `PRICE_BASIS_NOT_STATED`. When given, an `ASSUMPTION` `PRICE_BASIS_FROM_CALLER` records it. |
+| `revision`           | no   | Catalogue commit SHA; goes to `provenance.notes` and, through `openEnergyTariffsReportSource(entry, revision)`, to the report's `source.revision`.                                                              |
+| `uri`, `retrievedAt` | no   | Copied to `provenance`.                                                                                                                                                                                         |
+
+## Field mapping
+
+| Upstream                                                                                                                                                                                       | ETP 0.1                                                              | Notes                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `meta.id`                                                                                                                                                                                      | `plan.id`, `provenance.sourceId`, report `sourceId`                  | Upstream's stable, repo-unique slug.                                                                                                             |
+| `meta.schemaVersion`                                                                                                                                                                           | —                                                                    | Must be `"1"`, else `UNSUPPORTED_SCHEMA_VERSION`.                                                                                                |
+| `meta.plan`                                                                                                                                                                                    | `plan.name`                                                          |                                                                                                                                                  |
+| `meta.provider`                                                                                                                                                                                | `plan.provider.name`                                                 | No provider id upstream.                                                                                                                         |
+| `meta.currency`                                                                                                                                                                                | `plan.currency`                                                      | ISO 4217 as is.                                                                                                                                  |
+| `meta.timezone`                                                                                                                                                                                | `plan.timeZone`                                                      | Missing: `TIME_ZONE_NOT_STATED`; not a known IANA zone: `TIME_ZONE_UNKNOWN` (both `MISSING_DATA`, `UNSUPPORTED`). Never inferred from `country`. |
+| `meta.unit`                                                                                                                                                                                    | —                                                                    | Absent or `kWh`; anything else is `UNSUPPORTED_UNIT`.                                                                                            |
+| `meta.license`, `meta.source`                                                                                                                                                                  | `provenance.licence`, `attribution`, a `LICENSING` finding           | See [Licences](#licences).                                                                                                                       |
+| `meta.notes`                                                                                                                                                                                   | `provenance.notes`                                                   | Verbatim, with the revision and, unless `verified` is true, a "not verified" note.                                                               |
+| `meta.country`, `region`, `regions`, `distributor`, `source`, `sourceUrl`, `sourceId`, `sourceUpdated`, `updated`, `verified`, `verifiedAgainst`, `contributor`, `coverage`, `unit`, `license` | extension `meta`                                                     | Verbatim, in the non-required extension `OPEN_ENERGY_TARIFFS_EXTENSION`. `updated` is a verification date, not `publishedAt`.                    |
+| `tariff.validFrom`                                                                                                                                                                             | `versions[0].effective.from`                                         | Absent ("always"): `0001-01-01` with `ASSUMPTION` `VALID_FROM_NOT_STATED`. No `effective.to`: the entry is the current one.                      |
+| —                                                                                                                                                                                              | `versions[0].id`                                                     | `<meta.id>@<effective.from>`.                                                                                                                    |
+| `tariff.kind: flat`, `import.flatRate`                                                                                                                                                         | group `energy-group` (EXCLUSIVE), element `import-flat`, `ENERGY`    |                                                                                                                                                  |
+| `tariff.kind: tou`, `import.bands` + `import.schedule`                                                                                                                                         | group `energy-group` (EXCLUSIVE), one element per band and day set   | See [Schedule](#schedule).                                                                                                                       |
+| `band.name`, `role`, `color`, an unused band                                                                                                                                                   | extension `importBands`                                              | Verbatim band list.                                                                                                                              |
+| `band.seasonRates`, `tariff.seasons`                                                                                                                                                           | —                                                                    | Non-empty `seasonRates`: `UNSUPPORTED` `SEASONAL_RATES`. `seasons` without rates travel in the extension.                                        |
+| `band.tiers`                                                                                                                                                                                   | —                                                                    | Non-empty: `UNSUPPORTED` `CONSUMPTION_TIERS`.                                                                                                    |
+| `tariff.supply.daily`                                                                                                                                                                          | group `supply-group`, element `supply`, `SUBSCRIPTION` `period: DAY` | Absent: no component (never `"0"`).                                                                                                              |
+| `tariff.export`                                                                                                                                                                                | —                                                                    | Unmapped `NON_ENERGY_DIMENSION` (`UNSUPPORTED_FEATURE`): `PARTIAL`.                                                                              |
+| `tariff.controlledLoad`                                                                                                                                                                        | —                                                                    | Unmapped `OTHER` (`UNSUPPORTED_FEATURE`): `PARTIAL`.                                                                                             |
+| `tariff.demand`                                                                                                                                                                                | —                                                                    | Unmapped `POWER_BASED_CHARGE` (`UNSUPPORTED_FEATURE`): `PARTIAL`.                                                                                |
+| any other member (`history`, …)                                                                                                                                                                | —                                                                    | The v1 schema is closed: `UNKNOWN_MEMBER`, `UNSUPPORTED`.                                                                                        |
+
+`priceBasis` comes from the caller and `calendarReferences` is empty: the
+catalogue has no day-type calendar (Tempo is not modelled upstream,
+ARCHITECTURE.md:126).
+
+### Prices
+
+Every rate is a non-negative JSON number. It becomes the decimal string of its
+shortest round-trip representation, with no rounding and no exponent
+(`1e-08` → `"0.00000001"`, `0.39656364` stays as is). The entry arrives
+parsed, so a lexeme lost by JSON parsing cannot be detected (RFC §12.4) and no
+`PRECISION_LOSS` is reported.
+
+### Schedule
+
+- `days`: `all` → no `daysOfWeek`; `weekday` → MONDAY–FRIDAY; `weekend` →
+  SATURDAY–SUNDAY (as the SDK's `WD`/`WE`); a list of `mon…sun` → those days in
+  ISO order, duplicates removed.
+- `from`/`to`: `HH:MM`, `to` exclusive, `24:00` only as an end. A time past
+  `24:00` (the pattern allows `24:59`) is refused.
+- `from > to` wraps midnight: `[from, 24:00)` and `[00:00, to)` (ETP-SEM-012).
+- `from == to`: undefined by the schema; read as the whole day like the SDK,
+  with `ASSUMPTION` `EQUAL_BOUNDS_WHOLE_DAY` and status `PARTIAL`.
+- Intervals of one band and one day set become one element
+  `import-<band id>-<all|weekday|weekend|mon-…>`, with windows merged and
+  sorted, in the order the schedule first names them. Ids and content are
+  therefore stable under a reordering of `days`.
+- Minutes no interval covers: `SCHEDULE_NOT_COVERED` (`MISSING_DATA`,
+  `PARTIAL`); resolution gives `NO_APPLICABLE_COMPONENT` gaps, never a default
+  band (the SDK falls back to the first band).
+- Minutes two bands claim: `OVERLAPPING_INTERVALS` (`UNSUPPORTED_FEATURE`,
+  `PARTIAL`); resolution gives `AMBIGUOUS_COMPONENTS` gaps (the SDK lets the
+  last interval win). None occurs at the pin.
+- An interval naming an unknown band: `UNKNOWN_BAND`, `UNSUPPORTED`.
+
+### Licences
+
+| `meta.license`            | `provenance.licence`                               | `attribution`                                                                        | Finding                            |
+| ------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------- |
+| `CC0-1.0`                 | `CC0-1.0`                                          | —                                                                                    | none                               |
+| `CC-BY-4.0`               | `CC-BY-4.0`                                        | `<provider>, via the open-energy-tariffs catalogue entry <id> (source: <sourceUrl>)` | `LICENSING` `ATTRIBUTION_REQUIRED` |
+| `other`, `source: cdr`    | the AER CDR Product Reference Data terms, in words | the AER notice of upstream ATTRIBUTION.md                                            | `LICENSING` `ATTRIBUTION_REQUIRED` |
+| `other`, any other source | words pointing at the terms in the entry notes     | —                                                                                    | `LICENSING` `LICENCE_NOT_OPEN`     |
+
+The importer never turns free-text notes ("Licence Ouverte / Etalab 2.0",
+"OGDL") into an SPDX id. `LICENSING` does not mark a loss: an `other` entry
+can be `LOSSLESS`.
+
+## Feature compatibility
+
+| Feature                                                       | Status                                           | Entries at the pin |
+| ------------------------------------------------------------- | ------------------------------------------------ | ------------------ |
+| Identity, name, provider, currency, zone                      | LOSSLESS                                         | all with a zone    |
+| Flat import rate                                              | LOSSLESS                                         | 5,031              |
+| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                         | 5,920              |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                | 10,739             |
+| `validFrom`                                                   | LOSSLESS                                         | 668                |
+| Missing `validFrom` ("always")                                | LOSSLESS with ASSUMPTION (sentinel `0001-01-01`) | 10,283             |
+| Band labels, roles, colours, region, coverage, verification   | LOSSLESS (non-required extension)                | all                |
+| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                  | 77                 |
+| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)     | 3                  |
+| Feed-in (`export`)                                            | PARTIAL (dropped, reported)                      | 9,300              |
+| Controlled-load circuits                                      | PARTIAL (dropped, reported)                      | 5,241              |
+| Demand charges (reserved v1.1)                                | PARTIAL (dropped, reported)                      | 0                  |
+| Seasonal rates                                                | UNSUPPORTED                                      | 2                  |
+| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                      | 0                  |
+| Missing time zone                                             | UNSUPPORTED                                      | 35                 |
+| Tax basis                                                     | from the caller (ASSUMPTION), else UNSUPPORTED   | all                |
+| `history[]` (documented, schema-rejected)                     | UNSUPPORTED                                      | 0                  |
+
+Whole catalogue at the pin, imported with `priceBasis: TAX_INCLUDED` by
+`bun run test:open-energy-tariffs-release`: 10,951 entries, 1,323
+`LOSSLESS`, 9,591 `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2
+`SEASONAL_RATES`); every plan is schema- and semantically valid.
+
+## Versions and identity
+
+One entry is one plan with one version. The plan id is `meta.id`, stable
+across catalogue commits. The version id is `<meta.id>@<validFrom>`:
+
+- a new `validFrom` with new rates gives a new version id and content hash;
+- a rate corrected in place (same `validFrom`) keeps the version id and gets a
+  new content hash, which is how RFC §8.2 detects a correction;
+- a re-verification that only changes `meta.updated` keeps the version hash
+  and changes the plan revision hash (the extension carries `updated`).
+
+Upstream overwrites one file per plan and its documented `history[]` is
+rejected by its own schema, so past versions exist only in older commits
+(GAP-010).
+
+## Tests and fixtures
+
+- `tests/importers/open-energy-tariffs.test.ts`: three upstream entries
+  copied verbatim (Ontario CAD CC0, Cerius DKK CC-BY-4.0, Alabama USD CC0) and
+  synthetic entries (French HP/HC, AU CDR with export, controlled load and an
+  equal-bound interval, AU CDR with minute holes, Taipower-like seasons, the
+  upstream SDK test tariff). Plans are checked with the pivot schema and
+  semantic validator and resolved with `resolvePlan`; the SDK test vector
+  (`packages/sdk-js/cost.test.mjs:25-31`) is reproduced hour by hour.
+- `tests/integration/open-energy-tariffs-release.test.ts`, gated by
+  `OPEN_ENERGY_TARIFFS_DIR`: the whole catalogue of a local clone.
+- Fixtures and their licences: [fixtures/README.md](../../fixtures/README.md).
+
+## Limitations
+
+- Prices in the catalogue are a mix of retail, network-only (DK `nettarif`)
+  and regulated tariffs; the entry does not say which, beyond notes.
+- Upstream approximations are carried, not detected: URDB entries that flatten
+  seasons ("used January"), French off-peak windows fixed to 22:00–06:00
+  (GAP-012), kVA only in names (GAP-013).
+- Dynamic tariffs are not stored upstream; Tempo is not modelled upstream.

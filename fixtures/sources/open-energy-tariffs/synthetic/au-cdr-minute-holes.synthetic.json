@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "id": "au-sa-sa-power-networks-synthetic-retailer-business-standing",
+    "schemaVersion": "1",
+    "country": "AU",
+    "region": "SA",
+    "distributor": "SA Power Networks",
+    "provider": "Synthetic Retailer",
+    "plan": "Synthetic Business Standing",
+    "currency": "AUD",
+    "unit": "kWh",
+    "timezone": "Australia/Adelaide",
+    "source": "cdr",
+    "sourceUrl": "https://www.aer.gov.au/energy-product-reference-data",
+    "license": "other",
+    "updated": "2026-11-20",
+    "verified": false,
+    "notes": "SYNTHETIC: shaped like tariffs/AU/SA/dodo/business-standing--sa-power-networks.json at 2c18d5b, whose intervals end at :29 and leave one-minute holes; rates are invented."
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "rate": 0.69,
+          "role": "peak"
+        },
+        {
+          "id": "off-peak",
+          "name": "Off-Peak",
+          "rate": 0.32,
+          "role": "offpeak"
+        },
+        {
+          "id": "shoulder",
+          "name": "Shoulder",
+          "rate": 0.39656364,
+          "role": "shoulder"
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "06:30",
+          "to": "09:29",
+          "band": "peak"
+        },
+        {
+          "days": "all",
+          "from": "16:30",
+          "to": "23:29",
+          "band": "peak"
+        },
+        {
+          "days": "all",
+          "from": "23:30",
+          "to": "06:29",
+          "band": "off-peak"
+        },
+        {
+          "days": "all",
+          "from": "09:30",
+          "to": "16:29",
+          "band": "shoulder"
+        }
+      ]
+    },
+    "supply": {
+      "daily": 1.6871
+    }
+  }
+}
