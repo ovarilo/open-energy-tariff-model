@@ -838,6 +838,51 @@ describe('Gladys v2: unsupported input', () => {
       'MALFORMED_FIELD',
     ],
     [
+      'no consumption rule and no fallback',
+      edited((t) => {
+        energy(t).rules = [];
+        delete energy(t).fallback;
+      }),
+      'synthetic-base',
+      'MISSING_ENERGY_PRICE',
+    ],
+    [
+      'only dated rules and no fallback: the latest version has no energy price',
+      edited((t) => delete energy(t).fallback),
+      'synthetic-base',
+      'MISSING_ENERGY_PRICE',
+    ],
+    [
+      'a zero fallback price, the upstream mark of a range without consumption row',
+      edited((t) => (energy(t).fallback.price = 0)),
+      'synthetic-base',
+      'MISSING_ENERGY_PRICE',
+    ],
+    [
+      'a zero rule price',
+      edited((t) => (energy(t).rules[0].price = 0)),
+      'synthetic-base',
+      'MISSING_ENERGY_PRICE',
+    ],
+    [
+      'a price above 1e30',
+      edited((t) => (energy(t).fallback.price = 1e31)),
+      'synthetic-base',
+      'MALFORMED_FIELD',
+    ],
+    [
+      'a price below 1e-30',
+      edited((t) => (energy(t).fallback.price = 1e-31)),
+      'synthetic-base',
+      'MALFORMED_FIELD',
+    ],
+    [
+      'a subscription amount of the largest JSON number',
+      edited((t) => (t.tariff.components[1].amount = Number.MAX_VALUE)),
+      'synthetic-base',
+      'MALFORMED_FIELD',
+    ],
+    [
       'overlapping dated blocks',
       edited((t) =>
         energy(t).rules.push({

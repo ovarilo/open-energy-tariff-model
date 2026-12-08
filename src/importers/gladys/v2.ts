@@ -81,6 +81,8 @@ const WEEKDAYS: Readonly<Record<string, DayOfWeek>> = {
 };
 const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = { day: 'DAY', month: 'MONTH' };
 const TIME = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+/** Prices beyond 1e±30 are refused: no tariff needs them (the tariff-core bound). */
+const MAX_DECIMAL_EXPONENT = 30;
 
 /** A local date range: `from` inclusive, `to` exclusive, absent when open-ended. */
 interface Range {
@@ -220,6 +222,13 @@ function importOrFail(
   let usesCalendar = false;
   const versions = ranges.map((range): TariffPlanVersion => {
     const elements = energyElements(rules, fallback, range, energyKey);
+    if (elements.length === 0) {
+      fail(
+        ['MISSING_ENERGY_PRICE', 'MISSING_DATA'],
+        `${where.name}: no consumption rule and no fallback price over ${describe(range)}.`,
+        energyAt.at(),
+      );
+    }
     usesCalendar ||= elements.some((e) => e.conditions?.calendarValue !== undefined);
     const subscriptions = fixed.filter((f) => f.dates === undefined || sameRange(f.dates, range));
     const ids = new UniqueIds();
@@ -471,7 +480,7 @@ function ruleOf(value: unknown, calendars: readonly string[], where: Where): Rul
       where.at('price_from_calendar'),
     );
   }
-  const price = decimalOf(value.price, `${where.name}: price`, where.at('price'));
+  const price = energyPriceOf(value.price, where);
   const label = typeof value.label === 'string' && value.label !== '' ? value.label : undefined;
   const when = value.when ?? {};
   if (!isRecord(when)) fail(MALFORMED, `${where.name}: when is not an object.`, where.at('when'));
@@ -630,7 +639,34 @@ function decimalOf(value: unknown, where: string, path: string): DecimalString {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     fail(MALFORMED, `${where} ${JSON.stringify(value)} is not a non-negative number.`, path);
   }
-  return new Decimal(String(value)).toFixed();
+  const price = new Decimal(String(value));
+  if (!price.isZero() && Math.abs(price.e) > MAX_DECIMAL_EXPONENT) {
+    fail(
+      MALFORMED,
+      `${where} ${JSON.stringify(value)} is outside 1e±${MAX_DECIMAL_EXPONENT}; no tariff ` +
+        'price needs it.',
+      path,
+    );
+  }
+  return price.toFixed();
+}
+
+/**
+ * A consumption price: zero is refused, never imported as a free tariff, since
+ * energy-contracts writes `{ price: 0 }` for a range without consumption row
+ * (GLADYS-GAP-011), where the v1 importer finds no price.
+ */
+function energyPriceOf(value: unknown, where: Where): DecimalString {
+  const price = decimalOf(value, `${where.name}: price`, where.at('price'));
+  if (new Decimal(price).isZero()) {
+    fail(
+      ['MISSING_ENERGY_PRICE', 'MISSING_DATA'],
+      `${where.name}: consumption price 0 is how energy-contracts marks a range without ` +
+        'consumption price; it is not imported as a free tariff.',
+      where.at('price'),
+    );
+  }
+  return price;
 }
 
 function fixedOf(component: Record<string, unknown>, where: Where): Fixed {
