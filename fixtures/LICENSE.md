@@ -8,7 +8,7 @@ files under `fixtures/` are licensed separately.
 Every file under `fixtures/` is synthetic data written by this project and is
 dedicated to the public domain under
 [CC0-1.0](../LICENSES/CC0-1.0.txt), except the two files listed below. This
-covers the synthetic Gladys v1-shape input, the synthetic
+covers the synthetic Gladys v1- and v2-shape inputs, the synthetic
 calendars, the native OCPI tariff, the research fixtures and the example
 `tempo:refresh` subscriptions.
 

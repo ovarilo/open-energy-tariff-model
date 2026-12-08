@@ -7,6 +7,11 @@
   - `contracts-v2.json`, sha256 `9eea2109…fef4`.
 - **Gladys core inspected:** https://github.com/GladysAssistant/Gladys at `6632ec8190088c0b0b2bb052cbd812d1b7a0c865` (2026-11-30). Latest release: `v5.3.6`.
 - **Date of inspection:** 2026-11-30
+- **Re-inspected 2026-12-08 (#34):** energy-contracts `main` and its latest release are unchanged
+  (`207bf96`, same asset hashes); Gladys core `master` is at
+  `fe3e6dc3ea96e38cfa5eb9416f08349977553e88`. The v2 importer and its mapping are in
+  [docs/sources/gladys.md](../sources/gladys.md), its gaps in
+  [gaps/gladys.md](gaps/gladys.md).
 - **Software licence:**
   - **energy-contracts has no licence file.** `gh api repos/GladysAssistant/energy-contracts/license` returns 404, and `git ls-files` lists no LICENSE. The only signal is `"license": "ISC"` in the npm metadata (`package.json:11`). The README states no licence.
   - One exception: `lib/gladys/convertPriceRows.js:1-11` carries a header "Copied from Gladys Assistant v5.3.3 … Apache License 2.0".

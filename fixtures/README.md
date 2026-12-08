@@ -18,6 +18,7 @@ repository and transform it in memory; see
 | File                                                       | Kind              | Licence    | Version                                    |
 | ---------------------------------------------------------- | ----------------- | ---------- | ------------------------------------------ |
 | `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic         | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
+| `sources/gladys/contracts-v2.synthetic-6kva.json`          | synthetic         | CC0-1.0    | the same prices, in the v2 template format |
 | `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real              | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30   |
 | `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json` | real, one removed | etalab-2.0 | derived from the sample above              |
 | `calendars/synthetic/fr-tempo-spring-dst-2026.json`        | synthetic         | CC0-1.0    | 2026-03-28 to 2026-03-30                   |
@@ -46,6 +47,25 @@ repository and transform it in memory; see
   10 000 integers, monthly subscription). Two versions: 2026-02-01 to
   2026-07-31 (inclusive `end_date`) and 2026-08-01 open-ended. Tempo slots are
   the Gladys half-hour lists (off-peak 22:00–06:00, peak 06:00–22:00).
+
+## Gladys v2-shape input
+
+### `sources/gladys/contracts-v2.synthetic-6kva.json` (synthetic, CC0-1.0)
+
+- **Layout:** the energy-contracts `contracts-v2.json` release asset
+  (`{ templates, calendars }`, one template per key and subscribed power), as
+  `process-v2.js` writes it at `207bf965dc12cbd954953d8e083a462d1e9cee43`
+  (re-inspected 2026-12-08). Only the format is reused; no Gladys file is
+  copied.
+- **Values:** the v1 synthetic fixture above, translated by hand with the
+  algorithm of `process-v2.js` (`buildVariantTariff`, `uncoveredSpans`) and
+  `lib/gladys/convertPriceRows.js`, never by running upstream code: the latest
+  range gives the undated rules and the `fallback`, the 2026-02-01 range gives
+  rules dated `{from: 2026-02-01, to: 2026-07-31}` placed first, and the
+  back-filled `subscription-1970-01-01` copy covers 1970-01-01 to 2026-01-31.
+  Prices are decimal EUR numbers (`0.18`, `15.5`), as `rowPrice` divides the
+  v1 integers. `tests/importers/gladys-v2.test.ts` checks that both fixtures
+  resolve to the same prices.
 
 ## Real sources used by gated tests
 
@@ -113,6 +133,14 @@ files; they check the SHA-256 first and transform the data in memory only.
   `edf-tempo` 6 kVA versions have the same components, applicability and
   effective ranges as the synthetic fixture, prices left out. On 2026-11-30:
   5 passed.
+- **v2 asset (optional):** set `GLADYS_CONTRACTS_V2_JSON` to the
+  `contracts-v2.json` of the same release, SHA-256
+  `9eea2109925f9f539e2f66e3c64e8dba85b75221ba633981c93d484b6fa8fef4`. The
+  187 templates import `PARTIAL` (back-filled spans, dropped display fields;
+  0 `UNSUPPORTED`); the EDF 6 kVA versions have the shape of the synthetic v2
+  fixture; and every template has the same version starts and the same energy
+  and subscription prices per version as its v1 row set. On 2026-12-08, with
+  both assets: 10 passed, 187 templates compared.
 
 ## History of this directory
 
