@@ -74,6 +74,11 @@
   as the conformance cases and `resolvePlan` already did. `SUBSCRIPTION` components are reported
   for those versions. ETP-SEM-016 (§7.1, §7.4, §13) keeps checking every version effective
   during the requested period, now named so instead of "versions used".
+- RFC editorial fixes: §8.4 now says a producer MUST NOT write `publishedAt` in place of
+  `retrievedAt` or the reverse, where "Neither MUST be substituted" stated no requirement;
+  non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7 is the rule);
+  Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and demand
+  charges (#88).
 
 ### Added
 

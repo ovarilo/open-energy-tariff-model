@@ -720,8 +720,8 @@ A plan without calendar reference has tariff days equal to local dates.
 ### 8.4 Publication time and ingestion time
 
 `publishedAt` is when the source published or last updated the data;
-`retrievedAt` is when a producer ingested it. Neither MUST be substituted for
-the other; an unknown `publishedAt` is omitted. Neither is an effective date:
+`retrievedAt` is when a producer ingested it. A producer MUST NOT write one in
+place of the other; an unknown `publishedAt` is omitted. Neither is an effective date:
 prices follow `effective`, and calendar values follow `tariffDay`.
 
 ### 8.5 Missing, provisional and corrected observations
@@ -1171,7 +1171,7 @@ an OCPI 2.2.1 tariff into ETP is specified field by field in
 ## Annex C. Registered future dimensions (non-normative)
 
 These dimension names are reserved for later versions or profiles. The 0.1
-schema rejects them; a producer MUST NOT emit them in a 0.1 document.
+schema rejects them (Section 4.7), so no 0.1 document holds them.
 
 | Dimension         | Intended meaning                                                  |
 | ----------------- | ----------------------------------------------------------------- |
@@ -1190,14 +1190,16 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 
 ## Annex E. Open questions
 
-| #        | Question                                                                                                               |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| #21      | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
-| #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
-| #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
-| #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #63, #65 | How are taxes and levies represented as components with rates?                                                         |
-| #22      | Content-addressed identifiers beyond version hashes.                                                                   |
+| #   | Question                                                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------------------------- |
+| #21 | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
+| #20 | How are off-peak windows sourced, dated and validated per delivery point?                                              |
+| #71 | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
+| #26 | How are index-based (dynamic) prices represented (Annex D)?                                                            |
+| #84 | How are taxes and levies represented as components with rates? Driven by the #63 and #65 sources.                      |
+| #89 | How are consumption-tiered prices represented (Section 1.2)?                                                           |
+| #88 | How are demand (power-based) charges represented (`DEMAND`, Annex C)?                                                  |
+| #22 | Content-addressed identifiers beyond version hashes.                                                                   |
 
 ## Annex F. References
 
