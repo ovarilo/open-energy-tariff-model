@@ -272,6 +272,39 @@ describe('exportOcpiTariff221', () => {
     ]);
   });
 
+  test('reports PRECISION_LOSS when the VAT quotient needs more than 20 significant digits', () => {
+    // 1.2 × (0.1234 + 1e-25): the quotient rounds to 0.1234 at 20 significant digits.
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.14808000000000000000000012']), {
+        priceBasis: 'TAX_INCLUDED',
+      }),
+      options,
+    );
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(0.1234);
+    const precision = result.unmappedFeatures.filter((f) => f.code === 'PRICE_PRECISION');
+    expect(precision).toEqual([
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: 'v2026-02/energy-00:00',
+        detail:
+          'Source price 0.14808000000000000000000012 / 1.2 = 0.1234000000000000000000001 ' +
+          'is exported as 0.1234 (delta -1e-25)',
+      },
+    ]);
+  });
+
+  test('reports no PRECISION_LOSS for a long tax-included price whose quotient has 4 decimals', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.14808000000000000000000000']), {
+        priceBasis: 'TAX_INCLUDED',
+      }),
+      options,
+    );
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(0.1234);
+    expect(result.unmappedFeatures.map((f) => f.code)).toEqual(['TAXES']);
+  });
+
   test('passes 4-decimal tax-excluded prices through unchanged', () => {
     const result = exportOcpiTariff221(
       schedule(day('2026-06-10', ['00:00', '24:00', '0.1952'])),

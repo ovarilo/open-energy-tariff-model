@@ -36,6 +36,12 @@ export interface OcpiTariffExportOptions {
 /** Private decimal context: the configuration of the shared `Decimal` stays untouched. */
 const Exact = Decimal.clone({ precision: 20, rounding: Decimal.ROUND_HALF_EVEN });
 
+/**
+ * Context for products that must not round: a product only carries the digits
+ * of its operands. Never divide in it, a quotient would be computed to 1e9 digits.
+ */
+const Unrounded = Decimal.clone({ precision: 1e9, rounding: Decimal.ROUND_HALF_EVEN });
+
 const OCPI_DECIMALS = 4;
 
 export function exportOcpiTariff221(
@@ -170,7 +176,20 @@ export function exportedOcpiEnergyPrice(
   if (priceBasis === 'TAX_EXCLUDED') return roundOcpiPrice(source);
   const rate = parseDecimal(vatRatePercent);
   if (rate === undefined) return undefined;
-  return roundOcpiPrice(source.div(new Exact(1).plus(rate.div(100))));
+  return roundOcpiPrice(quotient(source, new Exact(1).plus(rate.div(100))));
+}
+
+/**
+ * `source / divisor` to at least 20 significant digits, and to as many as both
+ * operands hold together, so that a long price keeps its last digits in the
+ * quotient; the loss check itself does not depend on this precision.
+ */
+function quotient(source: Decimal, divisor: Decimal): Decimal {
+  const Wide = Decimal.clone({
+    precision: Math.max(20, source.sd() + divisor.sd()),
+    rounding: Decimal.ROUND_HALF_EVEN,
+  });
+  return new Wide(source).div(divisor);
 }
 
 interface ExportedPrices {
@@ -201,8 +220,11 @@ function exportedPrices(
       invalid.push(price);
       continue;
     }
-    const exact = divisor === undefined ? source : source.div(divisor);
+    const exact = divisor === undefined ? source : quotient(source, divisor);
     const rounded = roundOcpiPrice(exact);
+    // Exact whatever the digit count: `exact` itself may be a rounded quotient.
+    const lossless =
+      divisor === undefined ? rounded.eq(source) : new Unrounded(rounded).times(divisor).eq(source);
     const ocpiPrice = rounded.toFixed(OCPI_DECIMALS);
     const exported = Number(ocpiPrice);
     byPrice.set(price, exported);
@@ -216,7 +238,7 @@ function exportedPrices(
         detail: `Source price ${price} is exported as the JSON number ${String(exported)}: ${ocpiPrice} does not survive as a number (delta ${exportedValue.minus(rounded).toString()})`,
       });
     }
-    if (!rounded.eq(exact)) {
+    if (!lossless) {
       const computation =
         divisor === undefined ? price : `${price} / ${divisor.toString()} = ${exact.toString()}`;
       roundings.push({

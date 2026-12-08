@@ -224,6 +224,14 @@
   excluding VAT. Export conversion cases check the OCPI 2.2.1 schedule exporter, which now has
   its own capability claims in the matrix.
 
+### Fixed
+
+- The OCPI 2.2.1 exporter reports `PRICE_PRECISION` (`PRECISION_LOSS`) for a tax-included price
+  whose VAT quotient needs more than 20 significant digits, such as
+  `0.14808000000000000000000012` at 20 % VAT exported as `0.1234`: the loss is decided exactly,
+  as `rounded × (1 + VAT) ≠ price`, and the quotient keeps as many digits as the price and the
+  divisor hold.
+
 ### Notes
 
 - Prices are decimal strings computed with `decimal.js`, never binary floating point. OCPI prices
