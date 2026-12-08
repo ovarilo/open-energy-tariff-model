@@ -1,6 +1,6 @@
 import type { ConversionResult } from '../../domain/conversion.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
-import { fail, guarded, isRecord, type Bo4eImportOptions } from './common.ts';
+import { fail, guarded, isRecord, ownKey, type Bo4eImportOptions } from './common.ts';
 import { importMakoProduct, isMakoProduct } from './mako-product.ts';
 import { importBo4eTarif } from './tarif.ts';
 import { importBo4eTarifpreisblatt } from './tarifpreisblatt.ts';
@@ -46,10 +46,11 @@ export function importBo4e(
     const typ = document._typ;
     if (typ === 'TARIF') return importBo4eTarif(document, options);
     if (typ === 'TARIFPREISBLATT') return importBo4eTarifpreisblatt(document, options);
-    if (typeof typ === 'string' && NOT_IMPORTED[typ] !== undefined) {
+    const reason = ownKey(NOT_IMPORTED, typ);
+    if (reason !== undefined) {
       fail(
         ['BO4E_OBJECT_NOT_IMPORTED', 'UNSUPPORTED_FEATURE'],
-        `BO4E ${typ} is ${NOT_IMPORTED[typ]}; only TARIF and TARIFPREISBLATT are imported.`,
+        `BO4E ${String(typ)} is ${reason}; only TARIF and TARIFPREISBLATT are imported.`,
         '/_typ',
       );
     }

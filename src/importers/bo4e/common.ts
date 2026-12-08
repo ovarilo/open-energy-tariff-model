@@ -58,14 +58,33 @@ export function fail([code, category]: FailCode, detail: string, path?: string):
   throw new UnsupportedInput({ code, category, ...(path === undefined ? {} : { path }), detail });
 }
 
-/** Runs an import, turning an `UnsupportedInput` into an `UNSUPPORTED` result. */
+/**
+ * Runs an import, turning an `UnsupportedInput` into an `UNSUPPORTED` result.
+ * Any other error is a reading the importer did not foresee (a getter that
+ * throws, a shape no check covers): it is refused as `IMPORT_FAILED` rather
+ * than thrown, so an import never throws on its input.
+ */
 export function guarded<T>(run: () => ConversionResult<T>): ConversionResult<T> {
   try {
     return run();
   } catch (error) {
     if (error instanceof UnsupportedInput) return refused<T>([error.finding]);
-    throw error;
+    return refused<T>([
+      {
+        code: 'IMPORT_FAILED',
+        category: 'UNSUPPORTED_FEATURE',
+        detail: `The document could not be read: ${error instanceof Error ? error.message : String(error)}.`,
+      },
+    ]);
   }
+}
+
+/**
+ * Looks `key` up among the own keys of `table`: a key read from the input
+ * (`constructor`, `toString`, `__proto__`) never reaches `Object.prototype`.
+ */
+export function ownKey<V>(table: Readonly<Record<string, V>>, key: unknown): V | undefined {
+  return typeof key === 'string' && Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
 /**
@@ -142,6 +161,21 @@ export function recordAt(value: unknown, path: string): Record<string, unknown> 
 }
 
 const DECIMAL = /^-?\d+(\.\d+)?$/;
+/**
+ * Most digits a decimal may have on either side of the point: no tariff value
+ * needs 1e±30, and the bound keeps every shift exact (see `EXACT`).
+ */
+export const MAX_DECIMAL_DIGITS = 30;
+
+function checkBound(text: string, path: string): void {
+  const [integer = '', fraction = ''] = text.replace(/^-/, '').split('.');
+  if (integer.replace(/^0+/, '').length > MAX_DECIMAL_DIGITS) {
+    fail(MALFORMED, `${path} ${text} has more than ${MAX_DECIMAL_DIGITS} integer digits.`, path);
+  }
+  if (fraction.length > MAX_DECIMAL_DIGITS) {
+    fail(MALFORMED, `${path} ${text} has more than ${MAX_DECIMAL_DIGITS} fractional digits.`, path);
+  }
+}
 
 /**
  * Reads a BO4E decimal. The schemas type it `number` (`format: decimal`), so
@@ -153,6 +187,7 @@ const DECIMAL = /^-?\d+(\.\d+)?$/;
 export function readDecimal(value: unknown, path: string, findings: Findings): DecimalString {
   if (typeof value === 'string') {
     if (!DECIMAL.test(value)) fail(MALFORMED, `${path} "${value}" is not a decimal.`, path);
+    checkBound(value, path);
     return value;
   }
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -160,6 +195,7 @@ export function readDecimal(value: unknown, path: string, findings: Findings): D
     if (!DECIMAL.test(text)) {
       fail(MALFORMED, `${path} ${text} has no plain decimal form.`, path);
     }
+    checkBound(text, path);
     findings.warnOnce(
       'DECIMAL_FROM_JSON_NUMBER',
       path,
@@ -172,6 +208,13 @@ export function readDecimal(value: unknown, path: string, findings: Findings): D
 }
 
 /**
+ * Wide enough for any bounded decimal (2 × `MAX_DECIMAL_DIGITS`) shifted by
+ * the largest unit conversion: the global decimal.js precision of 20
+ * significant digits would round a long price silently.
+ */
+const EXACT = Decimal.clone({ precision: 2 * MAX_DECIMAL_DIGITS + 10 });
+
+/**
  * Divides a decimal by `10^shift` (a negative shift multiplies) without
  * rounding, keeping the producer's fractional digits shifted: `"32"` ct is
  * `"0.32"` EUR, `"32.10"` ct is `"0.3210"` EUR.
@@ -179,7 +222,7 @@ export function readDecimal(value: unknown, path: string, findings: Findings): D
 export function shiftDecimal(value: DecimalString, shift: number): DecimalString {
   const fraction = value.split('.')[1]?.length ?? 0;
   const digits = Math.max(fraction + shift, 0);
-  const shifted = new Decimal(value).dividedBy(new Decimal(10).pow(shift));
+  const shifted = new EXACT(value).dividedBy(new EXACT(10).pow(shift));
   if (shifted.decimalPlaces() > digits) {
     throw new RangeError(`Shifting ${value} by ${shift} is not exact.`);
   }
@@ -199,8 +242,28 @@ export function localDate(value: unknown, path: string): LocalDate {
   }
 }
 
-export function nextDay(date: LocalDate): LocalDate {
-  return Temporal.PlainDate.from(date).add({ days: 1 }).toString();
+/** The `enddatum` German systems write for "no end" (SAP's end of time). */
+const END_OF_TIME = '9999-12-31';
+
+/**
+ * The exclusive end after an inclusive last day. `9999-12-31` has no day
+ * after it a 0.1 date can write, and producers use it for "no end": it is read
+ * as an open end (`ASSUMPTION END_OF_TIME_AS_OPEN_END`).
+ */
+export function exclusiveEnd(
+  last: LocalDate,
+  path: string,
+  findings: Findings,
+): LocalDate | undefined {
+  if (last === END_OF_TIME) {
+    findings.warn(
+      'END_OF_TIME_AS_OPEN_END',
+      path,
+      `${path} is ${END_OF_TIME}, read as "no end": the version is open-ended.`,
+    );
+    return undefined;
+  }
+  return Temporal.PlainDate.from(last).add({ days: 1 }).toString();
 }
 
 export interface Effective {
@@ -214,7 +277,7 @@ export interface Effective {
  * `enddatum`. A range bounded by times of day or by a duration has no 0.1
  * equivalent: versions take effect at local midnight (§4.3).
  */
-export function effectiveOf(zeitraum: unknown, path: string): Effective {
+export function effectiveOf(zeitraum: unknown, path: string, findings: Findings): Effective {
   const range = recordAt(zeitraum, path);
   for (const field of ['startuhrzeit', 'enduhrzeit', 'dauer'] as const) {
     if (isSet(range[field])) {
@@ -239,7 +302,8 @@ export function effectiveOf(zeitraum: unknown, path: string): Effective {
   if (Temporal.PlainDate.compare(end, from) < 0) {
     fail(MALFORMED, `${path}/enddatum ${end} is before startdatum ${from}.`, `${path}/enddatum`);
   }
-  return { from, to: nextDay(end) };
+  const to = exclusiveEnd(end, `${path}/enddatum`, findings);
+  return to === undefined ? { from } : { from, to };
 }
 
 /** Refuses a BO4E `_version` outside the series the importers read. */
@@ -270,12 +334,28 @@ export function reportUnread(
   for (const [field, value] of Object.entries(object)) {
     if (read.has(field) || !isSet(value)) continue;
     findings.lose(
-      codes[field] ?? 'OTHER',
+      ownKey(codes, field) ?? 'OTHER',
       'UNMAPPED_FIELD',
       pointer(path, field),
       `${pointer(path, field)} has no Energy Tariff Pivot 0.1 equivalent and is not carried.`,
     );
   }
+}
+
+const REGISTER_COUNTS = ['EINTARIF', 'ZWEITARIF', 'MEHRTARIF'] as const;
+export type Registeranzahl = (typeof REGISTER_COUNTS)[number];
+
+/**
+ * Reads a `Registeranzahl`, whatever its case (mako writes `Eintarif`);
+ * an unknown value is refused, not ignored.
+ */
+export function readRegisteranzahl(value: unknown, path: string): Registeranzahl | undefined {
+  const text = optionalString(value, path);
+  if (text === undefined) return undefined;
+  const normalised = text.toUpperCase();
+  const known = REGISTER_COUNTS.find((count) => count === normalised);
+  if (known === undefined) fail(MALFORMED, `${path} ${JSON.stringify(text)} is unknown.`, path);
+  return known;
 }
 
 /** Fields every BO4E object may carry that hold no tariff data. */

@@ -11,8 +11,10 @@ import {
   fail,
   isSet,
   optionalString,
+  ownKey,
   pointer,
   readDecimal,
+  readRegisteranzahl,
   recordAt,
   reportUnread,
   shiftDecimal,
@@ -117,7 +119,7 @@ function shifted(price: string | null, shift: number): PriceValue {
 }
 
 function currencyShift(unit: PositionUnit, path: string): number {
-  const shift = CURRENCY_SHIFT[unit.currency];
+  const shift = ownKey(CURRENCY_SHIFT, unit.currency);
   if (shift === undefined) {
     fail(MALFORMED, `${path}: unknown Waehrungseinheit ${JSON.stringify(unit.currency)}.`, path);
   }
@@ -183,7 +185,7 @@ export function mapTarifpreise(
     const currency = currencyShift(unit, where);
 
     if (isEnergy) {
-      const energyShift = ENERGY_SHIFT[unit.per];
+      const energyShift = ownKey(ENERGY_SHIFT, unit.per);
       if (energyShift === undefined) {
         fail(MALFORMED, `${where}: ${preistyp} is priced per ${unit.per}, not per energy.`, where);
       }
@@ -195,7 +197,7 @@ export function mapTarifpreise(
       return;
     }
 
-    const period = PERIODS[unit.per];
+    const period = ownKey(PERIODS, unit.per);
     if (period === undefined) {
       findings.lose(
         'FIXED_SUBSCRIPTION_CHARGE',
@@ -287,14 +289,12 @@ export function checkRegisters(
   groups: readonly ComponentGroup[],
   path: string,
 ): void {
-  const value = optionalString(registeranzahl, path);
+  const value = readRegisteranzahl(registeranzahl, path);
   if (value === undefined) return;
   const bands = groups
     .find((group) => group.id === 'energy-group')
     ?.elements.some((element) => element.conditions?.contractTimeBand !== undefined);
-  const expected = { EINTARIF: false, ZWEITARIF: true } as Readonly<Record<string, boolean>>;
-  const normalised = value.toUpperCase();
-  if (normalised === 'MEHRTARIF') {
+  if (value === 'MEHRTARIF') {
     fail(
       ['MULTI_REGISTER_TARIFF', 'UNSUPPORTED_FEATURE'],
       `${path} is MEHRTARIF; a price sheet without a Zaehlzeitdefinition cannot say when each ` +
@@ -302,7 +302,7 @@ export function checkRegisters(
       path,
     );
   }
-  if (bands !== undefined && expected[normalised] !== undefined && expected[normalised] !== bands) {
+  if (bands !== undefined && (value === 'ZWEITARIF') !== bands) {
     fail(
       ['INCONSISTENT_REGISTER_PRICES', 'UNSUPPORTED_FEATURE'],
       `${path} is ${value} but the energy prices are ${bands ? 'HT/NT' : 'single-rate'}.`,

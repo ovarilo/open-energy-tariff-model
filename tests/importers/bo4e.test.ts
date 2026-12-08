@@ -466,3 +466,357 @@ describe('importBo4e (format detection)', () => {
     expect(findings(importBo4e(document))).toEqual([`UNSUPPORTED_FEATURE ${code}`]);
   });
 });
+
+describe('lookups keyed by input (prototype keys)', () => {
+  const sheet = fixture('tarifpreisblatt-eintarif.synthetic.json') as {
+    tarifpreise: Record<string, unknown>[];
+  };
+  const tarif = fixture('tarif-time-of-use.synthetic.json');
+  type Slices = { tarifpreiszeitscheiben: Record<string, unknown>[] }[];
+  const firstUnitPreis = (d: Record<string, unknown>) =>
+    (
+      (d.regionspreise as Slices)[0]!.tarifpreiszeitscheiben[0]!.einheitsPreispositionen as {
+        preis: Record<string, unknown>;
+      }[]
+    )[0]!.preis;
+
+  test.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+    'refuses a Tarifpreisblatt einheit or energy bezugseinheit %s',
+    (key) => {
+      for (const field of ['einheit', 'bezugseinheit']) {
+        const hostile = edited(sheet, (d) => {
+          d.tarifpreise[1]![field] = key;
+        });
+        expect(findings(importBo4eTarifpreisblatt(hostile, STANDARD))).toEqual([
+          'UNSUPPORTED_FEATURE MALFORMED_FIELD',
+        ]);
+      }
+    },
+  );
+
+  test('does not carry a periodic position priced per "constructor" as a subscription', () => {
+    const hostile = edited(sheet, (d) => {
+      d.tarifpreise[0]!.bezugseinheit = 'constructor';
+    });
+    const result = importBo4eTarifpreisblatt(hostile, STANDARD);
+    expect(result.status).toBe('PARTIAL');
+    expect(planOf(result).versions[0]!.componentGroups.map((g) => g.id)).toEqual([
+      'energy-group',
+      'messpreis-group',
+    ]);
+    expect(findings(result)).toContain('UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE');
+  });
+
+  test('refuses a Tarif einheit "constructor" and reports a bezugswert "toString" as a loss', () => {
+    const currency = edited(tarif as Record<string, unknown>, (d) => {
+      firstUnitPreis(d).einheit = 'constructor';
+    });
+    expect(findings(importBo4eTarif(currency, STANDARD))).toEqual([
+      'UNSUPPORTED_FEATURE MALFORMED_FIELD',
+    ]);
+    const per = edited(tarif as Record<string, unknown>, (d) => {
+      firstUnitPreis(d).bezugswert = 'toString';
+    });
+    const result = importBo4eTarif(per, STANDARD);
+    expect(result.status).toBe('PARTIAL');
+    expect(planOf(result).versions[0]!.componentGroups.map((g) => g.id)).toEqual([
+      'subscription-1',
+    ]);
+  });
+
+  test('refuses a tagtyp "constructor"', () => {
+    const hostile = edited(tarif as Record<string, unknown>, (d) => {
+      const tou = (d.regionspreise as Slices)[0]!.tarifpreiszeitscheiben[1]!
+        .zeitvariablePreispositionen as {
+        zaehlzeitdefinition: { saisons: { tagtypen: Record<string, unknown>[] }[] };
+      }[];
+      for (const position of tou)
+        position.zaehlzeitdefinition.saisons[0]!.tagtypen[0]!.tagtyp = 'constructor';
+    });
+    expect(findings(importBo4eTarif(hostile, STANDARD))).toEqual([
+      'UNSUPPORTED_FEATURE MALFORMED_FIELD',
+    ]);
+  });
+
+  test('reports an unread field named "constructor" with a valid finding code', () => {
+    const hostile = { ...(sheet as object), constructor: 'x', toString: 'y' };
+    const result = importBo4eTarifpreisblatt(hostile, STANDARD);
+    expect(result.status).toBe('PARTIAL');
+    expect(findings(result).filter((f) => !f.startsWith('ASSUMPTION'))).toEqual([
+      'UNMAPPED_FIELD OTHER',
+      'UNMAPPED_FIELD OTHER',
+    ]);
+  });
+
+  test('refuses a _typ "constructor" as an unknown document', () => {
+    expect(findings(importBo4e({ _typ: 'constructor' }))).toEqual([
+      'UNSUPPORTED_FEATURE NOT_A_BO4E_DOCUMENT',
+    ]);
+  });
+
+  test('turns an unexpected error into a refusal instead of throwing', () => {
+    const throwing = {
+      ...(sheet as object),
+      get bezeichnung(): string {
+        throw new Error('boom');
+      },
+    };
+    const result = importBo4eTarifpreisblatt(throwing, STANDARD);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(findings(result)).toEqual(['UNSUPPORTED_FEATURE IMPORT_FAILED']);
+  });
+});
+
+describe('validity ends and decimal precision', () => {
+  test.each([
+    ['a Tarifpreisblatt', 'tarifpreisblatt-eintarif.synthetic.json'],
+    ['a Tarif', 'tarif-time-of-use.synthetic.json'],
+  ])('reads enddatum 9999-12-31 of %s as an open end (ASSUMPTION)', (_, file) => {
+    const doc = edited(fixture(file) as Record<string, unknown>, (d) => {
+      d.zeitlicheGueltigkeit = { startdatum: '2026-01-01', enddatum: '9999-12-31' };
+    });
+    const result = importBo4e(doc, STANDARD);
+    const plan = planOf(result);
+    expect(plan.versions.at(-1)!.effective.to).toBeUndefined();
+    expect(findings(result)).toContain('ASSUMPTION END_OF_TIME_AS_OPEN_END');
+  });
+
+  test('reads a mako valid_to 9999-12-31 as an open end', () => {
+    const product = edited(
+      fixture('mako-product-strom.synthetic.json') as Record<string, unknown>,
+      (d) => {
+        d.valid_to = '9999-12-31';
+        delete (d.data as Record<string, unknown>).zeitlicheGueltigkeit;
+      },
+    );
+    const result = importMakoProduct(product, { planId: 'p' });
+    expect(planOf(result).versions[0]!.effective).toEqual({ from: '2026-01-01' });
+    expect(findings(result)).toContain('ASSUMPTION END_OF_TIME_AS_OPEN_END');
+  });
+
+  test('shifts a 25-digit cent price to EUR without rounding', () => {
+    const product = edited(
+      fixture('mako-product-strom.synthetic.json') as Record<string, unknown>,
+      (d) => {
+        (
+          d.data as { tarifpreise: { preisstaffeln: { preis: string }[] }[] }
+        ).tarifpreise[1]!.preisstaffeln[0]!.preis = '0.1234567890123456789012345';
+      },
+    );
+    const plan = planOf(importMakoProduct(product, { planId: 'p' }));
+    expect(plan.versions[0]!.componentGroups[0]!.elements[0]!.priceComponents[0]!.price).toBe(
+      '0.001234567890123456789012345',
+    );
+  });
+
+  test.each([
+    ['31 integer digits', '1'.repeat(31)],
+    ['31 fractional digits', `0.${'1'.repeat(31)}`],
+    ['a JSON number beyond 1e21', 1e22],
+  ])('refuses a price with %s', (_, preis) => {
+    const sheet = edited(
+      fixture('tarifpreisblatt-eintarif.synthetic.json') as {
+        tarifpreise: { preisstaffeln: { preis: unknown }[] }[];
+      },
+      (d) => {
+        d.tarifpreise[1]!.preisstaffeln[0]!.preis = preis;
+      },
+    );
+    expect(findings(importBo4eTarifpreisblatt(sheet, STANDARD))).toEqual([
+      'UNSUPPORTED_FEATURE MALFORMED_FIELD',
+    ]);
+  });
+});
+
+describe('Tarif details', () => {
+  const tarif = fixture('tarif-time-of-use.synthetic.json');
+  type Slice = Record<string, unknown>;
+  const slices = (d: Record<string, unknown>) =>
+    (d.regionspreise as { tarifpreiszeitscheiben: Slice[] }[])[0]!.tarifpreiszeitscheiben;
+  const unit = (wert: number, bezugswert: string, preisreferenz: string) => ({
+    preisreferenz,
+    preis: { wert, einheit: 'CT', bezugswert },
+  });
+
+  test('says a unit energy price adds up with time-of-use prices (PARTIAL)', () => {
+    const both = edited(tarif as Record<string, unknown>, (d) => {
+      (slices(d)[1]!.einheitsPreispositionen as unknown[]).push(unit(5, 'KWH', 'ENERGIEMENGE'));
+    });
+    const result = importBo4eTarif(both, STANDARD);
+    expect(planOf(result).versions[1]!.componentGroups.map((g) => g.id)).toEqual([
+      'energy-time-of-use',
+      'energy-unit-1',
+      'subscription-0',
+    ]);
+    expect(result.status).toBe('PARTIAL');
+    expect(findings(result)).toContain('ASSUMPTION UNIT_PRICES_ADD_UP');
+  });
+
+  test('reports a fee per QUARTAL as a FIXED_SUBSCRIPTION_CHARGE loss', () => {
+    const quarterly = edited(tarif as Record<string, unknown>, (d) => {
+      (slices(d)[0]!.einheitsPreispositionen as unknown[]).push(unit(500, 'QUARTAL', 'ZEITRAUM'));
+    });
+    expect(findings(importBo4eTarif(quarterly, STANDARD))).toContain(
+      'UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE',
+    );
+  });
+
+  test('carries a VORLAEUFIG price as final and reports it (PARTIAL)', () => {
+    const provisional = edited(tarif as Record<string, unknown>, (d) => {
+      const position = (slices(d)[0]!.einheitsPreispositionen as { preis: Slice }[])[0]!;
+      position.preis.status = 'VORLAEUFIG';
+    });
+    const result = importBo4eTarif(provisional, STANDARD);
+    expect(result.status).toBe('PARTIAL');
+    expect(
+      planOf(result).versions[0]!.componentGroups[0]!.elements[0]!.priceComponents[0]!.price,
+    ).toBe('0.305');
+    expect(result.unmappedFeatures).toContainEqual(
+      expect.objectContaining({
+        code: 'OTHER',
+        category: 'UNMAPPED_FIELD',
+        path: '/regionspreise/0/tarifpreiszeitscheiben/0/einheitsPreispositionen/0/preis/status',
+      }),
+    );
+  });
+
+  test.each(['06:00:00.5', '06:00:00.001+01:00'])(
+    'refuses the fractional switch time %s',
+    (time) => {
+      const fractional = edited(tarif as Record<string, unknown>, (d) => {
+        for (const position of slices(d)[1]!.zeitvariablePreispositionen as {
+          zaehlzeitdefinition: {
+            saisons: { tagtypen: { umschaltzeiten: { umschaltzeit: string }[] }[] }[];
+          };
+        }[]) {
+          position.zaehlzeitdefinition.saisons[0]!.tagtypen[0]!.umschaltzeiten[1]!.umschaltzeit =
+            time;
+        }
+      });
+      expect(findings(importBo4eTarif(fractional, STANDARD))).toEqual([
+        'UNSUPPORTED_FEATURE MALFORMED_FIELD',
+      ]);
+    },
+  );
+
+  test('reads registeranzahl case-insensitively, as for a price sheet, and refuses an unknown one', () => {
+    expect(
+      importBo4eTarif({ ...(tarif as object), registeranzahl: 'Zweitarif' }, STANDARD).status,
+    ).toBe('PARTIAL');
+    expect(
+      findings(importBo4eTarif({ ...(tarif as object), registeranzahl: 'DREITARIF' }, STANDARD)),
+    ).toEqual(['UNSUPPORTED_FEATURE MALFORMED_FIELD']);
+    const sheet = {
+      ...(fixture('tarifpreisblatt-eintarif.synthetic.json') as object),
+      registeranzahl: 'DREITARIF',
+    };
+    expect(findings(importBo4eTarifpreisblatt(sheet, STANDARD))).toEqual([
+      'UNSUPPORTED_FEATURE MALFORMED_FIELD',
+    ]);
+  });
+});
+
+describe('hostile input never throws', () => {
+  const sheet = fixture('tarifpreisblatt-eintarif.synthetic.json') as Record<string, unknown>;
+  const tarif = fixture('tarif-time-of-use.synthetic.json') as Record<string, unknown>;
+  const product = fixture('mako-product-strom.synthetic.json') as Record<string, unknown>;
+  const hostile: unknown[] = [
+    undefined,
+    null,
+    42,
+    'TARIF',
+    [],
+    {},
+    { _typ: 'TARIF' },
+    { _typ: 'TARIFPREISBLATT', tarifpreise: 'x' },
+    { ...sheet, tarifpreise: [null, 1, 'x', [], { preistyp: 7 }] },
+    {
+      ...sheet,
+      tarifpreise: [
+        {
+          preistyp: 'GRUNDPREIS',
+          einheit: 'EUR',
+          bezugseinheit: 'JAHR',
+          preisstaffeln: [{ preis: Number.NaN }],
+        },
+      ],
+    },
+    {
+      ...sheet,
+      tarifpreise: [
+        {
+          preistyp: 'ARBEITSPREIS_EINTARIF',
+          einheit: 'CT',
+          bezugseinheit: 'KWH',
+          preisstaffeln: [{ preis: '1e5' }],
+        },
+      ],
+    },
+    { ...sheet, zeitlicheGueltigkeit: { startdatum: '2026-02-30' } },
+    { ...sheet, zeitlicheGueltigkeit: { startdatum: '+002026-01-01' } },
+    { ...sheet, _version: 202607 },
+    { ...tarif, regionspreise: [{ tarifpreiszeitscheiben: [{}] }] },
+    {
+      ...tarif,
+      regionspreise: [
+        {
+          tarifpreiszeitscheiben: [
+            {
+              zeitscheibengueltigkeit: { startdatum: '2026-01-01' },
+              zeitvariablePreispositionen: [
+                {
+                  zaehlzeitdefinition: {
+                    saisons: [
+                      {
+                        tagtypen: [
+                          {
+                            tagtyp: 'TAEGLICH',
+                            umschaltzeiten: [{ registercode: 'HT', umschaltzeit: '25:00' }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    { ...tarif, registeranzahl: { toString: 1 } },
+    { ...product, data: null },
+    { ...product, valid_from: 20260101 },
+    { ...product, abrechnung: 'x' },
+    { ...product, register_count: 'constructor' },
+    {
+      ...sheet,
+      tarifpreise: [
+        {
+          preistyp: 'ARBEITSPREIS_EINTARIF',
+          einheit: 'constructor',
+          bezugseinheit: '__proto__',
+          preisstaffeln: [{ preis: 1 }],
+        },
+      ],
+    },
+    { ...sheet, constructor: 1, hasOwnProperty: 2 },
+    { _typ: 'toString' },
+    { category: 'constructor', data: {} },
+    { data: { data: { data: {} } } },
+  ];
+  const entryPoints = {
+    importBo4e,
+    importBo4eTarif,
+    importBo4eTarifpreisblatt,
+    importMakoProduct,
+  } as const;
+
+  test.each(Object.entries(entryPoints))('%s: UNSUPPORTED or a valid plan', (_, entryPoint) => {
+    hostile.forEach((input) => {
+      const result = entryPoint(input, { ...STANDARD, planId: 'p' });
+      findings(result);
+      if (result.status !== 'UNSUPPORTED') planOf(result);
+    });
+  });
+});

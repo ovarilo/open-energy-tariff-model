@@ -95,7 +95,7 @@ export function importBo4eTarifpreisblatt(
         '/zeitlicheGueltigkeit',
       );
     }
-    const effective = effectiveOf(sheet.zeitlicheGueltigkeit, '/zeitlicheGueltigkeit');
+    const effective = effectiveOf(sheet.zeitlicheGueltigkeit, '/zeitlicheGueltigkeit', findings);
     const groups = mapTarifpreise(sheet.tarifpreise, '/tarifpreise', explicitUnit, findings);
     checkRegisters(sheet.registeranzahl, groups, '/registeranzahl');
     if (groups.length === 0) {

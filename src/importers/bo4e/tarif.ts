@@ -22,8 +22,10 @@ import {
   guarded,
   isSet,
   optionalString,
+  ownKey,
   pointer,
   readDecimal,
+  readRegisteranzahl,
   recordAt,
   reportUnread,
   shiftDecimal,
@@ -80,7 +82,13 @@ const POSITION_READ = new Set<string>([
 const PREIS_READ = new Set<string>([...BO4E_ENVELOPE_FIELDS, 'wert', 'einheit', 'bezugswert']);
 
 const ENERGY_SHIFT: Readonly<Record<string, number>> = { KWH: 0, MWH: 3, WH: -3 };
-const PERIODS = { TAG: 'DAY', MONAT: 'MONTH', JAHR: 'YEAR' } as const;
+const PERIODS: Readonly<Record<string, 'DAY' | 'MONTH' | 'YEAR'>> = {
+  TAG: 'DAY',
+  MONAT: 'MONTH',
+  JAHR: 'YEAR',
+};
+/** `Mengeneinheit` periods 0.1 subscriptions cannot carry (§4.7). */
+const OTHER_PERIODS = new Set(['QUARTAL', 'HALBJAHR']);
 const CURRENCY_SHIFT: Readonly<Record<string, number>> = { EUR: 0, CT: 2 };
 
 /** Days of each `Wiederholungstyp` the importer reads; `WERKTAGS` and `FEIERTAGS` are refused. */
@@ -116,7 +124,7 @@ function preisOf(value: unknown, path: string, findings: Findings): Priced {
       path,
     );
   }
-  const currency = CURRENCY_SHIFT[einheit];
+  const currency = ownKey(CURRENCY_SHIFT, einheit);
   if (currency === undefined) fail(MALFORMED, `${path}/einheit ${einheit} is unknown.`, path);
   if (preis.status === 'VORLAEUFIG') {
     findings.lose(
@@ -129,13 +137,11 @@ function preisOf(value: unknown, path: string, findings: Findings): Priced {
   }
   reportUnread(preis, new Set([...PREIS_READ, 'status']), path, findings);
   const wert = readDecimal(preis.wert, pointer(path, 'wert'), findings);
-  const energyShift = ENERGY_SHIFT[bezugswert];
+  const energyShift = ownKey(ENERGY_SHIFT, bezugswert);
   if (energyShift !== undefined) {
     return { kind: 'ENERGY', price: shiftDecimal(wert, currency + energyShift) };
   }
-  const period = PERIODS[bezugswert as keyof typeof PERIODS] as
-    | (typeof PERIODS)[keyof typeof PERIODS]
-    | undefined;
+  const period = ownKey(PERIODS, bezugswert);
   if (period !== undefined) {
     return { kind: 'SUBSCRIPTION', price: shiftDecimal(wert, currency), period };
   }
@@ -169,7 +175,9 @@ function unitPositions(
     const priced = preisOf(position.preis, pointer(where, 'preis'), findings);
     if (priced.kind === 'OTHER' || reference === 'ANZAHL' || reference === 'PAUSCHAL') {
       findings.lose(
-        'OTHER',
+        priced.kind === 'OTHER' && OTHER_PERIODS.has(priced.per)
+          ? 'FIXED_SUBSCRIPTION_CHARGE'
+          : 'OTHER',
         'UNSUPPORTED_FEATURE',
         where,
         `${where} is priced per ${reference ?? (priced.kind === 'OTHER' ? priced.per : '')}; ` +
@@ -206,15 +214,6 @@ function unitPositions(
       });
     }
   });
-  if (energy.length > 1) {
-    findings.warn(
-      'UNIT_PRICES_ADD_UP',
-      path,
-      `${path} holds ${energy.length} energy unit prices; BO4E does not say how they combine. ` +
-        'They are carried as separate groups that add up.',
-      true,
-    );
-  }
   return { energy, fixed };
 }
 
@@ -224,7 +223,7 @@ interface Segment {
   readonly register: string;
 }
 
-const SWITCH_TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
+const SWITCH_TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
 
 function minutes(label: number): string {
   if (label === 24 * 60) return '24:00';
@@ -246,10 +245,11 @@ function segmentsOf(value: unknown, path: string, findings: Findings): Segment[]
       );
     }
     const match = SWITCH_TIME.exec(time);
-    if (match === null || (match[3] !== undefined && match[3] !== '00')) {
+    const subMinute = (match?.[3] ?? '00') !== '00' || /[1-9]/.test(match?.[4] ?? '');
+    if (match === null || subMinute) {
       fail(MALFORMED, `${where}/umschaltzeit ${time} is not a whole-minute time of day.`, where);
     }
-    if (match[4] !== undefined) {
+    if (match[5] !== undefined) {
       findings.warnOnce(
         'SWITCH_TIME_OFFSET_AS_WALL_CLOCK',
         pointer(where, 'umschaltzeit'),
@@ -345,7 +345,7 @@ function timeOfUse(
         where,
       );
     }
-    const days = tagtyp === undefined ? undefined : DAY_TYPES[tagtyp];
+    const days = ownKey(DAY_TYPES, tagtyp);
     if (days === undefined) fail(MALFORMED, `${where}: unknown tagtyp ${String(tagtyp)}.`, where);
     for (const day of days) {
       if (covered.has(day)) {
@@ -471,7 +471,7 @@ function sliceVersion(
 ): TariffPlanVersion {
   const slice = recordAt(value, path);
   const effective = isSet(slice.zeitscheibengueltigkeit)
-    ? effectiveOf(slice.zeitscheibengueltigkeit, pointer(path, 'zeitscheibengueltigkeit'))
+    ? effectiveOf(slice.zeitscheibengueltigkeit, pointer(path, 'zeitscheibengueltigkeit'), findings)
     : fallback;
   if (effective === undefined) {
     fail(
@@ -505,6 +505,16 @@ function sliceVersion(
     );
   }
   reportUnread(slice, SLICE_READ, path, findings);
+  const energyGroups = units.energy.length + (tou === undefined ? 0 : 1);
+  if (energyGroups > 1) {
+    findings.warn(
+      'UNIT_PRICES_ADD_UP',
+      path,
+      `${path} holds ${energyGroups} energy prices (unit prices and time-of-use prices); BO4E ` +
+        'does not say how they combine. They are carried as separate groups that add up.',
+      true,
+    );
+  }
   const groups = [...(tou === undefined ? [] : [tou]), ...units.energy, ...tiered, ...units.fixed];
   if (groups.length === 0) {
     fail(['NO_PRICES', 'MISSING_DATA'], `${path} carries no price 0.1 can hold.`, path);
@@ -550,7 +560,7 @@ function clipToValidity(
 
 /** `registeranzahl` against the versions: a time-of-use group needs ZWEITARIF or MEHRTARIF. */
 function checkTariffRegisters(value: unknown, versions: readonly TariffPlanVersion[]): void {
-  const registers = optionalString(value, '/registeranzahl');
+  const registers = readRegisteranzahl(value, '/registeranzahl');
   if (registers === undefined) return;
   const timeOfUse = versions.some((v) =>
     v.componentGroups.some((g) => g.id === 'energy-time-of-use'),
@@ -625,7 +635,7 @@ export function importBo4eTarif(
     const slicesPath = '/regionspreise/0/tarifpreiszeitscheiben';
     const slices = arrayAt(region.tarifpreiszeitscheiben, slicesPath);
     const validity = isSet(tarif.zeitlicheGueltigkeit)
-      ? effectiveOf(tarif.zeitlicheGueltigkeit, '/zeitlicheGueltigkeit')
+      ? effectiveOf(tarif.zeitlicheGueltigkeit, '/zeitlicheGueltigkeit', findings)
       : undefined;
     const sliced = slices.map((slice, index) =>
       sliceVersion(

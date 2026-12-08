@@ -5,13 +5,14 @@ import {
   Findings,
   checkVersion,
   effectiveOf,
+  exclusiveEnd,
   fail,
   guarded,
   isRecord,
   isSet,
   localDate,
-  nextDay,
   optionalString,
+  ownKey,
   pointer,
   recordAt,
   reportUnread,
@@ -89,7 +90,7 @@ const IMPLIED_UNITS: Readonly<Record<string, { currency: string; per: string }>>
  * product is refused rather than read either way.
  */
 const impliedUnit: UnitOf = (position, preistyp, path) => {
-  const implied = IMPLIED_UNITS[preistyp];
+  const implied = ownKey(IMPLIED_UNITS, preistyp);
   if (implied === undefined) return undefined;
   for (const [field, expected] of [
     ['einheit', implied.currency],
@@ -108,7 +109,7 @@ const impliedUnit: UnitOf = (position, preistyp, path) => {
   return implied;
 };
 
-function envelopeEffective(product: Record<string, unknown>): Effective {
+function envelopeEffective(product: Record<string, unknown>, findings: Findings): Effective {
   if (!isSet(product.valid_from)) {
     fail(['MISSING_VALIDITY_START', 'MISSING_DATA'], 'valid_from is missing.', '/valid_from');
   }
@@ -119,7 +120,8 @@ function envelopeEffective(product: Record<string, unknown>): Effective {
   if (Temporal.PlainDate.compare(end, from) < 0) {
     fail(['MALFORMED_FIELD', 'UNSUPPORTED_FEATURE'], 'valid_to is before valid_from.', '/valid_to');
   }
-  return { from, to: nextDay(end) };
+  const to = exclusiveEnd(end, '/valid_to', findings);
+  return to === undefined ? { from } : { from, to };
 }
 
 /** Sets every energy price to `null`: mako bills the Arbeitspreis from another input. */
@@ -202,9 +204,9 @@ export function importMakoProduct(
       name,
     );
 
-    const effective = envelopeEffective(product);
+    const effective = envelopeEffective(product, findings);
     if (isSet(data.zeitlicheGueltigkeit)) {
-      const stated = effectiveOf(data.zeitlicheGueltigkeit, '/data/zeitlicheGueltigkeit');
+      const stated = effectiveOf(data.zeitlicheGueltigkeit, '/data/zeitlicheGueltigkeit', findings);
       if (stated.from !== effective.from || stated.to !== effective.to) {
         findings.warn(
           'ENVELOPE_VALIDITY_WINS',
