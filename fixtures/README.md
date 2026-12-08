@@ -125,7 +125,11 @@ files; they check the SHA-256 first and transform the data in memory only.
 - **What it checks:** the synthetic `sources/bo4e/` BO4E fixtures are valid
   against the schemas; mako's seed `data` and an offset-less switch time are
   not; the STROM seed product imports at 0.32 EUR/kWh and 0.20 EUR/day; the
-  GAS seed and the grid price sheet are refused. On 2026-12-08: 7 passed.
+  GAS seed and the grid price sheet are refused. On 2026-12-08: 7 passed;
+  of the three seed documents imported, 0 `LOSSLESS`, 1 `PARTIAL` (STROM:
+  `MAKO_PRICES_IN_CENTS`, `MAKO_TIME_ZONE`, `MAKO_NET_PRICES`) and 2
+  `UNSUPPORTED` (GAS: `NOT_AN_ELECTRICITY_TARIFF`; `preisblatt-nb.json`:
+  `BO4E_OBJECT_NOT_IMPORTED`).
 
 ## History of this directory
 

@@ -100,6 +100,11 @@ describe.skipIf(!makoDir)('hupe1980/mako v0.53.0 seed products', () => {
       planId: 'MUSTERSTADT-STROM-ZUHAUSE',
     });
     expect(result.status).toBe('PARTIAL');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual([
+      'MAKO_PRICES_IN_CENTS',
+      'MAKO_TIME_ZONE',
+      'MAKO_NET_PRICES',
+    ]);
     const groups = result.data?.versions[0]?.componentGroups;
     expect(groups?.map((g) => g.elements[0]?.priceComponents[0])).toEqual([
       { dimension: 'ENERGY', price: '0.32' },
@@ -108,9 +113,10 @@ describe.skipIf(!makoDir)('hupe1980/mako v0.53.0 seed products', () => {
   });
 
   test('the GAS seed product and the grid price sheet are refused', () => {
-    expect(importBo4e(seed('productd-product-gas.json'), { planId: 'gas' }).warnings).toEqual([
-      expect.stringContaining('only STROM products are imported'),
-    ]);
+    const gas = importBo4e(seed('productd-product-gas.json'), { planId: 'gas' });
+    expect(gas.status).toBe('UNSUPPORTED');
+    expect(gas.classifiedWarnings?.map((f) => f.code)).toEqual(['NOT_AN_ELECTRICITY_TARIFF']);
+    expect(gas.warnings).toEqual([expect.stringContaining('only STROM products are imported')]);
     const sheet = importBo4e(seed('preisblatt-nb.json'));
     expect(sheet.status).toBe('UNSUPPORTED');
     expect(sheet.classifiedWarnings?.map((f) => f.code)).toEqual(['BO4E_OBJECT_NOT_IMPORTED']);
