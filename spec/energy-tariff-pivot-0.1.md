@@ -180,8 +180,12 @@ A producer MUST NOT invent a licence. In particular, it MUST NOT infer a
 licence, or a right to reuse or redistribute the data, from the fact that the
 source is publicly readable, and it MUST NOT use the third form when the
 source does state terms. `licence` MUST NOT be the SPDX keyword `NOASSERTION`
-or `NONE`: in SPDX, `NOASSERTION` also covers a creator who made no attempt to
-find the licence, and `NONE` can be read as "nothing restricts this data". A
+or `NONE`, spelled exactly so. In SPDX both are values of a licence field that
+lie outside the license expression grammar of [SPDX] Annex D, so neither is a
+license expression (the first form), and neither says what the third form
+says: `NOASSERTION` also covers a creator who made no attempt to find the
+licence, and `NONE` states that no licence information was found, not that no
+reuse right is implied. A
 consumer MUST NOT read the third form as permission to reuse or redistribute
 the data.
 
