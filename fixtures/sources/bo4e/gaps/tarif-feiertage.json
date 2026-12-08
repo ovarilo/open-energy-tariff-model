@@ -1,0 +1,60 @@
+{
+  "_typ": "TARIF",
+  "_version": "202607.1.0",
+  "_id": "synthetic-feiertage",
+  "bezeichnung": "Synthetic Strom NT an Feiertagen",
+  "sparte": "STROM",
+  "kundentypen": null,
+  "registeranzahl": "ZWEITARIF",
+  "tariftyp": null,
+  "tarifmerkmale": null,
+  "website": null,
+  "energiemix": null,
+  "vertragskonditionen": null,
+  "preisgarantie": null,
+  "berechnungsparameter": null,
+  "regionspreise": [
+    {
+      "_typ": "REGIONSPREIS",
+      "tarifpreiszeitscheiben": [
+        {
+          "_typ": "TARIFPREISZEITSCHEIBE",
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-04-01" },
+          "zeitvariablePreispositionen": [
+            {
+              "_typ": "ZEITVARIABLEPREISPOSITION",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 25.1, "einheit": "CT", "bezugswert": "KWH" },
+              "zaehlzeitregister": "NT",
+              "zaehlzeitdefinition": {
+                "_typ": "ZAEHLZEITDEFINITION",
+                "feiertagskalender": "BDEW",
+                "saisons": [
+                  {
+                    "_typ": "ZAEHLZEITSAISON",
+                    "tagtypen": [
+                      {
+                        "_typ": "ZAEHLZEITTAGTYP",
+                        "tagtyp": "SONNTAGS",
+                        "umschaltzeiten": [
+                          { "registercode": "NT", "umschaltzeit": "00:00:00+01:00" }
+                        ]
+                      },
+                      {
+                        "_typ": "ZAEHLZEITTAGTYP",
+                        "tagtyp": "FEIERTAGS",
+                        "umschaltzeiten": [
+                          { "registercode": "NT", "umschaltzeit": "00:00:00+01:00" }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

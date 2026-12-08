@@ -1,0 +1,128 @@
+{
+  "_typ": "TARIF",
+  "_version": "202607.1.0",
+  "_id": "synthetic-strom-doppeltarif",
+  "bezeichnung": "Synthetic Strom Doppeltarif",
+  "anbietername": "Synthetic Stadtwerke",
+  "sparte": "STROM",
+  "kundentypen": null,
+  "registeranzahl": "ZWEITARIF",
+  "tariftyp": null,
+  "tarifmerkmale": null,
+  "website": null,
+  "energiemix": null,
+  "vertragskonditionen": null,
+  "preisgarantie": null,
+  "berechnungsparameter": null,
+  "regionspreise": [
+    {
+      "_typ": "REGIONSPREIS",
+      "tarifpreiszeitscheiben": [
+        {
+          "_typ": "TARIFPREISZEITSCHEIBE",
+          "zeitscheibengueltigkeit": {
+            "_typ": "ZEITRAUM",
+            "startdatum": "2026-01-01",
+            "enddatum": "2026-03-31"
+          },
+          "einheitsPreispositionen": [
+            {
+              "_typ": "EINHEITSPREISPOSITION",
+              "bezeichnung": "Arbeitspreis",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 30.5, "einheit": "CT", "bezugswert": "KWH" }
+            },
+            {
+              "_typ": "EINHEITSPREISPOSITION",
+              "bezeichnung": "Grundpreis",
+              "preisreferenz": "ZEITRAUM",
+              "preis": { "_typ": "PREIS", "wert": 11.9, "einheit": "EUR", "bezugswert": "MONAT" }
+            }
+          ]
+        },
+        {
+          "_typ": "TARIFPREISZEITSCHEIBE",
+          "zeitscheibengueltigkeit": { "_typ": "ZEITRAUM", "startdatum": "2026-04-01" },
+          "einheitsPreispositionen": [
+            {
+              "_typ": "EINHEITSPREISPOSITION",
+              "bezeichnung": "Grundpreis",
+              "preisreferenz": "ZEITRAUM",
+              "preis": { "_typ": "PREIS", "wert": 12.4, "einheit": "EUR", "bezugswert": "MONAT" }
+            }
+          ],
+          "zeitvariablePreispositionen": [
+            {
+              "_typ": "ZEITVARIABLEPREISPOSITION",
+              "bezeichnung": "Arbeitspreis HT",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 33.25, "einheit": "CT", "bezugswert": "KWH" },
+              "zaehlzeitregister": "HT",
+              "zaehlzeitdefinition": {
+                "_typ": "ZAEHLZEITDEFINITION",
+                "saisons": [
+                  {
+                    "_typ": "ZAEHLZEITSAISON",
+                    "bezeichnung": "Ganzjahr",
+                    "tagtypen": [
+                      {
+                        "_typ": "ZAEHLZEITTAGTYP",
+                        "tagtyp": "MONTAGS",
+                        "umschaltzeiten": [
+                          { "registercode": "NT", "umschaltzeit": "00:00:00+01:00" },
+                          { "registercode": "HT", "umschaltzeit": "06:00:00+01:00" },
+                          { "registercode": "NT", "umschaltzeit": "22:00:00+01:00" }
+                        ]
+                      },
+                      {
+                        "_typ": "ZAEHLZEITTAGTYP",
+                        "tagtyp": "WOCHENENDE",
+                        "umschaltzeiten": [
+                          { "registercode": "NT", "umschaltzeit": "00:00:00+01:00" }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "_typ": "ZEITVARIABLEPREISPOSITION",
+              "bezeichnung": "Arbeitspreis NT",
+              "preisreferenz": "ENERGIEMENGE",
+              "preis": { "_typ": "PREIS", "wert": 25.1, "einheit": "CT", "bezugswert": "KWH" },
+              "zaehlzeitregister": "NT",
+              "zaehlzeitdefinition": {
+                "_typ": "ZAEHLZEITDEFINITION",
+                "saisons": [
+                  {
+                    "_typ": "ZAEHLZEITSAISON",
+                    "bezeichnung": "Ganzjahr",
+                    "tagtypen": [
+                      {
+                        "_typ": "ZAEHLZEITTAGTYP",
+                        "tagtyp": "MONTAGS",
+                        "umschaltzeiten": [
+                          { "registercode": "NT", "umschaltzeit": "00:00:00+01:00" },
+                          { "registercode": "HT", "umschaltzeit": "06:00:00+01:00" },
+                          { "registercode": "NT", "umschaltzeit": "22:00:00+01:00" }
+                        ]
+                      },
+                      {
+                        "_typ": "ZAEHLZEITTAGTYP",
+                        "tagtyp": "WOCHENENDE",
+                        "umschaltzeiten": [
+                          { "registercode": "NT", "umschaltzeit": "00:00:00+01:00" }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

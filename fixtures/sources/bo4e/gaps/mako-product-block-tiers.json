@@ -1,0 +1,22 @@
+{
+  "category": "STROM",
+  "name": "Synthetic Strom Staffel",
+  "sparte": "STROM",
+  "register_count": "Eintarif",
+  "valid_from": "2026-01-01",
+  "product_status": "PUBLISHED",
+  "data": {
+    "_typ": "TARIFPREISBLATT",
+    "bezeichnung": "Synthetic Strom Staffel 2026",
+    "tarifpreise": [
+      { "preistyp": "GRUNDPREIS", "preisstaffeln": [{ "preis": "20" }] },
+      {
+        "preistyp": "ARBEITSPREIS_EINTARIF",
+        "preisstaffeln": [
+          { "preis": "34", "staffelgrenzeVon": "0", "staffelgrenzeBis": "2500" },
+          { "preis": "31", "staffelgrenzeVon": "2500" }
+        ]
+      }
+    ]
+  }
+}
