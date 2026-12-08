@@ -115,6 +115,14 @@
       "issues": []
     },
     {
+      "id": "data-licence",
+      "title": "Data licence, including a source that states none",
+      "category": "structural-validation",
+      "specSections": ["3.6"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "day-of-week-conditions",
       "title": "Conditions on the day of the week",
       "category": "temporal-resolution",

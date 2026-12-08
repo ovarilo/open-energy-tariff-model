@@ -360,7 +360,7 @@
   "provenance": {
     "format": "gladys-energy-contracts/v1",
     "sourceId": "synthetic-tempo",
-    "licence": "NOASSERTION",
+    "licence": "No licence stated by the source; no reuse right is implied",
     "notes": [
       "The Gladys v1 format carries no time zone; Gladys hard-codes Europe/Paris.",
       "Gladys keeps only tax-included (TTC) prices, as integers in units of 0.0001 EUR.",

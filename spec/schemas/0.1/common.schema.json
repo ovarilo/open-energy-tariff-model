@@ -70,6 +70,11 @@
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?[+-]\\d{2}:\\d{2}\\[[^\\]]+\\]$"
     },
     "nonEmptyString": { "type": "string", "minLength": 1 },
+    "licence": {
+      "description": "Licence of the data (Section 3.6): an SPDX license expression, words naming terms SPDX does not list, or words saying that the source states no licence. The SPDX keywords NOASSERTION and NONE are refused.",
+      "$ref": "#/$defs/nonEmptyString",
+      "not": { "enum": ["NOASSERTION", "NONE"] }
+    },
     "priceBasis": {
       "description": "Whether prices include taxes.",
       "enum": ["TAX_INCLUDED", "TAX_EXCLUDED"]
@@ -95,10 +100,7 @@
           "description": "When the data was ingested.",
           "$ref": "#/$defs/instant"
         },
-        "licence": {
-          "description": "SPDX identifier, or free text when none exists.",
-          "$ref": "#/$defs/nonEmptyString"
-        },
+        "licence": { "$ref": "#/$defs/licence" },
         "attribution": { "type": "string" },
         "notes": { "type": "array", "items": { "type": "string" } }
       },

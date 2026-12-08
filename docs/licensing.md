@@ -102,10 +102,47 @@ not part of OCPI and not endorsed by the EVRoaming Foundation.
 ### Data licences inside ETP documents
 
 The licence of a tariff's data travels with the data: every tariff plan records it in
-`provenance.licence`, as an SPDX identifier or, when the source states none, in words (RFC
-Section 3.6). A producer must not invent one. The Gladys importer sets `NOASSERTION` and adds a
-note that energy-contracts declares no licence for its data, so reuse rights follow the upstream
-source (CRE for the EDF keys) (`src/importers/gladys/import-contract.ts`).
+`provenance.licence`, and calendar snapshots and conversion reports in `source.licence`, in one
+of three forms (RFC Section 3.6, decided in issue #79):
+
+| Case                                   | `licence`                            | Example in this repository                                       |
+| -------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| The source grants a licence SPDX lists | Its SPDX license expression          | `CC0-1.0` (synthetic fixtures), `etalab-2.0` (Jour Tempo mirror) |
+| The source states other terms          | Those terms, named in words          | `RTE CGU art. 9` (RTE Tempo API)                                 |
+| The source states no licence           | Words saying so; no right is implied | `No licence stated by the source; no reuse right is implied`     |
+
+A producer must not invent a licence, nor read one, or a right to redistribute, into a source
+being publicly readable. The SPDX keywords `NOASSERTION` and `NONE` are refused by the schemas.
+The SPDX specification gives them other meanings, quoted from `spdx/spdx-spec` tag `v2.3`
+(commit `aadf3b0b8dbbabdb4d880b0fc714255fea436ff7`, `chapters/package-information.md`,
+§7.13 and §7.15) and `spdx/spdx-3-model` tag `3.0.1` (commit
+`a745f63e8643d5ae0f0851fcfa6836085308f80b`,
+`model/ExpandedLicensing/Individuals/NoAssertionLicense.md`):
+
+- SPDX 2.3, Declared License: « `NOASSERTION` if: the SPDX document creator has made no attempt
+  to determine this field; or the SPDX document creator has intentionally provided no
+  information (no meaning should be implied by doing so) ». The Concluded License field adds
+  « the SPDX document creator has attempted to but cannot reach a reasonable objective
+  determination ». The section states the options as « limited to » these values, with no
+  RFC 2119 keyword.
+- SPDX 3.0.1: « NoAssertionLicense should be used if » the same three cases; « NoneLicense should
+  be used if the SPDX creator determines there is no license available for this Artifact ».
+- SPDX 2.3, Declared License (§7.15): « `NONE`, if the package contains no license information
+  whatsoever ». Its format row reads « `<SPDX License Expression>` | `NONE` | `NOASSERTION` »,
+  where « `<SPDX License Expression>` is a valid SPDX License Expression as defined in Annex
+  D ».
+
+Both keywords are therefore values of an SPDX licence field, outside the license expression
+grammar of Annex D that ETP's first form uses. Neither says what ETP's third form says:
+`NOASSERTION` does not say that the producer looked, and `NONE` says that no licence
+information was found, not that no reuse right is implied. Neither keeps apart the three cases
+above, so ETP states the third one in words. The schemas refuse the two keywords spelled
+in this exact spelling only.
+
+The Gladys and native OCPI 2.2.1 importers write `LICENCE_NOT_STATED`
+(`src/domain/pivot-common.ts`). The Gladys importer also notes that energy-contracts declares
+no licence for its data, so reuse rights follow the upstream source (CRE for the EDF keys)
+(`src/importers/gladys/import-contract.ts`); an OCPI Tariff object has no licence field at all.
 
 ## Software and dataset licences per project
 

@@ -1,0 +1,14 @@
+{
+  "specVersion": "0.1",
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "synthetic",
+    "authority": "AUTHORITATIVE",
+    "licence": "NOASSERTION",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-07-31T11:00:00+02:00",
+  "days": [],
+  "findings": []
+}

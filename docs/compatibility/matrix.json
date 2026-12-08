@@ -67,8 +67,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 136,
-        "passed": 136
+        "total": 140,
+        "passed": 140
       }
     }
   ],
@@ -592,6 +592,43 @@
           "status": "SUPPORTED",
           "evidence": [
             "schema/invalid/lower-case-currency"
+          ]
+        }
+      }
+    },
+    {
+      "id": "data-licence",
+      "title": "Data licence, including a source that states none",
+      "category": "structural-validation",
+      "specSections": [
+        "3.6"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "schema/invalid/licence-noassertion",
+            "schema/invalid/licence-noassertion-in-snapshot",
+            "schema/invalid/licence-none-in-report",
+            "schema/valid/tariff-plan-licence-not-stated"
           ]
         }
       }

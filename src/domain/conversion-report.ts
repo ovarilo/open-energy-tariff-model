@@ -36,6 +36,7 @@ export interface ConversionReportSource {
   readonly format: string;
   readonly sourceId: string;
   readonly revision?: string;
+  /** Same values as `Provenance.licence` (§3.6). */
   readonly licence: string;
 }
 

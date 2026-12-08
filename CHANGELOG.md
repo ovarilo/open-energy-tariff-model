@@ -53,6 +53,15 @@
   rewritten. The licensing review (CC BY-ND 4.0) and its open questions are recorded in
   [docs/licensing.md](docs/licensing.md#ocpi-221-schema-and-types-issue-80). Validation is
   unchanged.
+- **Breaking:** ETP 0.1 §3.6 now defines a data licence in three forms (an SPDX
+  license expression, other stated terms in words, or words saying the source states no
+  licence) and refuses the SPDX keywords `NOASSERTION` and `NONE` in `provenance.licence` and
+  in the `source.licence` of calendar snapshots and conversion reports. Documents that used
+  either keyword are now invalid; write the case in words instead. The Gladys and native OCPI
+  2.2.1 importers write the new exported `LICENCE_NOT_STATED` (« No licence stated by the
+  source; no reuse right is implied ») instead of `NOASSERTION`, and no reuse or
+  redistribution right is inferred from a source being public. Their plans' content hash
+  (`planContentHash`) changes with the provenance; version content hashes do not.
 
 ### Added
 
