@@ -56,13 +56,15 @@ export function importEnergieIdContract(
   const present = Object.entries(contract).filter(([, value]) => value !== null);
   const blockers: ConversionFinding[] = present
     .filter(
-      ([key, value]) => !SUPPORTED.has(key) || (key === 'start' && !EPOCH.test(String(value))),
+      ([key, value]) =>
+        !SUPPORTED.has(key) ||
+        (key === 'start' && !(typeof value === 'string' && EPOCH.test(value))),
     )
     .map(([key]) => ({
       code: 'UNSUPPORTED_CONTRACT_MEMBER',
       category: 'UNSUPPORTED_FEATURE',
       path: `/${key}`,
-      detail: `The contract carries ${WHY[key] ?? (key === 'start' ? 'a contract start date (ETP 0.1 contracts have no dates, #21)' : `an unknown member "${key}"`)}.`,
+      detail: `The contract carries ${Object.hasOwn(WHY, key) ? WHY[key] : key === 'start' ? 'a contract start date (ETP 0.1 contracts have no dates, #21)' : `an unknown member "${key}"`}.`,
     }));
   const supplier = contract['supplier'];
   if (supplier === undefined || supplier === null) {
@@ -80,9 +82,19 @@ export function importEnergieIdContract(
       detail: 'The contract sums several supplier tariffs (no plan composition in ETP 0.1).',
     });
   }
+  const declared = contract['timezone'];
+  if (declared !== undefined && declared !== null && typeof declared !== 'string') {
+    blockers.push({
+      code: 'MALFORMED_TIME_ZONE',
+      category: 'UNSUPPORTED_FEATURE',
+      path: '/timezone',
+      detail:
+        `The contract timezone is a ${Array.isArray(declared) ? 'list' : typeof declared}, not ` +
+        'an IANA zone name; only an absent timezone is read as the UTC default.',
+    });
+  }
   if (blockers.length > 0) return refused(blockers);
 
-  const declared = contract['timezone'];
   const assumptions: ConversionFinding[] = [];
   if (declared === undefined || declared === null) {
     assumptions.push({
@@ -92,6 +104,7 @@ export function importEnergieIdContract(
       detail: 'The contract states no timezone; energy-cost defaults Contract.timezone to UTC.',
     });
   }
+  // Absent or null: upstream's default (contract.py:57), reported above.
   const timeZone = typeof declared === 'string' ? declared : 'UTC';
   const plan = guarded(() => importOrRefuse(supplier, { ...options, timeZone }, '/supplier'));
   const classified = [...assumptions, ...(plan.classifiedWarnings ?? [])];

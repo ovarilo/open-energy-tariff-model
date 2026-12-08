@@ -567,3 +567,259 @@ describe('importEnergieIdContract', () => {
     expect(energieIdReportSource({ sourceId: 'mine.json' })).not.toHaveProperty('revision');
   });
 });
+
+describe('importEnergieIdTariff: input keys that name Object.prototype members', () => {
+  test('a day named "constructor" is an unknown day, not a matching day', () => {
+    const result = importEnergieIdTariff(
+      tariff([
+        {
+          consumption: {
+            schedule: [{ when: [{ days: ['constructor'] }], formula: { constant_cost: 10 } }],
+          },
+        },
+      ]),
+      options(),
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
+      ['PRICING_RESTRICTION', '/0/consumption/total/schedule/0/when/0'],
+    ]);
+    planOf(result);
+  });
+
+  test.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'a periodic charge every %j matches no subscription period',
+    (period) => {
+      const result = importEnergieIdTariff(
+        tariff([{ consumption: { constant_cost: 10 }, fixed: { period, constant_cost: 5 } }]),
+        options(),
+      );
+      expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
+        ['FIXED_SUBSCRIPTION_CHARGE', '/0/fixed/total/period'],
+      ]);
+      expect(planOf(result).versions[0]!.componentGroups.map((g) => g.id)).toEqual([
+        'consumption.total',
+      ]);
+    },
+  );
+
+  test('a meter type option outside energy-cost MeterType is refused', () => {
+    const result = importEnergieIdTariff(
+      distributor,
+      options({ meterType: 'constructor' as unknown as 'single_rate' }),
+    );
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual(['METER_TYPE_UNKNOWN']);
+  });
+
+  test('a by_meter_type entry is looked up among its own keys only', () => {
+    const result = importEnergieIdTariff(
+      tariff([
+        {
+          consumption: {
+            by_meter_type: { constructor: { constant_cost: 1 }, default: { constant_cost: 2 } },
+          },
+        },
+      ]),
+      options({ meterType: 'single_rate' }),
+    );
+    expect(planOf(result).versions[0]!.componentGroups[0]!.elements[0]!.priceComponents).toEqual([
+      { dimension: 'ENERGY', price: '0.002' },
+    ]);
+  });
+});
+
+describe('importEnergieIdTariff: members energy-cost ignores', () => {
+  test('an unknown member of a formula or a schedule entry is reported', () => {
+    const result = importEnergieIdTariff(
+      tariff([
+        {
+          consumption: {
+            energy: { constant_cost: 10, discount: 0.5 },
+            night: {
+              schedule: [
+                { when: [{ start: '22:00' }], formula: { constant_cost: 5 }, priority: 1 },
+              ],
+            },
+          },
+          fixed: { period: 'P1M', constant_cost: 5, unit: 'EUR' },
+        },
+      ]),
+      options(),
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures.map((f) => [f.code, f.category, f.path])).toEqual([
+      ['OTHER', 'UNMAPPED_FIELD', '/0/consumption/energy/discount'],
+      ['OTHER', 'UNMAPPED_FIELD', '/0/consumption/night/schedule/0/priority'],
+      ['OTHER', 'UNMAPPED_FIELD', '/0/fixed/total/unit'],
+    ]);
+    planOf(result);
+  });
+
+  test('capacity_based on a periodic charge is reported; the charge is kept', () => {
+    // formula/periodic.py: PeriodicFormula._apply ignores the capacity series,
+    // but FormulaBase.apply refuses a meter without capacity.
+    const result = importEnergieIdTariff(
+      tariff([
+        {
+          consumption: { constant_cost: 10 },
+          fixed: { period: 'P1M', constant_cost: 5, capacity_based: true },
+        },
+      ]),
+      options(),
+    );
+    expect(result.unmappedFeatures.map((f) => [f.code, f.category, f.path])).toEqual([
+      ['OTHER', 'UNSUPPORTED_FEATURE', '/0/fixed/total/capacity_based'],
+    ]);
+    expect(planOf(result).versions[0]!.componentGroups[1]!.elements[0]!.priceComponents).toEqual([
+      { dimension: 'SUBSCRIPTION', price: '5', period: 'MONTH' },
+    ]);
+  });
+});
+
+/** A scheduled formula nesting `depth` scheduled formulas. */
+function nestedSchedule(depth: number): unknown {
+  let formula: unknown = { constant_cost: 1 };
+  for (let i = 0; i < depth; i += 1) formula = { schedule: [{ formula }] };
+  return formula;
+}
+
+describe('importEnergieIdTariff: bounds', () => {
+  test('refuses formulas nested deeper than the bound instead of overflowing the stack', () => {
+    const result = importEnergieIdTariff(
+      tariff([{ consumption: nestedSchedule(300_000) }]),
+      options(),
+    );
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual(['FORMULA_TOO_DEEP']);
+  });
+
+  test.each([
+    ['a float beyond 1e30', 1e31],
+    ['a subnormal float', 5e-324],
+    ['an integer string beyond 1e30', `1${'0'.repeat(31)}`],
+    ['a fraction string below 1e-30', `0.${'0'.repeat(31)}1`],
+    ['a lexeme longer than 64 characters', `1.${'0'.repeat(70)}`],
+  ])('refuses %s as a malformed number', (_, value) => {
+    const result = importEnergieIdTariff(
+      tariff([{ consumption: { constant_cost: value } }]),
+      options(),
+    );
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => [f.code, f.path])).toEqual([
+      ['MALFORMED_NUMBER', '/0/consumption/total/constant_cost'],
+    ]);
+  });
+
+  test('keeps a price at the bounds exact', () => {
+    const result = importEnergieIdTariff(
+      tariff([{ consumption: { constant_cost: `0.${'0'.repeat(29)}1` } }]),
+      options(),
+    );
+    expect(planOf(result).versions[0]!.componentGroups[0]!.elements[0]!.priceComponents).toEqual([
+      { dimension: 'ENERGY', price: `0.${'0'.repeat(32)}1` },
+    ]);
+  });
+});
+
+const throwingToString = { toString: 1 };
+
+/** Inputs that must never throw: each yields UNSUPPORTED or a valid plan. */
+const hostileTariffs: [string, unknown][] = [
+  ['undefined', undefined],
+  ['a string', 'tariff'],
+  ['a list of nulls', [null]],
+  ['a version with a non-string start', [{ start: throwingToString }]],
+  ['a formula with an object kind', tariff([{ consumption: { kind: throwingToString } }])],
+  [
+    'an index with an object index name',
+    tariff([{ consumption: { variable_costs: [{ index: throwingToString }] } }]),
+  ],
+  ['a prototype-named cost type', tariff([{ consumption: { __proto__: { constant_cost: 1 } } }])],
+  ['a prototype-named version member', tariff([{ constructor: 1, consumption: {} }])],
+  ['a deep meter_type chain', tariff([{ consumption: deepMeterType(100) }])],
+  ['a non-list schedule', tariff([{ consumption: { kind: 'scheduled', schedule: 'x' } }])],
+  ['a non-list when', tariff([{ consumption: { schedule: [{ when: 3, formula: {} }] } }])],
+];
+
+function deepMeterType(depth: number): unknown {
+  let formula: unknown = { constant_cost: 1 };
+  for (let i = 0; i < depth; i += 1) formula = { by_meter_type: { default: formula } };
+  return formula;
+}
+
+describe('hostile input never throws', () => {
+  const settled = (run: () => ConversionResult<TariffPlan>) => {
+    const result = run();
+    if (result.status === 'UNSUPPORTED') {
+      expect(result.data).toBeUndefined();
+      schemaValid(
+        'conversion-report',
+        toConversionReport(result, energieIdReportSource({ sourceId: 'test.json' })),
+      );
+    } else {
+      planOf(result);
+    }
+  };
+
+  test.each(hostileTariffs)('importEnergieIdTariff: %s', (_, input) => {
+    settled(() => importEnergieIdTariff(input, options({ meterType: 'single_rate' })));
+  });
+
+  test.each(hostileTariffs)('importEnergieIdContract: supplier is %s', (_, input) => {
+    settled(() =>
+      importEnergieIdContract(
+        { supplier: input, timezone: 'Europe/Brussels' },
+        { id: 'c', name: 'c', sourceId: 'contract.json', meterType: 'single_rate' },
+      ),
+    );
+  });
+
+  test.each([
+    ['undefined options', undefined],
+    ['null options', null],
+    ['options without id', { name: 'n', timeZone: 'Europe/Brussels', sourceId: 's' }],
+    [
+      'options with a numeric name',
+      { id: 'i', name: 1, timeZone: 'Europe/Brussels', sourceId: 's' },
+    ],
+  ])('%s are refused', (_, opts) => {
+    const tariffResult = importEnergieIdTariff(
+      fixedExample,
+      opts as unknown as EnergieIdTariffImportOptions,
+    );
+    expect(tariffResult.status).toBe('UNSUPPORTED');
+    const contractResult = importEnergieIdContract(
+      { supplier: fixedExample, timezone: 'Europe/Brussels' },
+      opts as unknown as EnergieIdTariffImportOptions,
+    );
+    expect(contractResult.status).toBe('UNSUPPORTED');
+  });
+
+  test.each([
+    ['a contract start with a throwing toString', { start: throwingToString }],
+    ['a prototype-named contract member', { constructor: 1 }],
+  ])('importEnergieIdContract: %s', (_, extra) => {
+    const result = importEnergieIdContract(
+      { supplier: fixedExample, ...extra },
+      { id: 'c', name: 'c', sourceId: 'contract.json' },
+    );
+    expect(result.status).toBe('UNSUPPORTED');
+    for (const finding of result.classifiedWarnings ?? []) {
+      expect(finding.detail).not.toContain('native code');
+    }
+  });
+});
+
+describe('importEnergieIdContract: timezone', () => {
+  test.each([[123], [true], [{}], [[]]])('refuses a present non-string timezone %j', (timezone) => {
+    const result = importEnergieIdContract(
+      { supplier: fixedExample, timezone },
+      { id: 'c', name: 'c', sourceId: 'contract.json' },
+    );
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => [f.code, f.path])).toEqual([
+      ['MALFORMED_TIME_ZONE', '/timezone'],
+    ]);
+  });
+});

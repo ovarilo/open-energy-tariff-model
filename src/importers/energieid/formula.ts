@@ -49,8 +49,10 @@ export function isObject(value: unknown): value is JsonObject {
 export function formulaKind(value: unknown): FormulaKind | 'unknown' | undefined {
   if (!isObject(value)) return undefined;
   if ('kind' in value) {
-    const kind = String(value['kind']);
-    return FORMULA_KINDS.includes(kind) ? (kind as FormulaKind) : 'unknown';
+    const kind = value['kind'];
+    return typeof kind === 'string' && FORMULA_KINDS.includes(kind)
+      ? (kind as FormulaKind)
+      : 'unknown';
   }
   if ('bands' in value) return 'tiered';
   if ('minimum' in value) return 'minimum';
@@ -77,19 +79,30 @@ export function namedFormulas(group: unknown): [string, unknown][] | undefined {
 // by 10^-3 of an exact input needs no more digits than the input has.
 const ExactDecimal = Decimal.clone({ precision: 1_000_000 });
 
+/** Bound on the decimal exponent of a price: no tariff value needs 1e±30. */
+export const MAX_DECIMAL_EXPONENT = 30;
+/** Bound on the length of a decimal string, checked before parsing it. */
+export const MAX_DECIMAL_LEXEME_LENGTH = 64;
+
 /**
  * The decimal value of an upstream float, from its shortest round-trip
  * lexeme (the one Python's `repr` and YAML dumps write), or `undefined` when
- * it is not a finite number nor a decimal string.
+ * it is not a finite number nor a decimal string, or lies outside the bounds
+ * ({@link MAX_DECIMAL_EXPONENT}, {@link MAX_DECIMAL_LEXEME_LENGTH}).
  */
 export function sourceDecimal(value: unknown): Decimal | undefined {
+  let parsed: Decimal | undefined;
   if (typeof value === 'number') {
-    return Number.isFinite(value) ? new ExactDecimal(String(value)) : undefined;
+    parsed = Number.isFinite(value) ? new ExactDecimal(String(value)) : undefined;
+  } else if (
+    typeof value === 'string' &&
+    value.length <= MAX_DECIMAL_LEXEME_LENGTH &&
+    /^-?[0-9]+(\.[0-9]+)?$/.test(value.trim())
+  ) {
+    parsed = new ExactDecimal(value.trim());
   }
-  if (typeof value === 'string' && /^-?[0-9]+(\.[0-9]+)?$/.test(value.trim())) {
-    return new ExactDecimal(value.trim());
-  }
-  return undefined;
+  if (parsed === undefined) return undefined;
+  return parsed.isZero() || Math.abs(parsed.e) <= MAX_DECIMAL_EXPONENT ? parsed : undefined;
 }
 
 /** A price in EUR/MWh as an exact EUR/kWh decimal string. */
@@ -110,7 +123,7 @@ const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = {
 };
 
 export function subscriptionPeriod(period: unknown): SubscriptionPeriod | undefined {
-  return typeof period === 'string' ? PERIODS[period] : undefined;
+  return typeof period === 'string' && Object.hasOwn(PERIODS, period) ? PERIODS[period] : undefined;
 }
 
 const DAYS: Readonly<Record<string, DayOfWeek>> = {
@@ -157,7 +170,9 @@ export function clauseConditions(clause: unknown): TariffConditions | ClauseRefu
     if (!Array.isArray(days) || days.length === 0) {
       return { reason: 'a when clause lists no day, so upstream never applies it' };
     }
-    const mapped = days.map((d) => (typeof d === 'string' ? DAYS[d] : undefined));
+    const mapped = days.map((d) =>
+      typeof d === 'string' && Object.hasOwn(DAYS, d) ? DAYS[d] : undefined,
+    );
     if (mapped.some((d) => d === undefined)) {
       return { reason: `a when clause names an unknown day in ${JSON.stringify(days)}` };
     }
@@ -175,3 +190,16 @@ export function clauseConditions(clause: unknown): TariffConditions | ClauseRefu
   if (start !== '00:00' || end !== '24:00') conditions.timeWindows = [{ start, end }];
   return conditions;
 }
+
+/** Members each mapped formula kind declares (`FormulaBase` adds `capacity_based`). */
+export const FORMULA_MEMBERS: Readonly<
+  Record<'index' | 'periodic' | 'scheduled' | 'meter_type', readonly string[]>
+> = {
+  index: ['kind', 'capacity_based', 'constant_cost', 'variable_costs'],
+  periodic: ['kind', 'capacity_based', 'period', 'constant_cost'],
+  scheduled: ['kind', 'capacity_based', 'schedule'],
+  meter_type: ['kind', 'capacity_based', 'by_meter_type'],
+};
+
+/** Members of a `ScheduledFormula`, one entry of a schedule (`formula/scheduled.py:112-117`). */
+export const SCHEDULE_ENTRY_MEMBERS: readonly string[] = ['capacity_based', 'when', 'formula'];

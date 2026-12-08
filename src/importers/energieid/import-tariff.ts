@@ -23,9 +23,14 @@ import type {
 import {
   amount,
   clauseConditions,
+  ENERGIEID_METER_TYPES,
+  FORMULA_MEMBERS,
+  SCHEDULE_ENTRY_MEMBERS,
   formulaKind,
   isObject,
   namedFormulas,
+  MAX_DECIMAL_EXPONENT,
+  MAX_DECIMAL_LEXEME_LENGTH,
   perKwh,
   sourceDecimal,
   subscriptionPeriod,
@@ -123,6 +128,8 @@ class Context {
   readonly unmapped: UnmappedFeature[] = [];
   readonly assumptions: ConversionFinding[] = [];
   floatsRead = false;
+  /** Formulas being mapped, outermost first: bounds the recursion. */
+  depth = 0;
 
   constructor(readonly options: EnergieIdTariffImportOptions) {}
 
@@ -155,8 +162,27 @@ class Context {
     const parsed = sourceDecimal(value);
     if (parsed !== undefined && typeof value === 'number') this.floatsRead = true;
     if (parsed === undefined)
-      refuse('MALFORMED_NUMBER', path, `${JSON.stringify(value)} is not a number.`);
+      refuse(
+        'MALFORMED_NUMBER',
+        path,
+        `${describe(value)} is not a number within 1e±${MAX_DECIMAL_EXPONENT} written in at ` +
+          `most ${MAX_DECIMAL_LEXEME_LENGTH} characters.`,
+      );
     return parsed;
+  }
+
+  /** Reports the members of `value` that energy-cost does not declare, and so ignores. */
+  ignoredMembers(value: JsonObject, known: readonly string[], path: string, what: string): void {
+    for (const key of Object.keys(value)) {
+      if (!known.includes(key)) {
+        this.lose(
+          'OTHER',
+          'UNMAPPED_FIELD',
+          `${path}${jsonPointer(key)}`,
+          `Unknown ${what} member "${key}" (upstream ignores it).`,
+        );
+      }
+    }
   }
 }
 
@@ -188,14 +214,38 @@ export function importOrRefuse(
   options: EnergieIdTariffImportOptions,
   base: string,
 ): ConversionResult<TariffPlan> {
+  if (
+    !isObject(options) ||
+    typeof options.id !== 'string' ||
+    typeof options.name !== 'string' ||
+    typeof options.sourceId !== 'string'
+  ) {
+    throw new Refusal({
+      code: 'IMPORT_OPTIONS_REQUIRED',
+      category: 'MISSING_DATA',
+      detail: 'The import options must give the plan id, name and sourceId as strings.',
+    });
+  }
   const timeZone = ianaTimeZone(options.timeZone);
   if (timeZone === undefined) {
+    const given =
+      typeof options.timeZone === 'string' ? `"${options.timeZone}"` : typeof options.timeZone;
     throw new Refusal({
       code: 'TIME_ZONE_REQUIRED',
       category: 'MISSING_DATA',
       detail:
-        `"${String(options.timeZone)}" is not an IANA zone; an EnergieID tariff carries no zone ` +
+        `${given} is not an IANA zone; an EnergieID tariff carries no zone ` +
         'and the importer never defaults one.',
+    });
+  }
+  if (
+    options.meterType !== undefined &&
+    !(ENERGIEID_METER_TYPES as readonly unknown[]).includes(options.meterType)
+  ) {
+    throw new Refusal({
+      code: 'METER_TYPE_UNKNOWN',
+      category: 'UNSUPPORTED_FEATURE',
+      detail: `The meter type option is not one of ${ENERGIEID_METER_TYPES.join(', ')}.`,
     });
   }
   if (!Array.isArray(tariff) || tariff.length === 0) {
@@ -409,10 +459,37 @@ function toGroup(id: string, mapped: Mapped): ComponentGroup | undefined {
   }
 }
 
+/** Bound on formula nesting (schedules and meter types); upstream examples nest two. */
+export const MAX_FORMULA_DEPTH = 32;
+
 function mapFormula(formula: unknown, path: string, ctx: Context): Mapped {
+  if (ctx.depth >= MAX_FORMULA_DEPTH) {
+    refuse(
+      'FORMULA_TOO_DEEP',
+      path,
+      `Formulas are nested more than ${MAX_FORMULA_DEPTH} levels deep.`,
+    );
+  }
+  ctx.depth += 1;
+  try {
+    return mapKnownFormula(formula, path, ctx);
+  } finally {
+    ctx.depth -= 1;
+  }
+}
+
+function mapKnownFormula(formula: unknown, path: string, ctx: Context): Mapped {
   const kind = formulaKind(formula);
   if (kind === undefined || kind === 'unknown' || !isObject(formula)) {
     return ctx.unknownPrice('OTHER', path, 'The value is not a formula energy-cost knows');
+  }
+  if (Object.hasOwn(FORMULA_MEMBERS, kind)) {
+    ctx.ignoredMembers(
+      formula,
+      FORMULA_MEMBERS[kind as keyof typeof FORMULA_MEMBERS],
+      path,
+      'formula',
+    );
   }
   switch (kind) {
     case 'index':
@@ -420,6 +497,16 @@ function mapFormula(formula: unknown, path: string, ctx: Context): Mapped {
     case 'periodic': {
       const period = subscriptionPeriod(formula['period']);
       const price = ctx.decimal(formula['constant_cost'], `${path}/constant_cost`)!;
+      if (formula['capacity_based'] === true) {
+        ctx.lose(
+          'OTHER',
+          'UNSUPPORTED_FEATURE',
+          `${path}/capacity_based`,
+          'A capacity-based periodic charge: energy-cost charges the same amount but refuses a ' +
+            'meter without a capacity series (FormulaBase.apply); the plan carries the charge ' +
+            'without that requirement.',
+        );
+      }
       if (period === undefined) {
         ctx.lose(
           'FIXED_SUBSCRIPTION_CHARGE',
@@ -469,7 +556,9 @@ function mapIndex(formula: JsonObject, path: string, ctx: Context): Mapped {
   if (formula['capacity_based'] === true) return powerBased(path, ctx);
   const variable = formula['variable_costs'];
   if (Array.isArray(variable) && variable.length > 0) {
-    const indexes = variable.map((v) => (isObject(v) ? String(v['index']) : '?')).join(', ');
+    const indexes = variable
+      .map((v) => (isObject(v) && typeof v['index'] === 'string' ? v['index'] : '?'))
+      .join(', ');
     return ctx.unknownPrice(
       'OTHER',
       `${path}/variable_costs`,
@@ -506,6 +595,7 @@ function mapSchedule(formula: JsonObject, path: string, ctx: Context): Mapped {
     if (!isObject(entry)) {
       return ctx.unknownPrice('OTHER', entryPath, 'A schedule entry is not an object');
     }
+    ctx.ignoredMembers(entry, SCHEDULE_ENTRY_MEMBERS, entryPath, 'schedule entry');
     const inner = mapFormula(entry['formula'], `${entryPath}/formula`, ctx);
     if (
       inner.kind !== 'energy' ||
@@ -568,8 +658,10 @@ function mapMeterType(formula: JsonObject, path: string, ctx: Context): Mapped {
     );
     return UNKNOWN_ENERGY_PRICE;
   }
-  const key = byMeterType[meterType] === undefined ? 'default' : meterType;
-  if (byMeterType[key] === undefined) {
+  // Own keys only: a JSON key such as "constructor" is data, not a prototype member.
+  const has = (k: string) => Object.hasOwn(byMeterType, k) && byMeterType[k] !== undefined;
+  const key = has(meterType) ? meterType : 'default';
+  if (!has(key)) {
     ctx.lose(
       'OTHER',
       'MISSING_DATA',
@@ -585,6 +677,12 @@ function mapMeterType(formula: JsonObject, path: string, ctx: Context): Mapped {
       'the other entries are not.',
   );
   return mapFormula(byMeterType[key], `${path}/by_meter_type${jsonPointer(key)}`, ctx);
+}
+
+/** A short JSON rendering of an input value for a finding's detail. */
+function describe(value: unknown): string {
+  const text = JSON.stringify(value) ?? typeof value;
+  return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 }
 
 /** The zone as Temporal names it, or `undefined` when it is not an IANA zone name. */
