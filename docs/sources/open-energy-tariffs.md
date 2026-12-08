@@ -124,7 +124,7 @@ never lowers the status of an `other` entry.
 | Controlled-load circuits                                      | PARTIAL (dropped, reported)                       | 5,241              |
 | Demand charges (reserved v1.1)                                | PARTIAL (dropped, reported)                       | 0                  |
 | Seasonal rates                                                | UNSUPPORTED                                       | 2                  |
-| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year) | not measured       |
+| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year) | 2                  |
 | Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                       | 0                  |
 | Missing time zone                                             | UNSUPPORTED                                       | 35                 |
 | Tax basis                                                     | PARTIAL (caller's ASSUMPTION), else UNSUPPORTED   | all                |
@@ -138,6 +138,11 @@ that sets every price (RFC §12.3).
 local clone with `priceBasis: TAX_INCLUDED`. It asserts that every plan is
 schema- and semantically valid, that every refusal is a documented one and that
 no entry is `LOSSLESS`, and prints the status and finding counts of the run.
+At the pin it asserts the measured counts: 10,951 entries, 0 `LOSSLESS`,
+10,914 `PARTIAL` and 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2
+`SEASONAL_RATES`). No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+`CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
+the 1e±30 range.
 
 ## Versions and identity
 

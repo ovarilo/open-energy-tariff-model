@@ -249,7 +249,9 @@ files; they check the SHA-256 first and transform the data in memory only.
 - **What it checks:** every entry under `tariffs/` gives a schema-valid
   conversion report, every plan is schema- and semantically valid, and every
   refusal is a documented one, and no entry is `LOSSLESS` (the caller's tax
-  basis sets every price). It prints the status and finding counts of the run.
+  basis sets every price). It prints the status and finding counts of the run
+  and asserts those measured at the pin: 10,951 entries, 0 `LOSSLESS`, 10,914
+  `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2 `SEASONAL_RATES`).
 
 ## History of this directory
 

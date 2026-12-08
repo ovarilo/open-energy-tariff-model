@@ -43,6 +43,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     expect(files.length).toBeGreaterThan(0);
     const statuses: Record<string, number> = {};
     const codes: Record<string, number> = {};
+    const refusals: Record<string, number> = {};
     for (const file of files) {
       const entry: unknown = JSON.parse(readFileSync(file, 'utf8'));
       const result = importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_INCLUDED' });
@@ -56,13 +57,23 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
         expect(report.findings.map((f) => f.code)).toSatisfy((found: string[]) =>
           found.every((code) => DOCUMENTED_REFUSALS.has(code)),
         );
+        for (const finding of report.findings) {
+          refusals[finding.code] = (refusals[finding.code] ?? 0) + 1;
+        }
         continue;
       }
       schemaValid('tariff-plan', result.data);
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
     }
-    console.info(JSON.stringify({ entries: files.length, statuses, codes }));
+    console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals }));
     // The caller's tax basis sets every price (§12.3): no plan can be LOSSLESS.
     expect(statuses.LOSSLESS).toBeUndefined();
+    // Measured at the pinned revision 2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7
+    // (docs/sources/open-energy-tariffs.md); another checkout changes them.
+    expect({ entries: files.length, statuses, refusals }).toEqual({
+      entries: 10_951,
+      statuses: { PARTIAL: 10_914, UNSUPPORTED: 37 },
+      refusals: { TIME_ZONE_NOT_STATED: 35, SEASONAL_RATES: 2 },
+    });
   }, 120_000);
 });
