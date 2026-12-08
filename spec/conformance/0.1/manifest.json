@@ -764,6 +764,25 @@
       }
     },
     {
+      "id": "schema/invalid/provenance-uri-relative",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["1.3", "3.6"],
+      "description": "A provenance uri must be an absolute URI; only an asserted uri format refuses a relative reference such as data/tempo.csv.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provenance-uri-relative.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provenance/uri",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/decimal-leading-dot",
       "kind": "schema",
       "category": "structural-validation",

@@ -164,7 +164,7 @@ its `currency`.
 | ------------- | ---- | -------------------------------------------------------------------- |
 | `format`      | yes  | Identifier of the source format (for example `gladys-contracts/v1`). |
 | `sourceId`    | yes  | Identifier of the data in the source.                                |
-| `uri`         | no   | Where the source can be fetched.                                     |
+| `uri`         | no   | Where the source can be fetched: an absolute URI (Section 1.3).      |
 | `publishedAt` | no   | Instant at which the source published the data (Section 8.4).        |
 | `retrievedAt` | no   | Instant at which the producer ingested the data (Section 8.4).       |
 | `licence`     | yes  | Licence of the data, in one of the three forms below.                |

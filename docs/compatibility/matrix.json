@@ -67,8 +67,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 149,
-        "passed": 149
+        "total": 150,
+        "passed": 150
       }
     }
   ],
