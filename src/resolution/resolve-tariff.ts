@@ -140,6 +140,23 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
         `${JSON.stringify(plan.specVersion)}; the resolver implements ${SPEC_VERSION}.`,
     ]);
   }
+  // ETP-SEM-001 applies to every document the request carries (§10.2, §13).
+  // An in-memory snapshot has no specVersion; a snapshot document has one.
+  if (contract !== undefined && !isImplementedSpecVersion(contract.specVersion, SPEC_VERSION)) {
+    return unsupported([
+      `ETP-SEM-001 UNSUPPORTED_SPEC_VERSION: contract for ${contract.tariffPlanId} has ` +
+        `specVersion ${JSON.stringify(contract.specVersion)}; the resolver implements ${SPEC_VERSION}.`,
+    ]);
+  }
+  for (const snapshot of request.observations) {
+    if (!('specVersion' in snapshot)) continue;
+    if (!isImplementedSpecVersion(snapshot.specVersion, SPEC_VERSION)) {
+      return unsupported([
+        `ETP-SEM-001 UNSUPPORTED_SPEC_VERSION: the ${snapshot.calendar} snapshot has ` +
+          `specVersion ${JSON.stringify(snapshot.specVersion)}; the resolver implements ${SPEC_VERSION}.`,
+      ]);
+    }
+  }
   const unimplemented = (plan.requiredExtensions ?? []).filter(
     (namespace) => !implementedExtensions.includes(namespace),
   );

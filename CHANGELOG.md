@@ -116,10 +116,11 @@
   expects an outcome the RFC already required. `resolvePlan`'s power mismatch refusal now starts
   with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance runner can read its code; the
   refusal itself is unchanged.
-- **Breaking:** `resolvePlan` refuses a plan whose `specVersion` it does not implement, such as
-  `0.2`, `1.0` or a value that is not `MAJOR.MINOR`, with an `ETP-SEM-001
-  UNSUPPORTED_SPEC_VERSION` warning and no schedule, instead of resolving it and labelling the
-  schedule `0.1`.
+- **Breaking:** `resolvePlan` refuses a plan, a contract or a calendar snapshot document whose
+  `specVersion` it does not implement, such as `0.2`, `1.0` or a value that is not
+  `MAJOR.MINOR`, with an `ETP-SEM-001 UNSUPPORTED_SPEC_VERSION` warning and no schedule, instead
+  of resolving it and labelling the schedule `0.1`. An in-memory snapshot without `specVersion`
+  is resolved as before.
 - **Breaking:** `resolvePlan` refuses a plan time window or a contract off-peak window whose start
   is not earlier than its end (`ETP-SEM-012 EMPTY_TIME_WINDOW`), in every version of the plan,
   instead of reading `22:00–06:00` as wrapping midnight and silently skipping `10:00–10:00`, which

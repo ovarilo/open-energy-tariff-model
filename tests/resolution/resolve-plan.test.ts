@@ -4,6 +4,7 @@ import type {
   CalendarObservationSnapshot,
   ComponentGroup,
   Composition,
+  Contract,
   ObservationStatus,
   PlanResolutionRequest,
   PriceValue,
@@ -542,6 +543,65 @@ describe('refused requests', () => {
     expect(result.status).toBe('LOSSLESS');
     expect(result.data?.specVersion).toBe(SPEC_VERSION);
   });
+
+  // ETP-SEM-001 is a use rule on every document (specification §10.2, §13),
+  // not only on the plan. An in-memory snapshot has no specVersion and is
+  // not checked; a snapshot document carries one.
+  const snapshotDocument = (specVersion: string): CalendarObservationSnapshot => {
+    const document = { ...snapshot(['2026-08-01', 'CONFIRMED', 'BLUE']), specVersion };
+    return document;
+  };
+
+  test.each(['0.2', '9.9', '1.0'])(
+    'refuses a contract whose specVersion %s it does not implement (ETP-SEM-001)',
+    (specVersion) => {
+      const result = resolvePlan({
+        plan: p,
+        contract: { specVersion, tariffPlanId: p.id, parameters: {} } as unknown as Contract,
+        observations: [],
+        period: DAY,
+      });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(
+          new RegExp(`^ETP-SEM-001 UNSUPPORTED_SPEC_VERSION: contract .*"${specVersion}"`),
+        ),
+      ]);
+    },
+  );
+
+  test.each(['0.2', '9.9', '1.0'])(
+    'refuses a snapshot document whose specVersion %s it does not implement (ETP-SEM-001)',
+    (specVersion) => {
+      const result = resolvePlan({
+        plan: p,
+        observations: [snapshotDocument(specVersion)],
+        period: DAY,
+      });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(
+          new RegExp(`^ETP-SEM-001 UNSUPPORTED_SPEC_VERSION: .*snapshot .*"${specVersion}"`),
+        ),
+      ]);
+    },
+  );
+
+  test.each(['0.0', '0.1'])(
+    'resolves with a contract and a snapshot document of implemented specVersion %s',
+    (specVersion) => {
+      const result = resolvePlan({
+        plan: p,
+        contract: { specVersion, tariffPlanId: p.id, parameters: {} } as unknown as Contract,
+        observations: [snapshotDocument(specVersion)],
+        period: DAY,
+      });
+      expect(result.status).toBe('LOSSLESS');
+      expect(result.data?.specVersion).toBe(SPEC_VERSION);
+    },
+  );
 
   test('a contract for another plan is refused (ETP-SEM-015)', () => {
     const result = resolvePlan({
