@@ -100,6 +100,12 @@
   one gives the reason, as `resolvePlan` already did; "as found" admitted either reason when
   an `EXCLUSIVE` ambiguity and a missing calendar value met. The resolution case
   `resolution/exclusive-missing-input-over-ambiguity` shows it.
+- Every gap reason and the resolver's ETP-SEM-016 refusal now have a resolution case:
+  `NO_EFFECTIVE_VERSION` between two versions, `MISSING_CONTRACT_PARAMETER` without a contract,
+  `NO_APPLICABLE_COMPONENT` from an `EXCLUSIVE` group with no match next to a group that
+  contributes, and `resolution/refused-subscribed-power-mismatch`. `resolvePlan`'s power
+  mismatch refusal now starts with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance
+  runner can read its code; the refusal itself is unchanged.
 
 ### Added
 

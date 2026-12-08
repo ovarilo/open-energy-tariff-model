@@ -223,10 +223,15 @@ describe('projectGladysTariffToOcpi221', () => {
     // only changes since: the plan's energy group is `energy-group`, not `energy`,
     // and the HP/HC warning names `Contract.parameters.offPeakWindows` (text only),
     // and the subscription finding carries its category (#59), and so do the
-    // exporter's findings (#59).
+    // exporter's findings (#59), and the power mismatch refusal starts with its
+    // rule code (#23, text only).
     const legacyJson = (result: unknown) =>
       JSON.stringify(result)
         .replaceAll('"groupId":"energy-group"', '"groupId":"energy"')
+        .replaceAll(
+          'ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power',
+          'Contract subscribed power',
+        )
         .replaceAll(
           /"code":"(FIXED_SUBSCRIPTION_CHARGE|TAXES|EXTERNAL_CALENDAR_DEPENDENCY)","category":"UNSUPPORTED_FEATURE"/g,
           '"code":"$1"',

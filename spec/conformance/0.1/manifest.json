@@ -1676,6 +1676,84 @@
       }
     },
     {
+      "id": "resolution/exclusive-group-without-match",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["exclusive-composition", "time-windows", "schedule-gaps"],
+      "specSections": ["7.2", "7.5"],
+      "description": "An EXCLUSIVE energy group whose candidates cover 00:00-06:00 and 22:00-24:00 only, next to a SUM levy that always applies: 06:00-22:00 is a NO_APPLICABLE_COMPONENT gap, not priced at the levy alone.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-partial-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-partial-day.json"
+      }
+    },
+    {
+      "id": "resolution/no-effective-version-between-versions",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["effective-dates", "version-change", "schedule-gaps"],
+      "specSections": ["7.1", "7.5", "8.1"],
+      "description": "Two versions with a one-day gap between them: that date is a NO_EFFECTIVE_VERSION gap, and versionIds lists both versions in the order they first price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-gap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-gap.json"
+      }
+    },
+    {
+      "id": "resolution/contract-time-band-without-contract",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-time-bands", "schedule-gaps"],
+      "specSections": ["7.2", "7.5"],
+      "description": "A plan priced by contract time band, resolved without a contract: every span is a MISSING_CONTRACT_PARAMETER gap, and versionIds is empty since no version prices an interval.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-peak-off-peak-6kva.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-time-band-without-contract.json"
+      }
+    },
+    {
+      "id": "resolution/refused-subscribed-power-mismatch",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["subscribed-power", "contract"],
+      "specSections": ["7.4", "13"],
+      "description": "A 6 kVA contract with a plan whose version effective in the period is priced for 9 kVA: the resolver refuses the request.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-9-kva.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-016"
+      }
+    },
+    {
       "id": "resolution/first-match-order",
       "kind": "resolution",
       "category": "component-composition",
