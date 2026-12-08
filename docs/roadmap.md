@@ -105,6 +105,9 @@ These concern the reference implementation, not the specification:
   version starting on 1970-01-01 (#94), and `last_updated` is read as the publication instant
   (#95); see [OCPI 2.2.1 round-trips and limitations](sources/ocpi-2.2.1.md#round-trips-and-limitations).
 - **DST-ambiguous boundaries are refused** with an `AMBIGUOUS_LOCAL_TIME` gap (#71).
+- **Plans that read several calendars are refused** under `ETP-SEM-026` (RFC §7.1): ETP 0.1
+  resolves a plan against one calendar reference, and `resolvePlan` produces no schedule for a
+  plan that declares more.
 - **The Gladys→OCPI pipeline keeps its pre-0.1 behaviour**: the first snapshot of a calendar
   wins and is read in the plan's time zone, and a confirmed value counts whether the plan
   declares it or not (`src/pipeline/gladys-to-ocpi.ts`).
