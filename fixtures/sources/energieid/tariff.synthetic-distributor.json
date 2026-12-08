@@ -1,0 +1,39 @@
+[
+  {
+    "start": "2026-01-01T00:00:00+01:00",
+    "capacity": {
+      "period": "P1Y",
+      "maximum": [
+        { "period": "P1Y", "constant_cost": 100.5 },
+        {
+          "period": "P1Y",
+          "minimum": [
+            {
+              "capacity_based": true,
+              "constant_cost": 50000.25,
+              "period": "P1Y",
+              "kind": "unit_periodic"
+            },
+            {
+              "by_meter_type": {
+                "default": { "constant_cost": 250.125 },
+                "night_only": { "constant_cost": 260.5 }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "consumption": {
+      "transmission": { "constant_cost": 20.523400000000002 },
+      "levies": { "constant_cost": 1.5 },
+      "public_service_fee": {
+        "by_meter_type": {
+          "default": { "constant_cost": 30.25 },
+          "night_only": { "constant_cost": 20.75 }
+        }
+      }
+    },
+    "fixed": { "data_management": { "period": "P1Y", "constant_cost": 15.5 } }
+  }
+]

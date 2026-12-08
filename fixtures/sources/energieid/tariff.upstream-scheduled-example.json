@@ -1,0 +1,28 @@
+[
+  {
+    "start": "2025-01-01T00:00:00+01:00",
+    "consumption": {
+      "schedule": [
+        {
+          "when": [
+            {
+              "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+              "start": "06:00:00",
+              "end": "10:00:00"
+            },
+            { "days": ["saturday", "sunday"], "start": "07:00:00", "end": "19:00:00" }
+          ],
+          "formula": { "constant_cost": 300.0 }
+        },
+        {
+          "when": [
+            { "start": "10:00:00", "end": "13:00:00" },
+            { "start": "18:00:00", "end": "22:00:00" }
+          ],
+          "formula": { "constant_cost": 150.0 }
+        },
+        { "formula": { "constant_cost": 100.0 } }
+      ]
+    }
+  }
+]
