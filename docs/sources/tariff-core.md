@@ -1,0 +1,146 @@
+# tariff-core → ETP 0.1 mapping
+
+Status: implemented by `src/importers/tariff-core/` (issue #62). Gaps are in
+[docs/research/gaps/tariff-core.md](../research/gaps/tariff-core.md); the
+earlier survey is [docs/research/tariff-core.md](../research/tariff-core.md).
+
+|                   |                                                                                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Upstream          | https://github.com/cabberley/tariff-core                                                                                                                                            |
+| Revision          | `28e9335d6dd9eecdf7fa384ceb9141db8d6a746d`, tag `2026.10.1` (`TARIFF_CORE_REVISION`, written to `ConversionReport.source.revision`)                                                 |
+| Format read       | `docs/schema.md` schema v1: a `PlanVersion` as `dump_plan` writes it, or a hand-written equivalent (named schedules, `days: "weekdays"`); a `Contract` as `parse_contract` reads it |
+| Software licence  | MIT (covers the code only)                                                                                                                                                          |
+| Data licence      | None stated; `provenance.licence` is `LICENCE_NOT_STATED`                                                                                                                           |
+| Upstream code run | None. Mapping read from `docs/schema.md`, `parse.py`, `schedule.py`, `engine/rates.py`, `engine/bill.py`, `contract.py`, `serialise.py`                                             |
+
+## API
+
+- `importTariffCorePlan(input, { networkTariffs? })`: one `PlanVersion`, or an
+  array of versions of one `plan_id`, to one `TariffPlan`.
+  `networkTariffs` are `kind: network` versions that `pass_through` versions
+  name in `network_tariff_ref`.
+- `importTariffCoreContract(input, options)`: one (plan, contract) pair per
+  contract segment, with the segment's `from`, `to` and `catalogueRef`.
+  The result is private data (§5): never publish it.
+- `tariffCoreReportSource(plan)`: the `source` of `toConversionReport`.
+
+The module is not exported from `src/index.ts` yet (see the PR).
+
+## Plan mapping
+
+| tariff-core                                                              | ETP 0.1                                                                                                          | Status                                                                                                      |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `plan_id`                                                                | `plan.id`, `provenance.sourceId`                                                                                 | LOSSLESS; missing: refused `MISSING_PLAN_ID`                                                                |
+| `id` (`{plan_id}@{from}#{hash8}`)                                        | `version.id`, kept as a label, hash not verified                                                                 | LOSSLESS; missing: `plan_id@from`, `VERSION_ID_DERIVED` (assumption; always the case for `from_cdr` output) |
+| `display_name`                                                           | `name` (latest version)                                                                                          | LOSSLESS; missing: plan id, `NAME_FROM_PLAN_ID` (assumption)                                                |
+| `supplier {id, name}`                                                    | `provider`                                                                                                       | LOSSLESS                                                                                                    |
+| `commodity`                                                              | electricity only                                                                                                 | gas, water: refused `UNSUPPORTED_COMMODITY`                                                                 |
+| `kind`                                                                   | retail or network; must agree across versions                                                                    | LOSSLESS                                                                                                    |
+| `currency`                                                               | `currency`                                                                                                       | LOSSLESS; missing: refused                                                                                  |
+| `timezone`                                                               | `timeZone`                                                                                                       | LOSSLESS; missing or not an IANA name: refused                                                              |
+| `tax.inclusive`                                                          | `priceBasis`                                                                                                     | LOSSLESS; missing: refused `MISSING_TAX_BASIS` (§9.3 forbids assuming)                                      |
+| `tax.rate`                                                               | `provenance.notes` (informational upstream)                                                                      | LOSSLESS                                                                                                    |
+| `effective {from, to}`                                                   | `effective`, half-open in both                                                                                   | LOSSLESS; `from` missing: refused                                                                           |
+| `time_basis: market_standard`                                            | not carried                                                                                                      | PARTIAL (`UNMAPPED_FIELD`)                                                                                  |
+| `holidays.treatment`                                                     | `none`: nothing; others with weekday-selective prices                                                            | refused `HOLIDAY_TREATMENT`                                                                                 |
+| `seasons` + `season` on a component                                      | none                                                                                                             | refused `SEASONAL_COMPONENT`                                                                                |
+| `schedules` (named) and inline `schedule`                                | `daysOfWeek` + `timeWindows` conditions                                                                          | LOSSLESS, see below                                                                                         |
+| `region`, `customer_type`, `bundle_id`, `billing`, `confidence`, `notes` | `provenance.notes`                                                                                               | LOSSLESS (no price effect)                                                                                  |
+| `partial`, `unmapped_features`                                           | `UPSTREAM_PARTIAL` / `UPSTREAM_UNMAPPED_FEATURE` (`MISSING_DATA`)                                                | PARTIAL                                                                                                     |
+| `source {url, retrieved_at, …}`                                          | latest version's `url` → `uri`, `retrieved_at` → `retrievedAt`; every source → notes; never `publishedAt` (§8.4) | LOSSLESS                                                                                                    |
+
+### Components
+
+| Component                                | ETP 0.1                                                      | Status                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `usage`, import, `general`, fixed `rate` | `ENERGY` element in group `energy` (`FIRST_MATCH`)           | LOSSLESS                                                                                |
+| `usage` with `stack: true`               | `ENERGY` element in group `energy-stack` (`SUM`)             | LOSSLESS                                                                                |
+| `quantity_unit` `Wh`/`MWh`               | price converted exactly to per kWh                           | LOSSLESS                                                                                |
+| `usage` with `blocks`                    | `price: null`                                                | PARTIAL (`CONSUMPTION_TIERS`)                                                           |
+| `usage` with a `RateSource` rate         | `price: null`                                                | PARTIAL (`OTHER`, Annex D)                                                              |
+| `usage` without rate or blocks           | `price: null`                                                | PARTIAL (`MISSING_DATA`)                                                                |
+| `usage` on `controlled_load_*`           | dropped                                                      | PARTIAL (`OTHER`)                                                                       |
+| `usage` export                           | dropped                                                      | PARTIAL (`NON_ENERGY_DIMENSION`)                                                        |
+| `usage` with derived `quantity`          | —                                                            | refused                                                                                 |
+| `fixed` `per_day`/`per_month`/`per_year` | `SUBSCRIPTION` `DAY`/`MONTH`/`YEAR` in group `fixed` (`SUM`) | LOSSLESS; on a controlled-load register: `REGISTER_CHARGE_AS_SUBSCRIPTION` (assumption) |
+| `fixed` `per_quarter`                    | dropped                                                      | PARTIAL (`FIXED_SUBSCRIPTION_CHARGE`)                                                   |
+| `demand`                                 | dropped                                                      | PARTIAL (`POWER_BASED_CHARGE`)                                                          |
+| `discount`                               | dropped; prices stay undiscounted                            | PARTIAL (`OTHER`)                                                                       |
+| `incentive`                              | `provenance.notes` (never billed upstream)                   | LOSSLESS                                                                                |
+
+**Precedence.** Upstream `select_component` (`engine/rates.py` L48-84) keeps
+the component with the greatest `(has_schedule, has_season)`, the first one on
+ties. The `energy` group lists scheduled components first, then the others,
+each in document order, under `FIRST_MATCH`.
+
+**Windows.** A window `{days, time: [s, e]}` is half-open; `s == e` is the
+whole day and `24:00` ends the day. A window wrapping midnight belongs to the
+day it starts on (`schedule.py` L87-93): `22:00-07:00` on Monday-Friday becomes
+`22:00-24:00` on Monday-Friday and `00:00-07:00` on Tuesday-Saturday. Windows of
+one schedule with the same days share one element; `days: all` gives no
+`daysOfWeek`.
+
+**No match.** Upstream bills nothing for an interval no component selects
+(`bill.py` L507, L560). ETP makes it a `NO_APPLICABLE_COMPONENT` gap (§7.2): a
+plan whose schedules do not cover the week resolves with gaps, never with free
+energy.
+
+## Versions and history
+
+Versions of one `plan_id` must agree on currency, zone, tax basis and kind
+(`PLAN_HEADER_CHANGES` otherwise). Ordered by `effective.from`:
+
+| Case                                                                    | Result                                                          |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Identical harvests (content equal without `id`, `source`, `confidence`) | one version                                                     |
+| Same content, one open-ended and one closed                             | closed one kept, `VERSION_CLOSED_BY_LATER_HARVEST` (assumption) |
+| Same date, different prices (a correction)                              | refused `CONFLICTING_VERSIONS`                                  |
+| Open-ended version followed by a later one                              | ends at the next `from`, `IMPLICIT_VERSION_END`, PARTIAL        |
+| A closed version ending after the next starts                           | refused `OVERLAPPING_VERSIONS`                                  |
+
+## Network tariffs
+
+A `pass_through` version (rates without network charges) is split at every
+boundary of the matching network versions. Over a range covered by one, the
+network's groups are added with ids prefixed `network-` and
+`NETWORK_TARIFF_ADDED` (assumption) is reported; over a range with none, a group
+`network-energy` with `price: null` is added (`MISSING_DATA`), so resolution
+gives `UNKNOWN_PRICE` instead of an underpriced schedule. Split versions are
+named `<version id>~<from>`.
+
+## Contracts
+
+| tariff-core                       | ETP 0.1                                                            | Status                                                      |
+| --------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `segments[].plan`                 | `segments[].plan` through the plan mapping                         | as above                                                    |
+| `segments[].from`, `to`           | `segments[].from`, `to` beside the documents (not in the plan)     | PARTIAL (`EFFECTIVE_DATES`, always)                         |
+| date-time bound at local midnight | local date                                                         | LOSSLESS; other times refused `SEGMENT_BOUNDARY_NOT_A_DATE` |
+| `catalogue_ref`                   | `segments[].catalogueRef`                                          | LOSSLESS                                                    |
+| `overrides`                       | not applied (upstream never applies them)                          | PARTIAL (`OTHER`)                                           |
+| overlapping segments              | —                                                                  | refused `OVERLAPPING_SEGMENTS`                              |
+| `meters` in Wh/kWh/MWh            | nothing needed                                                     | LOSSLESS; other units `UNMAPPED_FIELD`                      |
+| `conversions`                     | not carried                                                        | PARTIAL (`UNMAPPED_FIELD`)                                  |
+| —                                 | `contract` `{ tariffPlanId: plan.id, parameters: {} }` per segment | tariff-core has no subscribed power                         |
+
+## Comparison with upstream expectations
+
+`tests/importers/tariff-core.test.ts` reproduces `test_origin_ergon_daily_bill_matches_golden_numbers`
+(`tests/test_bill.py` L31-80): a synthetic plan shaped like the `from_cdr` output
+for `tests/fixtures/plans/cdr/ORI1161031MRE3@EME.json`, resolved for
+2026-10-07 in Australia/Brisbane with 0.25 kWh per half-hour, gives peak
+0.923875, day 0.420725, night 1.593690 and a daily supply of 1.42482, the
+golden amounts; adding the golden controlled-load line (not carried) gives the
+golden total 4.969030. The segment-split bill (`test_bill.py` L281-318) cannot
+be compared (GAP-007).
+
+The gated `bun run test:tariff-core-release` (`TARIFF_CORE_PLAN_JSON` set to a
+downloaded `src/tariff_core/data/origin_ergon.json`, SHA-256 checked) imports the
+packaged sample: PARTIAL (two controlled loads and the feed-in), schema- and
+semantics-valid, and a whole day resolves at 0.36955 / 0.2895 / 0.229 without gaps.
+
+## Limitations
+
+- Fractional JSON numbers are refused (the parsed value lost its lexeme);
+  exponents beyond ±30 are refused.
+- The upstream content hash is not recomputed or verified.
+- YAML input is not read; parse it to JSON first.
