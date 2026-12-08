@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/schemas/ocpi/tariff-2.2.1.schema.json",
   "title": "OCPI 2.2.1 Tariff",
-  "description": "Validates the data format of the OCPI 2.2.1 Tariff object (ocpi/ocpi, tag v2.2.1-d2; OCPI © EVRoaming Foundation). Written by this project; it is not part of OCPI, not endorsed by the EVRoaming Foundation, and reproduces no OCPI text. Only interoperability facts come from the specification: object and field names, value types, required fields, enumeration values, length limits and value patterns. Unknown properties are rejected. See src/ocpi/v221/types.ts and docs/licensing.md.",
+  "description": "Validates the data format of the OCPI 2.2.1 Tariff object (ocpi/ocpi, tag v2.2.1-d2; OCPI © EVRoaming Foundation). Written by this project; it is not part of OCPI, not endorsed by the EVRoaming Foundation, and reproduces no OCPI prose; its time and date patterns are functional constraints equivalent to the ones OCPI gives. Only interoperability facts come from the specification: object and field names, value types, required fields, enumeration values, length limits and value patterns. Unknown properties are rejected. See src/ocpi/v221/types.ts and docs/licensing.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["country_code", "party_id", "id", "currency", "elements", "last_updated"],

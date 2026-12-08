@@ -80,8 +80,10 @@ sides share, then each hit and each comment was read by hand.
 of the data format: they carry no OCPI prose, and what they share with the specification is
 what interoperating with it requires. This confirms the summary given when #60 closed
 (« independently authored schema, licensing checked ») for the structure, and corrects it for
-the comments, which needed the rewrite above. No OCPI material is redistributed, so CC BY-ND
-4.0 asks for no attribution and no NOTICE file is added. The schema and the types still name
+the comments, which needed the rewrite above. No OCPI prose or other protected expression is
+redistributed: the `time` and `date` patterns are functional constraints equivalent to the
+ones OCPI gives (see the table), not copied text. CC BY-ND 4.0 therefore asks for no
+attribution and no NOTICE file is added. The schema and the types still name
 the OCPI release they describe and its copyright holder, as a reference, and say that they are
 not part of OCPI and not endorsed by the EVRoaming Foundation.
 
