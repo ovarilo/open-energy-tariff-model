@@ -82,7 +82,9 @@ A `Tariff` has no zone: time windows are read in the zone passed by the caller, 
 (`Contract.timezone`, default UTC, `contract.py:57`). Currency is € by README convention
 (`README.md:23`). The importer requires `timeZone` (refused without it), and records `EUR` and
 `TAX_EXCLUDED` as `ASSUMPTION` findings. The contract importer reads `timezone` and reports
-`TIME_ZONE_DEFAULT_UTC` when it is absent.
+`TIME_ZONE_DEFAULT_UTC` when it is absent or `null`, the upstream default; a present timezone that
+is not a string is refused (`MALFORMED_TIME_ZONE`), never read as UTC. The tariff importer has no
+such default: its `timeZone` option is required.
 
 ## ENERGIEID-GAP-009 — float prices
 
@@ -90,7 +92,8 @@ Prices are Python floats and bundled data shows artefacts (`152.24730000000002`,
 `fluvius_imewo.yml:15`). The importer keeps the shortest round-trip lexeme exactly, scaled by
 10⁻³ (`0.15224730000000002` €/kWh), and records `FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL`. A
 JSON lexeme that is not a shortest round-trip cannot be recovered once parsed (`20.123400000000002`
-parses to `20.123400000000004`), as §12.4 states for parsed input; a decimal string input is
+parses to `20.123400000000004`): that loss happens in the caller's JSON parser, before the
+importer runs, which is the binary floating point §9.1 forbids at parsing; a decimal string input is
 kept digit for digit.
 
 ## ENERGIEID-GAP-010 — meter type

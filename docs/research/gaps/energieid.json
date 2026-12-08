@@ -90,7 +90,7 @@
     "evidence": "https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/contract.py#L57-L58 (timezone default UTC); README.md#L23 (units); src/energy_cost/tariff.py#L19-L29",
     "minimalExample": "fixtures/sources/energieid/tariff.upstream-scheduled-example.json",
     "expectedSemantics": "Time windows are evaluated in the zone the caller passes (Contract.timezone, default UTC); prices are € by convention and tax-exclusive because the Tax model adds VAT on top.",
-    "currentEtp": "timeZone is a required import option (refused when absent: TIME_ZONE_REQUIRED); the contract importer uses Contract.timezone and reports TIME_ZONE_DEFAULT_UTC when absent. Currency EUR and TAX_EXCLUDED are ASSUMPTION findings.",
+    "currentEtp": "timeZone is a required import option (refused when absent: TIME_ZONE_REQUIRED); the contract importer uses Contract.timezone and reports TIME_ZONE_DEFAULT_UTC when absent or null; a present non-string timezone is refused (MALFORMED_TIME_ZONE), never read as UTC. Currency EUR and TAX_EXCLUDED are ASSUMPTION findings.",
     "proposedSpecChange": null,
     "impact": "None on other importers. A consumer evaluating an EnergieID tariff in another zone than its contract's gets other prices; the option makes that choice explicit.",
     "severity": "minor"
@@ -102,7 +102,7 @@
     "evidence": "https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/formula/index.py#L50; src/energy_cost/data/be/flanders/electricity/distributors/fluvius_imewo.yml#L15",
     "minimalExample": "{\"constant_cost\": 152.24730000000002}",
     "expectedSemantics": "The published tariff is 152.2473 €/MWh; the float artefact comes from upstream's Excel parsing.",
-    "currentEtp": "Section 9.2 requires the source precision. The importer keeps the shortest round-trip lexeme (0.15224730000000002 €/kWh) and reports FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL (ASSUMPTION). A JSON lexeme that is not a shortest round-trip (20.123400000000002 parses to 20.123400000000004) is not recoverable after parsing, as Section 12.4 states for parsed input.",
+    "currentEtp": "Section 9.2 requires the source precision. The importer keeps the shortest round-trip lexeme (0.15224730000000002 €/kWh) and reports FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL (ASSUMPTION). A JSON lexeme that is not a shortest round-trip (20.123400000000002 parses to 20.123400000000004) is lost in the caller's JSON parser, before the importer runs: Section 9.1 forbids binary floating point at parsing, so a caller that needs the exact lexeme passes decimal strings, which are kept digit for digit.",
     "proposedSpecChange": null,
     "impact": "OCPI export rounds to 4 decimals anyway (PRECISION_LOSS reported by the exporter). Upstream should store decimals; worth an upstream issue.",
     "severity": "minor"

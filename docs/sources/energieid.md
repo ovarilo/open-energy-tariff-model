@@ -45,12 +45,12 @@ cost group is `{total: formula}` (`tariff_version.py:22-26`).
 
 ## Options
 
-| Option                                                     | Why                                                                             |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `id`, `name`, `sourceId`                                   | A tariff file carries no identity.                                              |
-| `timeZone` (required)                                      | A tariff has no zone; upstream reads windows in the contract's zone.            |
-| `licence`, `attribution`, `uri`, `retrievedAt`, `provider` | Provenance (§3.6).                                                              |
-| `meterType`                                                | `meter_type` formulas choose by the meter's type (`single_rate`, `night_only`). |
+| Option                                                     | Why                                                                                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `name`, `sourceId`                                   | A tariff file carries no identity; refused (`IMPORT_OPTIONS_REQUIRED`) unless strings.                                           |
+| `timeZone` (required)                                      | A tariff has no zone; upstream reads windows in the contract's zone.                                                             |
+| `licence`, `attribution`, `uri`, `retrievedAt`, `provider` | Provenance (§3.6).                                                                                                               |
+| `meterType`                                                | `meter_type` formulas choose by the meter's type (`single_rate`, `night_only`); another value is refused (`METER_TYPE_UNKNOWN`). |
 
 `energieIdReportSource({ sourceId, licence, revision })` builds the report's `source`.
 
@@ -80,7 +80,11 @@ cost group is `{total: formula}` (`tariff_version.py:22-26`).
 | `capacity` group, `capacity_based: true`                                                                                               | Dropped, `POWER_BASED_CHARGE` finding                                                                          | PARTIAL                              |
 | `injection` group                                                                                                                      | Dropped, `NON_ENERGY_DIMENSION` finding                                                                        | PARTIAL                              |
 | Version with nothing left                                                                                                              | No version for its dates (resolution: `NO_EFFECTIVE_VERSION`), `OTHER` finding                                 | PARTIAL                              |
-| Unknown version member                                                                                                                 | `UNMAPPED_FIELD` finding (upstream ignores it)                                                                 | PARTIAL                              |
+| Unknown member of a version, of an `index`, `periodic`, `scheduled` or `meter_type` formula, or of a schedule entry                    | `UNMAPPED_FIELD` finding (upstream ignores it)                                                                 | PARTIAL                              |
+| `capacity_based: true` on a `periodic` charge                                                                                          | Charge kept; `OTHER` finding (upstream charges the same amount but requires a meter capacity series)           | PARTIAL                              |
+| Formulas nested more than 32 levels                                                                                                    | Refused: `FORMULA_TOO_DEEP`                                                                                    | UNSUPPORTED                          |
+| A price beyond 1e±30, or a decimal string over 64 characters                                                                           | Refused: `MALFORMED_NUMBER`                                                                                    | UNSUPPORTED                          |
+| `Contract.timezone` present but not a string                                                                                           | Refused: `MALFORMED_TIME_ZONE` (only an absent or `null` timezone is read as UTC)                              | UNSUPPORTED                          |
 | `Contract.supplier` (one tariff) + `timezone`                                                                                          | As a tariff, in that zone; `TIME_ZONE_DEFAULT_UTC` when absent                                                 | as the tariff                        |
 | `Contract` with `distributor`, `fees`, `taxes`, registry keys, `capacity_rule`, `end`, a non-default `start`, several supplier tariffs | Refused, one `UNSUPPORTED_CONTRACT_MEMBER` per member                                                          | UNSUPPORTED                          |
 
