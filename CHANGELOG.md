@@ -69,16 +69,19 @@
   another time zone than the plan refuses the whole request and produces no schedule, as the
   `resolution/refused-observation-in-other-time-zone` case and the reference resolver already
   did; it previously said the consumer refuses the snapshot.
-- RFC §7.5 defines a schedule's `versionIds` as the versions that price at least one interval,
-  in the order of the first interval each prices, so a schedule made only of gaps lists none,
-  as the conformance cases and `resolvePlan` already did. `SUBSCRIPTION` components are reported
-  for those versions. ETP-SEM-016 (§7.1, §7.4, §13) keeps checking every version effective
-  during the requested period, now named so instead of "versions used".
+- **Breaking:** RFC §7.5 defines a schedule's `versionIds` as the versions that price at least
+  one interval, in the order of the first interval each prices, so a schedule made only of gaps
+  lists none. "Versions used" also admitted listing a version that is effective during the
+  period but prices no interval; a schedule that does so no longer conforms, even though the
+  conformance cases and `resolvePlan` already wrote the new form. `SUBSCRIPTION` components are
+  reported for those versions. ETP-SEM-016 (§7.1, §7.4, §13) keeps checking every version
+  effective during the requested period, now named so instead of "versions used".
 - RFC editorial fixes: §8.4 now says a producer MUST NOT write `publishedAt` in place of
-  `retrievedAt` or the reverse, where "Neither MUST be substituted" stated no requirement;
-  non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7 is the rule);
-  Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and demand
-  charges (#88).
+  `retrievedAt` or the reverse, where "Neither MUST be substituted" was not a well-formed BCP 14
+  requirement; it already forbade the substitution in plain words, so no document or producer
+  changes class. Non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7
+  is the rule); Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and
+  demand charges (#88).
 
 ### Added
 
