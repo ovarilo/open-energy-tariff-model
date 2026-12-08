@@ -590,7 +590,13 @@ met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
 `AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
-contributed, then `UNKNOWN_PRICE`.
+contributed, then `UNKNOWN_PRICE`. Within one group, a missing input
+(`MISSING_CALENDAR_VALUE` or `MISSING_CONTRACT_PARAMETER`) on any candidate the
+group evaluates (Section 7.2) wins over `NO_APPLICABLE_COMPONENT` and
+`AMBIGUOUS_COMPONENTS`, whatever the candidates' order: an `EXCLUSIVE` group in
+which two candidates match and a later one misses its calendar value is a
+`MISSING_CALENDAR_VALUE` gap. Among missing inputs, the first candidate in
+document order whose evaluation meets one gives the reason.
 
 ### 7.4 Contract parameters
 

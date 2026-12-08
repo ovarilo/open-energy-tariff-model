@@ -1657,6 +1657,25 @@
       }
     },
     {
+      "id": "resolution/exclusive-missing-input-over-ambiguity",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["exclusive-composition", "missing-observation", "schedule-gaps"],
+      "specSections": ["7.2", "7.3"],
+      "description": "Two elements of an EXCLUSIVE group always match and the last one reads a calendar value that is missing: the gap is MISSING_CALENDAR_VALUE, not AMBIGUOUS_COMPONENTS.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-ambiguous-and-missing.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-ambiguous-and-missing.json"
+      }
+    },
+    {
       "id": "resolution/first-match-order",
       "kind": "resolution",
       "category": "component-composition",

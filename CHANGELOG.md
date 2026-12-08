@@ -95,6 +95,11 @@
   string: no leading zero beyond one integer digit, no sign on a zero total, and a single term
   copied as written, as `resolvePlan` already wrote it. The resolution case
   `resolution/sum-written-form` shows it.
+- RFC §7.3 says that inside one group a missing input on any evaluated candidate wins over
+  `NO_APPLICABLE_COMPONENT` and `AMBIGUOUS_COMPONENTS`, and that the first candidate meeting
+  one gives the reason, as `resolvePlan` already did; "as found" admitted either reason when
+  an `EXCLUSIVE` ambiguity and a missing calendar value met. The resolution case
+  `resolution/exclusive-missing-input-over-ambiguity` shows it.
 
 ### Added
 
