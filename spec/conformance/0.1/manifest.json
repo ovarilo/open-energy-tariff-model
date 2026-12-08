@@ -1766,7 +1766,7 @@
     {
       "id": "resolution/refused-several-calendar-references",
       "kind": "resolution",
-      "category": "temporal-resolution",
+      "category": "semantic-validation",
       "features": ["calendar-references", "calendar-value-conditions"],
       "specSections": ["7.1", "13"],
       "description": "A plan reading two calendars with different day starts has no single period start or calendar value in ETP 0.1: the resolver refuses it.",

@@ -1098,7 +1098,7 @@ marked withdrawn.
   (Section 7.5). It refuses the request and produces no schedule, as for
   ETP-SEM-002 (Section 11). The rule constrains resolution, not the plan: such
   a plan is a valid document, and a validator does not report this code for
-  it. Reported at the plan's `/calendarReferences`.
+  it.
 
 ## 14. Security and privacy considerations
 
