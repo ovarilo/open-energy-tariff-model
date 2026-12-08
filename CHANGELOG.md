@@ -53,7 +53,7 @@
   rewritten. The licensing review (CC BY-ND 4.0) and its open questions are recorded in
   [docs/licensing.md](docs/licensing.md#ocpi-221-schema-and-types-issue-80). Validation is
   unchanged.
-- **Breaking (normative):** ETP 0.1 §3.6 now defines a data licence in three forms (an SPDX
+- **Breaking:** ETP 0.1 §3.6 now defines a data licence in three forms (an SPDX
   license expression, other stated terms in words, or words saying the source states no
   licence) and refuses the SPDX keywords `NOASSERTION` and `NONE` in `provenance.licence` and
   in the `source.licence` of calendar snapshots and conversion reports. Documents that used
