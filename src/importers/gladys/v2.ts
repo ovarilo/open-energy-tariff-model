@@ -35,6 +35,7 @@ import {
   localDate,
   MALFORMED,
   nextDay,
+  ownValue,
   refusingUnsupported,
   SUBSCRIPTION_NOTE,
   TEMPO_CALENDAR,
@@ -537,7 +538,7 @@ function weekdaysOf(value: unknown, where: Where): DayOfWeek[] {
     fail(MALFORMED, `${where.name}: weekdays is not a non-empty list.`, path);
   }
   const days = value.map((day) => {
-    const mapped = typeof day === 'string' ? WEEKDAYS[day] : undefined;
+    const mapped = typeof day === 'string' ? ownValue(WEEKDAYS, day) : undefined;
     if (mapped === undefined)
       fail(MALFORMED, `${where.name}: unknown weekday ${JSON.stringify(day)}.`, path);
     return mapped;
@@ -601,7 +602,7 @@ function calendarValuesOf(value: unknown, calendars: readonly string[], where: W
   const values = Array.isArray(raw) ? raw : [raw];
   if (values.length === 0) fail(MALFORMED, `${where.name}: empty calendar value list.`, path);
   return values.map((v) => {
-    const mapped = typeof v === 'string' ? TEMPO_COLOURS[v] : undefined;
+    const mapped = typeof v === 'string' ? ownValue(TEMPO_COLOURS, v) : undefined;
     if (mapped === undefined) {
       fail(
         unsupportedAs('UNKNOWN_CALENDAR_VALUE'),
@@ -634,7 +635,7 @@ function decimalOf(value: unknown, where: string, path: string): DecimalString {
 
 function fixedOf(component: Record<string, unknown>, where: Where): Fixed {
   const key = componentKey(component, 'subscription');
-  const period = typeof component.per === 'string' ? PERIODS[component.per] : undefined;
+  const period = typeof component.per === 'string' ? ownValue(PERIODS, component.per) : undefined;
   if (period === undefined) {
     fail(
       MALFORMED,

@@ -31,6 +31,7 @@ import {
   localDate,
   MALFORMED,
   nextDay,
+  ownValue,
   refusingUnsupported,
   SUBSCRIPTION_NOTE,
   TEMPO_CALENDAR,
@@ -142,14 +143,14 @@ function importOrFail(
 
 function rowsOf(file: unknown, key: string, kva: string): readonly unknown[] {
   if (!isRecord(file)) fail(NOT_A_FILE, 'The Gladys v1 file is not a JSON object.');
-  const byPower = file[key];
+  const byPower = ownValue(file, key);
   if (!isRecord(byPower)) {
     fail(
       ['MISSING_CONTRACT_KEY', 'MISSING_DATA'],
       `Contract key "${key}" is missing from the Gladys v1 file.`,
     );
   }
-  const rows = byPower[kva];
+  const rows = ownValue(byPower, kva);
   if (rows === undefined) {
     fail(
       ['MISSING_SUBSCRIBED_POWER', 'MISSING_DATA'],
@@ -352,7 +353,7 @@ function peakOffPeakElements(rows: readonly GladysRow[], where: string): TariffE
 function tempoElements(rows: readonly GladysRow[], where: string): TariffElement[] {
   const byColour = new Map<string, { row: GladysRow; slots: number[] }[]>();
   for (const row of rows) {
-    const colour = row.day_type === null ? undefined : TEMPO_COLOURS[row.day_type];
+    const colour = row.day_type === null ? undefined : ownValue(TEMPO_COLOURS, row.day_type);
     if (colour === undefined) {
       fail(
         ['UNKNOWN_TEMPO_DAY_TYPE', 'UNSUPPORTED_FEATURE'],

@@ -419,3 +419,20 @@ describe('importGladysContract: conversion report (D11)', () => {
     ]);
   });
 });
+
+describe('importGladysContract: inherited object members are not source values', () => {
+  const inherited = ['constructor', '__proto__', 'toString', 'hasOwnProperty'];
+
+  test.each(inherited)('a Tempo day_type %s is an unknown day type', (dayType) => {
+    const rows = [{ hour_slots: '06:00,06:30', day_type: dayType }];
+    const result = importGladysContract(fileWith('edf-tempo', rows), 'key', '6', {});
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual(['UNKNOWN_TEMPO_DAY_TYPE']);
+  });
+
+  test.each(inherited)('a contract key %s is missing from the file', (key) => {
+    const result = importGladysContract(file, key, '6', {});
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual(['MISSING_CONTRACT_KEY']);
+  });
+});

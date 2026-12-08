@@ -142,7 +142,7 @@ in this exact spelling only.
 The Gladys and native OCPI 2.2.1 importers write `LICENCE_NOT_STATED`
 (`src/domain/pivot-common.ts`). The Gladys importer also notes that energy-contracts declares
 no licence for its data, so reuse rights follow the upstream source (CRE for the EDF keys)
-(`src/importers/gladys/import-contract.ts`); an OCPI Tariff object has no licence field at all.
+(`src/importers/gladys/shared.ts`, used by the v1 and v2 importers); an OCPI Tariff object has no licence field at all.
 
 ## Software and dataset licences per project
 

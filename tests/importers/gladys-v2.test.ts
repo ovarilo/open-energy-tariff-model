@@ -6,6 +6,7 @@ import {
   GLADYS_V1_FORMAT,
   GLADYS_V2_FORMAT,
   importGladysContract,
+  projectGladysTariffToOcpi221,
   resolvePlan,
   toConversionReport,
   validatePivotSemantics,
@@ -657,6 +658,65 @@ describe('Gladys v2: rule mapping', () => {
   test('a price is carried as the shortest decimal of its JSON number', () => {
     const file = withRules([{ when: { weekdays: ['mon'] }, price: 1e-7 }]);
     expect(elementsOf(imported(file, 'k').plan.versions[0]!)[0]?.[1]).toBe('0.0000001');
+  });
+});
+
+describe('Gladys v2 through the Gladys to OCPI pipeline', () => {
+  test('a v2 Tempo template projects to the OCPI tariff of its v1 rows', () => {
+    const input = (gladysFile: unknown) => ({
+      gladysFile,
+      key: 'synthetic-tempo',
+      kva: '6',
+      observations: [tempoSnapshot({ '2026-03-24': 'RED', '2026-03-25': 'WHITE' })],
+      period: { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-26' },
+      ocpi: {
+        countryCode: 'FR',
+        partyId: 'OVA',
+        tariffId: 'SYNTHETIC-V2',
+        lastUpdated: '2026-11-30T00:00:00Z',
+        vatRatePercent: '20',
+      },
+    });
+    const v1 = projectGladysTariffToOcpi221(input(v1File));
+    const v2 = projectGladysTariffToOcpi221(input(v2File));
+    expect(v2.status).toBe('PARTIAL');
+    expect(v2.data).toBeDefined();
+    expect(v2.data).toEqual(v1.data);
+  });
+});
+
+describe('Gladys v2: inherited object members are not source values', () => {
+  const inherited = ['constructor', '__proto__', 'toString', 'hasOwnProperty'];
+  const edited = (edit: (template: Record<string, any>) => void) => {
+    const file = structuredClone(v2File) as { templates: Record<string, any>[] };
+    edit(file.templates[0]!);
+    return file;
+  };
+  const codes = (file: unknown) => {
+    const result = importGladysContract(file, 'synthetic-base', '6');
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    return result.classifiedWarnings?.map((f) => f.code);
+  };
+
+  test.each(inherited)('a Tempo calendar value %s is unknown', (value) => {
+    const file = edited((t) => {
+      t.calendars = ['tempo'];
+      t.tariff.components[0].rules.unshift({ when: { calendar: { tempo: value } }, price: 0.1 });
+    });
+    expect(codes(file)).toEqual(['UNKNOWN_CALENDAR_VALUE']);
+  });
+
+  test.each(inherited)('a weekday %s is malformed', (day) => {
+    const file = edited((t) =>
+      t.tariff.components[0].rules.unshift({ when: { weekdays: [day] }, price: 0.1 }),
+    );
+    expect(codes(file)).toEqual(['MALFORMED_FIELD']);
+  });
+
+  test.each(inherited)('a fixed period %s is malformed', (per) => {
+    const file = edited((t) => (t.tariff.components[1].per = per));
+    expect(codes(file)).toEqual(['MALFORMED_FIELD']);
   });
 });
 
