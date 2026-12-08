@@ -175,7 +175,7 @@ export function exportedOcpiEnergyPrice(
   if (priceBasis === 'TAX_EXCLUDED') return roundOcpiPrice(source);
   const rate = parseDecimal(vatRatePercent);
   if (rate === undefined) return undefined;
-  return roundOcpiPrice(quotient(source, vatDivisor(rate)));
+  return vatExtractedPrice(source, vatDivisor(rate));
 }
 
 /**
@@ -187,16 +187,39 @@ function vatDivisor(rate: Decimal): Decimal {
 }
 
 /**
- * `source / divisor` to at least 20 significant digits, and to as many as both
- * operands hold together, so that a long price keeps its last digits in the
- * quotient; the loss check itself does not depend on this precision.
+ * `source / divisor` rounded half-even to 4 decimals in one step, from the
+ * integer quotient and remainder of the scaled operands: no intermediate
+ * rounding, whatever the magnitude or the digit count of either operand.
  */
-function quotient(source: Decimal, divisor: Decimal): Decimal {
-  const Wide = Decimal.clone({
-    precision: Math.max(20, source.sd() + divisor.sd()),
-    rounding: Decimal.ROUND_HALF_EVEN,
-  });
-  return new Wide(source).div(divisor);
+function vatExtractedPrice(source: Decimal, divisor: Decimal): Decimal {
+  const price = scaledInteger(source);
+  const vat = scaledInteger(divisor);
+  // source × 10^4 / divisor = numerator / denominator.
+  let numerator = price.mantissa * 10n ** BigInt(OCPI_DECIMALS + vat.decimals);
+  let denominator = vat.mantissa * 10n ** BigInt(price.decimals);
+  // A -100 % rate: keep the division's own ±Infinity, or NaN for a zero price.
+  if (denominator === 0n) return new Exact(source).div(divisor);
+  if (denominator < 0n) {
+    numerator = -numerator;
+    denominator = -denominator;
+  }
+  const negative = numerator < 0n;
+  const magnitude = negative ? -numerator : numerator;
+  let units = magnitude / denominator;
+  const twiceRemainder = 2n * (magnitude % denominator);
+  if (twiceRemainder > denominator || (twiceRemainder === denominator && units % 2n === 1n)) {
+    units += 1n;
+  }
+  const digits = units.toString().padStart(OCPI_DECIMALS + 1, '0');
+  const sign = negative && units !== 0n ? '-' : '';
+  return new Exact(`${sign}${digits.slice(0, -OCPI_DECIMALS)}.${digits.slice(-OCPI_DECIMALS)}`);
+}
+
+/** A finite decimal as an integer mantissa and its count of decimals. */
+function scaledInteger(value: Decimal): { mantissa: bigint; decimals: number } {
+  // `toFixed()` without argument writes every digit in normal notation.
+  const [integer = '', fraction = ''] = value.toFixed().split('.');
+  return { mantissa: BigInt(`${integer}${fraction}`), decimals: fraction.length };
 }
 
 interface ExportedPrices {
@@ -227,11 +250,11 @@ function exportedPrices(
       invalid.push(price);
       continue;
     }
-    const exact = divisor === undefined ? source : quotient(source, divisor);
-    const rounded = roundOcpiPrice(exact);
-    // Exact whatever the digit count: `exact` itself may be a rounded quotient.
-    const lossless =
-      divisor === undefined ? rounded.eq(source) : new Unrounded(rounded).times(divisor).eq(source);
+    const rounded =
+      divisor === undefined ? roundOcpiPrice(source) : vatExtractedPrice(source, divisor);
+    // The tax-included price the exported one stands for, exact whatever the digit count.
+    const backed = divisor === undefined ? rounded : new Unrounded(rounded).times(divisor);
+    const lossless = backed.eq(source);
     const ocpiPrice = rounded.toFixed(OCPI_DECIMALS);
     const exported = Number(ocpiPrice);
     byPrice.set(price, exported);
@@ -246,13 +269,19 @@ function exportedPrices(
       });
     }
     if (!lossless) {
-      const computation =
-        divisor === undefined ? price : `${price} / ${divisor.toString()} = ${exact.toString()}`;
+      // A VAT quotient may not terminate: the delta is stated on the source
+      // price, where `exported × divisor - source` is exact.
+      const detail =
+        divisor === undefined
+          ? `Source price ${price} is exported as ${ocpiPrice} (delta ${rounded.minus(source).toString()})`
+          : `Source price ${price} / ${divisor.toString()} is exported as ${ocpiPrice} ` +
+            `(${ocpiPrice} × ${divisor.toString()} = ${backed.toString()}, ` +
+            `delta ${backed.minus(source).toString()} on the source price)`;
       roundings.push({
         code: 'PRICE_PRECISION',
         category: 'PRECISION_LOSS',
         source: priceSources.join(', '),
-        detail: `Source price ${computation} is exported as ${ocpiPrice} (delta ${rounded.minus(exact).toString()})`,
+        detail,
       });
     }
   }
