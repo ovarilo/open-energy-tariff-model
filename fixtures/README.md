@@ -17,6 +17,7 @@ repository and transform it in memory; see
 
 | File                                                       | Kind              | Licence    | Version                                    |
 | ---------------------------------------------------------- | ----------------- | ---------- | ------------------------------------------ |
+| `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`          | synthetic         | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes      |
 | `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic         | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
 | `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real              | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30   |
 | `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json` | real, one removed | etalab-2.0 | derived from the sample above              |
@@ -113,6 +114,18 @@ files; they check the SHA-256 first and transform the data in memory only.
   `edf-tempo` 6 kVA versions have the same components, applicability and
   effective ranges as the synthetic fixture, prices left out. On 2026-11-30:
   5 passed.
+
+### BO4E-Schemas and mako seed data (`bun run test:bo4e-release`)
+
+- **Sources:** BO4E-Schemas `v202607.1.0`
+  (`fb4a8ab4b54807e3eba50cac37bd2aaa3e261502`, no LICENSE file) and
+  hupe1980/mako `v0.53.0` (`8ddaf4f1c703b2074b300f0a9815a9dacbe08e04`,
+  `MIT OR Apache-2.0`), see [docs/sources/bo4e.md](../docs/sources/bo4e.md).
+- **Run:** `BO4E_SCHEMAS_DIR=<BO4E-Schemas>/src/bo4e_schemas MAKO_DIR=<mako checkout> mise exec -- bun run test:bo4e-release`
+- **What it checks:** the synthetic `sources/bo4e/` BO4E fixtures are valid
+  against the schemas; mako's seed `data` and an offset-less switch time are
+  not; the STROM seed product imports at 0.32 EUR/kWh and 0.20 EUR/day; the
+  GAS seed and the grid price sheet are refused. On 2026-12-08: 7 passed.
 
 ## History of this directory
 

@@ -23,7 +23,9 @@ const STANDARD: Bo4eImportOptions = { timeZone: 'Europe/Berlin', priceBasis: 'TA
 function planOf(result: ConversionResult<TariffPlan>, contract?: Contract): TariffPlan {
   if (result.data === undefined) throw new Error(`no data: ${result.warnings.join('; ')}`);
   const plan = schemaValid('tariff-plan', result.data);
-  expect(validatePivotSemantics({ plan, contract }, consumer)).toEqual([]);
+  expect(
+    validatePivotSemantics({ plan, ...(contract === undefined ? {} : { contract }) }, consumer),
+  ).toEqual([]);
   return plan;
 }
 
