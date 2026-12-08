@@ -120,6 +120,13 @@
   `0.2`, `1.0` or a value that is not `MAJOR.MINOR`, with an `ETP-SEM-001
   UNSUPPORTED_SPEC_VERSION` warning and no schedule, instead of resolving it and labelling the
   schedule `0.1`.
+- **Breaking:** `resolvePlan` refuses a plan time window or a contract off-peak window whose start
+  is not earlier than its end (`ETP-SEM-012 EMPTY_TIME_WINDOW`), in every version of the plan,
+  instead of reading `22:00–06:00` as wrapping midnight and silently skipping `10:00–10:00`, which
+  let the next `FIRST_MATCH` element price the window's minutes. Write a window that crosses
+  midnight as two windows (`22:00–24:00`, `00:00–06:00`), as the Gladys→OCPI pipeline and the
+  OCPI importer already do. A plan window whose bound is not `HH:MM` now refuses the request too,
+  instead of never applying. Two `refused` resolution conformance cases cover ETP-SEM-012.
 
 ### Added
 

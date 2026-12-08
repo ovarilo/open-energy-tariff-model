@@ -566,6 +566,109 @@ describe('refused requests', () => {
     expect(result.warnings).toEqual([expect.stringMatching(/ETP-SEM-019.*UTC/)]);
   });
 
+  describe('refuses a plan or contract window whose start is not earlier than its end (ETP-SEM-012)', () => {
+    // Each window is one the validator reports under ETP-SEM-012 (§3.3: a
+    // window that crosses midnight is written as two windows). In a
+    // FIRST_MATCH group the next element would otherwise price the minutes the
+    // window was meant to cover.
+    const windows = [
+      ['wrapping midnight', '22:00', '06:00'],
+      ['ending at 00:00', '22:00', '00:00'],
+      ['empty', '10:00', '10:00'],
+      ['starting at 24:00', '24:00', '24:00'],
+    ] as const;
+    const firstMatch = (start: string, end: string) =>
+      local(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('night', '0.1000', { timeWindows: [{ start, end }] }),
+          element('all', '0.3000'),
+        ),
+      );
+    const expectRefused = (result: ReturnType<typeof resolvePlan>, at: string) => {
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(new RegExp(`^ETP-SEM-012 EMPTY_TIME_WINDOW: .*${at}`)),
+      ]);
+    };
+
+    test.each(windows)('a plan window %s (%s-%s)', (_, start, end) => {
+      const p = firstMatch(start, end);
+      const findings = validatePivotSemantics(
+        { plan: p },
+        { implementedSpecVersion: SPEC_VERSION, implementedExtensions: [] },
+      );
+      expect(findings.map((f) => f.code)).toEqual(['ETP-SEM-012']);
+      expectRefused(
+        resolvePlan({ plan: p, observations: [], period: DAY }),
+        `${start}–${end}.*element night`,
+      );
+    });
+
+    test('a plan window in a version the period never reaches', () => {
+      const valid = firstMatch('22:00', '24:00');
+      const later = firstMatch('22:00', '06:00').versions[0]!;
+      const p: TariffPlan = {
+        ...valid,
+        versions: [
+          { ...valid.versions[0]!, effective: { from: '2026-01-01', to: '2027-01-01' } },
+          { ...later, id: 'v2', effective: { from: '2027-01-01' } },
+        ],
+      };
+      expectRefused(
+        resolvePlan({ plan: p, observations: [], period: DAY }),
+        '22:00–06:00.*version v2',
+      );
+    });
+
+    test.each(windows)('a contract off-peak window %s (%s-%s)', (_, start, end) => {
+      const p = local(
+        group(
+          'g',
+          'EXCLUSIVE',
+          element('peak', '0.3000', { contractTimeBand: 'PEAK' }),
+          element('off-peak', '0.1000', { contractTimeBand: 'OFF_PEAK' }),
+        ),
+      );
+      expectRefused(
+        resolvePlan({
+          plan: p,
+          contract: {
+            specVersion: SPEC_VERSION,
+            tariffPlanId: p.id,
+            parameters: { offPeakWindows: [{ start, end }] },
+          },
+          observations: [],
+          period: DAY,
+        }),
+        `off-peak window ${start}–${end}`,
+      );
+    });
+
+    test('a window split at midnight still resolves', () => {
+      const p = local(
+        group(
+          'g',
+          'FIRST_MATCH',
+          element('night', '0.1000', {
+            timeWindows: [
+              { start: '22:00', end: '24:00' },
+              { start: '00:00', end: '06:00' },
+            ],
+          }),
+          element('all', '0.3000'),
+        ),
+      );
+      expect(rows(resolve(p))).toEqual([
+        '00:00-06:00 0.1000 g/night=0.1000',
+        '06:00-22:00 0.3000 g/all=0.3000',
+        '22:00-24:00 0.1000 g/night=0.1000',
+      ]);
+    });
+  });
+
   describe('required extensions (ETP-SEM-002)', () => {
     const demand = 'https://example.org/etp/demand';
     const other = 'https://example.org/etp/other';
@@ -741,7 +844,13 @@ describe('days of the week (§4.6, §7.2)', () => {
           'g',
           'FIRST_MATCH',
           element('weekend', '0.1000', { ...blue, ...WEEKEND }),
-          element('night', '0.1500', { ...blue, timeWindows: [{ start: '23:00', end: '06:00' }] }),
+          element('night', '0.1500', {
+            ...blue,
+            timeWindows: [
+              { start: '23:00', end: '24:00' },
+              { start: '00:00', end: '06:00' },
+            ],
+          }),
           element('day', '0.2000', blue),
         ),
       ),
@@ -750,8 +859,8 @@ describe('days of the week (§4.6, §7.2)', () => {
         period: { fromTariffDay: '2026-08-07', toTariffDay: '2026-08-08' },
       },
     );
-    // Friday's tariff day runs to Saturday 06:00: the 23:00-06:00 window is
-    // cut at local midnight, and its Saturday part is priced as Saturday.
+    // Friday's tariff day runs to Saturday 06:00: the night element covers
+    // 23:00-24:00 and 00:00-06:00, and its Saturday part is priced as Saturday.
     expect(dated(s)).toEqual([
       '2026-08-07 06:00:00+02:00-23:00:00+02:00 0.2000 day',
       '2026-08-07 23:00:00+02:00-00:00:00+02:00 0.1500 night',

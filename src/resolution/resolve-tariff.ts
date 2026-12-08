@@ -282,23 +282,28 @@ function resolve(
   }
 
   const terms = contract?.parameters;
-  const offPeak = terms?.offPeakWindows?.map(toSpans);
-  if (offPeak?.some((spans) => spans === undefined)) {
-    return refuse('Contract off-peak windows are not valid HH:MM windows.');
+  const offPeakSpans: Span[] | undefined = terms?.offPeakWindows === undefined ? undefined : [];
+  for (const window of terms?.offPeakWindows ?? []) {
+    const span = readWindow(window);
+    if (typeof span === 'string') return refuse(windowRefusal(span, window, 'contract off-peak'));
+    offPeakSpans?.push(span);
   }
-  const offPeakSpans = offPeak?.flat() as Span[] | undefined;
 
   for (const version of plan.versions) {
     for (const group of version.componentGroups) {
       for (const element of group.elements) {
+        const where = `of element ${element.id} in group ${group.id} of version ${version.id}`;
         const malformed = element.priceComponents.find(
           (c) => c.price !== null && !isDecimalString(c.price),
         );
         if (malformed !== undefined) {
           return refuse(
-            `Price ${malformed.price} of element ${element.id} in group ${group.id} of version ` +
-              `${version.id} is not a decimal string (specification §3.2).`,
+            `Price ${malformed.price} ${where} is not a decimal string (specification §3.2).`,
           );
+        }
+        for (const window of element.conditions?.timeWindows ?? []) {
+          const span = readWindow(window);
+          if (typeof span === 'string') return refuse(windowRefusal(span, window, 'time', where));
         }
       }
     }
@@ -335,9 +340,8 @@ function resolve(
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
     for (const element of version?.componentGroups.flatMap((g) => g.elements) ?? []) {
       for (const window of element.conditions?.timeWindows ?? []) {
-        for (const span of toSpans(window) ?? []) {
-          cuts.add(span.start).add(span.end);
-        }
+        const span = spanOf(window);
+        cuts.add(span.start).add(span.end);
       }
     }
     for (const span of offPeakSpans ?? []) cuts.add(span.start).add(span.end);
@@ -586,7 +590,7 @@ function evaluate(
   if (daysOfWeek !== undefined && !daysOfWeek.includes(DAYS_OF_WEEK[scope.date.dayOfWeek - 1]!)) {
     return undefined;
   }
-  if (timeWindows !== undefined && !timeWindows.some((w) => covers(toSpans(w) ?? [], scope.span))) {
+  if (timeWindows !== undefined && !timeWindows.some((w) => covers([spanOf(w)], scope.span))) {
     return undefined;
   }
   if (contractTimeBand !== undefined) {
@@ -644,17 +648,35 @@ function covers(spans: readonly Span[], span: Span): boolean {
   return spans.some((s) => s.start <= span.start && span.end <= s.end);
 }
 
-/** A window as spans of one local date; a window whose end precedes its start wraps midnight. */
-function toSpans(window: TimeWindow): Span[] | undefined {
+type WindowFault = 'MALFORMED' | 'EMPTY';
+
+/**
+ * A window as the span of one local date it covers; `MALFORMED` when a bound
+ * is not `HH:MM` (§3.3), `EMPTY` when its start is not earlier than its end,
+ * `24:00` read as the end of the date (ETP-SEM-012). A window never wraps
+ * midnight: one that crosses it is written as two windows.
+ */
+function readWindow(window: TimeWindow): Span | WindowFault {
   const start = parseTime(window.start);
   const end = parseTime(window.end);
-  if (start === undefined || end === undefined || start >= MINUTES_PER_DAY || start === end) {
-    return undefined;
-  }
-  if (start < end) return [{ start, end }];
-  const wrapped: Span[] = [{ start, end: MINUTES_PER_DAY }];
-  if (end > 0) wrapped.unshift({ start: 0, end });
-  return wrapped;
+  if (start === undefined || end === undefined) return 'MALFORMED';
+  return start < end ? { start, end } : 'EMPTY';
+}
+
+/** The span of a window that {@link resolve} has already checked with {@link readWindow}. */
+function spanOf(window: TimeWindow): Span {
+  const span = readWindow(window);
+  if (typeof span === 'string') throw new Error(`unchecked ${span} window`);
+  return span;
+}
+
+/** The refusal for a window `readWindow` cannot read; `where` locates it in the plan. */
+function windowRefusal(fault: WindowFault, window: TimeWindow, kind: string, where = ''): string {
+  const shown = `${kind} window ${window.start}–${window.end}${where === '' ? '' : ` ${where}`}`;
+  return fault === 'MALFORMED'
+    ? `${shown[0]!.toUpperCase()}${shown.slice(1)} is not an HH:MM window (specification §3.3).`
+    : `ETP-SEM-012 EMPTY_TIME_WINDOW: ${shown} is empty: its start is not earlier than its end ` +
+        '(a window that crosses midnight is written as two windows).';
 }
 
 function formatTime(minutes: number): string {
