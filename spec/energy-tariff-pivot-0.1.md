@@ -726,7 +726,8 @@ windows and off-peak windows are wall-clock times: `22:00–24:00` covers two
 hours on most days and their exact instants follow the zone's offset.
 
 A calendar observation snapshot used with a plan MUST be dated in the plan's
-zone (ETP-SEM-019).
+zone (ETP-SEM-019). Given a snapshot in another zone, a resolver refuses the
+request and produces no schedule.
 
 ### 8.7 Daylight saving time
 
@@ -1043,8 +1044,10 @@ marked withdrawn.
   `/days/<j>` for each entry whose source, status and value differ from those
   of every earlier entry of its `tariffDay`.
 - **ETP-SEM-019 OBSERVATION_TIME_ZONE_MISMATCH.** A snapshot used to resolve a
-  plan MUST have the same `timeZone` as the plan; the consumer refuses the
-  snapshot otherwise. Reported at the snapshot's `/timeZone`.
+  plan MUST have the same `timeZone` as the plan. A resolver refuses the
+  request otherwise and produces no schedule, not even one made only of gaps,
+  as for ETP-SEM-002 (Section 11); it does not drop the snapshot and resolve
+  without it. Reported at the snapshot's `/timeZone`.
 - **ETP-SEM-020 UNDECLARED_OBSERVED_VALUE.** When a snapshot is used with a plan,
   an observed `value` that is not among the `values` of the plan's calendar
   reference with the same `calendarId` MUST NOT select an element; the day is

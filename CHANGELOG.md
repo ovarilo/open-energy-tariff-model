@@ -62,6 +62,10 @@
   source; no reuse right is implied ») instead of `NOASSERTION`, and no reuse or
   redistribution right is inferred from a source being public. Their plans' content hash
   (`planContentHash`) changes with the provenance; version content hashes do not.
+- **Breaking:** ETP-SEM-019 (RFC §13, §8.6) now says that a resolver given a snapshot in
+  another time zone than the plan refuses the whole request and produces no schedule, as the
+  `resolution/refused-observation-in-other-time-zone` case and the reference resolver already
+  did; it previously said the consumer refuses the snapshot.
 
 ### Added
 
