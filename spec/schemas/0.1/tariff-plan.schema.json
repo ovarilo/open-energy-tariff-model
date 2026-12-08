@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/tariff-plan.schema.json",
+  "$comment": "ETP revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
   "title": "Energy Tariff Pivot 0.1 tariff plan",
   "description": "A public energy supply offer: its immutable versions, the price components of each and the calendars that select them. Independent of any customer.",
   "type": "object",

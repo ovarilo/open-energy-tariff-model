@@ -53,6 +53,12 @@
   versions and the calendars that select their prices, with JSON Schemas for its five document
   types, synthetic examples and conformance cases (schema, semantic and resolution). It is an
   experimental draft, not a stable format ([spec/README.md](spec/README.md)).
+- Label each published revision of the ETP 0.1 draft `0.1.0-alpha.N`, starting with
+  `0.1.0-alpha.1` (not tagged yet), in the RFC status table and the `$comment` of every 0.1
+  schema. A revision will be pinned by the git tag `etp-v<label>` and recorded here under
+  `## ETP <label>`; editorial changes keep the label, normative ones raise it, and incompatible
+  ones are marked **Breaking:**. Documents keep `specVersion: "0.1"` and schema `$id`s are
+  unchanged ([revision policy](spec/README.md#revisions-of-01), ADR 0003, RFC Section 10.3).
 - Record the RFC-first approach and the module boundaries in
   [ADR 0001 and 0002](docs/adr/README.md); a test enforces the dependency rules between modules.
 - Validate ETP documents against their schemas and against the RFC's semantic rules, each
