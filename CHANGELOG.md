@@ -28,8 +28,11 @@
   tax-included price and a calendar dependency are `UNSUPPORTED_FEATURE`, and a refusal is
   reported under `EMPTY_SCHEDULE`, `VAT_RATE_INVALID`, `PERIOD_INVALID`, `PRICE_INVALID` or
   `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
-- The resolver's refusal of a plan with several calendar dependencies now names the ETP 0.1
-  reference resolver instead of milestone M0.
+- **Breaking:** a resolver must refuse to resolve a plan that declares more than one calendar
+  reference, under the new use rule `ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES` (RFC §7.1, §13):
+  the 0.1 model has one period start and one calendar value per interval. Such a plan stays a
+  valid document. `resolvePlan` already refused it; its refusal now starts with the rule code,
+  and `SEMANTIC_RULE_CODES` and `SEMANTIC_RULE_NAMES` gain the code.
 - **Breaking:** a resolved schedule whose intervals and gaps do not cover its whole period, or
   whose period is empty or inverted, is now invalid (`ETP-SEM-025 SCHEDULE_COVERAGE`). The
   `export/empty` conformance case is removed: its input is no longer a conformant schedule.

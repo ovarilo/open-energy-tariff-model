@@ -246,7 +246,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Two rules have no case:
+Three rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -254,12 +254,16 @@ Two rules have no case:
 - **ETP-SEM-021 NON_CONFIRMED_OBSERVATION_USED.** It constrains a resolver, not
   a document, so it is shown by the reference resolver's tests and by the
   resolution cases, not by a semantic case.
+- **ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES.** It constrains a resolver: a
+  plan with several calendar references is a valid document, so a validator
+  never reports the code. The resolution case
+  `resolution/refused-several-calendar-references` shows it.
 
 The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the two above.
+of section 13 but the three above.
 
 ## Resolution cases
 

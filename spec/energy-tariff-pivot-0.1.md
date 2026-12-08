@@ -228,7 +228,9 @@ expects from it.
 | `dayStartsAt` | yes  | Local time at which a tariff day of this calendar starts (`06:00` for Tempo).  |
 | `values`      | yes  | Every value the plan may meet, at least one, no duplicates.                    |
 
-`calendarId` values are unique within a plan (ETP-SEM-009). The plan declares
+`calendarId` values are unique within a plan (ETP-SEM-009). The schema allows
+any number of calendar references, but a 0.1 resolver refuses to resolve a plan
+that declares more than one (ETP-SEM-026, Section 7.1). The plan declares
 which calendar it reads; it never carries the observed values themselves
 (Section 8.2).
 
@@ -466,11 +468,15 @@ changing data silently:
 ### 7.1 Resolution model
 
 Resolution turns a plan, an optional contract and calendar observations into
-prices over a bounded period. A resolver divides the period into spans: it cuts
-each local date at 00:00, at 24:00, at every `dayStartsAt` of the referenced
-calendars, at every boundary of every time window of the effective version and
-at every boundary of the contract's off-peak windows. Every condition is
-constant over a span.
+prices over a bounded period. ETP 0.1 resolves a plan against at most one
+calendar: a resolver MUST refuse to resolve a plan that declares more than one
+calendar reference (ETP-SEM-026), since the period start below and the
+`calendarValue` of an interval (Section 7.5) are defined for one calendar
+only. A resolver divides the period into spans: it cuts each local date at
+00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, at
+every boundary of every time window of the effective version and at every
+boundary of the contract's off-peak windows. Every condition is constant over a
+span.
 
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar
@@ -980,6 +986,7 @@ marked withdrawn.
 | ETP-SEM-023 | STATUS_WITHOUT_FINDING         | conversion report        | document |
 | ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER        | resolved schedule        | document |
 | ETP-SEM-025 | SCHEDULE_COVERAGE              | resolved schedule        | document |
+| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES    | resolution               | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1076,6 +1083,14 @@ marked withdrawn.
   break this rule. Reported at `/period`: once for an empty or inverted period
   (coverage is then not checked), otherwise once per maximal uncovered span,
   whose bounds the detail gives.
+- **ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES.** A resolver MUST refuse to
+  resolve a plan whose `calendarReferences` holds more than one entry: the 0.1
+  resolution model has one calendar per resolution, which sets the period
+  start (Section 7.1) and the single `calendarValue` of an interval
+  (Section 7.5). It refuses the request and produces no schedule, as for
+  ETP-SEM-002 (Section 11). The rule constrains resolution, not the plan: such
+  a plan is a valid document, and a validator does not report this code for
+  it. Reported at the plan's `/calendarReferences`.
 
 ## 14. Security and privacy considerations
 
