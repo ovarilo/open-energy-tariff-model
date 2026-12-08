@@ -34,7 +34,7 @@ the SDK (`packages/sdk-js/cost.mjs`, `index.mjs`).
 
 | Upstream                                                                                                                                                                                       | ETP 0.1                                                              | Notes                                                                                                                                                                                                                                                                |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meta.id`                                                                                                                                                                                      | `plan.id`, `provenance.sourceId`, report `sourceId`                  | Upstream's stable, repo-unique slug.                                                                                                                                                                                                                                 |
+| `meta.id`                                                                                                                                                                                      | `plan.id`, `provenance.sourceId`, report `sourceId`                  | Upstream's stable, repo-unique slug. A whole `-`-separated token `winter` or `summer` marks one season's schedule applied all year: unmapped `PRICING_RESTRICTION` (`UNSUPPORTED_FEATURE`), `PARTIAL` (GAP-016).                                                     |
 | `meta.schemaVersion`                                                                                                                                                                           | —                                                                    | Must be `"1"`, else `UNSUPPORTED_SCHEMA_VERSION`.                                                                                                                                                                                                                    |
 | `meta.plan`                                                                                                                                                                                    | `plan.name`                                                          |                                                                                                                                                                                                                                                                      |
 | `meta.provider`                                                                                                                                                                                | `plan.provider.name`                                                 | No provider id upstream.                                                                                                                                                                                                                                             |
@@ -109,25 +109,26 @@ never lowers the status of an `other` entry.
 
 ## Feature compatibility
 
-| Feature                                                       | Status                                           | Entries at the pin |
-| ------------------------------------------------------------- | ------------------------------------------------ | ------------------ |
-| Identity, name, provider, currency, zone                      | LOSSLESS                                         | all with a zone    |
-| Flat import rate                                              | LOSSLESS                                         | 5,031              |
-| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                         | 5,920              |
-| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                | 10,739             |
-| `validFrom`                                                   | LOSSLESS                                         | 668                |
-| Missing `validFrom` ("always")                                | LOSSLESS with ASSUMPTION (sentinel `0001-01-01`) | 10,283             |
-| Band labels, roles, colours, region, coverage, verification   | LOSSLESS (non-required extension)                | all                |
-| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                  | 77                 |
-| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)     | 3                  |
-| Feed-in (`export`)                                            | PARTIAL (dropped, reported)                      | 9,300              |
-| Controlled-load circuits                                      | PARTIAL (dropped, reported)                      | 5,241              |
-| Demand charges (reserved v1.1)                                | PARTIAL (dropped, reported)                      | 0                  |
-| Seasonal rates                                                | UNSUPPORTED                                      | 2                  |
-| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                      | 0                  |
-| Missing time zone                                             | UNSUPPORTED                                      | 35                 |
-| Tax basis                                                     | PARTIAL (caller's ASSUMPTION), else UNSUPPORTED  | all                |
-| `history[]` (documented, schema-rejected)                     | UNSUPPORTED                                      | 0                  |
+| Feature                                                       | Status                                            | Entries at the pin |
+| ------------------------------------------------------------- | ------------------------------------------------- | ------------------ |
+| Identity, name, provider, currency, zone                      | LOSSLESS                                          | all with a zone    |
+| Flat import rate                                              | LOSSLESS                                          | 5,031              |
+| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                          | 5,920              |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                 | 10,739             |
+| `validFrom`                                                   | LOSSLESS                                          | 668                |
+| Missing `validFrom` ("always")                                | LOSSLESS with ASSUMPTION (sentinel `0001-01-01`)  | 10,283             |
+| Band labels, roles, colours, region, coverage, verification   | LOSSLESS (non-required extension)                 | all                |
+| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                   | 77                 |
+| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)      | 3                  |
+| Feed-in (`export`)                                            | PARTIAL (dropped, reported)                       | 9,300              |
+| Controlled-load circuits                                      | PARTIAL (dropped, reported)                       | 5,241              |
+| Demand charges (reserved v1.1)                                | PARTIAL (dropped, reported)                       | 0                  |
+| Seasonal rates                                                | UNSUPPORTED                                       | 2                  |
+| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year) | not measured       |
+| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                       | 0                  |
+| Missing time zone                                             | UNSUPPORTED                                       | 35                 |
+| Tax basis                                                     | PARTIAL (caller's ASSUMPTION), else UNSUPPORTED   | all                |
+| `history[]` (documented, schema-rejected)                     | UNSUPPORTED                                       | 0                  |
 
 The status column describes each feature on its own. The result of a whole
 entry is at best `PARTIAL`: the tax basis comes from the caller, an assumption
@@ -172,5 +173,6 @@ rejected by its own schema, so past versions exist only in older commits
   and regulated tariffs; the entry does not say which, beyond notes.
 - Upstream approximations are carried, not detected: URDB entries that flatten
   seasons ("used January"), French off-peak windows fixed to 22:00–06:00
-  (GAP-012), kVA only in names (GAP-013).
+  (GAP-012), kVA only in names (GAP-013). The one exception is a season
+  token in `meta.id` (GAP-016), the only trace of a one-season entry.
 - Dynamic tariffs are not stored upstream; Tempo is not modelled upstream.

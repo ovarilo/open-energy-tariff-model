@@ -150,6 +150,31 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
     ]);
   });
 
+  test('reports that its winter-only schedule is applied all year', () => {
+    // The entry is the Nov-Apr schedule; only its id, name and notes say so.
+    expect(result.unmappedFeatures).toEqual([
+      expect.objectContaining({
+        code: 'PRICING_RESTRICTION',
+        category: 'UNSUPPORTED_FEATURE',
+        path: '/meta/id',
+      }),
+    ]);
+    expect(result.unmappedFeatures[0]!.detail).toContain('winter');
+  });
+
+  test.each([
+    ['ca-on-ontario-oeb-rpp-time-of-use-summer', true],
+    ['winter-saver', true],
+    ['ch-winterthur-standard', false],
+    ['us-summerville-flat', false],
+  ])('a season token in meta.id (%s) is reported: %s', (id, reported) => {
+    const entry = edited(ontario() as Entry, (e) => {
+      e.meta.id = id;
+    });
+    const found = importEntry(entry).unmappedFeatures.map((f) => f.code);
+    expect(found.includes('PRICING_RESTRICTION')).toBe(reported);
+  });
+
   test('assumes the version applies since always, as upstream reads a missing validFrom', () => {
     expect(version(plan)).toMatchObject({
       id: 'ca-on-ontario-oeb-rpp-time-of-use-winter@0001-01-01',

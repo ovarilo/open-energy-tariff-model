@@ -178,5 +178,17 @@
     "proposedSpecChange": null,
     "impact": "None at this revision; an importer reading raw text, like the OCPI one, would close it.",
     "severity": "minor"
+  },
+  {
+    "id": "OPEN-ENERGY-TARIFFS-GAP-016",
+    "title": "One season's schedule published as a year-round entry",
+    "category": "upstream-ambiguity",
+    "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/tariffs/CA/ON/ontario-oeb/rpp-time-of-use-winter.json (notes: \"WINTER schedule (Nov-Apr). Summer (May-Oct) swaps on/mid-peak windows\"; no seasons member, no summer entry)",
+    "minimalExample": "fixtures/sources/open-energy-tariffs/upstream/ca-on-ontario-oeb-rpp-time-of-use-winter.json",
+    "expectedSemantics": "The schedule applies from November to April only; another schedule applies from May to October.",
+    "currentEtp": "ETP 0.1 has no month condition (see GAP-003), and the entry states no months anyway. The importer keeps the schedule and, when a whole token of meta.id is winter or summer, reports an unmapped PRICING_RESTRICTION (UNSUPPORTED_FEATURE) at /meta/id: PARTIAL. An entry that names its season only in the plan name or notes is not detected.",
+    "proposedSpecChange": null,
+    "impact": "None on gladys or ocpi. A consumer that ignores the finding prices the other season with this season's windows; upstream should model the entry with seasons.",
+    "severity": "minor"
   }
 ]

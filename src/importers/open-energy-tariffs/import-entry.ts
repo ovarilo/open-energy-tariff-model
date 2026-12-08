@@ -317,7 +317,7 @@ function importOrFail(
     });
   }
 
-  const unmapped = droppedFeatures(tariff);
+  const unmapped = [...droppedFeatures(tariff), ...seasonVariant(id)];
   const seasons = seasonsOf(tariff.seasons);
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
@@ -656,6 +656,31 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
     });
   }
   return dropped;
+}
+
+/** Whole `meta.id` tokens that name a season (not `winterthur`, `summerville`). */
+const SEASON_TOKENS: ReadonlySet<string> = new Set(['winter', 'summer']);
+
+/**
+ * An entry whose id names a season is one season's schedule (the Ontario
+ * `…-winter` entry is the November-April one), yet carries no months: the
+ * plan applies it all year. No structured member says so, so the import is
+ * kept and the dropped restriction reported, which makes it `PARTIAL`.
+ */
+function seasonVariant(id: string): UnmappedFeature[] {
+  const season = id.split('-').find((token) => SEASON_TOKENS.has(token));
+  if (season === undefined) return [];
+  return [
+    {
+      code: 'PRICING_RESTRICTION',
+      category: 'UNSUPPORTED_FEATURE',
+      source: 'meta.id',
+      path: '/meta/id',
+      detail:
+        `meta.id names the ${season} season, but the entry states no months; the plan ` +
+        'applies its schedule all year, and ETP 0.1 has no month condition to restrict it.',
+    },
+  ];
 }
 
 interface Licence {

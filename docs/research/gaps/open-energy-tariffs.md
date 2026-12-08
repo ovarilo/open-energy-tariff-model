@@ -23,6 +23,7 @@ Counts are over the 10,951 entries under `tariffs/` at that commit.
 | OPEN-ENERGY-TARIFFS-GAP-013 | Subscribed power only in id and name                | missing-source-data-or-licence | minor    |
 | OPEN-ENERGY-TARIFFS-GAP-014 | Band labels, roles, network and coverage            | missing-pivot-concept          | minor    |
 | OPEN-ENERGY-TARIFFS-GAP-015 | Rates are JSON numbers read after parsing           | importer-limitation            | minor    |
+| OPEN-ENERGY-TARIFFS-GAP-016 | One season's schedule as a year-round entry | upstream-ambiguity | minor |
 
 No gap is a blocker: every entry gives either a valid plan or a documented
 refusal (see the gated run in the source document).
@@ -75,6 +76,13 @@ next at `:30`. With exclusive ends one minute per boundary is unpriced. The
 SDK hides it by painting whole hours and falling back to the first band. The
 importer keeps the bounds, reports `SCHEDULE_NOT_COVERED` (`MISSING_DATA`) and
 lets resolution produce `NO_APPLICABLE_COMPONENT` gaps.
+
+**One-season entries (GAP-016).** The Ontario RPP entry is the November–April
+schedule; only its id, name and notes say so, and no summer entry exists. The
+importer cannot restrict it to months (GAP-003), so it keeps the schedule and,
+when a whole token of `meta.id` is `winter` or `summer`, reports an unmapped
+`PRICING_RESTRICTION`: `PARTIAL`. A season named only in free text is not
+detected.
 
 **Weekend (GAP-009).** `weekend` is Saturday–Sunday in the SDK; countries with a
 Friday–Saturday weekend only have flat entries so far.
