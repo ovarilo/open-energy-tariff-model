@@ -1,0 +1,70 @@
+{
+  "commodity": "electricity",
+  "meters": { "general": "kWh" },
+  "segments": [
+    {
+      "catalogue_ref": "gb:community:synthetic-weeknight-saver@2026-01-01#1111aaaa",
+      "from": "2026-01-01",
+      "overrides": [],
+      "plan": {
+        "commodity": "electricity",
+        "components": [
+          { "kind": "fixed", "label": "supply", "rate": "0.45", "unit": "per_day" },
+          {
+            "direction": "import",
+            "kind": "usage",
+            "period": "off_peak",
+            "quantity_unit": "kWh",
+            "rate": "0.10",
+            "register": "general",
+            "schedule": [
+              { "days": ["mon", "tue", "wed", "thu", "fri"], "time": ["22:00", "07:00"] }
+            ]
+          },
+          {
+            "direction": "import",
+            "kind": "usage",
+            "period": "single",
+            "quantity_unit": "kWh",
+            "rate": "0.25",
+            "register": "general"
+          }
+        ],
+        "currency": "GBP",
+        "display_name": "Synthetic weeknight saver",
+        "effective": { "from": "2026-01-01", "to": "2026-04-01" },
+        "id": "gb:community:synthetic-weeknight-saver@2026-01-01#1111aaaa",
+        "plan_id": "gb:community:synthetic-weeknight-saver",
+        "tax": { "inclusive": true, "rate": "0.05" },
+        "timezone": "Europe/London"
+      },
+      "to": "2026-04-01"
+    },
+    {
+      "catalogue_ref": null,
+      "from": "2026-04-01T00:00:00+01:00",
+      "overrides": [],
+      "plan": {
+        "commodity": "electricity",
+        "components": [
+          { "kind": "fixed", "label": "supply", "rate": "0.40", "unit": "per_day" },
+          {
+            "direction": "import",
+            "kind": "usage",
+            "quantity_unit": "kWh",
+            "rate": "0.20",
+            "register": "general"
+          }
+        ],
+        "currency": "GBP",
+        "display_name": "Synthetic user-built flat rate",
+        "effective": { "from": "2026-04-01", "to": null },
+        "plan_id": "user:00000000-0000-4000-8000-000000000000",
+        "source": { "type": "user" },
+        "tax": { "inclusive": true, "rate": "0.05" },
+        "timezone": "Europe/London"
+      },
+      "to": null
+    }
+  ]
+}
