@@ -59,7 +59,7 @@ that is all there is to say.
 
 | Aspect      | Mapping                                                                                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| OCPI        | The two-letter country and party code of the CPO that owns the tariff, and the tariff's identifier within that CPO's platform. Together they identify the tariff across roaming partners.                                            |
+| OCPI        | Who publishes the tariff (the CPO's two-letter country code and three-character party ID) and the key the CPO gives it. The three together name the tariff across roaming partners.                                                  |
 | Pivot       | Plan `id` and `provenance.sourceId` = `<country_code>-<party_id>-<id>` (unchanged by PR3); `provenance.format` = `ocpi/2.2.1/tariff`.                                                                                                |
 | Assumptions | The identity is a label. It is independent of the content identity (RFC §10.1): two imports of the same tariff bytes give the same version hash; a changed price under the same OCPI `id` gives a new hash under the same plan `id`. |
 | Loss        | None.                                                                                                                                                                                                                                |
@@ -483,6 +483,10 @@ five lines (copyright and licence notice) are identical in both blobs.
 | OCPI 2.3.0     | `v2.3.0`    | `5a675d3a21c045c64b7b0d00abbd422fe9947060` | `0bc5849202862c4be3014895f24ef274fe90ba0b` |
 | OCPI 2.3.0-ed2 | `2.3.0-ed2` | `f7f053ae79b3d2a95d38164e69e0226748909900` | `0bc5849202862c4be3014895f24ef274fe90ba0b` |
 
+The default branch at `3979887793d934cdc64e2ca2c78b89cbbf79d56f`
+(2026-07-17), the commit the RFC cites, has the same `copyright.asciidoc`
+blob as the 2.3.0 tags; it was fetched again on 2026-12-08 for issue #80.
+
 The files read were `mod_tariffs.asciidoc`, `mod_cdrs.asciidoc` (step size
 per session), `mod_locations.asciidoc` (Location time zone, tariffs per
 connector) and `types.asciidoc` (DateTime, Price), at these tags.
@@ -501,5 +505,13 @@ material. This document therefore:
 - uses only OCPI field names, enumeration values and object names, which
   identify the format;
 - cites upstream files by tag rather than reproducing them.
+
+The same rules apply to the OCPI 2.2.1 JSON Schema
+(`schemas/ocpi/tariff-2.2.1.schema.json`) and TypeScript types
+(`src/ocpi/v221/types.ts`) that the importer and exporter validate against.
+Issue #80 compared their prose with the upstream files and rewrote the
+comments that followed OCPI's wording closely; the review and what remains
+uncertain are recorded in
+[docs/licensing.md](../licensing.md#ocpi-221-schema-and-types-issue-80).
 
 See [docs/licensing.md](../licensing.md) for the project-wide record.

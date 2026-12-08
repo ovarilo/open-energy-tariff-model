@@ -1,7 +1,8 @@
 # Licensing
 
 Status on 2026-11-30, from the [research notes](research/README.md); the specification's
-licences were added on 2026-12-07. This is a record of what was
+licences were added on 2026-12-07 and the review of the OCPI 2.2.1 schema and types on
+2026-12-08 (issue #80). This is a record of what was
 read, not legal advice. Software licences and dataset licences are kept apart: a permissive code
 licence says nothing about the data a project ships, and the reverse.
 
@@ -32,9 +33,71 @@ OCPI is a conceptual reference only. Its specification is under CC BY-ND 4.0
 [sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md#upstream-sources)), which
 does not allow distributing adapted material, so no OCPI prose, table or schema is copied or
 adapted into `spec/`. Quoting OCPI in documentation stays under the recommendation recorded
-below. The OCPI 2.2.1 types in `src/ocpi/v221` and the tariff JSON Schema in `schemas/ocpi/`, written
-by this project, describe the format the exporter targets; they are not part of the
-specification.
+below. The OCPI 2.2.1 types in `src/ocpi/v221` and the tariff JSON Schema in `schemas/ocpi/`,
+written by this project, describe the format the importer and exporter exchange; they are not
+part of the specification, and they are Apache-2.0 like the rest of the code. Their review is
+recorded in the next section.
+
+### OCPI 2.2.1 schema and types (issue #80)
+
+Reviewed on 2026-12-08. This records what was compared and the reasoning; it is not legal
+advice, and the conclusion is a reading of the licence, not a certainty.
+
+**Licence.** `copyright.asciidoc` at the default branch commit
+[`3979887793d934cdc64e2ca2c78b89cbbf79d56f`](https://github.com/ocpi/ocpi/blob/3979887793d934cdc64e2ca2c78b89cbbf79d56f/copyright.asciidoc)
+(the commit the RFC cites) and at tag `v2.2.1-d2`
+[`d7d82b6524106e0454101d8cde472cd6f807d9c7`](https://github.com/ocpi/ocpi/blob/d7d82b6524106e0454101d8cde472cd6f807d9c7/copyright.asciidoc)
+both say « This document is made available under the _Creative Commons Attribution-
+NoDerivatives 4.0 International Public License_ ». The
+[CC BY-ND 4.0 legal code](https://creativecommons.org/licenses/by-nd/4.0/legalcode.txt),
+Section 2(a)(1)(B), grants the right to « produce and reproduce, but not Share, Adapted
+Material », and Section 1(a) defines Adapted Material as material « derived from or based
+upon the Licensed Material and in which the Licensed Material is translated, altered,
+arranged, transformed, or otherwise modified in a manner requiring permission under the
+Copyright and Similar Rights held by the Licensor ». What matters is therefore whether a file
+takes over protected expression, not whether it was written with the specification at hand.
+
+**What was compared.** `mod_tariffs.asciidoc`, `types.asciidoc`, `mod_locations.asciidoc` and
+`mod_cdrs.asciidoc` at tags `2.2.1` (`480973547169dee2fe6d12b1a0fe604623efcbb5`) and
+`v2.2.1-d2` (`d7d82b6524106e0454101d8cde472cd6f807d9c7`), against the schema's `title` and
+`description` strings, every comment in `src/ocpi/v221/`, and the whole of
+[sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md). A script listed the word sequences the two
+sides share, then each hit and each comment was read by hand.
+
+**Findings.**
+
+| Material                                                                                                                            | Reading                                                                                                                                                                                                                                                                                            | Action                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Object and field names, value types, required fields, cardinalities, enumeration values, length limits                              | Interoperability facts: a validator that accepts OCPI tariffs has to state them, and they leave no room for another expression. The schema arranges them in JSON Schema's own structure, not in the specification's tables                                                                         | Kept                                                                                                                                                                                                         |
+| The `time` and `date` patterns of the schema                                                                                        | Equivalent to the regular expressions `mod_tariffs.asciidoc` gives for `start_time` and `start_date`, with minor syntactic changes (`[01]` for `[0-1]`, no group around the year, `^…$` anchors). Read as a functional format constraint: any correct pattern for these values is nearly identical | Kept on purpose. If this is disputed, re-derive them from the value format rather than attribute them: an edited copy would be Adapted Material, which BY-ND does not let anyone share even with attribution |
+| Sequences of five or more words shared with OCPI in the schema or the types                                                         | None before the rewrite; after it, only the name of a standard (« language code (ISO 639-1) »). No sentence was copied                                                                                                                                                                             | None                                                                                                                                                                                                         |
+| The schema's own description (« written by this project from the specification text »)                                              | Accurate about how it was made, but it read as an admission of adaptation and named no basis                                                                                                                                                                                                       | Rewritten: states what is taken from OCPI (facts only) and links here                                                                                                                                        |
+| Comments on `price`, `vat`, `DisplayText`, `start_time`/`end_time`/`start_date`/`end_date`, and the `dateTime` description          | No copied sentence, but they followed OCPI's own wording and order closely (for example the `vat` comment against the `vat` row of the PriceComponent table)                                                                                                                                       | Rewritten in this project's words and structure                                                                                                                                                              |
+| The `country_code`, `party_id`, `id` row of [sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md#tariff-identity-country_code-party_id-id) | Its phrasing tracked the Tariff table's descriptions (« of the CPO that owns »)                                                                                                                                                                                                                    | Rewritten                                                                                                                                                                                                    |
+| Other shared sequences of four or five words in that document                                                                       | Field names split into words (`tariff_alt_text`), version numbers and common phrases (« a free of charge tariff », « is rounded up to »)                                                                                                                                                           | None                                                                                                                                                                                                         |
+
+**Conclusion.** After the rewrite, the schema and the types read as an independent expression
+of the data format: they carry no OCPI prose, and what they share with the specification is
+what interoperating with it requires. This confirms the summary given when #60 closed
+(« independently authored schema, licensing checked ») for the structure, and corrects it for
+the comments, which needed the rewrite above. No OCPI prose or other protected expression is
+redistributed: the `time` and `date` patterns are functional constraints equivalent to the
+ones OCPI gives (see the table), not copied text. CC BY-ND 4.0 therefore asks for no
+attribution and no NOTICE file is added. The schema and the types still name
+the OCPI release they describe and its copyright holder, as a reference, and say that they are
+not part of OCPI and not endorsed by the EVRoaming Foundation.
+
+**Remaining uncertainty and remediation.**
+
+- Whether the selection and arrangement of the Tariff data model as a whole is protected
+  expression is a legal question this review does not settle. If a maintainer or the
+  EVRoaming Foundation reads it otherwise, the paths are, from cheapest: ask the EVRoaming
+  Foundation to confirm that a validating schema of the data format is not Adapted Material;
+  drop the schema's `description` and the type comments down to names only; or stop shipping
+  the schema and validate the few fields the importer reads in code.
+- The OCPI OpenAPI repository has no licence (see the table below), so generating the schema
+  from it is not an alternative.
+- Quoting OCPI in documentation is still the open recommendation in the vendoring table below.
 
 ### Data licences inside ETP documents
 
