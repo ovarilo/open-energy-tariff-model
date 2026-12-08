@@ -782,6 +782,13 @@ A sum of prices MUST keep the largest number of fractional digits among its
 terms, with no rounding: `0.1` + `0.25` is `0.35`, and `0.10` + `0.2` is
 `0.30`.
 
+A sum of two or more terms is written in the grammar of Section 3.2 with
+exactly that number of fractional digits, an integer part without leading
+zeros (a single `0` when it is zero), and a minus sign only when the sum is
+below zero: `-0.10` + `0.10` is `0.00`, and `007.50` + `0.10` is `7.60`. A
+price that is the only term of its sum, such as the `pricePerKwh` of an
+interval with one contribution, is copied as written: `007.50` stays `007.50`.
+
 ### 9.3 Tax basis
 
 `priceBasis` states whether all prices of the plan include taxes

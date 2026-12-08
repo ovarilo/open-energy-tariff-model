@@ -1981,6 +1981,25 @@
       }
     },
     {
+      "id": "resolution/sum-written-form",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["sum-composition", "decimal-scale", "negative-price"],
+      "specSections": ["7.3", "9.2"],
+      "description": "The written form of a total: -0.10 + 0.10 is 0.00 without a sign, 007.50 + 0.10 is 7.60 without leading zeros, and 007.50 alone is copied unchanged.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-written-form.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-written-form.json"
+      }
+    },
+    {
       "id": "resolution/optional-extension-ignored",
       "kind": "resolution",
       "category": "extension-handling",

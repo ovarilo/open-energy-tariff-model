@@ -91,6 +91,10 @@
   is ASCII `0` to `9`: a validator whose regular expressions are not ECMA-262 (Python `re`, for
   one) no longer accepts other Unicode digits in prices, dates or times. ECMA-262 `\d` already
   meant `[0-9]`, so no document valid for an ECMA-262 validator changes validity.
+- RFC §9.2 states the written form of a sum of prices, which conformance compares as an exact
+  string: no leading zero beyond one integer digit, no sign on a zero total, and a single term
+  copied as written, as `resolvePlan` already wrote it. The resolution case
+  `resolution/sum-written-form` shows it.
 
 ### Added
 
