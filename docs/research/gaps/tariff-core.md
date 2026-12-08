@@ -33,7 +33,7 @@ below are relative to that revision.
   beside them (`EFFECTIVE_DATES`, `UNSUPPORTED_FEATURE`). The upstream
   segment-split bill (`tests/test_bill.py` L281-318) has no ETP equivalent.
   Proposal: dated contract segments pinning a version content identity.
-- **TARIFF-CORE-GAP-009, corrections (upstream-ambiguity).** Two harvests of
+- **TARIFF-CORE-GAP-009, corrections (missing-pivot-concept).** Two harvests of
   one plan starting on the same date with different prices are a correction,
   but neither tariff-core (only `source.retrieved_at`) nor ETP (§8.2, and
   ETP-SEM-006 forbids two versions on one date) can say which replaces which.

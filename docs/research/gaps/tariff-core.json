@@ -98,7 +98,7 @@
   {
     "id": "TARIFF-CORE-GAP-009",
     "title": "A correction cannot be told from the version it corrects",
-    "category": "upstream-ambiguity",
+    "category": "missing-pivot-concept",
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/docs/schema.md#L28 and #L47; docs/schema.md#L109-L114 (source has retrieved_at only)",
     "minimalExample": "two PlanVersions of one plan_id with effective.from 2026-01-01 and different rates (tests/importers/tariff-core.test.ts, 'a correction of a version')",
     "expectedSemantics": "The later harvest replaces the earlier one for the same effective date.",
