@@ -102,6 +102,8 @@ These concern the reference implementation, not the specification:
 - **`SUBSCRIPTION` components are not resolved.** `resolvePlan` reports each one of a version listed
   in the schedule's `versionIds` as a `FIXED_SUBSCRIPTION_CHARGE` unmapped feature, with a `PARTIAL` status; the resolved
   schedule and the OCPI export carry ENERGY prices only (`src/resolution/resolve-tariff.ts`).
+- **One calendar per plan.** `resolvePlan` refuses a plan with more than one calendar reference
+  (`UNSUPPORTED`, no schedule), so a plan combining two calendars cannot be resolved yet.
 - **Native OCPI tariffs map only their ENERGY dimension.** `nativeOcpiToTariffPlan` keeps OCPI's
   element order in a `FIRST_MATCH` group, but session restrictions, `FLAT`, `TIME` and
   `PARKING_TIME` components, VAT rates, element date ranges and validity boundaries inside a
