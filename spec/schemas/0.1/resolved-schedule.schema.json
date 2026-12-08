@@ -30,7 +30,7 @@
       "items": { "$ref": "#/$defs/interval" }
     },
     "versionIds": {
-      "description": "Plan versions used, in order of first use.",
+      "description": "Plan versions that price at least one interval, each once, in the order of the first interval each prices (RFC Section 7.5).",
       "type": "array",
       "items": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
     },

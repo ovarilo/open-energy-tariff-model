@@ -58,7 +58,7 @@ export interface PlanResolutionRequest {
 
 /**
  * A resolved schedule document. Without gaps the status is `LOSSLESS`, or
- * `PARTIAL` when a version used has `SUBSCRIPTION` components (reported as
+ * `PARTIAL` when a version listed in `versionIds` has `SUBSCRIPTION` components (reported as
  * `FIXED_SUBSCRIPTION_CHARGE`, never priced). With gaps the status is
  * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
  * still carries the document, intervals and gaps, so that the gaps can be
@@ -123,7 +123,7 @@ type Resolution =
  *
  * Intrinsic checks (the decimal grammar of every price) cover the whole plan,
  * every version and dimension whatever the period; only context-dependent
- * rules such as ETP-SEM-016 are limited to the versions the period uses
+ * rules such as ETP-SEM-016 are limited to the versions effective during the period
  * (§7.1, §7.4). This is not a full validation: use `validatePivotSemantics`.
  *
  * ASSUMPTION (specification §8.1, open question #21): a version takes effect

@@ -497,7 +497,7 @@ constraints (the schema grammar, such as the decimals of Section 3.2) and the
 rules marked **document** in Section 13 hold for the whole plan: every version
 and every dimension, `SUBSCRIPTION` included, whatever the requested period.
 When a resolver detects such a fault, it MUST refuse the request, and it MUST
-NOT limit the checks it runs to the versions the period uses: a price that is
+NOT limit the checks it runs to the versions effective during the period: a price that is
 not a decimal refuses the request even in a version the period never reaches.
 A resolver need not repeat every such check; full validity is established by
 validating the documents (Section 13), which a consumer does before use.
@@ -961,8 +961,8 @@ violates a rule marked **document** is invalid. A rule marked **use** applies
 when documents are combined or consumed; a consumer that violates it is not
 conformant. A **document** rule, like the schema grammar, holds for every
 version and every dimension of a document whatever period is later resolved;
-a **use** rule may depend on the resolution context, such as the versions a
-period uses (Section 7.1).
+a **use** rule may depend on the resolution context, such as the versions effective
+during a period (Section 7.1).
 
 Codes are never reused. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
