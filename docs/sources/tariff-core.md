@@ -75,10 +75,14 @@ each in document order, under `FIRST_MATCH`.
 
 **Windows.** A window `{days, time: [s, e]}` is half-open; `s == e` is the
 whole day and `24:00` ends the day. A window wrapping midnight belongs to the
-day it starts on (`schedule.py` L87-93): `22:00-07:00` on Monday-Friday becomes
-`22:00-24:00` on Monday-Friday and `00:00-07:00` on Tuesday-Saturday. Windows of
-one schedule with the same days share one element; `days: all` gives no
-`daysOfWeek`.
+day it starts on (`schedule.py` L87-93). A schedule matches when any of its
+windows matches, so the importer merges the windows day by day and gives one
+element per set of weekdays sharing the same minutes: no two elements of a
+component match the same instant, and a stacked component in the `SUM` group
+is added once even where its windows overlap. `22:00-07:00` on Monday-Friday
+becomes `22:00-24:00` on Monday, `00:00-07:00` and `22:00-24:00` on
+Tuesday-Friday, and `00:00-07:00` on Saturday. Seven days with the same minutes
+give no `daysOfWeek`, a whole day no `timeWindows`.
 
 **No match.** Upstream bills nothing for an interval no component selects
 (`bill.py` L507, L560). ETP makes it a `NO_APPLICABLE_COMPONENT` gap (§7.2): a

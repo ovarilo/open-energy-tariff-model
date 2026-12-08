@@ -156,17 +156,21 @@ describe('importTariffCorePlan: schedules and precedence', () => {
     expect(energy.elements.map((e) => [e.id, e.conditions])).toEqual([
       [
         'usage-1-off_peak-1',
-        {
-          daysOfWeek: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
-          timeWindows: [{ start: '22:00', end: '24:00' }],
-        },
+        { daysOfWeek: ['MONDAY'], timeWindows: [{ start: '22:00', end: '24:00' }] },
       ],
       [
         'usage-1-off_peak-2',
         {
-          daysOfWeek: ['TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
-          timeWindows: [{ start: '00:00', end: '07:00' }],
+          daysOfWeek: ['TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+          timeWindows: [
+            { start: '00:00', end: '07:00' },
+            { start: '22:00', end: '24:00' },
+          ],
         },
+      ],
+      [
+        'usage-1-off_peak-3',
+        { daysOfWeek: ['SATURDAY'], timeWindows: [{ start: '00:00', end: '07:00' }] },
       ],
       ['usage-2-single', undefined],
     ]);
@@ -200,6 +204,34 @@ describe('importTariffCorePlan: schedules and precedence', () => {
     const schedule = resolve(plan, '2026-04-06', '2026-04-07');
     expect(priceAt(schedule, '2026-04-06', '23:00')).toBe('0.13');
     expect(priceAt(schedule, '2026-04-06', '12:00')).toBe('0.29');
+  });
+
+  test('a stacked component whose windows overlap is added once where they overlap', () => {
+    // Upstream matches_schedule is true when any window matches: the levy applies once.
+    const result = importTariffCorePlan({
+      ...history()[0],
+      components: [
+        { kind: 'usage', rate: '0.25' },
+        {
+          kind: 'usage',
+          rate: '0.05',
+          stack: true,
+          schedule: [
+            { days: 'weekdays', time: ['00:00', '12:00'] },
+            { days: 'all', time: ['06:00', '18:00'] },
+          ],
+        },
+      ],
+    });
+    expect(result.status).toBe('LOSSLESS');
+    // 2026-01-05 is a Monday, 2026-01-10 a Saturday.
+    const schedule = resolve(valid(result), '2026-01-05', '2026-01-11');
+    expect(priceAt(schedule, '2026-01-05', '03:00')).toBe('0.30');
+    expect(priceAt(schedule, '2026-01-05', '08:00')).toBe('0.30');
+    expect(priceAt(schedule, '2026-01-05', '13:00')).toBe('0.30');
+    expect(priceAt(schedule, '2026-01-05', '20:00')).toBe('0.25');
+    expect(priceAt(schedule, '2026-01-10', '03:00')).toBe('0.25');
+    expect(priceAt(schedule, '2026-01-10', '08:00')).toBe('0.30');
   });
 
   test('whole-day windows and named schedules', () => {

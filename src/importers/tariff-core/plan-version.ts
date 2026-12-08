@@ -300,42 +300,58 @@ function label(minute: number): string {
 }
 
 /**
- * The ETP conditions of a tariff-core schedule, one per distinct set of days.
- * A window that wraps midnight belongs to the day it starts on
- * (`matches_schedule`, schedule.py:87-93): its part after midnight applies
- * on the next weekday of each listed day.
+ * The ETP conditions of a tariff-core schedule: one per set of weekdays that
+ * share the same minutes, so no two conditions match the same instant. A
+ * schedule matches when any of its windows does (`matches_schedule`), so a
+ * stacked component in a `SUM` group must not add its price once per
+ * overlapping window. A window that wraps midnight belongs to the day it
+ * starts on (schedule.py:87-93): its part after midnight applies on the next
+ * weekday of each listed day.
  */
 export function scheduleConditions(windows: readonly Window[]): TariffConditions[] {
-  const byDays = new Map<string, { days: readonly number[]; spans: [number, number][] | null }>();
-  const add = (dayList: readonly number[], span: [number, number] | null) => {
-    const key = dayList.join();
-    const entry = byDays.get(key) ?? { days: dayList, spans: [] };
-    // A whole-day entry (null spans) covers every window of the same days.
-    entry.spans = span === null || entry.spans === null ? null : [...entry.spans, span];
-    byDays.set(key, entry);
-  };
+  const spansByDay: [number, number][][] = DAY_NAMES.map(() => []);
   for (const { days: dayList, start, end } of windows) {
-    if (start === end) add(dayList, null);
-    else if (start < end) add(dayList, [start, end]);
-    else {
-      add(dayList, [start, MINUTES_PER_DAY]);
-      if (end > 0)
-        add(
-          dayList.map((d) => (d + 1) % 7).sort((a, b) => a - b),
-          [0, end],
-        );
+    for (const day of dayList) {
+      if (start === end) spansByDay[day]!.push([0, MINUTES_PER_DAY]);
+      else if (start < end) spansByDay[day]!.push([start, end]);
+      else {
+        spansByDay[day]!.push([start, MINUTES_PER_DAY]);
+        if (end > 0) spansByDay[(day + 1) % 7]!.push([0, end]);
+      }
     }
   }
-  return [...byDays.values()].map(({ days: dayList, spans }) => {
+  const byMinutes = new Map<string, { days: number[]; spans: readonly [number, number][] }>();
+  spansByDay.forEach((spans, day) => {
+    const merged = union(spans);
+    if (merged.length === 0) return;
+    const key = merged.join(';');
+    const entry = byMinutes.get(key) ?? { days: [], spans: merged };
+    entry.days.push(day);
+    byMinutes.set(key, entry);
+  });
+  return [...byMinutes.values()].map(({ days: dayList, spans }) => {
     const daysOfWeek: DayOfWeek[] = dayList.map((d) => DAYS_OF_WEEK[d]!);
-    const timeWindows: TimeWindow[] | undefined = spans
-      ?.sort((a, b) => a[0] - b[0])
-      .map(([start, end]) => ({ start: label(start), end: label(end) }));
+    const wholeDay = spans.length === 1 && spans[0]![0] === 0 && spans[0]![1] === MINUTES_PER_DAY;
+    const timeWindows: TimeWindow[] = spans.map(([start, end]) => ({
+      start: label(start),
+      end: label(end),
+    }));
     return {
       ...(daysOfWeek.length === 7 ? {} : { daysOfWeek }),
-      ...(timeWindows === undefined ? {} : { timeWindows }),
+      ...(wholeDay ? {} : { timeWindows }),
     };
   });
+}
+
+/** Sorted, merged minute spans of one day. */
+function union(spans: readonly [number, number][]): [number, number][] {
+  const merged: [number, number][] = [];
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last !== undefined && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
 }
 
 /** Elements of one component: one per condition set, all with the same price components. */
