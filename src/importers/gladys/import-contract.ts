@@ -8,6 +8,7 @@ import {
   type ConversionResult,
 } from '../../domain/conversion.ts';
 import {
+  LICENCE_NOT_STATED,
   SPEC_VERSION,
   type DecimalString,
   type LocalDate,
@@ -556,7 +557,7 @@ function provenance(
     sourceId: key,
     ...(options.uri === undefined ? {} : { uri: options.uri }),
     ...(options.retrievedAt === undefined ? {} : { retrievedAt: options.retrievedAt }),
-    licence: 'NOASSERTION',
+    licence: LICENCE_NOT_STATED,
     notes: [
       'The Gladys v1 format carries no time zone; Gladys hard-codes Europe/Paris.',
       'Gladys keeps only tax-included (TTC) prices, as integers in units of 0.0001 EUR.',

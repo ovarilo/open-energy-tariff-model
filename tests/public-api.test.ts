@@ -19,6 +19,7 @@ const RUNTIME_EXPORTS = [
   'JOUR_TEMPO_SOURCE',
   'JsonFileObservationStore',
   'JsonFileRefreshStateStore',
+  'LICENCE_NOT_STATED',
   'MAX_TARIFF_ID_BASE_LENGTH',
   'MemoryObservationStore',
   'MemoryRefreshStateStore',

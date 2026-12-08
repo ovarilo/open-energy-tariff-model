@@ -61,6 +61,7 @@ export {
 } from './domain/conversion.ts';
 export type { ResolvedInterval, ResolvedSchedule } from './domain/schedule.ts';
 export {
+  LICENCE_NOT_STATED,
   PRICE_BASES,
   SPEC_VERSION,
   type DecimalString,

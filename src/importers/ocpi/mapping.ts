@@ -19,6 +19,7 @@ import {
   type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
 import {
+  LICENCE_NOT_STATED,
   SPEC_VERSION,
   type LocalDate,
   type PriceValue,
@@ -322,7 +323,7 @@ export function nativeOcpiToTariffPlan(
       format: NATIVE_OCPI_221_FORMAT,
       sourceId: id,
       publishedAt: ocpiInstant(tariff.last_updated).toString(),
-      licence: 'NOASSERTION',
+      licence: LICENCE_NOT_STATED,
     },
   };
   if (![...unmapped, ...warnings].some(marksLoss)) {

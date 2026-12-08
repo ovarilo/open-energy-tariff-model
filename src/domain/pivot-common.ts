@@ -28,6 +28,16 @@ export interface TimeWindow {
   readonly end: LocalTime;
 }
 
+/**
+ * The `licence` this project's importers write when the source states no
+ * licence (§3.6): it grants nothing, and no right to reuse or redistribute
+ * the data follows from the source being publicly readable.
+ */
+export const LICENCE_NOT_STATED = 'No licence stated by the source; no reuse right is implied';
+
+/** SPDX keywords a `licence` must not be (§3.6): they blur the three cases it keeps apart. */
+export const REFUSED_LICENCE_KEYWORDS = ['NOASSERTION', 'NONE'] as const;
+
 /** Where a document's data comes from and under which licence (§3.6). */
 export interface Provenance {
   /** Source format identifier, for example `gladys-energy-contracts/v1`. */
@@ -36,7 +46,11 @@ export interface Provenance {
   readonly sourceId: string;
   readonly uri?: string;
   readonly retrievedAt?: string;
-  /** SPDX identifier or free text when no SPDX identifier exists. */
+  /**
+   * An SPDX license expression, words naming terms SPDX does not list, or,
+   * when the source states no licence, words that say so
+   * ({@link LICENCE_NOT_STATED}). Never `NOASSERTION` or `NONE` (§3.6).
+   */
   readonly licence: string;
   readonly attribution?: string;
   readonly notes?: readonly string[];

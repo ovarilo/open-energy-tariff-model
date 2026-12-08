@@ -975,7 +975,7 @@
       "description": "The replay plan that both inputs give, with its plan and version content hashes pinned.",
       "document": "plans/identical-replay.json",
       "expect": {
-        "planContentHash": "83c244ecfebdeecb6002be51f902527c0d6d0709d129797dc60cc710a2b8d7d4",
+        "planContentHash": "37fe70d4a7d7cdcec36c0062cb58c206d64c96e4e43d0b245cbfa8f5c2752e1d",
         "versionContentHashes": {
           "FR-ETP-CONF-REPLAY@2027-01-01": "22f58e552e3a6e36a322dc8d7065e00a88422fa08ab462dfff635adabb9161f6"
         }

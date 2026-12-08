@@ -29,6 +29,7 @@ import {
   type SourceAuthority,
 } from '../../src/index.ts';
 import { marksLoss } from '../../src/domain/conversion-report.ts';
+import { REFUSED_LICENCE_KEYWORDS } from '../../src/domain/pivot-common.ts';
 import { jsonFilesIn, readJson, repositoryRoot } from '../support/fixtures.ts';
 
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
@@ -54,6 +55,7 @@ const schemaEnums = new Map([...schemas].flatMap(([file, schema]) => enumsOf(fil
 
 const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/priceBasis': PRICE_BASES,
+  'common.schema.json#/$defs/licence/not': REFUSED_LICENCE_KEYWORDS,
   'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
   'tariff-plan.schema.json#/$defs/conditions/properties/daysOfWeek/items': DAYS_OF_WEEK,

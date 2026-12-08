@@ -11,6 +11,7 @@ import {
   importGladysContract,
   importNativeOcpiTariff221,
   importNativeOcpiTariff221Source,
+  LICENCE_NOT_STATED,
   lossless,
   NATIVE_OCPI_221_FORMAT,
   partial,
@@ -43,7 +44,7 @@ const gladysContractsV1: Converter = (document, options) => {
   const { status, findings } = toConversionReport(result, {
     format: GLADYS_V1_FORMAT,
     sourceId: String(key),
-    licence: 'NOASSERTION',
+    licence: LICENCE_NOT_STATED,
   });
   return { status, findings, ...(result.data === undefined ? {} : { output: result.data.plan }) };
 };
@@ -53,7 +54,7 @@ function outcomeOf(result: ConversionResult<unknown>, sourceId: string): Convers
   const { status, findings } = toConversionReport(result, {
     format: NATIVE_OCPI_221_FORMAT,
     sourceId,
-    licence: 'NOASSERTION',
+    licence: LICENCE_NOT_STATED,
   });
   return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
 }
@@ -122,7 +123,7 @@ const ocpi221Export: ScheduleExporter = {
     const { status, findings } = toConversionReport(result, {
       format: `resolved-schedule/${SPEC_VERSION}`,
       sourceId: document.tariffId,
-      licence: 'NOASSERTION',
+      licence: LICENCE_NOT_STATED,
     });
     return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
   },

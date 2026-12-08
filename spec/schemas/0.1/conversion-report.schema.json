@@ -14,7 +14,7 @@
         "format": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
         "sourceId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
         "revision": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
-        "licence": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+        "licence": { "$ref": "common.schema.json#/$defs/licence" }
       },
       "required": ["format", "sourceId", "licence"],
       "additionalProperties": false

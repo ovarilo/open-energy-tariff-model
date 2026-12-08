@@ -160,12 +160,40 @@ its `currency`.
 | `uri`         | no   | Where the source can be fetched.                                     |
 | `publishedAt` | no   | Instant at which the source published the data (Section 8.4).        |
 | `retrievedAt` | no   | Instant at which the producer ingested the data (Section 8.4).       |
-| `licence`     | yes  | SPDX identifier of the data licence, or free text when none exists.  |
+| `licence`     | yes  | Licence of the data, in one of the three forms below.                |
 | `attribution` | no   | Attribution text the licence requires.                               |
 | `notes`       | no   | Free-text remarks for humans; never interpreted.                     |
 
-A producer MUST NOT invent a licence: when the source states none, `licence`
-says so in words.
+`licence` takes one of three forms, which a reader tells apart by their
+content:
+
+1. **Granted rights.** When the source grants a licence that SPDX lists,
+   `licence` is its SPDX license expression (for example `CC0-1.0` or
+   `etalab-2.0`).
+2. **Other stated terms.** When the source states terms that SPDX does not
+   list, such as terms of use that require attribution or restrict
+   redistribution, `licence` names those terms in words (for example
+   `RTE CGU art. 9`). Section 12.2 defines the `LICENSING` category for a
+   converter that reports such a restriction on its output.
+3. **No licence stated.** When the source states no licence, `licence` says so
+   in words, for example `No licence stated by the source; no reuse right is
+   implied`. `notes` MAY say where the producer looked.
+
+A producer MUST NOT invent a licence. In particular, it MUST NOT infer a
+licence, or a right to reuse or redistribute the data, from the fact that the
+source is publicly readable, and it MUST NOT use the third form when the
+source does state terms. `licence` MUST NOT be the SPDX keyword `NOASSERTION`
+or `NONE`, spelled exactly so. In SPDX both are values of a licence field that
+lie outside the license expression grammar of [SPDX] Annex D, so neither is a
+license expression (the first form), and neither says what the third form
+says: `NOASSERTION` also covers a creator who made no attempt to find the
+licence, and `NONE` states that no licence information was found, not that no
+reuse right is implied. A
+consumer MUST NOT read the third form as permission to reuse or redistribute
+the data.
+
+The same rules apply to `source.licence` in a calendar observation snapshot
+(Section 6) and in a conversion report (Section 12.1).
 
 ## 4. Tariff plan
 
@@ -370,7 +398,8 @@ A snapshot holds what one source reported about one calendar at one time.
 | `findings`    | yes  | Problems the producer met while reading the source (Section 6.2). |
 
 `source.authority` is `AUTHORITATIVE` when the source publishes the calendar
-itself and `MIRROR` when it republishes another source.
+itself and `MIRROR` when it republishes another source. `source.licence`
+follows Section 3.6.
 
 ### 6.1 Day observation
 
@@ -841,7 +870,8 @@ never makes a schema-invalid document valid.
 
 Every import into ETP and every export from ETP produces a conversion report
 with `specVersion`, a `status`, the `source` `{ format, sourceId, revision?,
-licence }` of the converted input, and `findings`: every feature that was not
+licence }` of the converted input (`licence` as in Section 3.6), and
+`findings`: every feature that was not
 carried, approximated or assumed. Statuses:
 
 - `LOSSLESS`: the output carries every feature of the input that matters to
@@ -1156,6 +1186,8 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 - [ISO 4217] ISO, "Codes for the representation of currencies".
 - [IANA TZ] IANA Time Zone Database, <https://www.iana.org/time-zones>.
 - [JSON Schema] JSON Schema draft 2020-12, <https://json-schema.org/draft/2020-12>.
+- [SPDX] SPDX Specification 2.3, Annex D (license expressions), and the SPDX
+  License List, <https://spdx.org/licenses/>.
 
 ### Informative
 

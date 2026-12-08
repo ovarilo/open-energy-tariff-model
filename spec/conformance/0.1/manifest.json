@@ -160,6 +160,57 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-licence-not-stated",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["data-licence"],
+      "specSections": ["3.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-licence-not-stated.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/licence-noassertion",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["data-licence"],
+      "specSections": ["3.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/licence-noassertion.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/provenance/licence", "keyword": "not" }]
+      }
+    },
+    {
+      "id": "schema/invalid/licence-none-in-report",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["data-licence", "conversion-report"],
+      "specSections": ["3.6", "12.1"],
+      "schema": "conversion-report",
+      "document": "schema/invalid/licence-none-in-report.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/source/licence", "keyword": "not" }]
+      }
+    },
+    {
+      "id": "schema/invalid/licence-noassertion-in-snapshot",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["data-licence", "calendar-observation-snapshot"],
+      "specSections": ["3.6", "6"],
+      "schema": "calendar-observation-snapshot",
+      "document": "schema/invalid/licence-noassertion-in-snapshot.json",
+      "expect": {
+        "valid": false,
+        "errors": [{ "instancePath": "/source/licence", "keyword": "not" }]
+      }
+    },
+    {
       "id": "schema/invalid/price-as-number",
       "kind": "schema",
       "category": "structural-validation",
@@ -2077,7 +2128,7 @@
       "description": "Hashes of the Tempo example plan, which resolution/tempo-day-start-and-version-change and resolution/corrected-observation both resolve: a corrected observation changes the schedule, never these hashes.",
       "document": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
       "expect": {
-        "planContentHash": "2221ecced1ca38211b5a392d05a45f44b5527aae39d2b0a1e07cb8212e4f1273",
+        "planContentHash": "7494f469c2216fbcb80645509e4652a085c637a5b3e24d71f5d380152133662a",
         "versionContentHashes": {
           "synthetic-tempo/6kVA@2026-02-01": "45f5138c033d8f6e62abe67f5f9624387080b375f475f09abb89658e726c1c8d",
           "synthetic-tempo/6kVA@2026-08-01": "7c0a43a9b70431bff257628ff09445bc48c3e89bb2d7ea13f6ad8a8e40ecc901"

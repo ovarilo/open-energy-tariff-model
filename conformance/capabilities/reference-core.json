@@ -73,6 +73,15 @@
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/lower-case-currency"]
     },
+    "data-licence": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-licence-not-stated",
+        "schema/invalid/licence-noassertion",
+        "schema/invalid/licence-none-in-report",
+        "schema/invalid/licence-noassertion-in-snapshot"
+      ]
+    },
     "day-of-week-conditions": {
       "status": "SUPPORTED",
       "evidence": [
