@@ -173,6 +173,17 @@ export {
   type TariffCorePlanImportOptions,
 } from './importers/tariff-core/index.ts';
 export {
+  ENERGIEID_METER_TYPES,
+  ENERGIEID_TARIFF_FORMAT,
+  ENERGIEID_UPSTREAM_REVISION,
+  energieIdReportSource,
+  importEnergieIdContract,
+  importEnergieIdTariff,
+  type EnergieIdContractImportOptions,
+  type EnergieIdMeterType,
+  type EnergieIdTariffImportOptions,
+} from './importers/energieid/index.ts';
+export {
   resolvePlan,
   type PlanResolutionRequest,
   type PlanResolutionResult,
