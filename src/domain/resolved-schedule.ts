@@ -31,7 +31,7 @@ export interface ResolvedScheduleDocument {
   readonly period: { readonly start: string; readonly end: string };
   /** Priced intervals, ordered by start, each within one local date. */
   readonly intervals: readonly ScheduleInterval[];
-  /** Plan versions used, in order of first use. */
+  /** Plan versions that price at least one interval, each once, in the order of the first interval each prices (specification §7.5). */
   readonly versionIds: readonly string[];
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];

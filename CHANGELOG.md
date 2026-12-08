@@ -28,8 +28,11 @@
   tax-included price and a calendar dependency are `UNSUPPORTED_FEATURE`, and a refusal is
   reported under `EMPTY_SCHEDULE`, `VAT_RATE_INVALID`, `PERIOD_INVALID`, `PRICE_INVALID` or
   `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
-- The resolver's refusal of a plan with several calendar dependencies now names the ETP 0.1
-  reference resolver instead of milestone M0.
+- **Breaking:** a resolver must refuse to resolve a plan that declares more than one calendar
+  reference, under the new use rule `ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES` (RFC §7.1, §13):
+  the 0.1 model has one period start and one calendar value per interval. Such a plan stays a
+  valid document. `resolvePlan` already refused it; its refusal now starts with the rule code,
+  and `SEMANTIC_RULE_CODES` and `SEMANTIC_RULE_NAMES` gain the code.
 - **Breaking:** a resolved schedule whose intervals and gaps do not cover its whole period, or
   whose period is empty or inverted, is now invalid (`ETP-SEM-025 SCHEDULE_COVERAGE`). The
   `export/empty` conformance case is removed: its input is no longer a conformant schedule.
@@ -62,6 +65,23 @@
   source; no reuse right is implied ») instead of `NOASSERTION`, and no reuse or
   redistribution right is inferred from a source being public. Their plans' content hash
   (`planContentHash`) changes with the provenance; version content hashes do not.
+- **Breaking:** ETP-SEM-019 (RFC §13, §8.6) now says that a resolver given a snapshot in
+  another time zone than the plan refuses the whole request and produces no schedule, as the
+  `resolution/refused-observation-in-other-time-zone` case and the reference resolver already
+  did; it previously said the consumer refuses the snapshot.
+- **Breaking:** RFC §7.5 defines a schedule's `versionIds` as the versions that price at least
+  one interval, in the order of the first interval each prices, so a schedule made only of gaps
+  lists none. "Versions used" also admitted listing a version that is effective during the
+  period but prices no interval; a schedule that does so no longer conforms, even though the
+  conformance cases and `resolvePlan` already wrote the new form. `SUBSCRIPTION` components are
+  reported for those versions. ETP-SEM-016 (§7.1, §7.4, §13) keeps checking every version
+  effective during the requested period, now named so instead of "versions used".
+- RFC editorial fixes: §8.4 now says a producer MUST NOT write `publishedAt` in place of
+  `retrievedAt` or the reverse, where "Neither MUST be substituted" was not a well-formed BCP 14
+  requirement; it already forbade the substitution in plain words, so no document or producer
+  changes class. Non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7
+  is the rule); Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and
+  demand charges (#88).
 
 ### Added
 

@@ -228,7 +228,9 @@ expects from it.
 | `dayStartsAt` | yes  | Local time at which a tariff day of this calendar starts (`06:00` for Tempo).  |
 | `values`      | yes  | Every value the plan may meet, at least one, no duplicates.                    |
 
-`calendarId` values are unique within a plan (ETP-SEM-009). The plan declares
+`calendarId` values are unique within a plan (ETP-SEM-009). The schema allows
+any number of calendar references, but a 0.1 resolver refuses to resolve a plan
+that declares more than one (ETP-SEM-026, Section 7.1). The plan declares
 which calendar it reads; it never carries the observed values themselves
 (Section 8.2).
 
@@ -466,11 +468,15 @@ changing data silently:
 ### 7.1 Resolution model
 
 Resolution turns a plan, an optional contract and calendar observations into
-prices over a bounded period. A resolver divides the period into spans: it cuts
-each local date at 00:00, at 24:00, at every `dayStartsAt` of the referenced
-calendars, at every boundary of every time window of the effective version and
-at every boundary of the contract's off-peak windows. Every condition is
-constant over a span.
+prices over a bounded period. ETP 0.1 resolves a plan against at most one
+calendar: a resolver MUST refuse to resolve a plan that declares more than one
+calendar reference (ETP-SEM-026), since the period start below and the
+`calendarValue` of an interval (Section 7.5) are defined for one calendar
+only. A resolver divides the period into spans: it cuts each local date at
+00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, at
+every boundary of every time window of the effective version and at every
+boundary of the contract's off-peak windows. Every condition is constant over a
+span.
 
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar
@@ -491,12 +497,13 @@ constraints (the schema grammar, such as the decimals of Section 3.2) and the
 rules marked **document** in Section 13 hold for the whole plan: every version
 and every dimension, `SUBSCRIPTION` included, whatever the requested period.
 When a resolver detects such a fault, it MUST refuse the request, and it MUST
-NOT limit the checks it runs to the versions the period uses: a price that is
+NOT limit the checks it runs to the versions effective during the period: a price that is
 not a decimal refuses the request even in a version the period never reaches.
 A resolver need not repeat every such check; full validity is established by
 validating the documents (Section 13), which a consumer does before use.
 Only a **use** rule of Section 13 that depends on the resolution context may be
-restricted to the versions used in the period, as ETP-SEM-016 is (Section 7.4).
+restricted to the versions effective during the period, as ETP-SEM-016 is
+(Section 7.4).
 
 ### 7.2 Selection inside a group
 
@@ -582,17 +589,18 @@ contributed, then `UNKNOWN_PRICE`.
 
 When a contract is given, its `tariffPlanId` MUST equal the plan's `id`
 (ETP-SEM-015), and its `subscribedPowerKva`, when present, MUST be numerically
-equal to the `subscribedPowerKva` of every version used that declares one
-(ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
+equal to the `subscribedPowerKva` of every version effective during the
+requested period that declares one (ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
 nearest power.
 
-Which versions are used depends on what the check knows. A resolver applies
+Which versions are checked depends on what the check knows. A resolver applies
 ETP-SEM-016, a **use** rule, to the versions effective during the requested
-period only: for this rule, a version outside the period neither prices nor
+period only, that is effective on a local date that the period covers, even in
+part, whether or not they price an interval: for this rule, a version outside the period neither prices nor
 refuses the request. A structural or **document** fault in that version still
 refuses it (Section 7.1). A validator given a
 contract and a plan but no period has no such bound, so it treats every version
-of the plan as used, and may report a mismatch that a resolution over a given
+of the plan as effective, and may report a mismatch that a resolution over a given
 period would not meet.
 
 ### 7.5 Resolved schedule
@@ -600,8 +608,14 @@ period would not meet.
 A resolved schedule records the `ENERGY` prices of a plan over a period. It
 names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
-and lists the priced `intervals` (ETP-SEM-024), the `versionIds` used in order
-of first use, and the unpriced `gaps` `{ reason, start, end, detail }` in order.
+and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, and the
+unpriced `gaps` `{ reason, start, end, detail }` in order.
+
+`versionIds` lists the versions that price at least one interval of the
+schedule, each once, in the order of the first interval each prices. It is not
+the list of the versions effective during the period, which ETP-SEM-016 checks
+(Section 7.4): a version effective during the period whose spans are all gaps
+is not listed, and a schedule made only of gaps has an empty `versionIds`.
 A gap covers the half-open span `[start, end)` given as zoned date-times;
 adjacent spans with the same reason MAY be merged into one gap.
 
@@ -659,7 +673,7 @@ Gap reasons:
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
 at all. A schedule carries `ENERGY` prices only; a resolver that meets
-`SUBSCRIPTION` components in a version it uses reports them in its conversion
+`SUBSCRIPTION` components in a version listed in `versionIds` reports them in its conversion
 report rather than dropping them silently.
 
 ## 8. Temporal semantics
@@ -706,8 +720,8 @@ A plan without calendar reference has tariff days equal to local dates.
 ### 8.4 Publication time and ingestion time
 
 `publishedAt` is when the source published or last updated the data;
-`retrievedAt` is when a producer ingested it. Neither MUST be substituted for
-the other; an unknown `publishedAt` is omitted. Neither is an effective date:
+`retrievedAt` is when a producer ingested it. A producer MUST NOT write one in
+place of the other; an unknown `publishedAt` is omitted. Neither is an effective date:
 prices follow `effective`, and calendar values follow `tariffDay`.
 
 ### 8.5 Missing, provisional and corrected observations
@@ -726,7 +740,8 @@ windows and off-peak windows are wall-clock times: `22:00–24:00` covers two
 hours on most days and their exact instants follow the zone's offset.
 
 A calendar observation snapshot used with a plan MUST be dated in the plan's
-zone (ETP-SEM-019).
+zone (ETP-SEM-019). Given a snapshot in another zone, a resolver refuses the
+request and produces no schedule.
 
 ### 8.7 Daylight saving time
 
@@ -946,8 +961,8 @@ violates a rule marked **document** is invalid. A rule marked **use** applies
 when documents are combined or consumed; a consumer that violates it is not
 conformant. A **document** rule, like the schema grammar, holds for every
 version and every dimension of a document whatever period is later resolved;
-a **use** rule may depend on the resolution context, such as the versions a
-period uses (Section 7.1).
+a **use** rule may depend on the resolution context, such as the versions effective
+during a period (Section 7.1).
 
 Codes are never reused. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
@@ -979,6 +994,7 @@ marked withdrawn.
 | ETP-SEM-023 | STATUS_WITHOUT_FINDING         | conversion report        | document |
 | ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER        | resolved schedule        | document |
 | ETP-SEM-025 | SCHEDULE_COVERAGE              | resolved schedule        | document |
+| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES    | resolution               | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1030,7 +1046,7 @@ marked withdrawn.
   `parameters.subscribedPowerKva` is used with a version that has
   `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
   (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. A resolver
-  checks the versions used in the requested period; a validator given no period
+  checks the versions effective during the requested period; a validator given no period
   checks every version (Section 7.4). Reported at the contract's
   `/parameters/subscribedPowerKva`.
 - **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
@@ -1043,8 +1059,10 @@ marked withdrawn.
   `/days/<j>` for each entry whose source, status and value differ from those
   of every earlier entry of its `tariffDay`.
 - **ETP-SEM-019 OBSERVATION_TIME_ZONE_MISMATCH.** A snapshot used to resolve a
-  plan MUST have the same `timeZone` as the plan; the consumer refuses the
-  snapshot otherwise. Reported at the snapshot's `/timeZone`.
+  plan MUST have the same `timeZone` as the plan. A resolver refuses the
+  request otherwise and produces no schedule, not even one made only of gaps,
+  as for ETP-SEM-002 (Section 11); it does not drop the snapshot and resolve
+  without it. Reported at the snapshot's `/timeZone`.
 - **ETP-SEM-020 UNDECLARED_OBSERVED_VALUE.** When a snapshot is used with a plan,
   an observed `value` that is not among the `values` of the plan's calendar
   reference with the same `calendarId` MUST NOT select an element; the day is
@@ -1073,6 +1091,14 @@ marked withdrawn.
   break this rule. Reported at `/period`: once for an empty or inverted period
   (coverage is then not checked), otherwise once per maximal uncovered span,
   whose bounds the detail gives.
+- **ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES.** A resolver MUST refuse to
+  resolve a plan whose `calendarReferences` holds more than one entry: the 0.1
+  resolution model has one calendar per resolution, which sets the period
+  start (Section 7.1) and the single `calendarValue` of an interval
+  (Section 7.5). It refuses the request and produces no schedule, as for
+  ETP-SEM-002 (Section 11). The rule constrains resolution, not the plan: such
+  a plan is a valid document, and a validator does not report this code for
+  it.
 
 ## 14. Security and privacy considerations
 
@@ -1145,7 +1171,7 @@ an OCPI 2.2.1 tariff into ETP is specified field by field in
 ## Annex C. Registered future dimensions (non-normative)
 
 These dimension names are reserved for later versions or profiles. The 0.1
-schema rejects them; a producer MUST NOT emit them in a 0.1 document.
+schema rejects them (Section 4.7), so no 0.1 document holds them.
 
 | Dimension         | Intended meaning                                                  |
 | ----------------- | ----------------------------------------------------------------- |
@@ -1164,14 +1190,16 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 
 ## Annex E. Open questions
 
-| #        | Question                                                                                                               |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| #21      | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
-| #20      | How are off-peak windows sourced, dated and validated per delivery point?                                              |
-| #71      | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
-| #26      | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #63, #65 | How are taxes and levies represented as components with rates?                                                         |
-| #22      | Content-addressed identifiers beyond version hashes.                                                                   |
+| #   | Question                                                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------------------------- |
+| #21 | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
+| #20 | How are off-peak windows sourced, dated and validated per delivery point?                                              |
+| #71 | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
+| #26 | How are index-based (dynamic) prices represented (Annex D)?                                                            |
+| #84 | How are taxes and levies represented as components with rates? Driven by the #63 and #65 sources.                      |
+| #89 | How are consumption-tiered prices represented (Section 1.2)?                                                           |
+| #88 | How are demand (power-based) charges represented (`DEMAND`, Annex C)?                                                  |
+| #22 | Content-addressed identifiers beyond version hashes.                                                                   |
 
 ## Annex F. References
 

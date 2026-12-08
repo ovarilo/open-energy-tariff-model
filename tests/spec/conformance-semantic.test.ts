@@ -22,7 +22,7 @@ interface SemanticCase {
 }
 
 /** Rules no case can show: see spec/conformance/README.md. */
-const RULES_WITHOUT_CASE = ['ETP-SEM-001', 'ETP-SEM-021'];
+const RULES_WITHOUT_CASE = ['ETP-SEM-001', 'ETP-SEM-021', 'ETP-SEM-026'];
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly { readonly kind: string }[];

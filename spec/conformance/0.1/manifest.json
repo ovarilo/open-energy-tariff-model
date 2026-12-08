@@ -1764,6 +1764,26 @@
       }
     },
     {
+      "id": "resolution/refused-several-calendar-references",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["7.1", "13"],
+      "description": "A plan reading two calendars with different day starts has no single period start or calendar value in ETP 0.1: the resolver refuses it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-two-calendars.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-026"
+      }
+    },
+    {
       "id": "resolution/tempo-23-hour-tariff-day",
       "kind": "resolution",
       "category": "temporal-resolution",

@@ -88,6 +88,10 @@ Other open work that the 0.1 draft leaves out on purpose:
 | #19   | Validate contract and calendar references before resolution                       | Partly delivered: semantic rules for contract and snapshot references              |
 | #37   | Support runtimes without native Temporal and fix the Gladys provenance note       | The code needs Node 26's native `Temporal`                                         |
 
+ETP 0.1 also resolves a plan against one calendar reference only: a resolver refuses a plan that
+declares more under `ETP-SEM-026` (RFC §7.1), and `resolvePlan` produces no schedule for it.
+This is a limit of the 0.1 specification, not of the reference implementation.
+
 The RFC lists its own open questions in
 [Annex E](../spec/energy-tariff-pivot-0.1.md#annex-e-open-questions).
 
@@ -95,8 +99,8 @@ The RFC lists its own open questions in
 
 These concern the reference implementation, not the specification:
 
-- **`SUBSCRIPTION` components are not resolved.** `resolvePlan` reports each one of a version it
-  uses as a `FIXED_SUBSCRIPTION_CHARGE` unmapped feature, with a `PARTIAL` status; the resolved
+- **`SUBSCRIPTION` components are not resolved.** `resolvePlan` reports each one of a version listed
+  in the schedule's `versionIds` as a `FIXED_SUBSCRIPTION_CHARGE` unmapped feature, with a `PARTIAL` status; the resolved
   schedule and the OCPI export carry ENERGY prices only (`src/resolution/resolve-tariff.ts`).
 - **Native OCPI tariffs map only their ENERGY dimension.** `nativeOcpiToTariffPlan` keeps OCPI's
   element order in a `FIRST_MATCH` group, but session restrictions, `FLAT`, `TIME` and

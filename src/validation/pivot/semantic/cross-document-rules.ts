@@ -26,8 +26,8 @@ export const contractPlanRule: PairRule<Contract, TariffPlan> = (contract, plan)
 /**
  * ETP-SEM-016: the contract's subscribed power equals, as a decimal, that of
  * every version declaring one. The validator is given no usage period, so
- * every version of the plan counts as used; each mismatching version gives
- * one finding. `resolvePlan` applies the rule to the versions used in the
+ * every version of the plan counts as effective; each mismatching version gives
+ * one finding. `resolvePlan` applies the rule to the versions effective during the
  * requested period only (specification §7.4); a period-scoped validation is
  * tracked in #82.
  */
