@@ -293,7 +293,7 @@ describe('importTariffCorePlan: immutable versions and historical corrections', 
     expect(valid(result).versions[0]!.effective).toEqual({ from: '2026-01-01', to: '2026-04-01' });
   });
 
-  test('a later harvest that only closes a version replaces the open one', () => {
+  test('a later harvest that only closes a version replaces the open one (assumed, PARTIAL)', () => {
     const [v1, v2] = history();
     const open = {
       ...v1,
@@ -301,7 +301,12 @@ describe('importTariffCorePlan: immutable versions and historical corrections', 
       effective: { from: '2026-01-01', to: null },
       source: { retrieved_at: '2026-01-01T00:00:00+00:00' },
     };
+    // Without v2 the closed harvest alone decides that no price applies after effective.to.
+    const alone = importTariffCorePlan([open, v1]);
+    expect(alone.status).toBe('PARTIAL');
+    expect(codes(alone)).toEqual(['VERSION_CLOSED_BY_LATER_HARVEST:ASSUMPTION:/1/effective/to']);
     const result = importTariffCorePlan([open, v1, v2]);
+    expect(result.status).toBe('PARTIAL');
     expect(codes(result)).toEqual(['VERSION_CLOSED_BY_LATER_HARVEST:ASSUMPTION:/1/effective/to']);
     expect(valid(result).versions.map((v) => v.id)[0]).toBe(
       'gb:community:synthetic-weeknight-saver@2026-01-01#1111aaaa',

@@ -257,9 +257,9 @@ function settleHarvests(
     );
   }
   const closed = harvests.find((h) => h.to !== undefined)!;
-  findings.warn(
+  // Keeping the closed harvest decides which price applies after its end (§12.3).
+  findings.assumePrice(
     'VERSION_CLOSED_BY_LATER_HARVEST',
-    'ASSUMPTION',
     `${closed.path}/effective/to`,
     `Two harvests of ${first.planId} from ${from} differ only by effective.to; the closed one ` +
       `(${versionId(closed, findings)}, to ${closed.to}) is kept. Their upstream content hashes ` +

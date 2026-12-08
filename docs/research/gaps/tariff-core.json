@@ -114,7 +114,7 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/src/tariff_core/serialise.py#L227-L231 and #L262-L268 (hash covers effective.to)",
     "minimalExample": "v1 {from 2026-01-01, to null} then v2 {from 2026-04-01}: tests 'an open-ended version followed by a newer one' and 'a later harvest that only closes a version'",
     "expectedSemantics": "Publishing a successor ends the predecessor without changing its prices.",
-    "currentEtp": "§10.1 hashes the version with every member, effective.to included, and §8.2 calls versions immutable: closing a version is formally a new version. The importer reads an open predecessor as ending at the successor's start (IMPLICIT_VERSION_END, ASSUMPTION, PARTIAL) and keeps the closed harvest when two differ only by effective.to (VERSION_CLOSED_BY_LATER_HARVEST).",
+    "currentEtp": "§10.1 hashes the version with every member, effective.to included, and §8.2 calls versions immutable: closing a version is formally a new version. The importer reads an open predecessor as ending at the successor's start (IMPLICIT_VERSION_END, ASSUMPTION, PARTIAL) and keeps the closed harvest when two differ only by effective.to (VERSION_CLOSED_BY_LATER_HARVEST, ASSUMPTION, PARTIAL).",
     "proposedSpecChange": "State that an open-ended version is implicitly ended by the next version's from (or exclude effective.to from the content identity), and say whether ETP-SEM-006 applies to an open predecessor.",
     "impact": "Gladys v1 releases close rows with end_date the same way; OCPI has no versions.",
     "severity": "major"

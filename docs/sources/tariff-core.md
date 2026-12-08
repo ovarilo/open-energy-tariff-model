@@ -94,13 +94,13 @@ energy.
 Versions of one `plan_id` must agree on currency, zone, tax basis and kind
 (`PLAN_HEADER_CHANGES` otherwise). Ordered by `effective.from`:
 
-| Case                                                                    | Result                                                          |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Identical harvests (content equal without `id`, `source`, `confidence`) | one version                                                     |
-| Same content, one open-ended and one closed                             | closed one kept, `VERSION_CLOSED_BY_LATER_HARVEST` (assumption) |
-| Same date, different prices (a correction)                              | refused `CONFLICTING_VERSIONS`                                  |
-| Open-ended version followed by a later one                              | ends at the next `from`, `IMPLICIT_VERSION_END`, PARTIAL        |
-| A closed version ending after the next starts                           | refused `OVERLAPPING_VERSIONS`                                  |
+| Case                                                                    | Result                                                      |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Identical harvests (content equal without `id`, `source`, `confidence`) | one version                                                 |
+| Same content, one open-ended and one closed                             | closed one kept, `VERSION_CLOSED_BY_LATER_HARVEST`, PARTIAL |
+| Same date, different prices (a correction)                              | refused `CONFLICTING_VERSIONS`                              |
+| Open-ended version followed by a later one                              | ends at the next `from`, `IMPLICIT_VERSION_END`, PARTIAL    |
+| A closed version ending after the next starts                           | refused `OVERLAPPING_VERSIONS`                              |
 
 ## Network tariffs
 

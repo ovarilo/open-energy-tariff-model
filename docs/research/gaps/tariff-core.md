@@ -45,7 +45,8 @@ below are relative to that revision.
   changes its identity, which §8.2 forbids. The importer reads an open
   predecessor as ending at its successor (`IMPLICIT_VERSION_END`, assumption,
   `PARTIAL`) and keeps the closed harvest when two differ only by
-  `effective.to`. The RFC should say which reading is normative.
+  `effective.to` (`VERSION_CLOSED_BY_LATER_HARVEST`, also `PARTIAL`). The RFC
+  should say which reading is normative.
 
 ## Minor
 
