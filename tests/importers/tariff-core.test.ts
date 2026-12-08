@@ -234,6 +234,26 @@ describe('importTariffCorePlan: schedules and precedence', () => {
     expect(priceAt(schedule, '2026-01-10', '08:00')).toBe('0.30');
   });
 
+  test.each([
+    ['an empty inline schedule', { schedule: [] }, '/components/1/schedule'],
+    ['an empty named schedule', { schedule: 'never' }, '/components/1/schedule'],
+    [
+      'a window without days',
+      { schedule: [{ days: [], time: ['07:00', '22:00'] }] },
+      '/components/1/schedule/0/days',
+    ],
+  ])('a component with %s, which upstream never applies, is refused', (_, extra, path) => {
+    const result = importTariffCorePlan({
+      ...history()[0],
+      schedules: { never: [] },
+      components: [
+        { kind: 'usage', rate: '0.25' },
+        { kind: 'usage', rate: '0.10', ...extra },
+      ],
+    });
+    expect(codes(result)).toEqual([`EMPTY_SCHEDULE:UNSUPPORTED_FEATURE:${path}`]);
+  });
+
   test('whole-day windows and named schedules', () => {
     const doc = {
       ...history()[1],

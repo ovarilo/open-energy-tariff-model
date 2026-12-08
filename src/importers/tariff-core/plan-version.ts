@@ -253,6 +253,7 @@ function days(value: unknown, path: string): number[] {
   }
   const names = typeof value === 'string' ? [value] : value;
   if (!Array.isArray(names)) malformed(path, `${path} is neither a day name nor a list of them.`);
+  if (names.length === 0) neverApplies(path, 'lists no day');
   const found = new Set<number>();
   for (const name of names) {
     const index =
@@ -263,6 +264,21 @@ function days(value: unknown, path: string): number[] {
     found.add(index);
   }
   return [...found].sort((a, b) => a - b);
+}
+
+/**
+ * A schedule that matches no instant: upstream never applies its component,
+ * ETP has no condition that never matches, and dropping the component would
+ * hide a source error. Refused.
+ */
+function neverApplies(path: string, what: string): never {
+  return fail(
+    'EMPTY_SCHEDULE',
+    'UNSUPPORTED_FEATURE',
+    path,
+    `${path} ${what}, so it never matches: upstream never applies it, and ETP 0.1 has no ` +
+      'condition that never matches.',
+  );
 }
 
 function window(value: unknown, path: string): Window {
@@ -773,6 +789,11 @@ function usageElements(
   const conditions = present(component, 'schedule')
     ? scheduleConditions(schedule(component['schedule'], `${path}/schedule`, named))
     : [];
+  // An element without conditions applies always: a schedule that covers no
+  // minute must not become one.
+  if (present(component, 'schedule') && conditions.length === 0) {
+    neverApplies(`${path}/schedule`, 'has no window');
+  }
   const id = `usage-${index}${present(component, 'period') ? `-${String(component['period'])}` : ''}`;
   return {
     index,
