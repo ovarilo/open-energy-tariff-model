@@ -400,6 +400,27 @@ describe('importBo4eTarif (standard BO4E v202607)', () => {
     expect(findings(result)).toEqual([expect.stringContaining(code)]);
   });
 
+  test('restricts the slices to the Tarif zeitlicheGueltigkeit, dropping one outside it', () => {
+    const bounded = edited(tarif as Record<string, unknown>, (d) => {
+      d.zeitlicheGueltigkeit = { startdatum: '2026-02-01', enddatum: '2026-03-31' };
+      d.registeranzahl = null;
+    });
+    const result = importBo4eTarif(bounded, STANDARD);
+    expect(planOf(result).versions.map((v) => [v.id, v.effective])).toEqual([
+      ['synthetic-strom-doppeltarif@2026-02-01', { from: '2026-02-01', to: '2026-04-01' }],
+    ]);
+    expect(
+      result.classifiedWarnings?.filter((f) => f.code === 'TARIFF_VALIDITY_CLIPS_SLICE'),
+    ).toHaveLength(2);
+  });
+
+  test('refuses a registeranzahl that contradicts the time-of-use prices', () => {
+    const single = { ...(tarif as object), registeranzahl: 'EINTARIF' };
+    expect(findings(importBo4eTarif(single, STANDARD))).toEqual([
+      'UNSUPPORTED_FEATURE INCONSISTENT_REGISTER_PRICES',
+    ]);
+  });
+
   test('carries a LastvariablePreisposition as a null energy price', () => {
     const tiered = edited(tarif as Record<string, unknown>, (d) => {
       const slices = (
@@ -429,6 +450,11 @@ describe('importBo4e (format detection)', () => {
 
   test.each([
     ['a grid price sheet', { _typ: 'PREISBLATTNETZNUTZUNG' }, 'BO4E_OBJECT_NOT_IMPORTED'],
+    [
+      'a grid price sheet in a data envelope (mako marktd)',
+      { data: { _typ: 'PREISBLATTNETZNUTZUNG' } },
+      'BO4E_OBJECT_NOT_IMPORTED',
+    ],
     ['a contract', { _typ: 'VERTRAG' }, 'BO4E_OBJECT_NOT_IMPORTED'],
     [
       'an energy-billing Product',

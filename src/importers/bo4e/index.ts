@@ -37,6 +37,10 @@ export function importBo4e(
   options: Bo4eImportOptions = {},
 ): ConversionResult<TariffPlan> {
   if (isMakoProduct(document)) return importMakoProduct(document, options);
+  // mako's marktd serves a bare BO4E object as `{ "data": { "_typ": … } }`.
+  if (isRecord(document) && document._typ === undefined && isRecord(document.data)) {
+    return importBo4e(document.data, options);
+  }
   return guarded(() => {
     if (!isRecord(document)) fail(['NOT_A_BO4E_DOCUMENT', 'UNSUPPORTED_FEATURE'], 'Not an object.');
     const typ = document._typ;

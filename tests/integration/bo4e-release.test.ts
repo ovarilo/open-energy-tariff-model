@@ -111,6 +111,8 @@ describe.skipIf(!makoDir)('hupe1980/mako v0.53.0 seed products', () => {
     expect(importBo4e(seed('productd-product-gas.json'), { planId: 'gas' }).warnings).toEqual([
       expect.stringContaining('only STROM products are imported'),
     ]);
-    expect(importBo4e(seed('preisblatt-nb.json')).status).toBe('UNSUPPORTED');
+    const sheet = importBo4e(seed('preisblatt-nb.json'));
+    expect(sheet.status).toBe('UNSUPPORTED');
+    expect(sheet.classifiedWarnings?.map((f) => f.code)).toEqual(['BO4E_OBJECT_NOT_IMPORTED']);
   });
 });

@@ -512,6 +512,59 @@ function sliceVersion(
   return { id: `${planId}@${effective.from}`, effective, componentGroups: groups };
 }
 
+const laterOf = (a: string, b: string) => (a > b ? a : b);
+
+/**
+ * Restricts each version to the tariff's own `zeitlicheGueltigkeit`: a price
+ * slice cannot apply where the tariff does not. A version outside it is
+ * dropped. Each change is an `ASSUMPTION` (the reading of two nested ranges).
+ */
+function clipToValidity(
+  versions: readonly TariffPlanVersion[],
+  validity: Effective,
+  planId: string,
+  findings: Findings,
+): TariffPlanVersion[] {
+  return versions.flatMap((version) => {
+    const from = laterOf(version.effective.from, validity.from);
+    const ends = [version.effective.to, validity.to].filter((d) => d !== undefined).sort();
+    const to = ends[0];
+    if (from === version.effective.from && to === version.effective.to) return [version];
+    const empty = to !== undefined && from >= to;
+    findings.warn(
+      'TARIFF_VALIDITY_CLIPS_SLICE',
+      '/zeitlicheGueltigkeit',
+      `Version ${version.id} reaches outside the Tarif's zeitlicheGueltigkeit; it is ` +
+        (empty ? 'dropped.' : `restricted to [${from}, ${to ?? 'open'}).`),
+    );
+    if (empty) return [];
+    return [
+      {
+        ...version,
+        id: `${planId}@${from}`,
+        effective: to === undefined ? { from } : { from, to },
+      },
+    ];
+  });
+}
+
+/** `registeranzahl` against the versions: a time-of-use group needs ZWEITARIF or MEHRTARIF. */
+function checkTariffRegisters(value: unknown, versions: readonly TariffPlanVersion[]): void {
+  const registers = optionalString(value, '/registeranzahl');
+  if (registers === undefined) return;
+  const timeOfUse = versions.some((v) =>
+    v.componentGroups.some((g) => g.id === 'energy-time-of-use'),
+  );
+  if ((registers === 'EINTARIF') === timeOfUse) {
+    fail(
+      ['INCONSISTENT_REGISTER_PRICES', 'UNSUPPORTED_FEATURE'],
+      `/registeranzahl is ${registers} but the Tarif ${timeOfUse ? 'has' : 'has no'} ` +
+        'time-of-use prices.',
+      '/registeranzahl',
+    );
+  }
+}
+
 /**
  * Imports a standard BO4E 202607 `Tarif` with one `Regionspreis`, one version
  * per `Tarifpreiszeitscheibe`. Time zone and price basis are not in the
@@ -571,16 +624,24 @@ export function importBo4eTarif(
     );
     const slicesPath = '/regionspreise/0/tarifpreiszeitscheiben';
     const slices = arrayAt(region.tarifpreiszeitscheiben, slicesPath);
-    const fallback =
-      slices.length === 1 && isSet(tarif.zeitlicheGueltigkeit)
-        ? effectiveOf(tarif.zeitlicheGueltigkeit, '/zeitlicheGueltigkeit')
-        : undefined;
-    const versions = slices.map((slice, index) =>
-      sliceVersion(slice, pointer(slicesPath, index), fallback, header.id, findings),
+    const validity = isSet(tarif.zeitlicheGueltigkeit)
+      ? effectiveOf(tarif.zeitlicheGueltigkeit, '/zeitlicheGueltigkeit')
+      : undefined;
+    const sliced = slices.map((slice, index) =>
+      sliceVersion(
+        slice,
+        pointer(slicesPath, index),
+        slices.length === 1 ? validity : undefined,
+        header.id,
+        findings,
+      ),
     );
+    const versions =
+      validity === undefined ? sliced : clipToValidity(sliced, validity, header.id, findings);
     if (versions.length === 0) {
       fail(['NO_PRICES', 'MISSING_DATA'], 'The Regionspreis has no Tarifpreiszeitscheibe.');
     }
+    checkTariffRegisters(tarif.registeranzahl, versions);
     reportUnread(tarif, TARIF_READ, '', findings, TARIF_CODES);
     const plan = buildPlan(
       header,
