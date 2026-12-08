@@ -83,6 +83,11 @@ The licence choices are recorded in
 [`docs/licensing.md`](../docs/licensing.md). OCPI is a conceptual reference
 only; this directory contains no OCPI specification text or schema.
 
+The `licence` in a document's `provenance` or `source` describes the source the
+document models, not the file: the synthetic Gladys examples say that their
+modelled source states no licence, while the example files themselves are
+CC0-1.0.
+
 ## Versioning
 
 Each specification version has its own directories (`schemas/0.1/`,
