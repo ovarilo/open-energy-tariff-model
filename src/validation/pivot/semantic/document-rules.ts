@@ -1,40 +1,18 @@
 import type { Contract } from '../../../domain/contract.ts';
-import type { TimeWindow } from '../../../domain/pivot-common.ts';
+import { isImplementedSpecVersion, type TimeWindow } from '../../../domain/pivot-common.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
-const SPEC_VERSION_FORM = /^(\d+)\.(\d+)$/;
-
-const parseSpecVersion = (value: unknown) => {
-  const match = typeof value === 'string' ? SPEC_VERSION_FORM.exec(value) : null;
-  return match === null ? undefined : { major: BigInt(match[1]!), minor: BigInt(match[2]!) };
-};
-
 /**
  * ETP-SEM-001: refuses a document whose major version the consumer does not
- * implement, or whose minor is newer than the newest it implements (§10.2).
- * `specVersion` is read as found, so the rule also holds for a document that
- * the 0.1 types cannot describe; a value that is not `MAJOR.MINOR` names no
- * implemented version.
+ * implement, or whose minor is newer than the newest it implements (§10.2);
+ * see {@link isImplementedSpecVersion}, which the resolver shares.
  */
 export const specVersionRule: DocumentRule<{ readonly specVersion: string }> = (
   { specVersion },
   { implementedSpecVersion },
 ) => {
-  const found = parseSpecVersion(specVersion);
-  const implemented = parseSpecVersion(implementedSpecVersion);
-  if (implemented === undefined) {
-    throw new Error(
-      `Implemented specification version is not MAJOR.MINOR: ${implementedSpecVersion}`,
-    );
-  }
-  if (
-    found !== undefined &&
-    found.major === implemented.major &&
-    found.minor <= implemented.minor
-  ) {
-    return [];
-  }
+  if (isImplementedSpecVersion(specVersion, implementedSpecVersion)) return [];
   return [
     violation(
       'ETP-SEM-001',

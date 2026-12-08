@@ -515,6 +515,34 @@ describe('calendar observations (ETP-SEM-021)', () => {
 describe('refused requests', () => {
   const p = local(group('g', 'EXCLUSIVE', element('all', '0.1000')));
 
+  test.each(['0.2', '1.0', '1.1', 'x', '0'])(
+    'refuses a plan whose specVersion %s it does not implement (ETP-SEM-001)',
+    (specVersion) => {
+      const result = resolvePlan({
+        plan: { ...p, specVersion } as unknown as TariffPlan,
+        observations: [],
+        period: DAY,
+      });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(
+          new RegExp(`^ETP-SEM-001 UNSUPPORTED_SPEC_VERSION: .*"${specVersion}"`),
+        ),
+      ]);
+    },
+  );
+
+  test.each(['0.0', '0.1'])('resolves a plan of implemented specVersion %s', (specVersion) => {
+    const result = resolvePlan({
+      plan: { ...p, specVersion } as unknown as TariffPlan,
+      observations: [],
+      period: DAY,
+    });
+    expect(result.status).toBe('LOSSLESS');
+    expect(result.data?.specVersion).toBe(SPEC_VERSION);
+  });
+
   test('a contract for another plan is refused (ETP-SEM-015)', () => {
     const result = resolvePlan({
       plan: p,

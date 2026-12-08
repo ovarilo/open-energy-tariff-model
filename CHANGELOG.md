@@ -116,6 +116,10 @@
   expects an outcome the RFC already required. `resolvePlan`'s power mismatch refusal now starts
   with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance runner can read its code; the
   refusal itself is unchanged.
+- **Breaking:** `resolvePlan` refuses a plan whose `specVersion` it does not implement, such as
+  `0.2`, `1.0` or a value that is not `MAJOR.MINOR`, with an `ETP-SEM-001
+  UNSUPPORTED_SPEC_VERSION` warning and no schedule, instead of resolving it and labelling the
+  schedule `0.1`.
 
 ### Added
 

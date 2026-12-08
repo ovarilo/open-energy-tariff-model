@@ -8,7 +8,7 @@ import { addDecimalStrings, isDecimalString } from '../domain/decimal-string.ts'
 import type { Contract } from '../domain/contract.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
-import { SPEC_VERSION } from '../domain/pivot-common.ts';
+import { isImplementedSpecVersion, SPEC_VERSION } from '../domain/pivot-common.ts';
 import type {
   IntervalContribution,
   ResolvedScheduleDocument,
@@ -62,8 +62,8 @@ export interface PlanResolutionRequest {
  * `FIXED_SUBSCRIPTION_CHARGE`, never priced). With gaps the status is
  * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
  * still carries the document, intervals and gaps, so that the gaps can be
- * inspected. A refused request (unimplemented required extension, invalid
- * period, zone, windows, power, a price outside the decimal grammar of
+ * inspected. A refused request (unimplemented `specVersion` or required
+ * extension, invalid period, zone, windows, power, a price outside the decimal grammar of
  * §3.2 in any version) has no `data`; a `null` price is not refused, it
  * stays an `UNKNOWN_PRICE` gap.
  */
@@ -134,6 +134,12 @@ type Resolution =
  */
 export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResult {
   const { plan, contract, implementedExtensions = [] } = request;
+  if (!isImplementedSpecVersion(plan.specVersion, SPEC_VERSION)) {
+    return unsupported([
+      `ETP-SEM-001 UNSUPPORTED_SPEC_VERSION: plan ${plan.id} has specVersion ` +
+        `${JSON.stringify(plan.specVersion)}; the resolver implements ${SPEC_VERSION}.`,
+    ]);
+  }
   const unimplemented = (plan.requiredExtensions ?? []).filter(
     (namespace) => !implementedExtensions.includes(namespace),
   );
