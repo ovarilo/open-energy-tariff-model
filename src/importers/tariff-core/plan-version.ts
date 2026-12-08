@@ -192,8 +192,19 @@ export function decimal(value: unknown, path: string): DecimalString {
     malformed(path, `${path} ${JSON.stringify(value)} is not a decimal.`);
   }
   if (ETP_DECIMAL.test(value)) return value;
-  return new Decimal(value).toFixed();
+  // Expanding `1e999999999` to plain digits would exhaust memory: bound the
+  // magnitude before rewriting. No tariff value needs 10^30 or 10^-30.
+  const parsed = new Decimal(value);
+  if (!parsed.isZero() && Math.abs(parsed.e) > MAX_DECIMAL_EXPONENT) {
+    malformed(
+      path,
+      `${path} ${JSON.stringify(value)} is a decimal outside 1e±${MAX_DECIMAL_EXPONENT}.`,
+    );
+  }
+  return parsed.toFixed();
 }
+
+const MAX_DECIMAL_EXPONENT = 30;
 
 function localDate(value: unknown, path: string): LocalDate {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {

@@ -324,6 +324,26 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
     ]);
   });
 
+  test.each(['1e1000000', '1e-1000000', '1E999999999'])(
+    'a decimal with an extreme exponent (%s) is refused, never expanded',
+    (rate) => {
+      const result = importTariffCorePlan({
+        ...history()[0],
+        components: [{ kind: 'usage', rate }],
+      });
+      expect(codes(result)).toEqual([
+        'MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:/components/0/rate',
+      ]);
+    },
+  );
+
+  test('a decimal in exponent notation within bounds is rewritten exactly', () => {
+    const plan = valid(
+      importTariffCorePlan({ ...history()[0], components: [{ kind: 'usage', rate: '2.5E-1' }] }),
+    );
+    expect(priceAt(resolve(plan, '2026-01-05', '2026-01-06'), '2026-01-05', '12:00')).toBe('0.25');
+  });
+
   test('a version without a display_name is named after its plan id (assumption)', () => {
     const result = importTariffCorePlan(without('display_name'));
     expect(result.status).toBe('LOSSLESS');
