@@ -83,6 +83,59 @@ const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = { day: 'DAY', mont
 const TIME = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
 /** Prices beyond 1e±30 are refused: no tariff needs them (the tariff-core bound). */
 const MAX_DECIMAL_EXPONENT = 30;
+/** The ETP `timeZone` pattern: an IANA name, never a `+01:00` offset Temporal accepts. */
+const IANA_ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z][A-Za-z0-9_+-]*)*$/;
+
+/**
+ * The members each object may carry: the template fields of the release and
+ * the Gladys `tariff.schema.json` (`additionalProperties: false`). Any other
+ * member may change a price, so it is refused (`UNKNOWN_MEMBER`), never ignored.
+ */
+const MEMBERS = {
+  template: new Set([
+    'key',
+    'variant',
+    'name',
+    'description',
+    'country',
+    'currency',
+    'timezone',
+    'pricing_mode',
+    'version',
+    'contract_type',
+    'subscribed_power',
+    'power_unit',
+    'calendars',
+    'inputs',
+    'tariff',
+  ]),
+  input: new Set(['key', 'type', 'label', 'description', 'unit', 'default', 'required']),
+  tariff: new Set(['tariff_version', 'calendars', 'components']),
+  consumption: new Set(['key', 'kind', 'label', 'rules', 'fallback']),
+  fixed: new Set(['key', 'kind', 'label', 'amount', 'per', 'when']),
+  rule: new Set(['label', 'price', 'price_from_calendar', 'multiplier', 'offset', 'when']),
+  fallback: new Set(['label', 'price', 'price_from_calendar', 'multiplier', 'offset']),
+  dates: new Set(['from', 'to']),
+} as const;
+/** Rule members that change the price and ETP 0.1 does not express. */
+const PRICE_MODIFIERS = ['multiplier', 'offset'] as const;
+
+function checkMembers(
+  value: Record<string, unknown>,
+  allowed: ReadonlySet<string>,
+  where: string,
+  path: (member: string) => string,
+): void {
+  const unknown = Object.keys(value).find((member) => !allowed.has(member));
+  if (unknown !== undefined) {
+    fail(
+      unsupportedAs('UNKNOWN_MEMBER'),
+      `${where}: member ${JSON.stringify(unknown)} is not part of the Gladys v2 format the ` +
+        'importer reads; it may change a price, so the template is refused.',
+      path(unknown),
+    );
+  }
+}
 
 /** A local date range: `from` inclusive, `to` exclusive, absent when open-ended. */
 interface Range {
@@ -133,6 +186,9 @@ function importOrFail(
   options: GladysImportOptions,
 ): ConversionResult<GladysImport> {
   checkSubscribedPower(variant);
+  if (key === '') {
+    fail(['INVALID_CONTRACT_KEY', 'MISSING_DATA'], 'The contract key is empty.');
+  }
   const { template, index } = templateOf(file, key, variant);
   const where: Where = {
     at: (...tokens) => jsonPointer('templates', index, ...tokens),
@@ -156,6 +212,8 @@ function importOrFail(
       where.at('tariff', 'tariff_version'),
     );
   }
+  checkMembers(template, MEMBERS.template, where.name, (m) => where.at(m));
+  checkMembers(tariff, MEMBERS.tariff, where.name, (m) => where.at('tariff', m));
   const currency = template.currency;
   if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) {
     fail(
@@ -167,7 +225,7 @@ function importOrFail(
   const timeZone = timeZoneOf(template.timezone, where);
   checkPower(template, variant, where);
   const latestFrom = localDate(template.version, `${where.name}: version`, where.at('version'));
-  checkInputs(template.inputs, where);
+  const inputs = inputsOf(template.inputs, where);
   const calendars = calendarsOf(template, tariff, where);
 
   const components = tariff.components;
@@ -215,7 +273,8 @@ function importOrFail(
     name: where.name,
   };
   const energyKey = componentKey(energy.component, 'energy');
-  const { rules, fallback } = consumptionOf(energy.component, calendars, energyAt);
+  checkMembers(energy.component, MEMBERS.consumption, where.name, (m) => energyAt.at(m));
+  const { rules, fallback } = consumptionOf(energy.component, { calendars, inputs }, energyAt);
 
   const ranges = versionRanges(rules, latestFrom, where);
   const unmapped: UnmappedFeature[] = [];
@@ -264,8 +323,6 @@ function importOrFail(
   const backfilled = backfilledFixed(fixed, ranges, where);
   unmapped.push(backfill(ranges, backfilled, energyAt, key, variant));
   if (usesCalendar) unmapped.push(calendarFallback(energyAt, key, variant));
-  const metadata = droppedMetadata(template, file, where);
-  if (metadata !== undefined) unmapped.push({ ...metadata, source: `${key}/${variant}` });
 
   const warnings: ConversionFinding[] = [
     keyIsNotASupplier(key, where.at('key')),
@@ -300,6 +357,18 @@ function importOrFail(
         'does not carry it.',
     });
   }
+  const display = displayFields(template, tariff, file, where);
+  if (display !== undefined) warnings.push(display);
+  warnings.push(
+    ...inputs.defaults.map((input): ConversionFinding => ({
+      code: 'INPUT_DEFAULT_NOT_CARRIED',
+      category: 'UNMAPPED_FIELD',
+      path: where.at('inputs', input.index, 'default'),
+      detail:
+        `${where.name}: the default of input "${input.key}" is not carried; ETP 0.1 never ` +
+        'defaults the off-peak windows, the contract supplies them.',
+    })),
+  );
 
   const id = `${key}/${variant}kVA`;
   const plan: TariffPlan = {
@@ -367,7 +436,7 @@ function templateOf(
 }
 
 function timeZoneOf(value: unknown, where: Where): string {
-  if (typeof value === 'string') {
+  if (typeof value === 'string' && IANA_ZONE.test(value)) {
     try {
       Temporal.PlainDate.from('2026-01-01').toZonedDateTime({ timeZone: value });
       return value;
@@ -400,11 +469,21 @@ function checkPower(template: Record<string, unknown>, variant: string, where: W
   }
 }
 
+/** The template inputs, read. */
+interface Inputs {
+  /** The keys of the declared inputs. */
+  readonly declared: ReadonlySet<string>;
+  /** The inputs that carry a `default`, which the plan does not. */
+  readonly defaults: readonly { readonly key: string; readonly index: number }[];
+}
+
 /** Only the off-peak slots input is supported: it is the contract's off-peak windows. */
-function checkInputs(inputs: unknown, where: Where): void {
-  if (inputs === undefined) return;
+function inputsOf(inputs: unknown, where: Where): Inputs {
+  if (inputs === undefined) return { declared: new Set(), defaults: [] };
   if (!Array.isArray(inputs))
     fail(MALFORMED, `${where.name}: inputs is not an array.`, where.at('inputs'));
+  const declared = new Set<string>();
+  const defaults: { key: string; index: number }[] = [];
   inputs.forEach((input, i) => {
     if (!isRecord(input) || input.key !== OFF_PEAK_INPUT || input.type !== 'time_intervals') {
       fail(
@@ -414,7 +493,17 @@ function checkInputs(inputs: unknown, where: Where): void {
         where.at('inputs', i),
       );
     }
+    checkMembers(input, MEMBERS.input, where.name, (m) => where.at('inputs', i, m));
+    declared.add(OFF_PEAK_INPUT);
+    if (input.default !== undefined) defaults.push({ key: OFF_PEAK_INPUT, index: i });
   });
+  return { declared, defaults };
+}
+
+/** What a rule is read against: the declared calendars and template inputs. */
+interface RuleContext {
+  readonly calendars: readonly string[];
+  readonly inputs: Inputs;
 }
 
 /** The calendars the template declares: Tempo is the only one known. */
@@ -452,24 +541,32 @@ function componentKey(component: Record<string, unknown>, fallback: string): str
 
 function consumptionOf(
   component: Record<string, unknown>,
-  calendars: readonly string[],
+  context: RuleContext,
   where: Where,
 ): { readonly rules: readonly Rule[]; readonly fallback?: Rule } {
   const rules = component.rules ?? [];
   if (!Array.isArray(rules))
     fail(MALFORMED, `${where.name}: rules is not an array.`, where.at('rules'));
   const read = rules.map((rule, i) =>
-    ruleOf(rule, calendars, { at: (...t) => where.at('rules', i, ...t), name: where.name }),
+    ruleOf(rule, MEMBERS.rule, context, {
+      at: (...t) => where.at('rules', i, ...t),
+      name: where.name,
+    }),
   );
   if (component.fallback === undefined) return { rules: read };
-  const fallback = ruleOf(component.fallback, calendars, {
+  const fallback = ruleOf(component.fallback, MEMBERS.fallback, context, {
     at: (...t) => where.at('fallback', ...t),
     name: where.name,
   });
   return { rules: read, fallback };
 }
 
-function ruleOf(value: unknown, calendars: readonly string[], where: Where): Rule {
+function ruleOf(
+  value: unknown,
+  members: ReadonlySet<string>,
+  { calendars, inputs }: RuleContext,
+  where: Where,
+): Rule {
   if (!isRecord(value))
     fail(MALFORMED, `${where.name}: rule ${where.at()} is not an object.`, where.at());
   if (value.price_from_calendar !== undefined) {
@@ -480,6 +577,17 @@ function ruleOf(value: unknown, calendars: readonly string[], where: Where): Rul
       where.at('price_from_calendar'),
     );
   }
+  for (const modifier of PRICE_MODIFIERS) {
+    if (value[modifier] !== undefined) {
+      fail(
+        unsupportedAs('UNSUPPORTED_PRICE'),
+        `${where.name}: a price ${modifier} is not imported; the importer carries prices as ` +
+          'written, never computed.',
+        where.at(modifier),
+      );
+    }
+  }
+  checkMembers(value, members, where.name, (m) => where.at(m));
   const price = energyPriceOf(value.price, where);
   const label = typeof value.label === 'string' && value.label !== '' ? value.label : undefined;
   const when = value.when ?? {};
@@ -504,6 +612,14 @@ function ruleOf(value: unknown, calendars: readonly string[], where: Where): Rul
         fail(
           unsupportedAs('UNSUPPORTED_TEMPLATE_INPUT'),
           `${where.name}: time from template input "${input[1]}" is not supported.`,
+          where.at('when', 'time'),
+        );
+      }
+      if (!inputs.declared.has(OFF_PEAK_INPUT)) {
+        fail(
+          MALFORMED,
+          `${where.name}: time from template input "${OFF_PEAK_INPUT}", which the template ` +
+            'does not declare.',
           where.at('when', 'time'),
         );
       }
@@ -533,6 +649,7 @@ function ruleOf(value: unknown, calendars: readonly string[], where: Where): Rul
 function rangeOf(value: unknown, where: Where): Range {
   const path = where.at('when', 'dates');
   if (!isRecord(value)) fail(MALFORMED, `${where.name}: dates is not an object.`, path);
+  checkMembers(value, MEMBERS.dates, where.name, (m) => where.at('when', 'dates', m));
   const from = localDate(value.from, `${where.name}: dates.from`, path);
   if (value.to === undefined) return { from };
   const to = localDate(value.to, `${where.name}: dates.to`, path);
@@ -684,6 +801,7 @@ function fixedOf(component: Record<string, unknown>, where: Where): Fixed {
     `${where.name}: fixed "${key}" amount`,
     where.at('amount'),
   );
+  checkMembers(component, MEMBERS.fixed, where.name, (m) => where.at(m));
   const when = component.when;
   if (when === undefined) return { key, price, period };
   if (!isRecord(when)) fail(MALFORMED, `${where.name}: when is not an object.`, where.at('when'));
@@ -697,6 +815,7 @@ function fixedOf(component: Record<string, unknown>, where: Where): Fixed {
       );
     }
   }
+  if (when.dates === undefined) return { key, price, period };
   return { key, price, period, dates: rangeOf(when.dates, where) };
 }
 
@@ -873,12 +992,17 @@ function calendarFallback(where: Where, key: string, variant: string): UnmappedF
   };
 }
 
-/** Template fields that do not reach the plan: display texts and the country. */
-function droppedMetadata(
+/**
+ * Template fields that do not reach the plan and price nothing: display texts,
+ * the country and the contract type, and the catalogue calendars. A dedicated
+ * finding code (not `OTHER`) so a consumer can tell them from a lost price.
+ */
+function displayFields(
   template: Record<string, unknown>,
+  tariff: Record<string, unknown>,
   file: unknown,
   where: Where,
-): Omit<UnmappedFeature, 'source'> | undefined {
+): ConversionFinding | undefined {
   const dropped: string[] = [];
   if (isRecord(template.name)) {
     const others = Object.keys(template.name).filter((lang) => lang !== 'en');
@@ -887,23 +1011,26 @@ function droppedMetadata(
   for (const field of ['description', 'country', 'contract_type'] as const) {
     if (template[field] !== undefined) dropped.push(field);
   }
-  if (
-    Array.isArray(template.inputs) &&
-    template.inputs.some((i) => isRecord(i) && i.label !== undefined)
-  ) {
-    dropped.push('inputs[].label');
+  const components = Array.isArray(tariff.components) ? tariff.components : [];
+  if (components.some((c) => isRecord(c) && c.label !== undefined)) {
+    dropped.push('components[].label');
+  }
+  const inputs = Array.isArray(template.inputs) ? template.inputs : [];
+  for (const field of ['label', 'description', 'unit'] as const) {
+    if (inputs.some((i) => isRecord(i) && i[field] !== undefined))
+      dropped.push(`inputs[].${field}`);
   }
   if (isRecord(file) && Array.isArray(file.calendars) && file.calendars.length > 0) {
     dropped.push('the catalogue calendars');
   }
   if (dropped.length === 0) return undefined;
   return {
-    code: 'OTHER',
+    code: 'DISPLAY_FIELDS_NOT_CARRIED',
     category: 'UNMAPPED_FIELD',
     path: where.at(),
     detail:
-      `${where.name}: ${dropped.join(', ')} not carried; ETP 0.1 has one plan name and no ` +
-      'description or country. Rule labels are kept in the element ids.',
+      `${where.name}: ${dropped.join(', ')} not carried; they price nothing, and ETP 0.1 has ` +
+      'one plan name and no description or country. Rule labels are kept in the element ids.',
   };
 }
 

@@ -256,11 +256,11 @@ describe('Gladys v2: conversion report', () => {
       ['LATEST_VERSION_RANGE', 'ASSUMPTION'],
       ...(key === 'synthetic-peak-off-peak' ? [['CONTRACT_TIME_BANDS', 'ASSUMPTION']] : []),
       ...(key === 'synthetic-tempo' ? [['TEMPO_CALENDAR_DEFINITION', 'ASSUMPTION']] : []),
+      ['DISPLAY_FIELDS_NOT_CARRIED', 'UNMAPPED_FIELD'],
       ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE'],
       ...(key === 'synthetic-tempo'
         ? [['EXTERNAL_CALENDAR_DEPENDENCY', 'UNSUPPORTED_FEATURE']]
         : []),
-      ['OTHER', 'UNMAPPED_FIELD'],
     ]);
     expect(
       validatePivotSemantics({ report: schemaValid('conversion-report', report) }, consumer),
@@ -720,6 +720,114 @@ describe('Gladys v2: inherited object members are not source values', () => {
   });
 });
 
+describe('Gladys v2: fields that do not reach the plan', () => {
+  const edited = (edit: (template: Record<string, any>) => void) => {
+    const file = structuredClone(v2File) as { templates: Record<string, any>[] };
+    edit(file.templates.find((t) => t.key === 'synthetic-peak-off-peak')!);
+    return file;
+  };
+  const findingsOf = (file: unknown) => {
+    const result = importGladysContract(file, 'synthetic-peak-off-peak', '6');
+    expect(result.status).toBe('PARTIAL');
+    return toConversionReport(result, sourceOf('synthetic-peak-off-peak')).findings;
+  };
+  const display = (file: unknown) =>
+    findingsOf(file).find((f) => f.code === 'DISPLAY_FIELDS_NOT_CARRIED');
+
+  test('display texts get their own finding code, not OTHER', () => {
+    const file = edited((t) => {
+      t.tariff.components[0].label = { en: 'Energy' };
+      t.tariff.components[1].label = { en: 'Subscription' };
+      t.inputs[0].description = { en: 'Off-peak hours' };
+      t.inputs[0].unit = 'h';
+    });
+    const finding = display(file);
+    expect(finding?.category).toBe('UNMAPPED_FIELD');
+    expect(finding?.detail).toMatch(/components\[\]\.label/);
+    expect(finding?.detail).toMatch(/inputs\[\]\.description/);
+    expect(finding?.detail).toMatch(/inputs\[\]\.unit/);
+    expect(findingsOf(file).map((f) => f.code)).not.toContain('OTHER');
+  });
+
+  test('a default of the off-peak input is reported, never put in the contract', () => {
+    const file = edited((t) => (t.inputs[0].default = [['22:00', '06:00']]));
+    const finding = findingsOf(file).find((f) => f.code === 'INPUT_DEFAULT_NOT_CARRIED');
+    expect(finding?.category).toBe('UNMAPPED_FIELD');
+    expect(finding?.path).toBe('/templates/1/inputs/0/default');
+    expect(imported(file, 'synthetic-peak-off-peak').contract.parameters).toEqual({
+      subscribedPowerKva: '6',
+    });
+  });
+
+  test('a subscription with an empty when is undated', () => {
+    const file = edited((t) => {
+      t.tariff.components = t.tariff.components.filter(
+        (c: Record<string, any>) => c.kind !== 'fixed',
+      );
+      t.tariff.components.push({
+        key: 'subscription',
+        kind: 'fixed',
+        amount: 9,
+        per: 'month',
+        when: {},
+      });
+    });
+    const { plan } = imported(file, 'synthetic-peak-off-peak');
+    for (const v of plan.versions) {
+      expect(elementsOf(v).filter(([id]) => id === 'subscription')).toEqual([
+        ['subscription', '9', undefined],
+      ]);
+    }
+  });
+});
+
+describe('Gladys v2: hostile input never throws', () => {
+  const template = () =>
+    structuredClone(readFixture('sources', 'gladys', 'contracts-v2.synthetic-6kva.json')) as {
+      templates: Record<string, any>[];
+    };
+  const withBase = (edit: (t: Record<string, any>) => void) => {
+    const file = template();
+    edit(file.templates[0]!);
+    return file;
+  };
+  test.each([
+    ['null', null],
+    ['a string', 'templates'],
+    ['templates null', { templates: null }],
+    ['a template array', { templates: [[]] }],
+    ['a 1e308 price', withBase((t) => (t.tariff.components[0].fallback.price = 1e308))],
+    ['a NaN-like price', withBase((t) => (t.tariff.components[0].fallback.price = 'NaN'))],
+    [
+      'a parsed __proto__ member',
+      JSON.parse(
+        JSON.stringify(template()).replace('"pricing_mode"', '"__proto__":{"x":1},"pricing_mode"'),
+      ),
+    ],
+    [
+      'a parsed __proto__ condition',
+      withBase((t) =>
+        t.tariff.components[0].rules.unshift(
+          JSON.parse('{"when":{"__proto__":{"weekdays":["mon"]}},"price":0.1}'),
+        ),
+      ),
+    ],
+    ['a null rule', withBase((t) => t.tariff.components[0].rules.unshift(null))],
+    ['a null when', withBase((t) => (t.tariff.components[0].rules[0].when = null))],
+    ['null inputs', withBase((t) => (t.inputs = [null]))],
+    ['a null component', withBase((t) => t.tariff.components.push(null))],
+  ] as const)('%s: UNSUPPORTED or a schema-valid plan', (_label, file) => {
+    const result = importGladysContract(file, 'synthetic-base', '6');
+    if (result.status === 'UNSUPPORTED') {
+      expect(result.data).toBeUndefined();
+      expect(result.classifiedWarnings?.length).toBeGreaterThan(0);
+    } else {
+      schemaValid('tariff-plan', result.data!.plan);
+      schemaValid('contract', result.data!.contract);
+    }
+  });
+});
+
 describe('Gladys v2: unsupported input', () => {
   const base = () =>
     structuredClone(readFixture('sources', 'gladys', 'contracts-v2.synthetic-6kva.json')) as {
@@ -879,6 +987,72 @@ describe('Gladys v2: unsupported input', () => {
     [
       'a subscription amount of the largest JSON number',
       edited((t) => (t.tariff.components[1].amount = Number.MAX_VALUE)),
+      'synthetic-base',
+      'MALFORMED_FIELD',
+    ],
+    [
+      'a rule priced per MWh',
+      edited((t) => (energy(t).rules[0].unit = 'MWh')),
+      'synthetic-base',
+      'UNKNOWN_MEMBER',
+    ],
+    [
+      'a rule price multiplier',
+      edited((t) => (energy(t).rules[0].multiplier = 1.2)),
+      'synthetic-base',
+      'UNSUPPORTED_PRICE',
+    ],
+    [
+      'a fallback price offset',
+      edited((t) => (energy(t).fallback.offset = 0.01)),
+      'synthetic-base',
+      'UNSUPPORTED_PRICE',
+    ],
+    [
+      'an unknown member of the consumption component',
+      edited((t) => (energy(t).unit = 'MWh')),
+      'synthetic-base',
+      'UNKNOWN_MEMBER',
+    ],
+    [
+      'a subscription in another currency',
+      edited((t) => (t.tariff.components[1].currency = 'USD')),
+      'synthetic-base',
+      'UNKNOWN_MEMBER',
+    ],
+    ['a template VAT rate', edited((t) => (t.vat = 20)), 'synthetic-base', 'UNKNOWN_MEMBER'],
+    [
+      'an unknown member of the tariff',
+      edited((t) => (t.tariff.rounding = 2)),
+      'synthetic-base',
+      'UNKNOWN_MEMBER',
+    ],
+    [
+      'an unknown member of a date range',
+      edited((t) => (energy(t).rules[0].when.dates.until = '2026-07-31')),
+      'synthetic-base',
+      'UNKNOWN_MEMBER',
+    ],
+    [
+      'an unknown member of the off-peak input',
+      edited((t) =>
+        t.inputs.push({ key: 'off_peak_slots', type: 'time_intervals', grid_minutes: 15 }),
+      ),
+      'synthetic-base',
+      'UNKNOWN_MEMBER',
+    ],
+    [
+      'an offset time zone',
+      edited((t) => (t.timezone = '+01:00')),
+      'synthetic-base',
+      'MALFORMED_FIELD',
+    ],
+    ['an empty contract key', edited((t) => (t.key = '')), '', 'INVALID_CONTRACT_KEY'],
+    [
+      'an off-peak input the template does not declare',
+      edited((t) =>
+        energy(t).rules.unshift({ when: { time: '{{input:off_peak_slots}}' }, price: 0.1 }),
+      ),
       'synthetic-base',
       'MALFORMED_FIELD',
     ],
