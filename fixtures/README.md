@@ -136,8 +136,10 @@ files; they check the SHA-256 first and transform the data in memory only.
 - **v2 asset (optional):** set `GLADYS_CONTRACTS_V2_JSON` to the
   `contracts-v2.json` of the same release, SHA-256
   `9eea2109925f9f539e2f66e3c64e8dba85b75221ba633981c93d484b6fa8fef4`. The
-  187 templates import `PARTIAL` (back-filled spans, dropped display fields;
-  0 `UNSUPPORTED`); the EDF 6 kVA versions have the shape of the synthetic v2
+  187 templates import `PARTIAL`, 0 `UNSUPPORTED`; each report holds the
+  finding codes of the back-filled spans (`EFFECTIVE_DATES`), the dropped
+  display fields (`DISPLAY_FIELDS_NOT_CARRIED`) and the assumptions, and no
+  other code than the HP/HC and Tempo ones; every v1 row set imports too; the EDF 6 kVA versions have the shape of the synthetic v2
   fixture; and every template has the same version starts and the same energy
   and subscription prices per version as its v1 row set. On 2026-12-08, with
   both assets: 10 passed, 187 templates compared.

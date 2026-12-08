@@ -15,7 +15,7 @@ eleven gaps are minor.
 | Id             | Category                       | Severity | Gap                                                                          |
 | -------------- | ------------------------------ | -------- | ---------------------------------------------------------------------------- |
 | GLADYS-GAP-001 | upstream-ambiguity             | minor    | v2 prices every uncovered date at the latest prices (back-fill)              |
-| GLADYS-GAP-002 | missing-pivot-concept          | minor    | A missing calendar value silently falls through to later rules or fallback   |
+| GLADYS-GAP-002 | upstream-ambiguity             | minor    | A missing calendar value silently falls through to later rules or fallback   |
 | GLADYS-GAP-003 | missing-source-data-or-licence | minor    | The catalogue does not carry the definition of its calendars                 |
 | GLADYS-GAP-004 | missing-source-data-or-licence | minor    | v2 drops the end date of the latest price range                              |
 | GLADYS-GAP-005 | upstream-ambiguity             | minor    | v2 prices are JSON binary numbers, not decimals                              |
@@ -55,7 +55,9 @@ the fallback when a known value can reach it (the core test's five-rule Tempo,
 where blue off-peak is the fallback), drops it when only a missing value can
 (the catalogue's six-rule Tempo), and reports `EXTERNAL_CALENDAR_DEPENDENCY`
 (`UNSUPPORTED_FEATURE`) in both cases. Deliberately no spec change: a missing
-calendar value is never defaulted.
+calendar value is never defaulted. Filed as an upstream ambiguity, not a
+missing pivot concept: the ETP behaviour is intended, the source leaves the
+missing value unreported.
 
 ## GLADYS-GAP-003: calendar definitions absent
 
@@ -86,8 +88,10 @@ compared numerically (`"0.2"` against `"0.2000"`).
 ## GLADYS-GAP-006: display metadata
 
 Templates carry names per language, an optional description and a country
-(`EC process-v2.js:271-291`). `plan.name` takes `name.en`; the rest is reported
-as `OTHER` (`UNMAPPED_FIELD`). This alone makes a report `PARTIAL`, although
+(`EC process-v2.js:271-291`). `plan.name` takes `name.en`; the rest, with the
+component and input labels, is reported under the dedicated code
+`DISPLAY_FIELDS_NOT_CARRIED` (`UNMAPPED_FIELD`), so a consumer can tell it from
+a lost price. This alone makes a report `PARTIAL`, although
 RFC §12.1 defines `LOSSLESS` by the features that matter to prices.
 Proposed: optional localized names and descriptions and an ISO 3166-1 country
 on `TariffPlan`, or a §12 rule that a dropped display-only field is an
@@ -129,6 +133,6 @@ different partial-month charges. Proposed: an optional proration policy on a
 
 `convertPriceRows` gives a range with no consumption row the fallback
 `{price: 0}` (`EC lib/gladys/convertPriceRows.js:240`). In v2 that zero cannot
-be told from a free tariff, and the importer imports `"0"`; the v1 importer
-refuses the same range (`MISSING_ENERGY_PRICE`). Absent from the pinned
+be told from a free tariff, so the importer refuses a zero consumption price
+(`MISSING_ENERGY_PRICE`), as the v1 importer refuses the same range. Absent from the pinned
 release (all 187 v1 row sets import `LOSSLESS`), so latent only.

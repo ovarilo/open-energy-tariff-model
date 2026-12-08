@@ -14,7 +14,7 @@
   {
     "id": "GLADYS-GAP-002",
     "title": "A missing calendar value silently falls through to later rules or the fallback",
-    "category": "missing-pivot-concept",
+    "category": "upstream-ambiguity",
     "evidence": "https://github.com/GladysAssistant/Gladys/blob/fe3e6dc3ea96e38cfa5eb9416f08349977553e88/docs/specs/energy-contracts.md#L240 (\"a condition on an absent value is simply false (no warning)\"); server/test/lib/energy-contract/tariffs/fr-edf-tempo.test.js#L43,L54-L56 (unknown colour priced at the fallback 0.1296, no warning)",
     "minimalExample": "rules [{\"when\": {\"calendar\": {\"tempo\": \"red\"}}, \"price\": 0.16}], fallback {\"price\": 0.13}; a day with no Tempo colour",
     "expectedSemantics": "Gladys: the calendar rule is false, the next rule or the fallback prices the day (Tempo: blue off-peak, peak hours included).",
@@ -66,7 +66,7 @@
     "evidence": "https://github.com/GladysAssistant/energy-contracts/blob/207bf965dc12cbd954953d8e083a462d1e9cee43/process-v2.js#L271-L291 (name {en, fr, …}, description, country \"FR\")",
     "minimalExample": "{\"name\": {\"en\": \"ÉS Tarif Bleu – Base – 3 kVA\", \"fr\": \"…\"}, \"description\": {…}, \"country\": \"FR\"}",
     "expectedSemantics": "Display texts per language and the country of the offer.",
-    "currentEtp": "plan.name takes name.en; the other languages, description, country, contract_type and input labels are reported as OTHER (UNMAPPED_FIELD), which makes the report PARTIAL although no price changes (RFC §12.1 defines LOSSLESS by the features that matter to prices, §12.3 counts every UNMAPPED_FIELD as a loss).",
+    "currentEtp": "plan.name takes name.en; the other languages, description, country, contract_type, component labels and input labels, descriptions and units are reported under the dedicated code DISPLAY_FIELDS_NOT_CARRIED (UNMAPPED_FIELD), which makes the report PARTIAL although no price changes (RFC §12.1 defines LOSSLESS by the features that matter to prices, §12.3 counts every UNMAPPED_FIELD as a loss). Members outside the Gladys schema are refused (UNKNOWN_MEMBER), never ignored.",
     "proposedSpecChange": "Optional TariffPlan fields: localized names and descriptions keyed by BCP 47 tag, and an ISO 3166-1 alpha-2 country; or state in §12 that a display-only field dropped is an ASSUMPTION-level finding.",
     "impact": "gladys v2: every template PARTIAL for display data alone. ocpi importer: tariff_alt_text has the same shape. No effect on the OCPI exporter or the Ledger.",
     "severity": "minor"
@@ -126,7 +126,7 @@
     "evidence": "https://github.com/GladysAssistant/energy-contracts/blob/207bf965dc12cbd954953d8e083a462d1e9cee43/lib/gladys/convertPriceRows.js#L240 (fallback {price: 0} when no consumption row)",
     "minimalExample": "a v1 range with only a subscription row, translated to {\"rules\": [], \"fallback\": {\"price\": 0}}",
     "expectedSemantics": "Unknown energy price.",
-    "currentEtp": "The v2 importer cannot tell this 0 from a real free tariff and imports price \"0\". The v1 importer refuses the same range (MISSING_ENERGY_PRICE). Absent from the pinned release: its 187 v1 row sets all import LOSSLESS.",
+    "currentEtp": "The v2 importer refuses a zero consumption price (rule or fallback) with MISSING_ENERGY_PRICE, as the v1 importer refuses the same range: a real free tariff is refused too, since the source does not tell it apart. Absent from the pinned release: its 187 v1 row sets all import LOSSLESS.",
     "proposedSpecChange": null,
     "impact": "Latent only; would turn a missing price into a zero price in v2 plans if a range without consumption row were published.",
     "severity": "minor"

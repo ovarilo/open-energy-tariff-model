@@ -15,7 +15,10 @@ import { resolvePlan } from '../resolution/resolve-tariff.ts';
 import { MINUTES_PER_DAY, parseTime } from '../resolution/time-of-day.ts';
 
 export interface GladysToOcpiInput {
-  /** Parsed Gladys `contracts.json` (v1). Malformed input yields `UNSUPPORTED`. */
+  /**
+   * Parsed Gladys `contracts.json` (v1) or `contracts-v2.json` (v2), told apart
+   * by `detectGladysFormat`. Malformed input yields `UNSUPPORTED`.
+   */
   readonly gladysFile: unknown;
   readonly key: string;
   readonly kva: string;
