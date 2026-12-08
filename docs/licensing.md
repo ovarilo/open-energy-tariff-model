@@ -50,7 +50,7 @@ advice, and the conclusion is a reading of the licence, not a certainty.
 both say « This document is made available under the _Creative Commons Attribution-
 NoDerivatives 4.0 International Public License_ ». The
 [CC BY-ND 4.0 legal code](https://creativecommons.org/licenses/by-nd/4.0/legalcode.txt),
-Section 2(a)(1), grants the right to « produce and reproduce, but not Share, Adapted
+Section 2(a)(1)(B), grants the right to « produce and reproduce, but not Share, Adapted
 Material », and Section 1(a) defines Adapted Material as material « derived from or based
 upon the Licensed Material and in which the Licensed Material is translated, altered,
 arranged, transformed, or otherwise modified in a manner requiring permission under the

@@ -59,7 +59,7 @@ that is all there is to say.
 
 | Aspect      | Mapping                                                                                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| OCPI        | Who publishes the tariff (the CPO's two-letter country and party codes) and the key the CPO gives it. The three together name the tariff across roaming partners.                                                                    |
+| OCPI        | Who publishes the tariff (the CPO's two-letter country code and three-character party ID) and the key the CPO gives it. The three together name the tariff across roaming partners.                                                  |
 | Pivot       | Plan `id` and `provenance.sourceId` = `<country_code>-<party_id>-<id>` (unchanged by PR3); `provenance.format` = `ocpi/2.2.1/tariff`.                                                                                                |
 | Assumptions | The identity is a label. It is independent of the content identity (RFC §10.1): two imports of the same tariff bytes give the same version hash; a changed price under the same OCPI `id` gives a new hash under the same plan `id`. |
 | Loss        | None.                                                                                                                                                                                                                                |
