@@ -1,0 +1,88 @@
+{
+  "billing": { "frequencies": ["P3M", "P1M"] },
+  "commodity": "electricity",
+  "components": [
+    {
+      "direction": "import",
+      "kind": "usage",
+      "period": "peak",
+      "period_label": "Peak",
+      "quantity_unit": "kWh",
+      "rate": "0.36955",
+      "register": "general",
+      "schedule": [
+        { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "time": ["16:00", "21:00"] }
+      ]
+    },
+    {
+      "direction": "import",
+      "kind": "usage",
+      "period": "off_peak",
+      "period_label": "Day",
+      "quantity_unit": "kWh",
+      "rate": "0.16829",
+      "register": "general",
+      "schedule": [
+        { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "time": ["11:00", "16:00"] }
+      ]
+    },
+    {
+      "direction": "import",
+      "kind": "usage",
+      "period": "shoulder",
+      "period_label": "Night",
+      "quantity_unit": "kWh",
+      "rate": "0.22767",
+      "register": "general",
+      "schedule": [
+        { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "time": ["21:00", "11:00"] }
+      ]
+    },
+    { "kind": "fixed", "label": "supply", "rate": "1.42482", "unit": "per_day" },
+    {
+      "direction": "import",
+      "kind": "usage",
+      "period": "single",
+      "period_label": "Controlled load 1",
+      "quantity_unit": "kWh",
+      "rate": "0.15148",
+      "register": "controlled_load_1"
+    },
+    {
+      "direction": "export",
+      "kind": "usage",
+      "period": "single",
+      "period_label": "Solar FIT",
+      "quantity_unit": "kWh",
+      "rate": "0",
+      "register": "general"
+    },
+    { "kind": "incentive", "label": "Synthetic sign-up voucher" }
+  ],
+  "confidence": "high",
+  "currency": "AUD",
+  "customer_type": "residential",
+  "display_name": "Synthetic time-of-use with controlled load",
+  "effective": { "from": "2026-10-01", "to": null },
+  "holidays": { "calendar": "AU-QLD", "treatment": "none" },
+  "kind": "retail",
+  "notes": [],
+  "partial": false,
+  "plan_id": "au:cdr:SYNTHETIC-TOU@EME",
+  "pricing_model": "bundled",
+  "region": { "country": "AU", "network": "ergon" },
+  "schedules": {},
+  "seasons": {},
+  "source": {
+    "feed": "au_cdr",
+    "raw_sha256": "synthetic",
+    "retrieved_at": "2026-10-09T00:00:00+00:00",
+    "type": "official_feed",
+    "url": "https://example.invalid/cds-au/v1/energy/plans/SYNTHETIC-TOU@EME"
+  },
+  "supplier": { "id": "synthetic", "name": "Synthetic Energy" },
+  "tax": { "inclusive": true, "rate": "0.1" },
+  "time_basis": "local",
+  "timezone": "Australia/Brisbane",
+  "unmapped_features": []
+}

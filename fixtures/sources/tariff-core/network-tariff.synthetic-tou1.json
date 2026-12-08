@@ -1,0 +1,35 @@
+[
+  {
+    "commodity": "electricity",
+    "components": [
+      { "kind": "fixed", "label": "supply", "rate": "0.60", "unit": "per_day" },
+      {
+        "direction": "import",
+        "kind": "usage",
+        "period": "peak",
+        "quantity_unit": "kWh",
+        "rate": "0.12",
+        "register": "general",
+        "schedule": [{ "days": "all", "time": ["16:00", "21:00"] }]
+      },
+      {
+        "direction": "import",
+        "kind": "usage",
+        "period": "single",
+        "quantity_unit": "kWh",
+        "rate": "0.05",
+        "register": "general"
+      }
+    ],
+    "currency": "AUD",
+    "display_name": "Synthetic network tariff TOU1 2026-27",
+    "effective": { "from": "2026-07-01", "to": "2027-07-01" },
+    "id": "au:network:synthetic:east:TOU1@2026-07-01#4444dddd",
+    "kind": "network",
+    "plan_id": "au:network:synthetic:east:TOU1",
+    "region": { "country": "AU", "network": "synthetic", "zone": "east" },
+    "source": { "retrieved_at": "2026-06-15T10:00:00+10:00", "type": "network_list" },
+    "tax": { "inclusive": true, "rate": "0.1" },
+    "timezone": "Australia/Brisbane"
+  }
+]
