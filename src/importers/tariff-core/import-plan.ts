@@ -8,7 +8,7 @@ import {
   type TariffPlanProvenance,
 } from '../../domain/pivot-common.ts';
 import type { ComponentGroup, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
-import { fail, Findings, guarded } from './findings.ts';
+import { fail, Findings, guarded, malformed } from './findings.ts';
 import { readVersion, type TariffCoreVersion } from './plan-version.ts';
 
 /**
@@ -87,7 +87,10 @@ export function planOf(
   }
 
   const history = effectiveHistory(read, findings);
-  const network = (options.networkTariffs ?? []).map((doc, index) =>
+  // JavaScript callers may pass null options or a non-list: refused, not thrown.
+  const networkTariffs: unknown = options?.networkTariffs ?? [];
+  if (!Array.isArray(networkTariffs)) malformed('/networkTariffs', 'networkTariffs is not a list.');
+  const network = networkTariffs.map((doc, index) =>
     readVersion(doc, `/networkTariffs/${index}`, findings),
   );
   for (const n of network) {

@@ -655,3 +655,84 @@ describe('importTariffCoreContract', () => {
     ]);
   });
 });
+
+describe('tariff-core importers: hostile input', () => {
+  const base = () => history()[0]!;
+  const usage = (extra: object) => ({ ...base(), components: [{ kind: 'usage', ...extra }] });
+  const deep = (depth: number) => {
+    let value: unknown = [];
+    for (let i = 0; i < depth; i += 1) value = [value];
+    return value;
+  };
+  const PROTO_KEYS = ['constructor', '__proto__', 'toString', 'hasOwnProperty'];
+
+  const plans: [string, unknown, unknown?][] = [
+    ['null', null],
+    ['a number', 42],
+    ['a string', 'plan'],
+    ['an empty list', []],
+    ['a list holding null', [null]],
+    ['an empty object', {}],
+    ['a JSON __proto__ key', JSON.parse('{"__proto__": {"plan_id": "x"}}')],
+    ['null options', base(), null],
+    ['a null network tariff', base(), { networkTariffs: [null] }],
+    ['networkTariffs as a string', base(), { networkTariffs: 'x' }],
+    ['a deeply nested schedule', usage({ rate: '0.1', schedule: deep(100_000) })],
+    ['a deeply nested rate', usage({ rate: deep(100_000) })],
+    ['a list as rate', usage({ rate: ['0.1'] })],
+    ['an empty object as tax', { ...base(), tax: {} }],
+    ['a time of 24:60', usage({ rate: '0.1', schedule: { time: ['00:00', '24:60'] } })],
+    ...PROTO_KEYS.flatMap((key): [string, unknown][] => [
+      [`kind ${key}`, { ...base(), components: [{ kind: key }] }],
+      [`quantity_unit ${key}`, usage({ rate: '0.1', quantity_unit: key })],
+      [`schedule name ${key}`, usage({ rate: '0.1', schedule: key })],
+      [`day ${key}`, usage({ rate: '0.1', schedule: { days: key, time: ['00:00', '01:00'] } })],
+      [
+        `day list [${key}]`,
+        usage({ rate: '0.1', schedule: { days: [key], time: ['00:00', '01:00'] } }),
+      ],
+      [
+        `fixed unit ${key}`,
+        { ...base(), components: [{ kind: 'fixed', label: 'x', unit: key, rate: '1' }] },
+      ],
+      [`holidays treatment ${key}`, { ...base(), holidays: { treatment: key } }],
+      [`effective.from ${key}`, { ...base(), effective: { from: key } }],
+      [`rate ${key}`, usage({ rate: key })],
+      [`kind (version) ${key}`, { ...base(), kind: key }],
+    ]),
+  ];
+
+  test.each(plans)('importTariffCorePlan never throws on %s', (_, input, options) => {
+    const result = importTariffCorePlan(input, options as never);
+    if (result.status === 'UNSUPPORTED') expect(result.data).toBeUndefined();
+    else schemaValid('tariff-plan', planOf(result));
+  });
+
+  const contract = () => fixture('contract.synthetic-two-segments.json') as Record<string, unknown>;
+  const contracts: [string, unknown, unknown?][] = [
+    ['null', null],
+    ['an empty object', {}],
+    ['no segments', { commodity: 'electricity' }],
+    ['segments as a string', { commodity: 'electricity', segments: 'x' }],
+    ['a null segment', { commodity: 'electricity', segments: [null] }],
+    ['null options', contract(), null],
+    ...PROTO_KEYS.map((key): [string, unknown] => [
+      `a segment key ${key}`,
+      { commodity: 'electricity', segments: [JSON.parse(`{"${key}": 1}`)] },
+    ]),
+    ...PROTO_KEYS.map((key): [string, unknown] => [
+      `commodity ${key}`,
+      { ...contract(), commodity: key },
+    ]),
+  ];
+
+  test.each(contracts)('importTariffCoreContract never throws on %s', (_, input, options) => {
+    const result = importTariffCoreContract(input, options as never);
+    if (result.status === 'UNSUPPORTED') expect(result.data).toBeUndefined();
+    else
+      for (const segment of result.data!.segments) {
+        schemaValid('tariff-plan', segment.plan);
+        schemaValid('contract', segment.contract);
+      }
+  });
+});
