@@ -192,10 +192,19 @@ export function decimal(value: unknown, path: string): DecimalString {
     malformed(path, `${path} ${JSON.stringify(value)} is not a decimal.`);
   }
   if (ETP_DECIMAL.test(value)) return value;
-  // Expanding `1e999999999` to plain digits would exhaust memory: bound the
-  // magnitude before rewriting. No tariff value needs 10^30 or 10^-30.
+  // Expanding `1e999999999` to plain digits would exhaust memory, and a
+  // lexeme past decimal.js limits turns into Infinity or 0: bound the written
+  // exponent before parsing, then the magnitude. No tariff value needs 1e±30.
+  const exponent = /[eE]([+-]?)(\d+)$/.exec(value);
+  const digits = exponent?.[2]?.replace(/^0+/, '') ?? '';
+  if (digits.length > 2 || Number(digits) > MAX_DECIMAL_EXPONENT) {
+    malformed(
+      path,
+      `${path} ${JSON.stringify(value)} has an exponent outside ±${MAX_DECIMAL_EXPONENT}.`,
+    );
+  }
   const parsed = new Decimal(value);
-  if (!parsed.isZero() && Math.abs(parsed.e) > MAX_DECIMAL_EXPONENT) {
+  if (!parsed.isFinite() || (!parsed.isZero() && Math.abs(parsed.e) > MAX_DECIMAL_EXPONENT)) {
     malformed(
       path,
       `${path} ${JSON.stringify(value)} is a decimal outside 1e±${MAX_DECIMAL_EXPONENT}.`,
