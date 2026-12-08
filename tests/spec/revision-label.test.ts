@@ -1,8 +1,8 @@
 // Revision label of the Energy Tariff Pivot 0.1 (ADR 0003, RFC Section 10.3):
-// the RFC status table, spec/README.md and the `$comment` of every 0.1 JSON
-// Schema name the same `MAJOR.MINOR.0-alpha.N` label, whose `MAJOR.MINOR` is
-// the `specVersion` documents carry. A revision is pinned by its git tag, so
-// these files only have to agree with each other.
+// the RFC status table, the `Current revision:` line of spec/README.md and the
+// `$comment` of every 0.1 JSON Schema name the same `MAJOR.MINOR.0-alpha.N`
+// label, whose `MAJOR.MINOR` is the `specVersion` documents carry. A revision
+// is pinned by its git tag, so these files only have to agree with each other.
 import { describe, expect, test } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -40,8 +40,13 @@ describe('ETP 0.1 revision label', () => {
     expect(label.split('.').slice(0, 2).join('.')).toBe(SPEC_VERSION);
   });
 
-  test('spec/README.md names the same label and no other', () => {
-    expect(labelsIn(read('spec', 'README.md'))).toEqual([label]);
+  test('spec/README.md names the same label on its single current-revision line', () => {
+    // Other labels may appear elsewhere in the README (past revisions, tags).
+    const currentLines = read('spec', 'README.md')
+      .split('\n')
+      .filter((line) => /^Current revision:/.test(line));
+    expect(currentLines).toHaveLength(1);
+    expect(labelsIn(currentLines[0] ?? '')).toEqual([label]);
   });
 
   test('every 0.1 JSON Schema names the same label in its $comment', () => {

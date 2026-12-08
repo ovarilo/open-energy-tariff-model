@@ -101,10 +101,12 @@ and values.
 
 The files of 0.1 change in place while it is a draft. Each published state of
 them is a **revision**, labelled `0.1.0-alpha.N` (RFC Section 10.3, decided in
-[ADR 0003](../docs/adr/0003-etp-draft-revision-policy.md)). The current label
-is `0.1.0-alpha.1`, in preparation: no revision is tagged yet. The RFC status
-table and the `$comment` of every schema of `schemas/0.1/` carry the same label;
-`tests/spec/revision-label.test.ts` checks that they agree.
+[ADR 0003](../docs/adr/0003-etp-draft-revision-policy.md)). The line below is
+the only place of this README that names the current label; the RFC status
+table and the `$comment` of every schema of `schemas/0.1/` carry the same label,
+and `tests/spec/revision-label.test.ts` checks that they agree.
+
+Current revision: `0.1.0-alpha.1`, in preparation: no revision is tagged yet.
 
 | Artefact                                                 | What it says about the revision                                                                                    |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
