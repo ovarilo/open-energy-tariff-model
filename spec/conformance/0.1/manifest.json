@@ -1990,6 +1990,45 @@
       }
     },
     {
+      "id": "resolution/refused-empty-plan-time-window",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["time-windows"],
+      "specSections": ["3.3", "7.1", "13"],
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-empty-time-window.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-012"
+      }
+    },
+    {
+      "id": "resolution/refused-empty-contract-off-peak-window",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["time-windows", "contract"],
+      "specSections": ["3.3", "7.1", "13"],
+      "input": {
+        "tariffPlan": "schema/valid/tariff-plan-minimal.json",
+        "contract": "semantic/contract-empty-off-peak-window.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-012"
+      }
+    },
+    {
       "id": "resolution/tempo-23-hour-tariff-day",
       "kind": "resolution",
       "category": "temporal-resolution",

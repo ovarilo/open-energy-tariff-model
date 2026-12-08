@@ -430,16 +430,43 @@ describe('gaps and rejections', () => {
   });
 
   test.each([
-    ['24:00', '06:00'],
     ['24:30', '06:00'],
     ['22:75', '06:00'],
-  ])('a malformed component window %s-%s never applies, not even after midnight', (start, end) => {
+    ['06:00', '24:30'],
+  ])(
+    'a component window %s-%s that is not HH:MM refuses the request (§3.3, §7.1)',
+    (start, end) => {
+      const plan = withEnergy(base, [
+        energy('all', '0.2'),
+        energy('night', '0.1', { timeWindows: [{ start, end }] }),
+      ]);
+      const result = resolve(plan, '2026-08-01', '2026-08-02');
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(new RegExp(`^Time window ${start}–${end} of element night .*§3\\.3`)),
+      ]);
+    },
+  );
+
+  test('a component window starting at 24:00 is empty and refuses the request (ETP-SEM-012)', () => {
     const plan = withEnergy(base, [
       energy('all', '0.2'),
-      energy('night', '0.1', { timeWindows: [{ start, end }] }),
+      energy('night', '0.1', { timeWindows: [{ start: '24:00', end: '06:00' }] }),
     ]);
-    const s = schedule(resolve(plan, '2026-08-01', '2026-08-02'));
-    expect(s.intervals.map(row)).toEqual(['2026-08-01 00:00-24:00 all 0.2']);
+    const result = resolve(plan, '2026-08-01', '2026-08-02');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([expect.stringMatching(/^ETP-SEM-012 .*24:00–06:00/)]);
+  });
+
+  test('a contract off-peak window that is not HH:MM refuses the request (§3.3)', () => {
+    const result = resolve(hphc, '2026-08-01', '2026-08-02', {
+      contract: { offPeakWindows: [{ start: '22:75', end: '24:00' }] },
+    });
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/^Contract off-peak window 22:75–24:00 .*§3\.3/),
+    ]);
   });
 
   test('several applicable components are AMBIGUOUS_COMPONENTS', () => {

@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { toConversionReport } from '../../src/domain/conversion-report.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../src/domain/schedule.ts';
-import { exportOcpiTariff221 } from '../../src/exporters/ocpi/export-tariff.ts';
+import {
+  exportOcpiTariff221,
+  exportedOcpiEnergyPrice,
+} from '../../src/exporters/ocpi/export-tariff.ts';
 import { validateOcpiTariff221 } from '../../src/validation/ocpi/validate-tariff.ts';
 
 const timeZone = 'Europe/Paris';
@@ -245,7 +248,7 @@ describe('exportOcpiTariff221', () => {
     expect(result.unmappedFeatures[0]?.detail).toContain('excise');
   });
 
-  test('reports the rounding of an extracted price with the exact quotient and the delta', () => {
+  test('reports the rounding of an extracted price with its exact delta on the source price', () => {
     const result = exportOcpiTariff221(
       schedule(
         [
@@ -267,9 +270,62 @@ describe('exportOcpiTariff221', () => {
         category: 'PRECISION_LOSS',
         source: 'v2026-02/energy-00:00',
         detail:
-          'Source price 0.1900 / 1.2 = 0.15833333333333333333 is exported as 0.1583 (delta -0.00003333333333333333)',
+          'Source price 0.1900 / 1.2 is exported as 0.1583 (0.1583 × 1.2 = 0.18996, delta -0.00004 on the source price)',
       },
     ]);
+  });
+
+  test('reports PRECISION_LOSS when the VAT quotient needs more than 20 significant digits', () => {
+    // 1.2 × (0.1234 + 1e-25): the quotient rounds to 0.1234 at 20 significant digits.
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.14808000000000000000000012']), {
+        priceBasis: 'TAX_INCLUDED',
+      }),
+      options,
+    );
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(0.1234);
+    const precision = result.unmappedFeatures.filter((f) => f.code === 'PRICE_PRECISION');
+    expect(precision).toEqual([
+      {
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: 'v2026-02/energy-00:00',
+        detail:
+          'Source price 0.14808000000000000000000012 / 1.2 is exported as 0.1234 ' +
+          '(0.1234 × 1.2 = 0.14808, delta -1.2e-25 on the source price)',
+      },
+    ]);
+  });
+
+  test('reports PRECISION_LOSS when the VAT rate itself needs more than 20 significant digits', () => {
+    // 0.14808 / 1.200000000000000000001 is not 0.1234; a divisor rounded to
+    // 20 significant digits (1.2) would hide the loss.
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.14808']), { priceBasis: 'TAX_INCLUDED' }),
+      { ...options, vatRatePercent: '20.0000000000000000001' },
+    );
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(0.1234);
+    const precision = result.unmappedFeatures.filter((f) => f.code === 'PRICE_PRECISION');
+    expect(precision).toEqual([
+      expect.objectContaining({
+        category: 'PRECISION_LOSS',
+        source: 'v2026-02/energy-00:00',
+        detail: expect.stringMatching(
+          /^Source price 0\.14808 \/ 1\.200000000000000000001 is exported as 0\.1234 .*delta 1\.234e-22 /,
+        ),
+      }),
+    ]);
+  });
+
+  test('reports no PRECISION_LOSS for a long tax-included price whose quotient has 4 decimals', () => {
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', '0.14808000000000000000000000']), {
+        priceBasis: 'TAX_INCLUDED',
+      }),
+      options,
+    );
+    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(0.1234);
+    expect(result.unmappedFeatures.map((f) => f.code)).toEqual(['TAXES']);
   });
 
   test('passes 4-decimal tax-excluded prices through unchanged', () => {
@@ -454,5 +510,158 @@ describe('exportOcpiTariff221 findings', () => {
     expect(result.status).toBe('UNSUPPORTED');
     expect(toConversionReport(result, reportSource).status).toBe('UNSUPPORTED');
     expect(findingsOf(result)).toEqual(findings);
+  });
+});
+
+/** A decimal string as an integer mantissa and a count of decimals. */
+function scaled(value: string): { readonly mantissa: bigint; readonly decimals: number } {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+  if (match === null) throw new Error(`not a plain decimal: ${value}`);
+  const [, sign = '', integer = '', fraction = ''] = match;
+  return { mantissa: BigInt(`${sign}${integer}${fraction}`), decimals: fraction.length };
+}
+
+function plain(mantissa: bigint, decimals: number): string {
+  const negative = mantissa < 0n;
+  const digits = (negative ? -mantissa : mantissa).toString().padStart(decimals + 1, '0');
+  const body = decimals === 0 ? digits : `${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`;
+  return negative ? `-${body}` : body;
+}
+
+/**
+ * Reference for the exported price: `price / (1 + rate / 100)` rounded half-even
+ * to 4 decimals, from an integer quotient and remainder, with no finite precision.
+ */
+function referenceVatExtracted(price: string, ratePercent: string): string {
+  const source = scaled(price);
+  const rate = scaled(ratePercent);
+  const rateScale = 10n ** BigInt(rate.decimals + 2);
+  // price × 10^4 / ((rateScale + rate) / rateScale), as num / den with den > 0.
+  const num = source.mantissa * 10n ** 4n * rateScale;
+  const den = (rateScale + rate.mantissa) * 10n ** BigInt(source.decimals);
+  if (den <= 0n) throw new Error('reference expects a positive divisor');
+  const negative = num < 0n;
+  const magnitude = negative ? -num : num;
+  let quotient = magnitude / den;
+  const twiceRemainder = 2n * (magnitude % den);
+  if (twiceRemainder > den || (twiceRemainder === den && quotient % 2n === 1n)) quotient += 1n;
+  return plain(negative && quotient !== 0n ? -quotient : quotient, 4);
+}
+
+/** The exported price as a 4-decimal string, a negative zero written as zero. */
+function exported(price: string, ratePercent: string): string | undefined {
+  const value = exportedOcpiEnergyPrice(price, 'TAX_INCLUDED', ratePercent);
+  if (value === undefined) return undefined;
+  return value.isZero() ? '0.0000' : value.toFixed(4);
+}
+
+/** `(k ± 0.00005) × (1 + rate / 100)`, the half unit away from zero: its quotient is a tie. */
+function tiePrice(k: string, ratePercent: string, half: boolean): string {
+  const base = scaled(k);
+  const rate = scaled(ratePercent);
+  const rateScale = 10n ** BigInt(rate.decimals + 2);
+  const fourDecimals = base.mantissa * 10n ** BigInt(4 - base.decimals);
+  // (2 × fourDecimals + half) / (2 × 10^4) × (rateScale + rate) / rateScale
+  // = (2 × fourDecimals + half) × 5 × (rateScale + rate) / (10^5 × rateScale).
+  const mantissa =
+    (2n * fourDecimals + (half ? (k.startsWith('-') ? -1n : 1n) : 0n)) *
+    5n *
+    (rateScale + rate.mantissa);
+  return plain(mantissa, 5 + rate.decimals + 2);
+}
+
+function mulberry32(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe('exportedOcpiEnergyPrice rounds the VAT-extracted price exactly', () => {
+  test.each([
+    ['a large price with one significant digit', '1000000000000000000000000000000', '20'],
+    ['a large power of ten', '10000000000000000000', '20'],
+    ['a large price and a long rate', '123456789012345678901234', '5.5'],
+    ['a large negative price', '-1000000000000000000000000000000', '20'],
+  ])('rounds %s correctly', (_, price, rate) => {
+    expect(exported(price, rate)).toBe(referenceVatExtracted(price, rate));
+  });
+
+  test.each([
+    ['0.1234', '20'],
+    ['0.1235', '20'],
+    ['123456789012345.1234', '20'],
+    ['123456789012345.1235', '5.5'],
+    ['98765432109876543210.9999', '19.6'],
+    ['-0.1234', '20'],
+    ['-0.1235', '20'],
+    ['-123456789012345.1235', '5.5'],
+  ])('rounds the exact tie next to %s at %s percent half-even', (k, rate) => {
+    const price = tiePrice(k, rate, true);
+    const reference = referenceVatExtracted(price, rate);
+    // Half-even keeps an even 4th digit and moves an odd one away from zero.
+    const lastDigit = Number(k.at(-1));
+    const expected =
+      lastDigit % 2 === 0 ? k : plain(scaled(k).mantissa + (k.startsWith('-') ? -1n : 1n), 4);
+    expect(reference).toBe(expected);
+    expect(exported(price, rate)).toBe(reference);
+  });
+
+  test.each([
+    ['0.1234', '20'],
+    ['10000000000000000000.1235', '20'],
+    ['-10000000000000000000.1234', '7.25'],
+  ])('rounds a price one unit above and below the tie above %s', (k, rate) => {
+    const tie = scaled(tiePrice(k, rate, true));
+    for (const offset of [1n, -1n]) {
+      const price = plain(tie.mantissa + offset, tie.decimals);
+      expect(exported(price, rate)).toBe(referenceVatExtracted(price, rate));
+    }
+  });
+
+  test('leaves a tax-excluded price to the 4-decimal rounding of the price itself', () => {
+    expect(exportedOcpiEnergyPrice('0.12345', 'TAX_EXCLUDED', '20')?.toFixed(4)).toBe('0.1234');
+    expect(exportedOcpiEnergyPrice('-0.12355', 'TAX_EXCLUDED', '20')?.toFixed(4)).toBe('-0.1236');
+    expect(
+      exportedOcpiEnergyPrice('1000000000000000000000000000000', 'TAX_EXCLUDED', '20')?.toFixed(4),
+    ).toBe('1000000000000000000000000000000.0000');
+  });
+
+  test('matches the exact reference on seeded random prices and rates', () => {
+    const random = mulberry32(0x0c9158);
+    const digits = (count: number) =>
+      Array.from({ length: count }, () => Math.floor(random() * 10)).join('');
+    const mismatches: string[] = [];
+    for (let i = 0; i < 4000; i += 1) {
+      const integerDigits = 1 + Math.floor(random() * 32);
+      const decimals = Math.floor(random() * 12);
+      const sign = random() < 0.3 ? '-' : '';
+      const rate = `${Math.floor(random() * 100)}${random() < 0.5 ? `.${digits(1 + Math.floor(random() * 6))}` : ''}`;
+      const price =
+        i % 2 === 0
+          ? `${sign}${digits(integerDigits)}${decimals === 0 ? '' : `.${digits(decimals)}`}`
+          : tiePrice(`${sign}${digits(integerDigits)}.${digits(4)}`, rate, true);
+      const actual = exported(price, rate);
+      const reference = referenceVatExtracted(price, rate);
+      if (actual !== reference) mismatches.push(`${price} @ ${rate}%: ${actual} != ${reference}`);
+    }
+    expect(mismatches.slice(0, 5)).toEqual([]);
+  });
+});
+
+describe('exportOcpiTariff221 rounds the VAT-extracted price exactly', () => {
+  test('writes the correctly rounded price of a large tax-included price', () => {
+    const price = '1000000000000000000000000000000';
+    const result = exportOcpiTariff221(
+      schedule(day('2026-06-10', ['00:00', '24:00', price]), { priceBasis: 'TAX_INCLUDED' }),
+      options,
+    );
+    const rounding = result.unmappedFeatures.find(
+      (f) => f.code === 'PRICE_PRECISION' && !f.detail.includes('JSON number'),
+    );
+    expect(rounding?.detail).toContain(`is exported as ${referenceVatExtracted(price, '20')} `);
   });
 });
