@@ -1695,6 +1695,54 @@
       }
     },
     {
+      "id": "resolution/exclusive-missing-inputs-calendar-first",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "exclusive-composition",
+        "missing-observation",
+        "contract-time-bands",
+        "schedule-gaps"
+      ],
+      "specSections": ["7.2", "7.3"],
+      "description": "An EXCLUSIVE group whose first candidate reads a calendar value that is not observed and whose second needs contract off-peak windows that are not given: the first candidate in document order gives the reason, MISSING_CALENDAR_VALUE.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-missing-inputs-calendar-first.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-missing-inputs-calendar-first.json"
+      }
+    },
+    {
+      "id": "resolution/exclusive-missing-inputs-contract-first",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "exclusive-composition",
+        "missing-observation",
+        "contract-time-bands",
+        "schedule-gaps"
+      ],
+      "specSections": ["7.2", "7.3"],
+      "description": "The same two candidates in the other order: the contract time band comes first in document order, so the span is a MISSING_CONTRACT_PARAMETER gap, not MISSING_CALENDAR_VALUE.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-missing-inputs-contract-first.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-missing-inputs-contract-first.json"
+      }
+    },
+    {
       "id": "resolution/exclusive-group-without-match",
       "kind": "resolution",
       "category": "component-composition",

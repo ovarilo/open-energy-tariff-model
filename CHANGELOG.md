@@ -105,7 +105,10 @@
   meeting one gives the reason. "As found" admitted either reason when an `EXCLUSIVE` ambiguity
   and a missing calendar value met; a schedule that gave `AMBIGUOUS_COMPONENTS` there no longer
   conforms, even though `resolvePlan` already gave the new reason. The resolution case
-  `resolution/exclusive-missing-input-over-ambiguity` shows it.
+  `resolution/exclusive-missing-input-over-ambiguity` shows it;
+  `resolution/exclusive-missing-inputs-calendar-first` and
+  `resolution/exclusive-missing-inputs-contract-first` show the first-candidate rule, with the
+  same two candidates in both orders.
 - Every gap reason and the resolver's ETP-SEM-016 refusal now have a resolution case:
   `NO_EFFECTIVE_VERSION` between two versions, `MISSING_CONTRACT_PARAMETER` without a contract,
   `NO_APPLICABLE_COMPONENT` from an `EXCLUSIVE` group with no match next to a group that
