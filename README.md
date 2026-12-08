@@ -8,7 +8,7 @@ holds:
    Tempo day colours) that select their prices, with JSON Schemas, examples and conformance
    cases ([`spec/`](spec/README.md));
 2. its **TypeScript reference implementation**: importers from existing representations
-   (Gladys energy-contracts v1, native OCPI 2.2.1 tariffs), validation, resolution over a
+   (Gladys energy-contracts v1 and v2, native OCPI 2.2.1 tariffs), validation, resolution over a
    bounded period, and an **OCPI 2.2.1 exporter** producing time-bounded tariffs that EV
    charging software, such as the [EV Charge Ledger](https://github.com/juherr/ev-charge-ledger),
    can price.
@@ -49,8 +49,10 @@ credentials: `test:ledger` (a local EV Charge Ledger, see
   tariff plans, contracts, calendar observation snapshots, resolved schedules and conversion
   reports, synthetic examples, and conformance cases run by `tests/spec`.
 - **Validation**: schema validation and the semantic rules (`ETP-SEM-NNN`) of the RFC.
-- **Gladys import**: a Gladys energy-contracts v1 contract into an ETP plan and contract terms,
-  with a conversion report (tax-included basis, integer scaling, inclusive end dates).
+- **Gladys import**: a Gladys energy-contracts v1 or v2 contract into an ETP plan and contract
+  terms, with a conversion report (tax-included basis, integer scaling, inclusive end dates; for
+  v2, first-match rules, back-filled spans and calendar fallbacks, see
+  [docs/sources/gladys.md](docs/sources/gladys.md)).
 - **Native OCPI import**: OCPI 2.2.1 tariffs kept verbatim for passthrough, emitted again byte
   for byte from their bytes (RFC Section 12.4), and mapped to an ETP plan with OCPI's first-match
   order and every loss reported.

@@ -1,0 +1,267 @@
+{
+  "templates": [
+    {
+      "key": "synthetic-base",
+      "variant": "6",
+      "name": { "en": "synthetic-base 6 kVA", "fr": "synthetic-base 6 kVA" },
+      "country": "FR",
+      "currency": "EUR",
+      "timezone": "Europe/Paris",
+      "pricing_mode": "rules",
+      "version": "2026-08-01",
+      "contract_type": "base",
+      "subscribed_power": 6,
+      "power_unit": "kVA",
+      "calendars": [],
+      "inputs": [],
+      "tariff": {
+        "tariff_version": 1,
+        "components": [
+          {
+            "key": "energy",
+            "kind": "consumption",
+            "rules": [
+              { "price": 0.18, "when": { "dates": { "from": "2026-02-01", "to": "2026-07-31" } } }
+            ],
+            "fallback": { "price": 0.2 }
+          },
+          {
+            "key": "subscription",
+            "kind": "fixed",
+            "amount": 15.5,
+            "per": "month",
+            "when": { "dates": { "from": "2026-08-01" } }
+          },
+          {
+            "key": "subscription-1970-01-01",
+            "kind": "fixed",
+            "amount": 15.5,
+            "per": "month",
+            "when": { "dates": { "from": "1970-01-01", "to": "2026-01-31" } }
+          },
+          {
+            "key": "subscription-2026-02-01",
+            "kind": "fixed",
+            "amount": 15,
+            "per": "month",
+            "when": { "dates": { "from": "2026-02-01", "to": "2026-07-31" } }
+          }
+        ]
+      }
+    },
+    {
+      "key": "synthetic-peak-off-peak",
+      "variant": "6",
+      "name": { "en": "synthetic-peak-off-peak 6 kVA", "fr": "synthetic-peak-off-peak 6 kVA" },
+      "country": "FR",
+      "currency": "EUR",
+      "timezone": "Europe/Paris",
+      "pricing_mode": "rules",
+      "version": "2026-08-01",
+      "contract_type": "peak-off-peak",
+      "subscribed_power": 6,
+      "power_unit": "kVA",
+      "calendars": [],
+      "inputs": [
+        {
+          "key": "off_peak_slots",
+          "type": "time_intervals",
+          "required": true,
+          "label": {
+            "en": "Off-peak hours",
+            "fr": "Heures creuses",
+            "de": "Nebenzeiten",
+            "es": "Horas valle"
+          }
+        }
+      ],
+      "tariff": {
+        "tariff_version": 1,
+        "components": [
+          {
+            "key": "energy",
+            "kind": "consumption",
+            "rules": [
+              {
+                "label": "off-peak",
+                "when": {
+                  "time": "{{input:off_peak_slots}}",
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.15
+              },
+              {
+                "label": "peak",
+                "price": 0.24,
+                "when": { "dates": { "from": "2026-02-01", "to": "2026-07-31" } }
+              },
+              {
+                "label": "off-peak",
+                "when": { "time": "{{input:off_peak_slots}}" },
+                "price": 0.162
+              }
+            ],
+            "fallback": { "label": "peak", "price": 0.26 }
+          },
+          {
+            "key": "subscription",
+            "kind": "fixed",
+            "amount": 16.1,
+            "per": "month",
+            "when": { "dates": { "from": "2026-08-01" } }
+          },
+          {
+            "key": "subscription-1970-01-01",
+            "kind": "fixed",
+            "amount": 16.1,
+            "per": "month",
+            "when": { "dates": { "from": "1970-01-01", "to": "2026-01-31" } }
+          },
+          {
+            "key": "subscription-2026-02-01",
+            "kind": "fixed",
+            "amount": 15.6,
+            "per": "month",
+            "when": { "dates": { "from": "2026-02-01", "to": "2026-07-31" } }
+          }
+        ]
+      }
+    },
+    {
+      "key": "synthetic-tempo",
+      "variant": "6",
+      "name": { "en": "synthetic-tempo 6 kVA", "fr": "synthetic-tempo 6 kVA" },
+      "country": "FR",
+      "currency": "EUR",
+      "timezone": "Europe/Paris",
+      "pricing_mode": "rules",
+      "version": "2026-08-01",
+      "contract_type": "edf-tempo",
+      "subscribed_power": 6,
+      "power_unit": "kVA",
+      "calendars": ["tempo"],
+      "inputs": [],
+      "tariff": {
+        "tariff_version": 1,
+        "components": [
+          {
+            "key": "energy",
+            "kind": "consumption",
+            "rules": [
+              {
+                "label": "red peak",
+                "when": {
+                  "calendar": { "tempo": "red" },
+                  "time": [["06:00", "22:00"]],
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.6
+              },
+              {
+                "label": "red off-peak",
+                "when": {
+                  "calendar": { "tempo": "red" },
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.156
+              },
+              {
+                "label": "white peak",
+                "when": {
+                  "calendar": { "tempo": "white" },
+                  "time": [["06:00", "22:00"]],
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.185
+              },
+              {
+                "label": "white off-peak",
+                "when": {
+                  "calendar": { "tempo": "white" },
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.144
+              },
+              {
+                "label": "blue peak",
+                "when": {
+                  "calendar": { "tempo": "blue" },
+                  "time": [["06:00", "22:00"]],
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.15
+              },
+              {
+                "label": "blue off-peak",
+                "when": {
+                  "calendar": { "tempo": "blue" },
+                  "dates": { "from": "2026-02-01", "to": "2026-07-31" }
+                },
+                "price": 0.12
+              },
+              {
+                "label": "off-peak",
+                "price": 0.12,
+                "when": { "dates": { "from": "2026-02-01", "to": "2026-07-31" } }
+              },
+              {
+                "label": "red peak",
+                "when": { "calendar": { "tempo": "red" }, "time": [["06:00", "22:00"]] },
+                "price": 0.63
+              },
+              {
+                "label": "red off-peak",
+                "when": { "calendar": { "tempo": "red" } },
+                "price": 0.165
+              },
+              {
+                "label": "white peak",
+                "when": { "calendar": { "tempo": "white" }, "time": [["06:00", "22:00"]] },
+                "price": 0.19
+              },
+              {
+                "label": "white off-peak",
+                "when": { "calendar": { "tempo": "white" } },
+                "price": 0.15
+              },
+              {
+                "label": "blue peak",
+                "when": { "calendar": { "tempo": "blue" }, "time": [["06:00", "22:00"]] },
+                "price": 0.159
+              },
+              {
+                "label": "blue off-peak",
+                "when": { "calendar": { "tempo": "blue" } },
+                "price": 0.126
+              }
+            ],
+            "fallback": { "label": "off-peak", "price": 0.126 }
+          },
+          {
+            "key": "subscription",
+            "kind": "fixed",
+            "amount": 15.8,
+            "per": "month",
+            "when": { "dates": { "from": "2026-08-01" } }
+          },
+          {
+            "key": "subscription-1970-01-01",
+            "kind": "fixed",
+            "amount": 15.8,
+            "per": "month",
+            "when": { "dates": { "from": "1970-01-01", "to": "2026-01-31" } }
+          },
+          {
+            "key": "subscription-2026-02-01",
+            "kind": "fixed",
+            "amount": 15.3,
+            "per": "month",
+            "when": { "dates": { "from": "2026-02-01", "to": "2026-07-31" } }
+          }
+        ],
+        "calendars": ["tempo"]
+      }
+    }
+  ],
+  "calendars": []
+}

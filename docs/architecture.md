@@ -65,7 +65,7 @@ src/domain/        ETP 0.1 types, calendar observations, provider port, conversi
 src/resolution/    TariffPlan + Contract + observation snapshots -> resolved schedule
 src/validation/    pivot/ (ETP schema and semantic rules), ocpi/ (OCPI 2.2.1 schema and coverage)
 src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and exporter
-src/importers/     gladys/ (Gladys v1 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1)
+src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1)
 src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthrough)
 src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
@@ -83,7 +83,7 @@ tests/             unit, architecture, spec and integration tests
 ## Data flow
 
 ```text
-Gladys contracts.json (v1)                    OCPI 2.2.1 Tariff (native)
+Gladys contracts.json (v1) / -v2.json (v2)   OCPI 2.2.1 Tariff (native)
         |                                       |                 |
         v                                       v                 v
 importers/gladys                         importers/ocpi     importers/ocpi
@@ -103,8 +103,11 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
      EV Charge Ledger  POST /api/v1/prices/estimate  (tariff_source: override)
 ```
 
-- **Import.** `importGladysContract` turns one Gladys v1 contract into a `TariffPlan` and the
-  contract terms (subscribed power, off-peak windows). `nativeOcpiToTariffPlan` maps an OCPI 2.2.1
+- **Import.** `importGladysContract` turns one Gladys contract into a `TariffPlan` and the
+  contract terms (subscribed power, off-peak windows). It detects the release asset format
+  (`detectGladysFormat`: v1 price rows, or v2 rule-engine templates) and dispatches to
+  `src/importers/gladys/v1.ts` or `v2.ts`; the v2 mapping is in
+  [docs/sources/gladys.md](sources/gladys.md). `nativeOcpiToTariffPlan` maps an OCPI 2.2.1
   tariff's ENERGY elements, in document order, to one `FIRST_MATCH` group, so the first matching
   element wins as in OCPI; an element under a restriction the pivot cannot evaluate keeps its
   place with an unknown price. It reports what it cannot carry (other dimensions, session
