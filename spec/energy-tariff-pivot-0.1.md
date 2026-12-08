@@ -109,8 +109,10 @@ names the specification version, not a revision of it: every revision of 0.1
 ### 3.2 Decimals
 
 Decimal quantities (prices, subscribed power) are JSON strings matching
-`^-?\d+(\.\d+)?$`: an optional minus sign, digits, and an optional dot followed
-by digits. No exponent, no plus sign, no thousands separator, no comma. The
+`^-?[0-9]+(\.[0-9]+)?$`: an optional minus sign, digits, and an optional dot
+followed by digits. A digit is one of the ASCII characters `0` to `9`, never
+another Unicode decimal digit; the schemas spell it `[0-9]` rather than `\d`,
+which some regular expression dialects read as any Unicode digit. No exponent, no plus sign, no thousands separator, no comma. The
 number of fractional digits is significant to the producer and MUST be kept by
 any consumer that re-emits the value (Section 9.2).
 

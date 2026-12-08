@@ -830,6 +830,29 @@
       }
     },
     {
+      "id": "schema/invalid/decimal-non-ascii-digit",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
+      "description": "A price whose last digit is ARABIC-INDIC DIGIT FIVE (U+0665): a digit is 0-9 only.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/decimal-non-ascii-digit.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "pattern"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/zoned-date-time-without-zone",
       "kind": "schema",
       "category": "structural-validation",

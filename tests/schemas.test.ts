@@ -2,10 +2,10 @@
 // 0.1 schemas (`spec/schemas/0.1`). The conformance cases of the specification
 // run in tests/validation/pivot-validate-document.test.ts.
 import { describe, expect, test } from 'vite-plus/test';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { calendarFixtureSnapshot, type CalendarFixture } from '../scripts/calendar-fixture.ts';
 import { validatePivotDocument } from '../src/index.ts';
-import { jsonFixturesIn, readJson } from './support/fixtures.ts';
+import { jsonFilesIn, jsonFixturesIn, readJson, repositoryRoot } from './support/fixtures.ts';
 
 const minimalPlan = {
   specVersion: '0.1',
@@ -126,4 +126,35 @@ describe('research fixtures', () => {
       expect(validatePivotDocument('tariff-plan', readJson(path)).ok).toBe(false);
     },
   );
+});
+
+describe('schema patterns', () => {
+  /** Every `pattern` string of a JSON value, with its JSON Pointer. */
+  function patternsOf(value: unknown, path = ''): (readonly [string, string])[] {
+    if (Array.isArray(value)) return value.flatMap((item, i) => patternsOf(item, `${path}/${i}`));
+    if (typeof value !== 'object' || value === null) return [];
+    return Object.entries(value).flatMap(([key, item]) =>
+      key === 'pattern' && typeof item === 'string'
+        ? [[`${path}/pattern`, item] as const]
+        : patternsOf(item, `${path}/${key}`),
+    );
+  }
+
+  const schemas = jsonFilesIn(join(repositoryRoot, 'spec', 'schemas', '0.1'));
+  const patterns = schemas.flatMap((path) =>
+    patternsOf(readJson(path)).map(([pointer, pattern]) => [
+      `${basename(path)}#${pointer}`,
+      pattern,
+    ]),
+  );
+
+  test('finds the patterns of the 0.1 schemas', () => {
+    expect(patterns.length).toBeGreaterThan(0);
+  });
+
+  // `\d` is ASCII in ECMA-262 but matches every Unicode digit in other
+  // dialects (Python `re`, for one); `[0-9]` reads the same everywhere (§3.2).
+  test.each(patterns)('%s spells digits as [0-9], never \\d', (_where, pattern) => {
+    expect(pattern).not.toContain('\\d');
+  });
 });

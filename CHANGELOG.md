@@ -87,6 +87,10 @@
   `schema/invalid/instant-without-offset` shows it. Not marked breaking: §3.3 already required
   these values to be valid dates and RFC 3339 instants, and the reference validator already
   asserted the formats; a validator that only annotated them was accepting invalid documents.
+- The ETP 0.1 schema patterns spell a digit `[0-9]` instead of `\d`, and RFC §3.2 says a digit
+  is ASCII `0` to `9`: a validator whose regular expressions are not ECMA-262 (Python `re`, for
+  one) no longer accepts other Unicode digits in prices, dates or times. ECMA-262 `\d` already
+  meant `[0-9]`, so no document valid for an ECMA-262 validator changes validity.
 
 ### Added
 
