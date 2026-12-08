@@ -190,7 +190,11 @@ A schema case validates one document against one schema of `../schemas/0.1/`.
 ### How a schema case is judged
 
 The runner validates the document with a JSON Schema 2020-12 validator that
-collects all errors, not only the first.
+collects all errors, not only the first, and asserts the formats `date`,
+`date-time`, `uri` and `json-pointer` (specification section 1.3): a validator
+that only collects `format` as an annotation fails the cases
+`schema/invalid/local-date-february-30`, `schema/invalid/instant-without-offset`
+and `schema/invalid/finding-path-not-json-pointer`.
 
 - A case expecting `valid: true` passes when the validator reports no error.
 - A case expecting `valid: false` passes when the document is rejected, an

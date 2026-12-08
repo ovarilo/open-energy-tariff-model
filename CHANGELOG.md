@@ -82,6 +82,11 @@
   changes class. Non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7
   is the rule); Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and
   demand charges (#88).
+- RFC §1.3 requires a validator of ETP documents to assert the `date`, `date-time`, `uri` and
+  `json-pointer` formats, which JSON Schema 2020-12 leaves optional; the new schema case
+  `schema/invalid/instant-without-offset` shows it. Not marked breaking: §3.3 already required
+  these values to be valid dates and RFC 3339 instants, and the reference validator already
+  asserted the formats; a validator that only annotated them was accepting invalid documents.
 
 ### Added
 

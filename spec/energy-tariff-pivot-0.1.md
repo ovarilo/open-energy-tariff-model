@@ -51,8 +51,13 @@ document schema.
 ### 1.3 Sources of truth
 
 This prose is normative. The JSON Schemas enforce the structure of each
-document; a document that fails its schema is not an ETP document. Rules that a
-schema cannot express are listed in Section 13 with stable codes. Where this
+document; a document that fails its schema is not an ETP document. The schemas
+use the `format` keyword for the formats `date`, `date-time`, `uri` and
+`json-pointer`, and some values (an instant, a local date such as February 30)
+are checked by it alone. JSON Schema 2020-12 makes format assertion optional;
+a validator of ETP documents MUST assert these four formats, so a value that
+does not conform to its format fails the schema like a value that fails a
+pattern. Rules that a schema cannot express are listed in Section 13 with stable codes. Where this
 prose and a schema disagree, the disagreement is a defect of this draft and is
 resolved in favour of the prose in the next revision.
 
