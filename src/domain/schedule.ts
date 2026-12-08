@@ -20,7 +20,7 @@ export interface ResolvedSchedule {
    * local midnight so that it lies within one local date.
    */
   readonly intervals: readonly ResolvedInterval[];
-  /** Tariff versions used, in order of first use. */
+  /** Versions that price at least one interval, each once, in the order of the first interval each prices (specification §7.5). */
   readonly versionIds: readonly string[];
 }
 
