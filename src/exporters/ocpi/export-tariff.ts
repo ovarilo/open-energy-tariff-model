@@ -73,8 +73,7 @@ export function exportOcpiTariff221(
     ]);
   }
 
-  const divisor =
-    schedule.priceBasis === 'TAX_INCLUDED' ? new Exact(1).plus(rate.div(100)) : undefined;
+  const divisor = schedule.priceBasis === 'TAX_INCLUDED' ? vatDivisor(rate) : undefined;
   const prices = exportedPrices(schedule.intervals, divisor);
   if (prices.invalid.length > 0) {
     return refused(
@@ -176,7 +175,15 @@ export function exportedOcpiEnergyPrice(
   if (priceBasis === 'TAX_EXCLUDED') return roundOcpiPrice(source);
   const rate = parseDecimal(vatRatePercent);
   if (rate === undefined) return undefined;
-  return roundOcpiPrice(quotient(source, new Exact(1).plus(rate.div(100))));
+  return roundOcpiPrice(quotient(source, vatDivisor(rate)));
+}
+
+/**
+ * `1 + rate / 100`, exact whatever the number of digits of the rate: dividing
+ * by 100 only shifts the exponent, so no rounding context applies.
+ */
+function vatDivisor(rate: Decimal): Decimal {
+  return new Unrounded(1).plus(new Unrounded(rate).div(100));
 }
 
 /**
