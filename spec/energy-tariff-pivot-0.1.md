@@ -810,7 +810,10 @@ Documents do not carry a revision: every revision of 0.1 keeps `specVersion`
 when it conforms (Section 15) to the RFC and schemas of that revision's tag. A
 later revision of the same draft version MAY make such a document
 non-conforming or change its meaning; the changelog of this repository marks
-every such change as breaking.
+every such change as breaking. A revision that specifies an outcome the
+previous one left open is such a change when an output or document that
+conformed before no longer conforms, whatever the reference implementation
+already did (Section 1.3).
 
 ETP defines no revision negotiation. A consumer validates a document against
 the revision it implements, and says which one in its own documentation.

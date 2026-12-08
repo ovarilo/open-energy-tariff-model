@@ -133,6 +133,12 @@ table and the `$comment` of every schema of `schemas/0.1/` carry the same label;
   changed outcome of an existing case). It needs a new label, and its
   changelog entry starts with **Breaking:** and names the RFC section.
 
+Specifying an outcome that the previous revision left open (a choice between
+two reasons, a written form, a refusal it did not require) is classified by the
+same test: if some document or output that conformed to the previous revision
+no longer conforms, the change is incompatible, whatever the reference
+implementation already did (the code is not normative, RFC Section 1.3).
+
 A document that uses a compatible addition is still refused by a consumer of
 the previous revision: the schemas are closed, so it is refused, never misread.
 
@@ -142,7 +148,8 @@ then marked tagged. Editorial changes after a tag keep the label and the tagged
 mark. The first normative change after a tag raises `N` by one and sets the row
 back to "in preparation", in the same pull request as its changelog entry;
 later normative changes before the next tag keep that label. Publishing a revision is one
-commit that marks the RFC status row as tagged, with its date, and renames the
+commit that marks the RFC status row as tagged, with its date, sets the RFC
+`Date` row to that date, and renames the
 changelog's `## Unreleased` section to `## ETP 0.1.0-alpha.N - YYYY-MM-DD`,
 then the tag `etp-v0.1.0-alpha.N` on that commit.
 

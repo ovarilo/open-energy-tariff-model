@@ -35,8 +35,9 @@ Facts that constrain the answer:
    `tests/spec/revision-label.test.ts` checks that the three agree and that `MAJOR.MINOR` equals
    `SPEC_VERSION`.
 2. **Pinning.** A revision is published as the git tag `etp-v<label>` (for example
-   `etp-v0.1.0-alpha.1`) on a commit that marks the RFC status row as tagged with its date and
-   renames `## Unreleased` in `CHANGELOG.md` to `## ETP <label> - YYYY-MM-DD`. The tag fixes the
+   `etp-v0.1.0-alpha.1`) on a commit that marks the RFC status row as tagged with its date, sets
+   the RFC `Date` row to that date and renames `## Unreleased` in `CHANGELOG.md` to
+   `## ETP <label> - YYYY-MM-DD`. The tag fixes the
    RFC, schemas, examples and conformance cases of the revision. It is never moved or reused. No
    tag is created by this decision.
 3. **Documents carry no revision.** `specVersion` keeps the value `"0.1"` in every revision of
@@ -56,10 +57,17 @@ Facts that constrain the answer:
      (`ETP-SEM-025 SCHEDULE_COVERAGE`).
 
    The question is always asked about documents of the previous revision, so the same edit can
-   fall in either normative class. For the pending #79 (the `provenance.licence` value when a
-   source states no licence): allowing `NOASSERTION` beside the plain-words statement is
-   compatible; requiring one of the two and refusing the other is incompatible, because documents
-   written with the refused form stop conforming.
+   fall in either normative class. For #79 (the `provenance.licence` value when a source states
+   no licence): allowing `NOASSERTION` beside the plain-words statement is compatible; requiring
+   one of the two and refusing the other is incompatible, because documents written with the
+   refused form stop conforming.
+
+   Specifying an outcome that the previous revision left open (a choice between two reasons, a
+   written form, a refusal it did not require) is classified by the same test. If some document
+   or output that conformed to the previous revision no longer conforms, the change is
+   incompatible, whatever the reference implementation already did: the code is not normative
+   (RFC Section 1.3). It is compatible only when every outcome the previous revision admitted is
+   still admitted.
 
 5. **When the label moves.** The tree carries the label of its latest revision, marked "in
    preparation" in the RFC status row until that revision is tagged, then marked tagged. Editorial
