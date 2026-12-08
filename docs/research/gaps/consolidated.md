@@ -457,6 +457,75 @@ declarative sentence without MUST or SHOULD is marked as such.
    select by declared annual consumption; EnergieID and tariff-core accumulate
    metered energy. ETP-NEXT-002.
 
+## Proposed scope of the next RFC revision
+
+A proposal, not a decision: nothing here changes `spec/` or tags anything.
+
+**Which revision.** ADR 0003 labels revisions of a draft `0.1.0-alpha.N` and
+rejects a patch level, so there is no "0.1.1". `0.1.0-alpha.1` is still in
+preparation (spec/README.md, RFC status row) and already holds #116-#118
+under `## Unreleased`. The changes below land in alpha.1 if they merge before
+it is tagged (#119 gates the tag), otherwise in alpha.2. `specVersion` stays
+`"0.1"`. While the major version is 0, §10.2 says "any minor version MAY change
+incompatibly", so a breaking change does not force 0.2; every deferral below
+has a design or evidence reason, not a compatibility one. Classes follow ADR
+0003 item 4: a change is compatible "only when every outcome the previous
+revision admitted is still admitted", conversion reports included.
+
+**Settle first: three policies that change every importer's status.** The
+five source manifests still to write (one per Phase B importer)
+pin expected statuses and findings, and these three flip them:
+
+| Issue | Decision                                                  | Class                                                                                                                                                                                                                       |
+| ----- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #134  | how a JSON-number price is read (§3.2, §9.1)              | **Breaking** for reports: a mandatory ASSUMPTION makes today's OET output (no finding) and Gladys output (note only) non-conformant.                                                                                         |
+| #139  | whether a display-only field forbids LOSSLESS (§12.1-12.3) | Compatible if it adds a non-loss category; **Breaking** if it requires one or forbids UNMAPPED_FIELD for such fields. Gladys v2 goes PARTIAL → LOSSLESS. The semantic case `conversion-report-lossless-with-loss` uses PRECISION_LOSS and is unaffected. |
+| #141  | missing zone, currency or tax basis                       | Importer policy (`docs/architecture.md` or an ADR), no label, unless it amends §3.4, §9.3 or §12.3; turning the §12.3 SHOULD into a MUST is **Breaking**.                                                                   |
+
+The statuses already disagree on one concept. §12.3 says only "A converter
+whose assumption changes a price SHOULD report the result as `PARTIAL`", and no
+shared list says which assumptions set a price:
+
+- caller-supplied tax basis: OET `PRICE_BASIS_FROM_CALLER` is price-setting,
+  so PARTIAL (#128, by review decision); BO4E `CALLER_PRICE_BASIS` and
+  `CALLER_TIME_ZONE` are not, so LOSSLESS stays possible (#129,
+  `src/importers/bo4e/plan.ts` on its branch); EnergieID's inferred
+  `PRICE_BASIS_FROM_MODEL` keeps LOSSLESS (#126);
+- validity sentinels lower no status: BO4E reads `enddatum` `9999-12-31` as an
+  open end (`END_OF_TIME_AS_OPEN_END`, #129), OET writes `0001-01-01` for a
+  missing start (`VALID_FROM_NOT_STATED`, #128);
+- BO4E's HT/NT register bands carried as contract time bands
+  (`REGISTER_BANDS_AS_CONTRACT_TIME_BANDS`) are not price-setting either.
+
+#141 owns that list; #134 and #139 apply it.
+
+**In scope.**
+
+| Issue | Change                                                         | Class                                                                                                         | Importer statuses                                     |
+| ----- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| #131  | recurring annual condition (§4.6)                              | compatible: new optional condition                                                                            | TC, OET, BO4E Tarif UNSUPPORTED → importable          |
+| #135  | holiday condition naming a published set (§4.6)               | compatible; the holiday-set source (named set vs calendar observations, §4.6 note) is decided in the issue    | TC-005, BO4E-002 UNSUPPORTED → importable             |
+| #136  | QUARTER, HALF_YEAR; optional proration policy (§4.7)          | compatible: new enum values, optional member                                                                  | TC-006, EID-011, BO4E-016 PARTIAL → LOSSLESS possible |
+| #94   | optional `effective.from` (§4.3)                               | compatible if optional; **Breaking** if one sentinel becomes normative (OET writes `0001-01-01`, OCPI importer `1970-01-01`) | OET and OCPI importer outputs change hash once mapped |
+| #138  | optional informative `applicability` (§4.1)                    | compatible: new optional member, never read by resolution                                                     | BO4E several regions UNSUPPORTED → importable         |
+| #133  | plan-level price scope only (§4.1, §9.3)                       | compatible if optional with today's reading as default                                                        | BO4E-007 (mako) can state its scope instead of a loss |
+
+Each needs new schema cases and conformance cases for the new member; no
+existing case changes outcome.
+
+**Deferred.**
+
+- OCPI 2.2.1 cannot carry it at export: tiers #89, demand #88, index prices
+  #26, feed-in #137. The Ledger prices only what the exporter emits, so the
+  pivot would hold prices nothing downstream can use.
+- Design question open: registers #132 (qualifier or one plan per register,
+  design question 6); plan composition, the second half of #133; version
+  lifecycle #22 (excluding `effective.to` from content identity changes every
+  hash: **Breaking**, §10.1); contract segments and sub-day starts #21; tax
+  rates #84 (its rate selector depends on #141 and §9.3).
+- Evidence too thin: relative modifiers #140 (two minor gaps) becomes an
+  Annex E question only.
+
 ## Inconsistencies between the five gap files
 
 - **One concept, five categories.** JSON-number prices are `upstream-ambiguity`
