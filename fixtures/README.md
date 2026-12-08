@@ -28,6 +28,13 @@ repository and transform it in memory; see
 | `research/*.json`                                          | synthetic         | CC0-1.0    | n/a                                        |
 | `refresh/tempo-subscriptions.synthetic.json`               | synthetic         | CC0-1.0    | `tempo:refresh` example subscriptions      |
 
+`sources/bo4e/gaps/*.json` are experimental: each demonstrates an ETP 0.1 gap
+listed in [docs/research/gaps/bo4e.md](../docs/research/gaps/bo4e.md), and
+`tests/importers/bo4e.test.ts` pins how the importer treats it today. They are
+not conformance cases. `preis-trailing-zero.json` (#134),
+`tarifpreisblatt-messpreis-quartal.json` (#136) and `tarif-two-regions.json`
+(#138) back open spec issues.
+
 ## Gladys v1-shape input
 
 ### `sources/gladys/contracts-v1.synthetic-6kva.json` (synthetic, CC0-1.0)
@@ -122,8 +129,9 @@ files; they check the SHA-256 first and transform the data in memory only.
   hupe1980/mako `v0.53.0` (`8ddaf4f1c703b2074b300f0a9815a9dacbe08e04`,
   `MIT OR Apache-2.0`), see [docs/sources/bo4e.md](../docs/sources/bo4e.md).
 - **Run:** `BO4E_SCHEMAS_DIR=<BO4E-Schemas>/src/bo4e_schemas MAKO_DIR=<mako checkout> mise exec -- bun run test:bo4e-release`
-- **What it checks:** the synthetic `sources/bo4e/` BO4E fixtures are valid
-  against the schemas; mako's seed `data` and an offset-less switch time are
+- **What it checks:** the synthetic `sources/bo4e/` BO4E fixtures, and every
+  `sources/bo4e/gaps/` fixture whose `_typ` is `TARIF` or `TARIFPREISBLATT`,
+  are valid against the schemas; mako's seed `data` and an offset-less switch time are
   not; the STROM seed product imports at 0.32 EUR/kWh and 0.20 EUR/day; the
   GAS seed and the grid price sheet are refused. On 2026-12-08: 7 passed;
   of the three seed documents imported, 0 `LOSSLESS`, 1 `PARTIAL` (STROM:

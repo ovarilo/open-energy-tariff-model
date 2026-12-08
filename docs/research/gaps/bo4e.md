@@ -5,8 +5,9 @@ Found while writing `src/importers/bo4e/` (issue #65) against BO4E-Schemas
 (`3ffc604`). The machine-readable list, with full evidence URLs, is
 [bo4e.json](bo4e.json); the mapping is in
 [docs/sources/bo4e.md](../../sources/bo4e.md). Gap fixtures live in
-`fixtures/sources/bo4e/gaps/`: they are source documents the importer refuses
-or imports with losses, not ETP documents.
+`fixtures/sources/bo4e/gaps/`: they are source documents the importer refuses,
+imports with losses or reads under an assumption, not ETP documents and not
+conformance cases.
 
 ## Major
 
@@ -85,10 +86,13 @@ off by a factor of 100.
 **BO4E-GAP-010 — JSON-number decimals** (schema limitation): the producer's
 scale is lost on parsing (`31.870` → `31.87`); reported once per import as
 `DECIMAL_FROM_JSON_NUMBER`. Affects content identity, not price values.
+Fixture: `gaps/preis-trailing-zero.json` (imports `LOSSLESS` with that
+assumption; the price reads `0.3187`).
 
 **BO4E-GAP-011 — Regions** (missing pivot concept): a plan cannot record where
 it applies. One `Regionspreis` imports PARTIAL, several are refused. Proposed:
-an informative applicability block.
+an informative applicability block. Fixture: `gaps/tarif-two-regions.json`
+(refused, `MULTIPLE_REGIONS`).
 
 **BO4E-GAP-012 — Relative modifiers** (missing pivot concept):
 `RelativePreisposition` multiplies another position (0.8 = −20 %); also
@@ -108,6 +112,8 @@ windows in the contract, without which resolution yields
 **BO4E-GAP-016 — Quarterly fees and several standing charges** (schema
 limitation): `QUARTAL`/`HALBJAHR` periods are not carried; metering and billing
 fees per period become extra SUBSCRIPTION groups with an `ASSUMPTION`.
+Fixture: `gaps/tarifpreisblatt-messpreis-quartal.json` (the quarterly
+`MESSPREIS` is dropped, `FIXED_SUBSCRIPTION_CHARGE`, PARTIAL).
 
 **BO4E-GAP-017 — No licence file** in BO4E-Schemas (`pyproject.toml` says
 MIT): the schemas are not vendored, and the schema check is opt-in.

@@ -53,13 +53,20 @@ describe.skipIf(!schemasDir)('synthetic BO4E fixtures against BO4E-Schemas v2026
   });
 
   test('the gap fixtures that are BO4E documents are schema-valid', () => {
+    const schemaOf = new Map([
+      ['TARIF', 'Tarif'],
+      ['TARIFPREISBLATT', 'Tarifpreisblatt'],
+    ]);
     const dir = fixturePath('sources', 'bo4e', 'gaps');
-    for (const file of readdirSync(dir).filter((f) => f.startsWith('tarif-'))) {
-      expect([file, errors('Tarif', readFixture('sources', 'bo4e', 'gaps', file))]).toEqual([
-        file,
-        [],
-      ]);
+    const checked: string[] = [];
+    for (const file of readdirSync(dir)) {
+      const document = readFixture('sources', 'bo4e', 'gaps', file) as { _typ?: unknown };
+      const bo = schemaOf.get(String(document._typ));
+      if (bo === undefined) continue; // a mako product, not a BO4E object
+      checked.push(file);
+      expect([file, errors(bo, document)]).toEqual([file, []]);
     }
+    expect(checked.length).toBeGreaterThanOrEqual(5);
   });
 
   test('a mako productd Tarifpreisblatt writes prices as strings, off the BO4E schema', () => {

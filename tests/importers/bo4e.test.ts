@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vite-plus/test';
 import type { Contract } from '../../src/domain/contract.ts';
 import { toConversionReport } from '../../src/domain/conversion-report.ts';
@@ -13,7 +14,7 @@ import {
 } from '../../src/importers/bo4e/index.ts';
 import { resolvePlan } from '../../src/resolution/resolve-tariff.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
-import { readFixture } from '../support/fixtures.ts';
+import { fixturePath, readFixture } from '../support/fixtures.ts';
 import { consumer, edited, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 const fixture = (...path: string[]) => readFixture('sources', 'bo4e', ...path);
@@ -432,6 +433,40 @@ describe('importBo4eTarif (standard BO4E v202607)', () => {
     const groups = planOf(result).versions[0]!.componentGroups.map((g) => g.id);
     expect(groups).toEqual(['energy-unit-0', 'energy-tiered-0', 'subscription-1']);
     expect(findings(result)).toContain('UNSUPPORTED_FEATURE CONSUMPTION_TIERS');
+  });
+});
+
+/**
+ * Experimental gap fixtures: source documents that show an open spec issue.
+ * Each test pins today's behaviour so the fixture keeps demonstrating its gap;
+ * none of them is a conformance case.
+ */
+describe('BO4E gap fixtures (current behaviour, not conformance)', () => {
+  test('preis-trailing-zero.json: 31.870 loses its trailing zero on parsing (#134)', () => {
+    const file = fixturePath('sources', 'bo4e', 'gaps', 'preis-trailing-zero.json');
+    expect(readFileSync(file, 'utf8')).toContain('"wert": 31.870,');
+    const result = importBo4e(fixture('gaps', 'preis-trailing-zero.json'), STANDARD);
+    expect(result.status).toBe('LOSSLESS');
+    expect(planOf(result).versions[0]!.componentGroups[0]!.elements[0]!.priceComponents).toEqual([
+      { dimension: 'ENERGY', price: '0.3187' },
+    ]);
+    expect(findings(result)).toContain('ASSUMPTION DECIMAL_FROM_JSON_NUMBER');
+  });
+
+  test('tarifpreisblatt-messpreis-quartal.json: a quarterly Messpreis is dropped (#136)', () => {
+    const result = importBo4e(fixture('gaps', 'tarifpreisblatt-messpreis-quartal.json'), STANDARD);
+    expect(result.status).toBe('PARTIAL');
+    expect(planOf(result).versions[0]!.componentGroups.map((g) => g.id)).toEqual([
+      'energy-group',
+      'grundpreis-group',
+    ]);
+    expect(findings(result)).toContain('UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE');
+  });
+
+  test('tarif-two-regions.json: a Tarif with two regions is refused (#138)', () => {
+    const result = importBo4e(fixture('gaps', 'tarif-two-regions.json'), STANDARD);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(findings(result)).toEqual(['UNSUPPORTED_FEATURE MULTIPLE_REGIONS']);
   });
 });
 
