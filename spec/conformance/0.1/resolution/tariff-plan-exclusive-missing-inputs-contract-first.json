@@ -1,0 +1,63 @@
+{
+  "specVersion": "0.1",
+  "id": "exclusive-missing-inputs-contract-first",
+  "name": "exclusive-missing-inputs-contract-first",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "FR_TEMPO",
+      "dayStartsAt": "00:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "exclusive-missing-inputs-contract-first@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1800"
+                }
+              ]
+            },
+            {
+              "id": "blue-day",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "exclusive-missing-inputs-contract-first",
+    "licence": "CC0-1.0"
+  }
+}

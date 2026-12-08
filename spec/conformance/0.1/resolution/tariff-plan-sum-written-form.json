@@ -1,0 +1,87 @@
+{
+  "specVersion": "0.1",
+  "id": "sum-written-form",
+  "name": "sum-written-form",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "sum-written-form@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night-credit",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "12:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "-0.10"
+                }
+              ]
+            },
+            {
+              "id": "day",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "12:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "007.50"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "levies",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "levy",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "18:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.10"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "sum-written-form",
+    "licence": "CC0-1.0"
+  }
+}

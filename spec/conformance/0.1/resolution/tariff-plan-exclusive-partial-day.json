@@ -1,0 +1,79 @@
+{
+  "specVersion": "0.1",
+  "id": "exclusive-partial-day",
+  "name": "exclusive-partial-day",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "exclusive-partial-day@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            },
+            {
+              "id": "evening",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "levies",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "levy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0100"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "exclusive-partial-day",
+    "licence": "CC0-1.0"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "version-gap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2000",
+      "versionId": "version-gap@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.2000"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-03",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2200",
+      "versionId": "version-gap@2026-08-03",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.2200"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["version-gap@2026-01-01", "version-gap@2026-08-03"],
+  "gaps": [
+    {
+      "reason": "NO_EFFECTIVE_VERSION",
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-02: No version of version-gap is effective on 2026-08-02."
+    }
+  ]
+}

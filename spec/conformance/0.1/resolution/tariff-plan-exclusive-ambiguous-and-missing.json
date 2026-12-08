@@ -1,0 +1,69 @@
+{
+  "specVersion": "0.1",
+  "id": "exclusive-ambiguous-missing",
+  "name": "exclusive-ambiguous-missing",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "FR_TEMPO",
+      "dayStartsAt": "00:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "exclusive-ambiguous-missing@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "always-a",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            },
+            {
+              "id": "always-b",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2100"
+                }
+              ]
+            },
+            {
+              "id": "blue-day",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "exclusive-ambiguous-missing",
+    "licence": "CC0-1.0"
+  }
+}

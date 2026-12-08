@@ -318,7 +318,8 @@ function resolve(
         checkedPower.add(version.id);
         if (versionPower !== undefined && !samePower(versionPower, terms.subscribedPowerKva)) {
           return refuse(
-            `Contract subscribed power ${terms.subscribedPowerKva} kVA differs from ` +
+            `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ` +
+              `${terms.subscribedPowerKva} kVA differs from ` +
               `${versionPower} kVA of version ${version.id}.`,
           );
         }

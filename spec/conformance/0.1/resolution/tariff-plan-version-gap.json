@@ -1,0 +1,63 @@
+{
+  "specVersion": "0.1",
+  "id": "version-gap",
+  "name": "version-gap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "version-gap@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-08-02"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "version-gap@2026-08-03",
+      "effective": {
+        "from": "2026-08-03"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "version-gap",
+    "licence": "CC0-1.0"
+  }
+}
