@@ -111,3 +111,19 @@ fees per period become extra SUBSCRIPTION groups with an `ASSUMPTION`.
 
 **BO4E-GAP-017 — No licence file** in BO4E-Schemas (`pyproject.toml` says
 MIT): the schemas are not vendored, and the schema check is opt-in.
+
+**BO4E-GAP-018 — Grid price sheets** (missing pivot concept): a plan has no
+role per component, so it cannot say which charges are the supplier's and which
+the grid operator's. `Preisblatt*` objects are refused
+(`BO4E_OBJECT_NOT_IMPORTED`); a mako product is PARTIAL because billingd adds
+grid charges from other inputs.
+
+**BO4E-GAP-019 — Contracts** (missing pivot concept): `Vertrag` and mako
+`VERTRAG` prices are one customer's terms and price; a 0.1 Contract carries
+only resolution parameters. Refused (`BO4E_OBJECT_NOT_IMPORTED`,
+`CONTRACT_PRICE`).
+
+**BO4E-GAP-020 — Gas, heat, feed-in** (missing pivot concept): the 0.1 ENERGY
+dimension is withdrawn electricity; `FEED_IN_ENERGY` is only reserved
+(Annex C) and rejected by the 0.1 schema. Every non-`STROM` tariff is refused
+(`NOT_AN_ELECTRICITY_TARIFF`).
