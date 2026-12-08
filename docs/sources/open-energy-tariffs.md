@@ -24,11 +24,11 @@ the SDK (`packages/sdk-js/cost.mjs`, `index.mjs`).
 
 ## Inputs besides the entry
 
-| Option               | Req. | Rule                                                                                                                                                                                                            |
-| -------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priceBasis`         | yes  | Whether rates include taxes. The catalogue has no tax field; without it the result is `UNSUPPORTED`, `MISSING_DATA` `PRICE_BASIS_NOT_STATED`. When given, an `ASSUMPTION` `PRICE_BASIS_FROM_CALLER` records it. |
-| `revision`           | no   | Catalogue commit SHA; goes to `provenance.notes` and, through `openEnergyTariffsReportSource(entry, revision)`, to the report's `source.revision`.                                                              |
-| `uri`, `retrievedAt` | no   | Copied to `provenance`.                                                                                                                                                                                         |
+| Option               | Req. | Rule                                                                                                                                                                                                                                                                                             |
+| -------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `priceBasis`         | yes  | Whether rates include taxes. The catalogue has no tax field; without it the result is `UNSUPPORTED`, `MISSING_DATA` `PRICE_BASIS_NOT_STATED`. When given, an `ASSUMPTION` `PRICE_BASIS_FROM_CALLER` records it and the result is `PARTIAL` at best (the assumption sets every price, RFC §12.3). |
+| `revision`           | no   | Catalogue commit SHA; goes to `provenance.notes` and, through `openEnergyTariffsReportSource(entry, revision)`, to the report's `source.revision`.                                                                                                                                               |
+| `uri`, `retrievedAt` | no   | Copied to `provenance`.                                                                                                                                                                                                                                                                          |
 
 ## Field mapping
 
@@ -101,8 +101,8 @@ parsed, so a lexeme lost by JSON parsing cannot be detected (RFC §12.4) and no
 | `other`, any other source | words pointing at the terms in the entry notes     | —                                                                                    | `LICENSING` `LICENCE_NOT_OPEN`     |
 
 The importer never turns free-text notes ("Licence Ouverte / Etalab 2.0",
-"OGDL") into an SPDX id. `LICENSING` does not mark a loss: an `other` entry
-can be `LOSSLESS`.
+"OGDL") into an SPDX id. `LICENSING` does not mark a loss: the licence alone
+never lowers the status of an `other` entry.
 
 ## Feature compatibility
 
@@ -123,13 +123,17 @@ can be `LOSSLESS`.
 | Seasonal rates                                                | UNSUPPORTED                                      | 2                  |
 | Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                      | 0                  |
 | Missing time zone                                             | UNSUPPORTED                                      | 35                 |
-| Tax basis                                                     | from the caller (ASSUMPTION), else UNSUPPORTED   | all                |
+| Tax basis                                                     | PARTIAL (caller's ASSUMPTION), else UNSUPPORTED  | all                |
 | `history[]` (documented, schema-rejected)                     | UNSUPPORTED                                      | 0                  |
 
-Whole catalogue at the pin, imported with `priceBasis: TAX_INCLUDED` by
-`bun run test:open-energy-tariffs-release`: 10,951 entries, 1,323
-`LOSSLESS`, 9,591 `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2
-`SEASONAL_RATES`); every plan is schema- and semantically valid.
+The status column describes each feature on its own. The result of a whole
+entry is at best `PARTIAL`: the tax basis comes from the caller, an assumption
+that sets every price (RFC §12.3).
+
+`bun run test:open-energy-tariffs-release` imports the whole catalogue of a
+local clone with `priceBasis: TAX_INCLUDED`. It asserts that every plan is
+schema- and semantically valid, that every refusal is a documented one and that
+no entry is `LOSSLESS`, and prints the status and finding counts of the run.
 
 ## Versions and identity
 

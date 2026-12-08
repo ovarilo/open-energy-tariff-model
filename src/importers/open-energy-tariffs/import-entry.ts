@@ -58,7 +58,8 @@ const ALWAYS_FROM: LocalDate = '0001-01-01';
 export interface OpenEnergyTariffsImportOptions {
   /**
    * Whether the entry's rates include taxes. The catalogue has no tax field,
-   * so the caller states it; without it the import is `UNSUPPORTED`.
+   * so the caller states it; without it the import is `UNSUPPORTED`, with it
+   * `PARTIAL` at best (`PRICE_BASIS_FROM_CALLER` sets every price).
    */
   readonly priceBasis?: PriceBasis;
   /** Commit SHA of the catalogue the entry was read from. */
@@ -143,6 +144,12 @@ class UnsupportedInput extends Error {
 
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
+/** `ASSUMPTION` codes that set a price, so the result cannot be `LOSSLESS` (§12.3). */
+const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
+  'PRICE_BASIS_FROM_CALLER',
+  'EQUAL_BOUNDS_WHOLE_DAY',
+]);
+
 function fail(
   [code, category]: readonly [string, FindingCategory],
   path: string,
@@ -154,9 +161,11 @@ function fail(
 /**
  * Imports one open-energy-tariffs v1 entry as an ETP 0.1 tariff plan. Never
  * throws: malformed input, or a feature that would misprice (seasonal rates,
- * consumption tiers), yields an `UNSUPPORTED` result. Features dropped
- * without changing an import price (export, controlled load, demand) make it
- * `PARTIAL`. Every warning is classified.
+ * consumption tiers), yields an `UNSUPPORTED` result. A plan is at best
+ * `PARTIAL`: the tax basis comes from the caller, an assumption that sets
+ * every price (§12.3). Features dropped without changing an import price
+ * (export, controlled load, demand) are reported as unmapped. Every warning is
+ * classified.
  */
 export function importOpenEnergyTariffsEntry(
   entry: unknown,
@@ -323,8 +332,9 @@ function importOrFail(
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff) },
   };
-  // An assumption that sets a price (a whole day read from equal bounds) makes it PARTIAL (§12.3).
-  const pricedAssumption = warnings.some((w) => w.code === 'EQUAL_BOUNDS_WHOLE_DAY');
+  // An assumption that sets a price makes it PARTIAL (§12.3): the caller's tax
+  // basis decides what every rate means, and equal bounds paint a whole day.
+  const pricedAssumption = warnings.some((w) => PRICE_SETTING_ASSUMPTIONS.has(w.code));
   const isPartial = unmapped.length > 0 || pricedAssumption || warnings.some(marksLoss);
   return withClassifiedWarnings(
     (details) => (isPartial ? partial(plan, unmapped, details) : lossless(plan, details)),

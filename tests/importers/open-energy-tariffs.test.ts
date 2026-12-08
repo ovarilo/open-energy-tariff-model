@@ -81,7 +81,7 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
   const plan = planOf(result);
 
   test('maps identity, currency, zone and provider from meta', () => {
-    expect(result.status).toBe('LOSSLESS');
+    expect(result.status).toBe('PARTIAL');
     expect(plan).toMatchObject({
       specVersion: '0.1',
       id: 'ca-on-ontario-oeb-rpp-time-of-use-winter',
@@ -159,6 +159,19 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
     expect(codes(result)).toContain('ASSUMPTION:PRICE_BASIS_FROM_CALLER');
   });
 
+  test('is PARTIAL because the tax basis is the caller’s, a price-setting assumption (§12.3)', () => {
+    // Without the caller's basis the entry is refused, so the basis sets every price.
+    const entry = edited(cerius() as Entry, () => undefined);
+    const result = importEntry(entry);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures).toEqual([]);
+    expect(codes(result)).toEqual([
+      'ASSUMPTION:PRICE_BASIS_FROM_CALLER',
+      'LICENSING:ATTRIBUTION_REQUIRED',
+    ]);
+    checked(entry, result);
+  });
+
   test('resolves a weekday and a weekend day as the schedule states', () => {
     // 2026-12-11 is a Friday.
     expect(resolved(plan, '2026-12-11', '2026-12-13')).toEqual([
@@ -200,7 +213,7 @@ describe('a CC-BY-4.0 Danish network tariff (upstream file, DKK)', () => {
   const plan = planOf(result);
 
   test('keeps validFrom as the version start and names the licence with its attribution', () => {
-    expect(result.status).toBe('LOSSLESS');
+    expect(result.status).toBe('PARTIAL');
     expect(plan.currency).toBe('DKK');
     expect(version(plan)).toMatchObject({
       id: 'dk-cerius-nettarif-c@2026-10-01',
@@ -254,7 +267,7 @@ describe('a CC0 US URDB entry (upstream file, USD)', () => {
   const plan = planOf(result);
 
   test('prices the daily supply charge as a DAY subscription in its own group', () => {
-    expect(result.status).toBe('LOSSLESS');
+    expect(result.status).toBe('PARTIAL');
     expect(plan.currency).toBe('USD');
     expect(version(plan).componentGroups[1]).toEqual({
       id: 'supply-group',
@@ -297,7 +310,7 @@ describe('a French regulated tariff (synthetic, mirrors the EDF Tarif Bleu HP/HC
     expect(plan.provenance.licence).not.toBe('other');
     expect(plan.provenance.licence).toContain('notes');
     expect(codes(result)).toContain('LICENSING:LICENCE_NOT_OPEN');
-    expect(result.status).toBe('LOSSLESS');
+    expect(result.status).toBe('PARTIAL');
     checked(entry, result);
   });
 });

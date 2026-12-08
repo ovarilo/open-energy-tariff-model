@@ -62,5 +62,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes }));
+    // The caller's tax basis sets every price (§12.3): no plan can be LOSSLESS.
+    expect(statuses.LOSSLESS).toBeUndefined();
   }, 120_000);
 });

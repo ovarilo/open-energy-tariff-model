@@ -246,9 +246,8 @@ files; they check the SHA-256 first and transform the data in memory only.
 
 - **What it checks:** every entry under `tariffs/` gives a schema-valid
   conversion report, every plan is schema- and semantically valid, and every
-  refusal is a documented one. On 2026-12-08: 10,951 entries, 1,323
-  `LOSSLESS`, 9,591 `PARTIAL`, 37 `UNSUPPORTED` (35 without time zone, 2 with
-  seasonal rates); 1 passed.
+  refusal is a documented one, and no entry is `LOSSLESS` (the caller's tax
+  basis sets every price). It prints the status and finding counts of the run.
 
 ## History of this directory
 

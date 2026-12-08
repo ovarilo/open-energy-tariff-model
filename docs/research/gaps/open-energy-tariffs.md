@@ -97,7 +97,9 @@ where the Gladys import of the same offer uses `contractTimeBand`.
 ## Source data and licences
 
 **Tax basis (GAP-001).** No member says whether rates include taxes; the
-caller supplies `priceBasis`, otherwise the import is `UNSUPPORTED`.
+caller supplies `priceBasis`, otherwise the import is `UNSUPPORTED`. The
+caller's basis sets every price, so an imported plan is `PARTIAL` at best
+(RFC §12.3): no entry of the catalogue can be `LOSSLESS`.
 
 **Licences (GAP-011).** `meta.license` is `CC0-1.0`, `CC-BY-4.0` or `other`
 (10,503 entries). `other` names no terms; the terms are in free-text notes
