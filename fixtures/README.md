@@ -7,8 +7,8 @@ Every file here is **synthetic** (invented by this project) and released under
 [CC0-1.0](../LICENSES/CC0-1.0.txt), except the real Tempo colour sample and
 its missing-day derivative, which keep the Licence Ouverte / Etalab 2.0 and
 their attribution, two EnergieID example tariffs, which keep the upstream
-MIT licence, and three open-energy-tariffs catalogue entries copied
-verbatim under their own entry licence (two CC0-1.0, one CC-BY-4.0). [LICENSE.md](LICENSE.md) states the licence of every file.
+MIT licence, and two open-energy-tariffs catalogue entries copied
+verbatim under their own entry licence (CC0-1.0). [LICENSE.md](LICENSE.md) states the licence of every file.
 
 Real third-party data whose licence does not allow redistribution (CRE tariff
 CSVs, the Gladys energy-contracts release, open-energy-tariffs entries under
@@ -18,25 +18,25 @@ repository and transform it in memory; see
 
 ## Inventory
 
-| File                                                       | Kind                    | Licence            | Version                                    |
-| ---------------------------------------------------------- | ----------------------- | ------------------ | ------------------------------------------ |
-| `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`          | synthetic               | CC0-1.0            | BO4E v202607.1.0, mako v0.53.0 shapes      |
-| `sources/energieid/tariff.upstream-scheduled-example.json` | upstream example        | MIT                | energy-cost `860a497`, from 2025-01-01     |
-| `sources/energieid/tariff.upstream-fixed-example.json`     | upstream example        | MIT                | energy-cost `860a497`, 2024 to 2026        |
-| `sources/energieid/tariff.synthetic-distributor.json`      | synthetic               | CC0-1.0            | from 2026-01-01, open                      |
-| `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic               | CC0-1.0            | 2026-02-01 to 2026-07-31; 2026-08-01, open |
-| `sources/gladys/contracts-v2.synthetic-6kva.json`          | synthetic               | CC0-1.0            | the same prices, in the v2 template format |
-| `sources/open-energy-tariffs/upstream/*.json`              | real, verbatim          | CC0-1.0, CC-BY-4.0 | open-energy-tariffs `2c18d5b`              |
-| `sources/open-energy-tariffs/synthetic/*.json`             | synthetic               | CC0-1.0            | open-energy-tariffs v1 shape               |
-| `sources/open-energy-tariffs/gaps/*.json`                  | synthetic, experimental | CC0-1.0            | not a valid v1 entry                       |
-| `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real                    | etalab-2.0         | Jour Tempo history, retrieved 2026-11-30   |
-| `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json` | real, one removed       | etalab-2.0         | derived from the sample above              |
-| `calendars/synthetic/fr-tempo-spring-dst-2026.json`        | synthetic               | CC0-1.0            | 2026-03-28 to 2026-03-30                   |
-| `calendars/synthetic/fr-tempo-autumn-dst-2026.json`        | synthetic               | CC0-1.0            | 2026-10-24 to 2026-10-26                   |
-| `calendars/synthetic/fr-tempo-version-change-2026-08.json` | synthetic               | CC0-1.0            | 2026-07-30 to 2026-08-02                   |
-| `ocpi/native-charging-tariff.v221.json`                    | synthetic               | CC0-1.0            | OCPI 2.2.1                                 |
-| `research/*.json`                                          | synthetic               | CC0-1.0            | n/a                                        |
-| `refresh/tempo-subscriptions.synthetic.json`               | synthetic               | CC0-1.0            | `tempo:refresh` example subscriptions      |
+| File                                                       | Kind                    | Licence    | Version                                    |
+| ---------------------------------------------------------- | ----------------------- | ---------- | ------------------------------------------ |
+| `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`          | synthetic               | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes      |
+| `sources/energieid/tariff.upstream-scheduled-example.json` | upstream example        | MIT        | energy-cost `860a497`, from 2025-01-01     |
+| `sources/energieid/tariff.upstream-fixed-example.json`     | upstream example        | MIT        | energy-cost `860a497`, 2024 to 2026        |
+| `sources/energieid/tariff.synthetic-distributor.json`      | synthetic               | CC0-1.0    | from 2026-01-01, open                      |
+| `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic               | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
+| `sources/gladys/contracts-v2.synthetic-6kva.json`          | synthetic               | CC0-1.0    | the same prices, in the v2 template format |
+| `sources/open-energy-tariffs/upstream/*.json`              | real, verbatim          | CC0-1.0    | open-energy-tariffs `2c18d5b`              |
+| `sources/open-energy-tariffs/synthetic/*.json`             | synthetic               | CC0-1.0    | open-energy-tariffs v1 shape               |
+| `sources/open-energy-tariffs/gaps/*.json`                  | synthetic, experimental | CC0-1.0    | not a valid v1 entry                       |
+| `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real                    | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30   |
+| `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json` | real, one removed       | etalab-2.0 | derived from the sample above              |
+| `calendars/synthetic/fr-tempo-spring-dst-2026.json`        | synthetic               | CC0-1.0    | 2026-03-28 to 2026-03-30                   |
+| `calendars/synthetic/fr-tempo-autumn-dst-2026.json`        | synthetic               | CC0-1.0    | 2026-10-24 to 2026-10-26                   |
+| `calendars/synthetic/fr-tempo-version-change-2026-08.json` | synthetic               | CC0-1.0    | 2026-07-30 to 2026-08-02                   |
+| `ocpi/native-charging-tariff.v221.json`                    | synthetic               | CC0-1.0    | OCPI 2.2.1                                 |
+| `research/*.json`                                          | synthetic               | CC0-1.0    | n/a                                        |
+| `refresh/tempo-subscriptions.synthetic.json`               | synthetic               | CC0-1.0    | `tempo:refresh` example subscriptions      |
 
 `sources/bo4e/gaps/*.json` are experimental: each demonstrates an ETP 0.1 gap
 listed in [docs/research/gaps/bo4e.md](../docs/research/gaps/bo4e.md), and
@@ -114,18 +114,20 @@ licence allows redistribution are copied. See
 
 ### `sources/open-energy-tariffs/upstream/` (real, verbatim)
 
-| File                                                  | Upstream path                                                 | Licence                                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `ca-on-ontario-oeb-rpp-time-of-use-winter.json`       | `tariffs/CA/ON/ontario-oeb/rpp-time-of-use-winter.json`       | CC0-1.0                                                                             |
-| `us-al-alabama-power-co-family-dwelling-service.json` | `tariffs/US/AL/alabama-power-co/family-dwelling-service.json` | CC0-1.0 (OpenEI URDB)                                                               |
-| `dk-cerius-nettarif-c.json`                           | `tariffs/DK/national/cerius/nettarif-c.json`                  | CC-BY-4.0, attribution « Energinet / Energi Data Service, via open-energy-tariffs » |
+| File                                                  | Upstream path                                                 | Licence               |
+| ----------------------------------------------------- | ------------------------------------------------------------- | --------------------- |
+| `ca-on-ontario-oeb-rpp-time-of-use-winter.json`       | `tariffs/CA/ON/ontario-oeb/rpp-time-of-use-winter.json`       | CC0-1.0               |
+| `us-al-alabama-power-co-family-dwelling-service.json` | `tariffs/US/AL/alabama-power-co/family-dwelling-service.json` | CC0-1.0 (OpenEI URDB) |
 
 The files are byte-identical to the upstream ones; only the file name changes.
 
 ### `sources/open-energy-tariffs/synthetic/` (synthetic, CC0-1.0)
 
 Shaped exactly like v1 entries, with invented rates. Each file's
-`meta.notes` names the upstream entry it mirrors: the EDF Tarif Bleu HP/HC
+`meta.notes` names the upstream entry it mirrors: the Cerius DKK network
+tariff (its `CC-BY-4.0` rests only on the entry's own `meta.license`, so its
+rates are not copied; the synthetic file keeps that licence value to exercise
+the attribution path), the EDF Tarif Bleu HP/HC
 6 kVA entry (French, `license: "other"`), AU CDR entries with a `07:00-07:00`
 interval, export and controlled load, or with one-minute holes (`other`), a
 Taipower seasonal entry (`other`), and the `tou` tariff of the upstream SDK

@@ -26,7 +26,7 @@ const synthetic = (name: string) =>
   readFixture('sources', 'open-energy-tariffs', 'synthetic', `${name}.synthetic.json`);
 
 const ontario = () => upstream('ca-on-ontario-oeb-rpp-time-of-use-winter');
-const cerius = () => upstream('dk-cerius-nettarif-c');
+const danish = () => synthetic('dk-network-tou');
 const alabama = () => upstream('us-al-alabama-power-co-family-dwelling-service');
 
 type Entry = { meta: Record<string, unknown>; tariff: Record<string, unknown> };
@@ -186,7 +186,7 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
 
   test('is PARTIAL because the tax basis is the caller’s, a price-setting assumption (§12.3)', () => {
     // Without the caller's basis the entry is refused, so the basis sets every price.
-    const entry = edited(cerius() as Entry, () => undefined);
+    const entry = edited(danish() as Entry, () => undefined);
     const result = importEntry(entry);
     expect(result.status).toBe('PARTIAL');
     expect(result.unmappedFeatures).toEqual([]);
@@ -233,28 +233,26 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
   });
 });
 
-describe('a CC-BY-4.0 Danish network tariff (upstream file, DKK)', () => {
-  const result = importEntry(cerius());
+describe('a CC-BY-4.0 Danish network tariff (synthetic, mirrors the Cerius entry, DKK)', () => {
+  const result = importEntry(danish());
   const plan = planOf(result);
 
   test('keeps validFrom as the version start and names the licence with its attribution', () => {
     expect(result.status).toBe('PARTIAL');
     expect(plan.currency).toBe('DKK');
     expect(version(plan)).toMatchObject({
-      id: 'dk-cerius-nettarif-c@2026-10-01',
+      id: 'dk-synthetic-net-nettarif-c@2026-10-01',
       effective: { from: '2026-10-01' },
     });
     expect(plan.provenance.licence).toBe('CC-BY-4.0');
-    expect(plan.provenance.attribution).toContain('Cerius');
-    expect(plan.provenance.attribution).toContain(
-      'https://www.energidataservice.dk/tso-electricity/DatahubPricelist',
-    );
+    expect(plan.provenance.attribution).toContain('Synthetic Net');
+    expect(plan.provenance.attribution).toContain('https://example.org/synthetic-net/nettarif-c');
     expect(codes(result)).toContain('LICENSING:ATTRIBUTION_REQUIRED');
     expect(codes(result)).not.toContain('ASSUMPTION:VALID_FROM_NOT_STATED');
-    const report = checked(cerius(), result);
+    const report = checked(danish(), result);
     expect(report.source).toEqual({
       format: OPEN_ENERGY_TARIFFS_V1_FORMAT,
-      sourceId: 'dk-cerius-nettarif-c',
+      sourceId: 'dk-synthetic-net-nettarif-c',
       revision: REVISION,
       licence: 'CC-BY-4.0',
     });
@@ -279,10 +277,10 @@ describe('a CC-BY-4.0 Danish network tariff (upstream file, DKK)', () => {
 
   test('resolves to the upstream rates, decimal for decimal', () => {
     expect(resolved(plan, '2026-12-08', '2026-12-09')).toEqual([
-      '2026-12-08 00:00-06:00 0.11534',
-      '2026-12-08 06:00-17:00 0.34601',
-      '2026-12-08 17:00-21:00 1.03803',
-      '2026-12-08 21:00-24:00 0.34601',
+      '2026-12-08 00:00-06:00 0.12215',
+      '2026-12-08 06:00-17:00 0.36452',
+      '2026-12-08 17:00-21:00 1.09356',
+      '2026-12-08 21:00-24:00 0.36452',
     ]);
   });
 });
@@ -436,7 +434,7 @@ describe('features that would misprice are refused', () => {
   });
 
   test('consumption tiers (reserved for v1.1): UNSUPPORTED', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { bands: Record<string, unknown>[] }).bands[0]!.tiers = [
         { upTo: 100, rate: 0.1 },
         { upTo: null, rate: 0.2 },
@@ -446,33 +444,33 @@ describe('features that would misprice are refused', () => {
   });
 
   test('a missing time zone: UNSUPPORTED, never inferred from the country', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       delete e.meta.timezone;
     });
     expect(codes(importEntry(entry))).toEqual(['MISSING_DATA:TIME_ZONE_NOT_STATED']);
   });
 
   test('an unknown time zone: UNSUPPORTED', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.meta.timezone = 'Europe/Atlantis';
     });
     expect(codes(importEntry(entry))).toEqual(['MISSING_DATA:TIME_ZONE_UNKNOWN']);
   });
 
   test('no price basis from the caller: UNSUPPORTED, the source states no tax basis', () => {
-    const result = importOpenEnergyTariffsEntry(cerius(), {});
+    const result = importOpenEnergyTariffsEntry(danish(), {});
     expect(codes(result)).toEqual(['MISSING_DATA:PRICE_BASIS_NOT_STATED']);
   });
 
   test('a unit other than kWh: UNSUPPORTED', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.meta.unit = 'MWh';
     });
     expect(codes(importEntry(entry))).toEqual(['UNSUPPORTED_FEATURE:UNSUPPORTED_UNIT']);
   });
 
   test('a time past 24:00: UNSUPPORTED', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[3]!.to = '24:30';
     });
     expect(codes(importEntry(entry))).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
@@ -481,7 +479,7 @@ describe('features that would misprice are refused', () => {
   test.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
     'a day set named like an Object.prototype member (%s) is malformed, never a throw',
     (days) => {
-      const entry = edited(cerius() as Entry, (e) => {
+      const entry = edited(danish() as Entry, (e) => {
         (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!.days = days;
       });
       const result = importEntry(entry);
@@ -491,14 +489,14 @@ describe('features that would misprice are refused', () => {
   );
 
   test('a band id named like an Object.prototype member is an unknown band', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!.band = '__proto__';
     });
     expect(codes(importEntry(entry))).toEqual(['MISSING_DATA:UNKNOWN_BAND']);
   });
 
   test('an interval naming an unknown band: UNSUPPORTED', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!.band = 'b9';
     });
     expect(codes(importEntry(entry))).toEqual(['MISSING_DATA:UNKNOWN_BAND']);
@@ -517,7 +515,7 @@ describe('features that would misprice are refused', () => {
   });
 
   test('a schemaVersion other than "1" is refused', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.meta.schemaVersion = '2';
     });
     expect(codes(importEntry(entry))).toEqual(['UNSUPPORTED_FEATURE:UNSUPPORTED_SCHEMA_VERSION']);
@@ -546,7 +544,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
     ['seasons', [{ id: 'summer', name: 'Summer', from: 5.5, to: 8 }]],
     ['seasons', [{ name: 'Summer', from: 5, to: 8 }]],
   ])('tariff.%s %j: UNSUPPORTED, MALFORMED_FIELD', (member, value) => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff[member] = value;
     });
     const result = importEntry(entry);
@@ -556,7 +554,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
   });
 
   test('a season with a member outside the closed v1 shape is refused', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff.seasons = [{ id: 'summer', name: 'Summer', from: 5, to: 8, rate: 1 }];
     });
     const result = importEntry(entry);
@@ -565,7 +563,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
   });
 
   test('empty controlledLoad and demand lists drop nothing', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff.controlledLoad = [];
       e.tariff.demand = [];
     });
@@ -574,7 +572,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
 
   test('well-formed seasons without season rates travel in the extension', () => {
     const seasons = [{ id: 'summer', name: 'Summer', from: 5, to: 8 }];
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff.seasons = seasons;
     });
     const plan = planOf(importEntry(entry));
@@ -582,7 +580,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
   });
 
   test.each([1e31, 1e300, 1e-31, 5e-324])('a rate of %s, outside 1e±30, is refused', (value) => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { bands: { rate: number }[] }).bands[0]!.rate = value;
     });
     const result = importEntry(entry);
@@ -591,7 +589,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
   });
 
   test('rates at the bound are kept exactly', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff.kind = 'flat';
       e.tariff.import = { flatRate: 1e-30 };
       e.tariff.supply = { daily: 1e30 };
@@ -602,7 +600,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
   });
 
   test('a time zone written in another case is emitted in its IANA case', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.meta.timezone = 'europe/copenhagen';
     });
     const result = importEntry(entry);
@@ -613,7 +611,7 @@ describe('malformed optional members are refused, never dropped as absent', () =
 
 /** Every row: the importer never throws and gives either a refusal or a valid plan. */
 describe('hostile input', () => {
-  const at = (mutate: (e: Entry) => void) => edited(cerius() as Entry, mutate);
+  const at = (mutate: (e: Entry) => void) => edited(danish() as Entry, mutate);
   const band = (e: Entry) => (e.tariff.import as { bands: Record<string, unknown>[] }).bands[0]!;
   const interval = (e: Entry) =>
     (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!;
@@ -671,7 +669,7 @@ describe('hostile input', () => {
     'options %j: refused, never a throw',
     (options) => {
       const result = importOpenEnergyTariffsEntry(
-        cerius(),
+        danish(),
         options as Parameters<typeof importOpenEnergyTariffsEntry>[1],
       );
       expect(codes(result)).toEqual(['MISSING_DATA:PRICE_BASIS_NOT_STATED']);
@@ -681,7 +679,7 @@ describe('hostile input', () => {
 
 describe('features dropped without changing an import price', () => {
   test('demand charges (reserved for v1.1) are reported as POWER_BASED_CHARGE', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff.demand = [{ name: 'Peak demand', rate: 10 }];
     });
     const result = importEntry(entry);
@@ -692,7 +690,7 @@ describe('features dropped without changing an import price', () => {
 
   test('overlapping intervals of different bands are reported, not ordered', () => {
     // Upstream's SDK lets the last interval win; the EXCLUSIVE group makes the overlap a gap.
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!.to = '07:00';
     });
     const result = importEntry(entry);
@@ -704,7 +702,7 @@ describe('features dropped without changing an import price', () => {
   });
 
   test('a flat entry maps to one unconditioned energy element', () => {
-    const entry = edited(cerius() as Entry, (e) => {
+    const entry = edited(danish() as Entry, (e) => {
       e.tariff.kind = 'flat';
       e.tariff.import = { flatRate: 1e-8 };
     });
@@ -717,14 +715,14 @@ describe('features dropped without changing an import price', () => {
 
 describe('stable identifiers and version changes', () => {
   test('re-importing the same entry yields the same plan, byte for byte', () => {
-    const first = planOf(importEntry(cerius()));
-    const second = planOf(importEntry(structuredClone(cerius())));
+    const first = planOf(importEntry(danish()));
+    const second = planOf(importEntry(structuredClone(danish())));
     expect(planContentHash(second)).toBe(planContentHash(first));
   });
 
   test('the order of the days in an interval does not change the version', () => {
     const listed = (days: string[]) =>
-      edited(cerius() as Entry, (e) => {
+      edited(danish() as Entry, (e) => {
         for (const interval of (e.tariff.import as { schedule: Record<string, unknown>[] })
           .schedule) {
           interval.days = days;
@@ -737,28 +735,28 @@ describe('stable identifiers and version changes', () => {
   });
 
   test('a new validFrom with new rates: same plan id, new version id and content hash', () => {
-    const before = planOf(importEntry(cerius()));
+    const before = planOf(importEntry(danish()));
     const after = planOf(
       importEntry(
-        edited(cerius() as Entry, (e) => {
+        edited(danish() as Entry, (e) => {
           e.tariff.validFrom = '2027-01-01';
           (e.tariff.import as { bands: { rate: number }[] }).bands[2]!.rate = 1.2;
         }),
       ),
     );
     expect(after.id).toBe(before.id);
-    expect(version(after).id).toBe('dk-cerius-nettarif-c@2027-01-01');
+    expect(version(after).id).toBe('dk-synthetic-net-nettarif-c@2027-01-01');
     expect(version(after).id).not.toBe(version(before).id);
     expect(versionContentHash(version(after))).not.toBe(versionContentHash(version(before)));
   });
 
   test('a rate overwritten in place keeps the version id but changes its content hash', () => {
     // Upstream overwrites one file per plan; a correction keeps validFrom (§8.2).
-    const before = version(planOf(importEntry(cerius())));
+    const before = version(planOf(importEntry(danish())));
     const corrected = version(
       planOf(
         importEntry(
-          edited(cerius() as Entry, (e) => {
+          edited(danish() as Entry, (e) => {
             (e.tariff.import as { bands: { rate: number }[] }).bands[0]!.rate = 0.12;
           }),
         ),
@@ -769,10 +767,10 @@ describe('stable identifiers and version changes', () => {
   });
 
   test('a re-verification (meta.updated only) changes the plan revision, not the version', () => {
-    const before = planOf(importEntry(cerius()));
+    const before = planOf(importEntry(danish()));
     const reverified = planOf(
       importEntry(
-        edited(cerius() as Entry, (e) => {
+        edited(danish() as Entry, (e) => {
           e.meta.updated = '2026-12-08';
         }),
       ),

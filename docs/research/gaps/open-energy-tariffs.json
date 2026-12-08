@@ -4,7 +4,7 @@
     "title": "No tax basis in the catalogue",
     "category": "missing-source-data-or-licence",
     "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/schema/v1/tariff.schema.json#L76-L153 (no tax member); importers/cre-fr/README.md#L28-L29 (FR rates are TTC, stated only in the importer README)",
-    "minimalExample": "fixtures/sources/open-energy-tariffs/upstream/dk-cerius-nettarif-c.json (no member says whether 0.11534 DKK/kWh includes VAT)",
+    "minimalExample": "fixtures/sources/open-energy-tariffs/synthetic/dk-network-tou.synthetic.json, shaped like tariffs/DK/national/cerius/nettarif-c.json (no member says whether 0.12215 DKK/kWh includes VAT)",
     "expectedSemantics": "Each entry states whether its rates include taxes; the catalogue mixes TTC (FR, from CRE) and pre-tax sources (URDB, DK network tariffs).",
     "currentEtp": "priceBasis is required (RFC §4.1, §9.3). The importer takes it from options.priceBasis with an ASSUMPTION finding PRICE_BASIS_FROM_CALLER, which sets every price and so makes the result PARTIAL at best (RFC §12.3), and returns UNSUPPORTED with MISSING_DATA PRICE_BASIS_NOT_STATED when the caller gives none.",
     "proposedSpecChange": null,

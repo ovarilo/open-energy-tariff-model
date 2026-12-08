@@ -65,25 +65,26 @@ like the other synthetic files.
 
 ## open-energy-tariffs entries (exceptions)
 
-Three entries of the open-energy-tariffs catalogue
+Two entries of the open-energy-tariffs catalogue
 (https://github.com/botts7/open-energy-tariffs, commit
 `2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7`) are copied verbatim under the
-licence their own `meta.license` states:
-
-- `sources/open-energy-tariffs/upstream/ca-on-ontario-oeb-rpp-time-of-use-winter.json`
-  and `sources/open-energy-tariffs/upstream/us-al-alabama-power-co-family-dwelling-service.json`:
-  [CC0-1.0](../LICENSES/CC0-1.0.txt);
-- `sources/open-energy-tariffs/upstream/dk-cerius-nettarif-c.json`:
-  [CC-BY-4.0](../LICENSES/CC-BY-4.0.txt). Attribution:
-  « Energinet / Energi Data Service (DatahubPricelist), via the
-  open-energy-tariffs catalogue ». The file is unmodified.
+licence their own `meta.license` states,
+[CC0-1.0](../LICENSES/CC0-1.0.txt):
+`sources/open-energy-tariffs/upstream/ca-on-ontario-oeb-rpp-time-of-use-winter.json`
+and `sources/open-energy-tariffs/upstream/us-al-alabama-power-co-family-dwelling-service.json`.
 
 The other files under `sources/open-energy-tariffs/` are synthetic (CC0-1.0).
+The Danish network tariff is one of them: the upstream Cerius entry says
+CC-BY-4.0 only in its own `meta.license` and notes, and neither the
+catalogue's attribution files nor a cited Energinet licence back that
+statement, so its rates are not copied. `synthetic/dk-network-tou.synthetic.json`
+has invented rates and keeps `meta.license: "CC-BY-4.0"` to exercise the
+importer's attribution path.
 
 ## No other third-party data
 
 No file under `fixtures/` contains CRE tariff values, data from the Gladys
 energy-contracts repository, or an open-energy-tariffs entry other than the
-three above. Tests that check the code against those sources
+two above. Tests that check the code against those sources
 read the files from outside the repository; see
 [README.md](README.md#real-sources-used-by-gated-tests).

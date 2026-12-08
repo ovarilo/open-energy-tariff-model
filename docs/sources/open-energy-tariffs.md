@@ -156,9 +156,9 @@ rejected by its own schema, so past versions exist only in older commits
 
 ## Tests and fixtures
 
-- `tests/importers/open-energy-tariffs.test.ts`: three upstream entries
-  copied verbatim (Ontario CAD CC0, Cerius DKK CC-BY-4.0, Alabama USD CC0) and
-  synthetic entries (French HP/HC, AU CDR with export, controlled load and an
+- `tests/importers/open-energy-tariffs.test.ts`: two upstream entries
+  copied verbatim (Ontario CAD CC0, Alabama USD CC0) and synthetic entries
+  (a CC-BY-4.0 DKK network tariff shaped like the Cerius entry, French HP/HC, AU CDR with export, controlled load and an
   equal-bound interval, AU CDR with minute holes, Taipower-like seasons, the
   upstream SDK test tariff). Plans are checked with the pivot schema and
   semantic validator and resolved with `resolvePlan`; the SDK test vector

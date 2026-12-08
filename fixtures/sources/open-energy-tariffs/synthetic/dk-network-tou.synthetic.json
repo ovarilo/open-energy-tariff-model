@@ -1,20 +1,20 @@
 {
   "meta": {
-    "id": "dk-cerius-nettarif-c",
+    "id": "dk-synthetic-net-nettarif-c",
     "schemaVersion": "1",
     "country": "DK",
-    "distributor": "Cerius A/S",
-    "provider": "Cerius",
-    "plan": "Nettarif C",
+    "distributor": "Synthetic Net A/S",
+    "provider": "Synthetic Net",
+    "plan": "Nettarif C (synthetic)",
     "currency": "DKK",
     "unit": "kWh",
     "timezone": "Europe/Copenhagen",
     "source": "provider",
-    "sourceUrl": "https://www.energidataservice.dk/tso-electricity/DatahubPricelist",
+    "sourceUrl": "https://example.org/synthetic-net/nettarif-c",
     "license": "CC-BY-4.0",
     "updated": "2026-11-20",
     "verified": false,
-    "notes": "Danish DSO/TSO network tariff component — the per-kWh grid charge applied by hour — from Energinet's Energi Data Service \"DatahubPricelist\" dataset. Licensed CC BY 4.0; attribute Energinet / Energi Data Service. This is the NETWORK charge, not a full retail plan."
+    "notes": "Synthetic entry with invented rates. Mirrors the shape of tariffs/DK/national/cerius/nettarif-c.json of open-energy-tariffs at 2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7: a Danish per-kWh network charge by hour, three bands, every day alike."
   },
   "tariff": {
     "kind": "tou",
@@ -23,19 +23,19 @@
         {
           "id": "b1",
           "name": "Low",
-          "rate": 0.11534,
+          "rate": 0.12215,
           "role": "offpeak"
         },
         {
           "id": "b2",
           "name": "High",
-          "rate": 0.34601,
+          "rate": 0.36452,
           "role": "shoulder"
         },
         {
           "id": "b3",
           "name": "Peak",
-          "rate": 1.03803,
+          "rate": 1.09356,
           "role": "peak"
         }
       ],
