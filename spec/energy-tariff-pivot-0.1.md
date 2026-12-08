@@ -502,7 +502,8 @@ not a decimal refuses the request even in a version the period never reaches.
 A resolver need not repeat every such check; full validity is established by
 validating the documents (Section 13), which a consumer does before use.
 Only a **use** rule of Section 13 that depends on the resolution context may be
-restricted to the versions used in the period, as ETP-SEM-016 is (Section 7.4).
+restricted to the versions effective during the period, as ETP-SEM-016 is
+(Section 7.4).
 
 ### 7.2 Selection inside a group
 
@@ -588,17 +589,18 @@ contributed, then `UNKNOWN_PRICE`.
 
 When a contract is given, its `tariffPlanId` MUST equal the plan's `id`
 (ETP-SEM-015), and its `subscribedPowerKva`, when present, MUST be numerically
-equal to the `subscribedPowerKva` of every version used that declares one
-(ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
+equal to the `subscribedPowerKva` of every version effective during the
+requested period that declares one (ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
 nearest power.
 
-Which versions are used depends on what the check knows. A resolver applies
+Which versions are checked depends on what the check knows. A resolver applies
 ETP-SEM-016, a **use** rule, to the versions effective during the requested
-period only: for this rule, a version outside the period neither prices nor
+period only, that is effective on a local date that the period covers, even in
+part, whether or not they price an interval: for this rule, a version outside the period neither prices nor
 refuses the request. A structural or **document** fault in that version still
 refuses it (Section 7.1). A validator given a
 contract and a plan but no period has no such bound, so it treats every version
-of the plan as used, and may report a mismatch that a resolution over a given
+of the plan as effective, and may report a mismatch that a resolution over a given
 period would not meet.
 
 ### 7.5 Resolved schedule
@@ -606,8 +608,14 @@ period would not meet.
 A resolved schedule records the `ENERGY` prices of a plan over a period. It
 names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
-and lists the priced `intervals` (ETP-SEM-024), the `versionIds` used in order
-of first use, and the unpriced `gaps` `{ reason, start, end, detail }` in order.
+and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, and the
+unpriced `gaps` `{ reason, start, end, detail }` in order.
+
+`versionIds` lists the versions that price at least one interval of the
+schedule, each once, in the order of the first interval each prices. It is not
+the list of the versions effective during the period, which ETP-SEM-016 checks
+(Section 7.4): a version effective during the period whose spans are all gaps
+is not listed, and a schedule made only of gaps has an empty `versionIds`.
 A gap covers the half-open span `[start, end)` given as zoned date-times;
 adjacent spans with the same reason MAY be merged into one gap.
 
@@ -665,7 +673,7 @@ Gap reasons:
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
 at all. A schedule carries `ENERGY` prices only; a resolver that meets
-`SUBSCRIPTION` components in a version it uses reports them in its conversion
+`SUBSCRIPTION` components in a version listed in `versionIds` reports them in its conversion
 report rather than dropping them silently.
 
 ## 8. Temporal semantics
@@ -1038,7 +1046,7 @@ marked withdrawn.
   `parameters.subscribedPowerKva` is used with a version that has
   `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
   (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. A resolver
-  checks the versions used in the requested period; a validator given no period
+  checks the versions effective during the requested period; a validator given no period
   checks every version (Section 7.4). Reported at the contract's
   `/parameters/subscribedPowerKva`.
 - **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
