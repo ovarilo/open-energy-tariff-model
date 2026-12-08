@@ -43,6 +43,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: [...CORE, 'ocpi/v221', 'validation/ocpi'],
     packages: ['decimal.js'],
   },
+  'importers/tariff-core': { modules: [...CORE], packages: ['decimal.js'] },
   'exporters/ocpi': {
     modules: [...CORE, 'ocpi/v221', 'validation/ocpi'],
     packages: ['decimal.js'],

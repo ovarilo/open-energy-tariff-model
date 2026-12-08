@@ -1,0 +1,25 @@
+{
+  "commodity": "electricity",
+  "components": [
+    { "kind": "fixed", "label": "supply", "rate": "0.30", "unit": "per_day" },
+    {
+      "direction": "import",
+      "kind": "usage",
+      "period": "single",
+      "quantity_unit": "kWh",
+      "rate": "0.08",
+      "register": "general"
+    }
+  ],
+  "currency": "AUD",
+  "display_name": "Synthetic pass-through retail",
+  "effective": { "from": "2026-04-01", "to": null },
+  "id": "au:community:synthetic-pass-through@2026-04-01#3333cccc",
+  "kind": "retail",
+  "network_tariff_ref": "au:network:synthetic:east:TOU1",
+  "plan_id": "au:community:synthetic-pass-through",
+  "pricing_model": "pass_through",
+  "supplier": { "id": "synthetic", "name": "Synthetic Energy" },
+  "tax": { "inclusive": true, "rate": "0.1" },
+  "timezone": "Australia/Brisbane"
+}
