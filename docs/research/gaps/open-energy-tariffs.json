@@ -32,7 +32,7 @@
     "expectedSemantics": "A band's rate is seasonRates[season] in the months of that season (from..to, wrapping the year), its default rate otherwise.",
     "currentEtp": "TariffConditions has no recurring date or month condition (RFC §4.6). The importer refuses the entry: UNSUPPORTED, UNSUPPORTED_FEATURE SEASONAL_RATES at /tariff/import/bands/<i>/seasonRates; the default rate is never used all year.",
     "proposedSpecChange": "Add a recurring annual condition (months or month-day ranges, evaluated on the civil local date like daysOfWeek) in 0.2.",
-    "impact": "None on gladys (no seasons) or ocpi (OCPI restrictions have start_date/end_date, not recurring months). A seasonal plan cannot reach the OCPI exporter or the Ledger.",
+    "impact": "None on gladys (no seasons) or ocpi (OCPI restrictions have start_date/end_date, not recurring months). Because the importer refuses it, a seasonal entry reaches neither the OCPI exporter nor the Ledger; nothing downstream would stop a seasonal plan from another importer that applied one season's rates all year.",
     "severity": "major"
   },
   {
@@ -174,7 +174,7 @@
     "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/schema/v1/tariff.schema.json#L89 and #L178 (type number); tariffs/AU/NSW/momentum-energy/standing-offer-solar-sharer-offer--ausgrid.json (rate 1e-08); 1,644 entries have more than six decimals.",
     "minimalExample": "{\"rate\": 1e-08} and {\"rate\": 0.39656364}",
     "expectedSemantics": "Exact decimal rates.",
-    "currentEtp": "The importer takes the parsed entry and writes each number's shortest round-trip decimal (\"0.00000001\", \"0.39656364\"), never rounding. A lexeme already lost by JSON parsing (more than 17 significant digits) cannot be detected (RFC §12.4).",
+    "currentEtp": "The importer takes the parsed entry and writes each number's shortest round-trip decimal (\"0.00000001\", \"0.39656364\"), never rounding, and refuses a rate outside 1e±30. A lexeme already lost by JSON parsing (more than 17 significant digits) is lost before the import and cannot be detected; RFC §9.2 asks the producer to keep its source's precision, which only a reader of the raw text could check.",
     "proposedSpecChange": null,
     "impact": "None at this revision; an importer reading raw text, like the OCPI one, would close it.",
     "severity": "minor"

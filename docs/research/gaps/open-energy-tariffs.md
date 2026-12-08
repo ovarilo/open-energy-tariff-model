@@ -33,7 +33,8 @@ refusal (see the gated run in the source document).
 as 0-indexed month ranges. ETP 0.1 conditions select by calendar value, day of
 the week, time window and contract band, never by month. Importing the default
 rate would misprice the season, so the importer refuses the entry
-(`SEASONAL_RATES`). Two Taipower entries are affected at this revision, and
+(`SEASONAL_RATES`); that refusal, not the pivot, is what keeps a seasonal
+entry away from the OCPI exporter and the Ledger. Two Taipower entries are affected at this revision, and
 URDB imports already flatten seasons upstream ("used January" in their notes).
 Proposal: a recurring annual condition (months, or month-day ranges) evaluated
 on the civil local date, like `daysOfWeek`.
@@ -115,4 +116,7 @@ only; the importer does not parse names.
 
 **Numbers (GAP-015).** Rates are JSON numbers; the importer reads a parsed
 entry and writes each number's shortest round-trip decimal, never rounding
-(`1e-08` → `"0.00000001"`). A lexeme lost to parsing cannot be detected.
+(`1e-08` → `"0.00000001"`), and refuses a rate outside 1e±30. A lexeme lost
+to parsing is lost before the import and cannot be detected; RFC §9.2 asks the
+producer to keep its source's precision, which only a reader of the raw text
+could check (RFC §12.4 covers re-emission, not this).

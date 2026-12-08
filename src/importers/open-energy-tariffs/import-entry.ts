@@ -110,6 +110,7 @@ const TARIFF_FIELDS = [
 const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule'];
 const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers'];
 const INTERVAL_FIELDS = ['days', 'from', 'to', 'band'];
+const SEASON_FIELDS = ['id', 'name', 'from', 'to'];
 const SOURCES = ['manual', 'cdr', 'urdb', 'provider', 'other'];
 const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'other'];
 
@@ -172,7 +173,8 @@ export function importOpenEnergyTariffsEntry(
   options: OpenEnergyTariffsImportOptions = {},
 ): ConversionResult<TariffPlan> {
   try {
-    return importOrFail(entry, options);
+    // A caller outside TypeScript may pass null or a primitive: read it as no options.
+    return importOrFail(entry, isRecord(options) ? options : {});
   } catch (error) {
     if (error instanceof UnsupportedInput) return refused<TariffPlan>([error.finding]);
     throw error;
@@ -316,6 +318,7 @@ function importOrFail(
   }
 
   const unmapped = droppedFeatures(tariff);
+  const seasons = seasonsOf(tariff.seasons);
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
 
@@ -330,7 +333,7 @@ function importOrFail(
     calendarReferences: [],
     versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
     provenance: provenance(meta, id, licence, options),
-    extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff) },
+    extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
   };
   // An assumption that sets a price makes it PARTIAL (§12.3): the caller's tax
   // basis decides what every rate means, and equal bounds paint a whole day.
@@ -612,9 +615,15 @@ function clock(total: number): string {
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
 
-/** Features dropped without changing an import price. */
+/**
+ * Features dropped without changing an import price. A member that is present
+ * but malformed is refused: reading it as absent would drop it silently.
+ */
 function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
   const dropped: UnmappedFeature[] = [];
+  if (tariff.export !== undefined) record(tariff.export, '/tariff/export');
+  const controlledLoad = optionalRecords(tariff.controlledLoad, '/tariff/controlledLoad');
+  const demand = optionalRecords(tariff.demand, '/tariff/demand');
   if (tariff.export !== undefined) {
     dropped.push({
       code: 'NON_ENERGY_DIMENSION',
@@ -626,7 +635,7 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
         'only (FEED_IN_ENERGY is registered for later versions, Annex C).',
     });
   }
-  if (Array.isArray(tariff.controlledLoad) && tariff.controlledLoad.length > 0) {
+  if (controlledLoad.length > 0) {
     dropped.push({
       code: 'OTHER',
       category: 'UNSUPPORTED_FEATURE',
@@ -637,7 +646,7 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
         'metering register or circuit dimension.',
     });
   }
-  if (Array.isArray(tariff.demand) && tariff.demand.length > 0) {
+  if (demand.length > 0) {
     dropped.push({
       code: 'POWER_BASED_CHARGE',
       category: 'UNSUPPORTED_FEATURE',
@@ -729,12 +738,13 @@ function provenance(
 function extension(
   meta: Record<string, unknown>,
   tariff: Record<string, unknown>,
+  seasons: readonly Record<string, unknown>[] | undefined,
 ): Record<string, unknown> {
   const structure = tariff.import as Record<string, unknown>;
   return {
     meta: Object.fromEntries(Object.entries(meta).filter(([key]) => !MAPPED_META.has(key))),
     ...(structure.bands === undefined ? {} : { importBands: structure.bands }),
-    ...(tariff.seasons === undefined ? {} : { seasons: tariff.seasons }),
+    ...(seasons === undefined ? {} : { seasons }),
   };
 }
 
@@ -749,8 +759,8 @@ function timeZoneOf(value: unknown): string {
   const iana = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z][A-Za-z0-9_+-]*)*$/;
   if (typeof value === 'string' && iana.test(value)) {
     try {
-      Temporal.PlainDate.from('2026-01-01').toZonedDateTime(value);
-      return value;
+      // IANA ids are case-insensitive; the pivot gets the database's own case.
+      return Temporal.PlainDate.from('2026-01-01').toZonedDateTime(value).timeZoneId;
     } catch {
       // Unknown zone: reported below.
     }
@@ -762,12 +772,27 @@ function timeZoneOf(value: unknown): string {
   );
 }
 
-/** A non-negative JSON number as an exact decimal string, never rounded. */
+/**
+ * Largest decimal exponent of a rate, either way. No tariff rate needs 1e±30,
+ * and the bound keeps the written decimal short: `1e300` would otherwise
+ * become a 301-digit price, and `5e-324` a 324-place one.
+ */
+const MAX_DECIMAL_EXPONENT = 30;
+
+/** A non-negative JSON number within 1e±30 as an exact decimal string, never rounded. */
 function rate(value: unknown, path: string): DecimalString {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     fail(MALFORMED, path, `${JSON.stringify(value)} is not a non-negative number.`);
   }
-  return new Decimal(value).toFixed();
+  const decimal = new Decimal(value);
+  if (!decimal.isZero() && Math.abs(decimal.e) > MAX_DECIMAL_EXPONENT) {
+    fail(
+      MALFORMED,
+      path,
+      `${String(value)} is outside 1e±${MAX_DECIMAL_EXPONENT}, the bound of a rate.`,
+    );
+  }
+  return decimal.toFixed();
 }
 
 function localDate(value: unknown, path: string): LocalDate {
@@ -792,6 +817,35 @@ function text(object: Record<string, unknown>, field: string, path: string): str
 function record(value: unknown, path: string): Record<string, unknown> {
   if (!isRecord(value)) fail(MALFORMED, path, 'The value is not an object.');
   return value;
+}
+
+/** An optional array of objects; absent reads as empty. */
+function optionalRecords(value: unknown, path: string): Record<string, unknown>[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) fail(MALFORMED, path, 'The value is not an array.');
+  return value.map((item: unknown, index) => record(item, `${path}/${index}`));
+}
+
+/**
+ * The entry's season windows, checked against the closed v1 shape
+ * (tariff.schema.json:111-124): string id and name, 0-indexed months.
+ */
+function seasonsOf(value: unknown): Record<string, unknown>[] | undefined {
+  if (value === undefined) return undefined;
+  const seasons = optionalRecords(value, '/tariff/seasons');
+  seasons.forEach((season, index) => {
+    const path = `/tariff/seasons/${index}`;
+    closed(season, SEASON_FIELDS, path);
+    text(season, 'id', path);
+    text(season, 'name', path);
+    for (const field of ['from', 'to']) {
+      const month = season[field];
+      if (typeof month !== 'number' || !Number.isInteger(month) || month < 0 || month > 11) {
+        fail(MALFORMED, `${path}/${field}`, `${JSON.stringify(month)} is not a month 0-11.`);
+      }
+    }
+  });
+  return seasons;
 }
 
 /** The v1 schema is closed (`additionalProperties: false`): an unknown member is refused. */

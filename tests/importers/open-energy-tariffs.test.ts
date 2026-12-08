@@ -509,6 +509,151 @@ describe('features that would misprice are refused', () => {
   });
 });
 
+describe('malformed optional members are refused, never dropped as absent', () => {
+  test.each([
+    ['controlledLoad', { rate: 1 }],
+    ['controlledLoad', ['x']],
+    ['demand', 'x'],
+    ['demand', [null]],
+    ['export', 'x'],
+    ['seasons', { id: 'summer' }],
+    ['seasons', [{ id: 'summer', name: 'Summer', from: 5, to: 12 }]],
+    ['seasons', [{ id: 'summer', name: 'Summer', from: 5.5, to: 8 }]],
+    ['seasons', [{ name: 'Summer', from: 5, to: 8 }]],
+  ])('tariff.%s %j: UNSUPPORTED, MALFORMED_FIELD', (member, value) => {
+    const entry = edited(cerius() as Entry, (e) => {
+      e.tariff[member] = value;
+    });
+    const result = importEntry(entry);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(codes(result)).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
+    expect(result.classifiedWarnings?.[0]?.path).toMatch(new RegExp(`^/tariff/${member}`));
+  });
+
+  test('a season with a member outside the closed v1 shape is refused', () => {
+    const entry = edited(cerius() as Entry, (e) => {
+      e.tariff.seasons = [{ id: 'summer', name: 'Summer', from: 5, to: 8, rate: 1 }];
+    });
+    const result = importEntry(entry);
+    expect(codes(result)).toEqual(['UNSUPPORTED_FEATURE:UNKNOWN_MEMBER']);
+    expect(result.classifiedWarnings?.[0]?.path).toBe('/tariff/seasons/0/rate');
+  });
+
+  test('empty controlledLoad and demand lists drop nothing', () => {
+    const entry = edited(cerius() as Entry, (e) => {
+      e.tariff.controlledLoad = [];
+      e.tariff.demand = [];
+    });
+    expect(importEntry(entry).unmappedFeatures).toEqual([]);
+  });
+
+  test('well-formed seasons without season rates travel in the extension', () => {
+    const seasons = [{ id: 'summer', name: 'Summer', from: 5, to: 8 }];
+    const entry = edited(cerius() as Entry, (e) => {
+      e.tariff.seasons = seasons;
+    });
+    const plan = planOf(importEntry(entry));
+    expect(plan.extensions?.[OPEN_ENERGY_TARIFFS_EXTENSION]).toMatchObject({ seasons });
+  });
+
+  test.each([1e31, 1e300, 1e-31, 5e-324])('a rate of %s, outside 1e±30, is refused', (value) => {
+    const entry = edited(cerius() as Entry, (e) => {
+      (e.tariff.import as { bands: { rate: number }[] }).bands[0]!.rate = value;
+    });
+    const result = importEntry(entry);
+    expect(codes(result)).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
+    expect(result.classifiedWarnings?.[0]?.path).toBe('/tariff/import/bands/0/rate');
+  });
+
+  test('rates at the bound are kept exactly', () => {
+    const entry = edited(cerius() as Entry, (e) => {
+      e.tariff.kind = 'flat';
+      e.tariff.import = { flatRate: 1e-30 };
+      e.tariff.supply = { daily: 1e30 };
+    });
+    const groups = version(planOf(importEntry(entry))).componentGroups;
+    expect(groups[0]!.elements[0]!.priceComponents[0]!.price).toBe(`0.${'0'.repeat(29)}1`);
+    expect(groups[1]!.elements[0]!.priceComponents[0]!.price).toBe(`1${'0'.repeat(30)}`);
+  });
+
+  test('a time zone written in another case is emitted in its IANA case', () => {
+    const entry = edited(cerius() as Entry, (e) => {
+      e.meta.timezone = 'europe/copenhagen';
+    });
+    const result = importEntry(entry);
+    expect(planOf(result).timeZone).toBe('Europe/Copenhagen');
+    checked(entry, result);
+  });
+});
+
+/** Every row: the importer never throws and gives either a refusal or a valid plan. */
+describe('hostile input', () => {
+  const at = (mutate: (e: Entry) => void) => edited(cerius() as Entry, mutate);
+  const band = (e: Entry) => (e.tariff.import as { bands: Record<string, unknown>[] }).bands[0]!;
+  const interval = (e: Entry) =>
+    (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule[0]!;
+  const rows: [string, unknown][] = [
+    ['undefined', undefined],
+    ['an array', []],
+    ['a number', 42],
+    ['meta as an array', { meta: [], tariff: {} }],
+    ['rate -0', at((e) => (band(e).rate = -0))],
+    ['rate negative', at((e) => (band(e).rate = -0.1))],
+    ['rate as a string', at((e) => (band(e).rate = '0.1'))],
+    ['rate NaN', at((e) => (band(e).rate = Number.NaN))],
+    ['rate Infinity', at((e) => (band(e).rate = Number.POSITIVE_INFINITY))],
+    ['rate 5e-324', at((e) => (band(e).rate = 5e-324))],
+    ['rate 1e300', at((e) => (band(e).rate = 1e300))],
+    ['bands as an object', at((e) => ((e.tariff.import as Entry['meta']).bands = { 0: {} }))],
+    ['band id __proto__', at((e) => (band(e).id = '__proto__'))],
+    ['band id constructor', at((e) => (band(e).id = 'constructor'))],
+    ['seasonRates as an array', at((e) => (band(e).seasonRates = []))],
+    [
+      'seasonRates keyed __proto__',
+      at((e) => (band(e).seasonRates = JSON.parse('{"__proto__":1}'))),
+    ],
+    ['tiers as a string', at((e) => (band(e).tiers = 'x'))],
+    ['days as a number', at((e) => (interval(e).days = 1))],
+    ['days [constructor]', at((e) => (interval(e).days = ['constructor']))],
+    ['from as a number', at((e) => (interval(e).from = 600))],
+    ['schedule as an object', at((e) => ((e.tariff.import as Entry['meta']).schedule = {}))],
+    ['import as a string', at((e) => (e.tariff.import = 'x'))],
+    ['supply as a number', at((e) => (e.tariff.supply = 1))],
+    ['supply.daily 1e300', at((e) => (e.tariff.supply = { daily: 1e300 }))],
+    ['validFrom 2026-02-30', at((e) => (e.tariff.validFrom = '2026-02-30'))],
+    ['timezone as an object', at((e) => (e.meta.timezone = {}))],
+    ['timezone +01:00', at((e) => (e.meta.timezone = '+01:00'))],
+    ['timezone constructor', at((e) => (e.meta.timezone = 'constructor'))],
+    ['id toString', at((e) => (e.meta.id = 'toString'))],
+    ['license toString', at((e) => (e.meta.license = 'toString'))],
+    [
+      'member __proto__',
+      at((e) => Object.defineProperty(e.tariff, '__proto__', { value: 1, enumerable: true })),
+    ],
+  ];
+
+  test.each(rows)('%s', (_, entry) => {
+    const result = importEntry(entry);
+    if (result.status !== 'UNSUPPORTED') checked(entry, result);
+    else expect(result.data).toBeUndefined();
+    schemaValid(
+      'conversion-report',
+      toConversionReport(result, openEnergyTariffsReportSource(entry, REVISION)),
+    );
+  });
+
+  test.each([null, 'x', 1, { priceBasis: 'GROSS' }])(
+    'options %j: refused, never a throw',
+    (options) => {
+      const result = importOpenEnergyTariffsEntry(
+        cerius(),
+        options as Parameters<typeof importOpenEnergyTariffsEntry>[1],
+      );
+      expect(codes(result)).toEqual(['MISSING_DATA:PRICE_BASIS_NOT_STATED']);
+    },
+  );
+});
+
 describe('features dropped without changing an import price', () => {
   test('demand charges (reserved for v1.1) are reported as POWER_BASED_CHARGE', () => {
     const entry = edited(cerius() as Entry, (e) => {
