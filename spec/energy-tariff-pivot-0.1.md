@@ -51,8 +51,13 @@ document schema.
 ### 1.3 Sources of truth
 
 This prose is normative. The JSON Schemas enforce the structure of each
-document; a document that fails its schema is not an ETP document. Rules that a
-schema cannot express are listed in Section 13 with stable codes. Where this
+document; a document that fails its schema is not an ETP document. The schemas
+use the `format` keyword for the formats `date`, `date-time`, `uri` and
+`json-pointer`, and some values (an instant, a local date such as February 30)
+are checked by it alone. JSON Schema 2020-12 makes format assertion optional;
+a validator of ETP documents MUST assert these four formats, so a value that
+does not conform to its format fails the schema like a value that fails a
+pattern. Rules that a schema cannot express are listed in Section 13 with stable codes. Where this
 prose and a schema disagree, the disagreement is a defect of this draft and is
 resolved in favour of the prose in the next revision.
 
@@ -104,8 +109,10 @@ names the specification version, not a revision of it: every revision of 0.1
 ### 3.2 Decimals
 
 Decimal quantities (prices, subscribed power) are JSON strings matching
-`^-?\d+(\.\d+)?$`: an optional minus sign, digits, and an optional dot followed
-by digits. No exponent, no plus sign, no thousands separator, no comma. The
+`^-?[0-9]+(\.[0-9]+)?$`: an optional minus sign, digits, and an optional dot
+followed by digits. A digit is one of the ASCII characters `0` to `9`, never
+another Unicode decimal digit; the schemas spell it `[0-9]` rather than `\d`,
+which some regular expression dialects read as any Unicode digit. No exponent, no plus sign, no thousands separator, no comma. The
 number of fractional digits is significant to the producer and MUST be kept by
 any consumer that re-emits the value (Section 9.2).
 
@@ -157,7 +164,7 @@ its `currency`.
 | ------------- | ---- | -------------------------------------------------------------------- |
 | `format`      | yes  | Identifier of the source format (for example `gladys-contracts/v1`). |
 | `sourceId`    | yes  | Identifier of the data in the source.                                |
-| `uri`         | no   | Where the source can be fetched.                                     |
+| `uri`         | no   | Where the source can be fetched: an absolute URI (Section 1.3).      |
 | `publishedAt` | no   | Instant at which the source published the data (Section 8.4).        |
 | `retrievedAt` | no   | Instant at which the producer ingested the data (Section 8.4).       |
 | `licence`     | yes  | Licence of the data, in one of the three forms below.                |
@@ -583,7 +590,13 @@ met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
 `AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
-contributed, then `UNKNOWN_PRICE`.
+contributed, then `UNKNOWN_PRICE`. Within one group, a missing input
+(`MISSING_CALENDAR_VALUE` or `MISSING_CONTRACT_PARAMETER`) on any candidate the
+group evaluates (Section 7.2) wins over `NO_APPLICABLE_COMPONENT` and
+`AMBIGUOUS_COMPONENTS`, whatever the candidates' order: an `EXCLUSIVE` group in
+which two candidates match and a later one misses its calendar value is a
+`MISSING_CALENDAR_VALUE` gap. Among missing inputs, the first candidate in
+document order whose evaluation meets one gives the reason.
 
 ### 7.4 Contract parameters
 
@@ -774,6 +787,13 @@ conversion report with category `PRECISION_LOSS`.
 A sum of prices MUST keep the largest number of fractional digits among its
 terms, with no rounding: `0.1` + `0.25` is `0.35`, and `0.10` + `0.2` is
 `0.30`.
+
+A sum of two or more terms is written in the grammar of Section 3.2 with
+exactly that number of fractional digits, an integer part without leading
+zeros (a single `0` when it is zero), and a minus sign only when the sum is
+below zero: `-0.10` + `0.10` is `0.00`, and `007.50` + `0.10` is `7.60`. A
+price that is the only term of its sum, such as the `pricePerKwh` of an
+interval with one contribution, is copied as written: `007.50` stays `007.50`.
 
 ### 9.3 Tax basis
 

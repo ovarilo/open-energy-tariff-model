@@ -82,6 +82,40 @@
   changes class. Non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7
   is the rule); Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and
   demand charges (#88).
+- **Breaking:** RFC §1.3 requires a validator of ETP documents to assert the `date`,
+  `date-time`, `uri` and `json-pointer` formats, which JSON Schema 2020-12 leaves optional, and
+  §3.6 says a `uri` is absolute. A relative `provenance.uri` or `source.uri` (such as
+  `data/tempo.csv`), or a relative extension namespace, passed the schema and broke no prose
+  before; it is now invalid. For `date`, `date-time` and `json-pointer` nothing changes: §3.3
+  and §12 already required valid dates, RFC 3339 instants and JSON Pointers. The new schema
+  cases `schema/invalid/instant-without-offset` and `schema/invalid/provenance-uri-relative`
+  show it.
+- The ETP 0.1 schema patterns spell a digit `[0-9]` instead of `\d`, and RFC §3.2 says a digit
+  is ASCII `0` to `9`: a validator whose regular expressions are not ECMA-262 (Python `re`, for
+  one) no longer accepts other Unicode digits in prices, dates or times. Not breaking: JSON
+  Schema reads patterns in the ECMA-262 dialect, where `\d` already meant `[0-9]`, so a
+  document with another Unicode digit never conformed.
+- **Breaking:** RFC §9.2 states the written form of a sum of prices, which conformance compares
+  as an exact string: no leading zero beyond one integer digit, no sign on a zero total, and a
+  single term copied as written. A schedule that wrote a sum as `07.60` or `-0.00` conformed
+  before and no longer does, even though `resolvePlan` already wrote the new form. The
+  resolution case `resolution/sum-written-form` shows it.
+- **Breaking:** RFC §7.3 says that inside one group a missing input on any evaluated candidate
+  wins over `NO_APPLICABLE_COMPONENT` and `AMBIGUOUS_COMPONENTS`, and that the first candidate
+  meeting one gives the reason. "As found" admitted either reason when an `EXCLUSIVE` ambiguity
+  and a missing calendar value met; a schedule that gave `AMBIGUOUS_COMPONENTS` there no longer
+  conforms, even though `resolvePlan` already gave the new reason. The resolution case
+  `resolution/exclusive-missing-input-over-ambiguity` shows it;
+  `resolution/exclusive-missing-inputs-calendar-first` and
+  `resolution/exclusive-missing-inputs-contract-first` show the first-candidate rule, with the
+  same two candidates in both orders.
+- Every gap reason and the resolver's ETP-SEM-016 refusal now have a resolution case:
+  `NO_EFFECTIVE_VERSION` between two versions, `MISSING_CONTRACT_PARAMETER` without a contract,
+  `NO_APPLICABLE_COMPONENT` from an `EXCLUSIVE` group with no match next to a group that
+  contributes, and `resolution/refused-subscribed-power-mismatch`. Not breaking: each case
+  expects an outcome the RFC already required. `resolvePlan`'s power mismatch refusal now starts
+  with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance runner can read its code; the
+  refusal itself is unchanged.
 
 ### Added
 

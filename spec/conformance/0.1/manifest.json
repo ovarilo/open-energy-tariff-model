@@ -745,6 +745,44 @@
       }
     },
     {
+      "id": "schema/invalid/instant-without-offset",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["local-dates-and-times", "calendar-observation-snapshot"],
+      "specSections": ["1.3", "3.3"],
+      "description": "An instant needs its UTC offset; only an asserted date-time format refuses it, since the instant shape has no pattern.",
+      "schema": "calendar-observation-snapshot",
+      "document": "schema/invalid/instant-without-offset.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/retrievedAt",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provenance-uri-relative",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["1.3", "3.6"],
+      "description": "A provenance uri must be an absolute URI; only an asserted uri format refuses a relative reference such as data/tempo.csv.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provenance-uri-relative.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provenance/uri",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/decimal-leading-dot",
       "kind": "schema",
       "category": "structural-validation",
@@ -796,6 +834,29 @@
       "specSections": ["3.2"],
       "schema": "tariff-plan",
       "document": "schema/invalid/decimal-plus-sign.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "pattern"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/decimal-non-ascii-digit",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["decimal-values"],
+      "specSections": ["3.2"],
+      "description": "A price whose last digit is ARABIC-INDIC DIGIT FIVE (U+0665): a digit is 0-9 only.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/decimal-non-ascii-digit.json",
       "expect": {
         "valid": false,
         "errors": [
@@ -1615,6 +1676,151 @@
       }
     },
     {
+      "id": "resolution/exclusive-missing-input-over-ambiguity",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["exclusive-composition", "missing-observation", "schedule-gaps"],
+      "specSections": ["7.2", "7.3"],
+      "description": "Two elements of an EXCLUSIVE group always match and the last one reads a calendar value that is missing: the gap is MISSING_CALENDAR_VALUE, not AMBIGUOUS_COMPONENTS.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-ambiguous-and-missing.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-ambiguous-and-missing.json"
+      }
+    },
+    {
+      "id": "resolution/exclusive-missing-inputs-calendar-first",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "exclusive-composition",
+        "missing-observation",
+        "contract-time-bands",
+        "schedule-gaps"
+      ],
+      "specSections": ["7.2", "7.3"],
+      "description": "An EXCLUSIVE group whose first candidate reads a calendar value that is not observed and whose second needs contract off-peak windows that are not given: the first candidate in document order gives the reason, MISSING_CALENDAR_VALUE.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-missing-inputs-calendar-first.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-missing-inputs-calendar-first.json"
+      }
+    },
+    {
+      "id": "resolution/exclusive-missing-inputs-contract-first",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "exclusive-composition",
+        "missing-observation",
+        "contract-time-bands",
+        "schedule-gaps"
+      ],
+      "specSections": ["7.2", "7.3"],
+      "description": "The same two candidates in the other order: the contract time band comes first in document order, so the span is a MISSING_CONTRACT_PARAMETER gap, not MISSING_CALENDAR_VALUE.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-missing-inputs-contract-first.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-missing-inputs-contract-first.json"
+      }
+    },
+    {
+      "id": "resolution/exclusive-group-without-match",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["exclusive-composition", "time-windows", "schedule-gaps"],
+      "specSections": ["7.2", "7.5"],
+      "description": "An EXCLUSIVE energy group whose candidates cover 00:00-06:00 and 22:00-24:00 only, next to a SUM levy that always applies: 06:00-22:00 is a NO_APPLICABLE_COMPONENT gap, not priced at the levy alone.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-exclusive-partial-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-exclusive-partial-day.json"
+      }
+    },
+    {
+      "id": "resolution/no-effective-version-between-versions",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["effective-dates", "version-change", "schedule-gaps"],
+      "specSections": ["7.1", "7.5", "8.1"],
+      "description": "Two versions with a one-day gap between them: that date is a NO_EFFECTIVE_VERSION gap, and versionIds lists both versions in the order they first price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-gap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-gap.json"
+      }
+    },
+    {
+      "id": "resolution/contract-time-band-without-contract",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-time-bands", "schedule-gaps"],
+      "specSections": ["7.2", "7.5"],
+      "description": "A plan priced by contract time band, resolved without a contract: every span is a MISSING_CONTRACT_PARAMETER gap, and versionIds is empty since no version prices an interval.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-peak-off-peak-6kva.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-time-band-without-contract.json"
+      }
+    },
+    {
+      "id": "resolution/refused-subscribed-power-mismatch",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["subscribed-power", "contract"],
+      "specSections": ["7.4", "13"],
+      "description": "A 6 kVA contract with a plan whose version effective in the period is priced for 9 kVA: the resolver refuses the request.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-9-kva.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-016"
+      }
+    },
+    {
       "id": "resolution/first-match-order",
       "kind": "resolution",
       "category": "component-composition",
@@ -1936,6 +2142,25 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-sum-long-decimals.json"
+      }
+    },
+    {
+      "id": "resolution/sum-written-form",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["sum-composition", "decimal-scale", "negative-price"],
+      "specSections": ["7.3", "9.2"],
+      "description": "The written form of a total: -0.10 + 0.10 is 0.00 without a sign, 007.50 + 0.10 is 7.60 without leading zeros, and 007.50 alone is copied unchanged.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-sum-written-form.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-sum-written-form.json"
       }
     },
     {
