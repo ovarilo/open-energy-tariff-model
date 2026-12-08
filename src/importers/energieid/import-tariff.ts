@@ -214,17 +214,27 @@ export function importOrRefuse(
   options: EnergieIdTariffImportOptions,
   base: string,
 ): ConversionResult<TariffPlan> {
-  if (
-    !isObject(options) ||
-    typeof options.id !== 'string' ||
-    typeof options.name !== 'string' ||
-    typeof options.sourceId !== 'string'
-  ) {
+  if (!isObject(options)) {
     throw new Refusal({
       code: 'IMPORT_OPTIONS_REQUIRED',
       category: 'MISSING_DATA',
       detail: 'The import options must give the plan id, name and sourceId as strings.',
     });
+  }
+  // The plan id, name and provenance.sourceId are non-empty strings
+  // (common.schema.json#/$defs/nonEmptyString): an empty one would yield a
+  // plan the schema rejects.
+  for (const key of ['id', 'name', 'sourceId'] as const) {
+    const value: unknown = options[key];
+    if (typeof value !== 'string' || value.length === 0) {
+      throw new Refusal({
+        code: 'IMPORT_OPTIONS_REQUIRED',
+        category: 'MISSING_DATA',
+        detail:
+          `The import option "${key}" is ${typeof value === 'string' ? 'empty' : typeof value}; ` +
+          'the plan id, name and sourceId must be non-empty strings.',
+      });
+    }
   }
   const timeZone = ianaTimeZone(options.timeZone);
   if (timeZone === undefined) {

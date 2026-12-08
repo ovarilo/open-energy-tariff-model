@@ -486,6 +486,33 @@ describe('importEnergieIdTariff: refusals', () => {
     ).toEqual([['VERSION_START_NOT_LOCAL_MIDNIGHT', '/0/start']]);
   });
 
+  // common.schema.json#/$defs/nonEmptyString (minLength 1) types the plan id,
+  // its name and provenance.sourceId: an empty value would be a LOSSLESS
+  // import of a plan the schema rejects.
+  test.each(['id', 'name', 'sourceId'] as const)('refuses an empty %s option', (key) => {
+    const result = importEnergieIdTariff(fixedExample, options({ [key]: '' }));
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.classifiedWarnings).toEqual([
+      expect.objectContaining({ code: 'IMPORT_OPTIONS_REQUIRED', category: 'MISSING_DATA' }),
+    ]);
+    expect(result.classifiedWarnings![0]!.detail).toContain(`"${key}"`);
+  });
+
+  test('refuses a non-string id, name or sourceId', () => {
+    for (const key of ['id', 'name', 'sourceId'] as const) {
+      const over = { [key]: 42 } as unknown as Partial<EnergieIdTariffImportOptions>;
+      expect(refusal(fixedExample, over)).toEqual([['IMPORT_OPTIONS_REQUIRED', undefined]]);
+    }
+  });
+
+  test('accepts one-character id, name and sourceId, the schema minimum', () => {
+    const plan = planOf(
+      importEnergieIdTariff(fixedExample, options({ id: 'x', name: 'y', sourceId: 'z' })),
+    );
+    expect([plan.id, plan.name, plan.provenance.sourceId]).toEqual(['x', 'y', 'z']);
+  });
+
   test('refuses unordered versions, an end date and a non-list', () => {
     expect(
       refusal([
@@ -545,6 +572,16 @@ describe('importEnergieIdContract', () => {
       '/distributor_key',
       '/taxes',
     ]);
+  });
+
+  test.each(['id', 'name', 'sourceId'] as const)('refuses an empty %s option', (key) => {
+    const result = importEnergieIdContract(
+      { supplier: fixedExample, timezone: 'Europe/Brussels' },
+      { id: 'c', name: 'c', sourceId: 'contract.json', [key]: '' },
+    );
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual(['IMPORT_OPTIONS_REQUIRED']);
   });
 
   test('pins the upstream revision it reads', () => {
