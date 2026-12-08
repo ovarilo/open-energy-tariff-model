@@ -100,7 +100,20 @@ export function planOf(
       );
     }
   }
-  const versions = history.flatMap((entry) => withNetwork(entry, network, findings));
+  const used = new Set<TariffCoreVersion>();
+  const versions = history.flatMap((entry) => withNetwork(entry, network, used, findings));
+  for (const n of network) {
+    if (used.has(n)) continue;
+    // Prices nothing in the plan, so not a loss; reported so a wrong
+    // reference or a mistyped id is not silently ignored.
+    findings.warn(
+      'NETWORK_TARIFF_UNUSED',
+      'ASSUMPTION',
+      n.path,
+      `Network tariff ${n.id ?? n.planId} (${n.from} to ${n.to ?? 'open'}) is not used: no ` +
+        'pass_through version names it over its effective range.',
+    );
+  }
   const ids = new Set<string>();
   for (const v of versions) {
     if (ids.has(v.id)) {
@@ -290,11 +303,12 @@ function versionId(version: TariffCoreVersion, findings: Findings): string {
  * One ETP version for a bundled version; for a `pass_through` version, one
  * per effective range of its network tariff, whose groups are added as
  * separate groups (§4.4). A range no supplied network version covers gets a
- * network energy price of `null` (§9.4).
+ * network energy price of `null` (§9.4). Adds the network versions it uses to `used`.
  */
 function withNetwork(
   entry: HistoryEntry,
   network: readonly TariffCoreVersion[],
+  used: Set<TariffCoreVersion>,
   findings: Findings,
 ): TariffPlanVersion[] {
   const { version, id, from, to } = entry;
@@ -382,6 +396,7 @@ function withNetwork(
         },
       ]);
     }
+    used.add(n);
     findings.warn(
       'NETWORK_TARIFF_ADDED',
       'ASSUMPTION',

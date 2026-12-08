@@ -110,7 +110,9 @@ network's groups are added with ids prefixed `network-` and
 `NETWORK_TARIFF_ADDED` (assumption) is reported; over a range with none, a group
 `network-energy` with `price: null` is added (`MISSING_DATA`), so resolution
 gives `UNKNOWN_PRICE` instead of an underpriced schedule. Split versions are
-named `<version id>~<from>`.
+named `<version id>~<from>`. A supplied network version that no range uses is
+reported as `NETWORK_TARIFF_UNUSED` (assumption; it prices nothing, so the
+import stays `LOSSLESS`).
 
 ## Contracts
 

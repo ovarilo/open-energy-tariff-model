@@ -591,6 +591,12 @@ describe('importTariffCorePlan: network tariffs', () => {
       'network-fixed-0-supply:0.60/DAY',
     ]);
   });
+
+  test('a supplied network tariff no version uses is reported, never dropped silently', () => {
+    const result = importTariffCorePlan(history()[0], { networkTariffs: network() });
+    expect(result.status).toBe('LOSSLESS');
+    expect(codes(result)).toEqual(['NETWORK_TARIFF_UNUSED:ASSUMPTION:/networkTariffs/0']);
+  });
 });
 
 describe('importTariffCoreContract', () => {
