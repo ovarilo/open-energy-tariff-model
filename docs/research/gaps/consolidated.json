@@ -3,307 +3,620 @@
     "id": "ETP-NEXT-001",
     "title": "Recurring seasons (month or month-day ranges every year)",
     "track": "a",
-    "sources": ["tariff-core", "open-energy-tariffs", "bo4e", "gladys"],
-    "gapIds": ["TARIFF-CORE-GAP-001", "OPEN-ENERGY-TARIFFS-GAP-003", "BO4E-GAP-004", "GLADYS-GAP-008"],
+    "sources": [
+      "tariff-core",
+      "open-energy-tariffs",
+      "bo4e",
+      "gladys"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-001",
+      "OPEN-ENERGY-TARIFFS-GAP-003",
+      "BO4E-GAP-004",
+      "GLADYS-GAP-008",
+      "OPEN-ENERGY-TARIFFS-GAP-016"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
-    "existingIssue": null,
+    "existingIssue": 131,
     "proposedChange": "Add a recurring annual condition to §4.6: half-open local month-day ranges (MM-DD, may wrap the year), evaluated on the civil local date of the span like daysOfWeek, never on the tariff day.",
-    "rfcSections": ["4.6", "7.1", "8.6", "13", "Annex B"]
+    "rfcSections": [
+      "4.6",
+      "7.1",
+      "8.6",
+      "13",
+      "Annex B"
+    ]
   },
   {
     "id": "ETP-NEXT-002",
     "title": "Consumption-tiered prices (blocks, Staffeln, Zonen, excise bands)",
     "track": "a",
-    "sources": ["energieid", "bo4e", "open-energy-tariffs", "tariff-core", "gladys"],
-    "gapIds": ["ENERGIEID-GAP-002", "BO4E-GAP-005", "OPEN-ENERGY-TARIFFS-GAP-006", "TARIFF-CORE-GAP-004", "GLADYS-GAP-008"],
+    "sources": [
+      "energieid",
+      "bo4e",
+      "open-energy-tariffs",
+      "tariff-core",
+      "gladys"
+    ],
+    "gapIds": [
+      "ENERGIEID-GAP-002",
+      "BO4E-GAP-005",
+      "OPEN-ENERGY-TARIFFS-GAP-006",
+      "TARIFF-CORE-GAP-004",
+      "GLADYS-GAP-008"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
     "existingIssue": 89,
     "proposedChange": "Specify tiers in #89: accumulation period (P1M, P1Y, billing period), PROGRESSIVE versus BANDED, inclusive or exclusive bounds, and whether the tier is selected by a contract quantity (annual consumption) or by metered accumulation; tiers stay out of resolution unless a contract parameter fixes the tier.",
-    "rfcSections": ["1.2", "4.7", "5", "7.5", "Annex E"]
+    "rfcSections": [
+      "1.2",
+      "4.7",
+      "5",
+      "7.5",
+      "Annex E"
+    ]
   },
   {
     "id": "ETP-NEXT-003",
     "title": "Demand and capacity charges (per kW of measured peak or contracted power)",
     "track": "a",
-    "sources": ["energieid", "bo4e", "open-energy-tariffs", "tariff-core", "gladys"],
-    "gapIds": ["ENERGIEID-GAP-003", "BO4E-GAP-006", "OPEN-ENERGY-TARIFFS-GAP-006", "TARIFF-CORE-GAP-004", "GLADYS-GAP-009"],
+    "sources": [
+      "energieid",
+      "bo4e",
+      "open-energy-tariffs",
+      "tariff-core",
+      "gladys"
+    ],
+    "gapIds": [
+      "ENERGIEID-GAP-003",
+      "BO4E-GAP-006",
+      "OPEN-ENERGY-TARIFFS-GAP-006",
+      "TARIFF-CORE-GAP-004",
+      "GLADYS-GAP-009"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
     "existingIssue": 88,
     "proposedChange": "Promote DEMAND and CAPACITY from Annex C with a measurement interval (15-minute average), a billing period, and floor and ceiling rules; no energy resolution change.",
-    "rfcSections": ["4.7", "Annex C", "Annex E"]
+    "rfcSections": [
+      "4.7",
+      "Annex C",
+      "Annex E"
+    ]
   },
   {
     "id": "ETP-NEXT-004",
     "title": "Index-based (dynamic) energy prices",
     "track": "a",
-    "sources": ["energieid", "bo4e", "tariff-core", "gladys"],
-    "gapIds": ["ENERGIEID-GAP-001", "BO4E-GAP-013", "TARIFF-CORE-GAP-004", "GLADYS-GAP-009"],
+    "sources": [
+      "energieid",
+      "bo4e",
+      "tariff-core",
+      "gladys"
+    ],
+    "gapIds": [
+      "ENERGIEID-GAP-001",
+      "BO4E-GAP-013",
+      "TARIFF-CORE-GAP-004",
+      "GLADYS-GAP-009"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
     "existingIssue": 26,
     "proposedChange": "Specify PriceIndex (Annex D): a series reference with its interval, a price = constant + sum(scalar x index) formula, optional floor and cap, and index observations stored outside the plan like calendar observations (§8.2), with a gap when a value is missing.",
-    "rfcSections": ["1.2", "8.2", "9.4", "Annex D", "Annex E"]
+    "rfcSections": [
+      "1.2",
+      "8.2",
+      "9.4",
+      "Annex D",
+      "Annex E"
+    ]
   },
   {
     "id": "ETP-NEXT-005",
     "title": "Several metered registers or meter types at one delivery point",
     "track": "a",
-    "sources": ["tariff-core", "open-energy-tariffs", "energieid", "bo4e"],
-    "gapIds": ["TARIFF-CORE-GAP-002", "OPEN-ENERGY-TARIFFS-GAP-005", "ENERGIEID-GAP-010", "BO4E-GAP-015"],
+    "sources": [
+      "tariff-core",
+      "open-energy-tariffs",
+      "energieid",
+      "bo4e"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-002",
+      "OPEN-ENERGY-TARIFFS-GAP-005",
+      "ENERGIEID-GAP-010",
+      "BO4E-GAP-015"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
-    "existingIssue": null,
+    "existingIssue": 132,
     "proposedChange": "Decide between a register qualifier on ENERGY components (default `general`) with a contract parameter naming the registers and meter configuration, and a normative 'one plan per register' rule; state in §4.6 how a contract time band is priced from register quantities when no windows are known.",
-    "rfcSections": ["4.6", "4.7", "5", "7.4"]
+    "rfcSections": [
+      "4.6",
+      "4.7",
+      "5",
+      "7.4"
+    ]
   },
   {
     "id": "ETP-NEXT-006",
     "title": "Bill composition: supplier-only prices, separately published network tariffs and fees",
     "track": "a",
-    "sources": ["bo4e", "energieid", "tariff-core"],
-    "gapIds": ["BO4E-GAP-007", "ENERGIEID-GAP-006", "TARIFF-CORE-GAP-012"],
+    "sources": [
+      "bo4e",
+      "energieid",
+      "tariff-core"
+    ],
+    "gapIds": [
+      "BO4E-GAP-007",
+      "ENERGIEID-GAP-006",
+      "TARIFF-CORE-GAP-012",
+      "BO4E-GAP-018"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
-    "existingIssue": null,
+    "existingIssue": 133,
     "proposedChange": "Add a plan-level price scope beside priceBasis (SUPPLY_ONLY, NETWORK_ONLY, ALL_IN) and a way to compose plans: a contract referencing several plans whose groups add, or a group that includes another plan resolved per date against that plan's versions.",
-    "rfcSections": ["4.1", "4.4", "5", "7.3", "9.3"]
+    "rfcSections": [
+      "4.1",
+      "4.4",
+      "5",
+      "7.3",
+      "9.3"
+    ]
   },
   {
     "id": "ETP-NEXT-007",
     "title": "Importing prices published as JSON binary numbers",
     "track": "a",
-    "sources": ["gladys", "tariff-core", "energieid", "open-energy-tariffs", "bo4e"],
-    "gapIds": ["GLADYS-GAP-005", "TARIFF-CORE-GAP-019", "ENERGIEID-GAP-009", "OPEN-ENERGY-TARIFFS-GAP-015", "BO4E-GAP-010"],
+    "sources": [
+      "gladys",
+      "tariff-core",
+      "energieid",
+      "open-energy-tariffs",
+      "bo4e"
+    ],
+    "gapIds": [
+      "GLADYS-GAP-005",
+      "TARIFF-CORE-GAP-019",
+      "ENERGIEID-GAP-009",
+      "OPEN-ENERGY-TARIFFS-GAP-015",
+      "BO4E-GAP-010"
+    ],
     "category": "insufficient-normative-spec",
     "severity": "minor",
-    "existingIssue": null,
+    "existingIssue": 134,
     "proposedChange": "State how an importer reads a source price that is a JSON number: from the raw lexeme when it has the text, otherwise as the shortest round-trip decimal with a mandatory ASSUMPTION finding; reconcile with §9.1 ('MUST NOT pass a price through binary floating point at any stage: parsing') and with the object-input notes of #106 and #107.",
-    "rfcSections": ["3.2", "9.1", "9.2", "12.2", "12.4"]
+    "rfcSections": [
+      "3.2",
+      "9.1",
+      "9.2",
+      "12.2",
+      "12.4"
+    ]
   },
   {
     "id": "ETP-NEXT-008",
     "title": "Version lifecycle: corrections, implicit end of an open version, history",
     "track": "a",
-    "sources": ["tariff-core", "open-energy-tariffs", "gladys"],
-    "gapIds": ["TARIFF-CORE-GAP-009", "TARIFF-CORE-GAP-010", "OPEN-ENERGY-TARIFFS-GAP-010", "GLADYS-GAP-004"],
+    "sources": [
+      "tariff-core",
+      "open-energy-tariffs",
+      "gladys"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-009",
+      "TARIFF-CORE-GAP-010",
+      "OPEN-ENERGY-TARIFFS-GAP-010",
+      "GLADYS-GAP-004"
+    ],
     "category": "insufficient-normative-spec",
     "severity": "major",
     "existingIssue": 22,
     "proposedChange": "Add optional per-version `supersedes` (content identity of the replaced version) and `publishedAt`; state that an open-ended version is ended by the next version's `from`, or exclude `effective.to` from the content identity, and say how ETP-SEM-006 applies to an open predecessor.",
-    "rfcSections": ["4.3", "8.2", "8.4", "10.1", "13"]
+    "rfcSections": [
+      "4.3",
+      "8.2",
+      "8.4",
+      "10.1",
+      "13"
+    ]
   },
   {
     "id": "ETP-NEXT-009",
     "title": "Public holidays",
     "track": "a",
-    "sources": ["tariff-core", "bo4e"],
-    "gapIds": ["TARIFF-CORE-GAP-005", "BO4E-GAP-002"],
+    "sources": [
+      "tariff-core",
+      "bo4e"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-005",
+      "BO4E-GAP-002"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
-    "existingIssue": null,
+    "existingIssue": 135,
     "proposedChange": "Add a holiday condition naming a published holiday calendar (ISO 3166-2 subdivision or a named set), resolved from the local date like daysOfWeek, with an explicit precedence between holiday and weekday elements; the holiday dates are reference data, not observations.",
-    "rfcSections": ["4.2", "4.6", "6.3", "7.2"]
+    "rfcSections": [
+      "4.2",
+      "4.6",
+      "6.3",
+      "7.2"
+    ]
   },
   {
     "id": "ETP-NEXT-010",
     "title": "Fixed charges per quarter or half-year, and subscription proration",
     "track": "a",
-    "sources": ["tariff-core", "energieid", "bo4e", "gladys"],
-    "gapIds": ["TARIFF-CORE-GAP-006", "ENERGIEID-GAP-011", "BO4E-GAP-016", "GLADYS-GAP-010"],
+    "sources": [
+      "tariff-core",
+      "energieid",
+      "bo4e",
+      "gladys"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-006",
+      "ENERGIEID-GAP-011",
+      "BO4E-GAP-016",
+      "GLADYS-GAP-010"
+    ],
     "category": "schema-limitation",
     "severity": "minor",
-    "existingIssue": null,
+    "existingIssue": 136,
     "proposedChange": "Add QUARTER and HALF_YEAR (or an ISO 8601 duration with a multiplier) to SUBSCRIPTION periods, an optional fee label, and an optional proration policy (per started period, by real duration).",
-    "rfcSections": ["4.7", "7.3"]
+    "rfcSections": [
+      "4.7",
+      "7.3"
+    ]
   },
   {
     "id": "ETP-NEXT-011",
     "title": "Tax rates and the components they apply to",
     "track": "a",
-    "sources": ["energieid", "gladys"],
-    "gapIds": ["ENERGIEID-GAP-005", "GLADYS-GAP-009"],
+    "sources": [
+      "energieid",
+      "gladys"
+    ],
+    "gapIds": [
+      "ENERGIEID-GAP-005",
+      "GLADYS-GAP-009"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
     "existingIssue": 84,
     "proposedChange": "#84: a versioned tax component with a rate and a selector of the groups or dimensions it applies to, compatible with the OCPI 2.2.1 per-component VAT.",
-    "rfcSections": ["1.2", "9.3", "Annex B", "Annex E"]
+    "rfcSections": [
+      "1.2",
+      "9.3",
+      "Annex B",
+      "Annex E"
+    ]
   },
   {
     "id": "ETP-NEXT-012",
     "title": "Validity without a first date",
     "track": "a",
-    "sources": ["open-energy-tariffs", "gladys"],
-    "gapIds": ["OPEN-ENERGY-TARIFFS-GAP-002", "GLADYS-GAP-001"],
+    "sources": [
+      "open-energy-tariffs",
+      "gladys"
+    ],
+    "gapIds": [
+      "OPEN-ENERGY-TARIFFS-GAP-002",
+      "GLADYS-GAP-001"
+    ],
     "category": "schema-limitation",
     "severity": "major",
     "existingIssue": 94,
     "proposedChange": "#94: make `effective.from` optional (unbounded in the past) or name one normative sentinel; keep a source default for missing history (Gladys back-fill) distinct from a source assertion that the rates always applied.",
-    "rfcSections": ["4.3", "8.1", "13"]
+    "rfcSections": [
+      "4.3",
+      "8.1",
+      "13"
+    ]
   },
   {
     "id": "ETP-NEXT-013",
     "title": "Sub-day effective instants and dated contract segments",
     "track": "a",
-    "sources": ["energieid", "tariff-core"],
-    "gapIds": ["ENERGIEID-GAP-007", "TARIFF-CORE-GAP-007", "TARIFF-CORE-GAP-016"],
+    "sources": [
+      "energieid",
+      "tariff-core"
+    ],
+    "gapIds": [
+      "ENERGIEID-GAP-007",
+      "TARIFF-CORE-GAP-007",
+      "TARIFF-CORE-GAP-016"
+    ],
     "category": "missing-pivot-concept",
     "severity": "major",
     "existingIssue": 21,
     "proposedChange": "#21: contract `segments[{from, to?, tariffPlanId, versionContentHash?}]` pinned by content identity, and a decision on whether a version or segment may start at an instant other than local midnight.",
-    "rfcSections": ["4.3", "5", "8.1", "10.1"]
+    "rfcSections": [
+      "4.3",
+      "5",
+      "8.1",
+      "10.1"
+    ]
   },
   {
     "id": "ETP-NEXT-014",
     "title": "Feed-in (export, injection) prices",
     "track": "a",
-    "sources": ["tariff-core", "energieid", "open-energy-tariffs"],
-    "gapIds": ["TARIFF-CORE-GAP-003", "ENERGIEID-GAP-004", "OPEN-ENERGY-TARIFFS-GAP-004"],
+    "sources": [
+      "tariff-core",
+      "energieid",
+      "open-energy-tariffs",
+      "bo4e"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-003",
+      "ENERGIEID-GAP-004",
+      "OPEN-ENERGY-TARIFFS-GAP-004",
+      "BO4E-GAP-020"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
-    "existingIssue": null,
+    "existingIssue": 137,
     "proposedChange": "Promote FEED_IN_ENERGY from Annex C with the same conditions as ENERGY and a stated sign convention (amount paid by the consumer, so a credit is negative).",
-    "rfcSections": ["4.7", "9.4", "Annex C"]
+    "rfcSections": [
+      "4.7",
+      "9.4",
+      "Annex C"
+    ]
   },
   {
     "id": "ETP-NEXT-015",
     "title": "Applicability metadata: country, region, network operator, customer type",
     "track": "a",
-    "sources": ["bo4e", "tariff-core", "open-energy-tariffs"],
-    "gapIds": ["BO4E-GAP-011", "TARIFF-CORE-GAP-017", "OPEN-ENERGY-TARIFFS-GAP-014"],
+    "sources": [
+      "bo4e",
+      "tariff-core",
+      "open-energy-tariffs"
+    ],
+    "gapIds": [
+      "BO4E-GAP-011",
+      "TARIFF-CORE-GAP-017",
+      "OPEN-ENERGY-TARIFFS-GAP-014"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
-    "existingIssue": null,
+    "existingIssue": 138,
     "proposedChange": "Optional informative `applicability` on the plan (ISO 3166-1/3166-2, grid area or postal codes, network operator, customer type), used for selection, never for resolution.",
-    "rfcSections": ["4.1", "11"]
+    "rfcSections": [
+      "4.1",
+      "11"
+    ]
   },
   {
     "id": "ETP-NEXT-016",
     "title": "Display texts and whether dropping display-only fields forbids LOSSLESS",
     "track": "a",
-    "sources": ["gladys", "open-energy-tariffs"],
-    "gapIds": ["GLADYS-GAP-006", "OPEN-ENERGY-TARIFFS-GAP-014"],
+    "sources": [
+      "gladys",
+      "open-energy-tariffs"
+    ],
+    "gapIds": [
+      "GLADYS-GAP-006",
+      "OPEN-ENERGY-TARIFFS-GAP-014"
+    ],
     "category": "insufficient-normative-spec",
     "severity": "minor",
-    "existingIssue": null,
+    "existingIssue": 139,
     "proposedChange": "Optional localized names and descriptions (BCP 47 keys) on the plan and an optional display name on elements; state in §12 how a converter reports a field that does not matter to prices (UNMAPPED_FIELD marks a loss today).",
-    "rfcSections": ["4.1", "4.5", "12.1", "12.2", "12.3"]
+    "rfcSections": [
+      "4.1",
+      "4.5",
+      "12.1",
+      "12.2",
+      "12.3"
+    ]
   },
   {
     "id": "ETP-NEXT-017",
     "title": "Relative modifiers: percentage discounts and surcharges",
     "track": "a",
-    "sources": ["bo4e", "tariff-core"],
-    "gapIds": ["BO4E-GAP-012", "TARIFF-CORE-GAP-004"],
+    "sources": [
+      "bo4e",
+      "tariff-core"
+    ],
+    "gapIds": [
+      "BO4E-GAP-012",
+      "TARIFF-CORE-GAP-004"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
-    "existingIssue": null,
+    "existingIssue": 140,
     "proposedChange": "Open an Annex E question: a factor applied to referenced groups or components, and its order relative to taxes.",
-    "rfcSections": ["1.2", "7.3", "Annex E"]
+    "rfcSections": [
+      "1.2",
+      "7.3",
+      "Annex E"
+    ]
   },
   {
     "id": "ETP-NEXT-018",
     "title": "Switch times on a fixed offset instead of wall-clock time",
     "track": "b",
-    "sources": ["bo4e", "tariff-core"],
-    "gapIds": ["BO4E-GAP-001", "TARIFF-CORE-GAP-017"],
+    "sources": [
+      "bo4e",
+      "tariff-core"
+    ],
+    "gapIds": [
+      "BO4E-GAP-001",
+      "TARIFF-CORE-GAP-017"
+    ],
     "category": "upstream-ambiguity",
     "severity": "major",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["3.3", "8.6"]
+    "rfcSections": [
+      "3.3",
+      "8.6"
+    ]
   },
   {
     "id": "ETP-NEXT-019",
     "title": "Private (contract-specific) plans",
     "track": "b",
-    "sources": ["tariff-core"],
-    "gapIds": ["TARIFF-CORE-GAP-008"],
+    "sources": [
+      "tariff-core",
+      "bo4e"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-008",
+      "BO4E-GAP-019"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["4.1", "5"]
+    "rfcSections": [
+      "4.1",
+      "5"
+    ]
   },
   {
     "id": "ETP-NEXT-020",
     "title": "Provisional prices",
     "track": "b",
-    "sources": ["bo4e"],
-    "gapIds": ["BO4E-GAP-014"],
+    "sources": [
+      "bo4e"
+    ],
+    "gapIds": [
+      "BO4E-GAP-014"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["4.7", "6.1", "9.4"]
+    "rfcSections": [
+      "4.7",
+      "6.1",
+      "9.4"
+    ]
   },
   {
     "id": "ETP-NEXT-021",
     "title": "Prices left to the user (template inputs)",
     "track": "b",
-    "sources": ["gladys"],
-    "gapIds": ["GLADYS-GAP-007"],
+    "sources": [
+      "gladys"
+    ],
+    "gapIds": [
+      "GLADYS-GAP-007"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["5", "9.4"]
+    "rfcSections": [
+      "5",
+      "9.4"
+    ]
   },
   {
     "id": "ETP-NEXT-022",
     "title": "Provenance per version",
     "track": "b",
-    "sources": ["tariff-core"],
-    "gapIds": ["TARIFF-CORE-GAP-011"],
+    "sources": [
+      "tariff-core"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-011"
+    ],
     "category": "missing-pivot-concept",
     "severity": "minor",
     "existingIssue": 95,
     "proposedChange": null,
-    "rfcSections": ["3.6", "8.4"]
+    "rfcSections": [
+      "3.6",
+      "8.4"
+    ]
   },
   {
     "id": "ETP-NEXT-023",
     "title": "Data licences missing or not machine-readable upstream",
     "track": "c",
-    "sources": ["tariff-core", "energieid", "open-energy-tariffs", "bo4e"],
-    "gapIds": ["TARIFF-CORE-GAP-018", "ENERGIEID-GAP-013", "OPEN-ENERGY-TARIFFS-GAP-011", "BO4E-GAP-017"],
+    "sources": [
+      "tariff-core",
+      "energieid",
+      "open-energy-tariffs",
+      "bo4e"
+    ],
+    "gapIds": [
+      "TARIFF-CORE-GAP-018",
+      "ENERGIEID-GAP-013",
+      "OPEN-ENERGY-TARIFFS-GAP-011",
+      "BO4E-GAP-017"
+    ],
     "category": "missing-source-data-or-licence",
     "severity": "major",
     "existingIssue": 111,
     "proposedChange": null,
-    "rfcSections": ["3.6", "12.2"]
+    "rfcSections": [
+      "3.6",
+      "12.2"
+    ]
   },
   {
     "id": "ETP-NEXT-024",
     "title": "Named day groups not defined upstream (weekend, WERKTAGS)",
     "track": "c",
-    "sources": ["open-energy-tariffs", "bo4e"],
-    "gapIds": ["OPEN-ENERGY-TARIFFS-GAP-009", "BO4E-GAP-003"],
+    "sources": [
+      "open-energy-tariffs",
+      "bo4e"
+    ],
+    "gapIds": [
+      "OPEN-ENERGY-TARIFFS-GAP-009",
+      "BO4E-GAP-003"
+    ],
     "category": "upstream-ambiguity",
     "severity": "major",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["4.6"]
+    "rfcSections": [
+      "4.6"
+    ]
   },
   {
     "id": "ETP-NEXT-025",
     "title": "Upstream fall-through on a missing value, and calendars defined outside the data",
     "track": "c",
-    "sources": ["gladys", "energieid"],
-    "gapIds": ["GLADYS-GAP-002", "GLADYS-GAP-003", "ENERGIEID-GAP-012"],
+    "sources": [
+      "gladys",
+      "energieid"
+    ],
+    "gapIds": [
+      "GLADYS-GAP-002",
+      "GLADYS-GAP-003",
+      "ENERGIEID-GAP-012"
+    ],
     "category": "upstream-ambiguity",
     "severity": "minor",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["4.2", "6.3", "7.2", "9.4", "13"]
+    "rfcSections": [
+      "4.2",
+      "6.3",
+      "7.2",
+      "9.4",
+      "13"
+    ]
   },
   {
     "id": "ETP-NEXT-026",
     "title": "Upstream data and schema defects",
     "track": "c",
-    "sources": ["open-energy-tariffs", "gladys", "tariff-core", "bo4e"],
+    "sources": [
+      "open-energy-tariffs",
+      "gladys",
+      "tariff-core",
+      "bo4e"
+    ],
     "gapIds": [
       "OPEN-ENERGY-TARIFFS-GAP-007",
       "OPEN-ENERGY-TARIFFS-GAP-008",
@@ -316,30 +629,58 @@
     "severity": "minor",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["3.3", "7.2", "9.4", "10.1"]
+    "rfcSections": [
+      "3.3",
+      "7.2",
+      "9.4",
+      "10.1"
+    ]
   },
   {
     "id": "ETP-NEXT-027",
     "title": "Sources without a time zone, currency or tax basis: one importer policy",
     "track": "d",
-    "sources": ["energieid", "bo4e", "open-energy-tariffs", "tariff-core"],
-    "gapIds": ["ENERGIEID-GAP-008", "BO4E-GAP-008", "OPEN-ENERGY-TARIFFS-GAP-001", "TARIFF-CORE-GAP-014"],
+    "sources": [
+      "energieid",
+      "bo4e",
+      "open-energy-tariffs",
+      "tariff-core"
+    ],
+    "gapIds": [
+      "ENERGIEID-GAP-008",
+      "BO4E-GAP-008",
+      "OPEN-ENERGY-TARIFFS-GAP-001",
+      "TARIFF-CORE-GAP-014"
+    ],
     "category": "missing-source-data-or-licence",
     "severity": "major",
-    "existingIssue": null,
+    "existingIssue": 141,
     "proposedChange": null,
-    "rfcSections": ["3.4", "4.1", "9.3"]
+    "rfcSections": [
+      "3.4",
+      "4.1",
+      "9.3"
+    ]
   },
   {
     "id": "ETP-NEXT-028",
     "title": "Source-specific mapping follow-ups",
     "track": "d",
-    "sources": ["open-energy-tariffs"],
-    "gapIds": ["OPEN-ENERGY-TARIFFS-GAP-012", "OPEN-ENERGY-TARIFFS-GAP-013"],
+    "sources": [
+      "open-energy-tariffs"
+    ],
+    "gapIds": [
+      "OPEN-ENERGY-TARIFFS-GAP-012",
+      "OPEN-ENERGY-TARIFFS-GAP-013"
+    ],
     "category": "importer-limitation",
     "severity": "major",
     "existingIssue": null,
     "proposedChange": null,
-    "rfcSections": ["4.3", "4.6", "5"]
+    "rfcSections": [
+      "4.3",
+      "4.6",
+      "5"
+    ]
   }
 ]

@@ -13,13 +13,13 @@ below as `branch:path` and gap ids, not as links.
 
 | Source                | Issue | PR   | Branch                                 | Head      | Gaps |
 | --------------------- | ----- | ---- | -------------------------------------- | --------- | ---- |
-| `gladys` (v2)         | #34   | #130 | `feat/34-gladys-v2-importer`           | `6480c9d` | 11   |
-| `tariff-core`         | #62   | #127 | `feat/62-tariff-core-importer`         | `29b2d45` | 19   |
-| `energieid`           | #63   | #126 | `feat/63-energieid-importer`           | `5098aeb` | 13   |
-| `open-energy-tariffs` | #64   | #128 | `feat/64-open-energy-tariffs-importer` | `9d702f4` | 15   |
-| `bo4e`                | #65   | #129 | `feat/65-bo4e-importer`                | `1219fb8` | 17   |
+| `gladys` (v2)         | #34   | #130 | `feat/34-gladys-v2-importer`           | `cd649c9` | 11   |
+| `tariff-core`         | #62   | #127 | `feat/62-tariff-core-importer`         | `680a096` | 19   |
+| `energieid`           | #63   | #126 | `feat/63-energieid-importer`           | `c1a55a6` | 13   |
+| `open-energy-tariffs` | #64   | #128 | `feat/64-open-energy-tariffs-importer` | `b916d70` | 16   |
+| `bo4e`                | #65   | #129 | `feat/65-bo4e-importer`                | `86db8cd` | 20   |
 
-Every one of the 75 gap ids is in at least one cluster (checked with `jq`
+Every one of the 79 gap ids is in at least one cluster (checked with `jq`
 against `consolidated.json`). Six entries bundle several concepts and so sit
 in several clusters: TC-004 (tiers, demand, index prices, discounts), GL-008
 (seasons, tiers), GL-009 (demand, index prices, taxes), OET-006 (tiers,
@@ -48,21 +48,21 @@ importer on its branch, not of the upstream engine.
 | Subscription proration rule                | LOSSLESS, rule not carried (GL-010)                  | not stated                                      | LOSSLESS, rule not carried (EID-011)                | not stated                                   | not stated                                            |
 | Tempo / external calendar                  | PARTIAL (GL-002, GL-003)                             | n/a                                             | n/a                                                 | n/a                                          | n/a                                                   |
 | Several calendars per rule                 | UNSUPPORTED (ETP-SEM-026, #122)                      | n/a                                             | n/a                                                 | n/a                                          | n/a                                                   |
-| Seasons                                    | UNSUPPORTED (GL-008, unused in catalogue)            | UNSUPPORTED (TC-001)                            | n/a                                                 | UNSUPPORTED (OET-003)                        | UNSUPPORTED Tarif; PARTIAL mako, null price (BO4E-004) |
+| Seasons                                    | UNSUPPORTED (GL-008, unused in catalogue)            | UNSUPPORTED (TC-001)                            | n/a                                                 | UNSUPPORTED (OET-003); one-season entry PARTIAL (OET-016) | UNSUPPORTED Tarif; PARTIAL mako, null price (BO4E-004) |
 | Public holidays                            | n/a                                                  | UNSUPPORTED with weekday-selective prices (TC-005) | n/a                                              | n/a                                          | UNSUPPORTED (BO4E-002)                                |
 | Consumption tiers                          | UNSUPPORTED (GL-008)                                 | PARTIAL, null price (TC-004)                    | PARTIAL, null price (EID-002)                       | UNSUPPORTED (OET-006, no data)               | PARTIAL, null price (BO4E-005)                        |
 | Demand / capacity                          | UNSUPPORTED (GL-009)                                 | PARTIAL, dropped (TC-004)                       | PARTIAL, dropped (EID-003)                          | PARTIAL, dropped (OET-006, no data)          | PARTIAL, dropped (BO4E-006)                           |
 | Index / dynamic prices                     | UNSUPPORTED (GL-009)                                 | PARTIAL, null price (TC-004)                    | PARTIAL, null price (EID-001)                       | n/a                                          | PARTIAL mako, UNSUPPORTED dynamic (BO4E-013)          |
-| Feed-in                                    | n/a                                                  | PARTIAL, dropped (TC-003)                       | PARTIAL, dropped (EID-004)                          | PARTIAL, dropped (OET-004)                   | UNSUPPORTED (table only, no gap id)                   |
+| Feed-in                                    | n/a                                                  | PARTIAL, dropped (TC-003)                       | PARTIAL, dropped (EID-004)                          | PARTIAL, dropped (OET-004)                   | UNSUPPORTED (BO4E-020)                                |
 | Several registers / meter types            | n/a                                                  | PARTIAL, dropped (TC-002)                       | LOSSLESS with `meterType`, else PARTIAL (EID-010)   | PARTIAL, dropped (OET-005)                   | LOSSLESS via contract bands, assumption (BO4E-015)    |
 | Tax rates                                  | UNSUPPORTED (GL-009)                                 | LOSSLESS, `tax.rate` in notes (informational)   | UNSUPPORTED (EID-005)                               | n/a                                          | n/a                                                   |
 | Tax basis stated by the source             | not stated                                           | LOSSLESS; UNSUPPORTED when missing (TC-014)     | LOSSLESS, ASSUMPTION `TAX_EXCLUDED` (EID-008)       | UNSUPPORTED without caller option, else ASSUMPTION (OET-001) | UNSUPPORTED without caller option, else ASSUMPTION (BO4E-008) |
 | Time zone stated by the source             | not stated                                           | LOSSLESS; UNSUPPORTED when missing (TC-014)     | tariff: UNSUPPORTED without caller option; contract: ASSUMPTION UTC (EID-008) | LOSSLESS; UNSUPPORTED for 35 entries without zone | UNSUPPORTED without caller option, else ASSUMPTION (BO4E-008) |
-| Supplier-only scope / multi-party bill     | n/a (all-in prices)                                  | PARTIAL, network copied into versions (TC-012)  | UNSUPPORTED contract (EID-006)                      | not stated                                   | PARTIAL for mako (BO4E-007)                           |
+| Supplier-only scope / multi-party bill     | n/a (all-in prices)                                  | PARTIAL, network copied into versions (TC-012)  | UNSUPPORTED contract (EID-006)                      | not stated                                   | PARTIAL for mako (BO4E-007); grid price sheets UNSUPPORTED (BO4E-018) |
 | Regions / applicability                    | PARTIAL, country UNMAPPED_FIELD (GL-006)             | LOSSLESS, in provenance notes (TC-017)          | UNSUPPORTED, registry selection (EID-006)           | LOSSLESS in extension (OET-014)              | PARTIAL one region, UNSUPPORTED several (BO4E-011)    |
 | Versions and corrections                   | LOSSLESS; latest end assumed open (GL-004)           | UNSUPPORTED corrections; PARTIAL implicit end (TC-009, TC-010) | LOSSLESS (versions at local midnight) | LOSSLESS, one version per entry, no history (OET-010) | not stated                                            |
 | Version start inside a day                 | n/a                                                  | UNSUPPORTED segment bound (TC-016)              | UNSUPPORTED (EID-007)                               | n/a                                          | n/a                                                   |
-| Contract segments                          | n/a                                                  | PARTIAL, one pair per segment (TC-007)          | n/a                                                 | n/a                                          | contracts UNSUPPORTED (table only)                    |
+| Contract segments                          | n/a                                                  | PARTIAL, one pair per segment (TC-007)          | n/a                                                 | n/a                                          | contracts UNSUPPORTED (BO4E-019)                      |
 | Validity with no first date                | PARTIAL, back-fill not imported (GL-001)             | UNSUPPORTED when missing                        | n/a                                                 | LOSSLESS, ASSUMPTION sentinel `0001-01-01` (OET-002) | not stated                                            |
 | Provenance per version                     | n/a                                                  | PARTIAL, in notes (TC-011)                      | n/a                                                 | n/a                                          | n/a                                                   |
 | Data licence (upstream fact, no status)    | not stated by source                                 | none (TC-018)                                   | unclear (EID-013)                                   | `other` on 10,503 entries (OET-011)          | no licence file (BO4E-017)                            |
@@ -79,7 +79,7 @@ Only track (a) clusters are ranked. Score = sum over the sources of the
 highest severity of that source's gaps in the cluster (major 2, minor 1; no
 blocker was filed), plus 1 when OCPI 2.2.1 can carry the concept at export.
 Ties go to the cluster with more sources. Clusters still tied after that
-(002/003, 011-013, 014/015) have no order between them; their ids only follow
+(002/003, 010/014, 011-013) have no order between them; their ids only follow
 the order in which they were drafted.
 
 "OCPI can carry it" is judged against the exporter as it is: it takes a
@@ -97,23 +97,23 @@ carry does not reach it either.
 
 | Rank | Cluster      | Concept                               | Sources | Score | OCPI 2.2.1 at export      | Issue       |
 | ---- | ------------ | ------------------------------------- | ------- | ----- | ------------------------- | ----------- |
-| 1    | ETP-NEXT-001 | Recurring seasons                     | 4       | 8     | yes, dated elements       | new         |
+| 1    | ETP-NEXT-001 | Recurring seasons                     | 4       | 8     | yes, dated elements       | #131        |
 | 2    | ETP-NEXT-002 | Consumption tiers                     | 5       | 7     | no                        | #89         |
 | 3    | ETP-NEXT-003 | Demand and capacity                   | 5       | 7     | no                        | #88         |
 | 4    | ETP-NEXT-004 | Index-based prices                    | 4       | 6     | no index in 2.2.1         | #26         |
-| 5    | ETP-NEXT-005 | Registers and meter types             | 4       | 6     | yes, one register         | new         |
-| 6    | ETP-NEXT-006 | Bill composition and price scope      | 3       | 6     | yes, summed groups        | new         |
-| 7    | ETP-NEXT-007 | JSON-number prices at import          | 5       | 5     | n/a                       | new         |
+| 5    | ETP-NEXT-005 | Registers and meter types             | 4       | 6     | yes, one register         | #132        |
+| 6    | ETP-NEXT-006 | Bill composition and price scope      | 3       | 6     | yes, summed groups        | #133        |
+| 7    | ETP-NEXT-007 | JSON-number prices at import          | 5       | 5     | n/a                       | #134        |
 | 8    | ETP-NEXT-008 | Version lifecycle                     | 3       | 5     | n/a                       | #22         |
-| 9    | ETP-NEXT-009 | Public holidays                       | 2       | 5     | yes, dated elements       | new         |
-| 10   | ETP-NEXT-010 | Other fixed-charge periods, proration | 4       | 4     | no subscription in OCPI   | new         |
-| 11   | ETP-NEXT-011 | Tax rates                             | 2       | 4     | yes, `vat` per component  | #84         |
-| 12   | ETP-NEXT-012 | Validity without a first date         | 2       | 4     | yes, optional start       | #94         |
-| 13   | ETP-NEXT-013 | Sub-day starts, contract segments     | 2       | 4     | yes, UTC instants         | #21         |
-| 14   | ETP-NEXT-014 | Feed-in                               | 3       | 3     | no                        | new         |
-| 15   | ETP-NEXT-015 | Applicability metadata                | 3       | 3     | no (per location)         | new         |
-| 16   | ETP-NEXT-016 | Display texts, LOSSLESS rule          | 2       | 3     | yes, `tariff_alt_text`    | new         |
-| 17   | ETP-NEXT-017 | Relative modifiers                    | 2       | 2     | no                        | new         |
+| 9    | ETP-NEXT-009 | Public holidays                       | 2       | 5     | yes, dated elements       | #135        |
+| 10   | ETP-NEXT-010 | Other fixed-charge periods, proration | 4       | 4     | no subscription in OCPI   | #136        |
+| 11   | ETP-NEXT-014 | Feed-in                               | 4       | 4     | no                        | #137        |
+| 12   | ETP-NEXT-011 | Tax rates                             | 2       | 4     | yes, `vat` per component  | #84         |
+| 13   | ETP-NEXT-012 | Validity without a first date         | 2       | 4     | yes, optional start       | #94         |
+| 14   | ETP-NEXT-013 | Sub-day starts, contract segments     | 2       | 4     | yes, UTC instants         | #21         |
+| 15   | ETP-NEXT-015 | Applicability metadata                | 3       | 3     | no (per location)         | #138        |
+| 16   | ETP-NEXT-016 | Display texts, LOSSLESS rule          | 2       | 3     | yes, `tariff_alt_text`    | #139        |
+| 17   | ETP-NEXT-017 | Relative modifiers                    | 2       | 2     | no                        | #140        |
 
 The OCPI importer is a sixth source the score leaves out. It adds evidence
 to #84 (per-component `vat`), #94 (absent `start_date_time`) and #87 (date
@@ -126,10 +126,12 @@ declarative sentence without MUST or SHOULD is marked as such.
 
 ### (a) Normative changes for the next RFC revision
 
-#### ETP-NEXT-001 Recurring seasons
+#### ETP-NEXT-001 Recurring seasons (#131)
 
 - **Gaps:** TC-001 (major), OET-003 (major), BO4E-004 (major), GL-008 (minor,
-  `months`/`season` conditions unused in the catalogue).
+  `months`/`season` conditions unused in the catalogue), OET-016 (minor, an
+  Ontario winter schedule published as a year-round entry with no summer
+  counterpart).
 - **Evidence:** tariff-core `docs/schema.md#L99-L102`, `schedule.py#L20-L31`
   at `28e9335`; open-energy-tariffs `schema/v1/tariff.schema.json#L111-L125`
   and `tariffs/TW/national/taipower/residential-time-of-use-two-section.json`
@@ -149,10 +151,10 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Proposed change:** a recurring annual condition on the civil local date,
   as in the JSON. The mako billing-period rule stays outside the condition.
 - **Impact:** none on the gladys v1 or OCPI importers. The OCPI exporter
-  already emits dated elements from a resolved schedule. OET-003 says "a
-  seasonal plan cannot reach the OCPI exporter or the Ledger"; that is only
-  because the importer refuses it today. Related: #87 (OCPI date restrictions
-  become versions).
+  already emits dated elements from a resolved schedule; a seasonal plan
+  reaches neither it nor the Ledger today only because the importers refuse it
+  (OET-003). Related: #87 (OCPI date restrictions become versions), #122 (a
+  seasonal calendar beside a day-type calendar).
 
 #### ETP-NEXT-002 Consumption tiers (#89)
 
@@ -211,7 +213,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   and Belgian dynamic tariffs cannot be carried. The OCPI exporter could
   project a bounded schedule only once resolution reads index observations.
 
-#### ETP-NEXT-005 Registers and meter types
+#### ETP-NEXT-005 Registers and meter types (#132)
 
 - **Gaps:** TC-002 (major), OET-005 (minor, 5,241 AU entries), EID-010
   (minor), BO4E-015 (minor).
@@ -233,10 +235,12 @@ declarative sentence without MUST or SHOULD is marked as such.
   prices an EV charger on a controlled-load circuit at main-meter rates
   (OET-005).
 
-#### ETP-NEXT-006 Bill composition and price scope
+#### ETP-NEXT-006 Bill composition and price scope (#133)
 
-- **Gaps:** BO4E-007 (major), EID-006 (major), TC-012 (minor).
-- **Evidence:** mako `crates/energy-billing/src/providers.rs#L484-L505`;
+- **Gaps:** BO4E-007 (major), EID-006 (major), TC-012 (minor), BO4E-018
+  (minor, BO4E `Preisblatt*` grid, levy and metering price sheets refused).
+- **Evidence:** mako `crates/energy-billing/src/providers.rs#L484-L505`; BO4E
+  `bo/PreisblattNetznutzung.json#L3`, `#L109`;
   energy-cost `contract.py#L24-L58`, `#L139-L175`; tariff-core
   `docs/schema.md#L27-L29`, `#L96-L97`.
 - **Common:** a bill sums the supplier's price, the network tariff and fees,
@@ -251,7 +255,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Impact:** an OCPI export of a supply-only plan under-prices a session.
   Once composed, the groups add (§7.3) and the summed price exports as today.
 
-#### ETP-NEXT-007 JSON-number prices at import
+#### ETP-NEXT-007 JSON-number prices at import (#134)
 
 - **Gaps:** GL-005, TC-019, EID-009, OET-015, BO4E-010 (all minor, five
   different categories: see inconsistencies).
@@ -262,10 +266,9 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **ETP 0.1:** §9.1 "Producers and consumers MUST NOT pass a price through
   binary floating point at any stage: parsing, summing, comparing or
   serialising." §3.2 "The number of fractional digits is significant to the
-  producer and MUST be kept by any consumer that re-emits the value." §12.4
-  ("A loss that happened before the import cannot be detected, so none is
-  reported") covers native re-emission, yet EID-009 and OET-015 cite it to
-  justify reading a parsed source.
+  producer and MUST be kept by any consumer that re-emits the value." Every
+  importer receives parsed JSON, so a lexeme that is not the shortest
+  round-trip of its double is lost in the caller's parser (EID-009, OET-015).
 - **Proposed change:** as in the JSON. Related, not the same: #106 and #107
   (object input of the OCPI importer and its conformance cases).
 - **Impact:** trailing zeros vanish, which changes the content identity (§10.1)
@@ -289,7 +292,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   plan revisions whole. A consumer that needs past prices from
   open-energy-tariffs must import older catalogue commits (#25).
 
-#### ETP-NEXT-009 Public holidays
+#### ETP-NEXT-009 Public holidays (#135)
 
 - **Gaps:** TC-005 (major), BO4E-002 (major).
 - **Evidence:** tariff-core `schedule.py#L34-L65`; BO4E
@@ -305,7 +308,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Impact:** OCPI 2.2.1 has no holiday restriction, but the exporter emits
   dated elements from the resolved schedule. The Ledger receives those.
 
-#### ETP-NEXT-010 Other fixed-charge periods and proration
+#### ETP-NEXT-010 Other fixed-charge periods and proration (#136)
 
 - **Gaps:** TC-006, EID-011, BO4E-016, GL-010 (all minor).
 - **Evidence:** tariff-core `docs/schema.md#L144`; energy-cost
@@ -354,16 +357,17 @@ declarative sentence without MUST or SHOULD is marked as such.
   (declarative); §5 "ETP 0.1 has no contract segments" (declarative). Real
   Belgian data starts at local midnight, so EID-007 is latent.
 
-#### ETP-NEXT-014 Feed-in
+#### ETP-NEXT-014 Feed-in (#137)
 
-- **Gaps:** TC-003, EID-004, OET-004 (all minor; 9,300 OET entries). BO4E lists
-  feed-in as UNSUPPORTED without a gap id.
+- **Gaps:** TC-003, EID-004, OET-004 (all minor; 9,300 OET entries), BO4E-020
+  (minor, mako `EINSPEISUNG` products and BO4E `EINSP` refused; gas and heat in
+  the same entry stay out of scope).
 - **ETP 0.1:** Annex C reserves `FEED_IN_ENERGY`; §4.7 rejects it.
 - **Impact:** EV-charging consumers price consumption only; every prosumer
   tariff is PARTIAL. Sign convention to state: TC-003 says credits are negative
   rates, OET-004 says a price "paid to the customer".
 
-#### ETP-NEXT-015 Applicability metadata
+#### ETP-NEXT-015 Applicability metadata (#138)
 
 - **Gaps:** BO4E-011, TC-017, OET-014 (all minor). EID-006 selects tariffs by
   region in a registry (counted in ETP-NEXT-006).
@@ -371,7 +375,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   Importers differ: provenance notes (tariff-core), extension (OET), one region
   then PARTIAL (BO4E).
 
-#### ETP-NEXT-016 Display texts and the LOSSLESS rule
+#### ETP-NEXT-016 Display texts and the LOSSLESS rule (#139)
 
 - **Gaps:** GL-006, OET-014 (minor).
 - **ETP 0.1:** §12.1 "`LOSSLESS`: the output carries every feature of the input
@@ -379,9 +383,11 @@ declarative sentence without MUST or SHOULD is marked as such.
   report MUST NOT have status `LOSSLESS` if it holds a finding whose category
   marks a loss (ETP-SEM-022)"; §12.1 "A converter MUST NOT drop a feature
   without a finding." So a display-only field either goes to an extension, to
-  notes, or makes the import PARTIAL, and the importers chose all three.
+  notes, or makes the import PARTIAL, and the importers chose all three. Gladys
+  now reports them under one code, `DISPLAY_FIELDS_NOT_CARRIED`
+  (UNMAPPED_FIELD), which keeps every v2 template PARTIAL.
 
-#### ETP-NEXT-017 Relative modifiers
+#### ETP-NEXT-017 Relative modifiers (#140)
 
 - **Gaps:** BO4E-012, TC-004 (minor).
 - **Evidence:** BO4E `com/RelativePreisposition.json#L63` ("Der Wert wird
@@ -395,8 +401,8 @@ declarative sentence without MUST or SHOULD is marked as such.
 | Cluster      | Gaps              | Verdict                                                                                                                                                                                         |
 | ------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ETP-NEXT-018 | BO4E-001, TC-017  | No issue: §8.6 already says windows "are wall-clock times" (declarative). A fixed-offset source is read by its importer, with an assumption (BO4E) or an UNMAPPED_FIELD (`market_standard`). |
-| ETP-NEXT-019 | TC-008            | No issue: one source; §4.1 "A plan is public data" stays. Revisit with ETP-NEXT-013 (a contract embedding its plan).                                                                         |
-| ETP-NEXT-020 | BO4E-014          | No issue: one source, minor, grid price sheets are out of scope.                                                                                                                               |
+| ETP-NEXT-019 | TC-008, BO4E-019  | No issue: tariff-core outputs private plans (documented), BO4E refuses customer contracts; both minor. §4.1 "A plan is public data" stays. Revisit with ETP-NEXT-013 (a contract embedding its plan). |
+| ETP-NEXT-020 | BO4E-014          | No issue: one source, minor. Provisional prices only; grid price sheets are BO4E-018 in ETP-NEXT-006.                                                                                         |
 | ETP-NEXT-021 | GL-007            | No issue: unused by the published catalogue; §9.4 `price: null` already carries an unknown price.                                                                                             |
 | ETP-NEXT-022 | TC-011            | Existing #95 (provenance instants) gains the per-version case as a comment.                                                                                                                    |
 
@@ -413,14 +419,15 @@ declarative sentence without MUST or SHOULD is marked as such.
 
 | Cluster      | Gaps                                         | Verdict                                                                                                                                                                                                                                                                                                                                    |
 | ------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ETP-NEXT-027 | EID-008, BO4E-008, OET-001, TC-014           | New importer issue: one policy for a missing zone, currency or tax basis. Today EnergieID assumes `TAX_EXCLUDED` and defaults a contract's zone to UTC, while tariff-core, OET and BO4E refuse or require a caller option. §3.4: "A consumer MUST refuse a document whose zone it does not know (ETP-SEM-003) rather than fall back to UTC". |
+| ETP-NEXT-027 | EID-008, BO4E-008, OET-001, TC-014           | #141 (importer issue): one policy for a missing zone, currency or tax basis. Today EnergieID assumes `TAX_EXCLUDED` and defaults a contract's zone to UTC, while tariff-core, OET and BO4E refuse or require a caller option. §3.4: "A consumer MUST refuse a document whose zone it does not know (ETP-SEM-003) rather than fall back to UTC". |
 | ETP-NEXT-028 | OET-012, OET-013                             | No new issue: both are documented in the importer PR (#128). OET-012 (national default HP/HC windows mapped as fixed) is the one with a price impact; re-raise it with the PR review if the catalogue import is meant for French delivery points.                                                                                       |
 
 ## Design questions where sources disagree
 
 1. **Does dropping a display-only field forbid LOSSLESS?** Gladys reports
-   UNMAPPED_FIELD and is PARTIAL on every template; open-energy-tariffs keeps the
-   same kind of data in a non-required extension and stays LOSSLESS;
+   UNMAPPED_FIELD (`DISPLAY_FIELDS_NOT_CARRIED`) and is PARTIAL on every
+   template; open-energy-tariffs keeps the same kind of data in a non-required
+   extension, so those fields never lower its status (OET-014);
    tariff-core writes region and customer type to `provenance.notes` and calls
    the mapping LOSSLESS; BO4E reports UNMAPPED_FIELD. §12.1 ties LOSSLESS to
    "features … that matter to prices", but §12.2 makes every UNMAPPED_FIELD a
@@ -456,7 +463,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   (GL-005, EID-009), `importer-limitation` (TC-019, OET-015) and
   `schema-limitation` (BO4E-010). The findings differ too: EnergieID and BO4E
   emit an ASSUMPTION, Gladys writes only a provenance note
-  (`src/importers/gladys/v2.ts:890` on its branch), open-energy-tariffs emits
+  (`src/importers/gladys/v2.ts:1052` on its branch), open-energy-tariffs emits
   nothing, tariff-core refuses.
 - **Same missing data, different category and severity.** No tax basis or zone
   is `missing-source-data-or-licence`/major in OET-001 and BO4E-008, but
@@ -466,17 +473,15 @@ declarative sentence without MUST or SHOULD is marked as such.
   they are bundled (TC-004, GL-008, GL-009, OET-006). TC-004 and GL-008/GL-009
   each bundle three or four concepts in one entry, so their severity cannot be
   per concept.
-- **Miscategorized.** GL-002 is filed `missing-pivot-concept`, yet its impact
-  calls ETP's gap "the intended behaviour" and it proposes no change. TC-009 is
-  `upstream-ambiguity` but proposes a spec change and cites a §8.2/ETP-SEM-006
-  tension, which is `insufficient-normative-spec`.
-- **Missing gap entries.** BO4E's compatibility table lists feed-in, contracts
-  and grid price sheets as UNSUPPORTED without a gap id.
-- **Misapplied citation.** EID-009 and OET-015 cite §12.4 for a loss before
-  import; §12.4 covers native re-emission only.
-- **Overstated impact.** OET-003 says a seasonal plan "cannot reach the OCPI
-  exporter or the Ledger". That holds only because the importer refuses it; the
-  exporter emits dated elements from any resolved schedule.
+- **Category of TC-009.** It is now `missing-pivot-concept` (it was
+  `upstream-ambiguity`). It proposes per-version `supersedes` and cites a
+  §8.2/ETP-SEM-006 tension, so ETP-NEXT-008 files the cluster as
+  `insufficient-normative-spec`.
+- **Fixed after review.** GL-002 is now `upstream-ambiguity`; BO4E-018,
+  BO4E-019 and BO4E-020 give the grid price sheets, contracts and feed-in rows
+  of BO4E's compatibility table a gap id; EID-009 and OET-015 no longer cite
+  §12.4 for a loss before import; OET-003 no longer says a seasonal plan cannot
+  reach the exporter.
 - **Contradictory mapping claims on the same data.** French HP/HC: the Gladys
   import uses `contractTimeBand` (correct), the OET import of the same offer uses
   the national default windows (OET-012, major). Both are documented, but the
