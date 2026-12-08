@@ -1,0 +1,37 @@
+{
+  "_typ": "TARIFPREISBLATT",
+  "_version": "202607.1.0",
+  "_id": "synthetic-strom-basis",
+  "bezeichnung": "Synthetic Strom Basis",
+  "anbietername": "Synthetic Stadtwerke",
+  "sparte": "STROM",
+  "registeranzahl": "EINTARIF",
+  "zeitlicheGueltigkeit": {
+    "_typ": "ZEITRAUM",
+    "startdatum": "2026-01-01",
+    "enddatum": "2026-06-30"
+  },
+  "tarifpreise": [
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "GRUNDPREIS",
+      "einheit": "EUR",
+      "bezugseinheit": "JAHR",
+      "preisstaffeln": [{ "_typ": "PREISSTAFFEL", "preis": 120.5 }]
+    },
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "ARBEITSPREIS_EINTARIF",
+      "einheit": "CT",
+      "bezugseinheit": "KWH",
+      "preisstaffeln": [{ "_typ": "PREISSTAFFEL", "preis": 31.87, "staffelgrenzeVon": 0 }]
+    },
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "MESSPREIS",
+      "einheit": "EUR",
+      "bezugseinheit": "JAHR",
+      "preisstaffeln": [{ "_typ": "PREISSTAFFEL", "preis": 20 }]
+    }
+  ]
+}
