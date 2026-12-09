@@ -184,6 +184,13 @@ export {
   type EnergieIdTariffImportOptions,
 } from './importers/energieid/index.ts';
 export {
+  OPEN_ENERGY_TARIFFS_EXTENSION,
+  OPEN_ENERGY_TARIFFS_V1_FORMAT,
+  importOpenEnergyTariffsEntry,
+  openEnergyTariffsReportSource,
+  type OpenEnergyTariffsImportOptions,
+} from './importers/open-energy-tariffs/index.ts';
+export {
   resolvePlan,
   type PlanResolutionRequest,
   type PlanResolutionResult,

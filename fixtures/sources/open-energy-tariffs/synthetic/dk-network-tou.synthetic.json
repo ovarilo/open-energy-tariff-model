@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "id": "dk-synthetic-net-nettarif-c",
+    "schemaVersion": "1",
+    "country": "DK",
+    "distributor": "Synthetic Net A/S",
+    "provider": "Synthetic Net",
+    "plan": "Nettarif C (synthetic)",
+    "currency": "DKK",
+    "unit": "kWh",
+    "timezone": "Europe/Copenhagen",
+    "source": "provider",
+    "sourceUrl": "https://example.org/synthetic-net/nettarif-c",
+    "license": "CC-BY-4.0",
+    "updated": "2026-11-20",
+    "verified": false,
+    "notes": "Synthetic entry with invented rates. Mirrors the shape of tariffs/DK/national/cerius/nettarif-c.json of open-energy-tariffs at 2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7: a Danish per-kWh network charge by hour, three bands, every day alike."
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "b1",
+          "name": "Low",
+          "rate": 0.12215,
+          "role": "offpeak"
+        },
+        {
+          "id": "b2",
+          "name": "High",
+          "rate": 0.36452,
+          "role": "shoulder"
+        },
+        {
+          "id": "b3",
+          "name": "Peak",
+          "rate": 1.09356,
+          "role": "peak"
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "00:00",
+          "to": "06:00",
+          "band": "b1"
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "17:00",
+          "band": "b2"
+        },
+        {
+          "days": "all",
+          "from": "17:00",
+          "to": "21:00",
+          "band": "b3"
+        },
+        {
+          "days": "all",
+          "from": "21:00",
+          "to": "24:00",
+          "band": "b2"
+        }
+      ]
+    },
+    "validFrom": "2026-10-01"
+  }
+}
