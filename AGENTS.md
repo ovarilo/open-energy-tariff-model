@@ -55,3 +55,13 @@ into events and new projection revisions; network code lives only in
 - Price projected tariffs with `estimateProjected()` (schedule and
   `vatRatePercent` required); keep `estimate()` for native OCPI tariffs and
   tests that document Ledger behaviour.
+
+## Parallel importer or exporter PRs
+
+Every new importer or exporter edits the same shared lists: `src/index.ts`,
+`tests/public-api.test.ts`, `fixtures/README.md`, `fixtures/LICENSE.md`, the
+`RULES` of `tests/architecture/boundaries.test.ts` and the `package.json`
+scripts. Each merge of one such PR makes the others conflict. Merge a batch
+of them as one sequence (merge, rebase the next on `main`, verify, merge),
+not one PR at a time across review rounds. Before a review round on such a
+batch, settle the merge order first.
