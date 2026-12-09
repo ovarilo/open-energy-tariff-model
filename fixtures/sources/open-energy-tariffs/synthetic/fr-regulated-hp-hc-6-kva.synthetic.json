@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "id": "fr-enedis-synthetic-supplier-regulated-hp-hc-6-kva",
+    "schemaVersion": "1",
+    "country": "FR",
+    "distributor": "Enedis",
+    "provider": "Synthetic Supplier",
+    "plan": "Synthetic regulated HP/HC 6 kVA",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "source": "provider",
+    "sourceUrl": "https://www.data.gouv.fr/fr/datasets/historique-des-tarifs-reglementes-de-vente-delectricite/",
+    "license": "other",
+    "updated": "2026-12-02",
+    "verified": false,
+    "notes": "SYNTHETIC: shaped like tariffs/FR/national/edf/tarif-bleu-hp-hc-6-kva.json at 2c18d5b; identity and rates are invented, not EDF or CRE values.",
+    "coverage": {
+      "national": true
+    }
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "hp",
+          "name": "Heures Pleines",
+          "rate": 0.2,
+          "role": "peak"
+        },
+        {
+          "id": "hc",
+          "name": "Heures Creuses",
+          "rate": 0.15,
+          "role": "offpeak"
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "hc"
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "hp"
+        }
+      ]
+    },
+    "supply": {
+      "daily": 0.5
+    },
+    "validFrom": "2026-08-01"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "id": "tw-synthetic-utility-residential-seasonal-tou",
+    "schemaVersion": "1",
+    "country": "TW",
+    "provider": "Synthetic Utility",
+    "plan": "Synthetic Residential Seasonal TOU",
+    "currency": "TWD",
+    "unit": "kWh",
+    "timezone": "Asia/Taipei",
+    "source": "provider",
+    "sourceUrl": "https://example.org/synthetic",
+    "license": "other",
+    "updated": "2026-06-22",
+    "verified": false,
+    "notes": "SYNTHETIC: shaped like tariffs/TW/national/taipower/residential-time-of-use-two-section.json at 2c18d5b (seasons by 0-indexed month, band.seasonRates); rates are invented.",
+    "coverage": {
+      "national": true
+    }
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "rate": 4.9,
+          "seasonRates": {
+            "summer": 5.2
+          },
+          "role": "peak"
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "rate": 2,
+          "seasonRates": {
+            "summer": 2.1
+          },
+          "role": "offpeak"
+        }
+      ],
+      "schedule": [
+        {
+          "days": "weekday",
+          "from": "00:00",
+          "to": "06:00",
+          "band": "offpeak"
+        },
+        {
+          "days": "weekday",
+          "from": "06:00",
+          "to": "24:00",
+          "band": "peak"
+        },
+        {
+          "days": "weekend",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "offpeak"
+        }
+      ]
+    },
+    "seasons": [
+      {
+        "id": "summer",
+        "name": "Summer",
+        "from": 5,
+        "to": 8
+      }
+    ],
+    "supply": {
+      "daily": 2.5
+    },
+    "validFrom": "2025-10-01"
+  }
+}

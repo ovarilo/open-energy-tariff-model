@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "id": "xx-synthetic-history-plan",
+    "schemaVersion": "1",
+    "country": "DK",
+    "provider": "Synthetic",
+    "plan": "Synthetic plan with history",
+    "currency": "DKK",
+    "unit": "kWh",
+    "timezone": "Europe/Copenhagen",
+    "source": "manual",
+    "license": "CC0-1.0",
+    "updated": "2026-12-08",
+    "verified": false,
+    "notes": "EXPERIMENTAL: the top-level history[] of prior {validFrom, validTo, tariff} snapshots that ARCHITECTURE.md:80-83 decides and packages/sdk-js/index.mjs:34-43 reads, but that schema/v1/tariff.schema.json:7-8 rejects (additionalProperties false). No file under tariffs/ uses it at 2c18d5b."
+  },
+  "tariff": {
+    "kind": "flat",
+    "validFrom": "2026-10-01",
+    "import": {
+      "flatRate": 0.3
+    }
+  },
+  "history": [
+    {
+      "validFrom": "2026-04-01",
+      "validTo": "2026-09-30",
+      "tariff": {
+        "kind": "flat",
+        "import": {
+          "flatRate": 0.25
+        }
+      }
+    }
+  ]
+}

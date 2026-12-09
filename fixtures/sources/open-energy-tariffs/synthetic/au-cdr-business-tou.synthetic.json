@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "id": "au-act-evoenergy-synthetic-retailer-business-tou",
+    "schemaVersion": "1",
+    "country": "AU",
+    "region": "ACT",
+    "distributor": "Evoenergy",
+    "provider": "Synthetic Retailer",
+    "plan": "Synthetic Business TOU",
+    "currency": "AUD",
+    "unit": "kWh",
+    "timezone": "Australia/Sydney",
+    "source": "cdr",
+    "sourceUrl": "https://www.aer.gov.au/energy-product-reference-data",
+    "license": "other",
+    "sourceId": "SYNTHETIC-PLAN-1",
+    "sourceUpdated": "2026-08-01T00:00:00Z",
+    "updated": "2026-11-20",
+    "verified": false,
+    "notes": "SYNTHETIC: shaped like tariffs/AU/ACT/red-energy/qantas-red-business-plus--evoenergy.json (weekend 07:00-07:00 interval, weekday 22:00-07:00 wrap) and tariffs/AU/NSW/momentum-energy/standing-offer-solar-sharer-offer--ausgrid.json (export, controlledLoad) at 2c18d5b; rates are invented.",
+    "coverage": {
+      "postcodes": ["2600", "2601"]
+    }
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "rate": 0.4,
+          "role": "peak"
+        },
+        {
+          "id": "off-peak",
+          "name": "Off-Peak",
+          "rate": 0.25,
+          "role": "offpeak"
+        },
+        {
+          "id": "shoulder",
+          "name": "Shoulder",
+          "rate": 0.3,
+          "role": "shoulder"
+        }
+      ],
+      "schedule": [
+        {
+          "days": "weekday",
+          "from": "07:00",
+          "to": "17:00",
+          "band": "peak"
+        },
+        {
+          "days": "weekday",
+          "from": "22:00",
+          "to": "07:00",
+          "band": "off-peak"
+        },
+        {
+          "days": "weekend",
+          "from": "07:00",
+          "to": "07:00",
+          "band": "off-peak"
+        },
+        {
+          "days": "weekday",
+          "from": "17:00",
+          "to": "22:00",
+          "band": "shoulder"
+        }
+      ]
+    },
+    "supply": {
+      "daily": 1.5
+    },
+    "export": {
+      "flatRate": 0.05
+    },
+    "controlledLoad": [
+      {
+        "id": "controlled-load-1",
+        "name": "Controlled Load 1",
+        "rate": 0.17
+      }
+    ]
+  }
+}
