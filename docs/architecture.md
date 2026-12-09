@@ -65,7 +65,9 @@ src/domain/        ETP 0.1 types, calendar observations, provider port, conversi
 src/resolution/    TariffPlan + Contract + observation snapshots -> resolved schedule
 src/validation/    pivot/ (ETP schema and semantic rules), ocpi/ (OCPI 2.2.1 schema and coverage)
 src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and exporter
-src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1)
+src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1),
+                   bo4e/ (BO4E Tarif, Tarifpreisblatt, mako product), tariff-core/
+                   (tariff-core plan and contract)
 src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthrough)
 src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
@@ -114,7 +116,9 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   restrictions, taxes, partial validity days, OCPI's free energy where no element applies) and
   refuses a time zone that is not an IANA zone name (`src/importers/ocpi/mapping.ts`,
   [docs/sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md)). `importNativeOcpiTariff221`
-  keeps a native tariff verbatim (`LOSSLESS`) for the passthrough export.
+  keeps a native tariff verbatim (`LOSSLESS`) for the passthrough export. The BO4E and
+  tariff-core importers each return a `TariffPlan` with a conversion report; their mappings
+  and losses are in [docs/sources/](sources/).
 - **Resolution.** `resolvePlan` (`src/resolution/resolve-tariff.ts`) applies RFC Section 7: spans
   cut at midnight, calendar day starts and window boundaries; per group, `EXCLUSIVE` (exactly
   one matching element, otherwise a gap), `FIRST_MATCH` (first match in document order) or `SUM`
@@ -180,7 +184,8 @@ In outline:
 - validation: `validatePivotDocument`, `validatePivotSemantics`, `jsonPointer`,
   `validateOcpiTariff221`;
 - importers, resolver and exporters: `importGladysContract`, `importNativeOcpiTariff221`,
-  `nativeOcpiToTariffPlan`, `resolvePlan`, `exportOcpiTariff221`, `exportNativeOcpiTariff221`,
+  `nativeOcpiToTariffPlan`, `importBo4e`, `importTariffCorePlan`, `importTariffCoreContract`,
+  `resolvePlan`, `exportOcpiTariff221`, `exportNativeOcpiTariff221`,
   `projectGladysTariffToOcpi221`;
 - calendar observations, providers (static, Jour Tempo, RTE) and the observation cache;
 - the Ledger client and session splitting; the refresh layer, including `canonicalJson` and
