@@ -6,7 +6,8 @@ offers here to make them available to users.
 Every file here is **synthetic** (invented by this project) and released under
 [CC0-1.0](../LICENSES/CC0-1.0.txt), except the real Tempo colour sample and
 its missing-day derivative, which keep the Licence Ouverte / Etalab 2.0 and
-their attribution. [LICENSE.md](LICENSE.md) states the licence of every file.
+their attribution, and two EnergieID example tariffs, which keep the upstream
+MIT licence. [LICENSE.md](LICENSE.md) states the licence of every file.
 
 Real third-party data (CRE tariff CSVs, the Gladys energy-contracts release)
 is never stored here. Gated tests read it from files downloaded outside the
@@ -18,6 +19,9 @@ repository and transform it in memory; see
 | File                                                       | Kind              | Licence    | Version                                    |
 | ---------------------------------------------------------- | ----------------- | ---------- | ------------------------------------------ |
 | `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`          | synthetic         | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes      |
+| `sources/energieid/tariff.upstream-scheduled-example.json` | upstream example  | MIT        | energy-cost `860a497`, from 2025-01-01     |
+| `sources/energieid/tariff.upstream-fixed-example.json`     | upstream example  | MIT        | energy-cost `860a497`, 2024 to 2026        |
+| `sources/energieid/tariff.synthetic-distributor.json`      | synthetic         | CC0-1.0    | from 2026-01-01, open                      |
 | `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic         | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
 | `sources/gladys/contracts-v2.synthetic-6kva.json`          | synthetic         | CC0-1.0    | the same prices, in the v2 template format |
 | `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real              | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30   |
@@ -35,6 +39,26 @@ listed in [docs/research/gaps/bo4e.md](../docs/research/gaps/bo4e.md), and
 not conformance cases. `preis-trailing-zero.json` (#134),
 `tarifpreisblatt-messpreis-quartal.json` (#136) and `tarif-two-regions.json`
 (#138) back open spec issues.
+
+## EnergieID energy-cost input
+
+Tariffs in the JSON form of the `Tariff` model of
+[EnergieID energy-cost](https://github.com/EnergieID/energy-cost), inspected at
+`860a497b3e92f9c34a4673ee05df4734e2feadeb` (`v0.9.1`); see
+[docs/sources/energieid.md](../docs/sources/energieid.md).
+
+- `sources/energieid/tariff.upstream-scheduled-example.json` (MIT):
+  `examples/tariffs/scheduled.yml` rendered as JSON, values unchanged. The
+  upstream tests `test_tariff_from_yaml_supports_scheduled_formula_dict` and
+  `test_scheduled_formulas_support_multiple_masks` price this schedule.
+- `sources/energieid/tariff.upstream-fixed-example.json` (MIT):
+  `examples/tariffs/fixed.yml` rendered as JSON, values unchanged.
+- `sources/energieid/tariff.synthetic-distributor.json` (synthetic, CC0-1.0):
+  the shape of one version of
+  `src/energy_cost/data/be/flanders/electricity/distributors/fluvius_imewo.yml`
+  (capacity tariff, transmission, levies, meter-type-dependent public service
+  fee, yearly data management) with invented prices. No bundled Belgian value
+  is copied: their source terms are not stated upstream.
 
 ## Gladys v1-shape input
 

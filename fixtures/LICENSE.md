@@ -7,7 +7,7 @@ files under `fixtures/` are licensed separately.
 
 Every file under `fixtures/` is synthetic data written by this project and is
 dedicated to the public domain under
-[CC0-1.0](../LICENSES/CC0-1.0.txt), except the two files listed below. This
+[CC0-1.0](../LICENSES/CC0-1.0.txt), except the files listed below. This
 covers the synthetic Gladys v1- and v2-shape inputs, the synthetic
 calendars, the native OCPI tariff, the research fixtures and the example
 `tempo:refresh` subscriptions.
@@ -24,6 +24,44 @@ They are licensed under the
 [Licence Ouverte / Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
 (`etalab-2.0`). Attribution: « RTE, via Jour Tempo ». Source and retrieval
 date are in [README.md](README.md) and in each file's `provenance` block.
+
+## MIT (EnergieID energy-cost examples)
+
+These files are JSON renderings of example tariffs of EnergieID energy-cost
+(https://github.com/EnergieID/energy-cost, `examples/tariffs/scheduled.yml` and
+`examples/tariffs/fixed.yml` at `860a497b3e92f9c34a4673ee05df4734e2feadeb`):
+
+- `sources/energieid/tariff.upstream-scheduled-example.json`;
+- `sources/energieid/tariff.upstream-fixed-example.json`.
+
+They keep the upstream MIT licence, reproduced in full:
+
+```text
+MIT License
+
+Copyright (c) 2026 EnergieID cvso
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The synthetic `sources/energieid/tariff.synthetic-distributor.json` is CC0-1.0
+like the other synthetic files.
 
 ## No other third-party data
 
