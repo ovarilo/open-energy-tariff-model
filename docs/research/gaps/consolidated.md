@@ -8,16 +8,22 @@ revision. It changes nothing in `spec/`. Machine-readable clusters are in
 ## Inputs
 
 Each importer branch carries `docs/research/gaps/<source>.{json,md}` and
-`docs/sources/<source>.md`. None of them is on `main` yet, so they are cited
-below as `branch:path` and gap ids, not as links.
+`docs/sources/<source>.md`. They were written on the branches, so they are
+cited below as `branch:path` and gap ids, not as links. #127, #129 and #130 are
+now on `main` (squash commits below); #126 and #128 are still open (current
+heads below).
 
-| Source                | Issue | PR   | Branch                                 | Head      | Gaps |
-| --------------------- | ----- | ---- | -------------------------------------- | --------- | ---- |
-| `gladys` (v2)         | #34   | #130 | `feat/34-gladys-v2-importer`           | `cd649c9` | 11   |
-| `tariff-core`         | #62   | #127 | `feat/62-tariff-core-importer`         | `680a096` | 19   |
-| `energieid`           | #63   | #126 | `feat/63-energieid-importer`           | `c1a55a6` | 13   |
-| `open-energy-tariffs` | #64   | #128 | `feat/64-open-energy-tariffs-importer` | `b916d70` | 16   |
-| `bo4e`                | #65   | #129 | `feat/65-bo4e-importer`                | `86db8cd` | 20   |
+| Source                | Issue | PR   | Branch                                 | Commit            | Gaps |
+| --------------------- | ----- | ---- | -------------------------------------- | ----------------- | ---- |
+| `gladys` (v2)         | #34   | #130 | `feat/34-gladys-v2-importer`           | `c44091c` on main | 11   |
+| `tariff-core`         | #62   | #127 | `feat/62-tariff-core-importer`         | `bc6f366` on main | 19   |
+| `energieid`           | #63   | #126 | `feat/63-energieid-importer`           | `4d799f1` (head)  | 13   |
+| `open-energy-tariffs` | #64   | #128 | `feat/64-open-energy-tariffs-importer` | `403ac25` (head)  | 16   |
+| `bo4e`                | #65   | #129 | `feat/65-bo4e-importer`                | `2be0d5b` on main | 20   |
+
+Status since the review: the OET band merge across day sets (#144) is fixed in
+#128 (`7283b6c`); schema-invalid caller provenance options are fixed in #126
+and #128, and #146 tracks them for bo4e, gladys and tariff-core on `main`.
 
 Every one of the 79 gap ids is in at least one cluster (checked with `jq`
 against `consolidated.json`). Six entries bundle several concepts and so sit
