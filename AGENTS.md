@@ -67,6 +67,15 @@ into events and new projection revisions; network code lives only in
 
 ## Parallel importer or exporter PRs
 
+A new importer `src/importers/<source>/` ships in one PR with: its `RULES`
+entry in `tests/architecture/boundaries.test.ts`, its exports in
+`src/index.ts` pinned in `tests/public-api.test.ts`, fixtures under
+`fixtures/sources/<source>/` listed in `fixtures/README.md` and
+`fixtures/LICENSE.md`, `docs/sources/<source>.md` (pinned upstream revision,
+mapping), `docs/research/gaps/<source>.{json,md}`, a line in
+`docs/architecture.md`, a `CHANGELOG.md` entry, and its `test:<source>-release`
+script when it has a real-source check.
+
 Every new importer or exporter edits the same shared lists: `src/index.ts`,
 `tests/public-api.test.ts`, `fixtures/README.md`, `fixtures/LICENSE.md`, the
 `RULES` of `tests/architecture/boundaries.test.ts` and the `package.json`
