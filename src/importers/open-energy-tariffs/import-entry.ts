@@ -429,9 +429,18 @@ interface PaintedElement {
   readonly windows: [number, number][];
 }
 
+/** The windows one band paints on each day, with the first interval that paints it. */
+interface PaintedBand {
+  readonly band: Band;
+  readonly days: Map<number, { readonly first: number; readonly windows: [number, number][] }>;
+}
+
 /**
- * One element per (band, day set), in the order the schedule first names
- * them, with its windows merged and sorted. Windows crossing midnight are
+ * One element per (band, window set): a band's windows are merged day by
+ * day, so one band listed under day sets that intersect is one price over
+ * the union of its windows (#144), then the days whose merged windows are
+ * identical share an element. Elements follow the first schedule interval
+ * that paints them, then their first day. Windows crossing midnight are
  * split (ETP-SEM-012); uncovered minutes are reported, never filled.
  */
 function scheduleElements(
@@ -442,7 +451,7 @@ function scheduleElements(
   if (!Array.isArray(value) || value.length === 0) {
     fail(MALFORMED, '/tariff/import/schedule', 'A tou entry needs a non-empty schedule.');
   }
-  const painted = new Map<string, PaintedElement>();
+  const painted = new Map<string, PaintedBand>();
   value.forEach((item: unknown, index) => {
     const path = `/tariff/import/schedule/${index}`;
     const interval = record(item, path);
@@ -473,16 +482,16 @@ function scheduleElements(
       windows.push([start, MINUTES_PER_DAY]);
       if (end > 0) windows.push([0, end]);
     }
-    const key = `${bandId}\u0000${days.join()}`;
-    const element = painted.get(key) ?? { band, days, windows: [] };
-    element.windows.push(...windows);
-    painted.set(key, element);
+    const byDay = painted.get(bandId) ?? { band, days: new Map() };
+    for (const day of days) {
+      const painting = byDay.days.get(day) ?? { first: index, windows: [] };
+      painting.windows.push(...windows);
+      byDay.days.set(day, painting);
+    }
+    painted.set(bandId, byDay);
   });
 
-  const elements = [...painted.values()].map((element) => ({
-    ...element,
-    windows: mergeWindows(element.windows),
-  }));
+  const elements = regroup(painted.values());
   checkCoverage(elements, warnings);
   const ids = new Set<string>();
   return elements.map(({ band, days, windows }) => {
@@ -502,6 +511,30 @@ function scheduleElements(
       priceComponents: [{ dimension: 'ENERGY', price: band.rate }],
     };
   });
+}
+
+function regroup(bands: Iterable<PaintedBand>): PaintedElement[] {
+  const groups: (PaintedElement & { first: number; days: number[] })[] = [];
+  for (const { band, days } of bands) {
+    const byWindows = new Map<string, PaintedElement & { first: number; days: number[] }>();
+    for (const day of [...days.keys()].sort((a, b) => a - b)) {
+      const { first, windows } = days.get(day)!;
+      const merged = mergeWindows(windows);
+      const key = merged.join(';');
+      const group = byWindows.get(key);
+      if (group === undefined) {
+        const created = { band, days: [day], windows: merged, first };
+        byWindows.set(key, created);
+        groups.push(created);
+      } else {
+        group.days.push(day);
+        group.first = Math.min(group.first, first);
+      }
+    }
+  }
+  return groups
+    .sort((a, b) => a.first - b.first || a.days[0]! - b.days[0]!)
+    .map(({ band, days, windows }) => ({ band, days, windows }));
 }
 
 function mergeWindows(windows: readonly [number, number][]): [number, number][] {

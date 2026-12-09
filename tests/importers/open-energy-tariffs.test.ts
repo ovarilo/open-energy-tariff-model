@@ -338,6 +338,90 @@ describe('a French regulated tariff (synthetic, mirrors the EDF Tarif Bleu HP/HC
   });
 });
 
+describe('one band painted under several day sets (#144)', () => {
+  const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  const withSchedule = (schedule: Record<string, unknown>[]) =>
+    edited(synthetic('fr-regulated-hp-hc-6-kva') as Entry, (e) => {
+      (e.tariff.import as { schedule: Record<string, unknown>[] }).schedule = schedule;
+    });
+  const elements = (plan: TariffPlan) =>
+    version(plan).componentGroups[0]!.elements.map((e) => [e.id, e.conditions]);
+
+  test('off-peak every night and all weekend is one price, not an overlap', () => {
+    const entry = withSchedule([
+      { days: 'all', from: '22:00', to: '06:00', band: 'hc' },
+      { days: WEEKDAYS, from: '06:00', to: '22:00', band: 'hp' },
+      { days: ['sat', 'sun'], from: '00:00', to: '24:00', band: 'hc' },
+    ]);
+    const result = importEntry(entry);
+    expect(codes(result)).not.toContain('UNSUPPORTED_FEATURE:OVERLAPPING_INTERVALS');
+    expect(result.status).toBe('PARTIAL');
+    const plan = planOf(result);
+    expect(elements(plan)).toEqual([
+      [
+        'import-hc-weekday',
+        {
+          daysOfWeek: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+          timeWindows: [
+            { start: '00:00', end: '06:00' },
+            { start: '22:00', end: '24:00' },
+          ],
+        },
+      ],
+      [
+        'import-hc-weekend',
+        { daysOfWeek: ['SATURDAY', 'SUNDAY'], timeWindows: [{ start: '00:00', end: '24:00' }] },
+      ],
+      [
+        'import-hp-weekday',
+        {
+          daysOfWeek: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+          timeWindows: [{ start: '06:00', end: '22:00' }],
+        },
+      ],
+    ]);
+    // 2026-12-11 is a Friday: weekday night and day, then a whole Saturday at the hc rate.
+    expect(resolved(plan, '2026-12-11', '2026-12-13')).toEqual([
+      '2026-12-11 00:00-06:00 0.15',
+      '2026-12-11 06:00-22:00 0.2',
+      '2026-12-11 22:00-24:00 0.15',
+      '2026-12-12 00:00-24:00 0.15',
+    ]);
+    checked(entry, result);
+  });
+
+  test('windows of one band that touch or overlap merge into one', () => {
+    for (const weekend of [
+      { from: '06:00', to: '22:00' },
+      { from: '05:00', to: '23:00' },
+    ]) {
+      const entry = withSchedule([
+        { days: 'all', from: '22:00', to: '06:00', band: 'hc' },
+        { days: WEEKDAYS, from: '06:00', to: '22:00', band: 'hp' },
+        { days: ['sat', 'sun'], ...weekend, band: 'hc' },
+      ]);
+      const result = importEntry(entry);
+      expect(codes(result)).not.toContain('UNSUPPORTED_FEATURE:OVERLAPPING_INTERVALS');
+      expect(elements(planOf(result))[1]).toEqual([
+        'import-hc-weekend',
+        { daysOfWeek: ['SATURDAY', 'SUNDAY'], timeWindows: [{ start: '00:00', end: '24:00' }] },
+      ]);
+      checked(entry, result);
+    }
+  });
+
+  test('days with the same windows of one band regroup into one element', () => {
+    const entry = withSchedule([
+      { days: WEEKDAYS, from: '22:00', to: '06:00', band: 'hc' },
+      { days: 'all', from: '06:00', to: '22:00', band: 'hp' },
+      { days: ['sat', 'sun'], from: '22:00', to: '06:00', band: 'hc' },
+    ]);
+    const result = importEntry(entry);
+    expect(elements(planOf(result)).map(([id]) => id)).toEqual(['import-hc-all', 'import-hp-all']);
+    checked(entry, result);
+  });
+});
+
 describe('an AU CDR entry (synthetic) with export, controlled load and a 07:00-07:00 interval', () => {
   const entry = synthetic('au-cdr-business-tou');
   const result = importEntry(entry);

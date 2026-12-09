@@ -82,9 +82,12 @@ every digit of the number it receives.
 - `from > to` wraps midnight: `[from, 24:00)` and `[00:00, to)` (ETP-SEM-012).
 - `from == to`: undefined by the schema; read as the whole day like the SDK,
   with `ASSUMPTION` `EQUAL_BOUNDS_WHOLE_DAY` and status `PARTIAL`.
-- Intervals of one band and one day set become one element
-  `import-<band id>-<all|weekday|weekend|mon-…>`, with windows merged and
-  sorted, in the order the schedule first names them. Ids and content are
+- A band's windows are merged day by day, whatever day sets name them, so a
+  band listed under day sets that intersect (off-peak every night and all
+  weekend) is one price over the union of its windows, not an overlap. The
+  days whose merged windows are identical share one element
+  `import-<band id>-<all|weekday|weekend|mon-…>`, with windows sorted,
+  ordered by the first interval that paints them. Ids and content are
   therefore stable under a reordering of `days`.
 - Minutes no interval covers: `SCHEDULE_NOT_COVERED` (`MISSING_DATA`,
   `PARTIAL`); resolution gives `NO_APPLICABLE_COMPONENT` gaps, never a default
