@@ -185,7 +185,8 @@ In outline:
   `validateOcpiTariff221`;
 - importers, resolver and exporters: `importGladysContract`, `importNativeOcpiTariff221`,
   `nativeOcpiToTariffPlan`, `importBo4e`, `importTariffCorePlan`, `importTariffCoreContract`,
-  `resolvePlan`, `exportOcpiTariff221`, `exportNativeOcpiTariff221`,
+  `importEnergieIdTariff`, `importEnergieIdContract`, `resolvePlan`, `exportOcpiTariff221`,
+  `exportNativeOcpiTariff221`,
   `projectGladysTariffToOcpi221`;
 - calendar observations, providers (static, Jour Tempo, RTE) and the observation cache;
 - the Ledger client and session splitting; the refresh layer, including `canonicalJson` and
