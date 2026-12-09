@@ -12,6 +12,7 @@ import {
 import {
   resolvePlan,
   toConversionReport,
+  validatePivotDocument,
   validatePivotSemantics,
   type ConversionResult,
   type ResolvedScheduleDocument,
@@ -511,6 +512,84 @@ describe('importEnergieIdTariff: refusals', () => {
       importEnergieIdTariff(fixedExample, options({ id: 'x', name: 'y', sourceId: 'z' })),
     );
     expect([plan.id, plan.name, plan.provenance.sourceId]).toEqual(['x', 'y', 'z']);
+  });
+
+  // common.schema.json#/$defs/provenance and tariff-plan.schema.json#/properties/provider:
+  // licence (nonEmptyString, not NONE or NOASSERTION), retrievedAt (instant,
+  // format date-time), uri (format uri), provider.name and provider.id
+  // (nonEmptyString). Each value below is one the schema rejects.
+  test.each([
+    ['licence', '', 'INVALID_LICENCE_OPTION'],
+    ['licence', 'NONE', 'INVALID_LICENCE_OPTION'],
+    ['licence', 'NOASSERTION', 'INVALID_LICENCE_OPTION'],
+    ['retrievedAt', '', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-01-01', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-01-01T00:00:00', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-01-01T00:00Z', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-02-30T00:00:00Z', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-01-01T12:00:60Z', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-01-01T00:00:00Z[Europe/Brussels]', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['uri', '', 'INVALID_URI_OPTION'],
+    ['uri', 'not a uri', 'INVALID_URI_OPTION'],
+    ['uri', 'example.com/tariff.json', 'INVALID_URI_OPTION'],
+    ['uri', 'https://example.com/a b', 'INVALID_URI_OPTION'],
+    ['uri', 'https://exämple.com/', 'INVALID_URI_OPTION'],
+    ['provider', { name: '' }, 'INVALID_PROVIDER_OPTION'],
+    ['provider', { id: '', name: 'x' }, 'INVALID_PROVIDER_OPTION'],
+    ['provider', {}, 'INVALID_PROVIDER_OPTION'],
+    ['provider', { name: 'x', url: 'y' }, 'INVALID_PROVIDER_OPTION'],
+    ['attribution', 42, 'INVALID_ATTRIBUTION_OPTION'],
+  ] as const)('refuses the %s option %j', (key, value, code) => {
+    // The sample is one the schema itself rejects, not only the importer.
+    const valid = planOf(importEnergieIdTariff(fixedExample, options()));
+    const edited =
+      key === 'provider'
+        ? { ...valid, provider: value }
+        : { ...valid, provenance: { ...valid.provenance, [key]: value } };
+    expect(validatePivotDocument('tariff-plan', edited).ok).toBe(false);
+    const over = { [key]: value } as Partial<EnergieIdTariffImportOptions>;
+    const result = importEnergieIdTariff(fixedExample, options(over));
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual([code]);
+    expect(result.classifiedWarnings![0]!.detail).toContain(`"${key}"`);
+    const contract = importEnergieIdContract(
+      { supplier: fixedExample, timezone: 'Europe/Brussels' },
+      { id: 'c', name: 'c', sourceId: 'contract.json', ...over },
+    );
+    expect(contract.status).toBe('UNSUPPORTED');
+    expect(contract.classifiedWarnings?.map((f) => f.code)).toEqual([code]);
+  });
+
+  test('accepts provenance options at the edge of each schema rule', () => {
+    const plan = planOf(
+      importEnergieIdTariff(
+        fixedExample,
+        options({
+          licence: 'x',
+          retrievedAt: '2026-01-01T23:59:59.5+01:00',
+          uri: 'urn:x',
+          provider: { id: 'p', name: 'q' },
+        }),
+      ),
+    );
+    expect(plan.provenance).toMatchObject({
+      licence: 'x',
+      retrievedAt: '2026-01-01T23:59:59.5+01:00',
+      uri: 'urn:x',
+    });
+    expect(plan.provider).toEqual({ id: 'p', name: 'q' });
+    const utc = planOf(
+      importEnergieIdTariff(
+        fixedExample,
+        options({
+          retrievedAt: '2026-01-01T00:00:00Z',
+          uri: 'https://example.com/t.json?v=1#a',
+          provider: { name: 'q' },
+        }),
+      ),
+    );
+    expect(utc.provenance.uri).toBe('https://example.com/t.json?v=1#a');
   });
 
   test('refuses unordered versions, an end date and a non-list', () => {

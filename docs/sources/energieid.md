@@ -45,14 +45,14 @@ cost group is `{total: formula}` (`tariff_version.py:22-26`).
 
 ## Options
 
-| Option                                                     | Why                                                                                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `id`, `name`, `sourceId`                                   | A tariff file carries no identity; refused (`IMPORT_OPTIONS_REQUIRED`) unless non-empty strings.                                 |
-| `timeZone` (required)                                      | A tariff has no zone; upstream reads windows in the contract's zone.                                                             |
-| `licence`, `attribution`, `uri`, `retrievedAt`, `provider` | Provenance (§3.6).                                                                                                               |
-| `meterType`                                                | `meter_type` formulas choose by the meter's type (`single_rate`, `night_only`); another value is refused (`METER_TYPE_UNKNOWN`). |
+| Option                                                     | Why                                                                                                                                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `name`, `sourceId`                                   | A tariff file carries no identity; refused (`IMPORT_OPTIONS_REQUIRED`) unless non-empty strings.                                                                                                   |
+| `timeZone` (required)                                      | A tariff has no zone; upstream reads windows in the contract's zone.                                                                                                                               |
+| `licence`, `attribution`, `uri`, `retrievedAt`, `provider` | Provenance (§3.6); a value the schema rejects is refused (`INVALID_LICENCE_OPTION`, `INVALID_ATTRIBUTION_OPTION`, `INVALID_URI_OPTION`, `INVALID_RETRIEVED_AT_OPTION`, `INVALID_PROVIDER_OPTION`). |
+| `meterType`                                                | `meter_type` formulas choose by the meter's type (`single_rate`, `night_only`); another value is refused (`METER_TYPE_UNKNOWN`).                                                                   |
 
-`energieIdReportSource({ sourceId, licence, revision })` builds the report's `source`.
+`energieIdReportSource({ sourceId, licence, revision })` builds the report's `source`; it does not validate its arguments.
 
 ## Field-by-field mapping
 
