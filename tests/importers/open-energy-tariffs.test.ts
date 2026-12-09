@@ -546,6 +546,48 @@ describe('features that would misprice are refused', () => {
     expect(codes(result)).toEqual(['MISSING_DATA:PRICE_BASIS_NOT_STATED']);
   });
 
+  describe('caller metadata outside the provenance schema: UNSUPPORTED', () => {
+    const withOption = (option: Record<string, unknown>) =>
+      importOpenEnergyTariffsEntry(danish(), { priceBasis: 'TAX_EXCLUDED', ...option });
+
+    test.each([
+      ['uri', ''],
+      ['uri', 'not a uri'],
+      ['uri', '/tariffs/DK/entry.json'],
+      ['uri', 'https://example.org/a b'],
+      ['uri', 42],
+      ['retrievedAt', ''],
+      ['retrievedAt', '2026-12-08'],
+      ['retrievedAt', '2026-12-08T10:00Z'],
+      ['retrievedAt', '2026-12-08T10:00:00'],
+      ['retrievedAt', '2026-02-30T10:00:00Z'],
+      ['retrievedAt', '2026-12-08T10:00:00+01:00[Europe/Paris]'],
+      ['retrievedAt', 0],
+      ['revision', ''],
+      ['revision', 7],
+    ])('%s %j', (option, value) => {
+      const result = withOption({ [option]: value });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(codes(result)).toEqual(['UNMAPPED_FIELD:INVALID_IMPORT_OPTION']);
+      expect(result.warnings.join()).toContain(`options.${option}`);
+    });
+
+    test('values at the edge of each rule are kept', () => {
+      const entry = danish();
+      const result = withOption({
+        uri: 'urn:x',
+        retrievedAt: '2026-12-08t10:00:00.5-01:00',
+        revision: 'a',
+      });
+      expect(result.status).toBe('PARTIAL');
+      expect(planOf(result).provenance).toMatchObject({
+        uri: 'urn:x',
+        retrievedAt: '2026-12-08t10:00:00.5-01:00',
+      });
+      checked(entry, result);
+    });
+  });
+
   test('a unit other than kWh: UNSUPPORTED', () => {
     const entry = edited(danish() as Entry, (e) => {
       e.meta.unit = 'MWh';

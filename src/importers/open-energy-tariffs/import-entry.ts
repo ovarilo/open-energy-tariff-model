@@ -269,6 +269,8 @@ function importOrFail(
     );
   }
 
+  checkCallerMetadata(options);
+
   const kind = tariff.kind;
   if (kind !== 'flat' && kind !== 'tou') {
     fail(MALFORMED, '/tariff/kind', `Unknown tariff.kind ${JSON.stringify(kind)}.`);
@@ -761,6 +763,49 @@ function licenceOf(license: string, source: unknown): Licence {
         'and redistribution rights follow the source named in the entry notes.',
     },
   };
+}
+
+/**
+ * Refuses caller metadata the provenance and report schemas reject
+ * (common.schema.json: `uri` is a `uri`, `retrievedAt` an `instant`;
+ * conversion-report.schema.json: `revision` is a `nonEmptyString`), rather
+ * than emitting a plan whose provenance is invalid.
+ */
+function checkCallerMetadata(options: OpenEnergyTariffsImportOptions): void {
+  const invalid = (option: string, rule: string, value: unknown) =>
+    fail(
+      ['INVALID_IMPORT_OPTION', 'UNMAPPED_FIELD'],
+      '',
+      `options.${option} ${JSON.stringify(value)} is not ${rule}.`,
+    );
+  const { uri, retrievedAt, revision } = options as Record<string, unknown>;
+  if (uri !== undefined && !(typeof uri === 'string' && isAbsoluteUri(uri))) {
+    invalid('uri', 'an absolute URI', uri);
+  }
+  if (retrievedAt !== undefined && !(typeof retrievedAt === 'string' && isInstant(retrievedAt))) {
+    invalid('retrievedAt', 'an RFC 3339 date-time with an offset', retrievedAt);
+  }
+  if (revision !== undefined && !(typeof revision === 'string' && revision !== '')) {
+    invalid('revision', 'a non-empty string', revision);
+  }
+}
+
+/** An RFC 3986 absolute URI: a scheme, no whitespace, and parseable. */
+function isAbsoluteUri(value: string): boolean {
+  return /^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$/.test(value) && URL.canParse(value);
+}
+
+/** An RFC 3339 date-time with an offset that names a real instant. */
+function isInstant(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/.test(value)) {
+    return false;
+  }
+  try {
+    Temporal.Instant.from(value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function provenance(
