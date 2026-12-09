@@ -224,6 +224,17 @@
   import an OCPI tariff, resolve it and export it again, comparing the schedule and prices
   excluding VAT. Export conversion cases check the OCPI 2.2.1 schedule exporter, which now has
   its own capability claims in the matrix.
+- Import the Gladys energy-contracts v2 release asset (`contracts-v2.json` rule-engine
+  templates) with `importGladysContract`, which detects the format (`detectGladysFormat`,
+  `GLADYS_V2_FORMAT`). A v2 import is always `PARTIAL`: the back-filled history and the
+  display-only fields are reported ([mapping](docs/sources/gladys.md)).
+- Import tariff-core plans and contracts (`importTariffCorePlan`, `importTariffCoreContract`,
+  tariff-core `2026.10.1`); the opt-in `test:tariff-core-release` checks a downloaded upstream
+  plan ([mapping](docs/sources/tariff-core.md)).
+- Import BO4E `Tarif` and `Tarifpreisblatt` objects and hupe1980/mako productd products
+  (`importBo4e`, which detects the shape); every other recognised BO4E object is refused as
+  `UNSUPPORTED` with the reason. The opt-in `test:bo4e-release` checks the BO4E schemas and
+  mako shapes ([mapping](docs/sources/bo4e.md)).
 
 ### Fixed
 
@@ -232,6 +243,11 @@
   `0.14808000000000000000000012` at 20 % VAT exported as `0.1234`: the loss is decided exactly,
   as `rounded × (1 + VAT) ≠ price`, and the quotient keeps as many digits as the price and the
   divisor hold.
+- The Gladys importer looks input values up among own properties only: a contract key, day type
+  or calendar value such as `constructor` or `__proto__` is refused as unknown instead of
+  matching an inherited member. The BO4E and tariff-core importers follow the same rule, bound
+  the magnitude of the decimals they read, and refuse hostile input with an `UNSUPPORTED`
+  report instead of throwing.
 
 ### Notes
 
