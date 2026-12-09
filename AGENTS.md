@@ -22,6 +22,11 @@ exporter, the pipeline, `refresh` or the Ledger client: `test:ledger` (local EV
 Charge Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration.md)),
 `test:cre-source` (`CRE_DATA_DIR`) and `test:gladys-release`
 (`GLADYS_CONTRACTS_JSON`), see [fixtures/README.md](fixtures/README.md).
+Run the matching real-source suite when touching an importer:
+`test:tariff-core-release` (`TARIFF_CORE_PLAN_JSON`), `test:bo4e-release`
+(`BO4E_SCHEMAS_DIR`, `MAKO_DIR`), `test:open-energy-tariffs-release`
+(`OPEN_ENERGY_TARIFFS_DIR`, a clone at the revision pinned in
+`docs/sources/open-energy-tariffs.md`), see `docs/sources/<source>.md`.
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
 `integrations/jourtempo` or `integrations/http`, see
 [docs/tempo-live.md](docs/tempo-live.md).
@@ -47,6 +52,10 @@ into events and new projection revisions; network code lives only in
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
 - Every importer and exporter returns a conversion report (`LOSSLESS`,
   `PARTIAL`, `UNSUPPORTED`) and never drops a feature silently.
+- Importers treat input as hostile: look tables up by own key (`Map` or
+  `Object.hasOwn`, never `table[value]`), bound decimal magnitude and digits
+  (decimal.js rounds silently past 20 digits), and refuse caller options the
+  ETP schema would reject. A non-`UNSUPPORTED` result is always schema-valid.
 - Never turn a missing calendar value into a default (for example a blue Tempo
   day) or a zero price.
 - Keep domain code free of I/O and frameworks. Use `Temporal` for dates and
