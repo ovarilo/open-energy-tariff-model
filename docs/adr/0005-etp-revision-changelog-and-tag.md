@@ -1,55 +1,60 @@
-# 0005. A changelog of its own for ETP revisions
+# 0005. One changelog and one version for the package and ETP revisions
 
 ## Status
 
-Accepted (experimental phase), 2026-12-20. Issue #119. Amends rule 2 of
+Accepted (experimental phase), 2026-12-20. Issue #119. Amends rules 2 and 6 of
 [ADR 0003](0003-etp-draft-revision-policy.md).
 
 ## Context
 
 ADR 0003 publishes a revision of the ETP 0.1 draft as the git tag `etp-v<label>` and renames
-`## Unreleased` in `CHANGELOG.md` to `## ETP <label> - YYYY-MM-DD`. Two problems surfaced before
-the first tag (#119):
+`## Unreleased` in `CHANGELOG.md` to `## ETP <label> - YYYY-MM-DD`, while the package keeps a
+version of its own (rule 6). Two problems surfaced before the first tag (#119):
 
 - Common Changelog §2.2 requires a release heading `## VERSION - DATE`, where `VERSION` is a
-  semver version without prefix. `## ETP 0.1.0-alpha.1 - …` is not one.
+  semver version matching a git tag, with at most a `v` prefix. `## ETP 0.1.0-alpha.1 - …` and
+  the tag `etp-v0.1.0-alpha.1` are neither.
 - `CHANGELOG.md` records the package (private, version `0.0.0`) and the specification in one
-  `## Unreleased` section. Renaming it would label every package change as an ETP revision,
-  against ADR 0003 rule 6, which keeps the two versions independent.
+  `## Unreleased` section. Renaming it to an ETP revision labels every package change as part of
+  that revision, which rule 6 says it is not.
 
 ## Decision
 
-1. **Spec changelog.** ETP revisions are recorded in `spec/CHANGELOG.md`, in the Common Changelog
-   format: a heading `## [<label>] - YYYY-MM-DD` per revision, its version linked to the tag, and
-   the groups Changed, Added, Removed, Fixed. An entry names the RFC section it changes, and an
-   incompatible one starts with **Breaking:** (ADR 0003 rule 4).
-2. **Repository changelog.** `CHANGELOG.md` records the reference implementation (the package,
-   its scripts and tooling) and stays under `## Unreleased` until the package has a release.
-   A change that touches both records each side in its own changelog.
-3. **Tag.** A revision is the git tag `etp-v<label>`, as ADR 0003 decided: the `v` tags stay free
-   for the package. This prefix is the one departure from Common Changelog, whose heading
-   version matches a tag "with optional v prefix".
-4. **Publishing a revision** is one commit, then its tag: it adds the revision's section to
-   `spec/CHANGELOG.md`, marks the RFC status row as tagged with its date and sets the RFC `Date`
-   row to that date.
-5. **The first revision**, `0.1.0-alpha.1`, has no change list: everything in it is new. Its
-   section says so.
+1. **One changelog.** `CHANGELOG.md` at the root records the specification and the reference
+   implementation together, in the Common Changelog format. A release is a heading
+   `## [<version>] - YYYY-MM-DD`, its version linked to the GitHub release of its tag, with the
+   groups Changed, Added, Removed, Fixed. An entry that changes the specification names its RFC
+   section, and an incompatible one starts with **Breaking:** (ADR 0003 rule 4).
+2. **One version.** While the major version of ETP is 0, a release of this repository is a
+   revision of the draft: its version is the revision label (`0.1.0-alpha.N`), and the
+   `version` of `package.json` is set to that label in the publishing commit. Changes to the
+   package between two revisions wait under `## Unreleased` and ship with the next revision.
+3. **Tag.** A revision is the git tag `v<label>`, for example `v0.1.0-alpha.1`, replacing the
+   `etp-v<label>` of ADR 0003 rule 2. It is never moved or reused.
+4. **Publishing a revision** is one commit, then its tag. The commit marks the RFC status row as
+   tagged with its date, sets the RFC `Date` row to that date, renames `## Unreleased` to
+   `## [<label>] - YYYY-MM-DD` and adds its link definition, and sets the `package.json`
+   version. The tag `v<label>` goes on that commit once it is merged.
 
 ## Alternatives considered
 
-- **`## 0.1.0-alpha.1 - DATE` in `CHANGELOG.md` with the tag `v0.1.0-alpha.1`.** Rejected: the
-  `v` tags and the root changelog would then version the specification, and a later package
-  release would need another scheme.
-- **One version for the package and the specification.** Rejected: it reverses ADR 0003 rule 6;
-  a fix in an importer would need a new specification revision.
-- **Keeping `## ETP <label>`.** Rejected: not a Common Changelog heading, and still mixed with
-  package entries.
+- **A separate `spec/CHANGELOG.md` and the tag `etp-v<label>`.** Keeps the package and the
+  specification apart, as rule 6 wanted, but leaves the tag prefix outside Common Changelog and
+  two changelogs to keep in step. Not chosen.
+- **A separate `spec/CHANGELOG.md` and the tag `v<label>`.** Fully Common Changelog, but the `v`
+  tags would then belong to the specification and a package release would need another scheme.
+  Not chosen.
+- **Keeping `## ETP <label>`.** Not a Common Changelog heading, and still mixed with package
+  entries. Rejected.
 
 ## Consequences
 
-- A reader of the specification finds its revisions without the package's history, and the
-  reverse.
-- An author of a normative change writes its entry in `spec/CHANGELOG.md`, under a new
-  revision heading at the next tag; until then entries of the coming revision go under
-  `## Unreleased` there.
-- Tools that expect a Common Changelog tag without a prefix do not match `etp-v` tags.
+- One changelog and one version to read: the release `0.1.0-alpha.1` lists every change of the
+  specification and of the reference implementation up to it.
+- `manifestVersion` stays independent (ADR 0003 rule 6); only the `package.json` version now
+  follows the revision.
+- A fix in an importer is not released on its own: it waits for the next revision, whose label
+  rises only with a normative change of the specification (ADR 0003 rule 4). Releasing the
+  package faster would need a new decision.
+- The planned `etp-v` tags are not created; any link or text that named them now names `v`
+  tags.

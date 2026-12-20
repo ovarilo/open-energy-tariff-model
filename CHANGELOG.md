@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## [0.1.0-alpha.1] - 2026-12-20
+
+_First published revision of the ETP 0.1 draft, and first release of the reference
+implementation._
 
 ### Changed
 
@@ -179,8 +182,8 @@
   experimental draft, not a stable format ([spec/README.md](spec/README.md)).
 - Label each published revision of the ETP 0.1 draft `0.1.0-alpha.N`, starting with
   `0.1.0-alpha.1`, in the RFC status table and the `$comment` of every 0.1 schema. A revision is
-  pinned by the git tag `etp-v<label>` and recorded in [spec/CHANGELOG.md](spec/CHANGELOG.md),
-  apart from this changelog (ADR 0005); editorial changes keep the label, normative ones raise
+  pinned by the git tag `v<label>` and released in this changelog with the package at the same
+  version (ADR 0005); editorial changes keep the label, normative ones raise
   it, and incompatible ones are marked **Breaking:**. Documents keep `specVersion: "0.1"` and schema `$id`s are
   unchanged ([revision policy](spec/README.md#revisions-of-01), ADR 0003, RFC Section 10.3).
 - Record the RFC-first approach and the module boundaries in
@@ -309,3 +312,5 @@
   1970-01-01 with an `OPEN_START_DATE` loss (#94), `last_updated` is read as the publication
   instant (#95), and a tariff handed over already parsed cannot reveal digits lost before the
   import ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
+
+[0.1.0-alpha.1]: https://github.com/juherr/energy-tariff-ocpi/releases/tag/v0.1.0-alpha.1

@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted (experimental phase), 2026-12-08. Issue #96. Rule 2 amended by
-[ADR 0005](0005-etp-revision-changelog-and-tag.md): revisions are recorded in `spec/CHANGELOG.md`.
+Accepted (experimental phase), 2026-12-08. Issue #96. Rules 2 and 6 amended by
+[ADR 0005](0005-etp-revision-changelog-and-tag.md): a revision is the tag `v<label>`, a release
+`## [<label>] - YYYY-MM-DD` of `CHANGELOG.md`, and the `package.json` version follows it.
 
 ## Context
 

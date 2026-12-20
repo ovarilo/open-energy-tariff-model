@@ -111,7 +111,7 @@ the only place of this README that names the current label; the RFC status
 table and the `$comment` of every schema of `schemas/0.1/` carry the same label,
 and `tests/spec/revision-label.test.ts` checks that they agree.
 
-Current revision: `0.1.0-alpha.1`, tagged `etp-v0.1.0-alpha.1` on 2026-12-20.
+Current revision: `0.1.0-alpha.1`, tagged `v0.1.0-alpha.1` on 2026-12-20.
 
 | Artefact                                                 | What it says about the revision                                                                                    |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -119,10 +119,10 @@ Current revision: `0.1.0-alpha.1`, tagged `etp-v0.1.0-alpha.1` on 2026-12-20.
 | RFC status table                                         | The label of the revision this text describes, and whether that revision is tagged or in preparation.              |
 | Schema `$comment`                                        | The label of the revision the schema belongs to.                                                                   |
 | Schema `$id` and path (`schemas/0.1/`)                   | Nothing: they name version 0.1 and do not change between revisions. A `$id` is an identifier, not a download link. |
-| Git tag `etp-v0.1.0-alpha.N`                             | Pins the published revision: RFC, schemas, examples and conformance cases at one commit. Never moved or reused.    |
-| `spec/CHANGELOG.md`                                      | What each revision changed, under a heading named after its label, breaking changes marked **Breaking:**.          |
+| Git tag `v0.1.0-alpha.N`                                 | Pins the published revision: RFC, schemas, examples and conformance cases at one commit. Never moved or reused.    |
+| `CHANGELOG.md`                                           | What each revision changed, under a heading named after its label, breaking changes marked **Breaking:**.          |
 | Conformance manifests (`specVersion`, `manifestVersion`) | `specVersion` is `"0.1"`; `manifestVersion` versions the manifest format. Cases are pinned by the revision's tag.  |
-| `package.json` version                                   | Nothing: the package is private and versioned on its own.                                                          |
+| `package.json` version                                   | The label of the latest published revision: the package is released with each revision (ADR 0005).                 |
 
 **Which changes need a new label.** A change is one of:
 
@@ -154,12 +154,12 @@ marked "in preparation" in the RFC status row until that revision is tagged,
 then marked tagged. Editorial changes after a tag keep the label and the tagged
 mark. The first normative change after a tag raises `N` by one and sets the row
 back to "in preparation", in the same pull request as its changelog entry;
-later normative changes before the next tag keep that label; their entries go
-under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md) of this directory, apart
-from the reference implementation's changelog (ADR 0005). Publishing a revision is
-one commit that marks the RFC status row as tagged, with its date, sets the RFC
-`Date` row to that date, and renames that `## Unreleased` section to
-`## [0.1.0-alpha.N] - YYYY-MM-DD`, then the tag `etp-v0.1.0-alpha.N` on that commit.
+later normative changes before the next tag keep that label. Publishing a
+revision is one commit that marks the RFC status row as tagged, with its date,
+sets the RFC `Date` row to that date, renames the `## Unreleased` section of
+[`CHANGELOG.md`](../CHANGELOG.md) to `## [0.1.0-alpha.N] - YYYY-MM-DD` and sets
+the `package.json` version to `0.1.0-alpha.N`, then the tag `v0.1.0-alpha.N` on
+that commit ([ADR 0005](../docs/adr/0005-etp-revision-changelog-and-tag.md)).
 
 **Reproducing a historical document.** Check out the revision's tag and run
 `mise exec -- bun run test tests/spec`: it validates the documents and runs the

@@ -4,7 +4,7 @@
 | -------- | ---------------------------------------------------------------------------------- |
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
-| Revision | `0.1.0-alpha.1`, tagged `etp-v0.1.0-alpha.1` on 2026-12-20 (Section 10.3)          |
+| Revision | `0.1.0-alpha.1`, tagged `v0.1.0-alpha.1` on 2026-12-20 (Section 10.3)              |
 | Date     | 2026-12-20                                                                         |
 | Tracking | [#23](https://github.com/juherr/energy-tariff-ocpi/issues/23)                      |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
@@ -879,8 +879,8 @@ starts at 1 and grows by one with each revision that changes a requirement, a
 schema or the expected outcome of a conformance case. The label of this text is
 in its status table and in the `$comment` of every schema of `schemas/0.1/`.
 
-A revision is published as the git tag `etp-v<label>` of this repository (for
-example `etp-v0.1.0-alpha.1`). The tag fixes the RFC, the schemas, the examples
+A revision is published as the git tag `v<label>` of this repository (for
+example `v0.1.0-alpha.1`). The tag fixes the RFC, the schemas, the examples
 and the conformance cases of the revision; it is never moved. A text whose
 status table says "not tagged" is a revision in preparation, not a published
 one.
@@ -889,8 +889,8 @@ Documents do not carry a revision: every revision of 0.1 keeps `specVersion`
 `"0.1"`, and no member records the revision. A document conforms to a revision
 when it conforms (Section 15) to the RFC and schemas of that revision's tag. A
 later revision of the same draft version MAY make such a document
-non-conforming or change its meaning; the changelog of the specification
-(`spec/CHANGELOG.md`) marks every such change as breaking. A revision that specifies an outcome the
+non-conforming or change its meaning; the changelog of this repository marks
+every such change as breaking. A revision that specifies an outcome the
 previous one left open is such a change when an output or document that
 conformed before no longer conforms, whatever the reference implementation
 already did (Section 1.3).
