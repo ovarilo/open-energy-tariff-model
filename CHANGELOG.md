@@ -238,6 +238,13 @@
 
 ### Fixed
 
+- **Breaking:** the BO4E, Gladys (v1 and v2) and tariff-core importers refuse caller provenance
+  options the 0.1 schema rejects instead of returning a plan that fails validation: an empty,
+  `NONE` or `NOASSERTION` `licence` (`INVALID_LICENCE_OPTION`), a `retrievedAt` that is not an
+  RFC 3339 date-time with an offset, such as a plain date (`INVALID_RETRIEVED_AT_OPTION`), and a
+  `uri` that is not absolute (`INVALID_URI_OPTION`), each with an `UNSUPPORTED` report. A
+  tariff-core document with an empty `plan_id` is refused as `EMPTY_PLAN_ID`. The importers
+  share the EnergieID importer's rules through one check ([#146](https://github.com/juherr/energy-tariff-ocpi/issues/146)).
 - The OCPI 2.2.1 exporter reports `PRICE_PRECISION` (`PRECISION_LOSS`) for a tax-included price
   whose VAT quotient needs more than 20 significant digits, such as
   `0.14808000000000000000000012` at 20 % VAT exported as `0.1234`: the loss is decided exactly,

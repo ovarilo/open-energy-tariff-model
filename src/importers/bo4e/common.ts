@@ -36,7 +36,7 @@ export interface Bo4eImportOptions {
   readonly priceBasis?: PriceBasis;
   /** Licence of the data; defaults to "no licence stated". */
   readonly licence?: string;
-  /** When the document was retrieved, ISO date or date-time. */
+  /** When the document was retrieved: an RFC 3339 date-time with an offset. */
   readonly retrievedAt?: string;
   /** Where the document was retrieved from. */
   readonly uri?: string;

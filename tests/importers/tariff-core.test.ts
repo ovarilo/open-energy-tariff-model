@@ -381,6 +381,14 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
     ]);
   });
 
+  // common.schema.json#/$defs/nonEmptyString: an empty plan_id would become an
+  // empty plan /id and /provenance/sourceId (#146).
+  test('refuses an empty plan_id', () => {
+    expect(codes(importTariffCorePlan({ ...history()[0], plan_id: '' }))).toEqual([
+      'EMPTY_PLAN_ID:MISSING_DATA:/plan_id',
+    ]);
+  });
+
   test.each([
     '1e1000000',
     '1e-1000000',
