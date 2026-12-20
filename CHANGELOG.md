@@ -4,6 +4,11 @@
 
 ### Changed
 
+- **Breaking:** `refreshTempoProjections` no longer saves the refresh state before returning:
+  its result has a `commit()` the caller invokes once it has handled the events. A crash before
+  the commit re-emits the same event ids on the next run, so delivery is at least once instead
+  of at most once. `commit()` refuses to overwrite a state another refresh committed since.
+  `tempo:refresh` commits after printing ([#53](https://github.com/juherr/energy-tariff-ocpi/issues/53)).
 - **Breaking:** the tariff model is now the Energy Tariff Pivot 0.1. The legacy intermediate
   representation, `resolveTariff`, `nativeOcpiToTariffDefinition` and the unversioned schemas
   `schemas/tariff-definition.schema.json`, `schemas/calendar-observations.schema.json` and

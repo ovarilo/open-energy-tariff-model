@@ -52,8 +52,8 @@ const session = {
   powerKw: '1',
 };
 
-function refresh(cache: ObservationCache, state: RefreshStateStore) {
-  return refreshTempoProjections({
+async function refresh(cache: ObservationCache, state: RefreshStateStore) {
+  const result = await refreshTempoProjections({
     cache,
     range: { fromTariffDay: '2026-03-30', toTariffDay: '2026-04-03' },
     subscriptions: [subscription],
@@ -61,6 +61,8 @@ function refresh(cache: ObservationCache, state: RefreshStateStore) {
     freshness: { mode: 'historical-replay' },
     state,
   });
+  await result.commit();
+  return result;
 }
 
 async function exclVatOf(projection: ProjectionRefresh, ledger: LedgerClient) {
