@@ -147,6 +147,13 @@ conversion report (RFC Section 12): every finding has a category and, where poss
 Pointer to the source member; a report that is not `LOSSLESS` must hold at least one finding
 (ETP-SEM-023).
 
+A source that states no time zone, currency or price basis is handled the same way by every
+importer ([ADR 0004](adr/0004-importer-policy-for-unstated-context.md)): the value comes from the
+document, else from the format's own documentation (`*_FROM_FORMAT`), else from a caller option
+(`*_FROM_CALLER`), else the import is refused (`*_NOT_STATED`). These assumptions never lower a
+status, and an upstream library default (EnergieID's UTC) is never read as a stated value. The
+codes are built by `src/domain/stated-context.ts`.
+
 ### Conformance and compatibility
 
 The language-independent cases under `spec/conformance/` test the pivot alone. Each source

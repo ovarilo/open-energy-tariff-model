@@ -21,7 +21,9 @@ import type {
   TariffPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
+import { contextFromFormat } from '../../domain/stated-context.ts';
 import {
+  checkProvenanceOptions,
   checkSubscribedPower,
   contractTimeBands,
   fail,
@@ -96,7 +98,10 @@ export function importGladysV1Contract(
   kva: string,
   options: GladysImportOptions = {},
 ): ConversionResult<GladysImport> {
-  return refusingUnsupported(() => importOrFail(file, key, kva, options));
+  return refusingUnsupported(() => {
+    checkProvenanceOptions(options);
+    return importOrFail(file, key, kva, options);
+  });
 }
 
 function importOrFail(
@@ -115,7 +120,20 @@ function importOrFail(
   assertNoOverlap(versions, key);
 
   // Both are readings of the source, not losses: the import stays LOSSLESS.
-  const warnings: ConversionFinding[] = [keyIsNotASupplier(key, jsonPointer(key))];
+  const warnings: ConversionFinding[] = [
+    keyIsNotASupplier(key, jsonPointer(key)),
+    contextFromFormat(
+      'timeZone',
+      'The Gladys v1 format carries no time zone; Gladys hard-codes Europe/Paris.',
+      jsonPointer(key),
+    ),
+    contextFromFormat(
+      'priceBasis',
+      'The Gladys v1 format states no price basis; Gladys keeps tax-included (TTC) prices only, ' +
+        'read as TAX_INCLUDED.',
+      jsonPointer(key),
+    ),
+  ];
   if (contract === 'peak-off-peak') warnings.push(contractTimeBands(key, jsonPointer(key, kva)));
 
   const id = `${key}/${kva}kVA`;

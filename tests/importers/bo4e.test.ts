@@ -263,8 +263,8 @@ describe('importBo4eTarifpreisblatt (standard BO4E v202607)', () => {
       },
     ]);
     expect(findings(result)).toEqual([
-      'ASSUMPTION CALLER_TIME_ZONE',
-      'ASSUMPTION CALLER_PRICE_BASIS',
+      'ASSUMPTION TIME_ZONE_FROM_CALLER',
+      'ASSUMPTION PRICE_BASIS_FROM_CALLER',
       'ASSUMPTION DECIMAL_FROM_JSON_NUMBER',
       'ASSUMPTION PERIODIC_FEE_AS_SUBSCRIPTION',
     ]);
@@ -377,8 +377,8 @@ describe('importBo4eTarif (standard BO4E v202607)', () => {
     const result = importBo4eTarif(tarif, STANDARD);
     expect(result.status).toBe('PARTIAL');
     expect(findings(result)).toEqual([
-      'ASSUMPTION CALLER_TIME_ZONE',
-      'ASSUMPTION CALLER_PRICE_BASIS',
+      'ASSUMPTION TIME_ZONE_FROM_CALLER',
+      'ASSUMPTION PRICE_BASIS_FROM_CALLER',
       'ASSUMPTION DECIMAL_FROM_JSON_NUMBER',
       'ASSUMPTION SWITCH_TIME_OFFSET_AS_WALL_CLOCK',
       'MISSING_DATA OTHER',
@@ -467,6 +467,47 @@ describe('BO4E gap fixtures (current behaviour, not conformance)', () => {
     const result = importBo4e(fixture('gaps', 'tarif-two-regions.json'), STANDARD);
     expect(result.status).toBe('UNSUPPORTED');
     expect(findings(result)).toEqual(['UNSUPPORTED_FEATURE MULTIPLE_REGIONS']);
+  });
+});
+
+describe('caller provenance options (#146)', () => {
+  const sheet = fixture('tarifpreisblatt-eintarif.synthetic.json');
+
+  // common.schema.json#/$defs/provenance: licence (nonEmptyString, not NONE or
+  // NOASSERTION), retrievedAt (instant), uri (format uri). Each value below is
+  // one the schema rejects.
+  test.each([
+    ['licence', '', 'INVALID_LICENCE_OPTION'],
+    ['licence', 'NONE', 'INVALID_LICENCE_OPTION'],
+    ['licence', 'NOASSERTION', 'INVALID_LICENCE_OPTION'],
+    ['retrievedAt', '', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-11-30', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['uri', '', 'INVALID_URI_OPTION'],
+    ['uri', 'not a uri', 'INVALID_URI_OPTION'],
+  ])('refuses the schema-invalid option %s %j', (option, value, code) => {
+    for (const result of [
+      importBo4eTarifpreisblatt(sheet, { ...STANDARD, [option]: value }),
+      importBo4e(sheet, { ...STANDARD, [option]: value }),
+    ]) {
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.classifiedWarnings?.map((f) => f.code)).toEqual([code]);
+    }
+  });
+
+  test('carries valid options into a schema-valid plan', () => {
+    const plan = planOf(
+      importBo4eTarifpreisblatt(sheet, {
+        ...STANDARD,
+        licence: 'CC0-1.0',
+        retrievedAt: '2026-11-30T08:00:00Z',
+        uri: 'https://example.test/sheet.json',
+      }),
+    );
+    expect(plan.provenance).toMatchObject({
+      licence: 'CC0-1.0',
+      retrievedAt: '2026-11-30T08:00:00Z',
+      uri: 'https://example.test/sheet.json',
+    });
   });
 });
 

@@ -9,12 +9,9 @@ import {
   type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
-import {
-  LICENCE_NOT_STATED,
-  REFUSED_LICENCE_KEYWORDS,
-  SPEC_VERSION,
-  type PriceValue,
-} from '../../domain/pivot-common.ts';
+import { contextFromCaller } from '../../domain/stated-context.ts';
+import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
+import { LICENCE_NOT_STATED, SPEC_VERSION, type PriceValue } from '../../domain/pivot-common.ts';
 import type {
   ComponentGroup,
   Composition,
@@ -214,31 +211,6 @@ export function guarded<T>(run: () => ConversionResult<T>): ConversionResult<T> 
 }
 
 /**
- * RFC 3339 date-time with seconds and an offset, uppercase `T` and `Z`. Narrower
- * than the schema's `format: date-time` (no lowercase, space or `hhmm`
- * offset, no leap second): never accepts a value the schema rejects.
- */
-const INSTANT =
-  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
-
-/**
- * An absolute URI in RFC 3986 characters only, with well-formed percent
- * escapes, that the WHATWG URL parser also reads. Narrower than the schema's
- * `format: uri`: never accepts a value the schema rejects.
- */
-const URI = /^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=]|%[0-9A-Fa-f]{2})*$/;
-
-function isInstant(value: string): boolean {
-  if (!INSTANT.test(value)) return false;
-  try {
-    Temporal.Instant.from(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Refuses caller provenance and provider options the schema rejects
  * (common.schema.json#/$defs/provenance, tariff-plan.schema.json provider),
  * so an import never reports success with a plan that fails validation.
@@ -247,32 +219,19 @@ function checkProvenanceOptions(options: EnergieIdTariffImportOptions): void {
   const invalid = (code: string, key: string, rule: string): never => {
     throw new Refusal({
       code,
-      category: code === 'INVALID_LICENCE_OPTION' ? 'LICENSING' : 'MISSING_DATA',
+      category: 'MISSING_DATA',
       detail: `The import option "${key}" is not ${rule}.`,
     });
   };
-  const { licence, retrievedAt, uri, attribution, provider } = options as unknown as Record<
-    string,
-    unknown
-  >;
-  if (
-    licence !== undefined &&
-    (typeof licence !== 'string' ||
-      licence === '' ||
-      (REFUSED_LICENCE_KEYWORDS as readonly string[]).includes(licence))
-  ) {
-    invalid(
-      'INVALID_LICENCE_OPTION',
-      'licence',
-      'a non-empty licence other than NONE or NOASSERTION',
-    );
+  const violation = provenanceOptionViolation(options);
+  if (violation !== undefined) {
+    throw new Refusal({
+      code: violation.code,
+      category: violation.category,
+      detail: violation.detail,
+    });
   }
-  if (retrievedAt !== undefined && !(typeof retrievedAt === 'string' && isInstant(retrievedAt))) {
-    invalid('INVALID_RETRIEVED_AT_OPTION', 'retrievedAt', 'an RFC 3339 date-time with an offset');
-  }
-  if (uri !== undefined && !(typeof uri === 'string' && URI.test(uri) && URL.canParse(uri))) {
-    invalid('INVALID_URI_OPTION', 'uri', 'an absolute URI');
-  }
+  const { attribution, provider } = options as unknown as Record<string, unknown>;
   if (attribution !== undefined && typeof attribution !== 'string') {
     invalid('INVALID_ATTRIBUTION_OPTION', 'attribution', 'a string');
   }
@@ -298,6 +257,7 @@ export function importOrRefuse(
   tariff: unknown,
   options: EnergieIdTariffImportOptions,
   base: string,
+  zoneStatedByDocument = false,
 ): ConversionResult<TariffPlan> {
   if (!isObject(options)) {
     throw new Refusal({
@@ -327,7 +287,7 @@ export function importOrRefuse(
     const given =
       typeof options.timeZone === 'string' ? `"${options.timeZone}"` : typeof options.timeZone;
     throw new Refusal({
-      code: 'TIME_ZONE_REQUIRED',
+      code: 'TIME_ZONE_NOT_STATED',
       category: 'MISSING_DATA',
       detail:
         `${given} is not an IANA zone; an EnergieID tariff carries no zone ` +
@@ -383,13 +343,17 @@ export function importOrRefuse(
   if (versions.length === 0) {
     refuse('NO_MAPPABLE_VERSION', base, 'No version of the tariff has a cost the pivot can carry.');
   }
+  if (!zoneStatedByDocument) {
+    const { code, detail } = contextFromCaller('timeZone', timeZone, 'EnergieID tariff');
+    ctx.assume(code, base, detail);
+  }
   ctx.assume(
     'CURRENCY_FROM_FORMAT',
     base,
     'The tariff states no currency; the energy-cost README states that all monetary values are in €.',
   );
   ctx.assume(
-    'PRICE_BASIS_FROM_MODEL',
+    'PRICE_BASIS_FROM_FORMAT',
     base,
     'The tariff states no tax basis; energy-cost applies VAT on top of tariff costs through a ' +
       'separate Tax model, so tariff prices are read as TAX_EXCLUDED.',
