@@ -59,7 +59,8 @@ export interface OpenEnergyTariffsImportOptions {
   /**
    * Whether the entry's rates include taxes. The catalogue has no tax field,
    * so the caller states it; without it the import is `UNSUPPORTED`, with it
-   * `PARTIAL` at best (`PRICE_BASIS_FROM_CALLER` sets every price).
+   * a `PRICE_BASIS_FROM_CALLER` assumption that does not lower the status
+   * (ADR 0004).
    */
   readonly priceBasis?: PriceBasis;
   /** Commit SHA of the catalogue the entry was read from. */
@@ -146,10 +147,7 @@ class UnsupportedInput extends Error {
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
 /** `ASSUMPTION` codes that set a price, so the result cannot be `LOSSLESS` (§12.3). */
-const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
-  'PRICE_BASIS_FROM_CALLER',
-  'EQUAL_BOUNDS_WHOLE_DAY',
-]);
+const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set(['EQUAL_BOUNDS_WHOLE_DAY']);
 
 function fail(
   [code, category]: readonly [string, FindingCategory],

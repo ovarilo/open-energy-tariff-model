@@ -263,8 +263,8 @@ describe('importBo4eTarifpreisblatt (standard BO4E v202607)', () => {
       },
     ]);
     expect(findings(result)).toEqual([
-      'ASSUMPTION CALLER_TIME_ZONE',
-      'ASSUMPTION CALLER_PRICE_BASIS',
+      'ASSUMPTION TIME_ZONE_FROM_CALLER',
+      'ASSUMPTION PRICE_BASIS_FROM_CALLER',
       'ASSUMPTION DECIMAL_FROM_JSON_NUMBER',
       'ASSUMPTION PERIODIC_FEE_AS_SUBSCRIPTION',
     ]);
@@ -377,8 +377,8 @@ describe('importBo4eTarif (standard BO4E v202607)', () => {
     const result = importBo4eTarif(tarif, STANDARD);
     expect(result.status).toBe('PARTIAL');
     expect(findings(result)).toEqual([
-      'ASSUMPTION CALLER_TIME_ZONE',
-      'ASSUMPTION CALLER_PRICE_BASIS',
+      'ASSUMPTION TIME_ZONE_FROM_CALLER',
+      'ASSUMPTION PRICE_BASIS_FROM_CALLER',
       'ASSUMPTION DECIMAL_FROM_JSON_NUMBER',
       'ASSUMPTION SWITCH_TIME_OFFSET_AS_WALL_CLOCK',
       'MISSING_DATA OTHER',

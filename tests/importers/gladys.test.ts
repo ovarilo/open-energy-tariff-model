@@ -399,6 +399,8 @@ describe('importGladysContract: conversion report (D11)', () => {
     expect(lost).toBe(false);
     expect(report.findings.map((f) => [f.code, f.category])).toEqual([
       ['KEY_IS_NOT_A_SUPPLIER', 'ASSUMPTION'],
+      ['TIME_ZONE_FROM_FORMAT', 'ASSUMPTION'],
+      ['PRICE_BASIS_FROM_FORMAT', 'ASSUMPTION'],
       ...(key === 'synthetic-peak-off-peak' ? [['CONTRACT_TIME_BANDS', 'ASSUMPTION']] : []),
     ]);
   });

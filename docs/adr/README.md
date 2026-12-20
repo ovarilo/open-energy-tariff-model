@@ -22,8 +22,9 @@ rule, a licence, a normative source) and is not obvious from the code.
 
 ## Index
 
-| ADR                                                   | Title                                 | Status                        |
-| ----------------------------------------------------- | ------------------------------------- | ----------------------------- |
-| [0001](0001-rfc-first-energy-tariff-pivot.md)         | RFC-first Energy Tariff Pivot         | Accepted (experimental phase) |
-| [0002](0002-internal-modules-and-dependency-rules.md) | Internal modules and dependency rules | Accepted (experimental phase) |
-| [0003](0003-etp-draft-revision-policy.md)             | Revision policy for the ETP 0.1 draft | Accepted (experimental phase) |
+| ADR                                                   | Title                                                              | Status                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------- |
+| [0001](0001-rfc-first-energy-tariff-pivot.md)         | RFC-first Energy Tariff Pivot                                      | Accepted (experimental phase) |
+| [0002](0002-internal-modules-and-dependency-rules.md) | Internal modules and dependency rules                              | Accepted (experimental phase) |
+| [0003](0003-etp-draft-revision-policy.md)             | Revision policy for the ETP 0.1 draft                              | Accepted (experimental phase) |
+| [0004](0004-importer-policy-for-unstated-context.md)  | Importer policy for an unstated time zone, currency or price basis | Proposed                      |

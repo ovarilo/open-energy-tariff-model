@@ -9,6 +9,7 @@ import {
   type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
+import { contextFromCaller } from '../../domain/stated-context.ts';
 import {
   LICENCE_NOT_STATED,
   REFUSED_LICENCE_KEYWORDS,
@@ -298,6 +299,7 @@ export function importOrRefuse(
   tariff: unknown,
   options: EnergieIdTariffImportOptions,
   base: string,
+  zoneStatedByDocument = false,
 ): ConversionResult<TariffPlan> {
   if (!isObject(options)) {
     throw new Refusal({
@@ -327,7 +329,7 @@ export function importOrRefuse(
     const given =
       typeof options.timeZone === 'string' ? `"${options.timeZone}"` : typeof options.timeZone;
     throw new Refusal({
-      code: 'TIME_ZONE_REQUIRED',
+      code: 'TIME_ZONE_NOT_STATED',
       category: 'MISSING_DATA',
       detail:
         `${given} is not an IANA zone; an EnergieID tariff carries no zone ` +
@@ -383,13 +385,17 @@ export function importOrRefuse(
   if (versions.length === 0) {
     refuse('NO_MAPPABLE_VERSION', base, 'No version of the tariff has a cost the pivot can carry.');
   }
+  if (!zoneStatedByDocument) {
+    const { code, detail } = contextFromCaller('timeZone', timeZone, 'EnergieID tariff');
+    ctx.assume(code, base, detail);
+  }
   ctx.assume(
     'CURRENCY_FROM_FORMAT',
     base,
     'The tariff states no currency; the energy-cost README states that all monetary values are in €.',
   );
   ctx.assume(
-    'PRICE_BASIS_FROM_MODEL',
+    'PRICE_BASIS_FROM_FORMAT',
     base,
     'The tariff states no tax basis; energy-cost applies VAT on top of tariff costs through a ' +
       'separate Tax model, so tariff prices are read as TAX_EXCLUDED.',

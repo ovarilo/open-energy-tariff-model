@@ -421,11 +421,17 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     );
   }
   const planId = required(obj, 'plan_id', at('plan_id'), 'the plan identity');
-  const currency = required(obj, 'currency', at('currency'), 'the currency');
+  const currency = required(obj, 'currency', at('currency'), 'the currency', 'CURRENCY_NOT_STATED');
   if (!/^[A-Z]{3}$/.test(currency)) {
     malformed(at('currency'), `Currency "${currency}" is not an ISO 4217 alphabetic code.`);
   }
-  const timeZone = required(obj, 'timezone', at('timezone'), 'the time zone');
+  const timeZone = required(
+    obj,
+    'timezone',
+    at('timezone'),
+    'the time zone',
+    'TIME_ZONE_NOT_STATED',
+  );
   try {
     if (timeZone.includes(':')) throw new RangeError('offset');
     new Temporal.ZonedDateTime(0n, timeZone);
@@ -442,7 +448,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     : undefined;
   if (tax === undefined || typeof tax['inclusive'] !== 'boolean') {
     fail(
-      'MISSING_TAX_BASIS',
+      'PRICE_BASIS_NOT_STATED',
       'MISSING_DATA',
       at('tax'),
       'The version does not say whether its rates include tax (tax.inclusive); ETP needs a ' +
@@ -555,10 +561,17 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
   };
 }
 
-function required(obj: Record<string, unknown>, key: string, path: string, what: string): string {
+/** `code` defaults to `MISSING_<KEY>`; a context field uses its ADR 0004 code. */
+function required(
+  obj: Record<string, unknown>,
+  key: string,
+  path: string,
+  what: string,
+  code = `MISSING_${key.toUpperCase()}`,
+): string {
   if (!present(obj, key)) {
     fail(
-      `MISSING_${key.toUpperCase()}`,
+      code,
       'MISSING_DATA',
       path,
       `The version has no ${key} (${what}); upstream treats it as optional, ETP requires it.`,

@@ -14,6 +14,18 @@
       "detail": "Gladys key \"synthetic-peak-off-peak\" names a catalogue entry, not a supplier or an offer; the supplier is left unset."
     },
     {
+      "code": "TIME_ZONE_FROM_FORMAT",
+      "category": "ASSUMPTION",
+      "path": "/synthetic-peak-off-peak",
+      "detail": "The Gladys v1 format carries no time zone; Gladys hard-codes Europe/Paris."
+    },
+    {
+      "code": "PRICE_BASIS_FROM_FORMAT",
+      "category": "ASSUMPTION",
+      "path": "/synthetic-peak-off-peak",
+      "detail": "The Gladys v1 format states no price basis; Gladys keeps tax-included (TTC) prices only, read as TAX_INCLUDED."
+    },
+    {
       "code": "CONTRACT_TIME_BANDS",
       "category": "ASSUMPTION",
       "path": "/synthetic-peak-off-peak/6",

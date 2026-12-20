@@ -4,6 +4,20 @@
 
 ### Changed
 
+- **Breaking:** importers handle an unstated time zone, currency or price basis by one policy
+  ([ADR 0004](docs/adr/0004-importer-policy-for-unstated-context.md)): document, then the format's
+  documentation (`*_FROM_FORMAT`), then a caller option (`*_FROM_CALLER`), else `*_NOT_STATED`.
+  EnergieID's contract importer refuses a contract without `timezone` instead of reading it in
+  UTC, unless the caller passes `timeZone`, and refuses a caller zone that contradicts the
+  contract (`TIME_ZONE_CONFLICT`). Codes are renamed: BO4E `CALLER_TIME_ZONE` and
+  `CALLER_PRICE_BASIS` become `TIME_ZONE_FROM_CALLER` and `PRICE_BASIS_FROM_CALLER`; EnergieID
+  `TIME_ZONE_REQUIRED` and `PRICE_BASIS_FROM_MODEL` become `TIME_ZONE_NOT_STATED` and
+  `PRICE_BASIS_FROM_FORMAT`; Gladys v2 `PRICE_BASIS_ASSUMED` becomes `PRICE_BASIS_FROM_FORMAT`;
+  tariff-core `MISSING_TIMEZONE`, `MISSING_CURRENCY` and `MISSING_TAX_BASIS` become
+  `TIME_ZONE_NOT_STATED`, `CURRENCY_NOT_STATED` and `PRICE_BASIS_NOT_STATED`. Gladys v1 reports
+  `TIME_ZONE_FROM_FORMAT` and `PRICE_BASIS_FROM_FORMAT`; open-energy-tariffs reports `LOSSLESS`
+  with a caller basis instead of `PARTIAL`
+  ([#141](https://github.com/juherr/energy-tariff-ocpi/issues/141)).
 - **Breaking:** the tariff model is now the Energy Tariff Pivot 0.1. The legacy intermediate
   representation, `resolveTariff`, `nativeOcpiToTariffDefinition` and the unversioned schemas
   `schemas/tariff-definition.schema.json`, `schemas/calendar-observations.schema.json` and
