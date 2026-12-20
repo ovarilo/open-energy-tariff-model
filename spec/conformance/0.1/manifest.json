@@ -88,6 +88,18 @@
       }
     },
     {
+      "id": "schema/valid/conversion-report-lossless-display-field",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "schema": "conversion-report",
+      "document": "schema/valid/conversion-report-lossless-display-field.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/valid/tariff-plan-unknown-and-negative-prices",
       "kind": "schema",
       "category": "structural-validation",
@@ -1412,6 +1424,17 @@
       "specSections": ["12.3", "13"],
       "documents": {
         "conversion-report": "schema/valid/conversion-report-lossless-assumption-and-licensing.json"
+      },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "semantic/valid-lossless-display-field",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["lossless-rule"],
+      "specSections": ["12.3", "13"],
+      "documents": {
+        "conversion-report": "schema/valid/conversion-report-lossless-display-field.json"
       },
       "expect": { "codes": [] }
     },

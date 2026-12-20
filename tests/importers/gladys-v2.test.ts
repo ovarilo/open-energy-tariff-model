@@ -284,7 +284,7 @@ describe('Gladys v2: conversion report', () => {
       ['LATEST_VERSION_RANGE', 'ASSUMPTION'],
       ...(key === 'synthetic-peak-off-peak' ? [['CONTRACT_TIME_BANDS', 'ASSUMPTION']] : []),
       ...(key === 'synthetic-tempo' ? [['TEMPO_CALENDAR_DEFINITION', 'ASSUMPTION']] : []),
-      ['DISPLAY_FIELDS_NOT_CARRIED', 'UNMAPPED_FIELD'],
+      ['DISPLAY_FIELDS_NOT_CARRIED', 'DISPLAY_FIELD'],
       ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE'],
       ...(key === 'synthetic-tempo'
         ? [['EXTERNAL_CALENDAR_DEPENDENCY', 'UNSUPPORTED_FEATURE']]
@@ -770,7 +770,7 @@ describe('Gladys v2: fields that do not reach the plan', () => {
       t.inputs[0].unit = 'h';
     });
     const finding = display(file);
-    expect(finding?.category).toBe('UNMAPPED_FIELD');
+    expect(finding?.category).toBe('DISPLAY_FIELD');
     expect(finding?.detail).toMatch(/components\[\]\.label/);
     expect(finding?.detail).toMatch(/inputs\[\]\.description/);
     expect(finding?.detail).toMatch(/inputs\[\]\.unit/);
