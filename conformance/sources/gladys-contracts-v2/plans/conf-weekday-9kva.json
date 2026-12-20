@@ -1,0 +1,125 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-weekday/9kVA",
+  "name": "Conformance weekday",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-weekday/9kVA@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-07-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "9"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "energy-weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "energy-weekday",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.19"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.5",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conf-weekday/9kVA@2026-07-01",
+      "effective": {
+        "from": "2026-07-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "9"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "energy-weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.16"
+                }
+              ]
+            },
+            {
+              "id": "energy-weekday",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.21"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.5",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "gladys-energy-contracts/v2",
+    "sourceId": "conf-weekday",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}

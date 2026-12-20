@@ -25,6 +25,21 @@ which walks through the Gladys importer as a worked example.
 with the options `key` and `kva`, and compares the plans with the worked
 examples of [`spec/examples/0.1/`](../spec/examples/0.1/).
 
+The five other source importers have one directory each, with the source
+documents written for their cases under `documents/` and the expected plans,
+written by hand from the mapping in `docs/sources/<source>.md`, under
+`plans/`; a case may also read a fixture of `fixtures/sources/`:
+
+- `sources/gladys-contracts-v2/`: Gladys v2 templates; options `key` and
+  `kva`, as for v1.
+- `sources/tariff-core/`: tariff-core plan versions; no option is needed.
+- `sources/energieid/`: energy-cost tariffs; options `id`, `name`,
+  `timeZone` and `sourceId`, which a tariff file does not carry.
+- `sources/open-energy-tariffs/`: catalogue entries; option `priceBasis`,
+  which the catalogue does not state.
+- `sources/bo4e/`: BO4E `Tarifpreisblatt` documents and a mako product;
+  options `timeZone` and `priceBasis`, which standard BO4E does not state.
+
 `sources/ocpi-2.2.1/` imports OCPI 2.2.1 Tariff objects written for these
 cases: one file per case under `tariffs/` (the time-zone cases and the replay
 cases share one; `invalid-json.txt` is not JSON on purpose), the expected plans

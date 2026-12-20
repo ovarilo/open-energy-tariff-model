@@ -35,6 +35,32 @@
       }
     },
     {
+      "component": "importer/bo4e",
+      "scope": {
+        "kind": "source",
+        "source": "bo4e",
+        "direction": "import"
+      },
+      "manifest": "conformance/sources/bo4e/manifest.json",
+      "cases": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    {
+      "component": "importer/energieid",
+      "scope": {
+        "kind": "source",
+        "source": "energieid",
+        "direction": "import"
+      },
+      "manifest": "conformance/sources/energieid/manifest.json",
+      "cases": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    {
       "component": "importer/gladys-contracts-v1",
       "scope": {
         "kind": "source",
@@ -48,6 +74,19 @@
       }
     },
     {
+      "component": "importer/gladys-contracts-v2",
+      "scope": {
+        "kind": "source",
+        "source": "gladys-contracts-v2",
+        "direction": "import"
+      },
+      "manifest": "conformance/sources/gladys-contracts-v2/manifest.json",
+      "cases": {
+        "total": 8,
+        "passed": 8
+      }
+    },
+    {
       "component": "importer/ocpi-2.2.1",
       "scope": {
         "kind": "source",
@@ -58,6 +97,32 @@
       "cases": {
         "total": 40,
         "passed": 40
+      }
+    },
+    {
+      "component": "importer/open-energy-tariffs",
+      "scope": {
+        "kind": "source",
+        "source": "open-energy-tariffs",
+        "direction": "import"
+      },
+      "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
+      "cases": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    {
+      "component": "importer/tariff-core",
+      "scope": {
+        "kind": "source",
+        "source": "tariff-core",
+        "direction": "import"
+      },
+      "manifest": "conformance/sources/tariff-core/manifest.json",
+      "cases": {
+        "total": 6,
+        "passed": 6
       }
     },
     {
@@ -94,7 +159,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -104,6 +181,16 @@
             "conversion/price-scale",
             "identity/identical-replay-object",
             "identity/identical-replay-raw"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/json-number-rate"
           ]
         },
         "reference-core": {
@@ -133,11 +220,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -168,13 +275,35 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-tempo-6kva"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/synthetic-tempo-6kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -206,13 +335,35 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-tempo-6kva"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/synthetic-tempo-6kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -243,7 +394,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -254,6 +417,14 @@
             "conversion/flat-only-restricted-element",
             "conversion/reservation-element"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -282,11 +453,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -318,11 +509,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -353,7 +564,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -364,6 +587,14 @@
             "identity/identical-replay-object",
             "identity/identical-replay-raw"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -392,11 +623,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -430,11 +681,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -463,13 +734,37 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/zweitarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-peak-off-peak-6kva"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/synthetic-peak-off-peak-6kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -502,9 +797,28 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/leistungspreis",
+            "conversion/mako-product"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/injection-dropped"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/display-fields"
+          ]
         },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
@@ -516,6 +830,16 @@
             "conversion/vat-rate-present",
             "conversion/vat-rate-zero"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/schedule-hole"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -544,11 +868,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -580,13 +924,41 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
         "importer/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -614,11 +986,33 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/licence-not-open"
+          ]
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -652,15 +1046,43 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
         },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/lossless-time-of-day",
             "conversion/unrestricted-fallback"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -700,7 +1122,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -708,6 +1142,16 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/price-scale"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -740,16 +1184,48 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/json-number-price",
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-base-6kva"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/price-scale"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/json-number-rate",
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -781,11 +1257,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -816,11 +1312,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -850,7 +1366,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -859,6 +1387,14 @@
           "evidence": [
             "conversion/validity-dst-day"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -890,11 +1426,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -923,10 +1479,28 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-base-6kva"
+          ]
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -937,6 +1511,14 @@
             "conversion/validity-missing",
             "conversion/validity-partial-day"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -967,11 +1549,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -999,11 +1601,37 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1036,10 +1664,30 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/leistungspreis",
+            "refusal/peak-alone"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/injection-dropped"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "refusal/missing-contract-key"
+          ]
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/display-fields",
+            "refusal/unsupported-condition"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -1047,6 +1695,19 @@
           "evidence": [
             "conversion/descriptive-fields-unmapped",
             "conversion/validity-missing"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/schedule-hole",
+            "refusal/no-price-basis"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/gas"
           ]
         },
         "reference-core": {
@@ -1075,9 +1736,25 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
         },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
@@ -1086,6 +1763,16 @@
             "conversion/multi-match-first-wins",
             "conversion/order-changes-price",
             "conversion/unrestricted-fallback"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -1116,11 +1803,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1152,7 +1859,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1161,6 +1880,14 @@
           "evidence": [
             "conversion/validity-at-local-midnight"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -1191,6 +1918,20 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif",
+            "conversion/zweitarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/json-number-price",
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
@@ -1198,10 +1939,28 @@
             "conversion/synthetic-peak-off-peak-6kva"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/lossless-time-of-day"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/licence-not-open",
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/json-number-rate",
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -1230,11 +1989,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1282,11 +2061,31 @@
             "round-trip/object/scientific-notation"
           ]
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1316,11 +2115,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1351,11 +2170,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1386,11 +2225,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1421,11 +2280,33 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1455,10 +2336,26 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-base-6kva"
+          ]
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -1466,6 +2363,14 @@
           "evidence": [
             "conversion/validity-at-local-midnight"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -1494,7 +2399,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1504,6 +2421,14 @@
             "conversion/energy-step-size",
             "conversion/multiple-energy-components"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -1532,11 +2457,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1566,11 +2511,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1604,11 +2569,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1639,11 +2624,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1676,7 +2681,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1686,6 +2703,14 @@
             "conversion/no-applicable-element",
             "conversion/validity-partial-day"
           ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -1717,11 +2742,32 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/no-time-zone",
+            "refusal/peak-alone"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/start-not-local-midnight",
+            "refusal/versions-not-ordered"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "refusal/invalid-subscribed-power",
             "refusal/missing-contract-key"
+          ]
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/unsupported-condition",
+            "refusal/unsupported-price"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -1735,6 +2781,20 @@
             "conversion/time-zone-invalid-offset",
             "conversion/time-zone-missing",
             "conversion/validity-no-whole-day"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/no-price-basis",
+            "refusal/no-time-zone"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/gas",
+            "refusal/no-time-zone"
           ]
         },
         "reference-core": {
@@ -1762,11 +2822,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1798,6 +2878,14 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
@@ -1805,7 +2893,21 @@
             "refusal/missing-subscribed-power"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1837,15 +2939,45 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
           "evidence": [
             "conversion/synthetic-base-6kva"
           ]
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -1874,13 +3006,37 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
+        },
         "importer/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -1910,11 +3066,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1945,11 +3121,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1979,13 +3175,39 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
         "importer/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -2016,11 +3238,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2050,11 +3292,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2085,8 +3347,25 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "SUPPORTED",
+          "evidence": [
+            "conversion/synthetic-peak-off-peak-6kva",
+            "conversion/synthetic-tempo-6kva"
+          ]
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/synthetic-peak-off-peak-6kva",
             "conversion/synthetic-tempo-6kva"
@@ -2098,6 +3377,18 @@
             "conversion/lossless-time-of-day",
             "conversion/multi-match-first-wins",
             "conversion/order-changes-price"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -2129,9 +3420,27 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/eintarif"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-schedule"
+          ]
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
         },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
@@ -2140,6 +3449,18 @@
             "conversion/time-zone-invalid-offset",
             "conversion/time-zone-missing",
             "conversion/validity-dst-day"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-tou"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekday-peak"
           ]
         },
         "reference-core": {
@@ -2169,7 +3490,19 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2184,6 +3517,16 @@
             "conversion/session-restriction-unknown-price",
             "conversion/start-time-equals-end-time",
             "conversion/window-past-midnight-day-of-week"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/consumption-blocks"
           ]
         },
         "reference-core": {
@@ -2214,11 +3557,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2251,11 +3614,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "UNSUPPORTED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2285,11 +3668,31 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },

@@ -1,0 +1,315 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "gladys-contracts-v2",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/weekday-weekend-9kva",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "plan-versions",
+        "effective-dates",
+        "day-of-week-conditions",
+        "first-match-composition",
+        "sum-composition",
+        "subscription-component",
+        "subscribed-power",
+        "decimal-values",
+        "time-zones"
+      ],
+      "specSections": ["4.3", "4.6", "4.7", "7.2", "8.1", "8.6", "9.1", "12.3"],
+      "description": "A dated range and the latest one become two versions; a weekday rule becomes daysOfWeek, the fallback the last FIRST_MATCH candidate, the undated monthly fee a SUBSCRIPTION in every version. Gladys back-fills the dates before the first range, which no version carries.",
+      "input": {
+        "document": "documents/weekday-weekend.json",
+        "options": {
+          "key": "conf-weekday",
+          "kva": "9"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "KEY_IS_NOT_A_SUPPLIER",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/key"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/tariff"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/tariff"
+          },
+          {
+            "code": "LATEST_VERSION_RANGE",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/version"
+          },
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/templates/0/tariff/components/0/rules"
+          }
+        ],
+        "output": "plans/conf-weekday-9kva.json"
+      }
+    },
+    {
+      "id": "conversion/display-fields",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2"],
+      "description": "Other-language names, a description and a country price nothing: one DISPLAY_FIELD finding, and the same plan.",
+      "input": {
+        "document": "documents/display-fields.json",
+        "options": {
+          "key": "conf-weekday",
+          "kva": "9"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "KEY_IS_NOT_A_SUPPLIER",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/key"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/tariff"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/tariff"
+          },
+          {
+            "code": "LATEST_VERSION_RANGE",
+            "category": "ASSUMPTION",
+            "path": "/templates/0/version"
+          },
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/templates/0/tariff/components/0/rules"
+          },
+          {
+            "code": "DISPLAY_FIELDS_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/templates/0"
+          }
+        ],
+        "output": "plans/conf-weekday-9kva.json"
+      }
+    },
+    {
+      "id": "conversion/synthetic-peak-off-peak-6kva",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["contract-time-bands", "time-windows"],
+      "specSections": ["4.6", "7.4"],
+      "description": "The off-peak input becomes the contract's offPeakWindows: rules on it are OFF_PEAK, the fallback after them PEAK.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v2.synthetic-6kva.json",
+        "options": {
+          "key": "synthetic-peak-off-peak",
+          "kva": "6"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "KEY_IS_NOT_A_SUPPLIER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "LATEST_VERSION_RANGE",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DISPLAY_FIELDS_NOT_CARRIED",
+            "category": "DISPLAY_FIELD"
+          },
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conversion/synthetic-tempo-6kva",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["calendar-references", "calendar-value-conditions", "time-windows"],
+      "specSections": ["4.2", "4.6", "8.5"],
+      "description": "Tempo rules become calendarValue conditions on FR_TEMPO; the fallback that only a missing colour reaches is not imported, so such a day is a MISSING_CALENDAR_VALUE gap, never a default price.",
+      "input": {
+        "document": "../../../fixtures/sources/gladys/contracts-v2.synthetic-6kva.json",
+        "options": {
+          "key": "synthetic-tempo",
+          "kva": "6"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "KEY_IS_NOT_A_SUPPLIER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "LATEST_VERSION_RANGE",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "TEMPO_CALENDAR_DEFINITION",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DISPLAY_FIELDS_NOT_CARRIED",
+            "category": "DISPLAY_FIELD"
+          },
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "EXTERNAL_CALENDAR_DEPENDENCY",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/unsupported-condition",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.1"],
+      "description": "A rule on months has no ETP 0.1 condition: refused, never imported as an unconditional price.",
+      "input": {
+        "document": "documents/unsupported-condition.json",
+        "options": {
+          "key": "conf-weekday",
+          "kva": "9"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "UNSUPPORTED_CONDITION",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/unsupported-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["9.1", "12.1"],
+      "description": "A price multiplier is not a fixed price: refused.",
+      "input": {
+        "document": "documents/unsupported-price.json",
+        "options": {
+          "key": "conf-weekday",
+          "kva": "9"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "UNSUPPORTED_PRICE",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/zero-energy-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories", "zero-price"],
+      "specSections": ["9.4", "12.1"],
+      "description": "A consumption price of 0 is how energy-contracts marks a missing price: refused, never imported as free energy.",
+      "input": {
+        "document": "documents/zero-energy-price.json",
+        "options": {
+          "key": "conf-weekday",
+          "kva": "9"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "MISSING_ENERGY_PRICE",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/offset-time-zone",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories", "time-zones"],
+      "specSections": ["8.6", "12.1"],
+      "description": "A fixed offset is not an IANA zone: refused, never read as a zone.",
+      "input": {
+        "document": "documents/offset-time-zone.json",
+        "options": {
+          "key": "conf-weekday",
+          "kva": "9"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "MALFORMED_FIELD",
+            "category": "UNMAPPED_FIELD",
+            "path": "/templates/0/timezone"
+          }
+        ]
+      }
+    }
+  ]
+}

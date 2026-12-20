@@ -13,110 +13,115 @@ statuses and how to register a source.
 | --- | --- | --- | --- |
 | `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 33/33 |
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 21/21 |
+| `importer/bo4e` | import bo4e | `conformance/sources/bo4e/manifest.json` | 7/7 |
+| `importer/energieid` | import energieid | `conformance/sources/energieid/manifest.json` | 6/6 |
 | `importer/gladys-contracts-v1` | import gladys-contracts-v1 | `conformance/sources/gladys-contracts-v1/manifest.json` | 6/6 |
+| `importer/gladys-contracts-v2` | import gladys-contracts-v2 | `conformance/sources/gladys-contracts-v2/manifest.json` | 8/8 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 40/40 |
+| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 6/6 |
+| `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 6/6 |
 | `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 156/156 |
 
 ## component-composition
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `exclusive-composition` | EXCLUSIVE selection inside a group | SPECIFIED | 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `first-match-composition` | FIRST_MATCH selection inside a group | SPECIFIED | 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `schedule-contributions` | Contributions of a schedule interval | SPECIFIED | 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `sum-composition` | SUM combination of groups | SPECIFIED | 7.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `exclusive-composition` | EXCLUSIVE selection inside a group | SPECIFIED | 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
+| `first-match-composition` | FIRST_MATCH selection inside a group | SPECIFIED | 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
+| `schedule-contributions` | Contributions of a schedule interval | SPECIFIED | 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `sum-composition` | SUM combination of groups | SPECIFIED | 7.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 
 ## content-identity
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `content-hash` | Content hashes of plans and versions | SPECIFIED | 10.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `historical-correction` | Historical correction of a published tariff | SPECIFIED | 8.2, 10.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `content-hash` | Content hashes of plans and versions | SPECIFIED | 10.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `historical-correction` | Historical correction of a published tariff | SPECIFIED | 8.2, 10.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 
 ## extension-handling
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ev-charging-profile` | EV-charging profile | NOT_SPECIFIED | A | #85 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `optional-extensions` | Optional extensions | SPECIFIED | 11 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `required-extensions` | Required extensions | SPECIFIED | 11 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ev-charging-profile` | EV-charging profile | NOT_SPECIFIED | A | #85 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `optional-extensions` | Optional extensions | SPECIFIED | 11 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
+| `required-extensions` | Required extensions | SPECIFIED | 11 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 
 ## monetary-semantics
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `arbitrary-precision` | Exact sums of decimals of any precision | SPECIFIED | 9.1, 9.2 |  | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `decimal-scale` | Scale of decimal values | SPECIFIED | 3.2, 9.2 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `decimal-values` | Decimal values as strings | SPECIFIED | 3.2, 9.1 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
-| `demand-charges` | Demand charges on measured peak power | NOT_SPECIFIED | C | #88 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `negative-price` | Negative prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `subscription-component` | Subscription price component | SPECIFIED | 4.7, 7.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `tax-rates` | Tax rates and tax components | NOT_SPECIFIED | 9.3 | #84 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `tiered-pricing` | Tiered pricing by consumed volume | NOT_SPECIFIED | 1.2 | #89 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `unknown-price` | Unknown prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED |
-| `zero-price` | Explicit zero prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `arbitrary-precision` | Exact sums of decimals of any precision | SPECIFIED | 9.1, 9.2 |  | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
+| `decimal-scale` | Scale of decimal values | SPECIFIED | 3.2, 9.2 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
+| `decimal-values` | Decimal values as strings | SPECIFIED | 3.2, 9.1 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `demand-charges` | Demand charges on measured peak power | NOT_SPECIFIED | C | #88 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `negative-price` | Negative prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `subscription-component` | Subscription price component | SPECIFIED | 4.7, 7.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `tax-rates` | Tax rates and tax components | NOT_SPECIFIED | 9.3 | #84 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `tiered-pricing` | Tiered pricing by consumed volume | NOT_SPECIFIED | 1.2 | #89 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `unknown-price` | Unknown prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED |
+| `zero-price` | Explicit zero prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 
 ## native-preservation
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `native-preservation` | Native source documents preserved and emitted again | SPECIFIED | 12.4 |  | NOT_EVALUATED | PASSTHROUGH | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `native-preservation` | Native source documents preserved and emitted again | SPECIFIED | 12.4 |  | NOT_EVALUATED | PASSTHROUGH | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 
 ## semantic-validation
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `lossless-rule` | The LOSSLESS rule | SPECIFIED | 12.3 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `lossless-rule` | The LOSSLESS rule | SPECIFIED | 12.3 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 
 ## source-import
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `source-refusal` | Refusal of a source document the converter cannot represent | SPECIFIED | 12.1, 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `source-refusal` | Refusal of a source document the converter cannot represent | SPECIFIED | 12.1, 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | NOT_EVALUATED |
 
 ## structural-validation
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `calendar-observation-snapshot` | Calendar observation snapshot | SPECIFIED | 6, 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `calendar-references` | Calendar references | SPECIFIED | 4.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `closed-dimension-set` | Closed set of price dimensions | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED |
-| `component-groups` | Component groups | SPECIFIED | 4.4 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `contract` | Contract | SPECIFIED | 5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `conversion-report` | Conversion report | SPECIFIED | 12.1 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `currency` | Currency | SPECIFIED | 3.5 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `data-licence` | Data licence, including a source that states none | SPECIFIED | 3.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `finding-categories` | Finding categories | SPECIFIED | 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
-| `local-dates-and-times` | Local dates and times | SPECIFIED | 3.3 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `observation-status` | Status of a day observation | SPECIFIED | 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `plan-versions` | Plan versions | SPECIFIED | 4.3 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
-| `price-components` | Price components | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED |
-| `spec-version` | Specification version | SPECIFIED | 3.1, 10.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `subscribed-power` | Subscribed power | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `tariff-elements` | Tariff elements | SPECIFIED | 4.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `tariff-plan` | Tariff plan | SPECIFIED | 4.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `time-zones` | Time zones | SPECIFIED | 3.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `zoned-date-times` | Date-times with an offset | SPECIFIED | 3.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `calendar-observation-snapshot` | Calendar observation snapshot | SPECIFIED | 6, 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `calendar-references` | Calendar references | SPECIFIED | 4.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `closed-dimension-set` | Closed set of price dimensions | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `component-groups` | Component groups | SPECIFIED | 4.4 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `contract` | Contract | SPECIFIED | 5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `conversion-report` | Conversion report | SPECIFIED | 12.1 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
+| `currency` | Currency | SPECIFIED | 3.5 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `data-licence` | Data licence, including a source that states none | SPECIFIED | 3.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
+| `finding-categories` | Finding categories | SPECIFIED | 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `local-dates-and-times` | Local dates and times | SPECIFIED | 3.3 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `observation-status` | Status of a day observation | SPECIFIED | 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `plan-versions` | Plan versions | SPECIFIED | 4.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `price-components` | Price components | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `spec-version` | Specification version | SPECIFIED | 3.1, 10.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `subscribed-power` | Subscribed power | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `tariff-elements` | Tariff elements | SPECIFIED | 4.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `tariff-plan` | Tariff plan | SPECIFIED | 4.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `time-zones` | Time zones | SPECIFIED | 3.4 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `zoned-date-times` | Date-times with an offset | SPECIFIED | 3.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 
 ## temporal-resolution
 
-| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/gladys-contracts-v1 | importer/ocpi-2.2.1 | reference-core |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `calendar-value-conditions` | Conditions on a calendar value | SPECIFIED | 4.6, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `conflicting-observations` | Conflicting calendar observations | SPECIFIED | 6.3, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `dst-transitions` | Daylight saving time transitions | SPECIFIED | 8.7 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
-| `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED |
-| `missing-observation` | Missing calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `observation-use` | Use of observations in resolution | SPECIFIED | 6.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `provisional-observation` | Provisional calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `resolved-schedule` | Resolved schedule | SPECIFIED | 7.5 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `schedule-gaps` | Gaps of a resolved schedule | SPECIFIED | 7.5 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED |
-| `tariff-day-start` | Tariff day start | SPECIFIED | 4.2, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `time-windows` | Time windows | SPECIFIED | 4.6 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
-| `version-change` | Change of plan version | SPECIFIED | 8.1, 8.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `calendar-value-conditions` | Conditions on a calendar value | SPECIFIED | 4.6, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `conflicting-observations` | Conflicting calendar observations | SPECIFIED | 6.3, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `dst-transitions` | Daylight saving time transitions | SPECIFIED | 8.7 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `missing-observation` | Missing calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `observation-use` | Use of observations in resolution | SPECIFIED | 6.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `provisional-observation` | Provisional calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `resolved-schedule` | Resolved schedule | SPECIFIED | 7.5 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `schedule-gaps` | Gaps of a resolved schedule | SPECIFIED | 7.5 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `tariff-day-start` | Tariff day start | SPECIFIED | 4.2, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `time-windows` | Time windows | SPECIFIED | 4.6 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `version-change` | Change of plan version | SPECIFIED | 8.1, 8.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

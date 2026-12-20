@@ -1,0 +1,113 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-eid",
+  "name": "Conformance EnergieID",
+  "currency": "EUR",
+  "timeZone": "Europe/Brussels",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-07-01"
+      },
+      "componentGroups": [
+        {
+          "id": "consumption.energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "consumption.energy.1",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1205"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed.subscription",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "fixed.subscription.1",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "5",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-07-01",
+      "effective": {
+        "from": "2026-07-01"
+      },
+      "componentGroups": [
+        {
+          "id": "consumption.energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "consumption.energy.1",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "consumption.energy.2",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed.subscription",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "fixed.subscription.1",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "5",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "energieid-energy-cost/tariff",
+    "sourceId": "conf-eid",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}

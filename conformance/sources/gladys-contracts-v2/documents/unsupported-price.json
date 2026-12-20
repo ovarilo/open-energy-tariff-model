@@ -1,0 +1,69 @@
+{
+  "templates": [
+    {
+      "key": "conf-weekday",
+      "variant": "9",
+      "name": {
+        "en": "Conformance weekday"
+      },
+      "currency": "EUR",
+      "timezone": "Europe/Paris",
+      "pricing_mode": "rules",
+      "version": "2026-07-01",
+      "subscribed_power": 9,
+      "power_unit": "kVA",
+      "calendars": [],
+      "inputs": [],
+      "tariff": {
+        "tariff_version": 1,
+        "components": [
+          {
+            "key": "energy",
+            "kind": "consumption",
+            "rules": [
+              {
+                "label": "weekend",
+                "price": 0.15,
+                "when": {
+                  "weekdays": ["sat", "sun"],
+                  "dates": {
+                    "from": "2026-01-01",
+                    "to": "2026-06-30"
+                  }
+                }
+              },
+              {
+                "label": "weekday",
+                "price": 0.19,
+                "when": {
+                  "dates": {
+                    "from": "2026-01-01",
+                    "to": "2026-06-30"
+                  }
+                }
+              },
+              {
+                "label": "weekend",
+                "price": 0.16,
+                "when": {
+                  "weekdays": ["sat", "sun"]
+                }
+              }
+            ],
+            "fallback": {
+              "label": "weekday",
+              "price": 0.2,
+              "multiplier": 1.1
+            }
+          },
+          {
+            "key": "subscription",
+            "kind": "fixed",
+            "amount": 12.5,
+            "per": "month"
+          }
+        ]
+      }
+    }
+  ]
+}
