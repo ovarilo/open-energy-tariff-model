@@ -8,6 +8,7 @@ import {
   type UnmappedFeature,
   type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
+import { decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { contextFromCaller } from '../../domain/stated-context.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
@@ -359,12 +360,8 @@ export function importOrRefuse(
       'separate Tax model, so tariff prices are read as TAX_EXCLUDED.',
   );
   if (ctx.floatsRead) {
-    ctx.assume(
-      'FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL',
-      base,
-      'energy-cost stores prices as binary floats; each is read as the shortest decimal that ' +
-        'round-trips to it, the lexeme Python and YAML write.',
-    );
+    const { code, detail } = decimalFromJsonNumber('energy-cost');
+    ctx.assume(code, base, detail);
   }
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,

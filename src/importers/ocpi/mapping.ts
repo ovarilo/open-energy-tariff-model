@@ -34,6 +34,7 @@ import {
 } from '../../domain/tariff-plan.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
+import { DECIMAL_FROM_JSON_NUMBER, decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { ocpiDateTimeFindings, ocpiInstant } from './protocol.ts';
 
@@ -194,6 +195,16 @@ export function nativeOcpiToTariffPlan(
           path: jsonPointer('elements', i, 'price_components', j, 'price'),
           detail: `Price ${shown} exceeds ${OCPI_PRICE_MAX_INTEGER_DIGITS} integer or ${OCPI_PRICE_MAX_FRACTION_DIGITS} fractional digits; the element is mapped with an unknown price`,
         });
+      }
+      if (
+        price !== undefined &&
+        native.source === undefined &&
+        !warnings.some((w) => w.code === DECIMAL_FROM_JSON_NUMBER)
+      ) {
+        // An object input holds parsed numbers only (RFC §9.1); a raw-text input keeps lexemes.
+        warnings.push(
+          decimalFromJsonNumber('OCPI', jsonPointer('elements', i, 'price_components', j, 'price')),
+        );
       }
       energy.push({ j, price });
     });

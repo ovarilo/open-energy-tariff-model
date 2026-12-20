@@ -776,6 +776,22 @@ conversion. Prices are decimal strings (Section 3.2). Producers and consumers MU
 a price through binary floating point at any stage: parsing, summing, comparing
 or serialising. Implementations use an arbitrary-precision decimal type.
 
+Some sources write prices as JSON numbers. An importer that has the source
+text MUST read such a price from its lexeme, as written, converting only its
+notation to the grammar of Section 3.2 (`1E-3` is `0.001`, `31.870` stays
+`31.870`). An importer that receives the source already parsed, where each
+number is a binary64 double [RFC8259], MUST read it as the shortest decimal
+that parses back to the same double, written in the grammar of Section 3.2
+(`1e-7` is `0.0000001`), and MUST report this once per import with a finding
+of category `ASSUMPTION` (Section 12.2), whose `code` SHOULD be
+`DECIMAL_FROM_JSON_NUMBER`. Digits the producer wrote beyond that decimal,
+such as trailing zeros (`31.870` is read `31.87`), were lost by the parser
+before the importer ran, and the content identity of the result (Section 10.1)
+can differ from that of an import of the source text. This reading is the
+nearest decimal to the value the importer received; it is not an assumption
+that changes a price (Section 12.3) and does not by itself keep a report from
+being `LOSSLESS`.
+
 ### 9.2 Rounding
 
 ETP prescribes no rounding. A producer MUST write the price with the precision
@@ -1229,6 +1245,7 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 - [RFC8174] RFC 8174, Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words.
 - [RFC3339] RFC 3339, Date and Time on the Internet: Timestamps.
 - [RFC6901] RFC 6901, JavaScript Object Notation (JSON) Pointer.
+- [RFC8259] RFC 8259, The JavaScript Object Notation (JSON) Data Interchange Format.
 - [RFC8785] RFC 8785, JSON Canonicalization Scheme (JCS).
 - [FIPS 180-4] NIST, "Secure Hash Standard (SHS)", FIPS PUB 180-4, August 2015.
 - [ISO 4217] ISO, "Codes for the representation of currencies".

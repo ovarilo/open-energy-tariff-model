@@ -192,6 +192,7 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
     expect(result.unmappedFeatures).toEqual([]);
     expect(codes(result)).toEqual([
       'ASSUMPTION:PRICE_BASIS_FROM_CALLER',
+      'ASSUMPTION:DECIMAL_FROM_JSON_NUMBER',
       'LICENSING:ATTRIBUTION_REQUIRED',
     ]);
     checked(entry, result);

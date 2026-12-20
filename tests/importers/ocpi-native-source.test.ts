@@ -193,7 +193,13 @@ describe('importNativeOcpiTariff221Source', () => {
       native(importNativeOcpiTariff221(JSON.parse(new TextDecoder().decode(bytes)))),
       options,
     );
-    expect(fromBytes).toStrictEqual(fromObject);
+    // Only the object input says it read parsed numbers (RFC §9.1).
+    expect(fromBytes.data).toStrictEqual(fromObject.data);
+    expect(fromBytes.status).toBe(fromObject.status);
+    expect(fromObject.classifiedWarnings).toStrictEqual([
+      expect.objectContaining({ code: 'DECIMAL_FROM_JSON_NUMBER', category: 'ASSUMPTION' }),
+      ...(fromBytes.classifiedWarnings ?? []),
+    ]);
     expect(planContentHash(fromBytes.data!)).toBe(planContentHash(fromObject.data!));
     expect(versionContentHash(fromBytes.data!.versions[0]!)).toBe(
       versionContentHash(fromObject.data!.versions[0]!),

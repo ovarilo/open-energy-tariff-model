@@ -4,6 +4,15 @@
 
 ### Changed
 
+- **Breaking:** every importer reads a price that reaches it as a parsed JSON number by one
+  rule (RFC §9.1): from its lexeme when it has the source text, otherwise as the shortest decimal
+  that reads back to the same double, reported once per import with the `ASSUMPTION`
+  `DECIMAL_FROM_JSON_NUMBER`, which does not lower the status. tariff-core accepts fractional
+  JSON numbers instead of refusing them (`FLOATING_POINT_NUMBER` is gone); EnergieID's
+  `FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL` becomes `DECIMAL_FROM_JSON_NUMBER`; Gladys v2,
+  open-energy-tariffs and the OCPI object input add it; BO4E reads a number in exponent form
+  (`1e-7`) instead of refusing it
+  ([#134](https://github.com/juherr/energy-tariff-ocpi/issues/134)).
 - **Breaking:** `refreshTempoProjections` no longer saves the refresh state before returning:
   its result has a `commit()` the caller invokes once it has handled the events. A crash before
   the commit re-emits the same event ids on the next run, so delivery is at least once instead

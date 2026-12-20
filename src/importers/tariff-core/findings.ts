@@ -12,6 +12,7 @@ import {
   type UnmappedFeature,
   type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
+import { DECIMAL_FROM_JSON_NUMBER, decimalFromJsonNumber } from '../../domain/json-number.ts';
 
 /**
  * Input the importer cannot represent, with its finding; caught at the public
@@ -47,6 +48,12 @@ export class Findings {
   /** A finding carried as a classified warning (assumptions, refusals, upstream losses). */
   warn(code: string, category: FindingCategory, path: string | undefined, detail: string): void {
     this.warnings.push({ code, category, ...(path === undefined ? {} : { path }), detail });
+  }
+
+  /** The §9.1 `ASSUMPTION` of a decimal read from a JSON number, once per import. */
+  noteJsonNumber(path: string): void {
+    if (this.warnings.some((w) => w.code === DECIMAL_FROM_JSON_NUMBER)) return;
+    this.warnings.push(decimalFromJsonNumber('tariff-core', path));
   }
 
   /** An assumption that decides which price applies: the import is then `PARTIAL`. */

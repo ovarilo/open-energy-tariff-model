@@ -69,8 +69,9 @@ becomes the decimal string of its shortest round-trip representation, with no
 rounding and no exponent (`1e-08` → `"0.00000001"`, `0.39656364` stays as
 is). The entry arrives parsed, so a lexeme already lost by JSON parsing, before
 the importer sees it, cannot be detected and no `PRECISION_LOSS` is reported.
-RFC §9.2 asks the producer to keep its source's precision; the importer keeps
-every digit of the number it receives.
+Every report says so with the `ASSUMPTION` `DECIMAL_FROM_JSON_NUMBER` (RFC
+§9.1), which does not lower the status; the importer keeps every digit of the
+number it receives.
 
 ### Schedule
 

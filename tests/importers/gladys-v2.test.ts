@@ -280,6 +280,7 @@ describe('Gladys v2: conversion report', () => {
     expect(codes).toEqual([
       ['KEY_IS_NOT_A_SUPPLIER', 'ASSUMPTION'],
       ['PRICE_BASIS_FROM_FORMAT', 'ASSUMPTION'],
+      ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION'],
       ['LATEST_VERSION_RANGE', 'ASSUMPTION'],
       ...(key === 'synthetic-peak-off-peak' ? [['CONTRACT_TIME_BANDS', 'ASSUMPTION']] : []),
       ...(key === 'synthetic-tempo' ? [['TEMPO_CALENDAR_DEFINITION', 'ASSUMPTION']] : []),
