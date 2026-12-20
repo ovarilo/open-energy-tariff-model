@@ -1,4 +1,5 @@
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import { contextConflict, contextNotStated } from '../../domain/stated-context.ts';
 import { refused, type ConversionResult } from '../../domain/conversion.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import { isObject } from './formula.ts';
@@ -33,7 +34,13 @@ const WHY: Readonly<Record<string, string>> = {
 /** The default `Contract.start` (1970-01-01 UTC), which bounds nothing. */
 const EPOCH = /^1970-01-01[T ]00:00(:00(\.0+)?)?(Z|[+-]00:?00)?$/;
 
-export type EnergieIdContractImportOptions = Omit<EnergieIdTariffImportOptions, 'timeZone'>;
+export type EnergieIdContractImportOptions = Omit<EnergieIdTariffImportOptions, 'timeZone'> & {
+  /**
+   * IANA zone used when the contract states no `timezone`: upstream then
+   * defaults to UTC, which this importer never does (ADR 0004).
+   */
+  readonly timeZone?: string;
+};
 
 /**
  * Imports the supplier tariff of an EnergieID contract, in the contract's
@@ -90,23 +97,27 @@ export function importEnergieIdContract(
       path: '/timezone',
       detail:
         `The contract timezone is a ${Array.isArray(declared) ? 'list' : typeof declared}, not ` +
-        'an IANA zone name; only an absent timezone is read as the UTC default.',
+        'an IANA zone name.',
     });
+  }
+  const supplied = isObject(options) ? (options as { timeZone?: unknown }).timeZone : undefined;
+  const stated = typeof declared === 'string';
+  if (stated && supplied !== undefined && supplied !== declared) {
+    blockers.push(contextConflict('timeZone', declared, String(supplied), '/timezone'));
+  }
+  if ((declared === undefined || declared === null) && supplied === undefined) {
+    // Upstream's UTC default (contract.py:57) is not a stated zone (ADR 0004, RFC §3.4).
+    blockers.push(
+      contextNotStated(
+        'timeZone',
+        'The contract states no timezone and the caller supplies none; energy-cost would ' +
+          'default to UTC, which this importer never does.',
+        '/timezone',
+      ),
+    );
   }
   if (blockers.length > 0) return refused(blockers);
 
-  const assumptions: ConversionFinding[] = [];
-  if (declared === undefined || declared === null) {
-    assumptions.push({
-      code: 'TIME_ZONE_DEFAULT_UTC',
-      category: 'ASSUMPTION',
-      path: '/timezone',
-      detail: 'The contract states no timezone; energy-cost defaults Contract.timezone to UTC.',
-    });
-  }
-  // Absent or null: upstream's default (contract.py:57), reported above.
-  const timeZone = typeof declared === 'string' ? declared : 'UTC';
-  const plan = guarded(() => importOrRefuse(supplier, { ...options, timeZone }, '/supplier'));
-  const classified = [...assumptions, ...(plan.classifiedWarnings ?? [])];
-  return { ...plan, warnings: classified.map((f) => f.detail), classifiedWarnings: classified };
+  const timeZone = stated ? declared : (supplied as string);
+  return guarded(() => importOrRefuse(supplier, { ...options, timeZone }, '/supplier', stated));
 }

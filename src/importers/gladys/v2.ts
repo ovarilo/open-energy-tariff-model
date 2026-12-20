@@ -331,7 +331,7 @@ function importOrFail(
   const warnings: ConversionFinding[] = [
     keyIsNotASupplier(key, where.at('key')),
     {
-      code: 'PRICE_BASIS_ASSUMED',
+      code: 'PRICE_BASIS_FROM_FORMAT',
       category: 'ASSUMPTION',
       path: where.at('tariff'),
       detail:

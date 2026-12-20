@@ -355,9 +355,9 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
   };
 
   test.each([
-    ['tax', 'MISSING_TAX_BASIS:MISSING_DATA:/tax'],
-    ['timezone', 'MISSING_TIMEZONE:MISSING_DATA:/timezone'],
-    ['currency', 'MISSING_CURRENCY:MISSING_DATA:/currency'],
+    ['tax', 'PRICE_BASIS_NOT_STATED:MISSING_DATA:/tax'],
+    ['timezone', 'TIME_ZONE_NOT_STATED:MISSING_DATA:/timezone'],
+    ['currency', 'CURRENCY_NOT_STATED:MISSING_DATA:/currency'],
     ['plan_id', 'MISSING_PLAN_ID:MISSING_DATA:/plan_id'],
     ['effective', 'MISSING_EFFECTIVE_FROM:MISSING_DATA:/effective/from'],
   ])('without %s the import is refused', (key, code) => {
