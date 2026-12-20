@@ -366,19 +366,37 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
     expect(codes(result)).toEqual([code]);
   });
 
-  test('an unknown time zone, a non-electricity commodity and a float are refused', () => {
+  test('an unknown time zone and a non-electricity commodity are refused', () => {
     expect(codes(importTariffCorePlan({ ...history()[0], timezone: '+10:00' }))).toEqual([
       'TIME_ZONE_INVALID:MISSING_DATA:/timezone',
     ]);
     expect(codes(importTariffCorePlan({ ...history()[0], commodity: 'gas' }))).toEqual([
       'UNSUPPORTED_COMMODITY:UNSUPPORTED_FEATURE:/commodity',
     ]);
-    expect(
-      codes(importTariffCorePlan({ ...history()[0], components: [{ kind: 'usage', rate: 0.25 }] })),
-    ).toEqual(['FLOATING_POINT_NUMBER:UNSUPPORTED_FEATURE:/components/0/rate']);
     expect(codes(importTariffCorePlan({ ...history()[0], colour: 'blue' }))).toEqual([
       'MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:/colour',
     ]);
+  });
+
+  // §9.1 (#134): a JSON number is read as its shortest round-trip decimal,
+  // said once with an assumption that does not lower the status.
+  test('reads a JSON-number rate as its shortest round-trip decimal, with one assumption', () => {
+    const version = history()[0]!;
+    const components = structuredClone(version['components']) as Record<string, unknown>[];
+    components[0]!['rate'] = 0.45;
+    components[2]!['rate'] = 0.1 + 0.2;
+    const result = importTariffCorePlan({ ...version, components });
+    const reference = importTariffCorePlan(version);
+    expect(result.status).toBe(reference.status);
+    expect(codes(result)).toEqual([
+      ...codes(reference),
+      'DECIMAL_FROM_JSON_NUMBER:ASSUMPTION:/components/0/rate',
+    ]);
+    const prices = valid(result)
+      .versions[0]!.componentGroups.flatMap((g) => g.elements)
+      .flatMap((e) => e.priceComponents.map((p) => p.price));
+    expect(prices).toContain('0.45');
+    expect(prices).toContain('0.30000000000000004');
   });
 
   // common.schema.json#/$defs/nonEmptyString: an empty plan_id would become an

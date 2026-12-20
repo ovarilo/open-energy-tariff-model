@@ -7,6 +7,7 @@ import {
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
+import { decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import {
   LICENCE_NOT_STATED,
@@ -338,6 +339,7 @@ function importOrFail(
         `${where.name}: the v2 format states no price basis; Gladys keeps tax-included (TTC) ` +
         'prices only, read as TAX_INCLUDED.',
     },
+    decimalFromJsonNumber(`${where.name}: Gladys v2`, where.at('tariff')),
     {
       code: 'LATEST_VERSION_RANGE',
       category: 'ASSUMPTION',
@@ -1053,11 +1055,6 @@ function provenance(
     ...(options.uri === undefined ? {} : { uri: options.uri }),
     ...(options.retrievedAt === undefined ? {} : { retrievedAt: options.retrievedAt }),
     licence: LICENCE_NOT_STATED,
-    notes: [
-      'Gladys v2 prices are JSON numbers in currency units; each is carried as the shortest ' +
-        'decimal that reads back to the same number.',
-      ...(subscribed ? [SUBSCRIPTION_NOTE] : []),
-      LICENCE_NOTE,
-    ],
+    notes: [...(subscribed ? [SUBSCRIPTION_NOTE] : []), LICENCE_NOTE],
   };
 }

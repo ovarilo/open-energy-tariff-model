@@ -50,8 +50,8 @@ export interface NativeOcpiPrice {
  * digits. Object input gives the shortest round-trip form of the parsed
  * number: for every value that binary64 represents both inputs give the
  * same string, but digits beyond binary64 were lost before the importer saw
- * the object, and nothing in it tells that they were, so no finding can
- * report it. Callers that hold the bytes pass them.
+ * the object, which the mapping reports as the RFC §9.1 assumption
+ * `DECIMAL_FROM_JSON_NUMBER`. Callers that hold the bytes pass them.
  */
 export function nativeOcpiPrice(
   native: NativeOcpiTariff221,

@@ -14,6 +14,7 @@ import type {
   PriceValue,
   TimeWindow,
 } from '../../domain/pivot-common.ts';
+import { shortestRoundTripDecimal } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { fail, malformed, type Findings } from './findings.ts';
 
@@ -180,23 +181,18 @@ const DECIMAL_TEXT = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const ETP_DECIMAL = /^-?[0-9]+(\.[0-9]+)?$/;
 
 /**
- * A tariff-core decimal (a decimal string or an integer) as an ETP decimal
+ * A tariff-core decimal (a decimal string or a JSON number) as an ETP decimal
  * string. A string already in the ETP grammar is kept as written (§9.2); any
- * other notation (`1E-3`, `+1`, `.5`) is rewritten exactly. A JSON number
- * with a fraction is refused: upstream refuses floats, and a parsed number no
- * longer holds its source lexeme.
+ * other notation (`1E-3`, `+1`, `.5`) is rewritten exactly. A JSON number no
+ * longer holds its source lexeme: it is read as the shortest decimal that
+ * reads back to it, with the §9.1 `ASSUMPTION` once per import.
  */
-export function decimal(value: unknown, path: string): DecimalString {
+export function decimal(value: unknown, path: string, findings: Findings): DecimalString {
   if (typeof value === 'number') {
-    if (!Number.isSafeInteger(value)) {
-      fail(
-        'FLOATING_POINT_NUMBER',
-        'UNSUPPORTED_FEATURE',
-        path,
-        `${path} is a JSON number that is not a safe integer; tariff-core writes decimals as strings.`,
-      );
-    }
-    return String(value);
+    const text = shortestRoundTripDecimal(value);
+    if (text === undefined) malformed(path, `${path} ${String(value)} is not finite.`);
+    findings.noteJsonNumber(path);
+    return decimal(text, path, findings);
   }
   if (typeof value !== 'string' || !DECIMAL_TEXT.test(value)) {
     malformed(path, `${path} ${JSON.stringify(value)} is not a decimal.`);
@@ -520,7 +516,9 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     );
   }
   if (tax['rate'] !== undefined) {
-    notes.push(`tax.rate ${decimal(tax['rate'], at('tax', 'rate'))} (informational upstream).`);
+    notes.push(
+      `tax.rate ${decimal(tax['rate'], at('tax', 'rate'), findings)} (informational upstream).`,
+    );
   }
   for (const key of ['customer_type', 'bundle_id', 'confidence'] as const) {
     if (present(obj, key)) notes.push(`${key}: ${string(obj[key], at(key))}.`);
@@ -685,7 +683,7 @@ function mapComponents(
           'OTHER',
           'UNSUPPORTED_FEATURE',
           path,
-          `Discount ${index} (${decimal(component['percent'], `${path}/percent`)}% on ` +
+          `Discount ${index} (${decimal(component['percent'], `${path}/percent`, findings)}% on ` +
             `${JSON.stringify(component['applies_to'])}` +
             `${present(component, 'conditional') ? `, if ${String(component['conditional'])}` : ''}` +
             ') is not carried: ETP 0.1 has no discount; the prices are the undiscounted rates.',
@@ -738,7 +736,7 @@ function fixedElement(
     ['per_day', 'per_month', 'per_quarter', 'per_year'],
     `${path}/unit`,
   );
-  const rate = decimal(component['rate'], `${path}/rate`);
+  const rate = decimal(component['rate'], `${path}/rate`, findings);
   const fixedLabel = string(component['label'], `${path}/label`);
   const period = FIXED_PERIODS.get(unit);
   if (period === undefined) {
@@ -874,7 +872,7 @@ function usagePrice(
     );
     return null;
   }
-  const value = decimal(rate, `${path}/rate`);
+  const value = decimal(rate, `${path}/rate`, findings);
   return factor === '1' ? value : new ExactDecimal(value).times(factor).toFixed();
 }
 
