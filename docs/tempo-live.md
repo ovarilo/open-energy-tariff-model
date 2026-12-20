@@ -189,7 +189,7 @@ A file that is not JSON, or carries another version, is an error; it is never re
 ```sh
 mise exec -- bun run tempo:live -- [--provider NAME[,NAME…]] [--from YYYY-MM-DD --to YYYY-MM-DD]
   [--accept-mirror] [--state state.json] [--ledger-url http://localhost:18080]
-  [--interval SECONDS]
+  [--interval SECONDS [--window HH:MM-HH:MM|rte [--outside-interval SECONDS]]]
 ```
 
 One refresh, then the projection of the synthetic Tempo 6 kVA Gladys contract (the demo's
@@ -198,16 +198,18 @@ fixture) onto an OCPI 2.2.1 tariff. It prints the excluded days, the conversion 
 prices a sample session (up to two hours at 7 kW from the first schedule interval) through
 `estimateProjected` and prints the Ledger total.
 
-| Option            | Effect                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `--provider`      | `jourtempo` (default), `rte` or `static` (the Tempo calendar fixture)                                |
-| `--from`, `--to`  | Tariff days, `--to` exclusive; both or neither                                                       |
-| (no range)        | 7 tariff days ending before the first day from today that is not `CONFIRMED`, at most after tomorrow |
-| `--accept-mirror` | Use mirror days; without it, Jour Tempo days are excluded and the run stops                          |
-| `--state`         | Keep observations in a JSON file between runs; otherwise in memory                                   |
-| `--ledger-url`    | Price a sample session on a running EV Charge Ledger                                                 |
-| `--provider rte`  | RTE (see [RTE setup](#rte-setup)); a comma list such as `rte,jourtempo` feeds one cache              |
-| `--interval`      | Refresh and project again every that many seconds (integer from 1 to 86400), until Ctrl+C            |
+| Option               | Effect                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--provider`         | `jourtempo` (default), `rte` or `static` (the Tempo calendar fixture)                                            |
+| `--from`, `--to`     | Tariff days, `--to` exclusive; both or neither                                                                   |
+| (no range)           | 7 tariff days ending before the first day from today that is not `CONFIRMED`, at most after tomorrow             |
+| `--accept-mirror`    | Use mirror days; without it, Jour Tempo days are excluded and the run stops                                      |
+| `--state`            | Keep observations in a JSON file between runs; otherwise in memory                                               |
+| `--ledger-url`       | Price a sample session on a running EV Charge Ledger                                                             |
+| `--provider rte`     | RTE (see [RTE setup](#rte-setup)); a comma list such as `rte,jourtempo` feeds one cache                          |
+| `--interval`         | Refresh and project again every that many seconds (integer from 1 to 86400), until Ctrl+C                        |
+| `--window`           | With `--interval`, run only inside this daily window (Europe/Paris); see [Collection window](#collection-window) |
+| `--outside-interval` | With `--window`, also run this often outside it (1 to 86400 s)                                                   |
 
 `--interval` runs in one process over the same store, so the cache policy still decides which
 source is called: an interval under 300 s reuses fresh data, and a failing source is not called
@@ -377,11 +379,29 @@ recorded one, never on a first publication: nothing in the Tempo calendar trigge
 definition version. Which change should trigger it is an open question
 ([#46](https://github.com/juherr/energy-tariff-ocpi/issues/46)).
 
+### Collection window
+
+RTE publishes tomorrow's colour once a day and advises one call around 10:40 Paris time
+(« Il est conseillé de faire un appel par jour à ce service vers 10h40 »,
+[user guide](https://data.rte-france.com/catalog/-/api/doc/user-guide/Tempo+Like+Supply+Contract/1.1)).
+A fixed `--interval` calls the source all day. `--window HH:MM-HH:MM` (`--window rte` is
+`10:40-12:00`) keeps the loop's calls inside a daily window in Europe/Paris: before it opens the
+loop waits for the opening, inside it waits `--interval`, and once the next call would fall
+after the end it waits for the next day's opening. `--outside-interval` adds a slower cadence
+outside the window, never later than the opening. The bounds are wall-clock times, so the
+wait across a DST night is one hour shorter in spring and longer in autumn. The window does not
+cross midnight (start before end). The cache policy still applies inside the window.
+
+```sh
+mise exec -- bun run tempo:refresh -- --provider rte --watch --interval 600 --window rte
+```
+
 ### `tempo:refresh`
 
 ```sh
 mise exec -- bun run tempo:refresh -- [--provider NAME[,NAME…]] [--accept-mirror]
-  [--subscriptions <file>] [--state <file>] [--watch [--interval <seconds>]]
+  [--subscriptions <file>] [--state <file>]
+  [--watch [--interval <seconds>] [--window HH:MM-HH:MM|rte [--outside-interval <seconds>]]]
   [--ledger-url http://localhost:18080]
 ```
 
@@ -389,15 +409,17 @@ It refreshes the range from the earliest period start to the latest period end o
 subscriptions and prints one JSON document `{ events, projections, report }`; projections
 omit their schedule.
 
-| Option            | Effect                                                                                                                                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--provider`      | Sources among `jourtempo` (default), `rte` and `static`, comma-separated and fed into one cache, as for `tempo:live`; `rte` needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`; `static` is the calendar fixture, a mirror: publishes only with `--accept-mirror` |
-| `--accept-mirror` | Use `CONFIRMED` days of a mirror source such as Jour Tempo                                                                                                                                                                                                   |
-| `--subscriptions` | Subscriptions file `{ "subscriptions": [...] }`, default `fixtures/refresh/tempo-subscriptions.synthetic.json`; each `input.gladysFile` is a path relative to it                                                                                             |
-| `--state`         | Keep the observations in `<file>` and the refresh state (diffed calendar, published revisions) in `<file>.refresh.json`; otherwise both live in memory                                                                                                       |
-| `--watch`         | Refresh again every `--interval` seconds until stopped, one JSON line per refresh; an unexpected error ends the watch                                                                                                                                        |
-| `--interval`      | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                                                                                                                |
-| `--ledger-url`    | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                                                                                                                    |
+| Option               | Effect                                                                                                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--provider`         | Sources among `jourtempo` (default), `rte` and `static`, comma-separated and fed into one cache, as for `tempo:live`; `rte` needs `RTE_CLIENT_ID` and `RTE_CLIENT_SECRET`; `static` is the calendar fixture, a mirror: publishes only with `--accept-mirror` |
+| `--accept-mirror`    | Use `CONFIRMED` days of a mirror source such as Jour Tempo                                                                                                                                                                                                   |
+| `--subscriptions`    | Subscriptions file `{ "subscriptions": [...] }`, default `fixtures/refresh/tempo-subscriptions.synthetic.json`; each `input.gladysFile` is a path relative to it                                                                                             |
+| `--state`            | Keep the observations in `<file>` and the refresh state (diffed calendar, published revisions) in `<file>.refresh.json`; otherwise both live in memory                                                                                                       |
+| `--watch`            | Refresh again every `--interval` seconds until stopped, one JSON line per refresh; an unexpected error ends the watch                                                                                                                                        |
+| `--interval`         | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                                                                                                                |
+| `--window`           | With `--watch`, refresh every `--interval` seconds inside this daily window only; see [Collection window](#collection-window)                                                                                                                                |
+| `--outside-interval` | With `--window`, also refresh this often outside it (300 to 86400 s)                                                                                                                                                                                         |
+| `--ledger-url`       | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                                                                                                                    |
 
 | Exit code | Meaning                                                                                                                                                                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -172,6 +172,33 @@ describe('parseTempoRefreshArgs', () => {
     expect(parseTempoRefreshArgs(['-h'])).toEqual({ kind: 'help' });
   });
 
+  test('--window reads a daily window, rte or HH:MM-HH:MM, with an optional outside cadence', () => {
+    const rte = parseTempoRefreshArgs(['--watch', '--window', 'rte']);
+    expect(rte.kind === 'options' && rte.options.window).toEqual({ start: '10:40', end: '12:00' });
+    const custom = parseTempoRefreshArgs([
+      '--watch',
+      '--window',
+      '10:30-13:00',
+      '--outside-interval',
+      '21600',
+    ]);
+    expect(custom.kind === 'options' && custom.options.window).toEqual({
+      start: '10:30',
+      end: '13:00',
+      outsideIntervalSeconds: 21_600,
+    });
+  });
+
+  test.each([
+    [['--window', 'rte'], '--window needs --watch.'],
+    [['--watch', '--outside-interval', '600'], '--outside-interval needs --window.'],
+    [['--watch', '--window', '12:00-10:40'], '--window must be HH:MM-HH:MM (start first) or rte'],
+    [['--watch', '--window', 'rte', '--outside-interval', '60'], 'at least 300'],
+  ])('rejects %j', (argv, message) => {
+    const parsed = parseTempoRefreshArgs(argv);
+    expect(parsed.kind === 'error' && parsed.message).toContain(message);
+  });
+
   test('accepts the largest interval, one day', () => {
     const parsed = parseTempoRefreshArgs(['--watch', '--interval', String(MAX_INTERVAL_SECONDS)]);
     expect(MAX_INTERVAL_SECONDS).toBe(86_400);
@@ -525,6 +552,16 @@ describe('runTempoRefresh: --watch', () => {
     });
     expect(second!.projections[0]!.tariffId).not.toBe(first!.projections[0]!.tariffId);
     expect(third!.events).toEqual([]);
+  });
+
+  test('with --window, waits for the window to open, then refreshes every interval (#55)', async () => {
+    // The harness clock starts at 08:00Z, 10:00 in Paris (CEST).
+    const { deps, sleeps } = harness({ iterations: 3 });
+    await runTempoRefresh(
+      { ...once, watch: true, intervalSeconds: 600, window: { start: '10:40', end: '12:00' } },
+      deps,
+    );
+    expect(sleeps).toEqual([2_400_000, 600_000]);
   });
 
   test('keeps watching after an unpublishable refresh and returns the last code', async () => {
