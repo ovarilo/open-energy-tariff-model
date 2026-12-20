@@ -1,0 +1,17 @@
+{
+  "specVersion": "0.1",
+  "status": "LOSSLESS",
+  "source": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  },
+  "findings": [
+    {
+      "code": "EXAMPLE_DESCRIPTION_NOT_CARRIED",
+      "category": "DISPLAY_FIELD",
+      "path": "/description",
+      "detail": "Synthetic: the source description has no effect on prices and is not carried."
+    }
+  ]
+}

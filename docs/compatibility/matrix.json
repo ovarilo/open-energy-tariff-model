@@ -56,8 +56,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/manifest.json",
       "cases": {
-        "total": 39,
-        "passed": 39
+        "total": 40,
+        "passed": 40
       }
     },
     {
@@ -67,8 +67,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 154,
-        "passed": 154
+        "total": 156,
+        "passed": 156
       }
     }
   ],

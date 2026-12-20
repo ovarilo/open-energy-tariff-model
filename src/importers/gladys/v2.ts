@@ -1032,7 +1032,7 @@ function displayFields(
   if (dropped.length === 0) return undefined;
   return {
     code: 'DISPLAY_FIELDS_NOT_CARRIED',
-    category: 'UNMAPPED_FIELD',
+    category: 'DISPLAY_FIELD',
     path: where.at(),
     detail:
       `${where.name}: ${dropped.join(', ')} not carried; they price nothing, and ETP 0.1 has ` +

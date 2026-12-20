@@ -182,9 +182,17 @@ describe('nativeOcpiToTariffPlan', () => {
         ['NON_ENERGY_DIMENSION', 'elements[5].price_components[0]'],
         ['PRICING_RESTRICTION', 'elements[5].restrictions.min_duration'],
         ['OTHER', 'type'],
-        ['OTHER', 'tariff_alt_text'],
         ['TAXES', 'elements[*].price_components[*].vat'],
       ]),
+    );
+    // A display field is a warning, so that a LOSSLESS result would keep it (RFC §12.1).
+    expect(features).not.toContainEqual(['OTHER', 'tariff_alt_text']);
+    expect(result.classifiedWarnings).toContainEqual(
+      expect.objectContaining({
+        code: 'OTHER',
+        category: 'DISPLAY_FIELD',
+        path: '/tariff_alt_text',
+      }),
     );
     expect(features).not.toContainEqual([
       'PRICING_RESTRICTION',
@@ -271,6 +279,7 @@ describe('nativeOcpiToTariffPlan', () => {
     expect(result.classifiedWarnings?.map((w) => w.code)).toEqual([
       'DECIMAL_FROM_JSON_NUMBER',
       'NO_MATCH_IS_FREE',
+      'OTHER',
       'LAST_UPDATED_AS_PUBLISHED_AT',
     ]);
     expect(validPlan(result.data)).toEqual([]);
@@ -313,6 +322,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     expect(findings(importedFixture())).toEqual([
       ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION', '/elements/1/price_components/0/price'],
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
+      ['OTHER', 'DISPLAY_FIELD', '/tariff_alt_text'],
       ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
       ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
@@ -329,7 +339,6 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
       ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/5/price_components/0'],
       ['TAXES', 'UNMAPPED_FIELD', undefined],
       ['OTHER', 'UNMAPPED_FIELD', '/type'],
-      ['OTHER', 'UNMAPPED_FIELD', '/tariff_alt_text'],
     ]);
   });
 
@@ -349,10 +358,10 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
   test('classifies the tariff fields, price bounds and a validity window off midnight', () => {
     expect(findings(everyField())).toEqual(
       expect.arrayContaining([
-        ['OTHER', 'UNMAPPED_FIELD', '/tariff_alt_url'],
+        ['OTHER', 'DISPLAY_FIELD', '/tariff_alt_url'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/min_price'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
-        ['OTHER', 'UNMAPPED_FIELD', '/energy_mix'],
+        ['OTHER', 'DISPLAY_FIELD', '/energy_mix'],
         ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
       ]),
     );

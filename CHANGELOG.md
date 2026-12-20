@@ -4,6 +4,12 @@
 
 ### Changed
 
+- **Breaking:** add the non-loss finding category `DISPLAY_FIELD` (RFC §12.1-§12.3, schema
+  enum): a field that prices nothing is still reported when it is not carried, and a report can
+  stay `LOSSLESS`. Gladys v2 `DISPLAY_FIELDS_NOT_CARRIED` and the OCPI `tariff_alt_text`,
+  `tariff_alt_url` and `energy_mix` findings move from `UNMAPPED_FIELD` to `DISPLAY_FIELD`, so an
+  OCPI tariff with an alternative text can import `LOSSLESS`. Localized names stay for alpha.2
+  ([#139](https://github.com/juherr/energy-tariff-ocpi/issues/139)).
 - **Breaking:** every importer reads a price that reaches it as a parsed JSON number by one
   rule (RFC §9.1): from its lexeme when it has the source text, otherwise as the shortest decimal
   that reads back to the same double, reported once per import with the `ASSUMPTION`
