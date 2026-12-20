@@ -1,0 +1,48 @@
+[
+  {
+    "start": "2026-01-01T00:00:00+01:00",
+    "consumption": {
+      "energy": {
+        "constant_cost": 120.5
+      }
+    },
+    "fixed": {
+      "subscription": {
+        "period": "P1M",
+        "constant_cost": "5"
+      }
+    }
+  },
+  {
+    "start": "2026-07-01T00:00:00+02:00",
+    "consumption": {
+      "energy": {
+        "schedule": [
+          {
+            "when": [
+              {
+                "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+                "start": "07:00:00",
+                "end": "22:00:00"
+              }
+            ],
+            "formula": {
+              "constant_cost": "150"
+            }
+          },
+          {
+            "formula": {
+              "constant_cost": "100"
+            }
+          }
+        ]
+      }
+    },
+    "fixed": {
+      "subscription": {
+        "period": "P1M",
+        "constant_cost": "5"
+      }
+    }
+  }
+]

@@ -1,0 +1,79 @@
+{
+  "component": "importer/gladys-contracts-v2",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "gladys-contracts-v2",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/gladys-contracts-v2/manifest.json",
+  "claims": {
+    "calendar-references": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/synthetic-tempo-6kva"]
+    },
+    "calendar-value-conditions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/synthetic-tempo-6kva"]
+    },
+    "contract-time-bands": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/synthetic-peak-off-peak-6kva"]
+    },
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/display-fields"]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/display-fields", "refusal/unsupported-condition"]
+    },
+    "first-match-composition": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/unsupported-condition", "refusal/unsupported-price"]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "sum-composition": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/synthetic-peak-off-peak-6kva", "conversion/synthetic-tempo-6kva"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
+    "zero-price": {
+      "status": "UNSUPPORTED"
+    }
+  }
+}

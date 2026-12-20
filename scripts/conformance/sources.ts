@@ -2,13 +2,24 @@
 // source id of a source manifest (conformance/sources/<source>/). Kept apart
 // from `reference.ts` so that the pivot run loads no importer.
 import {
+  BO4E_TARIFPREISBLATT_FORMAT,
+  type Bo4eImportOptions,
   type ConversionResult,
   GLADYS_V1_FORMAT,
+  GLADYS_V2_FORMAT,
   type GladysImportOptions,
   exportNativeOcpiTariff221,
   exportNativeOcpiTariff221Source,
   exportOcpiTariff221,
+  energieIdReportSource,
+  type EnergieIdTariffImportOptions,
+  importEnergieIdTariff,
+  importBo4e,
   importGladysContract,
+  importOpenEnergyTariffsEntry,
+  type OpenEnergyTariffsImportOptions,
+  openEnergyTariffsReportSource,
+  importTariffCorePlan,
   importNativeOcpiTariff221,
   importNativeOcpiTariff221Source,
   LICENCE_NOT_STATED,
@@ -21,6 +32,9 @@ import {
   type ResolvedScheduleDocument,
   resolvePlan,
   SPEC_VERSION,
+  TARIFF_CORE_PLAN_FORMAT,
+  TARIFF_CORE_REVISION,
+  tariffCoreReportSource,
   type TariffPlan,
   toConversionReport,
   validateOcpiTariff221,
@@ -29,24 +43,99 @@ import { gaplessSchedule } from '../../src/resolution/gapless-schedule.ts';
 import type { ConversionOutcome, Converter, RoundTrip, ScheduleExporter } from './runner.ts';
 
 /**
- * Gladys energy-contracts v1 file to a tariff plan. Options: `key` (the
+ * Gladys energy-contracts file to a tariff plan, the v1 file or a v2
+ * template (`importGladysContract` tells them apart). Options: `key` (the
  * contract key) and `kva` (the subscribed power), both strings, plus the
  * importer's optional `retrievedAt` and `uri`.
  */
-const gladysContractsV1: Converter = (document, options) => {
-  const { key, kva, ...rest } = options;
-  const result = importGladysContract(
-    document,
-    String(key),
-    String(kva),
-    rest as GladysImportOptions,
+const gladysContracts =
+  (format: string): Converter =>
+  (document, options) => {
+    const { key, kva, ...rest } = options;
+    const result = importGladysContract(
+      document,
+      String(key),
+      String(kva),
+      rest as GladysImportOptions,
+    );
+    const { status, findings } = toConversionReport(result, {
+      format,
+      sourceId: String(key),
+      licence: LICENCE_NOT_STATED,
+    });
+    return {
+      status,
+      findings,
+      ...(result.data === undefined ? {} : { output: result.data.plan }),
+    };
+  };
+
+/**
+ * tariff-core plan version, or array of versions of one plan, to a tariff
+ * plan. Options: those of `importTariffCorePlan` (`networkTariffs`). A
+ * refusal has no plan to name, so its report names the source `unknown`.
+ */
+const tariffCore: Converter = (document, options) => {
+  const result = importTariffCorePlan(document, options);
+  const source =
+    result.data === undefined
+      ? {
+          format: TARIFF_CORE_PLAN_FORMAT,
+          sourceId: 'unknown',
+          revision: TARIFF_CORE_REVISION,
+          licence: LICENCE_NOT_STATED,
+        }
+      : tariffCoreReportSource(result.data);
+  const { status, findings } = toConversionReport(result, source);
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
+};
+
+/**
+ * EnergieID energy-cost tariff (the JSON form of a `Tariff`) to a tariff
+ * plan. Options: those of `importEnergieIdTariff` (`id`, `name`, `timeZone`,
+ * `sourceId`, and the optional provenance and `meterType`).
+ */
+const energieId: Converter = (document, options) => {
+  const typed = options as unknown as EnergieIdTariffImportOptions;
+  const result = importEnergieIdTariff(document, typed);
+  const { status, findings } = toConversionReport(
+    result,
+    energieIdReportSource({ sourceId: String(options['sourceId'] ?? 'unknown') }),
   );
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
+};
+
+/**
+ * open-energy-tariffs v1 catalogue entry to a tariff plan. Options: those of
+ * `importOpenEnergyTariffsEntry` (`priceBasis`, `revision`, `uri`,
+ * `retrievedAt`).
+ */
+const openEnergyTariffs: Converter = (document, options) => {
+  const typed = options as OpenEnergyTariffsImportOptions;
+  const result = importOpenEnergyTariffsEntry(document, typed);
+  const { status, findings } = toConversionReport(
+    result,
+    openEnergyTariffsReportSource(document, typed.revision),
+  );
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
+};
+
+/**
+ * BO4E `Tarif` or `Tarifpreisblatt`, or a mako productd product, to a tariff
+ * plan (`importBo4e` tells them apart). Options: those of `importBo4e`
+ * (`planId`, `timeZone`, `priceBasis`, and the optional provenance). The
+ * report names the format of the produced plan; a refusal, which has none,
+ * is reported under the Tarifpreisblatt format.
+ */
+const bo4e: Converter = (document, options) => {
+  const result = importBo4e(document, options as Bo4eImportOptions);
+  const plan = result.data;
   const { status, findings } = toConversionReport(result, {
-    format: GLADYS_V1_FORMAT,
-    sourceId: String(key),
-    licence: LICENCE_NOT_STATED,
+    format: plan?.provenance.format ?? BO4E_TARIFPREISBLATT_FORMAT,
+    sourceId: plan?.provenance.sourceId ?? 'unknown',
+    licence: plan?.provenance.licence ?? LICENCE_NOT_STATED,
   });
-  return { status, findings, ...(result.data === undefined ? {} : { output: result.data.plan }) };
+  return { status, findings, ...(plan === undefined ? {} : { output: plan }) };
 };
 
 /** The status and findings of `result`, and its plan when it has one. */
@@ -185,7 +274,12 @@ export const ocpi221SemanticVia =
 
 /** The reference converters, for `referenceImplementation(referenceConverters)`. */
 export const referenceConverters: Readonly<Record<string, Converter>> = {
-  'gladys-contracts-v1': gladysContractsV1,
+  'gladys-contracts-v1': gladysContracts(GLADYS_V1_FORMAT),
+  'gladys-contracts-v2': gladysContracts(GLADYS_V2_FORMAT),
+  'tariff-core': tariffCore,
+  energieid: energieId,
+  'open-energy-tariffs': openEnergyTariffs,
+  bo4e,
   'ocpi-2.2.1': ocpi221,
 };
 

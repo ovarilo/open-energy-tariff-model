@@ -1,0 +1,68 @@
+{
+  "component": "importer/energieid",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "energieid",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/energieid/manifest.json",
+  "claims": {
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/injection-dropped"]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule", "conversion/json-number-price"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "exclusive-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/injection-dropped"]
+    },
+    "first-match-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule", "conversion/json-number-price"]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/start-not-local-midnight", "refusal/versions-not-ordered"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-schedule"]
+    }
+  }
+}

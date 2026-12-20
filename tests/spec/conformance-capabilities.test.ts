@@ -64,12 +64,17 @@ function evidenceOf(declaration: CapabilityDeclaration) {
 const ADAPTER_CATEGORIES = new Set(['source-import', 'native-preservation']);
 
 describe('capability declarations', () => {
-  test('declare the reference core, the Gladys and OCPI importers and the OCPI exporters', () => {
+  test('declare the reference core, the source importers and the OCPI exporters', () => {
     expect(declarations.map((d) => d.declaration.component).sort()).toEqual([
       'exporter/ocpi-2.2.1',
       'exporter/ocpi-2.2.1-native',
+      'importer/bo4e',
+      'importer/energieid',
       'importer/gladys-contracts-v1',
+      'importer/gladys-contracts-v2',
       'importer/ocpi-2.2.1',
+      'importer/open-energy-tariffs',
+      'importer/tariff-core',
       'reference-core',
     ]);
   });

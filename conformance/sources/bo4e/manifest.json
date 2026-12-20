@@ -1,0 +1,233 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "bo4e",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/eintarif",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "tariff-plan",
+        "effective-dates",
+        "exclusive-composition",
+        "subscription-component",
+        "decimal-values",
+        "time-zones",
+        "currency",
+        "lossless-rule"
+      ],
+      "specSections": ["4.3", "4.7", "8.1", "9.1", "12.3"],
+      "description": "A single-rate Tarifpreisblatt: the Arbeitspreis in ct/kWh becomes an ENERGY price in EUR/kWh, the monthly Grundpreis a SUBSCRIPTION, the inclusive end date an exclusive one. Zone and tax basis are the caller's.",
+      "input": {
+        "document": "documents/eintarif.json",
+        "options": {
+          "timeZone": "Europe/Berlin",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-bo4e-basis.json"
+      }
+    },
+    {
+      "id": "conversion/zweitarif",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["contract-time-bands", "lossless-rule"],
+      "specSections": ["4.6", "7.4", "12.3"],
+      "description": "HT and NT prices are billed per meter register: they become PEAK and OFF_PEAK contract time bands, whose windows the contract supplies.",
+      "input": {
+        "document": "documents/zweitarif.json",
+        "options": {
+          "timeZone": "Europe/Berlin",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "REGISTER_BANDS_AS_CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-bo4e-zweitarif.json"
+      }
+    },
+    {
+      "id": "conversion/leistungspreis",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["4.7", "12.2"],
+      "description": "A Leistungspreis per kW is a power-based charge ETP 0.1 does not carry: dropped with a finding, the rest unchanged.",
+      "input": {
+        "document": "documents/leistungspreis.json",
+        "options": {
+          "timeZone": "Europe/Berlin",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "POWER_BASED_CHARGE",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ],
+        "output": "plans/conf-bo4e-basis.json"
+      }
+    },
+    {
+      "id": "conversion/mako-product",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report"],
+      "specSections": ["12.2"],
+      "description": "A mako productd product holds the supplier's share only: billingd adds grid charges and electricity tax from other inputs, so the import is PARTIAL.",
+      "input": {
+        "document": "../../../fixtures/sources/bo4e/mako-product-strom.synthetic.json",
+        "options": {
+          "planId": "conf-mako"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "MAKO_PRICES_IN_CENTS",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "MAKO_TIME_ZONE",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "MAKO_NET_PRICES",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "OTHER",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/no-time-zone",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "time-zones"],
+      "specSections": ["8.6", "12.1"],
+      "description": "Standard BO4E has fixed offsets only: without the caller's zone, refused (ADR 0004).",
+      "input": {
+        "document": "documents/eintarif.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "TIME_ZONE_NOT_STATED",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/peak-alone",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.1"],
+      "description": "An HT price without its NT price cannot be split into bands: refused, as mako refuses it.",
+      "input": {
+        "document": "documents/peak-alone.json",
+        "options": {
+          "timeZone": "Europe/Berlin",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "INCONSISTENT_REGISTER_PRICES",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/gas",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["1.1", "12.1"],
+      "description": "A gas price sheet is not an electricity tariff: refused.",
+      "input": {
+        "document": "documents/gas.json",
+        "options": {
+          "timeZone": "Europe/Berlin",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "NOT_AN_ELECTRICITY_TARIFF",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -165,6 +165,10 @@
 
 ### Added
 
+- Add conformance manifests and capability declarations for the `gladys-contracts-v2`,
+  `tariff-core`, `energieid`, `open-energy-tariffs` and `bo4e` importers, with hand-written
+  expected plans, so the compatibility matrix lists all seven source importers
+  ([#143](https://github.com/juherr/energy-tariff-ocpi/issues/143)).
 - Add `--window HH:MM-HH:MM` (or `rte`, 10:40-12:00) and `--outside-interval` to the
   `tempo:live` and `tempo:refresh` loops, so they call the source inside a daily window around
   RTE's publication instead of all day; a fixed `--interval` keeps working

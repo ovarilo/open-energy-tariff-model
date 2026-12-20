@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "id": "conf-oet-weekday",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance weekday TOU",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2026-08-15"
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "rate": 0.25
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "rate": 0.18
+        }
+      ],
+      "schedule": [
+        {
+          "days": "weekday",
+          "from": "07:00",
+          "to": "23:00",
+          "band": "peak"
+        },
+        {
+          "days": "weekday",
+          "from": "23:00",
+          "to": "07:00",
+          "band": "offpeak"
+        },
+        {
+          "days": "weekend",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "offpeak"
+        }
+      ]
+    },
+    "supply": {
+      "daily": 0.4
+    },
+    "validFrom": "2026-09-01"
+  }
+}

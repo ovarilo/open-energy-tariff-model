@@ -1,0 +1,59 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-bo4e-basis",
+  "provider": {
+    "name": "Conformance Stadtwerke"
+  },
+  "name": "Conformance Strom Basis",
+  "currency": "EUR",
+  "timeZone": "Europe/Berlin",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-bo4e-basis@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2027-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3025"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "grundpreis-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "grundpreis",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.5",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "bo4e-tarifpreisblatt/v202607",
+    "sourceId": "conf-bo4e-basis",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}
