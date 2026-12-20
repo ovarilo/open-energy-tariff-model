@@ -470,6 +470,47 @@ describe('BO4E gap fixtures (current behaviour, not conformance)', () => {
   });
 });
 
+describe('caller provenance options (#146)', () => {
+  const sheet = fixture('tarifpreisblatt-eintarif.synthetic.json');
+
+  // common.schema.json#/$defs/provenance: licence (nonEmptyString, not NONE or
+  // NOASSERTION), retrievedAt (instant), uri (format uri). Each value below is
+  // one the schema rejects.
+  test.each([
+    ['licence', '', 'INVALID_LICENCE_OPTION'],
+    ['licence', 'NONE', 'INVALID_LICENCE_OPTION'],
+    ['licence', 'NOASSERTION', 'INVALID_LICENCE_OPTION'],
+    ['retrievedAt', '', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-11-30', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['uri', '', 'INVALID_URI_OPTION'],
+    ['uri', 'not a uri', 'INVALID_URI_OPTION'],
+  ])('refuses the schema-invalid option %s %j', (option, value, code) => {
+    for (const result of [
+      importBo4eTarifpreisblatt(sheet, { ...STANDARD, [option]: value }),
+      importBo4e(sheet, { ...STANDARD, [option]: value }),
+    ]) {
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.classifiedWarnings?.map((f) => f.code)).toEqual([code]);
+    }
+  });
+
+  test('carries valid options into a schema-valid plan', () => {
+    const plan = planOf(
+      importBo4eTarifpreisblatt(sheet, {
+        ...STANDARD,
+        licence: 'CC0-1.0',
+        retrievedAt: '2026-11-30T08:00:00Z',
+        uri: 'https://example.test/sheet.json',
+      }),
+    );
+    expect(plan.provenance).toMatchObject({
+      licence: 'CC0-1.0',
+      retrievedAt: '2026-11-30T08:00:00Z',
+      uri: 'https://example.test/sheet.json',
+    });
+  });
+});
+
 describe('importBo4e (format detection)', () => {
   test('dispatches a mako product, a Tarif and a Tarifpreisblatt', () => {
     expect(importBo4e(fixture('mako-product-strom.synthetic.json'), { planId: 'p' }).status).toBe(
