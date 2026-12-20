@@ -4,8 +4,8 @@
 | -------- | ---------------------------------------------------------------------------------- |
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
-| Revision | `0.1.0-alpha.1`, in preparation: not tagged yet (Section 10.3)                     |
-| Date     | 2026-12-07                                                                         |
+| Revision | `0.1.0-alpha.1`, tagged `v0.1.0-alpha.1` on 2026-12-20 (Section 10.3)              |
+| Date     | 2026-12-20                                                                         |
 | Tracking | [#23](https://github.com/juherr/energy-tariff-ocpi/issues/23)                      |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
 | Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
@@ -879,8 +879,8 @@ starts at 1 and grows by one with each revision that changes a requirement, a
 schema or the expected outcome of a conformance case. The label of this text is
 in its status table and in the `$comment` of every schema of `schemas/0.1/`.
 
-A revision is published as the git tag `etp-v<label>` of this repository (for
-example `etp-v0.1.0-alpha.1`). The tag fixes the RFC, the schemas, the examples
+A revision is published as the git tag `v<label>` of this repository (for
+example `v0.1.0-alpha.1`). The tag fixes the RFC, the schemas, the examples
 and the conformance cases of the revision; it is never moved. A text whose
 status table says "not tagged" is a revision in preparation, not a published
 one.

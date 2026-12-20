@@ -1,6 +1,6 @@
 {
   "name": "energy-tariff-ocpi",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "description": "Experimental interoperability layer that imports energy supply tariffs, resolves external calendars and exports OCPI tariffs.",
   "license": "Apache-2.0",
