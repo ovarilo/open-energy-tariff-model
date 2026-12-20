@@ -23,6 +23,7 @@ import type {
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
 import {
+  checkProvenanceOptions,
   checkSubscribedPower,
   contractTimeBands,
   fail,
@@ -97,7 +98,10 @@ export function importGladysV1Contract(
   kva: string,
   options: GladysImportOptions = {},
 ): ConversionResult<GladysImport> {
-  return refusingUnsupported(() => importOrFail(file, key, kva, options));
+  return refusingUnsupported(() => {
+    checkProvenanceOptions(options);
+    return importOrFail(file, key, kva, options);
+  });
 }
 
 function importOrFail(

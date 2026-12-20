@@ -125,12 +125,27 @@ describe('importGladysContract: BASE', () => {
   test('carries the retrieval options into the provenance', () => {
     const result = importGladysContract(file, 'synthetic-base', '6', {
       uri: 'https://example.test/contracts.json',
-      retrievedAt: '2026-11-30',
+      retrievedAt: '2026-11-30T08:00:00Z',
     });
     expect(result.data?.plan.provenance).toMatchObject({
       uri: 'https://example.test/contracts.json',
-      retrievedAt: '2026-11-30',
+      retrievedAt: '2026-11-30T08:00:00Z',
     });
+  });
+
+  // common.schema.json#/$defs/provenance: retrievedAt is an instant, uri a
+  // `format: uri`. Each value below is one the schema rejects (#146).
+  test.each([
+    ['retrievedAt', '', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-11-30', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-02-30T00:00:00Z', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['uri', '', 'INVALID_URI_OPTION'],
+    ['uri', 'not a uri', 'INVALID_URI_OPTION'],
+    ['uri', 'https://example.com/a b', 'INVALID_URI_OPTION'],
+  ])('refuses the schema-invalid option %s %j', (option, value, code) => {
+    const result = importGladysContract(file, 'synthetic-base', '6', { [option]: value });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual([code]);
   });
 
   test.each([
