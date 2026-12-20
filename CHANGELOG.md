@@ -150,6 +150,10 @@
 
 ### Added
 
+- Add `--window HH:MM-HH:MM` (or `rte`, 10:40-12:00) and `--outside-interval` to the
+  `tempo:live` and `tempo:refresh` loops, so they call the source inside a daily window around
+  RTE's publication instead of all day; a fixed `--interval` keeps working
+  ([#55](https://github.com/juherr/energy-tariff-ocpi/issues/55)).
 - Draft the Energy Tariff Pivot (ETP) 0.1 RFC, a neutral representation of supply tariffs, their
   versions and the calendars that select their prices, with JSON Schemas for its five document
   types, synthetic examples and conformance cases (schema, semantic and resolution). It is an

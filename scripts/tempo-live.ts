@@ -2,7 +2,8 @@
 // keep the confirmed days and project the synthetic Tempo 6 kVA Gladys contract
 // onto an OCPI 2.2.1 tariff; optionally price a sample session on a Ledger.
 // Run it with `bun run tempo:live -- [--accept-mirror] [--from D --to D]
-// [--provider NAME[,NAME…]] (jourtempo, rte, static) [--interval seconds]
+// [--provider NAME[,NAME…]] (jourtempo, rte, static) [--interval seconds
+// [--window HH:MM-HH:MM|rte [--outside-interval seconds]]]
 // [--state file.json] [--ledger-url URL]`. `--provider rte` reads
 // RTE_CLIENT_ID and RTE_CLIENT_SECRET from the environment.
 import { readFileSync } from 'node:fs';
