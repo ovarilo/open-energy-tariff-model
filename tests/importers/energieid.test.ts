@@ -291,7 +291,7 @@ describe('importEnergieIdTariff: versions, cost types and subscriptions', () => 
       tariff([{ consumption: { transmission: { constant_cost: 152.24730000000002 } } }]),
       options(),
     );
-    expect(codes(result)).toContain('FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL');
+    expect(codes(result)).toContain('DECIMAL_FROM_JSON_NUMBER');
     const element = planOf(result).versions[0]!.componentGroups[0]!.elements[0]!;
     expect(element.priceComponents[0]!.price).toBe('0.15224730000000002');
   });
@@ -301,7 +301,7 @@ describe('importEnergieIdTariff: versions, cost types and subscriptions', () => 
       tariff([{ consumption: { constant_cost: '123.456789012345678901234567' } }]),
       options(),
     );
-    expect(codes(result)).not.toContain('FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL');
+    expect(codes(result)).not.toContain('DECIMAL_FROM_JSON_NUMBER');
     const element = planOf(result).versions[0]!.componentGroups[0]!.elements[0]!;
     expect(element.priceComponents[0]!.price).toBe('0.123456789012345678901234567');
   });

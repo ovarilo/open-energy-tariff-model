@@ -74,15 +74,18 @@ const LAST_UPDATED_ASSUMPTION = ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '
 
 /**
  * The finding rows of `result`, without the `last_updated` assumption that
- * every plan carries: checked here to be present exactly once when there is
- * a plan, and absent otherwise.
+ * every plan carries (checked here to be present exactly once when there is
+ * a plan, and absent otherwise) and without the RFC §9.1 assumption that
+ * every object input with a known price carries, at most once.
  */
 function findings(result: ConversionResult<TariffPlan>) {
   const rows = nativeFindingRows(result, 'FR-OVA-MAP');
   const isAssumption = (row: unknown[]) =>
     JSON.stringify(row) === JSON.stringify(LAST_UPDATED_ASSUMPTION);
+  const isJsonNumber = (row: unknown[]) => row[0] === 'DECIMAL_FROM_JSON_NUMBER';
   expect(rows.filter(isAssumption)).toHaveLength(result.data === undefined ? 0 : 1);
-  return rows.filter((row) => !isAssumption(row));
+  expect(rows.filter(isJsonNumber).length).toBeLessThanOrEqual(1);
+  return rows.filter((row) => !isAssumption(row) && !isJsonNumber(row));
 }
 
 /**

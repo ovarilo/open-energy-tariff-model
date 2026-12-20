@@ -146,8 +146,9 @@ semantics-valid, and a whole day resolves at 0.36955 / 0.2895 / 0.229 without ga
 
 ## Limitations
 
-- Fractional JSON numbers are refused (the parsed value lost its lexeme);
-  a decimal outside 1e±30 or with more than 30 decimal places is refused, in
+- A JSON number is read as the shortest decimal that reads back to it, with
+  the `ASSUMPTION` `DECIMAL_FROM_JSON_NUMBER` once per import (RFC §9.1):
+  digits the parser already dropped cannot be recovered. A decimal outside 1e±30 or with more than 30 decimal places is refused, in
   any notation, plain digits included.
 - The upstream content hash is not recomputed or verified.
 - YAML input is not read; parse it to JSON first.

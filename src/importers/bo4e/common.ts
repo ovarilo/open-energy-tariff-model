@@ -10,6 +10,7 @@ import {
   type UnmappedFeatureCode,
 } from '../../domain/conversion.ts';
 import type { DecimalString, LocalDate, PriceBasis } from '../../domain/pivot-common.ts';
+import { decimalFromJsonNumber, shortestRoundTripDecimal } from '../../domain/json-number.ts';
 
 /**
  * Pieces shared by the BO4E and mako importers: the failure channel, the
@@ -190,18 +191,12 @@ export function readDecimal(value: unknown, path: string, findings: Findings): D
     checkBound(value, path);
     return value;
   }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    const text = String(value);
-    if (!DECIMAL.test(text)) {
-      fail(MALFORMED, `${path} ${text} has no plain decimal form.`, path);
-    }
+  if (typeof value === 'number') {
+    const text = shortestRoundTripDecimal(value);
+    if (text === undefined) fail(MALFORMED, `${path} ${String(value)} is not finite.`, path);
     checkBound(text, path);
-    findings.warnOnce(
-      'DECIMAL_FROM_JSON_NUMBER',
-      path,
-      'BO4E decimals are JSON numbers; each is read as the shortest decimal that round-trips ' +
-        'the parsed double, so trailing zeros written by the producer are not kept.',
-    );
+    const { code, detail } = decimalFromJsonNumber('BO4E');
+    findings.warnOnce(code, path, detail);
     return text;
   }
   fail(MALFORMED, `${path} is not a decimal.`, path);

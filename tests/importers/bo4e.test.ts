@@ -688,7 +688,8 @@ describe('validity ends and decimal precision', () => {
   test.each([
     ['31 integer digits', '1'.repeat(31)],
     ['31 fractional digits', `0.${'1'.repeat(31)}`],
-    ['a JSON number beyond 1e21', 1e22],
+    ['a JSON number of 31 integer digits', 1e30],
+    ['a JSON number of 31 fractional digits', 1e-31],
   ])('refuses a price with %s', (_, preis) => {
     const sheet = edited(
       fixture('tarifpreisblatt-eintarif.synthetic.json') as {

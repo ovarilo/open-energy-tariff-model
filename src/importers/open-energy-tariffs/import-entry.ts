@@ -13,6 +13,7 @@ import {
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
+import { decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import {
   LICENCE_NOT_STATED,
@@ -282,6 +283,8 @@ function importOrFail(
       category: 'ASSUMPTION',
       detail: `The entry states no tax basis; ${priceBasis} is the caller's statement.`,
     },
+    // Every rate of the schema is a JSON number, and an entry always has an import rate.
+    decimalFromJsonNumber('open-energy-tariffs', '/tariff'),
   ];
   if (tariff.validFrom === undefined) {
     warnings.push({

@@ -957,6 +957,11 @@
         "status": "LOSSLESS",
         "findings": [
           {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/elements/0/price_components/0/price"
+          },
+          {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
             "path": "/last_updated"

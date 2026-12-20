@@ -269,6 +269,7 @@ describe('nativeOcpiToTariffPlan', () => {
     const result = nativeOcpiToTariffPlan(windowed(), options);
     expect(result.data?.versions[0]?.effective).toEqual({ from: '2026-03-29', to: '2026-05-01' });
     expect(result.classifiedWarnings?.map((w) => w.code)).toEqual([
+      'DECIMAL_FROM_JSON_NUMBER',
       'NO_MATCH_IS_FREE',
       'LAST_UPDATED_AS_PUBLISHED_AT',
     ]);
@@ -310,6 +311,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
 
   test('classifies every finding of the fixture', () => {
     expect(findings(importedFixture())).toEqual([
+      ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION', '/elements/1/price_components/0/price'],
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
@@ -331,11 +333,12 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     ]);
   });
 
-  test('maps a clean tariff as LOSSLESS, with only the last_updated assumption', () => {
+  test('maps a clean tariff as LOSSLESS, with only assumptions (RFC §9.1, last_updated)', () => {
     const converted = report(minimal());
 
     expect(converted.status).toBe('LOSSLESS');
     expect(findings(minimal())).toEqual([
+      ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION', '/elements/0/price_components/0/price'],
       ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
     ]);
     expect(
@@ -358,6 +361,7 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
 
   test('classifies a dated element, mapped with an unknown price', () => {
     expect(findings(dated())).toEqual([
+      ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION', '/elements/0/price_components/0/price'],
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],

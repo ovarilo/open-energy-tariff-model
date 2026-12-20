@@ -271,10 +271,12 @@ importer.
   declared scale. For every price that a binary64 number represents, both
   inputs therefore give the same pivot document and the same version hash.
   Digits beyond what binary64 keeps can only be preserved from raw text: the
-  parsed object no longer holds them. An object input then gives no
-  finding, since nothing in the object shows that digits were lost: the
-  price is the shortest decimal form of the binary64 value. Callers that
-  have the bytes pass them.
+  parsed object no longer holds them, and nothing in it shows whether any
+  were lost. The price is the shortest decimal form of the binary64 value,
+  and the report says so once with the `ASSUMPTION` `DECIMAL_FROM_JSON_NUMBER`
+  (RFC §9.1), at the first known price; it does not lower the status, so the
+  plan and its hashes are the same as from raw text. Callers that have the
+  bytes pass them.
 - **Passthrough.** When raw text is given, the native tariff keeps the
   original bytes, so an OCPI → native → OCPI round trip returns them
   unchanged. Otherwise it keeps a deep copy of the parsed object (unchanged by PR3).
