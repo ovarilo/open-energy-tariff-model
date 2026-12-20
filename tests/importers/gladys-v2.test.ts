@@ -126,6 +126,33 @@ describe('detectGladysFormat', () => {
   });
 });
 
+describe('Gladys v2: caller provenance options', () => {
+  // common.schema.json#/$defs/provenance: retrievedAt is an instant, uri a
+  // `format: uri`. Each value below is one the schema rejects (#146).
+  test.each([
+    ['retrievedAt', '', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['retrievedAt', '2026-11-30', 'INVALID_RETRIEVED_AT_OPTION'],
+    ['uri', '', 'INVALID_URI_OPTION'],
+    ['uri', 'not a uri', 'INVALID_URI_OPTION'],
+  ])('refuses the schema-invalid option %s %j', (option, value, code) => {
+    const result = importGladysContract(v2File, 'synthetic-base', '6', { [option]: value });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => f.code)).toEqual([code]);
+  });
+
+  test('carries valid retrieval options into a schema-valid plan', () => {
+    const result = importGladysContract(v2File, 'synthetic-base', '6', {
+      uri: 'https://example.test/contracts-v2.json',
+      retrievedAt: '2026-11-30T08:00:00Z',
+    });
+    const plan = schemaValid('tariff-plan', result.data?.plan);
+    expect(plan.provenance).toMatchObject({
+      uri: 'https://example.test/contracts-v2.json',
+      retrievedAt: '2026-11-30T08:00:00Z',
+    });
+  });
+});
+
 describe('Gladys v2: BASE', () => {
   const { plan, contract } = imported(v2File, 'synthetic-base');
 

@@ -421,6 +421,14 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     );
   }
   const planId = required(obj, 'plan_id', at('plan_id'), 'the plan identity');
+  if (planId === '') {
+    fail(
+      'EMPTY_PLAN_ID',
+      'MISSING_DATA',
+      at('plan_id'),
+      'The plan_id is empty; ETP requires a non-empty plan id and source id.',
+    );
+  }
   const currency = required(obj, 'currency', at('currency'), 'the currency');
   if (!/^[A-Z]{3}$/.test(currency)) {
     malformed(at('currency'), `Currency "${currency}" is not an ISO 4217 alphabetic code.`);

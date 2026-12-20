@@ -26,6 +26,7 @@ import type {
   TariffPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import {
+  checkProvenanceOptions,
   checkSubscribedPower,
   contractTimeBands,
   fail,
@@ -176,7 +177,10 @@ export function importGladysV2Template(
   variant: string,
   options: GladysImportOptions = {},
 ): ConversionResult<GladysImport> {
-  return refusingUnsupported(() => importOrFail(file, key, variant, options));
+  return refusingUnsupported(() => {
+    checkProvenanceOptions(options);
+    return importOrFail(file, key, variant, options);
+  });
 }
 
 function importOrFail(

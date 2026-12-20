@@ -4,6 +4,7 @@ import {
   type PriceBasis,
   type TariffPlanProvenance,
 } from '../../domain/pivot-common.ts';
+import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import type {
   TariffPlan,
   TariffPlanProvider,
@@ -120,6 +121,8 @@ export function buildPlan(
   provenance: Omit<TariffPlanProvenance, 'licence' | 'uri' | 'retrievedAt'>,
   options: Bo4eImportOptions,
 ): TariffPlan {
+  const violation = provenanceOptionViolation(options);
+  if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
   const sorted = [...versions].sort((a, b) => a.effective.from.localeCompare(b.effective.from));
   assertNoOverlap(sorted);
   return {

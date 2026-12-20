@@ -6,6 +6,7 @@ import {
   type ConversionResult,
 } from '../../domain/conversion.ts';
 import type { LocalDate } from '../../domain/pivot-common.ts';
+import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import type { CalendarReference, TariffPlan } from '../../domain/tariff-plan.ts';
 
 /**
@@ -21,7 +22,7 @@ export interface GladysImport {
 }
 
 export interface GladysImportOptions {
-  /** When the file was retrieved, ISO date or date-time. */
+  /** When the file was retrieved: an RFC 3339 date-time with an offset. */
   readonly retrievedAt?: string;
   /** Where the file was retrieved from. */
   readonly uri?: string;
@@ -46,6 +47,12 @@ export function fail(
   path?: string,
 ): never {
   throw new UnsupportedInput({ code, category, ...(path === undefined ? {} : { path }), detail });
+}
+
+/** Refuses retrieval options the 0.1 provenance schema rejects (#146). */
+export function checkProvenanceOptions(options: GladysImportOptions): void {
+  const violation = provenanceOptionViolation(options);
+  if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
 }
 
 /** Runs an import, turning an `UnsupportedInput` into an `UNSUPPORTED` result. */
