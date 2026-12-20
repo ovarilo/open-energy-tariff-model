@@ -184,11 +184,11 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
     expect(codes(result)).toContain('ASSUMPTION:PRICE_BASIS_FROM_CALLER');
   });
 
-  test('is PARTIAL because the tax basis is the caller’s, a price-setting assumption (§12.3)', () => {
-    // Without the caller's basis the entry is refused, so the basis sets every price.
+  test('is LOSSLESS with the caller’s tax basis, an assumption that sets no price (ADR 0004)', () => {
+    // The caller states the basis; the importer guesses nothing (ADR 0004, §12.3).
     const entry = edited(danish() as Entry, () => undefined);
     const result = importEntry(entry);
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('LOSSLESS');
     expect(result.unmappedFeatures).toEqual([]);
     expect(codes(result)).toEqual([
       'ASSUMPTION:PRICE_BASIS_FROM_CALLER',
@@ -238,7 +238,7 @@ describe('a CC-BY-4.0 Danish network tariff (synthetic, mirrors the Cerius entry
   const plan = planOf(result);
 
   test('keeps validFrom as the version start and names the licence with its attribution', () => {
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('LOSSLESS');
     expect(plan.currency).toBe('DKK');
     expect(version(plan)).toMatchObject({
       id: 'dk-synthetic-net-nettarif-c@2026-10-01',
@@ -290,7 +290,7 @@ describe('a CC0 US URDB entry (upstream file, USD)', () => {
   const plan = planOf(result);
 
   test('prices the daily supply charge as a DAY subscription in its own group', () => {
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('LOSSLESS');
     expect(plan.currency).toBe('USD');
     expect(version(plan).componentGroups[1]).toEqual({
       id: 'supply-group',
@@ -333,7 +333,7 @@ describe('a French regulated tariff (synthetic, mirrors the EDF Tarif Bleu HP/HC
     expect(plan.provenance.licence).not.toBe('other');
     expect(plan.provenance.licence).toContain('notes');
     expect(codes(result)).toContain('LICENSING:LICENCE_NOT_OPEN');
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('LOSSLESS');
     checked(entry, result);
   });
 });
@@ -355,7 +355,7 @@ describe('one band painted under several day sets (#144)', () => {
     ]);
     const result = importEntry(entry);
     expect(codes(result)).not.toContain('UNSUPPORTED_FEATURE:OVERLAPPING_INTERVALS');
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('LOSSLESS');
     const plan = planOf(result);
     expect(elements(plan)).toEqual([
       [
@@ -579,7 +579,7 @@ describe('features that would misprice are refused', () => {
         retrievedAt: '2026-12-08t10:00:00.5-01:00',
         revision: 'a',
       });
-      expect(result.status).toBe('PARTIAL');
+      expect(result.status).toBe('LOSSLESS');
       expect(planOf(result).provenance).toMatchObject({
         uri: 'urn:x',
         retrievedAt: '2026-12-08t10:00:00.5-01:00',

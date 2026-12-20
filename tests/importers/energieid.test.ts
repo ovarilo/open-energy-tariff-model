@@ -310,8 +310,9 @@ describe('importEnergieIdTariff: versions, cost types and subscriptions', () => 
     const result = importEnergieIdTariff(fixedExample, options());
     expect(result.classifiedWarnings?.map((f) => [f.code, f.category])).toEqual(
       expect.arrayContaining([
+        ['TIME_ZONE_FROM_CALLER', 'ASSUMPTION'],
         ['CURRENCY_FROM_FORMAT', 'ASSUMPTION'],
-        ['PRICE_BASIS_FROM_MODEL', 'ASSUMPTION'],
+        ['PRICE_BASIS_FROM_FORMAT', 'ASSUMPTION'],
       ]),
     );
     const plan = planOf(result);
@@ -466,9 +467,9 @@ describe('importEnergieIdTariff: refusals', () => {
   };
 
   test('refuses a missing or unknown time zone rather than defaulting to UTC', () => {
-    expect(refusal(fixedExample, { timeZone: '' })).toEqual([['TIME_ZONE_REQUIRED', undefined]]);
+    expect(refusal(fixedExample, { timeZone: '' })).toEqual([['TIME_ZONE_NOT_STATED', undefined]]);
     expect(refusal(fixedExample, { timeZone: '+01:00' })).toEqual([
-      ['TIME_ZONE_REQUIRED', undefined],
+      ['TIME_ZONE_NOT_STATED', undefined],
     ]);
   });
 
@@ -620,13 +621,44 @@ describe('importEnergieIdContract', () => {
     expect(planOf(result).timeZone).toBe('Europe/Brussels');
   });
 
-  test('reads a contract without timezone in UTC, the upstream default, and says so', () => {
+  // ADR 0004: upstream's UTC default is not a stated zone (RFC §3.4).
+  test('refuses a contract without timezone instead of reading it in UTC', () => {
     const result = importEnergieIdContract(
       { supplier: scheduledNaive },
       { id: 'c', name: 'c', sourceId: 'contract.json' },
     );
-    expect(codes(result)[0]).toBe('TIME_ZONE_DEFAULT_UTC');
-    expect(planOf(result).timeZone).toBe('UTC');
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings?.map((f) => [f.code, f.category, f.path])).toEqual([
+      ['TIME_ZONE_NOT_STATED', 'MISSING_DATA', '/timezone'],
+    ]);
+  });
+
+  test('reads a contract without timezone in the zone the caller supplies, and says so', () => {
+    const result = importEnergieIdContract(
+      { supplier: scheduledNaive },
+      { id: 'c', name: 'c', sourceId: 'contract.json', timeZone: 'Europe/Brussels' },
+    );
+    expect(codes(result)).toContain('TIME_ZONE_FROM_CALLER');
+    expect(planOf(result).timeZone).toBe('Europe/Brussels');
+  });
+
+  test('a contract timezone needs no caller zone and reports no assumption about it', () => {
+    const result = importEnergieIdContract(
+      { supplier: scheduledNaive, timezone: 'Europe/Brussels' },
+      { id: 'c', name: 'c', sourceId: 'contract.json' },
+    );
+    expect(codes(result).filter((c) => c.startsWith('TIME_ZONE'))).toEqual([]);
+    expect(planOf(result).timeZone).toBe('Europe/Brussels');
+  });
+
+  test('refuses a caller zone that contradicts the contract timezone', () => {
+    const result = importEnergieIdContract(
+      { supplier: scheduledNaive, timezone: 'Europe/Brussels' },
+      { id: 'c', name: 'c', sourceId: 'contract.json', timeZone: 'Europe/Paris' },
+    );
+    expect(result.classifiedWarnings?.map((f) => [f.code, f.path])).toEqual([
+      ['TIME_ZONE_CONFLICT', '/timezone'],
+    ]);
   });
 
   // examples/contracts/inline.yml: the supplier is inline, the rest comes from
@@ -650,6 +682,7 @@ describe('importEnergieIdContract', () => {
       '/customer_type',
       '/distributor_key',
       '/taxes',
+      '/timezone',
     ]);
   });
 

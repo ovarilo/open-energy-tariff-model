@@ -4,6 +4,7 @@ import {
   type PriceBasis,
   type TariffPlanProvenance,
 } from '../../domain/pivot-common.ts';
+import { contextFromCaller } from '../../domain/stated-context.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import type {
   TariffPlan,
@@ -87,16 +88,13 @@ export function statedContext(
         'pass options.priceBasis.',
     );
   }
-  findings.warn(
-    'CALLER_TIME_ZONE',
-    '',
-    `The time zone ${timeZone} is supplied by the caller, not by the BO4E document.`,
-  );
-  findings.warn(
-    'CALLER_PRICE_BASIS',
-    '',
-    `The price basis ${priceBasis} is supplied by the caller, not by the BO4E document.`,
-  );
+  for (const [field, value] of [
+    ['timeZone', timeZone],
+    ['priceBasis', priceBasis],
+  ] as const) {
+    const { code, detail } = contextFromCaller(field, value, 'BO4E document');
+    findings.warn(code, '', detail);
+  }
   return { timeZone, priceBasis };
 }
 
