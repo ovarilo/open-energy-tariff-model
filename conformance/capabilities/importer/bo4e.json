@@ -1,0 +1,60 @@
+{
+  "component": "importer/bo4e",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "bo4e",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/bo4e/manifest.json",
+  "claims": {
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/zweitarif"]
+    },
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/leistungspreis", "conversion/mako-product"]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    },
+    "exclusive-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/leistungspreis", "refusal/peak-alone"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif", "conversion/zweitarif"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/no-time-zone", "refusal/peak-alone"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    },
+    "tariff-plan": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/eintarif"]
+    }
+  }
+}

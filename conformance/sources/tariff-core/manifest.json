@@ -1,0 +1,144 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "tariff-core",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/weekday-peak",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "tariff-plan",
+        "day-of-week-conditions",
+        "time-windows",
+        "first-match-composition",
+        "sum-composition",
+        "subscription-component",
+        "decimal-values",
+        "decimal-scale",
+        "time-zones",
+        "currency",
+        "lossless-rule"
+      ],
+      "specSections": ["3.2", "4.6", "4.7", "7.2", "9.2", "12.3"],
+      "description": "A weekday peak window, an all-week off-peak rate and a daily supply charge: the scheduled rate is the first FIRST_MATCH candidate, decimal strings keep their digits, and nothing is lost.",
+      "input": {
+        "document": "documents/weekday-peak.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/conf-tou.json"
+      }
+    },
+    {
+      "id": "conversion/json-number-rate",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["decimal-values", "arbitrary-precision", "lossless-rule"],
+      "specSections": ["9.1", "12.3"],
+      "description": "A rate written as a JSON number is read as the shortest decimal of the parsed double, said once by an assumption that keeps the import LOSSLESS.",
+      "input": {
+        "document": "documents/json-number-rate.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/components/2/rate"
+          }
+        ],
+        "output": "plans/conf-tou-json-number.json"
+      }
+    },
+    {
+      "id": "conversion/consumption-blocks",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["unknown-price"],
+      "specSections": ["4.7", "9.4", "12.2"],
+      "description": "Consumption blocks have no ETP 0.1 equivalent: the element keeps an unknown price, never the first block's.",
+      "input": {
+        "document": "documents/consumption-blocks.json"
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "CONSUMPTION_TIERS",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/components/2/blocks"
+          }
+        ],
+        "output": "plans/conf-tou-blocks.json"
+      }
+    },
+    {
+      "id": "refusal/gas",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["1.1", "12.1"],
+      "description": "A gas plan is not an electricity tariff: refused.",
+      "input": {
+        "document": "documents/gas.json"
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "UNSUPPORTED_COMMODITY",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/commodity"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/no-time-zone",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "time-zones"],
+      "specSections": ["8.6", "12.1"],
+      "description": "A plan without timezone is refused, never read in a default zone (ADR 0004).",
+      "input": {
+        "document": "documents/no-time-zone.json"
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "TIME_ZONE_NOT_STATED",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/no-tax-basis",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["9.3", "12.1"],
+      "description": "A plan without tax.inclusive is refused: \u00a79.3 forbids guessing the price basis.",
+      "input": {
+        "document": "documents/no-tax-basis.json"
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_NOT_STATED",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    }
+  ]
+}

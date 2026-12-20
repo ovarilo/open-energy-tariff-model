@@ -1,0 +1,213 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "energieid",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/weekday-schedule",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "plan-versions",
+        "effective-dates",
+        "day-of-week-conditions",
+        "time-windows",
+        "first-match-composition",
+        "exclusive-composition",
+        "subscription-component",
+        "decimal-values",
+        "time-zones",
+        "currency",
+        "lossless-rule"
+      ],
+      "specSections": ["4.3", "4.6", "4.7", "7.2", "8.1", "9.1", "12.3"],
+      "description": "Two versions dated at local midnight: a flat price in EUR/MWh scaled exactly to EUR/kWh, then a weekday window before an unconditioned entry, with a monthly fixed charge. The zone is the caller's; currency and tax basis come from the energy-cost documentation.",
+      "input": {
+        "document": "documents/weekday-schedule.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-eid.json"
+      }
+    },
+    {
+      "id": "conversion/json-number-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["decimal-values", "lossless-rule"],
+      "specSections": ["9.1", "12.3"],
+      "description": "A price that is a parsed binary number is read as its shortest round-trip decimal, with one assumption: the same plan, still LOSSLESS.",
+      "input": {
+        "document": "documents/json-number-price.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-eid.json"
+      }
+    },
+    {
+      "id": "conversion/injection-dropped",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["4.7", "12.2"],
+      "description": "Injection prices are not consumption prices: dropped with a finding, the consumption plan unchanged.",
+      "input": {
+        "document": "documents/injection.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "NON_ENERGY_DIMENSION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/0/injection"
+          }
+        ],
+        "output": "plans/conf-eid.json"
+      }
+    },
+    {
+      "id": "refusal/start-not-local-midnight",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "effective-dates"],
+      "specSections": ["8.1", "12.1"],
+      "description": "A version that starts at 06:00 local time has no local date to start on: refused.",
+      "input": {
+        "document": "documents/start-not-midnight.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "VERSION_START_NOT_LOCAL_MIDNIGHT",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/versions-not-ordered",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "plan-versions"],
+      "specSections": ["8.1", "12.1"],
+      "description": "Versions out of start order: refused, never reordered.",
+      "input": {
+        "document": "documents/versions-not-ordered.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "VERSIONS_NOT_ORDERED",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/missing-plan-identity",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["4.1", "12.1"],
+      "description": "A tariff file carries no plan id or name: without the options, refused.",
+      "input": {
+        "document": "documents/weekday-schedule.json",
+        "options": {
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "IMPORT_OPTIONS_REQUIRED",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    }
+  ]
+}

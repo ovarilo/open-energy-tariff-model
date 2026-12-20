@@ -1,0 +1,42 @@
+{
+  "plan_id": "conf-tou",
+  "id": "conf-tou@2026-01-01#abcd1234",
+  "display_name": "Conformance TOU",
+  "commodity": "electricity",
+  "kind": "retail",
+  "currency": "AUD",
+  "timezone": "Australia/Brisbane",
+  "effective": {
+    "from": "2026-01-01"
+  },
+  "components": [
+    {
+      "kind": "fixed",
+      "label": "supply",
+      "rate": "1.10",
+      "unit": "per_day"
+    },
+    {
+      "kind": "usage",
+      "direction": "import",
+      "register": "general",
+      "quantity_unit": "kWh",
+      "period": "peak",
+      "rate": "0.3500",
+      "schedule": [
+        {
+          "days": ["mon", "tue", "wed", "thu", "fri"],
+          "time": ["16:00", "21:00"]
+        }
+      ]
+    },
+    {
+      "kind": "usage",
+      "direction": "import",
+      "register": "general",
+      "quantity_unit": "kWh",
+      "period": "off_peak",
+      "rate": "0.2200"
+    }
+  ]
+}

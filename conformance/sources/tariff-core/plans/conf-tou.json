@@ -1,0 +1,73 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-tou",
+  "name": "Conformance TOU",
+  "currency": "AUD",
+  "timeZone": "Australia/Brisbane",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-tou@2026-01-01#abcd1234",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "usage-1-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "16:00",
+                    "end": "21:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3500"
+                }
+              ]
+            },
+            {
+              "id": "usage-2-off_peak",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed-0-supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "1.10",
+                  "period": "DAY"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "tariff-core/plan-v1",
+    "sourceId": "conf-tou",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}

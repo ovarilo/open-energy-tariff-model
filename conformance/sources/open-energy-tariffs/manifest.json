@@ -1,0 +1,185 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "open-energy-tariffs",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/weekday-tou",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "tariff-plan",
+        "day-of-week-conditions",
+        "time-windows",
+        "exclusive-composition",
+        "subscription-component",
+        "decimal-values",
+        "optional-extensions",
+        "time-zones",
+        "currency",
+        "lossless-rule"
+      ],
+      "specSections": ["4.6", "4.7", "7.2", "9.1", "11", "12.3"],
+      "description": "A weekday peak band, an off-peak band over weekday nights (wrapping midnight) and the whole weekend, and a daily supply charge. Off-peak is one price per set of days with the same windows; band data and unmapped metadata go to a non-required extension.",
+      "input": {
+        "document": "documents/weekday-tou.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/conf-oet-weekday.json"
+      }
+    },
+    {
+      "id": "conversion/licence-not-open",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["data-licence", "lossless-rule"],
+      "specSections": ["3.6", "12.2", "12.3"],
+      "description": "An entry under terms other than CC0-1.0 or CC-BY-4.0 gets a LICENSING finding, which does not lower the status.",
+      "input": {
+        "document": "documents/licence-not-open.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "LICENCE_NOT_OPEN",
+            "category": "LICENSING",
+            "path": "/meta/license"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conversion/schedule-hole",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["7.2", "12.2"],
+      "description": "Weekend evenings no band covers stay unpriced and are reported, never priced with a default band.",
+      "input": {
+        "document": "documents/schedule-hole.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "SCHEDULE_NOT_COVERED",
+            "category": "MISSING_DATA",
+            "path": "/tariff/import/schedule"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/no-price-basis",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["9.3", "12.1"],
+      "description": "The catalogue has no tax field: without the caller's priceBasis, refused (ADR 0004).",
+      "input": {
+        "document": "documents/weekday-tou.json"
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_NOT_STATED",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/no-time-zone",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "time-zones"],
+      "specSections": ["8.6", "12.1"],
+      "description": "An entry without meta.timezone is refused, never read in a default zone.",
+      "input": {
+        "document": "documents/no-time-zone.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "TIME_ZONE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/meta/timezone"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/unknown-band",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["12.1"],
+      "description": "A schedule interval naming no band: refused.",
+      "input": {
+        "document": "documents/unknown-band.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "UNKNOWN_BAND",
+            "category": "MISSING_DATA",
+            "path": "/tariff/import/schedule/2/band"
+          }
+        ]
+      }
+    }
+  ]
+}

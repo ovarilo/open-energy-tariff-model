@@ -141,7 +141,7 @@ Worked example, `gladys-contracts-v1`:
   declared CC0-1.0 in `fixtures/README.md`; each conversion case passes the
   options `key` and `kva` and compares the plan with a worked example of
   `spec/examples/0.1/`;
-- binding `'gladys-contracts-v1': gladysContractsV1` in
+- binding `'gladys-contracts-v1': gladysContracts(GLADYS_V1_FORMAT)` in
   `referenceConverters`, which calls `importGladysContract` and
   `toConversionReport`;
 - declaration

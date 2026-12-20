@@ -1,0 +1,72 @@
+{
+  "component": "importer/tariff-core",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "tariff-core",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/tariff-core/manifest.json",
+  "claims": {
+    "arbitrary-precision": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/json-number-rate"]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "decimal-scale": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak", "conversion/json-number-rate"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/gas"]
+    },
+    "first-match-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak", "conversion/json-number-rate"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/gas", "refusal/no-time-zone"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "sum-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "tariff-plan": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-peak"]
+    },
+    "unknown-price": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/consumption-blocks"]
+    }
+  }
+}

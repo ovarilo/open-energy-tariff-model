@@ -1,0 +1,68 @@
+{
+  "component": "importer/open-energy-tariffs",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "open-energy-tariffs",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
+  "claims": {
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/schedule-hole"]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "data-licence": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/licence-not-open"]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "exclusive-composition": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/schedule-hole", "refusal/no-price-basis"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou", "conversion/licence-not-open"]
+    },
+    "optional-extensions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/no-price-basis", "refusal/no-time-zone"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "tariff-plan": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekday-tou"]
+    }
+  }
+}
