@@ -93,10 +93,11 @@ const v2AssetPath = process.env.GLADYS_CONTRACTS_V2_JSON;
 /** energy-contracts release `v2026-11-18-207bf96`, asset `contracts-v2.json`. */
 const RELEASE_V2_SHA256 = '9eea2109925f9f539e2f66e3c64e8dba85b75221ba633981c93d484b6fa8fef4';
 
-/** The findings of every v2 template of the release: assumptions, back-fill, display texts. */
+/** The findings of every v2 template of the release: assumptions, back-fill, display fields. */
 const V2_EVERY_TEMPLATE: readonly string[] = [
   'KEY_IS_NOT_A_SUPPLIER',
   'PRICE_BASIS_FROM_FORMAT',
+  'DECIMAL_FROM_JSON_NUMBER',
   'LATEST_VERSION_RANGE',
   'DISPLAY_FIELDS_NOT_CARRIED',
   'EFFECTIVE_DATES',

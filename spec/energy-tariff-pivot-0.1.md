@@ -936,7 +936,12 @@ carried, approximated or assumed. Statuses:
   consumer MUST NOT bill or export the gapped spans and SHOULD NOT export the
   schedule at all.
 
-A converter MUST NOT drop a feature without a finding.
+A converter MUST NOT drop a feature without a finding. A field that has no
+effect on any price, such as a description, a label, a colour or a localized
+name, is still reported when it is not carried, with category
+`DISPLAY_FIELD` (Section 12.2); a report can then remain `LOSSLESS`. A
+converter MUST NOT use `DISPLAY_FIELD` for a field that can change which
+price applies or what it is.
 
 ### 12.2 Findings
 
@@ -954,12 +959,13 @@ document, and a human-readable `detail`.
 | `MISSING_DATA`        | Data needed for a complete output is absent from the source.           | yes          |
 | `PRECISION_LOSS`      | A value was rounded or truncated.                                      | yes          |
 | `LICENSING`           | A licence condition restricts the use or redistribution of the output. | no           |
+| `DISPLAY_FIELD`       | A field with no effect on prices was not carried to the target.        | no           |
 
 ### 12.3 The LOSSLESS rule
 
 A report MUST NOT have status `LOSSLESS` if it holds a finding whose category
 marks a loss in the table of Section 12.2 (ETP-SEM-022). Findings of the other
-categories (`ASSUMPTION`, `LICENSING`) are compatible with `LOSSLESS`: they
+categories (`ASSUMPTION`, `LICENSING`, `DISPLAY_FIELD`) are compatible with `LOSSLESS`: they
 inform without marking a loss. A converter whose assumption changes a price
 SHOULD report the result as `PARTIAL`.
 

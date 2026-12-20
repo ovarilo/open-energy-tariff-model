@@ -90,9 +90,9 @@ that is all there is to say.
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | OCPI   | Human-readable explanation of the tariff, as multilingual text and as a web page. Next to elements, the text complements the prices instead of repeating them. |
 | Pivot  | Not carried. `provenance.notes` is for this project's remarks, not the CPO's text.                                                                             |
-| Loss   | `OTHER`, `UNMAPPED_FIELD`, paths `/tariff_alt_text` and `/tariff_alt_url` (unchanged by PR3).                                                                  |
+| Loss   | `OTHER`, `DISPLAY_FIELD` (RFC §12.1), paths `/tariff_alt_text` and `/tariff_alt_url`: reported, without lowering the status.                                   |
 | Native | Kept.                                                                                                                                                          |
-| Cases  | `ocpi:conversion/descriptive-fields-unmapped`.                                                                                                                 |
+| Cases  | `ocpi:conversion/descriptive-fields-unmapped`, `ocpi:conversion/display-fields-lossless`.                                                                      |
 
 ### `min_price`, `max_price`
 
@@ -110,9 +110,9 @@ that is all there is to say.
 | ------ | ------------------------------------------------------------------------------------------------------------- |
 | OCPI   | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier). |
 | Pivot  | Not carried: it does not change a price.                                                                      |
-| Loss   | `OTHER`, `UNMAPPED_FIELD`, path `/energy_mix` (unchanged by PR3).                                             |
+| Loss   | `OTHER`, `DISPLAY_FIELD` (RFC §12.1), path `/energy_mix`: reported, without lowering the status.              |
 | Native | Kept.                                                                                                         |
-| Cases  | `ocpi:conversion/descriptive-fields-unmapped`.                                                                |
+| Cases  | `ocpi:conversion/descriptive-fields-unmapped`, `ocpi:conversion/display-fields-lossless`.                     |
 
 ### `start_date_time`, `end_date_time`
 
@@ -303,7 +303,7 @@ importer.
 
 The report follows RFC §12.3: a finding of category `UNSUPPORTED_FEATURE`,
 `UNMAPPED_FIELD`, `MISSING_DATA` or `PRECISION_LOSS` makes it `PARTIAL`;
-`ASSUMPTION` and `LICENSING` findings alone leave it `LOSSLESS`. A tariff
+`ASSUMPTION`, `LICENSING` and `DISPLAY_FIELD` findings alone leave it `LOSSLESS`. A tariff
 without any ENERGY component gives no plan: `NO_ENERGY_COMPONENT`,
 `UNSUPPORTED_FEATURE`, status `UNSUPPORTED` (unchanged by PR3). That includes
 a free-of-charge tariff made of one unrestricted `FLAT` component at zero:
@@ -335,8 +335,9 @@ The import is `LOSSLESS` when all of the following hold:
 - `start_date_time` falls on a local midnight, and `end_date_time` is
   absent or falls on one (an absent start gives `OPEN_START_DATE`, a loss);
 - every price is within the bounds of `PRICE_OUT_OF_RANGE`;
-- `type`, `tariff_alt_text`, `tariff_alt_url`, `min_price`, `max_price` and
-  `energy_mix` are absent, since each gives a loss finding.
+- `type`, `min_price` and `max_price` are absent, since each gives a loss
+  finding; `tariff_alt_text`, `tariff_alt_url` and `energy_mix` may be
+  present, reported as `DISPLAY_FIELD`.
 
 Case: `ocpi:conversion/lossless-time-of-day`.
 
@@ -434,7 +435,7 @@ What the round-trips keep, and what they cannot show:
 | `FLAT`, `TIME`, `PARKING_TIME`                                                                   | Charging profile          | `NON_ENERGY_DIMENSION`                                                                                  | #85 Define an EV-charging profile extension namespace                       |
 | `step_size` other than 1, `min_price`, `max_price`                                               | Charging profile          | `PRICING_RESTRICTION`, `OTHER`                                                                          | #85 Define an EV-charging profile extension namespace                       |
 | Session restrictions (kWh, current, power, duration) and reservation                             | Charging profile          | `price: null` element, `PRICING_RESTRICTION`                                                            | #85 Define an EV-charging profile extension namespace                       |
-| `type`, alternative text and URL, `energy_mix`                                                   | Unsupported (not a price) | `OTHER`, `UNMAPPED_FIELD`, kept natively                                                                | —                                                                           |
+| `type`, alternative text and URL, `energy_mix`                                                   | Unsupported (not a price) | `OTHER`: `UNMAPPED_FIELD` for `type`, `DISPLAY_FIELD` for the others; kept natively                     | —                                                                           |
 | OCPI 2.3.0 tariffs                                                                               | Deferred                  | Not accepted by this importer                                                                           | #86 Add an OCPI 2.3.0 importer adapter                                      |
 
 ## Current importer and what changes
@@ -452,7 +453,7 @@ What the importer did before PR3, and what `src/importers/ocpi/` does now:
 | `last_updated` ignored                                                                  | `provenance.publishedAt`                                                                                                           |
 | `start_time == end_time` gives an empty window (refused by ETP-SEM-012)                 | `price: null` element over the day, `PRICING_RESTRICTION`                                                                          |
 | No finding for the "no element is free" rule                                            | `NO_MATCH_IS_FREE` unless some ENERGY element is unrestricted                                                                      |
-| `PARTIAL` as soon as any finding exists                                                 | `LOSSLESS` when every finding is an `ASSUMPTION` or `LICENSING` one (RFC §12.3)                                                    |
+| `PARTIAL` as soon as any finding exists                                                 | `LOSSLESS` when every finding is an `ASSUMPTION`, `LICENSING` or `DISPLAY_FIELD` one (RFC §12.3)                                   |
 | Passthrough is `structuredClone` of the parsed JSON                                     | Original bytes when given; `OCPI_JSON_INVALID` for bytes that are not UTF-8 JSON                                                   |
 
 ## OCPI 2.3.0 differences

@@ -22,6 +22,7 @@ export const FINDING_CATEGORIES = [
   'MISSING_DATA',
   'PRECISION_LOSS',
   'LICENSING',
+  'DISPLAY_FIELD',
 ] as const;
 export type FindingCategory = (typeof FINDING_CATEGORIES)[number];
 

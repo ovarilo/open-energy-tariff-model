@@ -583,8 +583,8 @@
       "kind": "conversion",
       "category": "source-import",
       "features": ["conversion-report", "finding-categories"],
-      "specSections": ["12.2"],
-      "description": "Tariff type, alternative text and URL, and energy mix change no price: each is reported as an unmapped field.",
+      "specSections": ["12.1", "12.2"],
+      "description": "The tariff type decides which drivers the tariff applies to and is an unmapped field; the alternative text and URL and the energy mix change no price and are display fields.",
       "input": {
         "document": "tariffs/descriptive-fields-unmapped.json",
         "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
@@ -592,10 +592,35 @@
       "expect": {
         "status": "PARTIAL",
         "findings": [
-          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/type" },
-          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/tariff_alt_text" },
-          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/tariff_alt_url" },
-          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/energy_mix" },
+          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_text" },
+          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_url" },
+          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/energy_mix" },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          },
+          { "code": "OTHER", "category": "UNMAPPED_FIELD", "path": "/type" }
+        ]
+      }
+    },
+    {
+      "id": "conversion/display-fields-lossless",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["conversion-report", "finding-categories"],
+      "specSections": ["12.1", "12.2", "12.3"],
+      "description": "Display fields alone (alternative texts in two languages, URL, energy mix) are reported and keep the import LOSSLESS.",
+      "input": {
+        "document": "tariffs/display-fields-lossless.json",
+        "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_text" },
+          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_url" },
+          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/energy_mix" },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",

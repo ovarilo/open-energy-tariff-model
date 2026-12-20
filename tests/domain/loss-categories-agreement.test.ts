@@ -57,6 +57,7 @@ describe('the converter and ETP-SEM-022 agree on the LOSSLESS rule', () => {
     ['MISSING_DATA', true],
     ['PRECISION_LOSS', true],
     ['LICENSING', false],
+    ['DISPLAY_FIELD', false],
     [undefined, true],
     ['NOT_A_CATEGORY', true],
   ] as const)('a LOSSLESS report with a %s finding marks a loss: %s', (category, loss) => {

@@ -71,16 +71,17 @@ const UNEVALUABLE_RESTRICTIONS = [
 ] as const satisfies readonly (readonly [keyof TariffRestrictions, UnmappedFeatureCode])[];
 /**
  * Tariff fields the plan does not carry, with their finding category: price
- * bounds change what is billed, so the plan cannot express them; the others
- * describe the tariff and are only left out.
+ * bounds change what is billed, so the plan cannot express them; the type
+ * decides which drivers the tariff applies to; the texts, the link and the
+ * energy mix price nothing (RFC §12.1, `DISPLAY_FIELD`).
  */
 const OTHER_FIELDS = [
   ['type', 'UNMAPPED_FIELD'],
-  ['tariff_alt_text', 'UNMAPPED_FIELD'],
-  ['tariff_alt_url', 'UNMAPPED_FIELD'],
+  ['tariff_alt_text', 'DISPLAY_FIELD'],
+  ['tariff_alt_url', 'DISPLAY_FIELD'],
   ['min_price', 'UNSUPPORTED_FEATURE'],
   ['max_price', 'UNSUPPORTED_FEATURE'],
-  ['energy_mix', 'UNMAPPED_FIELD'],
+  ['energy_mix', 'DISPLAY_FIELD'],
 ] as const satisfies readonly (readonly [keyof Tariff221, FindingCategory])[];
 
 const OPEN_START: LocalDate = '1970-01-01';
@@ -276,6 +277,16 @@ export function nativeOcpiToTariffPlan(
   }
   for (const [field, category] of OTHER_FIELDS) {
     if (tariff[field] === undefined) continue;
+    if (category === 'DISPLAY_FIELD') {
+      // A warning, not an unmapped feature: a LOSSLESS result keeps its warnings only.
+      warnings.push({
+        code: 'OTHER',
+        category,
+        path: jsonPointer(field),
+        detail: `Tariff field ${field} prices nothing and has no equivalent in the energy IR`,
+      });
+      continue;
+    }
     unmapped.push({
       code: 'OTHER',
       source: field,

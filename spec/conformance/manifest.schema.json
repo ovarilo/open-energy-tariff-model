@@ -277,7 +277,8 @@
               "ASSUMPTION",
               "MISSING_DATA",
               "PRECISION_LOSS",
-              "LICENSING"
+              "LICENSING",
+              "DISPLAY_FIELD"
             ]
           },
           "path": { "$ref": "#/$defs/jsonPointer" }
