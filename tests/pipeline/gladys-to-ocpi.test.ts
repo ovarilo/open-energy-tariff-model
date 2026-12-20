@@ -227,7 +227,8 @@ describe('projectGladysTariffToOcpi221', () => {
     // exporter's findings (#59), and the power mismatch refusal starts with its
     // rule code (#23, text only), and a VAT rounding states its exact delta on
     // the source price instead of a 20-digit quotient (text only: the legacy
-    // text is rebuilt from it at the legacy precision).
+    // text is rebuilt from it at the legacy precision), and the importer
+    // reports the zone and basis the Gladys format fixes (ADR 0004, #141).
     const legacyRounding = (_: string, price: string, divisor: string, exported: string) => {
       const source = new Decimal(price);
       const vat = new Decimal(divisor);
@@ -239,8 +240,12 @@ describe('projectGladysTariffToOcpi221', () => {
       const delta = new Wide(exported).minus(quotient);
       return `Source price ${price} / ${divisor} = ${quotient.toString()} is exported as ${exported} (delta ${delta.toString()})`;
     };
+    const formatContext =
+      /,?(\{"code":"(TIME_ZONE|PRICE_BASIS)_FROM_FORMAT","category":"ASSUMPTION","path":"[^"]*","detail":"[^"]*"\}|"The Gladys v1 format (carries no time zone|states no price basis)[^"]*")/g;
     const legacyJson = (result: unknown) =>
       JSON.stringify(result)
+        .replaceAll(formatContext, '')
+        .replaceAll('[,', '[')
         .replaceAll(
           /Source price (\S+) \/ (\S+) is exported as (\S+) \(\S+ × \S+ = \S+, delta \S+ on the source price\)/g,
           legacyRounding,
@@ -313,7 +318,7 @@ describe('projectGladysTariffToOcpi221', () => {
     test('a value the plan does not declare stays a NO_APPLICABLE_COMPONENT gap', () => {
       const result = projectGladysTariffToOcpi221({ ...tempoInput, observations: [purple] });
 
-      expect(result.warnings.slice(1, 3)).toEqual([
+      expect(result.warnings.slice(3, 5)).toEqual([
         'Cannot resolve from 2026-03-28T06:00:00+01:00[Europe/Paris] (NO_APPLICABLE_COMPONENT). ' +
           'Tariff day 2026-03-28: no energy component of synthetic-tempo/6kVA@2026-02-01 ' +
           'applies. Shrink the period to end before this tariff day.',

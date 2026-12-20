@@ -96,7 +96,7 @@ const RELEASE_V2_SHA256 = '9eea2109925f9f539e2f66e3c64e8dba85b75221ba633981c93d4
 /** The findings of every v2 template of the release: assumptions, back-fill, display texts. */
 const V2_EVERY_TEMPLATE: readonly string[] = [
   'KEY_IS_NOT_A_SUPPLIER',
-  'PRICE_BASIS_ASSUMED',
+  'PRICE_BASIS_FROM_FORMAT',
   'LATEST_VERSION_RANGE',
   'DISPLAY_FIELDS_NOT_CARRIED',
   'EFFECTIVE_DATES',

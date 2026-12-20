@@ -319,6 +319,23 @@ describe('runTempoRefresh: one refresh', () => {
     expect('schedule' in projection!).toBe(false);
   });
 
+  test('commits the refresh state only after printing the events (#53)', async () => {
+    const state = new MemoryRefreshStateStore();
+    const crashing = harness({
+      state,
+      out: () => {
+        throw new Error('stdout closed');
+      },
+    });
+    await expect(runTempoRefresh(once, crashing.deps)).rejects.toThrow('stdout closed');
+    expect(await state.load()).toBeUndefined();
+
+    const retry = harness({ state, store: crashing.deps.store });
+    expect(await runTempoRefresh(once, retry.deps)).toBe(0);
+    expect(retry.documents()[0]!.events.map((e) => e.type)).toContain('projection.updated');
+    expect(await state.load()).toBeDefined();
+  });
+
   test('a restart on the same state files emits nothing new', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'eto-tempo-refresh-'));
     try {

@@ -163,6 +163,16 @@ export interface RefreshReport {
 export interface RefreshTempoProjectionsResult {
   /** `calendar.updated` by tariff day, then each projection's events in subscription order. */
   readonly events: readonly RefreshEvent[];
+  /**
+   * Saves the refresh state once the caller has handled `events` (an outbox
+   * commit). Until then the state is untouched, so a crash before the commit
+   * makes the next refresh emit the same event ids again: delivery is at
+   * least once, and the content-derived ids let a consumer drop duplicates.
+   * Calling it again after it saved is a no-op.
+   * @throws Error when another refresh committed a different state since
+   * this one loaded it: refresh again rather than overwrite newer revisions.
+   */
+  readonly commit: () => Promise<void>;
   /** One entry per subscription, in order. */
   readonly projections: readonly ProjectionRefresh[];
   readonly report: RefreshReport;
@@ -187,7 +197,9 @@ export interface RefreshTempoProjectionsResult {
  * observations emits nothing. Each event chains to the last one of its type
  * and subject, kept in the state, so a repeat transition gets a new id.
  *
- * The state is saved once, at the end, and only when some source ever answered.
+ * Nothing is saved until the caller invokes the result's `commit()`, after
+ * handling the events; a refresh where no source ever answered has nothing
+ * to commit.
  * @throws RangeError before any call on a duplicate projection id, a
  * `tariffIdBase` longer than 23 characters, an invalid period or a period
  * not contained in `range`.
@@ -203,7 +215,8 @@ export async function refreshTempoProjections(
   const eventSource = input.eventSource ?? DEFAULT_EVENT_SOURCE;
   validate(subscriptions, range);
 
-  const state: RefreshState = (await store.load()) ?? { version: 1, projections: {} };
+  const loaded = await store.load();
+  const state: RefreshState = loaded ?? { version: 1, projections: {} };
   const refreshed = await cache.refresh(range);
   const report = {
     sourceFailures: refreshed.failures,
@@ -213,6 +226,7 @@ export async function refreshTempoProjections(
   if (snapshot === undefined) {
     return {
       events: [],
+      commit: () => Promise.resolve(),
       projections: subscriptions.map((s) => ({
         projectionId: s.projectionId,
         status: 'UNSUPPORTED',
@@ -272,14 +286,41 @@ export async function refreshTempoProjections(
     projections.push(outcome.projection);
   }
 
-  await store.save({
+  const next: RefreshState = {
     version: 1,
     calendar: accumulate(state.calendar, snapshot),
     projections: records,
     lastEventIds: chainEnds(lastEventIds, events),
-  });
-  return { events, projections, report: { ...report, excluded: confirmed.excluded } };
+  };
+  return {
+    events,
+    commit: () => commitState(store, loaded, next),
+    projections,
+    report: { ...report, excluded: confirmed.excluded },
+  };
 }
+
+/**
+ * Saves `next` unless the store moved on since `base` was loaded. Compared
+ * as JSON, the form both stores keep, so a reloaded state equals its save.
+ */
+async function commitState(
+  store: RefreshStateStore,
+  base: RefreshState | undefined,
+  next: RefreshState,
+): Promise<void> {
+  const current = stateHash(await store.load());
+  if (current === stateHash(next)) return;
+  if (current !== stateHash(base)) {
+    throw new Error(
+      'the refresh state changed since this refresh loaded it; refresh again before committing.',
+    );
+  }
+  await store.save(next);
+}
+
+const stateHash = (state: RefreshState | undefined) =>
+  state === undefined ? undefined : contentHash(JSON.parse(JSON.stringify(state)));
 
 /** What every projection of one refresh is regenerated against. */
 interface RegenerationContext {

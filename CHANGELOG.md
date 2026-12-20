@@ -4,6 +4,25 @@
 
 ### Changed
 
+- **Breaking:** `refreshTempoProjections` no longer saves the refresh state before returning:
+  its result has a `commit()` the caller invokes once it has handled the events. A crash before
+  the commit re-emits the same event ids on the next run, so delivery is at least once instead
+  of at most once. `commit()` refuses to overwrite a state another refresh committed since.
+  `tempo:refresh` commits after printing ([#53](https://github.com/juherr/energy-tariff-ocpi/issues/53)).
+- **Breaking:** importers handle an unstated time zone, currency or price basis by one policy
+  ([ADR 0004](docs/adr/0004-importer-policy-for-unstated-context.md)): document, then the format's
+  documentation (`*_FROM_FORMAT`), then a caller option (`*_FROM_CALLER`), else `*_NOT_STATED`.
+  EnergieID's contract importer refuses a contract without `timezone` instead of reading it in
+  UTC, unless the caller passes `timeZone`, and refuses a caller zone that contradicts the
+  contract (`TIME_ZONE_CONFLICT`). Codes are renamed: BO4E `CALLER_TIME_ZONE` and
+  `CALLER_PRICE_BASIS` become `TIME_ZONE_FROM_CALLER` and `PRICE_BASIS_FROM_CALLER`; EnergieID
+  `TIME_ZONE_REQUIRED` and `PRICE_BASIS_FROM_MODEL` become `TIME_ZONE_NOT_STATED` and
+  `PRICE_BASIS_FROM_FORMAT`; Gladys v2 `PRICE_BASIS_ASSUMED` becomes `PRICE_BASIS_FROM_FORMAT`;
+  tariff-core `MISSING_TIMEZONE`, `MISSING_CURRENCY` and `MISSING_TAX_BASIS` become
+  `TIME_ZONE_NOT_STATED`, `CURRENCY_NOT_STATED` and `PRICE_BASIS_NOT_STATED`. Gladys v1 reports
+  `TIME_ZONE_FROM_FORMAT` and `PRICE_BASIS_FROM_FORMAT`; open-energy-tariffs reports `LOSSLESS`
+  with a caller basis instead of `PARTIAL`
+  ([#141](https://github.com/juherr/energy-tariff-ocpi/issues/141)).
 - **Breaking:** the tariff model is now the Energy Tariff Pivot 0.1. The legacy intermediate
   representation, `resolveTariff`, `nativeOcpiToTariffDefinition` and the unversioned schemas
   `schemas/tariff-definition.schema.json`, `schemas/calendar-observations.schema.json` and
@@ -242,6 +261,13 @@
 
 ### Fixed
 
+- **Breaking:** the BO4E, Gladys (v1 and v2) and tariff-core importers refuse caller provenance
+  options the 0.1 schema rejects instead of returning a plan that fails validation: an empty,
+  `NONE` or `NOASSERTION` `licence` (`INVALID_LICENCE_OPTION`), a `retrievedAt` that is not an
+  RFC 3339 date-time with an offset, such as a plain date (`INVALID_RETRIEVED_AT_OPTION`), and a
+  `uri` that is not absolute (`INVALID_URI_OPTION`), each with an `UNSUPPORTED` report. A
+  tariff-core document with an empty `plan_id` is refused as `EMPTY_PLAN_ID`. The importers
+  share the EnergieID importer's rules through one check ([#146](https://github.com/juherr/energy-tariff-ocpi/issues/146)).
 - The OCPI 2.2.1 exporter reports `PRICE_PRECISION` (`PRECISION_LOSS`) for a tax-included price
   whose VAT quotient needs more than 20 significant digits, such as
   `0.14808000000000000000000012` at 20 % VAT exported as `0.1234`: the loss is decided exactly,

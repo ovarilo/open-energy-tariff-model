@@ -147,6 +147,13 @@ conversion report (RFC Section 12): every finding has a category and, where poss
 Pointer to the source member; a report that is not `LOSSLESS` must hold at least one finding
 (ETP-SEM-023).
 
+A source that states no time zone, currency or price basis is handled the same way by every
+importer ([ADR 0004](adr/0004-importer-policy-for-unstated-context.md)): the value comes from the
+document, else from the format's own documentation (`*_FROM_FORMAT`), else from a caller option
+(`*_FROM_CALLER`), else the import is refused (`*_NOT_STATED`). These assumptions never lower a
+status, and an upstream library default (EnergieID's UTC) is never read as a stated value. The
+codes are built by `src/domain/stated-context.ts`.
+
 ### Conformance and compatibility
 
 The language-independent cases under `spec/conformance/` test the pivot alone. Each source
@@ -223,7 +230,8 @@ provider (Jour Tempo, RTE, static) ──> CalendarObservationSnapshot ──> c
 `src/refresh/` sits on top of the cache and the pipeline: `refreshTempoProjections` diffs each
 refreshed calendar against the previous state, regenerates only the bounded projections a changed
 day affects, and returns `calendar.updated`, `projection.updated` and `tariff.version.published`
-events. Event ids and tariff revisions derive from content, never from the clock; a published
+events with a `commit()` that saves the state once the caller has handled them (at-least-once
+delivery). Event ids and tariff revisions derive from content, never from the clock; a published
 tariff id is never reused for other content. Its state (diffed calendar, published revisions,
 last event id per subject) lives in a `RefreshStateStore` kept apart from the observation store.
 That state records tariff ids and content hashes, not the OCPI tariffs: it is not a financial

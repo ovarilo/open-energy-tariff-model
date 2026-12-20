@@ -355,9 +355,9 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
   };
 
   test.each([
-    ['tax', 'MISSING_TAX_BASIS:MISSING_DATA:/tax'],
-    ['timezone', 'MISSING_TIMEZONE:MISSING_DATA:/timezone'],
-    ['currency', 'MISSING_CURRENCY:MISSING_DATA:/currency'],
+    ['tax', 'PRICE_BASIS_NOT_STATED:MISSING_DATA:/tax'],
+    ['timezone', 'TIME_ZONE_NOT_STATED:MISSING_DATA:/timezone'],
+    ['currency', 'CURRENCY_NOT_STATED:MISSING_DATA:/currency'],
     ['plan_id', 'MISSING_PLAN_ID:MISSING_DATA:/plan_id'],
     ['effective', 'MISSING_EFFECTIVE_FROM:MISSING_DATA:/effective/from'],
   ])('without %s the import is refused', (key, code) => {
@@ -378,6 +378,14 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
     ).toEqual(['FLOATING_POINT_NUMBER:UNSUPPORTED_FEATURE:/components/0/rate']);
     expect(codes(importTariffCorePlan({ ...history()[0], colour: 'blue' }))).toEqual([
       'MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:/colour',
+    ]);
+  });
+
+  // common.schema.json#/$defs/nonEmptyString: an empty plan_id would become an
+  // empty plan /id and /provenance/sourceId (#146).
+  test('refuses an empty plan_id', () => {
+    expect(codes(importTariffCorePlan({ ...history()[0], plan_id: '' }))).toEqual([
+      'EMPTY_PLAN_ID:MISSING_DATA:/plan_id',
     ]);
   });
 

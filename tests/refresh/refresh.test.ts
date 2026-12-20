@@ -61,7 +61,18 @@ const early = subscription('early', { fromTariffDay: '2026-03-30', toTariffDay: 
 /** BLUE. */
 const late = subscription('late', { fromTariffDay: '2026-04-02', toTariffDay: '2026-04-03' });
 
-function run(
+/** A refresh whose events the caller handles at once: it commits the state. */
+async function run(
+  cache: ObservationCache,
+  state: RefreshStateStore,
+  overrides: Partial<RefreshTempoProjectionsInput> = {},
+) {
+  const result = await refreshUncommitted(cache, state, overrides);
+  await result.commit();
+  return result;
+}
+
+function refreshUncommitted(
   cache: ObservationCache,
   state: RefreshStateStore,
   overrides: Partial<RefreshTempoProjectionsInput> = {},
@@ -135,6 +146,88 @@ describe('refreshTempoProjections: first run', () => {
       tariffDay: '2026-04-02',
       current: { status: 'PROVISIONAL' },
     });
+  });
+});
+
+describe('refreshTempoProjections: at-least-once delivery (#53)', () => {
+  test('saves nothing before commit()', async () => {
+    const state = new MemoryRefreshStateStore();
+    await refreshUncommitted(cacheOf(provider(authoritative), new MemoryObservationStore()), state);
+    expect(await state.load()).toBeUndefined();
+  });
+
+  test('a crash before commit() re-emits the same event ids on the next run', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const lost = await refreshUncommitted(cacheOf(provider(authoritative), observations), state);
+    // The caller crashes here: the events were never handled, commit() never ran.
+    const replay = await refreshUncommitted(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+    );
+
+    expect(lost.events).not.toEqual([]);
+    expect(replay.events.map((e) => e.id)).toEqual(lost.events.map((e) => e.id));
+    expect(replay.projections[0]?.tariffId).toBe(lost.projections[0]?.tariffId);
+  });
+
+  test('a run after commit() emits nothing', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const handled = await refreshUncommitted(cacheOf(provider(authoritative), observations), state);
+    await handled.commit();
+    const next = await refreshUncommitted(
+      cacheOf(provider(authoritative), observations, '2026-04-01T09:00:00Z'),
+      state,
+    );
+    expect(next.events).toEqual([]);
+  });
+
+  test('refuses to commit over a state another refresh committed since', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const stale = await refreshUncommitted(cacheOf(provider(authoritative), observations), state);
+    const newer = await refreshUncommitted(
+      cacheOf(
+        provider(authoritative, { '2026-04-01': { value: 'BLUE' } }),
+        new MemoryObservationStore(),
+      ),
+      state,
+    );
+    await newer.commit();
+    const saved = await state.load();
+    await expect(stale.commit()).rejects.toThrow(/changed since this refresh/);
+    expect(await state.load()).toEqual(saved);
+  });
+
+  test('commit() is idempotent', async () => {
+    const observations = new MemoryObservationStore();
+    const state = new MemoryRefreshStateStore();
+    const first = await refreshUncommitted(cacheOf(provider(authoritative), observations), state);
+    await first.commit();
+    const saved = await state.load();
+    await first.commit();
+    expect(await state.load()).toEqual(saved);
+  });
+
+  test('a refresh with no observation has nothing to commit', async () => {
+    const state = new MemoryRefreshStateStore();
+    const result = await refreshUncommitted(
+      cacheOf(
+        {
+          source: authoritative,
+          fetchObservations: () =>
+            Promise.resolve({
+              ok: false,
+              failure: { code: 'network_error', status: 0, message: 'down', attempts: 1 },
+            }),
+        },
+        new MemoryObservationStore(),
+      ),
+      state,
+    );
+    await result.commit();
+    expect(await state.load()).toBeUndefined();
   });
 });
 
