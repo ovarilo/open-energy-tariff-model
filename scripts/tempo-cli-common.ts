@@ -110,6 +110,99 @@ export function buildTempoProviders(
   return { ok: true, providers: names.map((name) => build[name]()) };
 }
 
+/**
+ * A daily collection window in {@link TIME_ZONE}: the watch loops call the
+ * source every interval inside it, and outside it only every
+ * `outsideIntervalSeconds`, or not at all until it opens again.
+ */
+export interface CollectionWindow {
+  /** `HH:MM`, inclusive. */
+  readonly start: string;
+  /** `HH:MM`, exclusive, after `start` on the same day. */
+  readonly end: string;
+  readonly outsideIntervalSeconds?: number;
+}
+
+/**
+ * RTE publishes tomorrow's colour once a day and advises one call around
+ * 10:40 Paris time (Tempo Like Supply Contract user guide, #55).
+ */
+export const RTE_PUBLICATION_WINDOW = { start: '10:40', end: '12:00' } as const;
+
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Reads `--window` (`HH:MM-HH:MM`, or `rte` for {@link RTE_PUBLICATION_WINDOW})
+ * and `--outside-interval` (whole seconds in `[minSeconds, maxSeconds]`).
+ * Returns `undefined` without `--window`, or an error message.
+ */
+export function parseWindowFlags(
+  values: Readonly<Record<string, string>>,
+  minSeconds: number,
+  maxSeconds: number,
+): { readonly window?: CollectionWindow } | { readonly error: string } {
+  const { window: text, 'outside-interval': outside } = values;
+  if (text === undefined) {
+    return outside === undefined ? {} : { error: '--outside-interval needs --window.' };
+  }
+  const window = text === 'rte' ? RTE_PUBLICATION_WINDOW : parseCollectionWindow(text);
+  if (window === undefined) {
+    return { error: `--window must be HH:MM-HH:MM (start first) or rte, not ${text}.` };
+  }
+  if (outside === undefined) return { window };
+  const seconds = /^\d+$/.test(outside) ? Number(outside) : Number.NaN;
+  if (!(seconds >= minSeconds && seconds <= maxSeconds)) {
+    return {
+      error:
+        `--outside-interval must be a whole number of seconds, at least ${minSeconds} ` +
+        `and at most ${maxSeconds}.`,
+    };
+  }
+  return { window: { ...window, outsideIntervalSeconds: seconds } };
+}
+
+/** Reads `HH:MM-HH:MM`, start before end; `undefined` otherwise. */
+export function parseCollectionWindow(value: string): CollectionWindow | undefined {
+  const [start, end, ...rest] = value.split('-');
+  if (start === undefined || end === undefined || rest.length > 0) return undefined;
+  if (!HH_MM.test(start) || !HH_MM.test(end) || start >= end) return undefined;
+  return { start, end };
+}
+
+/**
+ * How long a watch loop waits after a refresh at `now`: `intervalSeconds`
+ * without a window. With one, `intervalSeconds` while the next call still
+ * falls inside today's window; otherwise until the window next opens, or
+ * `outsideIntervalSeconds` when that comes sooner. Wall-clock bounds are
+ * read in {@link TIME_ZONE}, so a DST night is one hour shorter or longer.
+ */
+export function nextRefreshDelayMs(
+  now: string,
+  intervalSeconds: number,
+  window?: CollectionWindow,
+): number {
+  const from = Temporal.Instant.from(now);
+  const after = (seconds: number) => from.add({ seconds });
+  if (window === undefined) return intervalSeconds * 1000;
+  const zoned = from.toZonedDateTimeISO(TIME_ZONE);
+  const on = (date: Temporal.PlainDate, time: string) =>
+    date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: time }).toInstant();
+  const today = zoned.toPlainDate();
+  const start = on(today, window.start);
+  const end = on(today, window.end);
+  if (Temporal.Instant.compare(from, start) >= 0 && Temporal.Instant.compare(from, end) < 0) {
+    const inside = after(intervalSeconds);
+    if (Temporal.Instant.compare(inside, end) < 0) return intervalSeconds * 1000;
+  }
+  let next =
+    Temporal.Instant.compare(from, start) < 0 ? start : on(today.add({ days: 1 }), window.start);
+  if (window.outsideIntervalSeconds !== undefined) {
+    const outside = after(window.outsideIntervalSeconds);
+    if (Temporal.Instant.compare(outside, next) < 0) next = outside;
+  }
+  return next.epochMilliseconds - from.epochMilliseconds;
+}
+
 /** Up to two hours at 7 kW from the start of the schedule's first interval. */
 export function sampleSession(schedule: ResolvedSchedule): {
   start: string;

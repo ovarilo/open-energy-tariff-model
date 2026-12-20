@@ -22,12 +22,15 @@ import {
   buildTempoProviders,
   CACHE_POLICY,
   invalidProvidersMessage,
+  nextRefreshDelayMs,
   parseTempoProviders,
+  parseWindowFlags,
   sampleSession,
   TEMPO_DAY_STARTS_AT,
   TEMPO_PROVIDERS,
   TIME_ZONE,
   USAGE_EXIT_CODE,
+  type CollectionWindow,
   type TempoProviderDeps,
   type TempoProviderName,
 } from './tempo-cli-common.ts';
@@ -57,6 +60,8 @@ export interface TempoLiveOptions {
   readonly ledgerUrl?: string;
   /** `--interval`: refresh and project again every this many seconds until SIGINT. */
   readonly intervalSeconds?: number;
+  /** `--window`: with `--interval`, refresh every interval inside it only (#55). */
+  readonly window?: CollectionWindow;
 }
 
 export type ParsedArgs =
@@ -69,7 +74,16 @@ export type ParsedArgs =
  */
 const MAX_INTERVAL_SECONDS = 86_400;
 
-const VALUE_FLAGS = ['--provider', '--from', '--to', '--state', '--ledger-url', '--interval'];
+const VALUE_FLAGS = [
+  '--provider',
+  '--from',
+  '--to',
+  '--state',
+  '--ledger-url',
+  '--interval',
+  '--window',
+  '--outside-interval',
+];
 
 export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
   const values: Record<string, string> = {};
@@ -107,6 +121,11 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
       message: `--interval must be at most ${MAX_INTERVAL_SECONDS} seconds, not ${interval}.`,
     };
   }
+  const windowFlags = parseWindowFlags(values, 1, MAX_INTERVAL_SECONDS);
+  if ('error' in windowFlags) return { ok: false, message: windowFlags.error };
+  if (windowFlags.window !== undefined && interval === undefined) {
+    return { ok: false, message: '--window needs --interval.' };
+  }
   const { from, to } = values;
   if ((from === undefined) !== (to === undefined)) {
     return { ok: false, message: '--from and --to go together.' };
@@ -128,6 +147,7 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
       ...(values.state === undefined ? {} : { state: values.state }),
       ...(values['ledger-url'] === undefined ? {} : { ledgerUrl: values['ledger-url'] }),
       ...(interval === undefined ? {} : { intervalSeconds: Number(interval) }),
+      ...(windowFlags.window === undefined ? {} : { window: windowFlags.window }),
     },
   };
 }
@@ -350,7 +370,10 @@ export async function runTempoLiveLoop(
     deps.out(`# tempo:live iteration ${iteration} at ${deps.now()}`);
     exitCode = await runTempoLive(options, deps);
     if (deps.signal.aborted) break;
-    await deps.sleep(options.intervalSeconds * 1000, deps.signal);
+    await deps.sleep(
+      nextRefreshDelayMs(deps.now(), options.intervalSeconds, options.window),
+      deps.signal,
+    );
   } while (!deps.signal.aborted);
   deps.out(`tempo:live: stopped after ${iteration} iteration(s), exit code ${exitCode}`);
   return exitCode;

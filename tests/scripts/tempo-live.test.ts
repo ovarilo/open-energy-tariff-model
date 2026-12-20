@@ -1,3 +1,4 @@
+import type { CollectionWindow } from '../../scripts/tempo-cli-common.ts';
 import { describe, expect, test } from 'vite-plus/test';
 import {
   defaultTariffDayRange,
@@ -165,6 +166,22 @@ describe('parseTempoLiveArgs', () => {
     });
   });
 
+  test('--window needs --interval and reads rte or HH:MM-HH:MM', () => {
+    expect(parseTempoLiveArgs(['--window', 'rte'])).toEqual({
+      ok: false,
+      message: '--window needs --interval.',
+    });
+    expect(
+      parseTempoLiveArgs(['--interval', '600', '--window', 'rte', '--outside-interval', '3600']),
+    ).toMatchObject({
+      ok: true,
+      options: {
+        intervalSeconds: 600,
+        window: { start: '10:40', end: '12:00', outsideIntervalSeconds: 3600 },
+      },
+    });
+  });
+
   test('names the maximum when --interval is above one day', () => {
     // Above 2,147,483 s the delay in ms overflows a timer, which then fires at once.
     expect(parseTempoLiveArgs(['--interval', '86401'])).toEqual({
@@ -189,6 +206,8 @@ describe('parseTempoLiveArgs', () => {
     [['--from', '2026-03-31', '--to', '2026-03-27']],
     [['--bogus']],
     [['--state']],
+    [['--interval', '600', '--window', '10:40']],
+    [['--interval', '600', '--outside-interval', '60']],
   ])('rejects %j', (argv) => {
     expect(parseTempoLiveArgs(argv).ok).toBe(false);
   });
@@ -499,12 +518,13 @@ describe('runTempoLiveLoop (--interval)', () => {
     intervalSeconds: number,
     stopAfter: number,
     controller = new AbortController(),
+    window?: CollectionWindow,
   ) {
     let instant = Temporal.Instant.from('2026-04-03T08:00:00Z');
     const sleeps: number[] = [];
     const lines: string[] = [];
     const exitCode = await runTempoLiveLoop(
-      { ...explicit, intervalSeconds },
+      { ...explicit, intervalSeconds, ...(window === undefined ? {} : { window }) },
       {
         providers: [provider],
         store: new MemoryObservationStore(),
@@ -523,6 +543,15 @@ describe('runTempoLiveLoop (--interval)', () => {
     );
     return { exitCode, output: lines.join('\n'), sleeps };
   }
+
+  test('with --window, waits for it to open, then repeats every interval (#55)', async () => {
+    // The loop clock starts at 08:00Z, 10:00 in Paris (CEST).
+    const { sleeps } = await loop(counted(fakeMirror()), 600, 3, undefined, {
+      start: '10:40',
+      end: '12:00',
+    });
+    expect(sleeps).toEqual([2_400_000, 600_000, 600_000]);
+  });
 
   test('repeats refresh and projection every interval until aborted', async () => {
     const provider = counted(fakeMirror());

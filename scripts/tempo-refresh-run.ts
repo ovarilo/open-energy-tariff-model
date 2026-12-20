@@ -25,11 +25,14 @@ import {
   buildTempoProviders,
   CACHE_POLICY,
   invalidProvidersMessage,
+  nextRefreshDelayMs,
   parseTempoProviders,
+  parseWindowFlags,
   sampleSession,
   TEMPO_DAY_STARTS_AT,
   TIME_ZONE,
   USAGE_EXIT_CODE,
+  type CollectionWindow,
   type TempoProviderDeps,
   type TempoProviderName,
 } from './tempo-cli-common.ts';
@@ -88,6 +91,12 @@ Options:
   --interval <seconds>         with --watch, a whole number >= ${MIN_INTERVAL_SECONDS} (the
                                cache's minimum refresh interval; default ${MIN_INTERVAL_SECONDS})
                                and <= ${MAX_INTERVAL_SECONDS} (one day)
+  --window <HH:MM-HH:MM|rte>   with --watch, refresh every --interval seconds
+                               inside this daily window (Europe/Paris) and
+                               wait for it to open again outside it; rte is
+                               10:40-12:00, around RTE's advised call at 10:40
+  --outside-interval <seconds> with --window, also refresh this often outside
+                               the window (same bounds as --interval)
   --ledger-url <url>           price a sample session (up to two hours at 7 kW
                                from the start of the period) on an EV Charge
                                Ledger with estimateProjected
@@ -111,7 +120,10 @@ export interface TempoRefreshOptions {
   readonly subscriptions: string;
   readonly state?: string;
   readonly watch: boolean;
+  /** With `window`, the cadence inside it. */
   readonly intervalSeconds: number;
+  /** `--window`: refresh every `intervalSeconds` inside it only (#55). */
+  readonly window?: CollectionWindow;
   readonly ledgerUrl?: string;
 }
 
@@ -120,7 +132,15 @@ export type ParsedRefreshArgs =
   | { readonly kind: 'help' }
   | { readonly kind: 'error'; readonly message: string };
 
-const VALUE_FLAGS = ['--provider', '--state', '--subscriptions', '--interval', '--ledger-url'];
+const VALUE_FLAGS = [
+  '--provider',
+  '--state',
+  '--subscriptions',
+  '--interval',
+  '--window',
+  '--outside-interval',
+  '--ledger-url',
+];
 
 export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArgs {
   const values: Record<string, string> = {};
@@ -162,6 +182,11 @@ export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArg
       };
     }
   }
+  const windowFlags = parseWindowFlags(values, MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS);
+  if ('error' in windowFlags) return { kind: 'error', message: windowFlags.error };
+  if (windowFlags.window !== undefined && !watch) {
+    return { kind: 'error', message: '--window needs --watch.' };
+  }
   return {
     kind: 'options',
     options: {
@@ -171,6 +196,7 @@ export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArg
       ...(values.state === undefined ? {} : { state: values.state }),
       watch,
       intervalSeconds,
+      ...(windowFlags.window === undefined ? {} : { window: windowFlags.window }),
       ...(values['ledger-url'] === undefined ? {} : { ledgerUrl: values['ledger-url'] }),
     },
   };
@@ -316,7 +342,7 @@ export async function runTempoRefresh(
     if (!options.watch || (deps.iterations !== undefined && iteration >= deps.iterations)) {
       return code;
     }
-    await sleep(options.intervalSeconds * 1000);
+    await sleep(nextRefreshDelayMs(deps.now(), options.intervalSeconds, options.window));
   }
 }
 
