@@ -45,10 +45,6 @@
   `Contract`, `CalendarObservationSnapshotDocument`, `ResolvedScheduleDocument`), `resolvePlan`
   instead of `resolveTariff`, `nativeOcpiToTariffPlan` instead of
   `nativeOcpiToTariffDefinition`, and the schemas in `spec/schemas/0.1/`.
-- The package entry lists its public API by name instead of re-exporting whole modules;
-  anything not listed in `src/index.ts` is internal.
-- Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
-  files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
 - **Breaking:** native OCPI 2.2.1 tariffs map their elements to one ordered `FIRST_MATCH`
   group, which keeps OCPI's first-match rule, instead of an `EXCLUSIVE` group with an
   `ELEMENT_ORDER` finding; the `ELEMENT_ORDER` code is removed from `UnmappedFeatureCode`. The
@@ -57,11 +53,6 @@
   invalid time zone gives no plan, and an element with a restriction the pivot cannot evaluate
   becomes an unknown price instead of being dropped
   ([what changed](docs/sources/ocpi-2.2.1.md#current-importer-and-what-changes)).
-- Every finding of the OCPI 2.2.1 schedule exporter now has a category, so
-  `toConversionReport` accepts any export result: a rounding is `PRECISION_LOSS`, a
-  tax-included price and a calendar dependency are `UNSUPPORTED_FEATURE`, and a refusal is
-  reported under `EMPTY_SCHEDULE`, `VAT_RATE_INVALID`, `PERIOD_INVALID`, `PRICE_INVALID` or
-  `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
 - **Breaking:** a resolver must refuse to resolve a plan that declares more than one calendar
   reference, under the new use rule `ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES` (RFC §7.1, §13):
   the 0.1 model has one period start and one calendar value per interval. Such a plan stays a
@@ -70,26 +61,6 @@
 - **Breaking:** a resolved schedule whose intervals and gaps do not cover its whole period, or
   whose period is empty or inverted, is now invalid (`ETP-SEM-025 SCHEDULE_COVERAGE`). The
   `export/empty` conformance case is removed: its input is no longer a conformant schedule.
-- `gaplessSchedule`, which the pipeline and the conformance export run before exporting, now
-  refuses a span in no interval and no gap as `SCHEDULE_UNCOVERED` (`MISSING_DATA`) instead of
-  letting the exporter refuse it as `OCPI_OUTPUT_INVALID`, and refuses an empty, inverted or
-  unreadable period as `PERIOD_INVALID` instead of passing it or throwing.
-- The categories that mark a loss are defined once: the ETP 0.1 findings table (§12.2) gains a
-  `Marks a loss` column that §12.3 and ETP-SEM-022 refer to, with an unchanged meaning, and
-  `validatePivotSemantics` applies the same predicate as `toConversionReport`. A finding built in
-  memory whose category is missing or not one of §12.2 now counts as a loss for both: a LOSSLESS
-  report holding one is reported under ETP-SEM-022 and refused by `toConversionReport`.
-  Schema-valid reports are unaffected.
-- The conformance manifest schema refuses a conversion or round-trip case that expects
-  `UNSUPPORTED` and names an `output`, which no implementation could pass; no existing case is
-  judged differently and no manifest changes version.
-- The OCPI 2.2.1 tariff JSON Schema and TypeScript types now state that they take only
-  interoperability facts (names, types, enumeration values, limits, patterns) from OCPI and
-  reproduce none of its prose (the two time and date patterns are functional constraints
-  equivalent to OCPI's); comments that followed the specification's wording were
-  rewritten. The licensing review (CC BY-ND 4.0) and its open questions are recorded in
-  [docs/licensing.md](docs/licensing.md#ocpi-221-schema-and-types-issue-80). Validation is
-  unchanged.
 - **Breaking:** ETP 0.1 §3.6 now defines a data licence in three forms (an SPDX
   license expression, other stated terms in words, or words saying the source states no
   licence) and refuses the SPDX keywords `NOASSERTION` and `NONE` in `provenance.licence` and
@@ -110,12 +81,6 @@
   conformance cases and `resolvePlan` already wrote the new form. `SUBSCRIPTION` components are
   reported for those versions. ETP-SEM-016 (§7.1, §7.4, §13) keeps checking every version
   effective during the requested period, now named so instead of "versions used".
-- RFC editorial fixes: §8.4 now says a producer MUST NOT write `publishedAt` in place of
-  `retrievedAt` or the reverse, where "Neither MUST be substituted" was not a well-formed BCP 14
-  requirement; it already forbade the substitution in plain words, so no document or producer
-  changes class. Non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7
-  is the rule); Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and
-  demand charges (#88).
 - **Breaking:** RFC §1.3 requires a validator of ETP documents to assert the `date`,
   `date-time`, `uri` and `json-pointer` formats, which JSON Schema 2020-12 leaves optional, and
   §3.6 says a `uri` is absolute. A relative `provenance.uri` or `source.uri` (such as
@@ -124,11 +89,6 @@
   and §12 already required valid dates, RFC 3339 instants and JSON Pointers. The new schema
   cases `schema/invalid/instant-without-offset` and `schema/invalid/provenance-uri-relative`
   show it.
-- The ETP 0.1 schema patterns spell a digit `[0-9]` instead of `\d`, and RFC §3.2 says a digit
-  is ASCII `0` to `9`: a validator whose regular expressions are not ECMA-262 (Python `re`, for
-  one) no longer accepts other Unicode digits in prices, dates or times. Not breaking: JSON
-  Schema reads patterns in the ECMA-262 dialect, where `\d` already meant `[0-9]`, so a
-  document with another Unicode digit never conformed.
 - **Breaking:** RFC §9.2 states the written form of a sum of prices, which conformance compares
   as an exact string: no leading zero beyond one integer digit, no sign on a zero total, and a
   single term copied as written. A schedule that wrote a sum as `07.60` or `-0.00` conformed
@@ -143,13 +103,6 @@
   `resolution/exclusive-missing-inputs-calendar-first` and
   `resolution/exclusive-missing-inputs-contract-first` show the first-candidate rule, with the
   same two candidates in both orders.
-- Every gap reason and the resolver's ETP-SEM-016 refusal now have a resolution case:
-  `NO_EFFECTIVE_VERSION` between two versions, `MISSING_CONTRACT_PARAMETER` without a contract,
-  `NO_APPLICABLE_COMPONENT` from an `EXCLUSIVE` group with no match next to a group that
-  contributes, and `resolution/refused-subscribed-power-mismatch`. Not breaking: each case
-  expects an outcome the RFC already required. `resolvePlan`'s power mismatch refusal now starts
-  with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance runner can read its code; the
-  refusal itself is unchanged.
 - **Breaking:** `resolvePlan` refuses a plan, a contract or a calendar snapshot document whose
   `specVersion` it does not implement, such as `0.2`, `1.0` or a value that is not
   `MAJOR.MINOR`, with an `ETP-SEM-001 UNSUPPORTED_SPEC_VERSION` warning and no schedule, instead
@@ -162,6 +115,53 @@
   midnight as two windows (`22:00–24:00`, `00:00–06:00`), as the Gladys→OCPI pipeline and the
   OCPI importer already do. A plan window whose bound is not `HH:MM` now refuses the request too,
   instead of never applying. Two `refused` resolution conformance cases cover ETP-SEM-012.
+- The package entry lists its public API by name instead of re-exporting whole modules;
+  anything not listed in `src/index.ts` is internal.
+- Ship synthetic fixtures under CC0-1.0 instead of CRE-derived tariff data; real CRE and Gladys
+  files are only read by opt-in tests (`test:cre-source`, `test:gladys-release`).
+- Every finding of the OCPI 2.2.1 schedule exporter now has a category, so
+  `toConversionReport` accepts any export result: a rounding is `PRECISION_LOSS`, a
+  tax-included price and a calendar dependency are `UNSUPPORTED_FEATURE`, and a refusal is
+  reported under `EMPTY_SCHEDULE`, `VAT_RATE_INVALID`, `PERIOD_INVALID`, `PRICE_INVALID` or
+  `OCPI_OUTPUT_INVALID`. Statuses, public types and warning texts are unchanged.
+- `gaplessSchedule`, which the pipeline and the conformance export run before exporting, now
+  refuses a span in no interval and no gap as `SCHEDULE_UNCOVERED` (`MISSING_DATA`) instead of
+  letting the exporter refuse it as `OCPI_OUTPUT_INVALID`, and refuses an empty, inverted or
+  unreadable period as `PERIOD_INVALID` instead of passing it or throwing.
+- The categories that mark a loss are defined once: the ETP 0.1 findings table (§12.2) gains a
+  `Marks a loss` column that §12.3 and ETP-SEM-022 refer to, with an unchanged meaning, and
+  `validatePivotSemantics` applies the same predicate as `toConversionReport`. A finding built in
+  memory whose category is missing or not one of §12.2 now counts as a loss for both: a LOSSLESS
+  report holding one is reported under ETP-SEM-022 and refused by `toConversionReport`.
+  Schema-valid reports are unaffected.
+- The conformance manifest schema refuses a conversion or round-trip case that expects
+  `UNSUPPORTED` and names an `output`, which no implementation could pass; no existing case is
+  judged differently and no manifest changes version.
+- The OCPI 2.2.1 tariff JSON Schema and TypeScript types now state that they take only
+  interoperability facts (names, types, enumeration values, limits, patterns) from OCPI and
+  reproduce none of its prose (the two time and date patterns are functional constraints
+  equivalent to OCPI's); comments that followed the specification's wording were
+  rewritten. The licensing review (CC BY-ND 4.0) and its open questions are recorded in
+  [docs/licensing.md](docs/licensing.md#ocpi-221-schema-and-types-issue-80). Validation is
+  unchanged.
+- RFC editorial fixes: §8.4 now says a producer MUST NOT write `publishedAt` in place of
+  `retrievedAt` or the reverse, where "Neither MUST be substituted" was not a well-formed BCP 14
+  requirement; it already forbade the substitution in plain words, so no document or producer
+  changes class. Non-normative Annex C no longer holds a MUST NOT (the schema rejection of §4.7
+  is the rule); Annex E cites #84 for tax rates, driven by #63 and #65, and adds tiers (#89) and
+  demand charges (#88).
+- The ETP 0.1 schema patterns spell a digit `[0-9]` instead of `\d`, and RFC §3.2 says a digit
+  is ASCII `0` to `9`: a validator whose regular expressions are not ECMA-262 (Python `re`, for
+  one) no longer accepts other Unicode digits in prices, dates or times. Not breaking: JSON
+  Schema reads patterns in the ECMA-262 dialect, where `\d` already meant `[0-9]`, so a
+  document with another Unicode digit never conformed.
+- Every gap reason and the resolver's ETP-SEM-016 refusal now have a resolution case:
+  `NO_EFFECTIVE_VERSION` between two versions, `MISSING_CONTRACT_PARAMETER` without a contract,
+  `NO_APPLICABLE_COMPONENT` from an `EXCLUSIVE` group with no match next to a group that
+  contributes, and `resolution/refused-subscribed-power-mismatch`. Not breaking: each case
+  expects an outcome the RFC already required. `resolvePlan`'s power mismatch refusal now starts
+  with `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH`, so the conformance runner can read its code; the
+  refusal itself is unchanged.
 
 ### Added
 
@@ -178,10 +178,10 @@
   types, synthetic examples and conformance cases (schema, semantic and resolution). It is an
   experimental draft, not a stable format ([spec/README.md](spec/README.md)).
 - Label each published revision of the ETP 0.1 draft `0.1.0-alpha.N`, starting with
-  `0.1.0-alpha.1` (not tagged yet), in the RFC status table and the `$comment` of every 0.1
-  schema. A revision will be pinned by the git tag `etp-v<label>` and recorded here under
-  `## ETP <label>`; editorial changes keep the label, normative ones raise it, and incompatible
-  ones are marked **Breaking:**. Documents keep `specVersion: "0.1"` and schema `$id`s are
+  `0.1.0-alpha.1`, in the RFC status table and the `$comment` of every 0.1 schema. A revision is
+  pinned by the git tag `etp-v<label>` and recorded in [spec/CHANGELOG.md](spec/CHANGELOG.md),
+  apart from this changelog (ADR 0005); editorial changes keep the label, normative ones raise
+  it, and incompatible ones are marked **Breaking:**. Documents keep `specVersion: "0.1"` and schema `$id`s are
   unchanged ([revision policy](spec/README.md#revisions-of-01), ADR 0003, RFC Section 10.3).
 - Record the RFC-first approach and the module boundaries in
   [ADR 0001 and 0002](docs/adr/README.md); a test enforces the dependency rules between modules.
@@ -233,7 +233,6 @@
   `bun run test:rte` ([RTE setup](docs/tempo-live.md#rte-setup)).
 - Refresh on a schedule with `tempo:live --interval <seconds>`, which repeats the refresh and
   projection while respecting the cache policy, until Ctrl+C.
-
 - Refresh Tempo projections as the calendar changes: each changed day emits a
   `calendar.updated` event, only the bounded projections it affects are regenerated, and a new
   content gets a new OCPI tariff id announced by `projection.updated`. Event ids and revisions
