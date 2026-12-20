@@ -250,7 +250,7 @@ the events it returns.
 
 ```ts
 refreshTempoProjections({ cache, range, subscriptions, acceptMirror, revisionPolicy?, state })
-  // → { events, projections, report }
+  // → { events, commit, projections, report }
 ```
 
 Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller-supplied
@@ -272,7 +272,8 @@ Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller
    refreshed without it is re-evaluated: its mirror days are excluded, nothing is published
    and its recorded revision stays current. Like `tempo:live`, `tempo:refresh` passes
    `freshness`, so the current tariff day and later ones of a `STALE` snapshot are excluded;
-4. saves the refresh state once, at the end, and only when some source ever answered.
+4. returns the events with a `commit()` that saves the refresh state; nothing is saved before
+   the caller calls it, and a refresh where no source ever answered has nothing to commit.
 
 Every subscription period must lie within `range`: a period outside it, like a duplicate
 projection id or an invalid period, is refused with a `RangeError` before any source call.
@@ -329,16 +330,16 @@ observed, about 365 entries a year; M0.1 does not prune it.
 
 ### Delivery
 
-`refreshTempoProjections` saves the refresh state before it returns the events, after the
-observation cache has stored the refreshed observations. A crash can therefore repeat events or
-lose them, depending on when it happens:
+Delivery is at least once, through an outbox commit (#53). `refreshTempoProjections` returns
+the events without saving the refresh state; the caller handles them (prints, forwards or
+persists them), then calls `commit()`, which saves it. A crash anywhere before the commit leaves
+the previous state in place, so the next run diffs against it and emits the same events again,
+with the same ids: deduplicate by id. A run after the commit emits nothing for those changes.
+`tempo:refresh` commits after it prints each document.
 
-- A crash after the observation cache is written but before the refresh state is saved: the next
-  run diffs against the old state and emits the same events again, with the same ids (at least
-  once). Deduplicate by id.
-- A crash after the refresh state is saved but before the caller delivered the returned (or
-  printed) events: the next run sees no change and those events are lost. Persist or forward the
-  events before acting on them, or rerun against a copy of the earlier state.
+`commit()` is idempotent. It refuses (rejects with an `Error`) to save over a state that
+another refresh committed after this one loaded it: refresh again instead, so a slow caller
+never rolls back newer revisions.
 
 ### Revision policy
 

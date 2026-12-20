@@ -4,6 +4,11 @@
 
 ### Changed
 
+- **Breaking:** `refreshTempoProjections` no longer saves the refresh state before returning:
+  its result has a `commit()` the caller invokes once it has handled the events. A crash before
+  the commit re-emits the same event ids on the next run, so delivery is at least once instead
+  of at most once. `commit()` refuses to overwrite a state another refresh committed since.
+  `tempo:refresh` commits after printing ([#53](https://github.com/juherr/energy-tariff-ocpi/issues/53)).
 - **Breaking:** importers handle an unstated time zone, currency or price basis by one policy
   ([ADR 0004](docs/adr/0004-importer-policy-for-unstated-context.md)): document, then the format's
   documentation (`*_FROM_FORMAT`), then a caller option (`*_FROM_CALLER`), else `*_NOT_STATED`.

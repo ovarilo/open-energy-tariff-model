@@ -310,6 +310,9 @@ export async function runTempoRefresh(
       return USAGE_EXIT_CODE;
     }
     const code = await report(result, options, deps);
+    // Commit only once the events are printed: a crash before this line
+    // makes the next run print the same event ids again (#53).
+    await result.commit();
     if (!options.watch || (deps.iterations !== undefined && iteration >= deps.iterations)) {
       return code;
     }
