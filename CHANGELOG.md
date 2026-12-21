@@ -25,6 +25,12 @@
 - Expose the OCPI helpers a rating consumer needs to check an exported tariff: `energyElementAt`,
   `utcInstant`, `UNVERIFIABLE_RESTRICTIONS` and `exportedOcpiEnergyPrice`
   ([#164](https://github.com/ovarilo/open-energy-tariff-model/issues/164)).
+- Prepare the reference implementation for npm as `@ovarilo/oetm` (not published yet): an ESM
+  build with declarations, `exports` for the API and the 0.1 JSON Schemas, Node 26 or later,
+  a packed-artifact smoke test in CI and a manual trusted-publishing workflow with provenance
+  under the `alpha` dist-tag; type-only exports are pinned too (docs/package.md)
+  ([#165](https://github.com/ovarilo/open-energy-tariff-model/issues/165),
+  [#81](https://github.com/ovarilo/open-energy-tariff-model/issues/81)).
 - Serve every JSON Schema at its `$id` on GitHub Pages, deployed from the tag of each published
   release (`bun run schemas:site`, workflow `schemas-pages.yml`); live once the repository is
   public ([#109](https://github.com/ovarilo/open-energy-tariff-model/issues/109)).

@@ -1,0 +1,36 @@
+name: Publish to npm
+# Publishes the package of a release tag with npm trusted publishing (OIDC, no
+# token) and provenance, under the `alpha` dist-tag (#165, docs/package.md).
+# Manual only; the `npm` environment should require a maintainer's approval.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v0.1.0-alpha.2
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - name: Check that the tag names the package version
+        run: |
+          version=$(mise exec -- node -p "require('./package.json').version")
+          test "$TAG" = "v$version" || { echo "Tag $TAG does not match version $version" >&2; exit 1; }
+      - run: mise exec -- bun install --frozen-lockfile
+      - run: mise exec -- bun run check
+      - run: mise exec -- bun run test
+      - run: mise exec -- bun run package:smoke
+      - run: mise exec -- npm publish --tag alpha --provenance --access public

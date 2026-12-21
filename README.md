@@ -18,8 +18,8 @@ implementation. OCPI is one adapter among others, not the model itself.
 - Latest published revision: [`v0.1.0-alpha.1`](https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.1)
   (2026-12-20, published under the former name Energy Tariff Pivot, ETP).
 - In preparation on `main`: `0.1.0-alpha.2` ([changelog](CHANGELOG.md#unreleased)).
-- The package is not published on npm yet; its distribution as `@ovarilo/oetm` is tracked in
-  [#165](https://github.com/ovarilo/open-energy-tariff-model/issues/165).
+- The package `@ovarilo/oetm` is prepared but not published on npm yet
+  ([package](docs/package.md)).
 
 ## The problem
 
@@ -97,7 +97,7 @@ network code lives only in `src/integrations`. Details: [architecture](docs/arch
 TypeScript, ESM, running on Node 26 for its native `Temporal` (other runtimes:
 [#37](https://github.com/ovarilo/open-energy-tariff-model/issues/37)); prices use `decimal.js`,
 never binary floating point. The public API is the explicit list in [`src/index.ts`](src/index.ts),
-experimental.
+experimental; installation, compatibility and the API contract are in [docs/package.md](docs/package.md).
 
 ```sh
 git clone https://github.com/ovarilo/open-energy-tariff-model.git

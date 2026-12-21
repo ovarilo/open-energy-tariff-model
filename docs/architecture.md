@@ -199,8 +199,8 @@ In outline:
   `UNVERIFIABLE_RESTRICTIONS`, `exportedOcpiEnergyPrice`); the refresh layer, including
   `canonicalJson` and `contentHash`.
 
-The package is unpublished and experimental (#165): the list makes the surface reviewable, it
-does not promise stability.
+The package `@ovarilo/oetm` is unpublished and experimental ([package](package.md)): the list
+makes the surface reviewable, it does not promise stability.
 
 ## Calendar observations
 
