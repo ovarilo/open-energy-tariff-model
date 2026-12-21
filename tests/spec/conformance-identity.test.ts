@@ -1,4 +1,4 @@
-// Identity conformance of the Energy Tariff Pivot v0.1: every `identity`
+// Identity conformance of the Open Energy Tariff Model v0.1: every `identity`
 // case of the manifest gets the content hashes of section 10.1 it expects.
 import { describe, expect, test } from 'vite-plus/test';
 import { existsSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// Repository fixtures and edge cases checked against the Energy Tariff Pivot
+// Repository fixtures and edge cases checked against the Open Energy Tariff Model
 // 0.1 schemas (`spec/schemas/0.1`). The conformance cases of the specification
 // run in tests/validation/pivot-validate-document.test.ts.
 import { describe, expect, test } from 'vite-plus/test';

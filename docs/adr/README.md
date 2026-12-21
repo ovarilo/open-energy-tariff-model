@@ -29,3 +29,4 @@ rule, a licence, a normative source) and is not obvious from the code.
 | [0003](0003-etp-draft-revision-policy.md)             | Revision policy for the ETP 0.1 draft                              | Accepted (experimental phase) |
 | [0004](0004-importer-policy-for-unstated-context.md)  | Importer policy for an unstated time zone, currency or price basis | Proposed                      |
 | [0005](0005-etp-revision-changelog-and-tag.md)        | One changelog and one version for the package and ETP revisions    | Accepted (experimental phase) |
+| [0006](0006-rename-etp-to-oetm.md)                    | Rename ETP to OETM, identifiers unchanged                          | Accepted (experimental phase) |

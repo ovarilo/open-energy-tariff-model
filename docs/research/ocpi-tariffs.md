@@ -11,7 +11,7 @@
 | OpenAPI repo licence | no LICENSE file, GitHub SPDX null |
 | Crate licence | `MIT OR Apache-2.0` (workspace `Cargo.toml`, `LICENSE-MIT`, `LICENSE-APACHE`; crates.io metadata) |
 
-The field-by-field mapping of an OCPI 2.2.1 tariff into ETP 0.1 is specified in [docs/sources/ocpi-2.2.1.md](../sources/ocpi-2.2.1.md).
+The field-by-field mapping of an OCPI 2.2.1 tariff into OETM 0.1 is specified in [docs/sources/ocpi-2.2.1.md](../sources/ocpi-2.2.1.md).
 
 Modal verbs are reported as written. Where the spec sentence has none, that is stated.
 

@@ -1998,7 +1998,7 @@
       "category": "semantic-validation",
       "features": ["calendar-references", "calendar-value-conditions"],
       "specSections": ["7.1", "13"],
-      "description": "A plan reading two calendars with different day starts has no single period start or calendar value in ETP 0.1: the resolver refuses it.",
+      "description": "A plan reading two calendars with different day starts has no single period start or calendar value in OETM 0.1: the resolver refuses it.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-two-calendars.json",
         "observations": [],

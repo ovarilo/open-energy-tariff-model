@@ -56,7 +56,7 @@ cost group is `{total: formula}` (`tariff_version.py:22-26`).
 
 ## Field-by-field mapping
 
-| energy-cost                                                                                                                            | ETP 0.1                                                                                                                            | Status                               |
+| energy-cost                                                                                                                            | OETM 0.1                                                                                                                           | Status                               |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `Tariff` (list)                                                                                                                        | `TariffPlan`, `currency: EUR`, `priceBasis: TAX_EXCLUDED`, no calendar                                                             | LOSSLESS (two `ASSUMPTION` findings) |
 | `TariffVersion.start` at local midnight                                                                                                | `versions[].effective.from`; `to` = next version's `from`; `id` = `from`                                                           | LOSSLESS                             |
@@ -143,7 +143,7 @@ resolving the imported plan with `resolvePlan`; upstream tests are read, not run
 - No YAML input; convert with `yq -o=json` or pydantic's `model_dump(mode="json")`.
 - No opt-in real-source test: the bundled data is YAML and its licence is unclear
   (ENERGIEID-GAP-013).
-- DST: upstream evaluates windows at 15-minute resolution through any transition; ETP refuses a
+- DST: upstream evaluates windows at 15-minute resolution through any transition; OETM refuses a
   window boundary at a nonexistent or repeated local time (§8.7, `AMBIGUOUS_LOCAL_TIME`).
 - A schedule entry whose index formula yields no value falls through upstream; here it is an
   `UNKNOWN_PRICE` gap (ENERGIEID-GAP-012).

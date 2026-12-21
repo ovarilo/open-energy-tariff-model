@@ -1,8 +1,8 @@
 # Architecture
 
 Status: experimental. The repository holds the draft
-[Energy Tariff Pivot (ETP) 0.1](../spec/energy-tariff-pivot-0.1.md) and its TypeScript reference
-implementation. ETP 0.1 is a draft RFC that may change incompatibly; nothing here is stable.
+[Open Energy Tariff Model (OETM) 0.1](../spec/open-energy-tariff-model-0.1.md) and its TypeScript reference
+implementation. OETM 0.1 is a draft RFC that may change incompatibly; nothing here is stable.
 The decisions behind this layout are recorded in
 [ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md) (RFC first, name, licences, sources of
 truth) and [ADR 0002](adr/0002-internal-modules-and-dependency-rules.md) (internal modules and
@@ -13,7 +13,7 @@ dependency rules).
 | #   | Responsibility                                                                            | Owner                                                                                                                      |
 | --- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Tariff directory: suppliers, offers, versions, contract parameters, provenance, licensing | Existing catalogues (Gladys energy-contracts, open-energy-tariffs, tariff-catalogue…). This repo only keeps test fixtures. |
-| 2   | Tariff representation: the ETP specification, its schemas and conformance cases           | **This repo** (`spec/`)                                                                                                    |
+| 2   | Tariff representation: the OETM specification, its schemas and conformance cases          | **This repo** (`spec/`)                                                                                                    |
 | 3   | Tariff resolution: applicable prices from contractual rules, dates and calendars          | **This repo** (lightweight, bounded periods)                                                                               |
 | 4   | Tariff conversion: import/export between representations, including OCPI                  | **This repo**                                                                                                              |
 | 5   | Rating: amounts from measured consumption                                                 | EV Charge Ledger + [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs)                                                 |
@@ -28,7 +28,7 @@ operational tariff management from the Ledger is out of scope (see the [roadmap]
 From [ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md) and
 [spec/README.md](../spec/README.md#sources-of-truth), in order of precedence:
 
-1. **RFC prose** ([`spec/energy-tariff-pivot-0.1.md`](../spec/energy-tariff-pivot-0.1.md)) is
+1. **RFC prose** ([`spec/open-energy-tariff-model-0.1.md`](../spec/open-energy-tariff-model-0.1.md)) is
    normative. A disagreement between the prose and anything below it is a defect of the lower
    layer, or of the draft.
 2. **JSON Schemas** ([`spec/schemas/0.1/`](../spec/schemas/0.1/)) enforce structure: members,
@@ -59,11 +59,11 @@ The core never imports `ocpi`, `importers`, `exporters`, `pipeline`, `refresh`, 
 or `integrations`. A new module, or a new edge, is a reviewed change to the test's table.
 
 ```text
-spec/              ETP 0.1 RFC, JSON Schemas, examples, conformance cases (see spec/README.md)
-src/domain/        ETP 0.1 types, calendar observations, provider port, conversion results and
+spec/              OETM 0.1 RFC, JSON Schemas, examples, conformance cases (see spec/README.md)
+src/domain/        OETM 0.1 types, calendar observations, provider port, conversion results and
                    reports, content identity (no I/O)
 src/resolution/    TariffPlan + Contract + observation snapshots -> resolved schedule
-src/validation/    pivot/ (ETP schema and semantic rules), ocpi/ (OCPI 2.2.1 schema and coverage)
+src/validation/    pivot/ (OETM schema and semantic rules), ocpi/ (OCPI 2.2.1 schema and coverage)
 src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and exporter
 src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1),
                    bo4e/ (BO4E Tarif, Tarifpreisblatt, mako product), tariff-core/
@@ -142,7 +142,7 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
 Every import, resolution and export returns a `ConversionResult` (`src/domain/conversion.ts`)
 with a status (`LOSSLESS`, `PARTIAL`, `UNSUPPORTED`), classified warnings and the features it
 could not carry. Statuses accumulate: a pipeline is never better than its worst step.
-`toConversionReport` (`src/domain/conversion-report.ts`) serialises a result into an ETP 0.1
+`toConversionReport` (`src/domain/conversion-report.ts`) serialises a result into an OETM 0.1
 conversion report (RFC Section 12): every finding has a category and, where possible, a JSON
 Pointer to the source member; a report that is not `LOSSLESS` must hold at least one finding
 (ETP-SEM-023).
@@ -184,7 +184,7 @@ with RFC 8785 and does not describe the refresh hashes.
 export stays internal until it is listed there, and `tests/public-api.test.ts` pins its runtime exports (type-only exports are not pinned).
 In outline:
 
-- ETP 0.1 types and constants (`TariffPlan`, `Contract`, `CalendarObservationSnapshotDocument`,
+- OETM 0.1 types and constants (`TariffPlan`, `Contract`, `CalendarObservationSnapshotDocument`,
   `ResolvedScheduleDocument`, `ConversionReport`, `SEMANTIC_RULE_CODES`…), conversion results
   and `toConversionReport`;
 - content identity: `versionContentHash`, `planContentHash`;

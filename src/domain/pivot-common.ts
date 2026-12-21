@@ -1,5 +1,5 @@
 /**
- * Values shared by the Energy Tariff Pivot (ETP) 0.1 documents
+ * Values shared by the Open Energy Tariff Model (OETM) 0.1 documents
  * (`spec/schemas/0.1/common.schema.json`, specification §3); tests tie them
  * to the schemas.
  *
@@ -11,7 +11,7 @@
  *   as the end of a window.
  */
 
-/** `specVersion` of every ETP 0.1 document. */
+/** `specVersion` of every OETM 0.1 document. */
 export const SPEC_VERSION = '0.1';
 export type SpecVersion = typeof SPEC_VERSION;
 

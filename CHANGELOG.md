@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Rename the specification from Energy Tariff Pivot (ETP) to Open Energy Tariff Model (OETM), with
+  the RFC at `spec/open-energy-tariff-model-0.1.md`. Editorial: schema `$id`s, `ETP-SEM-NNN` rule
+  codes, conformance case ids and extension URIs keep their ETP form, so every 0.1 document and
+  report stays valid (RFC §10.4, ADR 0006)
+  ([#163](https://github.com/ovarilo/open-energy-tariff-model/issues/163)).
+
 ## [0.1.0-alpha.1] - 2026-12-20
 
 _First published revision of the ETP 0.1 draft, and first release of the reference
@@ -12,7 +22,7 @@ implementation._
   stay `LOSSLESS`. Gladys v2 `DISPLAY_FIELDS_NOT_CARRIED` and the OCPI `tariff_alt_text`,
   `tariff_alt_url` and `energy_mix` findings move from `UNMAPPED_FIELD` to `DISPLAY_FIELD`, so an
   OCPI tariff with an alternative text can import `LOSSLESS`. Localized names stay for alpha.2
-  ([#139](https://github.com/juherr/energy-tariff-ocpi/issues/139)).
+  ([#139](https://github.com/ovarilo/open-energy-tariff-model/issues/139)).
 - **Breaking:** every importer reads a price that reaches it as a parsed JSON number by one
   rule (RFC §9.1): from its lexeme when it has the source text, otherwise as the shortest decimal
   that reads back to the same double, reported once per import with the `ASSUMPTION`
@@ -21,12 +31,12 @@ implementation._
   `FLOAT_PRICES_READ_AS_SHORTEST_DECIMAL` becomes `DECIMAL_FROM_JSON_NUMBER`; Gladys v2,
   open-energy-tariffs and the OCPI object input add it; BO4E reads a number in exponent form
   (`1e-7`) instead of refusing it
-  ([#134](https://github.com/juherr/energy-tariff-ocpi/issues/134)).
+  ([#134](https://github.com/ovarilo/open-energy-tariff-model/issues/134)).
 - **Breaking:** `refreshTempoProjections` no longer saves the refresh state before returning:
   its result has a `commit()` the caller invokes once it has handled the events. A crash before
   the commit re-emits the same event ids on the next run, so delivery is at least once instead
   of at most once. `commit()` refuses to overwrite a state another refresh committed since.
-  `tempo:refresh` commits after printing ([#53](https://github.com/juherr/energy-tariff-ocpi/issues/53)).
+  `tempo:refresh` commits after printing ([#53](https://github.com/ovarilo/open-energy-tariff-model/issues/53)).
 - **Breaking:** importers handle an unstated time zone, currency or price basis by one policy
   ([ADR 0004](docs/adr/0004-importer-policy-for-unstated-context.md)): document, then the format's
   documentation (`*_FROM_FORMAT`), then a caller option (`*_FROM_CALLER`), else `*_NOT_STATED`.
@@ -40,7 +50,7 @@ implementation._
   `TIME_ZONE_NOT_STATED`, `CURRENCY_NOT_STATED` and `PRICE_BASIS_NOT_STATED`. Gladys v1 reports
   `TIME_ZONE_FROM_FORMAT` and `PRICE_BASIS_FROM_FORMAT`; open-energy-tariffs reports `LOSSLESS`
   with a caller basis instead of `PARTIAL`
-  ([#141](https://github.com/juherr/energy-tariff-ocpi/issues/141)).
+  ([#141](https://github.com/ovarilo/open-energy-tariff-model/issues/141)).
 - **Breaking:** the tariff model is now the Energy Tariff Pivot 0.1. The legacy intermediate
   representation, `resolveTariff`, `nativeOcpiToTariffDefinition` and the unversioned schemas
   `schemas/tariff-definition.schema.json`, `schemas/calendar-observations.schema.json` and
@@ -171,11 +181,11 @@ implementation._
 - Add conformance manifests and capability declarations for the `gladys-contracts-v2`,
   `tariff-core`, `energieid`, `open-energy-tariffs` and `bo4e` importers, with hand-written
   expected plans, so the compatibility matrix lists all seven source importers
-  ([#143](https://github.com/juherr/energy-tariff-ocpi/issues/143)).
+  ([#143](https://github.com/ovarilo/open-energy-tariff-model/issues/143)).
 - Add `--window HH:MM-HH:MM` (or `rte`, 10:40-12:00) and `--outside-interval` to the
   `tempo:live` and `tempo:refresh` loops, so they call the source inside a daily window around
   RTE's publication instead of all day; a fixed `--interval` keeps working
-  ([#55](https://github.com/juherr/energy-tariff-ocpi/issues/55)).
+  ([#55](https://github.com/ovarilo/open-energy-tariff-model/issues/55)).
 - Draft the Energy Tariff Pivot (ETP) 0.1 RFC, a neutral representation of supply tariffs, their
   versions and the calendars that select their prices, with JSON Schemas for its five document
   types, synthetic examples and conformance cases (schema, semantic and resolution). It is an
@@ -288,7 +298,7 @@ implementation._
   RFC 3339 date-time with an offset, such as a plain date (`INVALID_RETRIEVED_AT_OPTION`), and a
   `uri` that is not absolute (`INVALID_URI_OPTION`), each with an `UNSUPPORTED` report. A
   tariff-core document with an empty `plan_id` is refused as `EMPTY_PLAN_ID`. The importers
-  share the EnergieID importer's rules through one check ([#146](https://github.com/juherr/energy-tariff-ocpi/issues/146)).
+  share the EnergieID importer's rules through one check ([#146](https://github.com/ovarilo/open-energy-tariff-model/issues/146)).
 - The OCPI 2.2.1 exporter reports `PRICE_PRECISION` (`PRECISION_LOSS`) for a tax-included price
   whose VAT quotient needs more than 20 significant digits, such as
   `0.14808000000000000000000012` at 20 % VAT exported as `0.1234`: the loss is decided exactly,
@@ -313,4 +323,4 @@ implementation._
   instant (#95), and a tariff handed over already parsed cannot reveal digits lost before the
   import ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
 
-[0.1.0-alpha.1]: https://github.com/juherr/energy-tariff-ocpi/releases/tag/v0.1.0-alpha.1
+[0.1.0-alpha.1]: https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.1

@@ -813,7 +813,7 @@ describe('resolved schedule document', () => {
     // A resolved schedule cannot express a subscription (§7.5): the finding
     // marks a loss (§12.2), so the report builds and stays PARTIAL.
     const report = toConversionReport(result, {
-      format: 'energy-tariff-pivot/0.1',
+      format: 'open-energy-tariff-model/0.1',
       sourceId: withSubscription.id,
       licence: 'CC0-1.0',
     });

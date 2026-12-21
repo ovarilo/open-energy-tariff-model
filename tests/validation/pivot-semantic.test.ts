@@ -1,4 +1,4 @@
-// Semantic rules ETP-SEM-001..008 of the Energy Tariff Pivot 0.1 (§13):
+// Semantic rules ETP-SEM-001..008 of the Open Energy Tariff Model 0.1 (§13):
 // version handling, required extensions, time zones, identifiers and
 // effective ranges. Each negative case asserts the whole list of findings,
 // so a rule that fires where the specification does not apply it fails too.
@@ -30,7 +30,10 @@ const withSpecVersion = <T>(doc: T, specVersion: string): T =>
 
 describe('semantic validation framework', () => {
   test('rule names equal the names of the specification rule table', () => {
-    const rfc = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+    const rfc = readFileSync(
+      join(repositoryRoot, 'spec', 'open-energy-tariff-model-0.1.md'),
+      'utf8',
+    );
     const section = rfc.slice(rfc.indexOf('## 13. Semantic rules'), rfc.indexOf('## 14.'));
     const table = Object.fromEntries(
       [...section.matchAll(/^\| (ETP-SEM-\d{3}) \| ([A-Z_]+) +\|/gm)].map((m) => [m[1], m[2]]),

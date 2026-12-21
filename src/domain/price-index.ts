@@ -2,7 +2,7 @@ import type { ProviderFailure } from './calendar-observation-provider.ts';
 import type { DecimalString } from './pivot-common.ts';
 
 /**
- * EXPERIMENTAL, not part of the Energy Tariff Pivot 0.1. The specification
+ * EXPERIMENTAL, not part of the Open Energy Tariff Model 0.1. The specification
  * only reserves the name `PriceIndex` (Annex D) and defines no schema; dynamic
  * offers priced from a published index are designed in #26. This port exists
  * so that adapters can be sketched against a stable name; any member may

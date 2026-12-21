@@ -115,7 +115,7 @@ export function amount(value: Decimal): DecimalString {
   return new ExactDecimal(value).toFixed();
 }
 
-/** ETP subscription periods for the ISO 8601 durations that match one exactly. */
+/** OETM subscription periods for the ISO 8601 durations that match one exactly. */
 const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = {
   P1D: 'DAY',
   P1M: 'MONTH',
@@ -137,8 +137,8 @@ const DAYS: Readonly<Record<string, DayOfWeek>> = {
 };
 
 /**
- * A `datetime.time` lexeme as an ETP local time `HH:MM`, or `undefined` when
- * it is malformed or has a non-zero second or fraction, which ETP cannot
+ * A `datetime.time` lexeme as an OETM local time `HH:MM`, or `undefined` when
+ * it is malformed or has a non-zero second or fraction, which OETM cannot
  * express.
  */
 export function localTime(value: unknown): string | undefined {
@@ -150,7 +150,7 @@ export function localTime(value: unknown): string | undefined {
   return `${hh}:${mm}`;
 }
 
-/** Why a `WhenClause` cannot become ETP conditions. */
+/** Why a `WhenClause` cannot become OETM conditions. */
 export type ClauseRefusal = { readonly reason: string };
 
 /**

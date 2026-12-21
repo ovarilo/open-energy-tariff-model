@@ -1,4 +1,4 @@
-# Gladys energy-contracts → ETP 0.1 mapping
+# Gladys energy-contracts → OETM 0.1 mapping
 
 Status: describes `src/importers/gladys/` after issue #34 (v1 kept, v2 added).
 Research note with the full upstream audit:
@@ -59,7 +59,7 @@ component adds up. `process-v2.js` writes older price ranges as rules dated by
 
 ### Field mapping
 
-| v2 field                                                                                                                          | ETP 0.1                                                                                                                                                                                                                                             | Status     |
+| v2 field                                                                                                                          | OETM 0.1                                                                                                                                                                                                                                            | Status     |
 | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | `key`, `variant`                                                                                                                  | `plan.id` = `<key>/<variant>kVA`, `provenance.sourceId` = `key`; the key is no supplier (`KEY_IS_NOT_A_SUPPLIER`)                                                                                                                                   | ASSUMPTION |
 | `name.en`                                                                                                                         | `plan.name` (else `key`)                                                                                                                                                                                                                            | LOSSLESS   |
@@ -99,14 +99,14 @@ component adds up. `process-v2.js` writes older price ranges as rules dated by
 | Validity (dated ranges)                                       | LOSSLESS    | Older ranges and the latest one become versions; inclusive ends converted.                                                     |
 | Back-fill before the first range, in gaps                     | PARTIAL     | Not imported: `NO_EFFECTIVE_VERSION` there (Gladys prices the latest prices).                                                  |
 | Latest range end date                                         | ASSUMPTION  | v2 drops it (v1 `alpiq-*` end 2027-11-30); the latest version is open-ended.                                                   |
-| Subscription                                                  | LOSSLESS    | Monthly or daily; how a period is prorated is outside ETP (§4.7), Gladys spreads by real duration.                             |
+| Subscription                                                  | LOSSLESS    | Monthly or daily; how a period is prorated is outside OETM (§4.7), Gladys spreads by real duration.                            |
 | DST                                                           | LOSSLESS    | Windows are local wall-clock in both; 23 h and 25 h days resolve without gaps (tested).                                        |
 | `weekdays`                                                    | LOSSLESS    | Not used by the catalogue.                                                                                                     |
 | `months`, `season`, `not_calendar`, `tier`, `power_threshold` | UNSUPPORTED | Refused (`UNSUPPORTED_CONDITION`); not used by the catalogue.                                                                  |
 | `tax`, `demand` components                                    | UNSUPPORTED | Refused (`UNSUPPORTED_COMPONENT`); not used by the catalogue.                                                                  |
 | `price_from_calendar` (dynamic prices)                        | UNSUPPORTED | Refused (`UNSUPPORTED_PRICE`); not used by the catalogue.                                                                      |
 | Template inputs other than `off_peak_slots`                   | UNSUPPORTED | Refused (`UNSUPPORTED_TEMPLATE_INPUT`), e.g. a subscription amount left to the user.                                           |
-| Calendars other than `tempo`; several per rule                | UNSUPPORTED | Refused (`UNKNOWN_CALENDAR`, `UNSUPPORTED_CONDITION`); ETP 0.1 resolves one calendar per plan (ETP-SEM-026).                   |
+| Calendars other than `tempo`; several per rule                | UNSUPPORTED | Refused (`UNKNOWN_CALENDAR`, `UNSUPPORTED_CONDITION`); OETM 0.1 resolves one calendar per plan (ETP-SEM-026).                  |
 
 Every v2 import of the release is `PARTIAL`: the back-fill (`EFFECTIVE_DATES`)
 concerns every template. The display fields (`DISPLAY_FIELDS_NOT_CARRIED`) are
@@ -140,7 +140,7 @@ assets).
   `fr-edf-base.test.js`, `fr-peak-off-peak.test.js` and `fr-edf-tempo.test.js`
   (at `fe3e6dc`) are wrapped in templates and resolved at the same instants.
   All prices match, except the Tempo instant with no colour: Gladys expects
-  the fallback (0.1296), ETP gives `MISSING_CALENDAR_VALUE`.
+  the fallback (0.1296), OETM gives `MISSING_CALENDAR_VALUE`.
 - **Real release** (gated, `GLADYS_CONTRACTS_V2_JSON`): see above.
 
 ## v1 (`contracts.json`)

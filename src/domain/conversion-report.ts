@@ -2,7 +2,7 @@ import type { ConversionResult, ConversionStatus } from './conversion.ts';
 import { SPEC_VERSION, type SpecVersion } from './pivot-common.ts';
 
 /**
- * Conversion report of the Energy Tariff Pivot 0.1
+ * Conversion report of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/conversion-report.schema.json`, specification §12): the
  * outcome of an import or an export and every feature it did not carry,
  * approximated or assumed.

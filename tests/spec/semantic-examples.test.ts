@@ -1,4 +1,4 @@
-// The worked examples of the Energy Tariff Pivot 0.1 (spec/examples/0.1) are
+// The worked examples of the Open Energy Tariff Model 0.1 (spec/examples/0.1) are
 // semantically valid: alone in their slot, and combined where they belong
 // together (the contract with its plan, the Tempo snapshot with the Tempo plan).
 import { describe, expect, test } from 'vite-plus/test';

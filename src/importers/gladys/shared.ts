@@ -14,7 +14,7 @@ import type { CalendarReference, TariffPlan } from '../../domain/tariff-plan.ts'
  * the refusal mechanism and the Tempo calendar reference.
  */
 
-/** A Gladys contract key at one subscribed power, as Energy Tariff Pivot 0.1 documents. */
+/** A Gladys contract key at one subscribed power, as Open Energy Tariff Model 0.1 documents. */
 export interface GladysImport {
   readonly plan: TariffPlan;
   /** The subscribed power the plan was imported at. */

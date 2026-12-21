@@ -40,7 +40,7 @@ What each could bring, according to the research notes. None has been asked.
 
 ## Position of this repository
 
-`energy-tariff-ocpi` is a **consumer**, not the owner of the specification. It brings one concrete
+This repository is a **consumer**, not the owner of the specification. It brings one concrete
 external use case: projecting an energy tariff, resolved over an external calendar, into OCPI 2.2.1
 tariffs that the EV Charge Ledger prices with `ocpi-tariffs`. That use case tests three things a
 specification must make explicit: calendar day boundaries, refusal on missing data, and the

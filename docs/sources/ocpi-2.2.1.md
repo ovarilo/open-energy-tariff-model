@@ -1,4 +1,4 @@
-# OCPI 2.2.1 Tariff → ETP 0.1 mapping
+# OCPI 2.2.1 Tariff → OETM 0.1 mapping
 
 Status: specification of the native OCPI importer (issue #60), written on
 2026-12-07 before its implementation. The pull request that implemented it,
@@ -15,18 +15,18 @@ text, table or example (see [Licensing](#licensing)). Facts about OCPI come
 from the upstream audit summarised in
 [docs/research/ocpi-tariffs.md](../research/ocpi-tariffs.md); section
 references such as "RFC §7.2" point to
-[spec/energy-tariff-pivot-0.1.md](../../spec/energy-tariff-pivot-0.1.md).
+[spec/open-energy-tariff-model-0.1.md](../../spec/open-energy-tariff-model-0.1.md).
 
 ## Scope and reading
 
 - Input: one OCPI 2.2.1 `Tariff` object, as a CPO publishes it. Output: one
-  ETP 0.1 tariff plan with a conversion report (RFC §12), plus the native
+  OETM 0.1 tariff plan with a conversion report (RFC §12), plus the native
   tariff kept for passthrough.
 - OCPI 2.2.1 is read through its `v2.2.1-d2` errata. The errata restate the
   element selection per price-component dimension, which is the reading the
   pivot's "candidates of a group for a dimension" (RFC §7.2) mirrors.
 - Only the `ENERGY` dimension maps to the core. `FLAT`, `TIME` and
-  `PARKING_TIME` belong to the EV-charging profile (RFC Annex A), which ETP
+  `PARKING_TIME` belong to the EV-charging profile (RFC Annex A), which OETM
   0.1 does not define.
 - The importer does no I/O and no rating: it neither computes a session price
   nor applies `step_size`, `min_price` or `max_price`.
@@ -99,7 +99,7 @@ that is all there is to say.
 | Aspect | Mapping                                                                                                                                                                                                                        |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | OCPI   | A floor and a ceiling on the cost of a whole session, each given without and optionally with VAT; each form bounds the matching total on its own. Neither is a fee: they only act when the computed session cost crosses them. |
-| Pivot  | Not carried. ETP prices energy per span, not sessions, and has no session total to bound. Charging-profile feature (#85).                                                                                                      |
+| Pivot  | Not carried. OETM prices energy per span, not sessions, and has no session total to bound. Charging-profile feature (#85).                                                                                                     |
 | Loss   | `OTHER`, `UNSUPPORTED_FEATURE`, paths `/min_price` and `/max_price` (unchanged by PR3): a bound changes what is billed.                                                                                                        |
 | Native | Kept.                                                                                                                                                                                                                          |
 | Cases  | `ocpi:conversion/session-price-bounds`.                                                                                                                                                                                        |
@@ -210,7 +210,7 @@ Cases: `ocpi:conversion/session-restriction-unknown-price`,
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`      | The dimension priced: energy per kWh, a fixed fee per session, charging time per hour, or time spent not charging per hour. A closed list.                                         | `ENERGY` → price component `dimension: "ENERGY"`. `FLAT`, `TIME`, `PARKING_TIME` → not carried.                                                    | `NON_ENERGY_DIMENSION`, `UNSUPPORTED_FEATURE`, path `/elements/i/price_components/j` (unchanged by PR3); follow-up #85.                                                                                                       | `ocpi:conversion/different-dimensions`                                                                                                       |
 | `price`     | Unit price of the dimension before VAT, written as a JSON number.                                                                                                                  | Decimal string of the ENERGY component (see [Prices and identity](#prices-decimal-scale-and-identity)). The plan's `priceBasis` is `TAX_EXCLUDED`. | None for the value.                                                                                                                                                                                                           | `ocpi:identity/identical-replay-raw`, `ocpi:conversion/price-scale`                                                                          |
-| `vat`       | Optional VAT rate in percent. The importer treats an absent rate and an explicit zero rate as two different facts.                                                                 | Not carried: ETP 0.1 has no tax rate (RFC §9.3). The price stays excluding VAT, so no price is converted.                                          | When any component has `vat`: `TAXES`, `UNMAPPED_FIELD`, no path (rates over several components; as today); follow-up #84. An absent `vat` gives no finding.                                                                  | `ocpi:conversion/vat-rate-present`, `ocpi:conversion/vat-rate-absent`, `ocpi:conversion/vat-rate-zero`, `ocpi:conversion/vat-rate-different` |
+| `vat`       | Optional VAT rate in percent. The importer treats an absent rate and an explicit zero rate as two different facts.                                                                 | Not carried: OETM 0.1 has no tax rate (RFC §9.3). The price stays excluding VAT, so no price is converted.                                         | When any component has `vat`: `TAXES`, `UNMAPPED_FIELD`, no path (rates over several components; as today); follow-up #84. An absent `vat` gives no finding.                                                                  | `ocpi:conversion/vat-rate-present`, `ocpi:conversion/vat-rate-absent`, `ocpi:conversion/vat-rate-zero`, `ocpi:conversion/vat-rate-different` |
 | `step_size` | The billing granularity of the consumed quantity, in units of the dimension (Wh for energy, seconds for time): the billed quantity is rounded up to whole steps, once per session. | Not carried. A value of 1 on an ENERGY component is the pivot's own behaviour (every Wh is priced) and gives no finding.                           | ENERGY `step_size` other than 1: `PRICING_RESTRICTION`, `UNSUPPORTED_FEATURE`, path `.../step_size` (unchanged by PR3); the price itself is still mapped; follow-up #85. Other dimensions: covered by `NON_ENERGY_DIMENSION`. | `ocpi:conversion/energy-step-size`                                                                                                           |
 
 OCPI lets one component per dimension apply in an element but does not say
@@ -239,7 +239,7 @@ importer receives as `timeZone`.
 
 ## Prices, decimal scale and identity
 
-ETP never passes a price through binary floating point (RFC §9.1), and the
+OETM never passes a price through binary floating point (RFC §9.1), and the
 content hash of a version must not depend on how the tariff reached the
 importer.
 
@@ -409,7 +409,7 @@ What the round-trips keep, and what they cannot show:
 | Gap                                                                                              | Class                     | Treatment                                                                                               | Follow-up                                                                   |
 | ------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | First match per dimension                                                                        | Already supported         | Ordered `FIRST_MATCH` group                                                                             | —                                                                           |
-| Day of week                                                                                      | Already supported         | `daysOfWeek` (added to ETP 0.1 with this work)                                                          | —                                                                           |
+| Day of week                                                                                      | Already supported         | `daysOfWeek` (added to OETM 0.1 with this work)                                                         | —                                                                           |
 | Time of day, past midnight, `00:00` end                                                          | Already supported         | `timeWindows`                                                                                           | —                                                                           |
 | Elements always mapped to `EXCLUSIVE` with `ELEMENT_ORDER`                                       | Implementation defect     | Fixed by PR3 (`FIRST_MATCH`)                                                                            | —                                                                           |
 | Elements with a non-evaluable restriction dropped                                                | Implementation defect     | Fixed by PR3 (`price: null` element)                                                                    | —                                                                           |

@@ -337,7 +337,7 @@ describe('importEnergieIdTariff: versions, cost types and subscriptions', () => 
   });
 });
 
-describe('importEnergieIdTariff: features ETP 0.1 cannot carry', () => {
+describe('importEnergieIdTariff: features OETM 0.1 cannot carry', () => {
   test('dynamic index prices become unknown prices, never a partial sum', () => {
     const result = importEnergieIdTariff(
       tariff([

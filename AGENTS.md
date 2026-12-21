@@ -38,8 +38,8 @@ credentials or an RTE response.
 ## Scope guardrails
 
 Read [docs/architecture.md](docs/architecture.md) before changing code.
-`spec/` holds the normative ETP 0.1 RFC and schemas; the code follows them.
-Layout: core `src/domain` (ETP 0.1 types, no I/O), `resolution` and
+`spec/` holds the normative OETM 0.1 RFC and schemas; the code follows them.
+Layout: core `src/domain` (OETM 0.1 types, no I/O), `resolution` and
 `validation/pivot` → `importers` → `exporters` and `validation/ocpi` (OCPI
 2.2.1, types in `ocpi/v221`) → `pipeline`; module edges are enforced by
 `tests/architecture/boundaries.test.ts` (ADR 0002);
@@ -55,7 +55,7 @@ into events and new projection revisions; network code lives only in
 - Importers treat input as hostile: look tables up by own key (`Map` or
   `Object.hasOwn`, never `table[value]`), bound decimal magnitude and digits
   (decimal.js rounds silently past 20 digits), and refuse caller options the
-  ETP schema would reject. A non-`UNSUPPORTED` result is always schema-valid.
+  OETM schema would reject. A non-`UNSUPPORTED` result is always schema-valid.
 - Never turn a missing calendar value into a default (for example a blue Tempo
   day) or a zero price.
 - Keep domain code free of I/O and frameworks. Use `Temporal` for dates and

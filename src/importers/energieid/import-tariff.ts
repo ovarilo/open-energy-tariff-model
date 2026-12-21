@@ -431,7 +431,7 @@ function versionStart(version: unknown, path: string, timeZone: string): Tempora
       'VERSION_START_NOT_LOCAL_MIDNIGHT',
       `${path}/start`,
       `Version start ${String(start)} is ${local.toString()} in ${timeZone}, not local midnight; ` +
-        'ETP versions take effect on local dates.',
+        'OETM versions take effect on local dates.',
     );
   }
   return local.toPlainDate();
@@ -459,7 +459,7 @@ function versionGroups(version: JsonObject, path: string, ctx: Context): Compone
         code,
         'UNSUPPORTED_FEATURE',
         `${path}/${member}`,
-        `${what} (${types}) have no ETP 0.1 dimension and are not carried.`,
+        `${what} (${types}) have no OETM 0.1 dimension and are not carried.`,
       );
     }
   }
@@ -569,7 +569,7 @@ function mapKnownFormula(formula: unknown, path: string, ctx: Context): Mapped {
           'FIXED_SUBSCRIPTION_CHARGE',
           'UNSUPPORTED_FEATURE',
           `${path}/period`,
-          `A periodic charge every ${JSON.stringify(formula['period'])} matches no ETP ` +
+          `A periodic charge every ${JSON.stringify(formula['period'])} matches no OETM ` +
             'subscription period (P1D, P1M, P1Y) and is not carried.',
         );
         return { kind: 'dropped' };
@@ -585,14 +585,14 @@ function mapKnownFormula(formula: unknown, path: string, ctx: Context): Mapped {
       return ctx.unknownPrice(
         'CONSUMPTION_TIERS',
         path,
-        'A tiered price (bands of consumption per band_period) has no ETP 0.1 representation (#89)',
+        'A tiered price (bands of consumption per band_period) has no OETM 0.1 representation (#89)',
       );
     case 'minimum':
     case 'maximum':
       return ctx.unknownPrice(
         'OTHER',
         path,
-        `A ${kind} of formulas over a billing period has no ETP 0.1 representation`,
+        `A ${kind} of formulas over a billing period has no OETM 0.1 representation`,
       );
     case 'meter_type':
       return mapMeterType(formula, path, ctx);
@@ -604,7 +604,7 @@ function powerBased(path: string, ctx: Context): Mapped {
     'POWER_BASED_CHARGE',
     'UNSUPPORTED_FEATURE',
     path,
-    'A capacity-based formula prices peak power (MW), which ETP 0.1 cannot carry (#88).',
+    'A capacity-based formula prices peak power (MW), which OETM 0.1 cannot carry (#88).',
   );
   return { kind: 'dropped' };
 }

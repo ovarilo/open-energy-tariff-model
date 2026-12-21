@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/features.schema.json",
-  "title": "Energy Tariff Pivot conformance feature catalog",
+  "title": "Open Energy Tariff Model conformance feature catalog",
   "description": "The features that conformance cases cite and that capability declarations claim (spec/conformance/README.md). A feature the specification does not define yet is listed as NOT_SPECIFIED, with the issues that track it.",
   "type": "object",
   "properties": {
     "specVersion": {
-      "description": "Version of the Energy Tariff Pivot the catalog describes.",
+      "description": "Version of the Open Energy Tariff Model the catalog describes.",
       "type": "string",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },

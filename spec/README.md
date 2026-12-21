@@ -1,20 +1,20 @@
-# Energy Tariff Pivot specification
+# Open Energy Tariff Model specification
 
-This directory holds the Energy Tariff Pivot (ETP): a neutral, JSON-based
+This directory holds the Open Energy Tariff Model (OETM): a neutral, JSON-based
 representation of electricity supply tariffs, their versions and the external
 calendars that select their prices. The current draft is
-[ETP 0.1](energy-tariff-pivot-0.1.md), an experimental release that may change
+[OETM 0.1](open-energy-tariff-model-0.1.md), an experimental release that may change
 incompatibly.
 
 ## Layout
 
-| Path                                                       | Content                                                                    |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [`energy-tariff-pivot-0.1.md`](energy-tariff-pivot-0.1.md) | The RFC: normative prose of ETP 0.1, with the semantic rules (Section 13). |
-| [`schemas/0.1/`](schemas/0.1/)                             | JSON Schemas (draft 2020-12) of the five document types and shared values. |
-| [`examples/0.1/`](examples/0.1/)                           | Synthetic worked examples, named `<schema>.<name>.json`.                   |
-| [`conformance/0.1/`](conformance/0.1/)                     | Language-independent conformance cases and their manifest.                 |
-| [`conformance/README.md`](conformance/README.md)           | Manifest format and how a case is judged.                                  |
+| Path                                                                 | Content                                                                     |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [`open-energy-tariff-model-0.1.md`](open-energy-tariff-model-0.1.md) | The RFC: normative prose of OETM 0.1, with the semantic rules (Section 13). |
+| [`schemas/0.1/`](schemas/0.1/)                                       | JSON Schemas (draft 2020-12) of the five document types and shared values.  |
+| [`examples/0.1/`](examples/0.1/)                                     | Synthetic worked examples, named `<schema>.<name>.json`.                    |
+| [`conformance/0.1/`](conformance/0.1/)                               | Language-independent conformance cases and their manifest.                  |
+| [`conformance/README.md`](conformance/README.md)                     | Manifest format and how a case is judged.                                   |
 
 Every schema has the `$id`
 `https://ovarilo.github.io/energy-tariff-ocpi/spec/<specVersion>/<name>.schema.json`.
@@ -77,7 +77,7 @@ rules of RFC Section 13 apply too.
 
 | Content                                                      | Licence                                                                       |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| RFC prose (`energy-tariff-pivot-*.md`)                       | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)                     |
+| RFC prose (`open-energy-tariff-model-*.md`)                  | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)                     |
 | JSON Schemas (`schemas/`)                                    | [Apache-2.0](../LICENSE), like the code                                       |
 | Examples and conformance cases (`examples/`, `conformance/`) | [CC0-1.0](../LICENSES/CC0-1.0.txt): synthetic data, no real offer or customer |
 
@@ -98,7 +98,7 @@ carries its `specVersion`. A new version adds new directories; the files of
 one version are never rewritten to describe another one.
 
 `specVersion` is `MAJOR.MINOR` (RFC Section 10.2). While the major version is
-0, any minor version may change incompatibly: ETP 0.x is a draft, not a stable
+0, any minor version may change incompatibly: OETM 0.x is a draft, not a stable
 interchange format. From 1.0 on, a minor version only adds optional members
 and values.
 
@@ -167,6 +167,6 @@ cases of that revision. A document or fixture kept outside this repository
 keeps the label of the revision it was checked against next to it; the
 document itself has no place for it.
 
-**No negotiation.** ETP 0.1 has no mechanism to declare, request or negotiate
+**No negotiation.** OETM 0.1 has no mechanism to declare, request or negotiate
 a revision. A consumer implements one revision and validates every
 `specVersion: "0.1"` document against it.
