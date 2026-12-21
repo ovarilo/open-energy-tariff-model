@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/manifest.schema.json",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/conformance/manifest.schema.json",
   "title": "Open Energy Tariff Model conformance manifest 1.x",
   "description": "A list of language-independent conformance cases (spec/conformance/README.md). Members and kinds this schema does not name are allowed, so that a consumer of manifest 1.x can skip what a later minor version adds.",
   "type": "object",

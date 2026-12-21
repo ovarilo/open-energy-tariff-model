@@ -10,6 +10,7 @@
     "conformance:matrix": "bun scripts/conformance-matrix.ts",
     "demo": "bun scripts/demo.ts",
     "fmt": "vp fmt",
+    "schemas:site": "bun scripts/build-schema-site.ts",
     "test": "vp test run",
     "test:bo4e-release": "BO4E_SCHEMAS_DIR=${BO4E_SCHEMAS_DIR:?set BO4E_SCHEMAS_DIR to src/bo4e_schemas of BO4E-Schemas v202607.1.0} MAKO_DIR=${MAKO_DIR:?set MAKO_DIR to a hupe1980/mako v0.53.0 checkout} vp test run tests/integration/bo4e-release.test.ts",
     "test:cre-source": "CRE_DATA_DIR=${CRE_DATA_DIR:?set CRE_DATA_DIR to a directory holding the downloaded CRE Option_*.csv files} vp test run tests/integration/cre-source.test.ts",

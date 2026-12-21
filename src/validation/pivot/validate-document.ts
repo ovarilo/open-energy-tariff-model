@@ -49,7 +49,7 @@ export type PivotValidationResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly errors: readonly PivotSchemaError[] };
 
-const ID_BASE = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
+const ID_BASE = 'https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/';
 
 // ajv ships CommonJS; under NodeNext the default import is `module.exports`.
 const ajv = new Ajv2020Module.default({ strict: true, allErrors: true });
