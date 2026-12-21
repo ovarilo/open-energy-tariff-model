@@ -17,7 +17,7 @@ Audit date: 2026-12-21, on `main` at `23a0c10` (50 commits, root `3bc3ac6`).
 | Tags and releases                            | One tag, `v0.1.0-alpha.1`, one pre-release without assets                                                                                                                                                                                          | No       |
 | CI artifacts                                 | None (`actions/artifacts`: 0). The workflow uploads none                                                                                                                                                                                           | No       |
 | CI logs                                      | 187 runs, which become readable once public. The workflow reads no secret and runs with `contents: read`; a sampled log shows only masked `GITHUB_TOKEN` lines and test names                                                                      | No       |
-| Actions secrets and variables                | Not readable from the audit environment: the maintainer checks Settings, Secrets and variables, Actions                                                                                                                                            | Yes      |
+| Actions secrets and variables                | None: the maintainer checked Settings on 2026-12-21 (no secret, variable or environment)                                                                                                                                                           | No       |
 | Issues, pull requests and comments           | 164 issues and pull requests, 141 comments: no local path; 10 pull request bodies link to a private claude.ai project thread, unreadable to anyone else                                                                                            | No       |
 
 ## Content and licences
@@ -34,16 +34,17 @@ Audit date: 2026-12-21, on `main` at `23a0c10` (50 commits, root `3bc3ac6`).
 
 ## Repository settings
 
-| Check                            | Result                                                                                                                                  | Blocking |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Workflow permissions             | `permissions: contents: read`, actions pinned by SHA, `persist-credentials: false`                                                      | No       |
-| Contribution guidance            | [CONTRIBUTING.md](../CONTRIBUTING.md): DCO, Conventional Commits, data rules                                                            | No       |
-| Security reporting               | [SECURITY.md](../SECURITY.md) added; private vulnerability reporting must be turned on after the switch (Settings, Code security)       | After    |
-| Branch protection on `main`      | Unavailable on a private repository of this plan (HTTP 403); set it right after the switch: pull request required, `check` job required | After    |
-| Schema hosting at the `$id` URLs | #109                                                                                                                                    | Yes      |
+| Check                            | Result                                                                                                                                                | Blocking |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Workflow permissions             | `permissions: contents: read`, actions pinned by SHA, `persist-credentials: false`                                                                    | No       |
+| Contribution guidance            | [CONTRIBUTING.md](../CONTRIBUTING.md): DCO, Conventional Commits, data rules                                                                          | No       |
+| Security reporting               | [SECURITY.md](../SECURITY.md) added; private vulnerability reporting must be turned on after the switch (Settings, Code security)                     | After    |
+| Branch protection on `main`      | Unavailable on a private repository of this plan (HTTP 403); set it right after the switch: pull request required, `check` job required               | After    |
+| Schema hosting at the `$id` URLs | #109 (PR #171). GitHub Pages needs a public repository on this plan: merge #171 before the switch, then set Settings, Pages, Source to GitHub Actions | After    |
 
 ## After the switch
 
 1. Open the repository, a file and the release in a private browser window, signed out.
-2. Turn on private vulnerability reporting and the branch protection above.
+2. Turn on private vulnerability reporting and the branch protection above, and set the Pages
+   source to GitHub Actions so the schemas are served at their `$id` URLs (#109).
 3. Check that the README's links resolve for an anonymous reader.
