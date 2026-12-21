@@ -22,9 +22,19 @@
 
 ### Added
 
+- Expose the OCPI helpers a rating consumer needs to check an exported tariff: `energyElementAt`,
+  `utcInstant`, `UNVERIFIABLE_RESTRICTIONS` and `exportedOcpiEnergyPrice`
+  ([#164](https://github.com/ovarilo/open-energy-tariff-model/issues/164)).
 - Serve every JSON Schema at its `$id` on GitHub Pages, deployed from the tag of each published
   release (`bun run schemas:site`, workflow `schemas-pages.yml`); live once the repository is
   public ([#109](https://github.com/ovarilo/open-energy-tariff-model/issues/109)).
+
+### Removed
+
+- **Breaking:** remove the client of the external pricing service, with its session guard and
+  charge-curve helpers, and the sample-session pricing of `tempo:live` and `tempo:refresh`:
+  rating stays outside this repository, which exports OCPI tariffs for any rating engine
+  ([#164](https://github.com/ovarilo/open-energy-tariff-model/issues/164)).
 
 ## [0.1.0-alpha.1] - 2026-12-20
 
@@ -237,13 +247,9 @@ implementation._
 - Export resolved schedules as OCPI 2.2.1 tariffs, one per period, and validate them: schema
   checks plus a coverage check that ENERGY elements price every local date exactly once.
 - Accept native OCPI 2.2.1 tariffs verbatim and report what an energy-model mapping would lose.
-- Price exported tariffs with the EV Charge Ledger estimate API, splitting sessions at every price
-  boundary; the end-to-end tests run only against a local Ledger
-  ([Ledger integration](docs/ledger-integration.md)).
 - Add `bun run demo`, which projects a Tempo contract onto an OCPI tariff and shows the pipeline
   stopping on a missing calendar day.
-- Document the architecture, the benchmark of existing tariff models, licensing and the
-  roadmap.
+- Document the architecture, the benchmark of existing tariff models and licensing.
 - Read live Tempo colours from the public Jour Tempo API as per-day observations (confirmed,
   provisional or unknown) with their source and authority. Only confirmed days reach the
   resolver, and days from a mirror source such as Jour Tempo only when the caller accepts them
@@ -253,7 +259,6 @@ implementation._
   uses today's and later Tempo days only from fresh data; stale data still serves past days and
   historical replays.
 - Add `bun run tempo:live`, which projects the latest confirmed Tempo days onto an OCPI tariff
-  and can price a sample session on a local Ledger
   ([Live Tempo observations](docs/tempo-live.md)), and the gated live suite
   `bun run test:jourtempo`.
 - Read Tempo colours from RTE's own API, the authoritative source, with your RTE Data
@@ -270,7 +275,7 @@ implementation._
   other content
   ([Refresh and events](docs/tempo-live.md#refresh-and-events)).
 - Add `bun run tempo:refresh`, which prints the refresh events and projections as JSON, once or
-  in watch mode, and can price a sample session per new revision on a local Ledger. It takes
+  in watch mode. It takes
   the same `--provider` sources as `tempo:live` (`rte`, `jourtempo`, `static`, comma lists).
 - Add a `daysOfWeek` condition to ETP 0.1 elements (RFC Section 4.6): a non-empty list of
   distinct days `MONDAY` to `SUNDAY`, matched on the civil local date of the priced instant in

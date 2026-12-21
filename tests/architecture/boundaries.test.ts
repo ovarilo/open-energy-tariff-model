@@ -67,10 +67,6 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: ['domain', 'integrations/http', 'integrations/jourtempo'],
     packages: [],
   },
-  'integrations/ledger': {
-    modules: [...CORE, 'exporters/ocpi', 'validation/ocpi', 'ocpi/v221'],
-    packages: ['decimal.js'],
-  },
   index: { modules: ['*'], packages: [] },
 };
 

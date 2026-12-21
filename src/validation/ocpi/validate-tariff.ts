@@ -7,10 +7,10 @@ import type { Tariff, TariffElement, TariffRestrictions } from '../../ocpi/v221/
 /**
  * Validation of OCPI 2.2.1 tariffs produced or consumed by this project.
  *
- * Beyond the JSON Schema, it checks what the EV Charge Ledger (ocpi-tariffs)
+ * Beyond the JSON Schema, it checks what a rating engine built on ocpi-tariffs
  * cannot warn about: a local minute covered by no ENERGY element is priced 0
  * silently, and a minute covered by several depends on element order. The
- * restrictions are evaluated like the Ledger does, at each minute of local
+ * restrictions are evaluated like ocpi-tariffs does, at each minute of local
  * wall-clock time: `start_time` inclusive, `end_time` exclusive (`00:00` is the
  * end of the day, an earlier `end_time` wraps), `start_date` inclusive,
  * `end_date` exclusive, `day_of_week`, each checked independently.

@@ -35,7 +35,7 @@ as 0-indexed month ranges. OETM 0.1 conditions select by calendar value, day of
 the week, time window and contract band, never by month. Importing the default
 rate would misprice the season, so the importer refuses the entry
 (`SEASONAL_RATES`); that refusal, not the pivot, is what keeps a seasonal
-entry away from the OCPI exporter and the Ledger. Two Taipower entries are affected at this revision, and
+entry away from the OCPI exporter and a rating engine. Two Taipower entries are affected at this revision, and
 URDB imports already flatten seasons upstream ("used January" in their notes).
 Proposal: a recurring annual condition (months, or month-day ranges) evaluated
 on the civil local date, like `daysOfWeek`.

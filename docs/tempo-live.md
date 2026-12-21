@@ -188,15 +188,13 @@ A file that is not JSON, or carries another version, is an error; it is never re
 
 ```sh
 mise exec -- bun run tempo:live -- [--provider NAME[,NAME…]] [--from YYYY-MM-DD --to YYYY-MM-DD]
-  [--accept-mirror] [--state state.json] [--ledger-url http://localhost:18080]
+  [--accept-mirror] [--state state.json]
   [--interval SECONDS [--window HH:MM-HH:MM|rte [--outside-interval SECONDS]]]
 ```
 
 One refresh, then the projection of the synthetic Tempo 6 kVA Gladys contract (the demo's
 fixture) onto an OCPI 2.2.1 tariff. It prints the excluded days, the conversion report,
-`start_date_time`/`end_date_time`, the OCPI validation and the tariff. With `--ledger-url`, it
-prices a sample session (up to two hours at 7 kW from the first schedule interval) through
-`estimateProjected` and prints the Ledger total.
+`start_date_time`/`end_date_time`, the OCPI validation and the tariff.
 
 | Option               | Effect                                                                                                           |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -205,7 +203,6 @@ prices a sample session (up to two hours at 7 kW from the first schedule interva
 | (no range)           | 7 tariff days ending before the first day from today that is not `CONFIRMED`, at most after tomorrow             |
 | `--accept-mirror`    | Use mirror days; without it, Jour Tempo days are excluded and the run stops                                      |
 | `--state`            | Keep observations in a JSON file between runs; otherwise in memory                                               |
-| `--ledger-url`       | Price a sample session on a running EV Charge Ledger                                                             |
 | `--provider rte`     | RTE (see [RTE setup](#rte-setup)); a comma list such as `rte,jourtempo` feeds one cache                          |
 | `--interval`         | Refresh and project again every that many seconds (integer from 1 to 86400), until Ctrl+C                        |
 | `--window`           | With `--interval`, run only inside this daily window (Europe/Paris); see [Collection window](#collection-window) |
@@ -233,9 +230,9 @@ season alone produce a tariff only when Jour Tempo's CSV answered with a valid `
 
 | Exit code | Meaning                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------- |
-| 0         | Tariff projected (and priced, with `--ledger-url`)                                                      |
+| 0         | Tariff projected                                                                                        |
 | 2         | Refused: no observation, mirror days not accepted, no `publishedAt`, or the projection is `UNSUPPORTED` |
-| 1         | Ledger failure, no priced period, or an unexpected error (see below)                                    |
+| 1         | An unexpected error (see below)                                                                         |
 | 64        | Invalid arguments                                                                                       |
 | 64        | `--provider rte` without `RTE_CLIENT_ID` or `RTE_CLIENT_SECRET` (nothing is requested)                  |
 
@@ -359,7 +356,7 @@ projection's `history`, which is append-only.
 
 The refresh state is not a financial archive. A revision records its tariff id, content hash,
 `definitionVersion` and `last_updated`, not the OCPI tariff itself, so a restart cannot rebuild a
-previous tariff from it. Archive the applied tariff where it is billed: in the EV Charge Ledger,
+previous tariff from it. Archive the applied tariff where it is billed: in the billing system,
 or on the caller's side when it delivers the `projection.updated` tariff. The recorded id and
 content hash (`tariffContentHash`) tell whether an archived tariff is that revision.
 
@@ -403,7 +400,6 @@ mise exec -- bun run tempo:refresh -- --provider rte --watch --interval 600 --wi
 mise exec -- bun run tempo:refresh -- [--provider NAME[,NAME…]] [--accept-mirror]
   [--subscriptions <file>] [--state <file>]
   [--watch [--interval <seconds>] [--window HH:MM-HH:MM|rte [--outside-interval <seconds>]]]
-  [--ledger-url http://localhost:18080]
 ```
 
 It refreshes the range from the earliest period start to the latest period end of the
@@ -420,14 +416,13 @@ omit their schedule.
 | `--interval`         | With `--watch`, a whole number of seconds from 300 (the cache's minimum refresh interval, and the default) to 86400 (one day)                                                                                                                                |
 | `--window`           | With `--watch`, refresh every `--interval` seconds inside this daily window only; see [Collection window](#collection-window)                                                                                                                                |
 | `--outside-interval` | With `--window`, also refresh this often outside it (300 to 86400 s)                                                                                                                                                                                         |
-| `--ledger-url`       | Price one sample session (up to two hours at 7 kW from the start of the period) per projection published by this refresh, under `samples`                                                                                                                    |
 
-| Exit code | Meaning                                                                                                                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0         | Every projection is published or unchanged                                                                                                                                                                                                                    |
-| 1         | A Ledger sample failed or priced nothing, or an unexpected error (stack trace on stderr), such as a `--state` or refresh state file that cannot be read, is not JSON, holds another version or a malformed `calendar` or `lastEventIds`, or cannot be written |
-| 2         | No Ledger failure, but a projection could not be published (see its `reason`)                                                                                                                                                                                 |
-| 64        | Invalid arguments or subscriptions, or `--provider rte` without `RTE_CLIENT_ID` or `RTE_CLIENT_SECRET` (nothing is requested)                                                                                                                                 |
+| Exit code | Meaning                                                                                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | Every projection is published or unchanged                                                                                                                                                                       |
+| 1         | An unexpected error (stack trace on stderr), such as a `--state` or refresh state file that cannot be read, is not JSON, holds another version or a malformed `calendar` or `lastEventIds`, or cannot be written |
+| 2         | A projection could not be published (see its `reason`)                                                                                                                                                           |
+| 64        | Invalid arguments or subscriptions, or `--provider rte` without `RTE_CLIENT_ID` or `RTE_CLIENT_SECRET` (nothing is requested)                                                                                    |
 
 In watch mode the exit code is that of the last refresh; an unexpected error ends the watch at
 once with exit code 1.
@@ -505,11 +500,6 @@ conversion report are elided.
 
 Running the same refresh again an hour later prints no event and reports the projection
 `UNCHANGED`.
-
-`bun run test:ledger` includes an end-to-end check of this flow: the refreshed revision and its
-correction are priced on a running Ledger, and the previous revision, priced again from the
-tariff the test kept from the first refresh, keeps its amount. The refresh state only ties that
-tariff to the recorded revision through its id and content hash; it does not restore it.
 
 ## Licensing
 

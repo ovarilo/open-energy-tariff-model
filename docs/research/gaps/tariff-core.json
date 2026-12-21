@@ -8,7 +8,7 @@
     "expectedSemantics": "A component applies only on local dates whose MM-DD lies in a half-open, possibly year-wrapping range, every year.",
     "currentOetm": "No condition expresses it. Splitting versions by season works only for bounded versions and multiplies versions. The importer refuses the version (SEASONAL_COMPONENT, UNSUPPORTED_FEATURE).",
     "proposedSpecChange": "Add a `dateRanges` (or `seasons`) condition of recurring MM-DD half-open ranges, evaluated on the civil local date like daysOfWeek.",
-    "impact": "Gladys and OCPI importers unaffected. The OCPI exporter would need to expand seasons into dated restrictions; the Ledger is unaffected.",
+    "impact": "Gladys and OCPI importers unaffected. The OCPI exporter would need to expand seasons into dated restrictions; a rating engine is unaffected.",
     "severity": "major"
   },
   {
@@ -80,7 +80,7 @@
     "expectedSemantics": "A household contract is a sequence of [from, to) segments, each pinned to a frozen plan version (and a catalogue reference), which survive catalogue withdrawal.",
     "currentOetm": "§5: no segments, one tariffPlanId, no version or content-hash pin (open question #21). The importer returns one (plan, contract) pair per segment with the segment dates beside them, reported EFFECTIVE_DATES/UNSUPPORTED_FEATURE; the upstream segment-split test (tests/test_bill.py#L281-L318) cannot be expressed as one OETM document.",
     "proposedSpecChange": "Contract `segments[{from, to?, tariffPlanId, versionContentHash?}]`, the version pinned by its §10.1 content identity.",
-    "impact": "Gladys/OCPI produce single-segment contracts, unaffected. The Ledger would need to accept segmented contracts.",
+    "impact": "Gladys/OCPI produce single-segment contracts, unaffected. A rating engine would need to accept segmented contracts.",
     "severity": "major"
   },
   {
@@ -104,7 +104,7 @@
     "expectedSemantics": "The later harvest replaces the earlier one for the same effective date.",
     "currentOetm": "§8.2 says a correction is a new plan revision with a new content hash, but ETP-SEM-006 forbids two versions on one date and nothing orders revisions; tariff-core has no publication date or supersession link either. The importer refuses (CONFLICTING_VERSIONS) rather than pick by retrieved_at.",
     "proposedSpecChange": "Optional per-version `supersedes` (content identity of the replaced version) and `publishedAt`, so a set of versions can be merged deterministically.",
-    "impact": "Gladys rows have the same problem when a release rewrites a past row; the Ledger stores plan revisions whole and is unaffected.",
+    "impact": "Gladys rows have the same problem when a release rewrites a past row; a rating engine stores plan revisions whole and is unaffected.",
     "severity": "major"
   },
   {

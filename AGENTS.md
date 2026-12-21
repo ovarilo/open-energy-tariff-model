@@ -22,9 +22,7 @@ Run everything through `mise exec`: the code relies on Node 26's native
 `Temporal` (pinned in mise.toml); other runtimes are tracked in #37.
 
 Gated suites, skipped by `bun run test`; run the matching one when touching the
-exporter, the pipeline, `refresh` or the Ledger client: `test:ledger` (local EV
-Charge Ledger at `LEDGER_URL`, see [docs/ledger-integration.md](docs/ledger-integration.md)),
-`test:cre-source` (`CRE_DATA_DIR`) and `test:gladys-release`
+exporter, the pipeline or `refresh`: `test:cre-source` (`CRE_DATA_DIR`) and `test:gladys-release`
 (`GLADYS_CONTRACTS_JSON`), see [fixtures/README.md](fixtures/README.md).
 Run the matching real-source suite when touching an importer:
 `test:tariff-core-release` (`TARIFF_CORE_PLAN_JSON`), `test:bo4e-release`
@@ -49,10 +47,10 @@ Layout: core `src/domain` (OETM 0.1 types, no I/O), `resolution` and
 `tests/architecture/boundaries.test.ts` (ADR 0002);
 `calendar-sync` caches calendar observations; `refresh` turns calendar changes
 into events and new projection revisions; network code lives only in
-`integrations` (`ledger`, `http`, `jourtempo`, `rte`).
+`integrations` (`http`, `jourtempo`, `rte`).
 
-- Do not implement rating or billing: amounts are computed by the EV Charge
-  Ledger and `ocpi-tariffs`.
+- Do not implement rating or billing: amounts are computed outside this
+  repository, by OCPI rating engines such as those built on `ocpi-tariffs`.
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
 - Every importer and exporter returns a conversion report (`LOSSLESS`,
   `PARTIAL`, `UNSUPPORTED`) and never drops a feature silently.
@@ -65,9 +63,6 @@ into events and new projection revisions; network code lives only in
 - Keep domain code free of I/O and frameworks. Use `Temporal` for dates and
   `decimal.js` for prices; never use binary floating point for money.
 - Keep tariff definitions separate from calendar observations.
-- Price projected tariffs with `estimateProjected()` (schedule and
-  `vatRatePercent` required); keep `estimate()` for native OCPI tariffs and
-  tests that document Ledger behaviour.
 
 ## Parallel importer or exporter PRs
 
