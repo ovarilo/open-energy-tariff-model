@@ -199,8 +199,8 @@ In outline:
 - the Ledger client and session splitting; the refresh layer, including `canonicalJson` and
   `contentHash`.
 
-The package is private at version 0.0.0 and unpublished: the list makes the surface reviewable,
-it does not promise stability.
+The package is unpublished and experimental (#165): the list makes the surface reviewable, it
+does not promise stability.
 
 ## Calendar observations
 

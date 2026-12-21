@@ -1,105 +1,210 @@
 # Open Energy Tariff Model (OETM)
 
-Experimental interoperability layer for energy supply tariffs, part of the Ovarilo ecosystem. It
-holds:
+[![CI](https://github.com/ovarilo/open-energy-tariff-model/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ovarilo/open-energy-tariff-model/actions/workflows/ci.yml)
+[![Code licence: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
+[![Specification licence: CC BY 4.0](https://img.shields.io/badge/spec-CC%20BY%204.0-lightgrey)](LICENSES/CC-BY-4.0.txt)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange)](#status)
 
-1. the **Open Energy Tariff Model (OETM)** specification: a neutral, JSON-based representation of
-   electricity supply tariffs, their versions and the external calendars (such as the French
-   Tempo day colours) that select their prices, with JSON Schemas, examples and conformance
-   cases ([`spec/`](spec/README.md));
-2. its **TypeScript reference implementation**: importers from existing representations
-   (Gladys energy-contracts v1 and v2, native OCPI 2.2.1 tariffs), validation, resolution over a
-   bounded period, and an **OCPI 2.2.1 exporter** producing time-bounded tariffs that EV
-   charging software, such as the [EV Charge Ledger](https://github.com/juherr/ev-charge-ledger),
-   can price.
+An open, vendor-neutral model for electricity supply tariffs, with a TypeScript reference
+implementation. OCPI is one adapter among others, not the model itself.
 
-It deliberately does **not** provide a rating engine, a billing engine or a tariff catalogue.
-Amounts are computed by the Ledger and its Rust dependency
-[`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs); catalogues stay with their existing
-maintainers.
+## Status
 
-> Status: **OETM 0.1 is a draft RFC**, experimental and not stable: it may change incompatibly.
-> The package is private at version 0.0.0 and no API is stable.
+> **Alpha, not stable.** OETM 0.1 is an experimental draft RFC; it is not community-approved and
+> may change incompatibly in any 0.x revision. The reference implementation has no stable API.
+> Feedback from tariff-format maintainers and implementers is welcome
+> ([Feedback](#feedback)).
 
-## Quick start
+- Latest published revision: [`v0.1.0-alpha.1`](https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.1)
+  (2026-12-20, published under the former name Energy Tariff Pivot, ETP).
+- In preparation on `main`: `0.1.0-alpha.2` ([changelog](CHANGELOG.md#unreleased)).
+- The package is not published on npm yet; its distribution as `@ovarilo/oetm` is tracked in
+  [#165](https://github.com/ovarilo/open-energy-tariff-model/issues/165).
+
+## The problem
+
+Every tariff project defines its own model, and each covers a different part of the problem:
+supplier catalogues have offers and versions, home-automation tools have categorical calendars
+such as the French Tempo day colours, energy-market standards have taxes and network charges,
+community datasets have per-entry licensing. No two families share a model, so a tariff written
+for one cannot be read by another without a custom converter that often loses or invents data
+silently (a missing Tempo colour read as a blue day, a missing price read as zero). The
+[benchmark](docs/research/benchmark.md) records what was compared.
+
+## Scope
+
+OETM describes **prices**, not bills. Version 0.1 defines five JSON document types:
+
+| Document                      | Content                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Tariff plan                   | A public offer, its successive immutable versions and their price components             |
+| Contract                      | The private parameters of one subscription (subscribed power, off-peak windows)          |
+| Calendar observation snapshot | Observed values of an external calendar, such as Tempo colours, with their provenance    |
+| Resolved schedule             | The prices that apply over a bounded period, with explicit gaps where a value is unknown |
+| Conversion report             | What a converter kept, lost, assumed or refused (`LOSSLESS`, `PARTIAL`, `UNSUPPORTED`)   |
+
+Prices are decimal strings, dates use time zones and tariff days explicitly, and an unknown
+calendar value or price is a gap, never a default.
+
+### Non-goals
+
+- **No rating or billing engine.** Amounts are computed by consumers of the exported tariffs,
+  for example OCPI rating libraries such as [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs).
+- **No tariff catalogue.** Catalogues stay with their maintainers; the fixtures here exist for
+  tests and conformance only.
+- **No private customer data.** Contracts are private by definition and never published.
+- **No transport protocol.** OETM is a document format; OCPI and others carry tariffs.
+
+## Architecture
+
+The repository holds two things, kept separate:
+
+1. **The specification** ([`spec/`](spec/README.md)), normative and language-independent: the
+   RFC, JSON Schemas, synthetic examples and conformance cases.
+2. **The reference implementation** ([`src/`](src/index.ts)), which follows the specification:
+   it is not normative.
+
+```text
+ source formats            OETM 0.1 core                        targets
+ ───────────────     ─────────────────────────────────     ─────────────────
+ Gladys, OCPI,   →   importers → plan + contract       →   OCPI 2.2.1 exporter
+ tariff-core,        validation (schema, ETP-SEM rules)    (time-bounded tariffs)
+ BO4E, EnergieID,    resolution over calendar snapshots
+ open-energy-        → resolved schedule
+ tariffs             every step → conversion report
+```
+
+Module boundaries are enforced by tests ([ADR 0002](docs/adr/0002-internal-modules-and-dependency-rules.md));
+network code lives only in `src/integrations`. Details: [architecture](docs/architecture.md).
+
+## Specification
+
+- RFC: [OETM 0.1](spec/open-energy-tariff-model-0.1.md) (CC BY 4.0), with its semantic rules
+  `ETP-SEM-NNN` (identifiers keep the former name, RFC Section 10.4).
+- JSON Schemas (draft 2020-12): [`spec/schemas/0.1/`](spec/schemas/0.1/). Each `$id` is
+  `https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/<name>.schema.json`; the schemas
+  are served there once the repository is public and a revision is released
+  ([ADR 0007](docs/adr/0007-serve-schemas-at-their-id.md)). Until then, use the files of the
+  release tag.
+- Examples: [`spec/examples/0.1/`](spec/examples/0.1/); conformance cases:
+  [`spec/conformance/`](spec/conformance/README.md).
+- Revisions, tags and the change policy: [spec/README.md](spec/README.md#versioning) and
+  [ADR 0003](docs/adr/0003-etp-draft-revision-policy.md).
+- Open questions: [RFC Annex E](spec/open-energy-tariff-model-0.1.md#annex-e-open-questions).
+
+## Reference implementation
+
+TypeScript, ESM, running on Node 26 for its native `Temporal` (other runtimes:
+[#37](https://github.com/ovarilo/open-energy-tariff-model/issues/37)); prices use `decimal.js`,
+never binary floating point. The public API is the explicit list in [`src/index.ts`](src/index.ts),
+experimental.
 
 ```sh
-mise install
+git clone https://github.com/ovarilo/open-energy-tariff-model.git
+cd open-energy-tariff-model
+mise install                                # Node 26 and Bun, pinned in mise.toml
 mise exec -- bun install --frozen-lockfile
-mise exec -- bun run check
-mise exec -- bun run test
+mise exec -- bun run check                  # formatting, lint, type check
+mise exec -- bun run test                   # offline suite
+```
+
+Without [mise](https://mise.jdx.dev/), install the Node and Bun versions of
+[`mise.toml`](mise.toml) and run the same `bun` commands.
+
+### Supported sources
+
+From the [compatibility matrix](docs/compatibility/matrix.md), generated by
+`bun run conformance:matrix` from conformance cases that pass. A feature not listed for a
+component is either supported or not evaluated; the matrix has the full detail.
+
+| Component                                                                                         | Cases   | Losses and refusals reported by the matrix                                                                                                       |
+| ------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Gladys energy-contracts v1](docs/sources/gladys.md) importer                                     | 6/6     | None                                                                                                                                             |
+| [Gladys energy-contracts v2](docs/sources/gladys.md) importer                                     | 8/8     | Supported with loss for 13 features (calendars, time windows, versions, composition, subscription); time zones unsupported (the format has none) |
+| [OCPI 2.2.1](docs/sources/ocpi-2.2.1.md) importer                                                 | 40/40   | Supported with loss: price components, effective dates, unknown prices, schedule gaps, closed dimension set                                      |
+| [tariff-core](docs/sources/tariff-core.md) importer                                               | 6/6     | Unknown prices supported with loss                                                                                                               |
+| [BO4E / mako](docs/sources/bo4e.md) importer                                                      | 7/7     | None                                                                                                                                             |
+| [EnergieID energy-cost](docs/sources/energieid.md) importer                                       | 6/6     | None                                                                                                                                             |
+| [open-energy-tariffs](docs/sources/open-energy-tariffs.md) importer (a dataset, read as a source) | 6/6     | None                                                                                                                                             |
+| OCPI 2.2.1 exporter                                                                               | 33/33   | Arbitrary precision supported with loss (OCPI numbers); schedule gaps unsupported (a gap stops the export)                                       |
+| OCPI 2.2.1 native passthrough                                                                     | 21/21   | Passthrough only: a native tariff is emitted again byte for byte                                                                                 |
+| Reference core (validation, resolution, identity)                                                 | 156/156 | 9 features not evaluated, all outside 0.1 (for example demand charges, dynamic prices, tax rates)                                                |
+
+"None" means no reported loss among the features evaluated, not full coverage: each source
+document lists what its format cannot express.
+
+## Example: Tempo → OETM → OCPI
+
+Offline, from a clone, with the synthetic Tempo 6 kVA Gladys contract and a real sample of
+Tempo colours (« RTE, via Jour Tempo », Licence Ouverte 2.0):
+
+```sh
 mise exec -- bun run demo
 ```
 
-Run everything through `mise exec`: the code relies on Node 26's native `Temporal`.
+1. **Import**: the Gladys v1 contract becomes an OETM tariff plan and contract terms, with a
+   conversion report (`PARTIAL`: Gladys states no time zone, no price basis, and the
+   subscription is not projected). An equivalent plan is in
+   [`spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json`](spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json).
+2. **Resolve**: the plan is resolved over tariff days 2026-03-27 to 2026-03-31 against the
+   colour snapshot, with the Tempo day starting at 06:00 Europe/Paris and the daylight saving
+   change of 2026-03-29.
+3. **Export**: the schedule becomes one OCPI 2.2.1 tariff, prices excluding VAT from an explicit
+   20 % rate, checked by a validator that every local date is covered exactly once.
+4. **Missing value**: the demo runs again with one colour removed and stops with
+   `UNSUPPORTED` instead of guessing a colour.
 
-`bun run demo` projects the EDF Tempo 6 kVA contract onto an OCPI 2.2.1 tariff over real Tempo
-colours, prints the conversion report and the tariff, then shows the same pipeline stopping on a
-missing calendar day. `bun run tempo:live` and `bun run tempo:refresh` read live Tempo colours
+Live Tempo colours: `bun run tempo:live` and `bun run tempo:refresh`
 ([Live Tempo observations](docs/tempo-live.md)).
-
-`bun run test` skips the gated suites, which need a local service, downloaded data or
-credentials: `test:ledger` (a local EV Charge Ledger, see
-[Ledger integration](docs/ledger-integration.md)), `test:cre-source` and `test:gladys-release`
-(see [fixtures/README.md](fixtures/README.md)), `test:jourtempo` and `test:rte` (live APIs).
-
-## What works
-
-- **Specification**: the [OETM 0.1 draft](spec/open-energy-tariff-model-0.1.md) with JSON Schemas for
-  tariff plans, contracts, calendar observation snapshots, resolved schedules and conversion
-  reports, synthetic examples, and conformance cases run by `tests/spec`.
-- **Validation**: schema validation and the semantic rules (`ETP-SEM-NNN`) of the RFC.
-- **Gladys import**: a Gladys energy-contracts v1 or v2 contract into an OETM plan and contract
-  terms, with a conversion report (tax-included basis, integer scaling, inclusive end dates; for
-  v2, first-match rules, back-filled spans and calendar fallbacks, see
-  [docs/sources/gladys.md](docs/sources/gladys.md)).
-- **Native OCPI import**: OCPI 2.2.1 tariffs kept verbatim for passthrough, emitted again byte
-  for byte from their bytes (RFC Section 12.4), and mapped to an OETM plan with OCPI's first-match
-  order and every loss reported.
-- **Resolution**: BASE, HP/HC and Tempo resolved over a bounded period, with the Tempo 06:00 day
-  start and daylight saving time changes; component groups compose as `EXCLUSIVE`,
-  `FIRST_MATCH` or `SUM`; a missing calendar value or price is a gap, never a default.
-- **OCPI 2.2.1 export**: one tariff per period, excl.-VAT prices from an explicit VAT rate, and a
-  validator that checks the schema and that ENERGY elements cover every local date exactly once.
-- **Conformance**: language-independent cases for the pivot and for each source format
-  (conversion, export and round-trip cases), and a
-  [compatibility matrix](docs/compatibility/README.md) generated from the passing cases.
-- **Live Ledger pricing**: exported tariffs priced by the EV Charge Ledger estimate API, with
-  sessions split at every price boundary; `estimateProjected` refuses a session that would be
-  mispriced.
 
 ## Known limitations
 
-- Implementation limitations (unresolved subscription charges, OCPI features mapped as losses,
-  daylight saving boundaries) and what comes next: the
-  [milestones](https://github.com/ovarilo/open-energy-tariff-model/milestones) and their issues.
-- OCPI 2.2.1: a tariff without `start_date_time` starts on 1970-01-01 with a reported loss,
-  `last_updated` is read as the publication instant, and a tariff handed over already parsed
-  cannot reveal digits lost before the import; unknown prices are gaps, never zero
+- The specification is a draft: open questions are listed in
+  [RFC Annex E](spec/open-energy-tariff-model-0.1.md#annex-e-open-questions), and features such as
+  dynamic prices, demand charges and tax rates are outside 0.1.
+- Subscription charges are not projected to OCPI; the OCPI export needs an explicit VAT rate.
+- OCPI 2.2.1 import: a tariff without `start_date_time` starts on 1970-01-01 with a reported
+  loss, `last_updated` is read as the publication instant, and a tariff handed over already
+  parsed cannot reveal digits lost before the import
   ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
-- Open questions of the specification: [RFC Annex E](spec/open-energy-tariff-model-0.1.md#annex-e-open-questions).
-- Temporal semantics, VAT conversion and the OCPI projection:
-  [architecture](docs/architecture.md#temporal-semantics).
-- Ledger-side behaviours the export works around (one tariff per session, unmatched periods
-  priced at zero, restrictions evaluated at the start of each period):
-  [Ledger integration](docs/ledger-integration.md#observed-ledger-behaviours).
+- Gated suites (`test:*-release`, `test:jourtempo`, `test:rte` and others) need a local
+  service, downloaded data or credentials, and do not run in CI
+  ([AGENTS.md](AGENTS.md#commands), [fixtures/README.md](fixtures/README.md)).
+- Temporal semantics and VAT conversion: [architecture](docs/architecture.md#temporal-semantics).
 
-## Documentation
+## Roadmap
 
-- [Specification](spec/README.md) and [architecture decision records](docs/adr/README.md)
-- [Architecture](docs/architecture.md)
-- [Licensing](docs/licensing.md)
-- [Ledger integration](docs/ledger-integration.md)
-- [Research and benchmark](docs/research/README.md)
-- [Fixtures and their sources](fixtures/README.md)
-- [Contributing](CONTRIBUTING.md)
+Planned work is tracked in [issues](https://github.com/ovarilo/open-energy-tariff-model/issues)
+and [milestones](https://github.com/ovarilo/open-energy-tariff-model/milestones). The next steps
+are the first public alpha ([#167](https://github.com/ovarilo/open-energy-tariff-model/issues/167))
+and compatible schema additions in `0.1.0-alpha.2`.
+
+## Feedback
+
+OETM only becomes a shared model if other maintainers shape it. Open an
+[issue](https://github.com/ovarilo/open-energy-tariff-model/issues) to report a tariff your
+format carries that OETM 0.1 cannot express, a conversion that loses data, or a disagreement with
+the RFC. A converter for another format is welcome: the conformance manifests and the
+[compatibility matrix](docs/compatibility/README.md) explain how a component declares and proves
+what it supports.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): Developer Certificate of Origin sign-off, Conventional
+Commits, tests first, synthetic fixtures only. Decisions are recorded as
+[ADRs](docs/adr/README.md). Report a vulnerability privately as described in
+[SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Licence
 
-Code and JSON Schemas are licensed under [Apache-2.0](LICENSE). The RFC prose under `spec/` is
-licensed under [CC-BY-4.0](LICENSES/CC-BY-4.0.txt). Fixtures, examples and conformance cases are
-synthetic data released under [CC0-1.0](LICENSES/CC0-1.0.txt), except a real Tempo colour sample
-that keeps the Licence Ouverte 2.0 and the attribution « RTE, via Jour Tempo »; see
-[fixtures/LICENSE.md](fixtures/LICENSE.md). Real tariff data (CRE, Gladys) is not redistributed:
-opt-in tests read it from downloaded files, as described in
-[fixtures/README.md](fixtures/README.md). Details: [docs/licensing.md](docs/licensing.md).
+| Item                                                      | Licence                             |
+| --------------------------------------------------------- | ----------------------------------- |
+| Code and JSON Schemas                                     | [Apache-2.0](LICENSE)               |
+| RFC prose under `spec/`                                   | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+| Synthetic fixtures, examples and conformance cases        | [CC0-1.0](LICENSES/CC0-1.0.txt)     |
+| Real Tempo colour sample (« RTE, via Jour Tempo »)        | Licence Ouverte 2.0                 |
+| Copied upstream examples (EnergieID, open-energy-tariffs) | Their upstream licence              |
+
+Exceptions are listed in [fixtures/LICENSE.md](fixtures/LICENSE.md). Real tariff data (CRE,
+Gladys) is not redistributed: opt-in tests read it from downloaded files. OCPI is a conceptual
+reference only; no OCPI text is copied. Details: [docs/licensing.md](docs/licensing.md).
