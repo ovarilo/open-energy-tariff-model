@@ -15,6 +15,10 @@
   codes, conformance case ids and extension URIs keep their ETP form, so every 0.1 document and
   report stays valid (RFC §10.4, ADR 0006)
   ([#163](https://github.com/ovarilo/open-energy-tariff-model/issues/163)).
+- Rewrite the README around OETM as a vendor-neutral model: problem, scope and non-goals,
+  architecture, supported sources from the compatibility matrix, an offline
+  Tempo → OETM → OCPI walkthrough and the alpha status
+  ([#166](https://github.com/ovarilo/open-energy-tariff-model/issues/166)).
 
 ### Added
 
