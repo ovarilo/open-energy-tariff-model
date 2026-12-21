@@ -66,7 +66,7 @@ export function contentHash(value: unknown): string {
 }
 
 /**
- * Content identity of a tariff plan version (ETP 0.1 §10.1): lowercase hex
+ * Content identity of a tariff plan version (OETM 0.1 §10.1): lowercase hex
  * SHA-256 of the UTF-8 bytes of the version object, as it appears in the plan
  * and every member included, serialised with RFC 8785.
  */
@@ -75,7 +75,7 @@ export function versionContentHash(version: TariffPlanVersion): string {
 }
 
 /**
- * Content identity of a plan revision (ETP 0.1 §10.1): lowercase hex SHA-256
+ * Content identity of a plan revision (OETM 0.1 §10.1): lowercase hex SHA-256
  * of the UTF-8 bytes of the whole plan document serialised with RFC 8785.
  */
 export function planContentHash(plan: TariffPlan): string {

@@ -1,4 +1,4 @@
-# BO4E and hupe1980/mako: ETP 0.1 gaps
+# BO4E and hupe1980/mako: OETM 0.1 gaps
 
 Found while writing `src/importers/bo4e/` (issue #65) against BO4E-Schemas
 `v202607.1.0` (`fb4a8ab`), mako `v0.53.0` (`8ddaf4f`) and billing `v0.20.0`
@@ -6,7 +6,7 @@ Found while writing `src/importers/bo4e/` (issue #65) against BO4E-Schemas
 [bo4e.json](bo4e.json); the mapping is in
 [docs/sources/bo4e.md](../../sources/bo4e.md). Gap fixtures live in
 `fixtures/sources/bo4e/gaps/`: they are source documents the importer refuses,
-imports with losses or reads under an assumption, not ETP documents and not
+imports with losses or reads under an assumption, not OETM documents and not
 conformance cases.
 
 ## Major
@@ -15,13 +15,13 @@ conformance cases.
 `Umschaltzeit.umschaltzeit` is `format: time`, which JSON Schema reads as
 RFC 3339 full-time with a required offset (`com/Umschaltzeit.json:53`; the gated
 test shows `06:00:00` fails the schema). German switching times are legal local
-time, so `06:00:00+01:00` read literally is 07:00 in summer. ETP windows are wall
+time, so `06:00:00+01:00` read literally is 07:00 in summer. OETM windows are wall
 clock (§3.3); the importer reads the offset time as wall clock and reports a
 price-affecting `ASSUMPTION`, so every BO4E time-of-use tariff imports PARTIAL.
-No ETP change proposed; BO4E should say which reading it means.
+No OETM change proposed; BO4E should say which reading it means.
 
 **BO4E-GAP-002 — No public-holiday condition** (missing pivot concept).
-`Wiederholungstyp.FEIERTAGS` plus a free-text `feiertagskalender`. ETP has no
+`Wiederholungstyp.FEIERTAGS` plus a free-text `feiertagskalender`. OETM has no
 holiday condition and no precedence inside an EXCLUSIVE group; a holiday
 calendar reference would work but needs snapshots of a computed calendar, the
 design §4.6 rejected for weekdays. Proposed: a `holidays` condition naming a
@@ -35,7 +35,7 @@ Saturday. `daysOfWeek` can express either reading, so the importer refuses
 
 **BO4E-GAP-004 — No recurring seasonal condition** (missing pivot concept).
 BO4E seasons are named by a free-text `saisonprofil`; mako's `seasonal_prices`
-are month bands chosen by the month of the billing period's first day. ETP
+are month bands chosen by the month of the billing period's first day. OETM
 versions are one-off date ranges. Proposed: a `monthsOfYear` condition (or
 recurring local date ranges). The importer refuses multi-season schemes
 (`SEASONAL_SWITCHING`) and carries mako seasonal prices as null.
@@ -43,7 +43,7 @@ recurring local date ranges). The importer refuses multi-season schemes
 **BO4E-GAP-005 — Tiers selected by annual consumption** (missing pivot
 concept). billingd selects one Preisstaffel by the contract's
 `jahresverbrauch_kwh`; BO4E's own `staffelgrenzeBis` text says both
-"exclusive" and "(inclusive)". ETP has neither tiers nor that contract
+"exclusive" and "(inclusive)". OETM has neither tiers nor that contract
 quantity. The importer carries the price as null (`CONSUMPTION_TIERS`), so
 resolution reports `UNKNOWN_PRICE` instead of tier 1 (the overcharge billingd's
 own comment warns about). Proposed: a contract annual-consumption parameter and
@@ -100,11 +100,11 @@ an informative applicability block. Fixture: `gaps/tarif-two-regions.json`
 does not flatten them.
 
 **BO4E-GAP-014 — Provisional prices** (missing pivot concept):
-`Preisstatus.VORLAEUFIG` has no ETP marker; carried as final, `UNMAPPED_FIELD`.
+`Preisstatus.VORLAEUFIG` has no OETM marker; carried as final, `UNMAPPED_FIELD`.
 Proposed: a price or version status mirroring §6 observation statuses.
 
 **BO4E-GAP-015 — Register-billed HT/NT** (insufficient normative spec): mako
-bills HT/NT from meter register quantities; ETP's `contractTimeBand` needs
+bills HT/NT from meter register quantities; OETM's `contractTimeBand` needs
 windows in the contract, without which resolution yields
 `MISSING_CONTRACT_PARAMETER`. Same pattern as gladys' HP/HC. Proposed: say in
 §4.6 that a band may be priced from register quantities.

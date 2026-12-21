@@ -1,4 +1,4 @@
-# open-energy-tariffs: gaps against ETP 0.1
+# open-energy-tariffs: gaps against OETM 0.1
 
 Machine-readable list: [open-energy-tariffs.json](open-energy-tariffs.json).
 Upstream: https://github.com/botts7/open-energy-tariffs at
@@ -31,7 +31,7 @@ refusal (see the gated run in the source document).
 ## Pivot concepts the catalogue needs
 
 **Seasons (GAP-003).** A band may carry `seasonRates` keyed by seasons defined
-as 0-indexed month ranges. ETP 0.1 conditions select by calendar value, day of
+as 0-indexed month ranges. OETM 0.1 conditions select by calendar value, day of
 the week, time window and contract band, never by month. Importing the default
 rate would misprice the season, so the importer refuses the entry
 (`SEASONAL_RATES`); that refusal, not the pivot, is what keeps a seasonal
@@ -57,7 +57,7 @@ could offer an element display name and a network operator.
 ## Schema limitations
 
 **Open start (GAP-002).** Upstream reads a missing `validFrom` as "always";
-94% of entries have none. ETP requires `effective.from`. The importer writes
+94% of entries have none. OETM requires `effective.from`. The importer writes
 `0001-01-01` and an `ASSUMPTION` (`VALID_FROM_NOT_STATED`). The OCPI exporter
 works from a bounded resolved schedule, so the sentinel does not reach OCPI
 `start_date`; a consumer reading `effective.from` directly cannot tell it

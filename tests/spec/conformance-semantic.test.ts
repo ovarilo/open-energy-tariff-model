@@ -1,4 +1,4 @@
-// Semantic conformance of the Energy Tariff Pivot v0.1: every `semantic`
+// Semantic conformance of the Open Energy Tariff Model v0.1: every `semantic`
 // case of the manifest names schema-valid documents whose semantic
 // validation reports exactly the expected rule codes.
 import { describe, expect, test } from 'vite-plus/test';

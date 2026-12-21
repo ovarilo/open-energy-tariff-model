@@ -1,4 +1,4 @@
-// Semantic rules of the Energy Tariff Pivot 0.1 (§13) over documents used
+// Semantic rules of the Open Energy Tariff Model 0.1 (§13) over documents used
 // together: a contract with a plan (ETP-SEM-015, -016) and a snapshot with a
 // plan (ETP-SEM-019, -020). A "use" rule fires only when both documents are
 // given; each negative case asserts the whole list of findings.

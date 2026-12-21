@@ -1,9 +1,9 @@
-# energy-tariff-ocpi
+# Open Energy Tariff Model (OETM)
 
 Experimental interoperability layer for energy supply tariffs, part of the Ovarilo ecosystem. It
 holds:
 
-1. the **Energy Tariff Pivot (ETP)** specification: a neutral, JSON-based representation of
+1. the **Open Energy Tariff Model (OETM)** specification: a neutral, JSON-based representation of
    electricity supply tariffs, their versions and the external calendars (such as the French
    Tempo day colours) that select their prices, with JSON Schemas, examples and conformance
    cases ([`spec/`](spec/README.md));
@@ -18,7 +18,7 @@ Amounts are computed by the Ledger and its Rust dependency
 [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs); catalogues stay with their existing
 maintainers.
 
-> Status: **ETP 0.1 is a draft RFC**, experimental and not stable: it may change incompatibly.
+> Status: **OETM 0.1 is a draft RFC**, experimental and not stable: it may change incompatibly.
 > The package is private at version 0.0.0 and no API is stable.
 
 ## Quick start
@@ -45,16 +45,16 @@ credentials: `test:ledger` (a local EV Charge Ledger, see
 
 ## What works
 
-- **Specification**: the [ETP 0.1 draft](spec/energy-tariff-pivot-0.1.md) with JSON Schemas for
+- **Specification**: the [OETM 0.1 draft](spec/open-energy-tariff-model-0.1.md) with JSON Schemas for
   tariff plans, contracts, calendar observation snapshots, resolved schedules and conversion
   reports, synthetic examples, and conformance cases run by `tests/spec`.
 - **Validation**: schema validation and the semantic rules (`ETP-SEM-NNN`) of the RFC.
-- **Gladys import**: a Gladys energy-contracts v1 or v2 contract into an ETP plan and contract
+- **Gladys import**: a Gladys energy-contracts v1 or v2 contract into an OETM plan and contract
   terms, with a conversion report (tax-included basis, integer scaling, inclusive end dates; for
   v2, first-match rules, back-filled spans and calendar fallbacks, see
   [docs/sources/gladys.md](docs/sources/gladys.md)).
 - **Native OCPI import**: OCPI 2.2.1 tariffs kept verbatim for passthrough, emitted again byte
-  for byte from their bytes (RFC Section 12.4), and mapped to an ETP plan with OCPI's first-match
+  for byte from their bytes (RFC Section 12.4), and mapped to an OETM plan with OCPI's first-match
   order and every loss reported.
 - **Resolution**: BASE, HP/HC and Tempo resolved over a bounded period, with the Tempo 06:00 day
   start and daylight saving time changes; component groups compose as `EXCLUSIVE`,
@@ -76,7 +76,7 @@ credentials: `test:ledger` (a local EV Charge Ledger, see
   `last_updated` is read as the publication instant, and a tariff handed over already parsed
   cannot reveal digits lost before the import; unknown prices are gaps, never zero
   ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
-- Open questions of the specification: [RFC Annex E](spec/energy-tariff-pivot-0.1.md#annex-e-open-questions).
+- Open questions of the specification: [RFC Annex E](spec/open-energy-tariff-model-0.1.md#annex-e-open-questions).
 - Temporal semantics, VAT conversion and the OCPI projection:
   [architecture](docs/architecture.md#temporal-semantics).
 - Ledger-side behaviours the export works around (one tariff per session, unmatched periods

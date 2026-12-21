@@ -105,7 +105,10 @@ describe('pivot v0.1 enums', () => {
 
 describe('pivot v0.1 semantic rule codes', () => {
   test('equal the codes of the rule table of the specification, in order', () => {
-    const rfc = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+    const rfc = readFileSync(
+      join(repositoryRoot, 'spec', 'open-energy-tariff-model-0.1.md'),
+      'utf8',
+    );
     const section = rfc.slice(rfc.indexOf('## 13. Semantic rules'), rfc.indexOf('## 14.'));
     const tableCodes = [...section.matchAll(/^\| (ETP-SEM-\d{3}) \|/gm)].map((m) => m[1]);
     expect(tableCodes.length).toBeGreaterThan(0);
@@ -114,7 +117,7 @@ describe('pivot v0.1 semantic rule codes', () => {
 });
 
 describe('pivot v0.1 finding categories', () => {
-  const rfc = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+  const rfc = readFileSync(join(repositoryRoot, 'spec', 'open-energy-tariff-model-0.1.md'), 'utf8');
   const section = rfc.slice(rfc.indexOf('### 12.2 Findings'), rfc.indexOf('### 12.3'));
   const rows = [...section.matchAll(/^\| `([A-Z_]+)` +\|[^|]+\| (yes|no) +\|$/gm)].map(
     (m) => [m[1]!, m[2] === 'yes'] as const,

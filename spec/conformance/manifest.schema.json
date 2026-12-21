@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/manifest.schema.json",
-  "title": "Energy Tariff Pivot conformance manifest 1.x",
+  "title": "Open Energy Tariff Model conformance manifest 1.x",
   "description": "A list of language-independent conformance cases (spec/conformance/README.md). Members and kinds this schema does not name are allowed, so that a consumer of manifest 1.x can skip what a later minor version adds.",
   "type": "object",
   "properties": {
@@ -11,7 +11,7 @@
       "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },
     "specVersion": {
-      "description": "Version of the Energy Tariff Pivot the cases check.",
+      "description": "Version of the Open Energy Tariff Model the cases check.",
       "type": "string",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },

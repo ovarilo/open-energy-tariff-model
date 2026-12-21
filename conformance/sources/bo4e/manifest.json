@@ -92,7 +92,7 @@
       "category": "source-import",
       "features": ["conversion-report", "finding-categories"],
       "specSections": ["4.7", "12.2"],
-      "description": "A Leistungspreis per kW is a power-based charge ETP 0.1 does not carry: dropped with a finding, the rest unchanged.",
+      "description": "A Leistungspreis per kW is a power-based charge OETM 0.1 does not carry: dropped with a finding, the rest unchanged.",
       "input": {
         "document": "documents/leistungspreis.json",
         "options": {

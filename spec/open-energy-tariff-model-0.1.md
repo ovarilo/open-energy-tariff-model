@@ -1,4 +1,4 @@
-# Energy Tariff Pivot (ETP) 0.1
+# Open Energy Tariff Model (OETM) 0.1
 
 | Field    | Value                                                                              |
 | -------- | ---------------------------------------------------------------------------------- |
@@ -6,29 +6,33 @@
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
 | Revision | `0.1.0-alpha.1`, tagged `v0.1.0-alpha.1` on 2026-12-20 (Section 10.3)              |
 | Date     | 2026-12-20                                                                         |
-| Tracking | [#23](https://github.com/juherr/energy-tariff-ocpi/issues/23)                      |
+| Tracking | [#23](https://github.com/ovarilo/open-energy-tariff-model/issues/23)               |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
 | Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
 | Examples | [`examples/0.1/`](examples/0.1/), [`conformance/0.1/`](conformance/0.1/) (CC0-1.0) |
 
-SPDX-License-Identifier: CC-BY-4.0. Copyright the energy-tariff-ocpi
+SPDX-License-Identifier: CC-BY-4.0. Copyright the Open Energy Tariff Model
 contributors. This draft may change incompatibly in any 0.x release.
 
 ## Abstract
 
-The Energy Tariff Pivot (ETP) is a neutral, JSON-based representation of
+The Open Energy Tariff Model (OETM) is a neutral, JSON-based representation of
 electricity supply tariffs: a public offer, its successive versions, the price
 components of each version and the external calendars (such as the French
 Tempo day colours) that select among them. It is designed as an interchange
 format between tariff sources (supplier catalogues, regulated price lists,
 community databases) and tariff consumers (OCPI exporters, bill estimators,
-schedule projections). ETP describes prices; it does not compute bills.
+schedule projections). OETM describes prices; it does not compute bills.
+
+This specification was named Energy Tariff Pivot (ETP) until its revision
+`0.1.0-alpha.1`, published under that name. The rename changes no requirement:
+the identifiers documents and reports carry keep their ETP form (Section 10.4).
 
 ## 1. Introduction
 
 ### 1.1 Scope
 
-ETP 0.1 defines five document types:
+OETM 0.1 defines five document types:
 
 | Document                      | Schema                                      | Purpose                                                           |
 | ----------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
@@ -43,19 +47,19 @@ document schema.
 
 ### 1.2 Non-goals
 
-- ETP is not a rating or billing engine, and not a tariff catalogue: the
+- OETM is not a rating or billing engine, and not a tariff catalogue: the
   examples and conformance cases are synthetic.
-- ETP 0.1 has no expression language, no tiered pricing, no dynamic prices
+- OETM 0.1 has no expression language, no tiered pricing, no dynamic prices
   (Annex D) and no tax components (Annex E).
 
 ### 1.3 Sources of truth
 
 This prose is normative. The JSON Schemas enforce the structure of each
-document; a document that fails its schema is not an ETP document. The schemas
+document; a document that fails its schema is not an OETM document. The schemas
 use the `format` keyword for the formats `date`, `date-time`, `uri` and
 `json-pointer`, and some values (an instant, a local date such as February 30)
 are checked by it alone. JSON Schema 2020-12 makes format assertion optional;
-a validator of ETP documents MUST assert these four formats, so a value that
+a validator of OETM documents MUST assert these four formats, so a value that
 does not conform to its format fails the schema like a value that fails a
 pattern. Rules that a schema cannot express are listed in Section 13 with stable codes. Where this
 prose and a schema disagree, the disagreement is a defect of this draft and is
@@ -77,9 +81,9 @@ Sections and annexes marked "non-normative" contain no requirement.
 
 ### 2.2 Terms
 
-- **Producer**: software that writes an ETP document (an importer, a resolver,
+- **Producer**: software that writes an OETM document (an importer, a resolver,
   an exporter writing a report).
-- **Consumer**: software that reads an ETP document and acts on it (a resolver,
+- **Consumer**: software that reads an OETM document and acts on it (a resolver,
   an exporter, a validator).
 - **Plan**, **version**, **group**, **element**, **component**: the objects of
   Section 4. A **dimension** is what a component charges for (Section 4.7).
@@ -121,7 +125,7 @@ minus sign, whose value is greater than zero (`0`, `0.0` and `-6` are
 refused). Prices stay signed decimals: a zero or negative price is valid
 (Section 9.4).
 
-Outside extension data, ETP 0.1 documents contain no JSON number. Every
+Outside extension data, OETM 0.1 documents contain no JSON number. Every
 quantity is a string, every count is implied by an array. The values of
 `extensions` (Section 11) are opaque to this specification: their types are
 defined by the owner of each namespace, and they may hold numbers.
@@ -290,7 +294,7 @@ charge) belong to different groups.
 ### 4.6 Conditions
 
 All conditions present on an element MUST hold for the element to apply
-(logical AND). ETP 0.1 has no OR and no negation: alternatives are written as
+(logical AND). OETM 0.1 has no OR and no negation: alternatives are written as
 separate elements.
 
 | Condition          | Holds for a span when                                                                             |
@@ -359,7 +363,7 @@ Units and measurement of each dimension:
 | `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period` | One charge per started or held `period`, as the biller decides | `period`       |
 
 Both prices follow the plan's `priceBasis`. How a subscription charge is
-prorated over a partial period is a billing matter outside ETP.
+prorated over a partial period is a billing matter outside OETM.
 
 A `SUBSCRIPTION` component MUST sit in an element without conditions
 (ETP-SEM-013): a standing charge does not depend on the hour, the day of the
@@ -387,7 +391,7 @@ point has no off-peak hours.
 A contract is private data. Producers and consumers MUST NOT publish it with
 the plan or in a public catalogue.
 
-ETP 0.1 has no contract segments: a change of subscribed power or off-peak
+OETM 0.1 has no contract segments: a change of subscribed power or off-peak
 windows during a contract is represented by a new contract document. How such
 a change is dated is open question #21 (Annex E).
 
@@ -475,7 +479,7 @@ changing data silently:
 ### 7.1 Resolution model
 
 Resolution turns a plan, an optional contract and calendar observations into
-prices over a bounded period. ETP 0.1 resolves a plan against at most one
+prices over a bounded period. OETM 0.1 resolves a plan against at most one
 calendar: a resolver MUST refuse to resolve a plan that declares more than one
 calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
@@ -794,7 +798,7 @@ being `LOSSLESS`.
 
 ### 9.2 Rounding
 
-ETP prescribes no rounding. A producer MUST write the price with the precision
+OETM prescribes no rounding. A producer MUST write the price with the precision
 of its source. A consumer MUST NOT round a price, or a sum of prices
 (Section 7.3), before it exports it; rounding to a target format's precision
 is the exporter's decision, and a loss of precision is reported in its
@@ -814,7 +818,7 @@ interval with one contribution, is copied as written: `007.50` stays `007.50`.
 ### 9.3 Tax basis
 
 `priceBasis` states whether all prices of the plan include taxes
-(`TAX_INCLUDED`) or exclude them (`TAX_EXCLUDED`). ETP 0.1 carries no tax rate
+(`TAX_INCLUDED`) or exclude them (`TAX_EXCLUDED`). OETM 0.1 carries no tax rate
 and no tax component. A consumer MUST NOT infer a tax rate, convert a price
 from one basis to the other with an assumed rate, or relabel the basis. A
 conversion that needs a rate the source does not state reports it as
@@ -841,7 +845,7 @@ Canonicalization Scheme [RFC8785]. The version object is taken exactly as it
 appears in the plan, every member included. The content identity of a plan
 revision is computed the same way over the whole plan document.
 
-Outside extension data, ETP 0.1 documents hold only strings, `null`, objects
+Outside extension data, OETM 0.1 documents hold only strings, `null`, objects
 and arrays, so the canonical form is: no insignificant whitespace, object
 members sorted by the UTF-16 code units of their names, strings escaped as
 RFC 8785 prescribes. Extension values (Section 11) are hashed as they appear,
@@ -895,8 +899,23 @@ previous one left open is such a change when an output or document that
 conformed before no longer conforms, whatever the reference implementation
 already did (Section 1.3).
 
-ETP defines no revision negotiation. A consumer validates a document against
+OETM defines no revision negotiation. A consumer validates a document against
 the revision it implements, and says which one in its own documentation.
+
+### 10.4 Identifiers from the former name
+
+The specification was named Energy Tariff Pivot (ETP) until revision
+`0.1.0-alpha.1`. Every identifier of version 0.1 keeps the form it had under
+that name, in every revision of 0.1:
+
+- the schema `$id`s and the `$ref`s built from them
+  (`https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/<name>.schema.json`);
+- the semantic rule codes `ETP-SEM-NNN` (Section 13) and the other `ETP-`
+  identifiers of the conformance cases.
+
+These identifiers are names, not branding, and the rename does not deprecate
+them. An identifier under the new name can only come with a later version or
+revision, which then states how each former identifier maps to it.
 
 ## 11. Extensions
 
@@ -919,7 +938,7 @@ never makes a schema-invalid document valid.
 
 ### 12.1 Report
 
-Every import into ETP and every export from ETP produces a conversion report
+Every import into OETM and every export from OETM produces a conversion report
 with `specVersion`, a `status`, the `source` `{ format, sourceId, revision?,
 licence }` of the converted input (`licence` as in Section 3.6), and
 `findings`: every feature that was not
@@ -1156,7 +1175,7 @@ non-conforming documents, applies the **use** rules and, when it resolves
 plans, follows Sections 6.3, 7 and 8.
 
 Language-independent cases are described in
-[`conformance/README.md`](conformance/README.md). ETP 0.1 ships schema,
+[`conformance/README.md`](conformance/README.md). OETM 0.1 ships schema,
 semantic, resolution and identity cases for the pivot; source formats add
 conversion and round-trip cases of their own. The compatibility matrix of
 this repository's components is generated from these cases
@@ -1166,7 +1185,7 @@ this repository's components is generated from these cases
 
 Public EV charging prices sessions: a fee per session, prices per hour plugged
 in or parked, minimum and maximum session prices, step sizes and reservation
-fees. None belongs to an energy supply offer or to the ETP core. Such features
+fees. None belongs to an energy supply offer or to the OETM core. Such features
 stay in the native OCPI passthrough (Section 12.4) and the OCPI exporter,
 which reports in its conversion report any feature it cannot carry. A later
 version may define an EV profile as an extension namespace (Section 11) using
@@ -1175,14 +1194,14 @@ dimensions of Annex C.
 ## Annex B. Comparison with OCPI Tariffs (non-normative)
 
 OCPI 2.2.1 defines how a charge point operator publishes the price of a
-charging session to roaming partners. ETP is a supply-tariff model that this
+charging session to roaming partners. OETM is a supply-tariff model that this
 project exports to OCPI, so the two share some concepts. This annex compares
 them in this project's own words; it reproduces no text or schema of OCPI.
 Facts about OCPI are taken from
 [docs/research/ocpi-tariffs.md](../docs/research/ocpi-tariffs.md) (spec tag
 `v2.2.1-d2`, commit `d7d82b6`).
 
-| Concept                                     | OCPI 2.2.1                                           | ETP 0.1                                                   | Verdict           |
+| Concept                                     | OCPI 2.2.1                                           | OETM 0.1                                                  | Verdict           |
 | ------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- | ----------------- |
 | Tariff with currency                        | One tariff object per offer and validity window      | Plan with several versions                                | Generalized       |
 | Validity period                             | Start and end as UTC timestamps on the tariff        | Half-open local-date ranges per version                   | Generalized       |
@@ -1191,23 +1210,23 @@ Facts about OCPI are taken from
 | No matching element                         | The dimension costs nothing                          | `NO_APPLICABLE_COMPONENT` gap, except in a `SUM` group    | Generalized       |
 | Energy price per kWh                        | Energy dimension                                     | `ENERGY`                                                  | Retained          |
 | Session fee, time, parking time             | Flat, time and parking-time dimensions               | Not in core                                               | Profile (Annex A) |
-| Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month or year                     | ETP only          |
+| Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month or year                     | OETM only         |
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
 | Day-of-week restriction                     | Days of the week in the location's zone              | `daysOfWeek` on the local date in the plan's zone         | Retained          |
 | Date restrictions                           | Present                                              | Absent in 0.1, tracked in #87                             | Not supported     |
 | Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
-| Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | ETP only          |
-| Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | ETP only          |
+| Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |
+| Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | OETM only         |
 | Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, no rate                           | Generalized       |
 | Step size, minimum and maximum price        | Present                                              | Absent                                                    | Profile (Annex A) |
 | Time zone                                   | Carried by the location, not the tariff              | Carried by the plan                                       | Generalized       |
-| Unknown price                               | Not representable                                    | `null` price, `UNKNOWN_PRICE` gap                         | ETP only          |
-| Conversion loss reporting                   | Not part of the protocol                             | Conversion reports                                        | ETP only          |
+| Unknown price                               | Not representable                                    | `null` price, `UNKNOWN_PRICE` gap                         | OETM only         |
+| Conversion loss reporting                   | Not part of the protocol                             | Conversion reports                                        | OETM only         |
 
 The OCPI exporter projects a resolved schedule onto OCPI tariff elements over
-a bounded period; it reports every ETP feature it cannot carry. The mapping of
-an OCPI 2.2.1 tariff into ETP is specified field by field in
+a bounded period; it reports every OETM feature it cannot carry. The mapping of
+an OCPI 2.2.1 tariff into OETM is specified field by field in
 [docs/sources/ocpi-2.2.1.md](../docs/sources/ocpi-2.2.1.md).
 
 ## Annex C. Registered future dimensions (non-normative)

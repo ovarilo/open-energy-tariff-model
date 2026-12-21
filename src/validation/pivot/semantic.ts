@@ -51,7 +51,7 @@ export {
 } from './semantic/finding.ts';
 
 /**
- * Semantic validation of Energy Tariff Pivot 0.1 documents (§13): the rules
+ * Semantic validation of Open Energy Tariff Model 0.1 documents (§13): the rules
  * the JSON Schemas cannot express. Inputs are schema-valid documents (see
  * `validatePivotDocument`); each one given is checked alone, then the
  * documents given together are checked against each other.

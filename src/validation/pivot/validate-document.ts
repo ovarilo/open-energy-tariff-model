@@ -13,7 +13,7 @@ import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 
 /**
- * JSON Schema validation of Energy Tariff Pivot 0.1 documents against
+ * JSON Schema validation of Open Energy Tariff Model 0.1 documents against
  * `spec/schemas/0.1`. Structure only: the semantic rules of the specification
  * (§13) are checked separately.
  */

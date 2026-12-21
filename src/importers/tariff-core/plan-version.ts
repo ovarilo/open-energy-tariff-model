@@ -22,7 +22,7 @@ import { fail, malformed, type Findings } from './findings.ts';
  * One tariff-core `PlanVersion` (docs/schema.md, schema v1) read from its
  * canonical JSON (`dump_plan`) or a hand-written equivalent, checked the way
  * upstream `parse_plan` checks it (unknown keys refused, floats refused), and
- * mapped to the component groups of one ETP 0.1 version.
+ * mapped to the component groups of one OETM 0.1 version.
  */
 
 const PLAN_KEYS = new Set([
@@ -135,7 +135,7 @@ export interface TariffCoreVersion {
   readonly pricingModel: 'bundled' | 'pass_through';
   readonly networkTariffRef: string | undefined;
   readonly source: Readonly<Record<string, unknown>> | undefined;
-  /** Remarks for `provenance.notes`: values ETP has no member for and that price nothing. */
+  /** Remarks for `provenance.notes`: values OETM has no member for and that price nothing. */
   readonly notes: readonly string[];
   readonly groups: readonly ComponentGroup[];
 }
@@ -181,8 +181,8 @@ const DECIMAL_TEXT = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const ETP_DECIMAL = /^-?[0-9]+(\.[0-9]+)?$/;
 
 /**
- * A tariff-core decimal (a decimal string or a JSON number) as an ETP decimal
- * string. A string already in the ETP grammar is kept as written (§9.2); any
+ * A tariff-core decimal (a decimal string or a JSON number) as an OETM decimal
+ * string. A string already in the OETM grammar is kept as written (§9.2); any
  * other notation (`1E-3`, `+1`, `.5`) is rewritten exactly. A JSON number no
  * longer holds its source lexeme: it is read as the shortest decimal that
  * reads back to it, with the §9.1 `ASSUMPTION` once per import.
@@ -277,7 +277,7 @@ function days(value: unknown, path: string): number[] {
 
 /**
  * A schedule that matches no instant: upstream never applies its component,
- * ETP has no condition that never matches, and dropping the component would
+ * OETM has no condition that never matches, and dropping the component would
  * hide a source error. Refused.
  */
 function neverApplies(path: string, what: string): never {
@@ -285,7 +285,7 @@ function neverApplies(path: string, what: string): never {
     'EMPTY_SCHEDULE',
     'UNSUPPORTED_FEATURE',
     path,
-    `${path} ${what}, so it never matches: upstream never applies it, and ETP 0.1 has no ` +
+    `${path} ${what}, so it never matches: upstream never applies it, and OETM 0.1 has no ` +
       'condition that never matches.',
   );
 }
@@ -325,7 +325,7 @@ function label(minute: number): string {
 }
 
 /**
- * The ETP conditions of a tariff-core schedule: one per set of weekdays that
+ * The OETM conditions of a tariff-core schedule: one per set of weekdays that
  * share the same minutes, so no two conditions match the same instant. A
  * schedule matches when any of its windows does (`matches_schedule`), so a
  * stacked component in a `SUM` group must not add its price once per
@@ -413,7 +413,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
       'UNSUPPORTED_COMMODITY',
       'UNSUPPORTED_FEATURE',
       at('commodity'),
-      `Commodity "${commodity}" is not electricity: ETP 0.1 prices active electrical energy only.`,
+      `Commodity "${commodity}" is not electricity: OETM 0.1 prices active electrical energy only.`,
     );
   }
   const planId = required(obj, 'plan_id', at('plan_id'), 'the plan identity');
@@ -422,7 +422,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
       'EMPTY_PLAN_ID',
       'MISSING_DATA',
       at('plan_id'),
-      'The plan_id is empty; ETP requires a non-empty plan id and source id.',
+      'The plan_id is empty; OETM requires a non-empty plan id and source id.',
     );
   }
   const currency = required(obj, 'currency', at('currency'), 'the currency', 'CURRENCY_NOT_STATED');
@@ -455,7 +455,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
       'PRICE_BASIS_NOT_STATED',
       'MISSING_DATA',
       at('tax'),
-      'The version does not say whether its rates include tax (tax.inclusive); ETP needs a ' +
+      'The version does not say whether its rates include tax (tax.inclusive); OETM needs a ' +
         'priceBasis and never assumes one.',
     );
   }
@@ -467,7 +467,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
       'MISSING_EFFECTIVE_FROM',
       'MISSING_DATA',
       at('effective', 'from'),
-      'The version has no effective.from date; upstream treats it as optional, ETP requires it.',
+      'The version has no effective.from date; upstream treats it as optional, OETM requires it.',
     );
   }
   const from = localDate(effective['from'], at('effective', 'from'));
@@ -580,7 +580,7 @@ function required(
       code,
       'MISSING_DATA',
       path,
-      `The version has no ${key} (${what}); upstream treats it as optional, ETP requires it.`,
+      `The version has no ${key} (${what}); upstream treats it as optional, OETM requires it.`,
     );
   }
   return string(obj[key], path);
@@ -652,7 +652,7 @@ function mapComponents(
         'SEASONAL_COMPONENT',
         'UNSUPPORTED_FEATURE',
         `${path}/season`,
-        `Component ${index} applies in season "${String(component['season'])}" only: ETP 0.1 has ` +
+        `Component ${index} applies in season "${String(component['season'])}" only: OETM 0.1 has ` +
           'no recurring date-range condition, and dropping it would price that season wrongly.',
       );
     }
@@ -675,7 +675,7 @@ function mapComponents(
           'UNSUPPORTED_FEATURE',
           path,
           `Demand charge ${index} (${String(component['measure'])}, ${String(component['unit'])}) ` +
-            'is not carried: ETP 0.1 has no DEMAND dimension (Annex C, #88).',
+            'is not carried: OETM 0.1 has no DEMAND dimension (Annex C, #88).',
         );
         return;
       case 'discount':
@@ -686,7 +686,7 @@ function mapComponents(
           `Discount ${index} (${decimal(component['percent'], `${path}/percent`, findings)}% on ` +
             `${JSON.stringify(component['applies_to'])}` +
             `${present(component, 'conditional') ? `, if ${String(component['conditional'])}` : ''}` +
-            ') is not carried: ETP 0.1 has no discount; the prices are the undiscounted rates.',
+            ') is not carried: OETM 0.1 has no discount; the prices are the undiscounted rates.',
         );
         return;
       case 'incentive':
@@ -744,7 +744,7 @@ function fixedElement(
       'FIXED_SUBSCRIPTION_CHARGE',
       'UNSUPPORTED_FEATURE',
       path,
-      `Fixed charge ${index} (${fixedLabel}, ${rate} ${unit}) is not carried: ETP 0.1 ` +
+      `Fixed charge ${index} (${fixedLabel}, ${rate} ${unit}) is not carried: OETM 0.1 ` +
         'subscription periods are DAY, MONTH and YEAR.',
     );
     return undefined;
@@ -784,7 +784,7 @@ function usageElements(
       'DERIVED_QUANTITY',
       'UNSUPPORTED_FEATURE',
       `${path}/quantity`,
-      `Usage ${index} prices a quantity derived from another register; ETP 0.1 prices measured ` +
+      `Usage ${index} prices a quantity derived from another register; OETM 0.1 prices measured ` +
         'active energy only.',
     );
   }
@@ -793,7 +793,7 @@ function usageElements(
       'NON_ENERGY_DIMENSION',
       'UNSUPPORTED_FEATURE',
       path,
-      `Export usage ${index} (feed-in, register ${register}) is not carried: ETP 0.1 prices ` +
+      `Export usage ${index} (feed-in, register ${register}) is not carried: OETM 0.1 prices ` +
         'consumed energy only (FEED_IN_ENERGY, Annex C).',
     );
     return undefined;
@@ -803,7 +803,7 @@ function usageElements(
       'OTHER',
       'UNSUPPORTED_FEATURE',
       path,
-      `Usage ${index} prices register ${register}, a separately metered circuit: ETP 0.1 prices ` +
+      `Usage ${index} prices register ${register}, a separately metered circuit: OETM 0.1 prices ` +
         'one consumption per delivery point.',
     );
     return undefined;
@@ -847,7 +847,7 @@ function usagePrice(
       'CONSUMPTION_TIERS',
       'UNSUPPORTED_FEATURE',
       `${path}/blocks`,
-      `Usage ${index} is priced in consumption blocks: ETP 0.1 has no tiers (#89); its price ` +
+      `Usage ${index} is priced in consumption blocks: OETM 0.1 has no tiers (#89); its price ` +
         'is null (unknown), never the first tier.',
     );
     return null;
@@ -859,7 +859,7 @@ function usagePrice(
       'UNSUPPORTED_FEATURE',
       `${path}/rate`,
       `Usage ${index} takes its rate from entity ${JSON.stringify(rate['entity'])} at billing ` +
-        'time: ETP 0.1 has no index price (Annex D, #26); its price is null (unknown).',
+        'time: OETM 0.1 has no index price (Annex D, #26); its price is null (unknown).',
     );
     return null;
   }
@@ -878,7 +878,7 @@ function usagePrice(
 
 /**
  * `holidays.treatment` other than `none` prices public holidays as weekend
- * days (or by an own schedule). ETP 0.1 has no holiday condition, so the
+ * days (or by an own schedule). OETM 0.1 has no holiday condition, so the
  * import is refused when any energy element selects days.
  */
 function checkHolidays(
@@ -901,7 +901,7 @@ function checkHolidays(
       'UNSUPPORTED_FEATURE',
       at('holidays', 'treatment'),
       `Public holidays of ${String(holidays['calendar'])} are priced "${treatment}", and the ` +
-        'version selects prices by weekday: ETP 0.1 has no holiday condition.',
+        'version selects prices by weekday: OETM 0.1 has no holiday condition.',
     );
   }
 }

@@ -5,7 +5,7 @@ import { sourceManifestPaths } from '../../scripts/conformance/discovery.ts';
 
 export const repositoryRoot = join(import.meta.dirname, '..', '..');
 
-/** Conformance cases and their manifest for the Energy Tariff Pivot 0.1. */
+/** Conformance cases and their manifest for the Open Energy Tariff Model 0.1. */
 export const conformanceDir = join(repositoryRoot, 'spec', 'conformance', '0.1');
 
 /** The pivot manifest of 0.1, then every source manifest, sorted by source. */
@@ -16,7 +16,7 @@ export function conformanceManifestPaths(): string[] {
   ];
 }
 
-/** Worked examples of the Energy Tariff Pivot 0.1. */
+/** Worked examples of the Open Energy Tariff Model 0.1. */
 export const exampleDir = join(repositoryRoot, 'spec', 'examples', '0.1');
 
 export function fixturePath(...segments: string[]): string {

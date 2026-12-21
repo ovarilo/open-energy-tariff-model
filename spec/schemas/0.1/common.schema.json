@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/common.schema.json",
-  "$comment": "ETP revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
-  "title": "Energy Tariff Pivot 0.1 shared definitions",
-  "description": "Value shapes shared by the Energy Tariff Pivot 0.1 documents. Not a document schema.",
+  "$comment": "OETM revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "title": "Open Energy Tariff Model 0.1 shared definitions",
+  "description": "Value shapes shared by the Open Energy Tariff Model 0.1 documents. Not a document schema.",
   "$defs": {
     "specVersion": {
-      "description": "Version MAJOR.MINOR of the Energy Tariff Pivot specification the document follows, not a revision label: every revision of 0.1 keeps the value 0.1 (RFC Section 10.3).",
+      "description": "Version MAJOR.MINOR of the Open Energy Tariff Model specification the document follows, not a revision label: every revision of 0.1 keeps the value 0.1 (RFC Section 10.3).",
       "const": "0.1"
     },
     "decimal": {

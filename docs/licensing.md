@@ -16,12 +16,12 @@ licence says nothing about the data a project ships, and the reverse.
 
 ## Specification
 
-The Energy Tariff Pivot specification under `spec/` carries its own licences, decided on
+The Open Energy Tariff Model specification under `spec/` carries its own licences, decided on
 2026-12-07 in [ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md). No existing licence changes.
 
 | Item                                                                   | Licence                                                                                      |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| RFC prose (`spec/energy-tariff-pivot-*.md`)                            | CC-BY-4.0 ([LICENSES/CC-BY-4.0.txt](../LICENSES/CC-BY-4.0.txt))                              |
+| RFC prose (`spec/open-energy-tariff-model-*.md`)                       | CC-BY-4.0 ([LICENSES/CC-BY-4.0.txt](../LICENSES/CC-BY-4.0.txt))                              |
 | JSON Schemas (`spec/schemas/`)                                         | Apache-2.0 ([LICENSE](../LICENSE)), like the code                                            |
 | Examples and conformance cases (`spec/examples/`, `spec/conformance/`) | CC0-1.0 ([LICENSES/CC0-1.0.txt](../LICENSES/CC0-1.0.txt)): synthetic data, like the fixtures |
 
@@ -99,7 +99,7 @@ not part of OCPI and not endorsed by the EVRoaming Foundation.
   from it is not an alternative.
 - Quoting OCPI in documentation is still the open recommendation in the vendoring table below.
 
-### Data licences inside ETP documents
+### Data licences inside OETM documents
 
 The licence of a tariff's data travels with the data: every tariff plan records it in
 `provenance.licence`, and calendar snapshots and conversion reports in `source.licence`, in one
@@ -133,10 +133,10 @@ The SPDX specification gives them other meanings, quoted from `spdx/spdx-spec` t
   D ».
 
 Both keywords are therefore values of an SPDX licence field, outside the license expression
-grammar of Annex D that ETP's first form uses. Neither says what ETP's third form says:
+grammar of Annex D that OETM's first form uses. Neither says what OETM's third form says:
 `NOASSERTION` does not say that the producer looked, and `NONE` says that no licence
 information was found, not that no reuse right is implied. Neither keeps apart the three cases
-above, so ETP states the third one in words. The schemas refuse the two keywords spelled
+above, so OETM states the third one in words. The schemas refuse the two keywords spelled
 in this exact spelling only.
 
 The Gladys and native OCPI 2.2.1 importers write `LICENCE_NOT_STATED`

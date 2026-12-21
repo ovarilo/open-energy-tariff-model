@@ -332,7 +332,7 @@ export function reportUnread(
       ownKey(codes, field) ?? 'OTHER',
       'UNMAPPED_FIELD',
       pointer(path, field),
-      `${pointer(path, field)} has no Energy Tariff Pivot 0.1 equivalent and is not carried.`,
+      `${pointer(path, field)} has no Open Energy Tariff Model 0.1 equivalent and is not carried.`,
     );
   }
 }

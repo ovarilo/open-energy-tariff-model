@@ -1,4 +1,4 @@
-// Semantic rules ETP-SEM-009..014 of the Energy Tariff Pivot 0.1 (§13):
+// Semantic rules ETP-SEM-009..014 of the Open Energy Tariff Model 0.1 (§13):
 // calendar references and values, time windows of plans and contracts,
 // subscription conditions and dimensions within an element.
 import { describe, expect, test } from 'vite-plus/test';

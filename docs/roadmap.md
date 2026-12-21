@@ -6,8 +6,8 @@ billing, transport) and their owners are defined in
 [architecture.md](architecture.md#responsibilities).
 
 The project is now RFC-first ([ADR 0001](adr/0001-rfc-first-energy-tariff-pivot.md)): the
-[Energy Tariff Pivot](../spec/README.md) specification comes first, and the TypeScript code is
-its reference implementation. ETP 0.1 is a draft RFC, not a stable format.
+[Open Energy Tariff Model](../spec/README.md) specification comes first, and the TypeScript code is
+its reference implementation. OETM 0.1 is a draft RFC, not a stable format.
 
 ## M0 — Discovery and interoperability proof of concept (done)
 
@@ -16,12 +16,12 @@ Gladys energy-contracts v1 import, Tempo resolution with a 06:00 day start, time
 Tempo, RTE), refresh events, and pricing through the EV Charge Ledger estimate API. Evidence:
 [research/benchmark.md](research/benchmark.md), [licensing.md](licensing.md).
 
-## M1 — Energy Tariff Pivot 0.1 and its reference implementation
+## M1 — Open Energy Tariff Model 0.1 and its reference implementation
 
 Delivered by #23 (RFC v0.1) and #58 (TypeScript reference implementation), both still open
 until their review is done:
 
-- the draft RFC [`spec/energy-tariff-pivot-0.1.md`](../spec/energy-tariff-pivot-0.1.md), its
+- the draft RFC [`spec/open-energy-tariff-model-0.1.md`](../spec/open-energy-tariff-model-0.1.md), its
   JSON Schemas (`spec/schemas/0.1/`), synthetic examples and conformance cases (schema, semantic
   and resolution cases with a manifest);
 - ADRs [0001](adr/0001-rfc-first-energy-tariff-pivot.md) (RFC first, name, licences, sources of
@@ -45,7 +45,7 @@ request still under review; both issues stay open until it is merged:
 - a language-independent conformance framework: source manifests, capability declarations and
   the [compatibility matrix](compatibility/README.md) generated from passing cases, with a
   guide to [adding a source importer](compatibility/README.md#adding-a-source-importer);
-- the `daysOfWeek` condition in ETP 0.1 (RFC Section 4.6);
+- the `daysOfWeek` condition in OETM 0.1 (RFC Section 4.6);
 - the native OCPI 2.2.1 importer split by concern, reading prices from their source lexemes
   and keeping OCPI's element order in a `FIRST_MATCH` group, with conversion cases
   ([OCPI 2.2.1 mapping](sources/ocpi-2.2.1.md));
@@ -79,7 +79,7 @@ decided in [ADR 0003](adr/0003-etp-draft-revision-policy.md).
 
 Other open work that the 0.1 draft leaves out on purpose:
 
-| Issue | Title                                                                             | Relation to ETP 0.1                                                                |
+| Issue | Title                                                                             | Relation to OETM 0.1                                                               |
 | ----- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | #26   | Support dynamic calendar observations, market prices and change notifications     | Index-based prices; the name `PriceIndex` is reserved (RFC Annex D)                |
 | #21   | Confirm and represent the contractual tariff change instant                       | 0.1 assumes 00:00 local on the effective date; contract segments are not modelled  |
@@ -88,12 +88,12 @@ Other open work that the 0.1 draft leaves out on purpose:
 | #19   | Validate contract and calendar references before resolution                       | Partly delivered: semantic rules for contract and snapshot references              |
 | #37   | Support runtimes without native Temporal and fix the Gladys provenance note       | The code needs Node 26's native `Temporal`                                         |
 
-ETP 0.1 also resolves a plan against one calendar reference only: a resolver refuses a plan that
+OETM 0.1 also resolves a plan against one calendar reference only: a resolver refuses a plan that
 declares more under `ETP-SEM-026` (RFC §7.1), and `resolvePlan` produces no schedule for it.
 This is a limit of the 0.1 specification, not of the reference implementation.
 
 The RFC lists its own open questions in
-[Annex E](../spec/energy-tariff-pivot-0.1.md#annex-e-open-questions).
+[Annex E](../spec/open-energy-tariff-model-0.1.md#annex-e-open-questions).
 
 ## Implementation limitations
 

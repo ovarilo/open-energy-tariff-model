@@ -1,7 +1,7 @@
 # Compatibility matrix
 
 [`matrix.md`](matrix.md) and [`matrix.json`](matrix.json) state, for every
-feature of the Energy Tariff Pivot feature catalog, what each component of this
+feature of the Open Energy Tariff Model feature catalog, what each component of this
 repository supports. Both files are generated; never edit them by hand.
 
 ## How it is built
@@ -73,7 +73,7 @@ Consumers such as the tariff directory site read this file as is.
 
 ## Adding a source importer
 
-A source importer reads one external format and produces ETP 0.1 plans with a
+A source importer reads one external format and produces OETM 0.1 plans with a
 conversion report. These steps add it to the conformance suite and the
 matrix; the worked example is the existing Gladys importer.
 
@@ -121,9 +121,9 @@ matrix; the worked example is the existing Gladys importer.
    is out of date. Commit the manifest, the fixtures, the declaration and both
    matrix files together.
 6. **Propose a spec change when the pivot lacks a feature.** A finding that
-   reports a loss is the default. When a source needs something ETP 0.1
+   reports a loss is the default. When a source needs something OETM 0.1
    cannot express, open an issue that justifies it, then change together the
-   RFC ([`spec/energy-tariff-pivot-0.1.md`](../../spec/energy-tariff-pivot-0.1.md)),
+   RFC ([`spec/open-energy-tariff-model-0.1.md`](../../spec/open-energy-tariff-model-0.1.md)),
    its schemas (`spec/schemas/0.1/`), the semantic rules (`ETP-SEM-NNN`,
    RFC Section 13) and their validation, and positive and negative
    conformance cases; the prose stays normative
