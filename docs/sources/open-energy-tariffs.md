@@ -113,37 +113,38 @@ never lowers the status of an `other` entry.
 
 ## Feature compatibility
 
-| Feature                                                       | Status                                            | Entries at the pin |
-| ------------------------------------------------------------- | ------------------------------------------------- | ------------------ |
-| Identity, name, provider, currency, zone                      | LOSSLESS                                          | all with a zone    |
-| Flat import rate                                              | LOSSLESS                                          | 5,031              |
-| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                          | 5,920              |
-| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                 | 10,739             |
-| `validFrom`                                                   | LOSSLESS                                          | 668                |
-| Missing `validFrom` ("always")                                | LOSSLESS with ASSUMPTION (sentinel `0001-01-01`)  | 10,283             |
-| Band labels, roles, colours, region, coverage, verification   | LOSSLESS (non-required extension)                 | all                |
-| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                   | 77                 |
-| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)      | 3                  |
-| Feed-in (`export`)                                            | PARTIAL (dropped, reported)                       | 9,300              |
-| Controlled-load circuits                                      | PARTIAL (dropped, reported)                       | 5,241              |
-| Demand charges (reserved v1.1)                                | PARTIAL (dropped, reported)                       | 0                  |
-| Seasonal rates                                                | UNSUPPORTED                                       | 2                  |
-| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year) | 2                  |
-| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                       | 0                  |
-| Missing time zone                                             | UNSUPPORTED                                       | 35                 |
-| Tax basis                                                     | PARTIAL (caller's ASSUMPTION), else UNSUPPORTED   | all                |
-| `history[]` (documented, schema-rejected)                     | UNSUPPORTED                                       | 0                  |
+| Feature                                                       | Status                                                | Entries at the pin |
+| ------------------------------------------------------------- | ----------------------------------------------------- | ------------------ |
+| Identity, name, provider, currency, zone                      | LOSSLESS                                              | all with a zone    |
+| Flat import rate                                              | LOSSLESS                                              | 5,031              |
+| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                              | 5,920              |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                     | 10,739             |
+| `validFrom`                                                   | LOSSLESS                                              | 668                |
+| Missing `validFrom` ("always")                                | LOSSLESS with ASSUMPTION (sentinel `0001-01-01`)      | 10,283             |
+| Band labels, roles, colours, region, coverage, verification   | LOSSLESS (non-required extension)                     | all                |
+| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                       | 77                 |
+| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)          | 3                  |
+| Feed-in (`export`)                                            | PARTIAL (dropped, reported)                           | 9,300              |
+| Controlled-load circuits                                      | PARTIAL (dropped, reported)                           | 5,241              |
+| Demand charges (reserved v1.1)                                | PARTIAL (dropped, reported)                           | 0                  |
+| Seasonal rates                                                | UNSUPPORTED                                           | 2                  |
+| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year)     | 2                  |
+| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                           | 0                  |
+| Missing time zone                                             | UNSUPPORTED                                           | 35                 |
+| Tax basis                                                     | LOSSLESS with ASSUMPTION (caller's), else UNSUPPORTED | all                |
+| `history[]` (documented, schema-rejected)                     | UNSUPPORTED                                           | 0                  |
 
-The status column describes each feature on its own. The result of a whole
-entry is at best `PARTIAL`: the tax basis comes from the caller, an assumption
-that sets every price (RFC §12.3).
+The status column describes each feature on its own. The tax basis comes from
+the caller: like every caller-stated context, it never lowers a status on its own
+([ADR 0004](../adr/0004-importer-policy-for-unstated-context.md), RFC §12.3), so
+an entry whose other features are all carried is `LOSSLESS`.
 
 `bun run test:open-energy-tariffs-release` imports the whole catalogue of a
 local clone with `priceBasis: TAX_INCLUDED`. It asserts that every plan is
-schema- and semantically valid, that every refusal is a documented one and that
-no entry is `LOSSLESS`, and prints the status and finding counts of the run.
-At the pin it asserts the measured counts: 10,951 entries, 0 `LOSSLESS`,
-10,914 `PARTIAL` and 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2
+schema- and semantically valid and that every refusal is a documented one, and
+prints the status and finding counts of the run.
+At the pin it asserts the measured counts: 10,951 entries, 1,321 `LOSSLESS`,
+9,593 `PARTIAL` and 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2
 `SEASONAL_RATES`). No entry at the pin hits `TIME_ZONE_UNKNOWN`,
 `CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
 the 1e±30 range.

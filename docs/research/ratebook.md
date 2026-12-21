@@ -69,7 +69,6 @@ Dataset example (`tariffs/pge-e-1.json`): `effective_range.start: "2026-03-01"`,
 
 ## Governance
 
-Created 2026-06-25, last commit 2026-07-01 (no activity for 5 months at inspection); 36 commits, single
-contributor `cbetz`; 1 star, 1 fork; 0 issues/PRs. Has CONTRIBUTING, CODE_OF_CONDUCT, SECURITY,
+Last commit 2026-07-01 (`v0.2.0`, unchanged at the 2026-12-21 re-check). Has CONTRIBUTING, CODE_OF_CONDUCT, SECURITY,
 CITATION.cff, issue templates, 3 CI workflows. Roadmap M2 ("monthly versioned dataset releases",
 freshness crawler) not delivered at this SHA.

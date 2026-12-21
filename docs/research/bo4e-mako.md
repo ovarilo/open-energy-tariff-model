@@ -57,7 +57,7 @@ Observations from the schema text:
 
 ## 2. mako (hupe1980/mako)
 
-Rust workspace (`rust-version` badge 1.95+), self-described "**Experimental.** These are pre-1.0 releases. APIs can change." Scope: German electricity/gas market communication (EDIFACT, AS4), settlement and retail billing; 25 crates, 14 services, a TypeScript "Desk" UI, MCP servers. Created 2026-06-01; 69 commits between 2026-10-31 and 2026-11-29 (GitHub API, first page capped at 100); 2 contributors; 10 stars; releases v0.47.0 (2026-11-26) and v0.48.0 (2026-11-29). Uses BO4E through the Rust crate `rubo4e = 0.15.0` (`Cargo.toml:135`; repo https://github.com/hupe1980/rubo4e, `MIT OR Apache-2.0`).
+Rust workspace (`rust-version` badge 1.95+), self-described "**Experimental.** These are pre-1.0 releases. APIs can change." Scope: German electricity/gas market communication (EDIFACT, AS4), settlement and retail billing; 25 crates, 14 services, a TypeScript "Desk" UI, MCP servers. Frequent releases: v0.47.0 (2026-11-26), v0.48.0 (2026-11-29), v0.58.0 at the 2026-12-21 re-check; `products_no_overlap` and the refusal of missing inputs still hold (`crates/energy-billing/README.md:9`). Uses BO4E through the Rust crate `rubo4e = 0.15.0` (`Cargo.toml:135`; repo https://github.com/hupe1980/rubo4e, `MIT OR Apache-2.0`).
 
 Tariff-relevant parts:
 
@@ -87,7 +87,7 @@ Tariff-relevant parts:
 
 ## 3. billing (hupe1980/billing)
 
-Rust library, crate `billing` 0.17.0, MSRV 1.85. "does the arithmetic of an EN 16931 invoice exactly ... It is arithmetic only: no invoice header, no code lists, no XML." (README). Money is a fixed-point `i64` `Amount`; prices are exact decimals (`rust_decimal`); four rounding modes (`Rounding::HalfAwayFromZero` "EN 16931's choice", `HalfEven`, `AwayFromZero`, `TowardZero`; `src/amount.rs:24-35`). Created 2026-07-12; 1 contributor; 2 commits since 2026-10-31; releases v0.15.0 (2026-09-03), v0.16.0 (2026-10-10), v0.17.0 (2026-11-29); 4,764 crates.io downloads.
+Rust library, crate `billing` 0.17.0, MSRV 1.85. "does the arithmetic of an EN 16931 invoice exactly ... It is arithmetic only: no invoice header, no code lists, no XML." (README). Money is a fixed-point `i64` `Amount`; prices are exact decimals (`rust_decimal`); four rounding modes (`Rounding::HalfAwayFromZero` "EN 16931's choice", `HalfEven`, `AwayFromZero`, `TowardZero`; `src/amount.rs:24-35`). Releases v0.15.0 (2026-09-03), v0.16.0 (2026-10-10), v0.17.0 (2026-11-29); 4,764 crates.io downloads.
 
 Tariff features (`src/tariff.rs`):
 - `enum Tariff { PerUnit(Price), Graduated(Tiers), Volume(Tiers), Package{size, price, rounding} }` (`:349-371`).
@@ -123,4 +123,4 @@ It has no notion of calendars, timezones, validity periods or tariff versions, a
 | Missing / provisional data | `Preisstatus` `VORLAEUFIG`/`ENDGUELTIG` | "a missing input is a refusal, never a zero"; `index_value: None` → no price | errors, not zero |
 | Provenance / licensing | `anbieter`, `herausgeber`, `urheber`, `website`; schema licence only in `pyproject.toml` | `dyn_source`, `vertriebsreferenz` | - |
 | Import/export capabilities | JSON Schema files (no `$schema` keyword in `bo/Tarif.json`; cross-file `$ref` URLs); Python/.NET libraries listed in BO4E-python README | REST + CloudEvents + MCP; BO4E comparison feed; EDIFACT | Rust API only, optional serde |
-| Governance | BO4E-python issue template "BO4E Enhancement Proposal"; authors Hochfrequenz; versioned `vYYYYMM.x.y` | single maintainer, experimental pre-1.0 | single maintainer, pre-1.0 |
+| Governance | BO4E-python issue template "BO4E Enhancement Proposal"; authors Hochfrequenz; versioned `vYYYYMM.x.y` | experimental, pre-1.0 | pre-1.0 |

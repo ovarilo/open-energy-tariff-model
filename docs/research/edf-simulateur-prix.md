@@ -73,7 +73,7 @@ defineTarif({
 | Missing or provisional data | A day with fewer than 24 readings is marked NaN and excluded. A missing spot day is NaN for that tariff. An incomplete month is flagged `hasErrors`, but the subscription of the missing days is still added (`calculator.js:78-95,135-145`). A missing calendar day falls to the default category (blue). |
 | Provenance and licensing | `price_url` and `subscription_url` per offer. PDF SHA-256 is tracked in `import/manifest.json`. « La revue humaine reste obligatoire » (`import/README.md`). Code and data are GPL-3.0; spot data is CC BY 4.0. |
 | Import/export capabilities | Import: supplier PDF parsers (`import/parsers/*.mjs`, 26 suppliers), the EDF Tempo/EJP API and energy-charts spot. It parses EDF, Enedis and TotalEnergies consumption exports. Export: generated HTML pages and `tarifs/historique/*.json`. There is no machine tariff export format. |
-| Governance and activity | Created 2023-02-02; last push 2026-11-23. 242 stars, 6 open issues. Contributors: JC144 279 commits, Daweyy 27, then 8 others with 2–9 each. Tooling runs locally (« jamais en CI », `import/README.md`). |
+| Governance and activity | Active since 2023, with several contributors; last commit 2026-12-14 at the 2026-12-21 re-check (price updates; Tempo/EJP default `bleu` unchanged). Tooling runs locally (« jamais en CI », `import/README.md`). |
 
 ## Note on vendoring
 

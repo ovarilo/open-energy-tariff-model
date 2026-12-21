@@ -70,7 +70,6 @@ plan, `confidence: low` and the note "Seed example rates require verification" (
 
 ## Governance
 
-Repository created 2026-10-09, last push 2026-10-11; 73 commits; contributors `Copilot` (48),
-`cabberley` (25); 0 stars/forks. Open: PRs #29, #30, #32, issue #12 (formula templates), issue #25
+Last commit 2026-10-11 (unchanged at the 2026-12-21 re-check); no release. Open: PRs #29, #30, #32, issue #12 (formula templates), issue #25
 "Harvest failure: au-cdr" (opened 2026-10-10, report shows 0 requests). Seven workflows incl. a
 daily cron harvest (`23 17 * * *`) writing to R2 (harvest-au-cdr.yml:4-5, 35-39).

@@ -80,6 +80,5 @@ contains `"history"`. So history is documented, but the shipped schema rejects i
 
 ## Governance
 
-Created 2026-06-21, last push 2026-11-25; 303 commits by `botts7` + 2 by `github-actions[bot]`;
-0 stars/forks; 82 issues/PRs total. Nine workflows (validate, build, Pages). Maturity doc in
+Last commit 2026-12-16 at the 2026-12-21 re-check (scheduled data refreshes); no release. Nine workflows (validate, build, Pages). Maturity doc in
 `docs/MATURITY.md`; schema SemVer by path (`schema/v1/`, `meta.schemaVersion: "1"`, ARCHITECTURE.md:107-108).
