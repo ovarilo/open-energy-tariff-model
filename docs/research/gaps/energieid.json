@@ -8,7 +8,7 @@
     "expectedSemantics": "Price per MWh = constant_cost + sum(scalar × index value at each instant); index values (ENTSO-E day-ahead, Synergrid profiles, Belpex averages) are external time series.",
     "currentOetm": "No price index. The importer writes an ENERGY element with price null and an UNSUPPORTED_FEATURE finding (code OTHER, path …/variable_costs); every span resolves to an UNKNOWN_PRICE gap.",
     "proposedSpecChange": "Define PriceIndex (Annex D, #26): an index reference plus a scalar and a constant, resolved from index observations kept outside the plan like calendar observations.",
-    "impact": "None on gladys and ocpi importers. The OCPI exporter cannot publish such a plan until resolution can read index observations; the Ledger would need the resolved per-interval prices.",
+    "impact": "None on gladys and ocpi importers. The OCPI exporter cannot publish such a plan until resolution can read index observations; a rating engine would need the resolved per-interval prices.",
     "severity": "major"
   },
   {
@@ -19,7 +19,7 @@
     "minimalExample": "{\"excise\": {\"band_period\": \"P1Y\", \"bands\": [{\"up_to\": 20, \"formula\": {\"constant_cost\": 13.6}}, {\"formula\": {\"constant_cost\": 1}}]}}",
     "expectedSemantics": "The price of a kWh depends on the cumulated consumption within band_period (P1M, P1Y); PROGRESSIVE prices each band's share, BANDED prices all consumption at the band reached.",
     "currentOetm": "Not representable (Section 1.2, #89). The importer writes a null ENERGY price with a CONSUMPTION_TIERS finding.",
-    "proposedSpecChange": "A tier condition on cumulated energy over a declared period, with the two modes; resolution would need consumption input, so it belongs to rating unless the pivot gains a tier table that the Ledger evaluates.",
+    "proposedSpecChange": "A tier condition on cumulated energy over a declared period, with the two modes; resolution would need consumption input, so it belongs to rating unless the pivot gains a tier table that a rating engine evaluates.",
     "impact": "Every Belgian residential fees tariff bundled upstream uses excise tiers, so no Belgian contract converts fully. OCPI 2.2.1 has no cumulated-energy tiers either (only per-session min/max kWh restrictions).",
     "severity": "major"
   },
@@ -44,7 +44,7 @@
     "expectedSemantics": "A separate price per MWh injected into the grid, applied to the injection meter, often negative.",
     "currentOetm": "ENERGY is withdrawn energy only; FEED_IN_ENERGY is reserved (Annex C). The importer drops the injection group with NON_ENERGY_DIMENSION findings.",
     "proposedSpecChange": "Register FEED_IN_ENERGY as a 0.x dimension with the same conditions as ENERGY.",
-    "impact": "Not needed for EV charging (OCPI exporter, Ledger), but every prosumer tariff converts PARTIAL.",
+    "impact": "Not needed for EV charging (OCPI exporter, rating engine), but every prosumer tariff converts PARTIAL.",
     "severity": "minor"
   },
   {
@@ -68,7 +68,7 @@
     "expectedSemantics": "A contract sums independently versioned tariffs of several parties (supplier, distributor, regional and federal fees), selected from a registry by region, customer type and distributor.",
     "currentOetm": "A contract subscribes to exactly one plan (Section 5); plans do not compose. The contract importer refuses such a contract (UNSUPPORTED_CONTRACT_MEMBER per member) rather than understate its price with the supplier part only.",
     "proposedSpecChange": "Either a contract referencing several plans whose prices add, or a merge rule producing one plan whose versions cut at every party's version boundary.",
-    "impact": "The OCPI exporter and the Ledger need the all-in energy price; without composition each party is a separate plan whose sum the consumer must build.",
+    "impact": "The OCPI exporter and a rating engine need the all-in energy price; without composition each party is a separate plan whose sum the consumer must build.",
     "severity": "major"
   },
   {

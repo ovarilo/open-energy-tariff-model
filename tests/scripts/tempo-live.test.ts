@@ -13,11 +13,7 @@ import {
   type TempoLiveOptions,
 } from '../../scripts/tempo-live-run.ts';
 import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
-import {
-  createLedgerClient,
-  createStaticTempoProvider,
-  MemoryObservationStore,
-} from '../../src/index.ts';
+import { createStaticTempoProvider, MemoryObservationStore } from '../../src/index.ts';
 import type {
   CalendarObservationProvider,
   ProviderResult,
@@ -99,7 +95,6 @@ const shortId = (range: TariffDayRange) => `t-${range.fromTariffDay}-${range.toT
 async function run(
   options: TempoLiveOptions,
   provider: CalendarObservationProvider = fakeMirror(),
-  fetch?: typeof globalThis.fetch,
   tariffId: NonNullable<TempoLiveDeps['tariffId']> = shortId,
 ) {
   const lines: string[] = [];
@@ -108,7 +103,6 @@ async function run(
     store: new MemoryObservationStore(),
     now: () => '2026-04-03T10:00:00+02:00',
     gladysFile,
-    ...(fetch === undefined ? {} : { ledger: createLedgerClient({ baseUrl: 'http://l', fetch }) }),
     out: (line) => lines.push(line),
     tariffId,
   });
@@ -116,7 +110,7 @@ async function run(
 }
 
 describe('parseTempoLiveArgs', () => {
-  test('defaults to Jour Tempo, no mirror, no state, no Ledger', () => {
+  test('defaults to Jour Tempo, no mirror, no state', () => {
     expect(parseTempoLiveArgs([])).toEqual({
       ok: true,
       options: { providers: ['jourtempo'], acceptMirror: false },
@@ -135,8 +129,6 @@ describe('parseTempoLiveArgs', () => {
         '--accept-mirror',
         '--state',
         'state.json',
-        '--ledger-url',
-        'http://localhost:18080',
       ]),
     ).toEqual({
       ok: true,
@@ -146,7 +138,6 @@ describe('parseTempoLiveArgs', () => {
         to: '2026-03-31',
         acceptMirror: true,
         state: 'state.json',
-        ledgerUrl: 'http://localhost:18080',
       },
     });
   });
@@ -191,7 +182,7 @@ describe('parseTempoLiveArgs', () => {
   });
 
   test.each([
-    [['--provider', 'ledger']],
+    [['--provider', 'unknown']],
     [['--provider', 'rte,rte']],
     [['--provider', 'rte,']],
     [['--interval', '0']],
@@ -314,7 +305,7 @@ describe('runTempoLive', () => {
     const id = liveTariffId({ fromTariffDay: '2026-03-27', toTariffDay: '2026-03-31' });
     expect(id).toBe('syn-tempo-6kva-20260327-20260331');
     expect(id.length).toBeLessThanOrEqual(36);
-    const { exitCode, output } = await run(explicit, fakeMirror(), undefined, liveTariffId);
+    const { exitCode, output } = await run(explicit, fakeMirror(), liveTariffId);
     expect(exitCode).toBe(0);
     expect(output).not.toContain('status: UNSUPPORTED');
     expect(output).toContain(`"id": "${id}"`);
@@ -342,24 +333,13 @@ describe('runTempoLive', () => {
     expect(output).not.toContain('"elements"');
   });
 
-  test('with --accept-mirror, an unpublished day in range stops the run UNSUPPORTED before the Ledger', async () => {
-    const requests: unknown[] = [];
-    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
-      requests.push(init?.body);
-      return Response.json({ total: { excl_vat: '1.0000', incl_vat: '1.2000' }, warnings: [] });
-    }) as typeof globalThis.fetch;
-    const { exitCode, output } = await run(
-      explicit,
-      fakeMirror('2026-04-05', ['2026-03-29']),
-      fetch,
-    );
+  test('with --accept-mirror, an unpublished day in range stops the run UNSUPPORTED', async () => {
+    const { exitCode, output } = await run(explicit, fakeMirror('2026-04-05', ['2026-03-29']));
     expect(exitCode).not.toBe(0);
     expect(output).toContain('excluded days (1):');
     expect(output).toContain('2026-03-29 UNKNOWN');
     expect(output).toContain('status: UNSUPPORTED');
     expect(output).not.toContain('"elements"');
-    expect(output).not.toContain('Ledger total');
-    expect(requests).toHaveLength(0);
   });
 
   test('a stale cache excludes today and tomorrow as STALE, keeps past days and prints its freshness', async () => {
@@ -416,18 +396,6 @@ describe('runTempoLive', () => {
     expect(output).toContain('mirror-test: timeout');
   });
 
-  test('with a Ledger, prices one sample session inside the period and prints its total', async () => {
-    const requests: unknown[] = [];
-    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
-      requests.push(JSON.parse(String(init?.body)));
-      return Response.json({ total: { excl_vat: '1.0000', incl_vat: '1.2000' }, warnings: [] });
-    }) as typeof globalThis.fetch;
-    const { exitCode, output } = await run(explicit, fakeMirror(), fetch);
-    expect(exitCode).toBe(0);
-    expect(requests).toHaveLength(1);
-    expect(output).toContain('Ledger total: excl. VAT 1.0000 EUR, incl. VAT 1.2000 EUR');
-  });
-
   describe('--provider static over the real calendar fixture', () => {
     const range = { from: '2026-03-27', to: '2026-03-31' } as const;
 
@@ -462,7 +430,6 @@ describe('runTempoLive', () => {
       const { exitCode, output } = await run(
         { providers: ['static'], ...range, acceptMirror: true },
         staticFixtureProvider(calendar),
-        undefined,
         liveTariffId,
       );
       expect(exitCode).toBe(0);
@@ -483,14 +450,6 @@ describe('runTempoLive', () => {
       expect(output).toContain('status: UNSUPPORTED');
       expect(output).not.toContain('"elements"');
     });
-  });
-
-  test('a Ledger failure makes the run fail', async () => {
-    const fetch = (async () =>
-      Response.json({ error: 'boom' }, { status: 500 })) as unknown as typeof globalThis.fetch;
-    const { exitCode, output } = await run(explicit, fakeMirror(), fetch);
-    expect(exitCode).not.toBe(0);
-    expect(output).toContain('Ledger');
   });
 });
 

@@ -1297,7 +1297,6 @@ inspected:
 | ------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
 | [benchmark.md](../docs/research/benchmark.md)                             | Cross-project comparison                  | see each note                                         |
 | [ocpi-tariffs.md](../docs/research/ocpi-tariffs.md)                       | OCPI 2.2.1 Tariffs, `ocpi-tariffs` crate  | spec `v2.2.1-d2` (`d7d82b6`); crate `0.54.0`          |
-| [ev-charge-ledger.md](../docs/research/ev-charge-ledger.md)               | EV Charge Ledger estimate API             | `6d0b423` (crate `=0.51.0`)                           |
 | [gladys-energy-contracts.md](../docs/research/gladys-energy-contracts.md) | Gladys contract catalogue and rule engine | `207bf96`; Gladys core `6632ec8`                      |
 | [french-tariff-data.md](../docs/research/french-tariff-data.md)           | CRE price history, Tempo and EJP rules    | CRE files of 2026-11-30 (sha256 in note)              |
 | [tariff-core.md](../docs/research/tariff-core.md)                         | Plan, version and contract schema (AU)    | `28e9335` (`2026.10.1`)                               |

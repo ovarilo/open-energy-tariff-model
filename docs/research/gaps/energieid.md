@@ -36,7 +36,7 @@ resolved from index observations stored outside the plan, like calendar observat
 or `banded` mode (`formula/tiered.py:27-54`). The federal excise in every bundled Belgian fees
 file is tiered, so no Belgian contract converts fully. OETM 0.1 excludes tiers (§1.2, #89): the
 importer writes a null price with a `CONSUMPTION_TIERS` finding. Tiers need consumption input,
-which places their evaluation in rating (the Ledger) unless the pivot gains a tier table.
+which places their evaluation in rating unless the pivot gains a tier table.
 
 ## ENERGIEID-GAP-003 — capacity charges
 

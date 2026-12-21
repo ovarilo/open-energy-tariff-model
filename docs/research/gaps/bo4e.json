@@ -8,7 +8,7 @@
     "expectedSemantics": "German Zählzeiten switch at local legal time (06:00 in winter and in summer). Read literally, 06:00:00+01:00 is 07:00 CEST in summer.",
     "currentOetm": "OETM timeWindows are local wall-clock times in the plan's IANA zone (§3.3, §3.4). The importer reads the offset time as wall clock and reports ASSUMPTION SWITCH_TIME_OFFSET_AS_WALL_CLOCK, with status PARTIAL because the reading may change prices for half the year.",
     "proposedSpecChange": null,
-    "impact": "Every time-of-use BO4E Tarif imports PARTIAL. gladys and ocpi importers are unaffected. OCPI exporter and Ledger receive wall-clock windows, which is right only if the producer meant legal time.",
+    "impact": "Every time-of-use BO4E Tarif imports PARTIAL. gladys and ocpi importers are unaffected. OCPI exporter and rating engines receive wall-clock windows, which is right only if the producer meant legal time.",
     "severity": "major"
   },
   {
@@ -20,7 +20,7 @@
     "expectedSemantics": "On a public holiday of a named calendar (BDEW, a Land), the holiday switching scheme applies instead of the weekday one.",
     "currentOetm": "No holiday condition and no precedence between elements of an EXCLUSIVE group. A calendarReference (e.g. DE holidays with values HOLIDAY / WORKING_DAY) could express it, with every weekday element also conditioned on WORKING_DAY, but it needs observation snapshots for a computed calendar, which §4.6 rejected for weekdays. The importer refuses: UNSUPPORTED_FEATURE PUBLIC_HOLIDAY_DAY_TYPE.",
     "proposedSpecChange": "Either a holidays condition naming a published holiday calendar (country and subdivision, ISO 3166-2), resolved from the date like daysOfWeek, or a documented pattern for holiday calendar references.",
-    "impact": "French Tempo/EJP plans are unaffected. OCPI 2.2.1 has no holiday restriction either, so the OCPI exporter would need a calendar-backed expansion. The Ledger would need the holiday dates.",
+    "impact": "French Tempo/EJP plans are unaffected. OCPI 2.2.1 has no holiday restriction either, so the OCPI exporter would need a calendar-backed expansion. A rating engine would need the holiday dates.",
     "severity": "major"
   },
   {
@@ -56,7 +56,7 @@
     "expectedSemantics": "The Arbeitspreis is the price of the tier the customer's annual consumption falls in (Zonen), or each kWh is priced by its own tier (Staffeln).",
     "currentOetm": "No tier concept and no contract quantity. The importer carries the energy price as null (CONSUMPTION_TIERS, PARTIAL), so resolution yields UNKNOWN_PRICE rather than tier 1.",
     "proposedSpecChange": "A Contract parameter for the annual consumption and a tier condition on elements, or a registered tiered price component; the tier boundary rule must be stated, since BO4E's text contradicts itself.",
-    "impact": "OCPI 2.2.1 has min_kwh/max_kwh per session, not per year: an export would need the contract's tier resolved first. Ledger: same.",
+    "impact": "OCPI 2.2.1 has min_kwh/max_kwh per session, not per year: an export would need the contract's tier resolved first. Rating engine: same.",
     "severity": "major"
   },
   {
@@ -68,7 +68,7 @@
     "expectedSemantics": "A price per kW of measured peak demand (RLM) or contracted capacity, per billing period.",
     "currentOetm": "Annex C reserves CAPACITY and DEMAND; the 0.1 schema rejects them. The importer drops the position: UNSUPPORTED_FEATURE POWER_BASED_CHARGE, PARTIAL.",
     "proposedSpecChange": "Promote DEMAND (and CAPACITY) from Annex C, with the measurement interval (15-minute RLM peak) and the billing period.",
-    "impact": "Professional (RLM) tariffs cannot be carried. OCPI has no equivalent dimension; the Ledger would need measured peaks.",
+    "impact": "Professional (RLM) tariffs cannot be carried. OCPI has no equivalent dimension; a rating engine would need measured peaks.",
     "severity": "major"
   },
   {
@@ -80,7 +80,7 @@
     "expectedSemantics": "The product's prices are the supplier's share only; network charges, concession levy and electricity tax are passed through per delivery point.",
     "currentOetm": "priceBasis TAX_EXCLUDED says nothing about grid charges, so a consumer reads 0.32 EUR/kWh as the whole net price. The importer reports MISSING_DATA on every mako import (PARTIAL).",
     "proposedSpecChange": "A plan-level price scope (for example SUPPLY_ONLY versus ALL_IN) beside priceBasis in §9.3.",
-    "impact": "French regulated tariffs (gladys) are all-in TTC and unaffected. OCPI export of a supply-only plan would under-price a charging session; the Ledger would need the grid charges as a separate plan.",
+    "impact": "French regulated tariffs (gladys) are all-in TTC and unaffected. OCPI export of a supply-only plan would under-price a charging session; a rating engine would need the grid charges as a separate plan.",
     "severity": "major"
   },
   {
@@ -128,7 +128,7 @@
     "expectedSemantics": "The same Tarif has different prices per postal code or grid area, each over its own time slices.",
     "currentOetm": "One plan per region could hold each price, but nothing records the region. The importer imports one Regionspreis (PRICING_RESTRICTION, PARTIAL) and refuses several (MULTIPLE_REGIONS).",
     "proposedSpecChange": "An optional applicability block on the plan (country, subdivision, grid area or postal codes), informative for selection, not for resolution.",
-    "impact": "OCPI tariffs are per location already; Ledger unaffected. A catalogue of German supply tariffs needs it to select the right plan.",
+    "impact": "OCPI tariffs are per location already; rating engines unaffected. A catalogue of German supply tariffs needs it to select the right plan.",
     "severity": "minor"
   },
   {
@@ -176,7 +176,7 @@
     "expectedSemantics": "The quantity of each band is what the meter's HT and NT registers counted; the switching times belong to the meter (ripple control), not to the offer.",
     "currentOetm": "contractTimeBand needs Contract.parameters.offPeakWindows (§4.6, §5); without them resolution yields MISSING_CONTRACT_PARAMETER. The importer maps HT/NT to PEAK/OFF_PEAK with an ASSUMPTION finding. A register-driven band whose windows nobody publishes cannot be resolved by time.",
     "proposedSpecChange": "State in §4.6 that a contract time band may be priced from register quantities when no windows are known, or add a register-band reading for billing consumers.",
-    "impact": "Same pattern as the French HP/HC contracts from gladys (CONTRACT_TIME_BANDS). OCPI export needs the windows; the Ledger could bill register quantities directly.",
+    "impact": "Same pattern as the French HP/HC contracts from gladys (CONTRACT_TIME_BANDS). OCPI export needs the windows; a rating engine could bill register quantities directly.",
     "severity": "minor"
   },
   {
@@ -212,7 +212,7 @@
     "expectedSemantics": "The grid operator's network-use charges (and concession levy, metering) that a supplier passes through on top of its own prices.",
     "currentOetm": "A 0.1 plan is one offer with no role per component: it cannot say which charges are the supplier's and which are passed through from the grid operator. importBo4e refuses every Preisblatt* with BO4E_OBJECT_NOT_IMPORTED; a mako product is PARTIAL (MISSING_DATA) because billingd adds those charges from other inputs.",
     "proposedSpecChange": "An optional origin on component groups (supply, network, levy, metering), so a plan can compose a supply offer with the grid price sheet of its area.",
-    "impact": "None on gladys (full retail prices) or OCPI. A Ledger consumer of a mako or BO4E supply offer sees the supplier's share only.",
+    "impact": "None on gladys (full retail prices) or OCPI. A rating consumer of a mako or BO4E supply offer sees the supplier's share only.",
     "severity": "minor"
   },
   {
@@ -224,7 +224,7 @@
     "expectedSemantics": "The terms one customer signed (duration, notice, billing cycle) and, in mako, a price derived for that customer.",
     "currentOetm": "A 0.1 Contract carries only the parameters resolution needs (subscribed power, off-peak windows); it has no contract term, notice period or customer-specific price. Both shapes are refused rather than imported as a public plan.",
     "proposedSpecChange": null,
-    "impact": "None on OCPI or the Ledger: they price public plans. A consumer needing a signed customer price has no OETM document for it.",
+    "impact": "None on OCPI or a rating engine: they price public plans. A consumer needing a signed customer price has no OETM document for it.",
     "severity": "minor"
   },
   {
@@ -236,7 +236,7 @@
     "expectedSemantics": "Prices per kWh of gas or heat, and remuneration per kWh fed into the grid.",
     "currentOetm": "The 0.1 ENERGY dimension is active electricity withdrawn at the delivery point (§4.7); 0.1 has no commodity other than electricity, and FEED_IN_ENERGY is only a registered future dimension (Annex C) that the 0.1 schema rejects. Every non-STROM Sparte and every mako category other than STROM is refused.",
     "proposedSpecChange": "None for gas and heat (out of scope for EV charging). Feed-in: define the reserved FEED_IN_ENERGY dimension (Annex C) in a later version.",
-    "impact": "None on gladys, OCPI or the Ledger, which price withdrawn electricity only.",
+    "impact": "None on gladys, OCPI or a rating engine, which price withdrawn electricity only.",
     "severity": "minor"
   }
 ]
