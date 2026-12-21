@@ -21,7 +21,7 @@ dependency rules).
 | 7   | Protocol transport: OCPI credentials, synchronisation, routing                            | OCPI Gateway                                                                                                               |
 
 The resolver produces prices per span of time; it never computes an amount. Extracting
-operational tariff management from the Ledger is out of scope (see the [roadmap](roadmap.md)).
+operational tariff management from the Ledger is out of scope.
 
 ## Sources of truth
 
