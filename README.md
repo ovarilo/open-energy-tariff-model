@@ -10,11 +10,10 @@ holds:
 2. its **TypeScript reference implementation**: importers from existing representations
    (Gladys energy-contracts v1 and v2, native OCPI 2.2.1 tariffs), validation, resolution over a
    bounded period, and an **OCPI 2.2.1 exporter** producing time-bounded tariffs that EV
-   charging software, such as the [EV Charge Ledger](https://github.com/juherr/ev-charge-ledger),
-   can price.
+   charging software can price.
 
 It deliberately does **not** provide a rating engine, a billing engine or a tariff catalogue.
-Amounts are computed by the Ledger and its Rust dependency
+Amounts are computed by OCPI rating engines, such as those built on
 [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs); catalogues stay with their existing
 maintainers.
 
@@ -39,8 +38,7 @@ missing calendar day. `bun run tempo:live` and `bun run tempo:refresh` read live
 ([Live Tempo observations](docs/tempo-live.md)).
 
 `bun run test` skips the gated suites, which need a local service, downloaded data or
-credentials: `test:ledger` (a local EV Charge Ledger, see
-[Ledger integration](docs/ledger-integration.md)), `test:cre-source` and `test:gladys-release`
+credentials: `test:cre-source` and `test:gladys-release`
 (see [fixtures/README.md](fixtures/README.md)), `test:jourtempo` and `test:rte` (live APIs).
 
 ## What works
@@ -64,9 +62,6 @@ credentials: `test:ledger` (a local EV Charge Ledger, see
 - **Conformance**: language-independent cases for the pivot and for each source format
   (conversion, export and round-trip cases), and a
   [compatibility matrix](docs/compatibility/README.md) generated from the passing cases.
-- **Live Ledger pricing**: exported tariffs priced by the EV Charge Ledger estimate API, with
-  sessions split at every price boundary; `estimateProjected` refuses a session that would be
-  mispriced.
 
 ## Known limitations
 
@@ -80,16 +75,15 @@ credentials: `test:ledger` (a local EV Charge Ledger, see
 - Open questions of the specification: [RFC Annex E](spec/open-energy-tariff-model-0.1.md#annex-e-open-questions).
 - Temporal semantics, VAT conversion and the OCPI projection:
   [architecture](docs/architecture.md#temporal-semantics).
-- Ledger-side behaviours the export works around (one tariff per session, unmatched periods
+- Rating-side behaviours the export works around (one tariff per session, unmatched periods
   priced at zero, restrictions evaluated at the start of each period):
-  [Ledger integration](docs/ledger-integration.md#observed-ledger-behaviours).
+  [OCPI projection](docs/architecture.md#ocpi-projection).
 
 ## Documentation
 
 - [Specification](spec/README.md) and [architecture decision records](docs/adr/README.md)
 - [Architecture](docs/architecture.md)
 - [Licensing](docs/licensing.md)
-- [Ledger integration](docs/ledger-integration.md)
 - [Research and benchmark](docs/research/README.md)
 - [Fixtures and their sources](fixtures/README.md)
 - [Contributing](CONTRIBUTING.md)

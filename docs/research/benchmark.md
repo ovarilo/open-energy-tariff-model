@@ -15,7 +15,7 @@ Columns:
 - **OET**: open-energy-tariffs, [open-energy-tariffs.md](open-energy-tariffs.md).
 - **BO4E / mako**: [bo4e-mako.md](bo4e-mako.md). Cells read "BO4E / mako" where they differ.
 - **OCPI 2.2.1**: [ocpi-tariffs.md](ocpi-tariffs.md) (spec `v2.2.1-d2`, crate `ocpi-tariffs`
-  0.54.0) and [ev-charge-ledger.md](ev-charge-ledger.md) (Ledger, crate pinned at 0.51.0).
+  0.54.0).
 
 ## Comparison matrix
 
@@ -101,8 +101,8 @@ Gladys separates for France.
 | No model has both robust versioning and categorical calendars, and the best candidates are weeks old | Minimal **experimental** IR in `src/domain` (since replaced by the Open Energy Tariff Model 0.1, see ADR 0001). It is not a proposed standard; no existing model is adopted as canonical in M0 |
 | Among the sources read, Gladys v1 `contracts.json` carries BASE, HP/HC and Tempo in one machine-readable shape; CRE splits them over three CSVs, OET skips Tempo, EDF_Simulateur_Prix is GPL-3.0 with no machine export format | M0 importer reads the v1 shape; fixtures reproduce the **format** only (see [../licensing.md](../licensing.md)) |
 | Gladys and EDF_Simulateur_Prix default a missing colour silently | A missing calendar day is **unknown**; resolution reports `MISSING_CALENDAR_VALUE` |
-| The Ledger prices a session with **one** tariff, the first active at session start ([ev-charge-ledger.md](ev-charge-ledger.md) §2.1, crate 0.51.0 `src/price/tariff.rs:186-194`; same in 0.54.0, [ocpi-tariffs.md](ocpi-tariffs.md) `price/tariff.rs:462-470`) | Export one OCPI tariff per requested range, ENERGY elements restricted by `start_date`/`end_date` and `start_time`/`end_time` |
-| Inside an active tariff, a period with no matching element costs 0 silently (crate `tariff.rs:139-185`, `price.rs:1303-1363`); with no active tariff the Ledger answers 422 `pricing_failed` (`Warning::NoValidTariff`, crate `price.rs:858`) — [ev-charge-ledger.md](ev-charge-ledger.md) §2.2, §2.5 | A missing colour makes the export `UNSUPPORTED`, never a gap. Truncating `end_date_time` was rejected: a session starting inside the window is priced in full |
+| `ocpi-tariffs` prices a session with **one** tariff, the first active at session start (crate 0.51.0 `src/price/tariff.rs:186-194`; same in 0.54.0, [ocpi-tariffs.md](ocpi-tariffs.md) `price/tariff.rs:462-470`) | Export one OCPI tariff per requested range, ENERGY elements restricted by `start_date`/`end_date` and `start_time`/`end_time` |
+| Inside an active tariff, a period with no matching element costs 0 silently (crate `tariff.rs:139-185`, `price.rs:1303-1363`); with no active tariff the crate fails with `Warning::NoValidTariff` (crate `price.rs:858`) | A missing colour makes the export `UNSUPPORTED`, never a gap. Truncating `end_date_time` was rejected: a session starting inside the window is priced in full |
 | Restrictions are checked only at the start of each charging period; periods are never split | Callers must send a `charge_curve` split at 06:00, 22:00, local midnight and version changes (see [../architecture.md](../architecture.md)) |
 | OCPI `price` is excl. VAT; Gladys v1 is TTC; CRE HT also strips excise and CTA ([french-tariff-data.md](french-tariff-data.md) §1) | `price = TTC / (1 + VAT rate)` with an explicit rate input; 4-decimal rounding reported `PARTIAL`. The VAT rate before 2025-08-01 is **not established** by the notes |
 | OCPI has no periodic charge | Subscriptions are reported as unmapped, never turned into a per-session fee |

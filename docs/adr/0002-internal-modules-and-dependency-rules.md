@@ -42,8 +42,8 @@ importer.
      `src/ocpi/v221/native.ts`).
    - `validation/<format>`: its format types and schemas.
    - Composition layers may compose the modules they need: `pipeline`, `refresh` (today:
-     `pipeline`, `calendar-sync`, `ocpi/v221`), `integrations/<service>` (today: `ledger` uses
-     `exporters/ocpi` and `validation/ocpi`, `rte` uses `jourtempo`), `src/index.ts` and
+     `pipeline`, `calendar-sync`, `ocpi/v221`), `integrations/<service>` (today: `rte` uses
+     `jourtempo`), `src/index.ts` and
      `scripts/`. Network code lives only in `integrations`.
 3. **`node:crypto` in the core.** Content identity hashes canonical JSON; hashing is pure
    computation, with no I/O. Exactly one `node:*` import is allowed in the core: `node:crypto` in

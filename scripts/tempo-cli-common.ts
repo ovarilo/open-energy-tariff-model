@@ -7,7 +7,6 @@ import {
   createStaticTempoProvider,
   type CalendarObservationProvider,
   type CalendarObservationSnapshot,
-  type ResolvedSchedule,
 } from '../src/index.ts';
 import { parseLocalDate } from '../src/domain/tariff-day-range.ts';
 
@@ -201,18 +200,4 @@ export function nextRefreshDelayMs(
     if (Temporal.Instant.compare(outside, next) < 0) next = outside;
   }
   return next.epochMilliseconds - from.epochMilliseconds;
-}
-
-/** Up to two hours at 7 kW from the start of the schedule's first interval. */
-export function sampleSession(schedule: ResolvedSchedule): {
-  start: string;
-  end: string;
-  powerKw: string;
-} {
-  const first = schedule.intervals[0]!;
-  const start = Temporal.ZonedDateTime.from(first.start);
-  const intervalEnd = Temporal.ZonedDateTime.from(first.end);
-  const twoHours = start.add({ hours: 2 });
-  const end = Temporal.ZonedDateTime.compare(twoHours, intervalEnd) < 0 ? twoHours : intervalEnd;
-  return { start: start.toString(), end: end.toString(), powerKw: '7' };
 }

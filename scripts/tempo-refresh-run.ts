@@ -1,20 +1,16 @@
 // Testable core of `bun run tempo:refresh`: every dependency (providers,
-// stores, clock, sleep, Ledger, output) is passed in; `scripts/tempo-refresh.ts`
+// stores, clock, sleep, output) is passed in; `scripts/tempo-refresh.ts`
 // wires the real ones.
 import { dirname, join, resolve } from 'node:path';
 import {
-  createLedgerClient,
   createObservationCache,
   JsonFileObservationStore,
   JsonFileRefreshStateStore,
   MemoryObservationStore,
   MemoryRefreshStateStore,
   refreshTempoProjections,
-  splitConstantPowerSession,
   type CalendarObservationProvider,
-  type LedgerClient,
   type ObservationStore,
-  type ProjectionRefresh,
   type ProjectionSubscription,
   type RefreshStateStore,
   type RefreshTempoProjectionsResult,
@@ -28,16 +24,12 @@ import {
   nextRefreshDelayMs,
   parseTempoProviders,
   parseWindowFlags,
-  sampleSession,
   TEMPO_DAY_STARTS_AT,
-  TIME_ZONE,
   USAGE_EXIT_CODE,
   type CollectionWindow,
   type TempoProviderDeps,
   type TempoProviderName,
 } from './tempo-cli-common.ts';
-
-export { sampleSession } from './tempo-cli-common.ts';
 
 /**
  * Below the cache's minimum refresh interval, a refresh of fresh data would
@@ -63,9 +55,7 @@ export const TEMPO_REFRESH_USAGE = `Usage: bun run tempo:refresh -- [options]
 
 Refreshes the Tempo observations, emits calendar.updated for every changed
 day, regenerates the OCPI 2.2.1 projections a change affects and prints one
-JSON document { events, projections, report } on stdout. With --ledger-url,
-the document also holds "samples": one Ledger-priced session per projection
-published by this refresh. Unknown, provisional, conflicting, missing and
+JSON document { events, projections, report } on stdout. Unknown, provisional, conflicting, missing and
 not-accepted mirror days never produce a published projection.
 
 Options:
@@ -97,17 +87,13 @@ Options:
                                10:40-12:00, around RTE's advised call at 10:40
   --outside-interval <seconds> with --window, also refresh this often outside
                                the window (same bounds as --interval)
-  --ledger-url <url>           price a sample session (up to two hours at 7 kW
-                               from the start of the period) on an EV Charge
-                               Ledger with estimateProjected
   -h, --help                   print this help
 
 Exit codes (in watch mode, those of the last refresh):
   0   every projection is published or unchanged
-  1   a Ledger sample failed or priced nothing, or an unexpected error (stack
-      trace on stderr): a --state or refresh state file that cannot be read,
+  1   an unexpected error (stack trace on stderr): a --state or refresh state file that cannot be read,
       is not JSON or holds another version, or cannot be written
-  2   no Ledger failure, but a projection could not be published (see its
+  2   a projection could not be published (see its
       reason; a mirror needs --accept-mirror)
   64  invalid arguments or subscriptions, or --provider rte without
       RTE_CLIENT_ID or RTE_CLIENT_SECRET (no request is sent)
@@ -124,7 +110,6 @@ export interface TempoRefreshOptions {
   readonly intervalSeconds: number;
   /** `--window`: refresh every `intervalSeconds` inside it only (#55). */
   readonly window?: CollectionWindow;
-  readonly ledgerUrl?: string;
 }
 
 export type ParsedRefreshArgs =
@@ -139,7 +124,6 @@ const VALUE_FLAGS = [
   '--interval',
   '--window',
   '--outside-interval',
-  '--ledger-url',
 ];
 
 export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArgs {
@@ -197,7 +181,6 @@ export function parseTempoRefreshArgs(argv: readonly string[]): ParsedRefreshArg
       watch,
       intervalSeconds,
       ...(windowFlags.window === undefined ? {} : { window: windowFlags.window }),
-      ...(values['ledger-url'] === undefined ? {} : { ledgerUrl: values['ledger-url'] }),
     },
   };
 }
@@ -285,7 +268,6 @@ export interface TempoRefreshDeps {
   /** Current instant, ISO 8601 with offset: only drives the cache's freshness. */
   readonly now: () => string;
   readonly subscriptions: readonly ProjectionSubscription[];
-  readonly ledger?: LedgerClient;
   /** stdout: one JSON document per refresh. */
   readonly out: (line: string) => void;
   /** stderr: usage errors and hints. */
@@ -364,19 +346,6 @@ async function report(
     projections: result.projections.map(({ schedule: _schedule, ...printed }) => printed),
     report: result.report,
   };
-  let ledgerFailed = false;
-  if (deps.ledger !== undefined) {
-    const samples = [];
-    for (const [index, projection] of result.projections.entries()) {
-      if (projection.status !== 'PUBLISHED') continue;
-      // One projection per subscription, in order.
-      const { vatRatePercent } = deps.subscriptions[index]!.ocpi;
-      const sample = await price(projection, vatRatePercent, deps.ledger);
-      if (!('total' in sample) || sample.total === null) ledgerFailed = true;
-      samples.push(sample);
-    }
-    document.samples = samples;
-  }
   deps.out(options.watch ? JSON.stringify(document) : JSON.stringify(document, null, 2));
 
   const unsupported = result.projections.filter((p) => p.status === 'UNSUPPORTED');
@@ -386,28 +355,7 @@ async function report(
         'Pass --accept-mirror to use them.',
     );
   }
-  if (ledgerFailed) return 1;
   return unsupported.length > 0 ? 2 : 0;
-}
-
-/** A `PUBLISHED` projection always carries its tariff and schedule. */
-async function price(projection: ProjectionRefresh, vatRatePercent: string, ledger: LedgerClient) {
-  const { projectionId, tariff, schedule } = projection;
-  const tariffId = projection.tariffId!;
-  const session = sampleSession(schedule!);
-  const priced = await ledger.estimateProjected({
-    schedule: schedule!,
-    vatRatePercent,
-    tariff: tariff!,
-    timeZone: TIME_ZONE,
-    currency: 'EUR',
-    ...splitConstantPowerSession(schedule!, session),
-  });
-  if (!priced.ok) {
-    const { code, status, message } = priced;
-    return { projectionId, tariffId, session, failure: { code, status, message } };
-  }
-  return { projectionId, tariffId, session, total: priced.total };
 }
 
 export interface TempoRefreshMainDeps extends TempoProviderDeps {
@@ -450,8 +398,6 @@ export async function mainTempoRefresh(
     deps.err(`tempo:refresh: ${built.message}`);
     return USAGE_EXIT_CODE;
   }
-  const { fetch } = deps;
-  const http = fetch === undefined ? {} : { fetch };
   return runTempoRefresh(options, {
     providers: built.providers,
     store:
@@ -464,9 +410,6 @@ export async function mainTempoRefresh(
         : new JsonFileRefreshStateStore(refreshStatePath(options.state)),
     now: deps.now,
     subscriptions: loaded.subscriptions,
-    ...(options.ledgerUrl === undefined
-      ? {}
-      : { ledger: createLedgerClient({ baseUrl: options.ledgerUrl, ...http }) }),
     out: deps.out,
     err: deps.err,
     ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),

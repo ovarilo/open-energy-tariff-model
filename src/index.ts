@@ -199,12 +199,16 @@ export {
 export type * as Ocpi221 from './ocpi/v221/types.ts';
 export type { Tariff221 } from './ocpi/v221/types.ts';
 export {
+  energyElementAt,
+  UNVERIFIABLE_RESTRICTIONS,
+  utcInstant,
   validateOcpiTariff221,
   validateOcpiTariff221Schema,
   type OcpiValidationOptions,
   type OcpiValidationResult,
 } from './validation/ocpi/validate-tariff.ts';
 export {
+  exportedOcpiEnergyPrice,
   exportOcpiTariff221,
   type OcpiTariffExportOptions,
 } from './exporters/ocpi/export-tariff.ts';
@@ -226,30 +230,6 @@ export {
   type GladysToOcpiInput,
   type GladysToOcpiResult,
 } from './pipeline/gladys-to-ocpi.ts';
-export {
-  ChargeCurveError,
-  splitConstantPowerSession,
-  type ChargeCurveErrorCode,
-  type ChargeCurveInterval,
-  type ConstantPowerSession,
-  type SplitSession,
-} from './integrations/ledger/charge-curve.ts';
-export {
-  createLedgerClient,
-  type LedgerClient,
-  type LedgerClientOptions,
-  type LedgerEstimateRequest,
-  type LedgerEstimateResult,
-  type LedgerFailure,
-  type LedgerLintWarning,
-  type LedgerValidateResult,
-} from './integrations/ledger/client.ts';
-export {
-  checkLedgerSession,
-  type LedgerProjectedEstimateRequest,
-  type LedgerUnsafeSession,
-  type LedgerUnsafeSessionReason,
-} from './integrations/ledger/session-guard.ts';
 export {
   defaultRetryPolicy,
   fetchWithRetry,

@@ -11,7 +11,6 @@ import {
   parseTempoRefreshArgs,
   refreshStatePath,
   runTempoRefresh,
-  sampleSession,
   TEMPO_REFRESH_USAGE,
   type TempoRefreshDeps,
   type TempoRefreshOptions,
@@ -19,7 +18,6 @@ import {
 import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import { staticFixtureProvider } from '../../scripts/tempo-live-run.ts';
 import {
-  createLedgerClient,
   JsonFileObservationStore,
   JsonFileRefreshStateStore,
   MemoryObservationStore,
@@ -141,8 +139,6 @@ describe('parseTempoRefreshArgs', () => {
         '--watch',
         '--interval',
         '900',
-        '--ledger-url',
-        'http://l',
       ]),
     ).toEqual({
       kind: 'options',
@@ -153,7 +149,6 @@ describe('parseTempoRefreshArgs', () => {
         subscriptions: 'subs.json',
         watch: true,
         intervalSeconds: 900,
-        ledgerUrl: 'http://l',
       },
     });
   });
@@ -206,9 +201,7 @@ describe('parseTempoRefreshArgs', () => {
   });
 
   test('the usage says an unexpected error exits 1 and ends a watch', () => {
-    expect(TEMPO_REFRESH_USAGE).toContain(
-      '1   a Ledger sample failed or priced nothing, or an unexpected error',
-    );
+    expect(TEMPO_REFRESH_USAGE).toContain('1   an unexpected error (stack trace on stderr)');
     expect(TEMPO_REFRESH_USAGE).toContain('an unexpected error ends the watch');
     expect(TEMPO_REFRESH_USAGE).toContain(`<= ${MAX_INTERVAL_SECONDS}`);
   });
@@ -315,7 +308,7 @@ describe('runTempoRefresh: one refresh', () => {
     const [projection] = document!.projections;
     expect(projection).toMatchObject({ projectionId: 'early', status: 'PUBLISHED' });
     expect(projection?.tariff?.id).toBe(projection?.tariffId);
-    // The schedule only serves Ledger pricing: it is not printed.
+    // The resolved schedule is for library callers: it is not printed.
     expect('schedule' in projection!).toBe(false);
   });
 
@@ -630,80 +623,6 @@ describe('runTempoRefresh: --watch', () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
-  });
-});
-
-describe('runTempoRefresh: --ledger-url', () => {
-  function ledgerFetch(response: () => Response) {
-    const bodies: { tariffs: { id: string }[] }[] = [];
-    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
-      bodies.push(JSON.parse(init!.body as string));
-      return response();
-    }) as typeof globalThis.fetch;
-    return { fetch, bodies };
-  }
-
-  test('prices one sample session per published projection', async () => {
-    const ledger = ledgerFetch(() =>
-      Response.json({ total: { excl_vat: '1.0000', incl_vat: '1.2000' }, warnings: [] }),
-    );
-    const { deps, documents } = harness({
-      ledger: createLedgerClient({ baseUrl: 'http://l', fetch: ledger.fetch }),
-      iterations: 2,
-    });
-
-    expect(await runTempoRefresh({ ...once, watch: true }, deps)).toBe(0);
-
-    const [first, second] = documents();
-    expect(first!.samples).toEqual([
-      {
-        projectionId: 'early',
-        tariffId: first!.projections[0]!.tariffId,
-        // 06:00 is the start of the first tariff day, two hours at 7 kW.
-        session: {
-          start: '2026-03-30T06:00:00+02:00[Europe/Paris]',
-          end: '2026-03-30T08:00:00+02:00[Europe/Paris]',
-          powerKw: '7',
-        },
-        total: { exclVat: '1.0000', inclVat: '1.2000' },
-      },
-    ]);
-    expect(ledger.bodies).toHaveLength(1);
-    expect(ledger.bodies[0]?.tariffs[0]?.id).toBe(first!.projections[0]!.tariffId);
-    // Nothing new was published by the second refresh: nothing priced.
-    expect(second!.samples).toEqual([]);
-  });
-
-  test('a Ledger failure exits 1', async () => {
-    const ledger = ledgerFetch(
-      () => new Response(JSON.stringify({ message: 'boom' }), { status: 500 }),
-    );
-    const { deps, documents } = harness({
-      ledger: createLedgerClient({ baseUrl: 'http://l', fetch: ledger.fetch }),
-    });
-
-    expect(await runTempoRefresh(once, deps)).toBe(1);
-
-    expect(documents()[0]!.samples?.[0]).toMatchObject({
-      projectionId: 'early',
-      failure: { status: 500 },
-    });
-  });
-
-  test('sampleSession stops at the end of a first interval shorter than two hours', () => {
-    const schedule = {
-      intervals: [
-        {
-          start: '2026-03-30T21:00:00+02:00[Europe/Paris]',
-          end: '2026-03-30T22:00:00+02:00[Europe/Paris]',
-        },
-      ],
-    } as unknown as Parameters<typeof sampleSession>[0];
-    expect(sampleSession(schedule)).toEqual({
-      start: '2026-03-30T21:00:00+02:00[Europe/Paris]',
-      end: '2026-03-30T22:00:00+02:00[Europe/Paris]',
-      powerKw: '7',
-    });
   });
 });
 
