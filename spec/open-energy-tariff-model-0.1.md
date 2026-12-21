@@ -4,7 +4,7 @@
 | -------- | ---------------------------------------------------------------------------------- |
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
-| Revision | `0.1.0-alpha.2`, in preparation: not tagged yet (Section 10.3)                     |
+| Revision | `0.1.0-alpha.2`, tagged `v0.1.0-alpha.2` on 2026-12-21 (Section 10.3)              |
 | Date     | 2026-12-21                                                                         |
 | Tracking | [#23](https://github.com/ovarilo/open-energy-tariff-model/issues/23)               |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
@@ -910,8 +910,8 @@ The specification was named Energy Tariff Pivot (ETP) until revision
 they had under that name, in every revision of 0.1: the semantic rule codes
 `ETP-SEM-NNN` (Section 13) and the other `ETP-` identifiers of the conformance
 cases. These identifiers are names, not branding, and the rename does not
-deprecate them. An identifier under the new name can only come with a later
-version or revision, which then states how each former identifier maps to it.
+deprecate them. They are renamed with version 0.2, which states how each former
+identifier maps to its new form.
 
 The schema `$id`s are the exception. Revision `0.1.0-alpha.2` moves them to the
 address where they are served, so that a consumer can fetch a schema, or a

@@ -15,11 +15,10 @@ implementation. OCPI is one adapter among others, not the model itself.
 > Feedback from tariff-format maintainers and implementers is welcome
 > ([Feedback](#feedback)).
 
-- Latest published revision: [`v0.1.0-alpha.1`](https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.1)
-  (2026-12-20, published under the former name Energy Tariff Pivot, ETP).
-- In preparation on `main`: `0.1.0-alpha.2` ([changelog](CHANGELOG.md#unreleased)).
-- The package `@ovarilo/oetm` is prepared but not published on npm yet
-  ([package](docs/package.md)).
+- Latest revision: [`v0.1.0-alpha.2`](https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.2)
+  (2026-12-21), the first public one ([changelog](CHANGELOG.md)). The previous revision,
+  `v0.1.0-alpha.1`, was published under the former name Energy Tariff Pivot (ETP).
+- The package: `npm install @ovarilo/oetm@alpha` ([package](docs/package.md)).
 
 ## The problem
 

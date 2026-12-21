@@ -1,13 +1,12 @@
 # The `@ovarilo/oetm` package
 
-Status: prepared, **not published** (#165). The package stays `"private": true` until the
-first public alpha (#167) removes that flag in its release pull request; `npm publish` refuses
-it until then.
+Status: released with each revision from `0.1.0-alpha.2` on (#167), published by the workflow
+below once the repository is public and the npm trusted publisher is set up.
 
 The package is the experimental TypeScript reference implementation of the Open Energy Tariff
 Model. It is not normative: the specification is [`spec/`](../spec/README.md).
 
-## Installation (once published)
+## Installation
 
 ```sh
 npm install @ovarilo/oetm@alpha
@@ -71,7 +70,7 @@ schema from JavaScript, validates a specification example, and type-checks a Typ
 Done by the manual workflow [`npm-publish.yml`](../.github/workflows/npm-publish.yml) from a
 release tag, never from a workstation:
 
-1. The release pull request (#167) removes `"private": true` and sets `version` to the label.
+1. The release pull request sets `version` to the revision label (ADR 0005).
 2. After the tag and release exist, a maintainer runs the workflow with the tag. It checks that
    the tag is `v<version>`, runs `check`, `test` and `package:smoke`, then
    `npm publish --tag alpha --provenance --access public`.

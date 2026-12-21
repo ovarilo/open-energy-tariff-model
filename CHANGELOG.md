@@ -1,14 +1,18 @@
 # Changelog
 
-## Unreleased
+## [0.1.0-alpha.2] - 2026-12-21
+
+_First public revision, under the name Open Energy Tariff Model (OETM). The schemas move to the
+addresses where they are served. The rule codes `ETP-SEM-NNN`, the `ETP-` case ids, the extension
+URI and the refresh event source keep their ETP form for every revision of 0.1; they are renamed
+with OETM 0.2, with a mapping (RFC §10.4)._
 
 ### Changed
 
 - **Breaking:** move every JSON Schema `$id` from `https://ovarilo.github.io/energy-tariff-ocpi/`
   to `https://ovarilo.github.io/open-energy-tariff-model/`, path unchanged, so that each schema
   can be served at its `$id` (RFC §10.4, ADR 0007). Documents are unchanged and stay valid; a
-  consumer that registers or looks up the schemas by `$id` must use the new form. The revision
-  becomes `0.1.0-alpha.2`, in preparation
+  consumer that registers or looks up the schemas by `$id` must use the new form
   ([#109](https://github.com/ovarilo/open-energy-tariff-model/issues/109)).
 - Rename the specification from Energy Tariff Pivot (ETP) to Open Energy Tariff Model (OETM), with
   the RFC at `spec/open-energy-tariff-model-0.1.md`. Editorial: schema `$id`s, `ETP-SEM-NNN` rule
@@ -25,7 +29,7 @@
 - Expose the OCPI helpers a rating consumer needs to check an exported tariff: `energyElementAt`,
   `utcInstant`, `UNVERIFIABLE_RESTRICTIONS` and `exportedOcpiEnergyPrice`
   ([#164](https://github.com/ovarilo/open-energy-tariff-model/issues/164)).
-- Prepare the reference implementation for npm as `@ovarilo/oetm` (not published yet): an ESM
+- Package the reference implementation for npm as `@ovarilo/oetm`, under the `alpha` dist-tag: an ESM
   build with declarations, `exports` for the API and the 0.1 JSON Schemas, Node 26 or later,
   a packed-artifact smoke test in CI and a manual trusted-publishing workflow with provenance
   under the `alpha` dist-tag; type-only exports are pinned too (docs/package.md)
@@ -350,4 +354,5 @@ implementation._
   instant (#95), and a tariff handed over already parsed cannot reveal digits lost before the
   import ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
 
+[0.1.0-alpha.2]: https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/ovarilo/open-energy-tariff-model/releases/tag/v0.1.0-alpha.1
