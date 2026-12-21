@@ -48,9 +48,8 @@ calendar value or price is a gap, never a default.
 
 ### Non-goals
 
-- **No rating or billing engine.** Amounts are computed by consumers, for example the
-  [EV Charge Ledger](https://github.com/juherr/ev-charge-ledger) and its Rust dependency
-  [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs).
+- **No rating or billing engine.** Amounts are computed by consumers of the exported tariffs,
+  for example OCPI rating libraries such as [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs).
 - **No tariff catalogue.** Catalogues stay with their maintainers; the fixtures here exist for
   tests and conformance only.
 - **No private customer data.** Contracts are private by definition and never published.
@@ -134,7 +133,7 @@ component is either supported or not evaluated; the matrix has the full detail.
 "None" means no reported loss among the features evaluated, not full coverage: each source
 document lists what its format cannot express.
 
-## Example: Tempo → OETM → OCPI → Ledger
+## Example: Tempo → OETM → OCPI
 
 Offline, from a clone, with the synthetic Tempo 6 kVA Gladys contract and a real sample of
 Tempo colours (« RTE, via Jour Tempo », Licence Ouverte 2.0):
@@ -154,10 +153,6 @@ mise exec -- bun run demo
    20 % rate, checked by a validator that every local date is covered exactly once.
 4. **Missing value**: the demo runs again with one colour removed and stops with
    `UNSUPPORTED` instead of guessing a colour.
-5. **Price** (optional, needs a local service): build and start the EV Charge Ledger as in
-   [Ledger integration](docs/ledger-integration.md#reproduction), then
-   `mise exec -- bun run test:ledger` prices exported tariffs through its estimate API and
-   compares the totals with amounts worked out by hand. Last run: 2026-11-30, 24 passed.
 
 Live Tempo colours: `bun run tempo:live` and `bun run tempo:refresh`
 ([Live Tempo observations](docs/tempo-live.md)).
@@ -172,18 +167,17 @@ Live Tempo colours: `bun run tempo:live` and `bun run tempo:refresh`
   loss, `last_updated` is read as the publication instant, and a tariff handed over already
   parsed cannot reveal digits lost before the import
   ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
-- Ledger-side behaviours the export works around:
-  [Ledger integration](docs/ledger-integration.md#observed-ledger-behaviours).
-- Gated suites (`test:ledger`, `test:*-release`, `test:jourtempo`, `test:rte`) need a local
+- Gated suites (`test:*-release`, `test:jourtempo`, `test:rte` and others) need a local
   service, downloaded data or credentials, and do not run in CI
   ([AGENTS.md](AGENTS.md#commands), [fixtures/README.md](fixtures/README.md)).
 - Temporal semantics and VAT conversion: [architecture](docs/architecture.md#temporal-semantics).
 
 ## Roadmap
 
-Directions, not commitments: [roadmap](docs/roadmap.md). The next steps are the first public
-alpha ([#167](https://github.com/ovarilo/open-energy-tariff-model/issues/167)) and compatible
-schema additions in `0.1.0-alpha.2`.
+Planned work is tracked in [issues](https://github.com/ovarilo/open-energy-tariff-model/issues)
+and [milestones](https://github.com/ovarilo/open-energy-tariff-model/milestones). The next steps
+are the first public alpha ([#167](https://github.com/ovarilo/open-energy-tariff-model/issues/167))
+and compatible schema additions in `0.1.0-alpha.2`.
 
 ## Feedback
 

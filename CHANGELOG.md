@@ -17,7 +17,7 @@
   ([#163](https://github.com/ovarilo/open-energy-tariff-model/issues/163)).
 - Rewrite the README around OETM as a vendor-neutral model: problem, scope and non-goals,
   architecture, supported sources from the compatibility matrix, an offline
-  Tempo → OETM → OCPI → Ledger walkthrough and the alpha status; refresh the roadmap
+  Tempo → OETM → OCPI walkthrough and the alpha status
   ([#166](https://github.com/ovarilo/open-energy-tariff-model/issues/166)).
 
 ### Added
