@@ -4,8 +4,8 @@
 | -------- | ---------------------------------------------------------------------------------- |
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
-| Revision | `0.1.0-alpha.1`, tagged `v0.1.0-alpha.1` on 2026-12-20 (Section 10.3)              |
-| Date     | 2026-12-20                                                                         |
+| Revision | `0.1.0-alpha.2`, in preparation: not tagged yet (Section 10.3)                     |
+| Date     | 2026-12-21                                                                         |
 | Tracking | [#23](https://github.com/ovarilo/open-energy-tariff-model/issues/23)               |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
 | Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
@@ -26,7 +26,8 @@ schedule projections). OETM describes prices; it does not compute bills.
 
 This specification was named Energy Tariff Pivot (ETP) until its revision
 `0.1.0-alpha.1`, published under that name. The rename changes no requirement:
-the identifiers documents and reports carry keep their ETP form (Section 10.4).
+the identifiers documents and reports carry keep their ETP form, and only the
+schema `$id`s moved to the new name, in revision `0.1.0-alpha.2` (Section 10.4).
 
 ## 1. Introduction
 
@@ -905,17 +906,25 @@ the revision it implements, and says which one in its own documentation.
 ### 10.4 Identifiers from the former name
 
 The specification was named Energy Tariff Pivot (ETP) until revision
-`0.1.0-alpha.1`. Every identifier of version 0.1 keeps the form it had under
-that name, in every revision of 0.1:
+`0.1.0-alpha.1`. The identifiers that documents and reports carry keep the form
+they had under that name, in every revision of 0.1: the semantic rule codes
+`ETP-SEM-NNN` (Section 13) and the other `ETP-` identifiers of the conformance
+cases. These identifiers are names, not branding, and the rename does not
+deprecate them. An identifier under the new name can only come with a later
+version or revision, which then states how each former identifier maps to it.
 
-- the schema `$id`s and the `$ref`s built from them
-  (`https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/<name>.schema.json`);
-- the semantic rule codes `ETP-SEM-NNN` (Section 13) and the other `ETP-`
-  identifiers of the conformance cases.
+The schema `$id`s are the exception. Revision `0.1.0-alpha.2` moves them to the
+address where they are served, so that a consumer can fetch a schema, or a
+`$ref` built from it, at its `$id`:
 
-These identifiers are names, not branding, and the rename does not deprecate
-them. An identifier under the new name can only come with a later version or
-revision, which then states how each former identifier maps to it.
+| Revision `0.1.0-alpha.1`                                                   | From revision `0.1.0-alpha.2`                                                    |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/<name>.schema.json` | `https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/<name>.schema.json` |
+
+No document member holds a schema `$id`, so every document that conformed to
+revision `0.1.0-alpha.1` keeps conforming with the same meaning. A consumer that
+registers or looks up the schemas by their `$id` MUST use the new form; the
+former URLs were never served.
 
 ## 11. Extensions
 

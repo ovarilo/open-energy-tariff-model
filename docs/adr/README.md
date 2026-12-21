@@ -30,3 +30,4 @@ rule, a licence, a normative source) and is not obvious from the code.
 | [0004](0004-importer-policy-for-unstated-context.md)  | Importer policy for an unstated time zone, currency or price basis | Proposed                      |
 | [0005](0005-etp-revision-changelog-and-tag.md)        | One changelog and one version for the package and ETP revisions    | Accepted (experimental phase) |
 | [0006](0006-rename-etp-to-oetm.md)                    | Rename ETP to OETM, identifiers unchanged                          | Accepted (experimental phase) |
+| [0007](0007-serve-schemas-at-their-id.md)             | Serve the JSON Schemas at their `$id` from GitHub Pages            | Accepted (experimental phase) |

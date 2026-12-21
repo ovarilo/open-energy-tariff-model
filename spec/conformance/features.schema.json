@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/features.schema.json",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/conformance/features.schema.json",
   "title": "Open Energy Tariff Model conformance feature catalog",
   "description": "The features that conformance cases cite and that capability declarations claim (spec/conformance/README.md). A feature the specification does not define yet is listed as NOT_SPECIFIED, with the issues that track it.",
   "type": "object",

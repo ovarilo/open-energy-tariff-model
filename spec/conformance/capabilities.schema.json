@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/conformance/capabilities.schema.json",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/conformance/capabilities.schema.json",
   "title": "Capability declaration of a conformance component",
   "description": "What one component (the pivot core, an importer or an exporter) claims per feature of the feature catalog. A feature without a claim is NOT_EVALUATED. Every SUPPORTED, SUPPORTED_WITH_LOSS or PASSTHROUGH claim names the cases of the declared manifest that prove it.",
   "type": "object",

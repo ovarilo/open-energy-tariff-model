@@ -17,7 +17,7 @@ incompatibly.
 | [`conformance/README.md`](conformance/README.md)                     | Manifest format and how a case is judged.                                   |
 
 Every schema has the `$id`
-`https://ovarilo.github.io/energy-tariff-ocpi/spec/<specVersion>/<name>.schema.json`.
+`https://ovarilo.github.io/open-energy-tariff-model/spec/<specVersion>/<name>.schema.json`.
 The `$id` names the schema of a specification version, not of one revision
 ([Versioning](#versioning)).
 
@@ -111,7 +111,8 @@ the only place of this README that names the current label; the RFC status
 table and the `$comment` of every schema of `schemas/0.1/` carry the same label,
 and `tests/spec/revision-label.test.ts` checks that they agree.
 
-Current revision: `0.1.0-alpha.1`, tagged `v0.1.0-alpha.1` on 2026-12-20.
+Current revision: `0.1.0-alpha.2`, in preparation: not tagged yet. The latest
+tagged revision is `0.1.0-alpha.1` (`v0.1.0-alpha.1`, 2026-12-20).
 
 | Artefact                                                 | What it says about the revision                                                                                    |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
