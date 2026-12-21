@@ -66,7 +66,8 @@ credentials: `test:cre-source` and `test:gladys-release`
 ## Known limitations
 
 - Implementation limitations (unresolved subscription charges, OCPI features mapped as losses,
-  daylight saving boundaries) and what comes next: [roadmap](docs/roadmap.md).
+  daylight saving boundaries) and what comes next: the
+  [milestones](https://github.com/ovarilo/open-energy-tariff-model/milestones) and their issues.
 - OCPI 2.2.1: a tariff without `start_date_time` starts on 1970-01-01 with a reported loss,
   `last_updated` is read as the publication instant, and a tariff handed over already parsed
   cannot reveal digits lost before the import; unknown prices are gaps, never zero
@@ -82,7 +83,6 @@ credentials: `test:cre-source` and `test:gladys-release`
 
 - [Specification](spec/README.md) and [architecture decision records](docs/adr/README.md)
 - [Architecture](docs/architecture.md)
-- [Roadmap](docs/roadmap.md)
 - [Licensing](docs/licensing.md)
 - [Research and benchmark](docs/research/README.md)
 - [Fixtures and their sources](fixtures/README.md)
