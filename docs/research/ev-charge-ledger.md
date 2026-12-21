@@ -2,9 +2,7 @@
 
 - Source: https://github.com/juherr/ev-charge-ledger (default branch `main`)
 - Inspected SHA: `6d0b4233e842482411a32f7763a1c6ff4b32d6ef` (2026-11-10, "Merge pull request #161"),
-  from a fresh shallow clone. The local clone at `~/Projects/juherr.dev/ev-charge-ledger` was not
-  used: it is dirty, sits on `feat/licensing-strategy` (gone upstream), and its HEAD `115ed81`
-  differs from `origin/main`.
+  from a fresh shallow clone, not from a local working copy.
 - Date: 2026-11-30
 - Licence: dual, `AGPL-3.0-or-later OR LicenseRef-Commercial` (`LICENSE:1-17`). The GitHub API
   answers `NOASSERTION` because of the dual licence.

@@ -200,4 +200,4 @@ Other pricing behaviour: only one FLAT is charged per session (`price.rs:1393-13
 - Lint warnings (`src/lint/tariff.rs:73-171`): `ContainsEntireDay`, `ContainsEntireWeek`, `DayOfWeekDuplicates`, `DayOfWeekEmpty`, `DayOfWeekUnsorted`, `ElementExcludesEverySession`, `EndTimeIsNearEndOfDay` (end_time `23:59`), `LowerBoundAtOrAboveUpper` (start/end_date, min/max_duration, min/max_kwh; not power/current), `MaxZeroNeverMatch`, `MinDurationZeroAllowsEverySession`, `MinPriceIsGreaterThanMax`, `MinZeroExcludesOnlyNegative`, `NeverValid` (start_time == end_time), `RestrictionsEmpty`, `StartDateTimeIsAfterEndDateTime`, `CpoCountryCodeShouldBeAlpha2`, plus wrapped field-read warnings.
 - Online tool mentioned by README: https://tools.tandemdrive.com/ (not inspected).
 
-Probe files: `/private/tmp/claude-501/-Users-juherr-Projects-ovarilo-energy-tariff-ocpi/9689748b-1846-40a2-8cef-e163f63e80ff/scratchpad/research-ocpi/probes/` (scratch, not durable).
+The probe files were kept in a temporary local directory and are not part of this repository.
