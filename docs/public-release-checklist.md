@@ -34,17 +34,20 @@ Audit date: 2026-12-21, on `main` at `23a0c10` (50 commits, root `3bc3ac6`).
 
 ## Repository settings
 
-| Check                            | Result                                                                                                                                                | Blocking |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Workflow permissions             | `permissions: contents: read`, actions pinned by SHA, `persist-credentials: false`                                                                    | No       |
-| Contribution guidance            | [CONTRIBUTING.md](../CONTRIBUTING.md): DCO, Conventional Commits, data rules                                                                          | No       |
-| Security reporting               | [SECURITY.md](../SECURITY.md) added; private vulnerability reporting must be turned on after the switch (Settings, Code security)                     | After    |
-| Branch protection on `main`      | Unavailable on a private repository of this plan (HTTP 403); set it right after the switch: pull request required, `check` job required               | After    |
-| Schema hosting at the `$id` URLs | #109 (PR #171). GitHub Pages needs a public repository on this plan: merge #171 before the switch, then set Settings, Pages, Source to GitHub Actions | After    |
+| Check                            | Result                                                                                                                                                                                                                                    | Blocking |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Workflow permissions             | `permissions: contents: read`, actions pinned by SHA, `persist-credentials: false`                                                                                                                                                        | No       |
+| Contribution guidance            | [CONTRIBUTING.md](../CONTRIBUTING.md): DCO, Conventional Commits, data rules                                                                                                                                                              | No       |
+| Security reporting               | [SECURITY.md](../SECURITY.md) added; private vulnerability reporting must be turned on after the switch (Settings, Code security)                                                                                                         | After    |
+| Branch protection on `main`      | Unavailable on a private repository of this plan (HTTP 403); set it right after the switch: pull request required, `check` job required                                                                                                   | After    |
+| Schema hosting at the `$id` URLs | #109 (PR #171). GitHub Pages needs a public repository on this plan: merge #171 before the switch, then set Settings, Pages, Source to GitHub Actions, and allow tags `v*` in the `github-pages` environment (the workflow deploys a tag) | After    |
 
 ## After the switch
 
 1. Open the repository, a file and the release in a private browser window, signed out.
 2. Turn on private vulnerability reporting and the branch protection above, and set the Pages
-   source to GitHub Actions so the schemas are served at their `$id` URLs (#109).
+   source to GitHub Actions so the schemas are served at their `$id` URLs (#109). In Settings,
+   Environments, `github-pages`, add the tag rule `v*` under "Deployment branches and tags":
+   by default the environment accepts only the default branch, and the workflow deploys a
+   release tag.
 3. Check that the README's links resolve for an anonymous reader.
