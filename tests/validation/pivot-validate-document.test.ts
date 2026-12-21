@@ -1,4 +1,4 @@
-// Schema validation of Energy Tariff Pivot 0.1 documents through the public
+// Schema validation of Open Energy Tariff Model 0.1 documents through the public
 // API: every example and every schema case of the conformance manifest gives
 // its expected verdict through `validatePivotDocument`.
 import { describe, expect, test } from 'vite-plus/test';

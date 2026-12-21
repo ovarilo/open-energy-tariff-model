@@ -1,5 +1,5 @@
 /**
- * Stable codes of the Energy Tariff Pivot 0.1 semantic rules (specification
+ * Stable codes of the Open Energy Tariff Model 0.1 semantic rules (specification
  * §13): what the JSON Schemas cannot express. Codes are never reused; a test
  * ties this list to the specification's rule table.
  */

@@ -1,7 +1,7 @@
-# Phase B gap consolidation (ETP 0.1)
+# Phase B gap consolidation (OETM 0.1)
 
 This note consolidates the specification gaps that five importers found when
-they mapped real tariff formats into ETP 0.1. It is the input to the next RFC
+they mapped real tariff formats into OETM 0.1. It is the input to the next RFC
 revision. It changes nothing in `spec/`. Machine-readable clusters are in
 [consolidated.json](consolidated.json).
 
@@ -149,8 +149,8 @@ declarative sentence without MUST or SHOULD is marked as such.
   half-open ranges; open-energy-tariffs 0-indexed months with per-band
   `seasonRates`; mako picks the season by the month of the billing period's
   first day, a billing rule rather than a time condition.
-- **ETP 0.1:** §4.6 lists four conditions (`calendarValue`, `daysOfWeek`,
-  `timeWindows`, `contractTimeBand`) and says "ETP 0.1 has no OR and no
+- **OETM 0.1:** §4.6 lists four conditions (`calendarValue`, `daysOfWeek`,
+  `timeWindows`, `contractTimeBand`) and says "OETM 0.1 has no OR and no
   negation" (declarative). Splitting versions per season only works for bounded
   ranges. Importers refuse the version (tariff-core, OET, BO4E Tarif) or carry a
   null price (mako).
@@ -176,7 +176,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   PROGRESSIVE or BANDED mode; BO4E/mako selects one tier by the contract's
   annual consumption, and BO4E describes `staffelgrenzeBis` as both exclusive
   and inclusive.
-- **ETP 0.1:** §1.2 "ETP 0.1 has no … tiered pricing" (declarative). Importers
+- **OETM 0.1:** §1.2 "OETM 0.1 has no … tiered pricing" (declarative). Importers
   write `price: null` (UNKNOWN_PRICE at resolution) or refuse.
 - **Proposed change:** as in the JSON. Every Belgian residential fee tariff
   uses excise tiers, so no Belgian contract converts fully (EID-002).
@@ -195,7 +195,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Common:** a price per kW of a measured peak (15-minute average) per
   billing period. **Source-specific:** Flanders bounds it with minimum and
   maximum formulas; BO4E also prices contracted capacity (CAPACITY).
-- **ETP 0.1:** §4.7 "Other dimensions are registered for later versions
+- **OETM 0.1:** §4.7 "Other dimensions are registered for later versions
   (Annex C) and are rejected by the 0.1 schema" (declarative). Importers drop
   the charge with `POWER_BASED_CHARGE`; energy prices are unchanged.
 - **Impact:** Flemish distributor and German RLM tariffs are always PARTIAL.
@@ -212,7 +212,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Common:** price = constant + scalar × index value per interval.
   **Source-specific:** mako and § 41a EnWG add a floor and a cap; Gladys reads
   the index from a calendar with a multiplier and an offset.
-- **ETP 0.1:** §1.2 "no dynamic prices (Annex D)" (declarative); Annex D
+- **OETM 0.1:** §1.2 "no dynamic prices (Annex D)" (declarative); Annex D
   reserves `PriceIndex` and "0.1 defines nothing under it". Importers write a
   null price or refuse.
 - **Impact:** German dynamic tariffs (a mandatory offer since 2025, BO4E-013)
@@ -231,7 +231,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   **Source-specific:** EnergieID selects a formula by meter type, a property
   of the delivery point; mako bills HT/NT from register quantities with no
   published switching windows.
-- **ETP 0.1:** §4.7 defines ENERGY as "Active energy consumed (withdrawn) at
+- **OETM 0.1:** §4.7 defines ENERGY as "Active energy consumed (withdrawn) at
   the delivery point" (declarative), one quantity. `contractTimeBand` (§4.6)
   needs `offPeakWindows`, so a register-only band cannot be resolved by time.
 - **Proposed change:** as in the JSON. The sources disagree on the shape: see
@@ -254,7 +254,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   supplier share only; EnergieID selects distributor and fee tariffs from a
   registry by region; tariff-core references a separately versioned network
   tariff.
-- **ETP 0.1:** §4.4 puts "an energy price and a separately published network
+- **OETM 0.1:** §4.4 puts "an energy price and a separately published network
   charge" in different groups of one version (declarative); §5 has one
   `tariffPlanId`. `priceBasis` (§9.3) states taxes only, so a supply-only
   0.32 EUR/kWh reads as the whole net price (BO4E-007).
@@ -269,7 +269,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   `parse.py#L112-L122`; energy-cost `fluvius_imewo.yml#L15`
   (`152.24730000000002`); open-energy-tariffs `tariff.schema.json#L89`; BO4E
   `com/Preis.json#L73`.
-- **ETP 0.1:** §9.1 "Producers and consumers MUST NOT pass a price through
+- **OETM 0.1:** §9.1 "Producers and consumers MUST NOT pass a price through
   binary floating point at any stage: parsing, summing, comparing or
   serialising." §3.2 "The number of fractional digits is significant to the
   producer and MUST be kept by any consumer that re-emits the value." Every
@@ -288,7 +288,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   `serialise.py#L227-L231`; open-energy-tariffs `ARCHITECTURE.md#L80-L83`
   against `tariff.schema.json#L7-L8`; Gladys energy-contracts
   `process-v2.js#L134-L146`.
-- **ETP 0.1:** §8.2 "A published version is immutable" and "a correction of
+- **OETM 0.1:** §8.2 "A published version is immutable" and "a correction of
   erroneous data is a new plan revision in which the corrected version has a
   new content hash" (declarative). §10.1 takes the version "exactly as it
   appears in the plan, every member included" (declarative), so closing an open
@@ -307,7 +307,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Common:** on a holiday of a named calendar, another price applies.
   **Source-specific:** tariff-core prices holidays "as weekend"; BO4E switches
   to a holiday scheme.
-- **ETP 0.1:** no holiday condition (§4.6). A calendar reference could carry it,
+- **OETM 0.1:** no holiday condition (§4.6). A calendar reference could carry it,
   but the §4.6 note rejects the same approach for weekdays because it "would
   require a snapshot of observations for a value that is computed from the
   date" (non-normative note).
@@ -320,12 +320,12 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Evidence:** tariff-core `docs/schema.md#L144`; energy-cost
   `formula/periodic.py#L20-L50`; BO4E `enum/Mengeneinheit.json#L20-L21`;
   Gladys `docs/specs/energy-contracts.md#L246`.
-- **ETP 0.1:** §4.7 `period` is "`DAY`, `MONTH` or `YEAR`", and "How a
+- **OETM 0.1:** §4.7 `period` is "`DAY`, `MONTH` or `YEAR`", and "How a
   subscription charge is prorated over a partial period is a billing matter
-  outside ETP" (declarative). Rewriting a quarter as a fraction of a year changes
+  outside OETM" (declarative). Rewriting a quarter as a fraction of a year changes
   the per-started-period semantics, so importers drop it.
 - **Impact:** Ledger and Gladys may show different subscription totals for a
-  partial month (GL-010). OCPI has no subscription (Annex B, "ETP only").
+  partial month (GL-010). OCPI has no subscription (Annex B, "OETM only").
 
 #### ETP-NEXT-011 Tax rates (#84)
 
@@ -333,7 +333,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   notes because upstream treats it as informational.
 - **Evidence:** energy-cost `tax.py#L33-L54`, `data/be/electricity/taxes.yml`;
   Gladys `tariff.schema.json#L389` (`kind: tax`, `applies_to`).
-- **ETP 0.1:** §9.3 "ETP 0.1 carries no tax rate and no tax component"
+- **OETM 0.1:** §9.3 "OETM 0.1 carries no tax rate and no tax component"
   (declarative); "A consumer MUST NOT infer a tax rate, convert a price from
   one basis to the other with an assumed rate, or relabel the basis."
 - **Impact:** a TAX_INCLUDED OCPI export of a Belgian tariff needs the rate;
@@ -345,7 +345,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Evidence:** open-energy-tariffs `tariff.schema.json#L83` ("Omit = always")
   and `packages/sdk-js/index.mjs#L36` (sentinel `0000-01-01`); Gladys
   energy-contracts `process-v2.js#L57-L86`, `README.md#L77-L80`.
-- **ETP 0.1:** §4.3 `effective.from` is required. The open-energy-tariffs
+- **OETM 0.1:** §4.3 `effective.from` is required. The open-energy-tariffs
   importer writes `0001-01-01`; the OCPI importer writes `1970-01-01` (#94);
   the Gladys v2 importer creates no version (NO_EFFECTIVE_VERSION).
 - **Not the same semantics:** open-energy-tariffs asserts that the rates
@@ -359,8 +359,8 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Gaps:** TC-007 (major), EID-007 (minor), TC-016 (minor).
 - **Evidence:** tariff-core `docs/schema.md#L275-L301`, `contract.py#L25-L52`;
   energy-cost `versioning.py#L17-L21`, `tests/test_tariff.py#L56-L79`.
-- **ETP 0.1:** §8.1 "A version takes effect at 00:00 local time on `from`"
-  (declarative); §5 "ETP 0.1 has no contract segments" (declarative). Real
+- **OETM 0.1:** §8.1 "A version takes effect at 00:00 local time on `from`"
+  (declarative); §5 "OETM 0.1 has no contract segments" (declarative). Real
   Belgian data starts at local midnight, so EID-007 is latent.
 
 #### ETP-NEXT-014 Feed-in (#137)
@@ -368,7 +368,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Gaps:** TC-003, EID-004, OET-004 (all minor; 9,300 OET entries), BO4E-020
   (minor, mako `EINSPEISUNG` products and BO4E `EINSP` refused; gas and heat in
   the same entry stay out of scope).
-- **ETP 0.1:** Annex C reserves `FEED_IN_ENERGY`; §4.7 rejects it.
+- **OETM 0.1:** Annex C reserves `FEED_IN_ENERGY`; §4.7 rejects it.
 - **Impact:** EV-charging consumers price consumption only; every prosumer
   tariff is PARTIAL. Sign convention to state: TC-003 says credits are negative
   rates, OET-004 says a price "paid to the customer".
@@ -377,14 +377,14 @@ declarative sentence without MUST or SHOULD is marked as such.
 
 - **Gaps:** BO4E-011, TC-017, OET-014 (all minor). EID-006 selects tariffs by
   region in a registry (counted in ETP-NEXT-006).
-- **ETP 0.1:** §4.1 has `provider` and nothing on where a plan applies.
+- **OETM 0.1:** §4.1 has `provider` and nothing on where a plan applies.
   Importers differ: provenance notes (tariff-core), extension (OET), one region
   then PARTIAL (BO4E).
 
 #### ETP-NEXT-016 Display texts and the LOSSLESS rule (#139)
 
 - **Gaps:** GL-006, OET-014 (minor).
-- **ETP 0.1:** §12.1 "`LOSSLESS`: the output carries every feature of the input
+- **OETM 0.1:** §12.1 "`LOSSLESS`: the output carries every feature of the input
   that matters to prices"; §12.2 marks `UNMAPPED_FIELD` as a loss; §12.3 "A
   report MUST NOT have status `LOSSLESS` if it holds a finding whose category
   marks a loss (ETP-SEM-022)"; §12.1 "A converter MUST NOT drop a feature
@@ -398,7 +398,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Gaps:** BO4E-012, TC-004 (minor).
 - **Evidence:** BO4E `com/RelativePreisposition.json#L63` ("Der Wert wird
   multiplikativ angewendet"); tariff-core `docs/schema.md#L197-L221`.
-- **ETP 0.1:** no relative component; groups only add (§7.3). Importers keep the
+- **OETM 0.1:** no relative component; groups only add (§7.3). Importers keep the
   undiscounted prices with a finding, so plans are over-priced until a producer
   flattens them.
 
@@ -418,7 +418,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 | ------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ETP-NEXT-023 | TC-018, EID-013, OET-011, BO4E-017                       | Existing #111 (machine-readable licence status) gains evidence. Upstream reports to file by the maintainer. §3.6 "A producer MUST NOT invent a licence" holds in every importer.                                                       |
 | ETP-NEXT-024 | OET-009, BO4E-003                                        | No repo issue: `daysOfWeek` already expresses both readings; the sources must define `weekend` and `WERKTAGS`. Upstream reports.                                                                                                       |
-| ETP-NEXT-025 | GL-002, GL-003, EID-012                                  | No issue: ETP's reading is intended. ETP-SEM-021 "A resolver MUST evaluate a `calendarValue` condition only from a `CONFIRMED` observation", and §9.4 forbids filling a null price "from another version, another element or a default". |
+| ETP-NEXT-025 | GL-002, GL-003, EID-012                                  | No issue: OETM's reading is intended. ETP-SEM-021 "A resolver MUST evaluate a `calendarValue` condition only from a `CONFIRMED` observation", and §9.4 forbids filling a null price "from another version, another element or a default". |
 | ETP-NEXT-026 | OET-007, OET-008, GL-011, TC-013, TC-015, BO4E-009       | No repo issue: upstream data or schema defects, already reported as findings by each importer. Upstream reports.                                                                                                                       |
 
 ### (d) Importer-only follow-ups
@@ -454,7 +454,7 @@ declarative sentence without MUST or SHOULD is marked as such.
    and two without. ETP-NEXT-007.
 6. **Registers: qualifier or one plan per register?** tariff-core proposes a
    `register` qualifier; OET leaves both options open; EnergieID already emits one
-   plan per meter type, as ETP does for subscribed power (§4.3 "published as one
+   plan per meter type, as OETM does for subscribed power (§4.3 "published as one
    plan per power in 0.1", declarative). ETP-NEXT-005.
 7. **Seasons: time condition or billing rule?** tariff-core and OET evaluate the
    season on each date; mako takes the month of the billing period's first day.

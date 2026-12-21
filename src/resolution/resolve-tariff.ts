@@ -272,7 +272,7 @@ function resolve(
   if (plan.calendarReferences.length > 1) {
     return refuse(
       `ETP-SEM-026 SEVERAL_CALENDAR_REFERENCES: plan ${plan.id} declares ` +
-        `${plan.calendarReferences.length} calendar references; ETP 0.1 resolves a plan with ` +
+        `${plan.calendarReferences.length} calendar references; OETM 0.1 resolves a plan with ` +
         'at most one (one period start, one calendar value per interval).',
     );
   }
@@ -378,7 +378,7 @@ function resolve(
         detail:
           `Tariff day ${tariffDay}: boundary at local time ${local.toPlainDate()} ` +
           `${formatTime(unsafe.minute % MINUTES_PER_DAY)} is ${unsafe.kind} in ${timeZone}; ` +
-          'ETP 0.1 defines no instant for it (Section 8.7), so the date is reported ' +
+          'OETM 0.1 defines no instant for it (Section 8.7), so the date is reported ' +
           'as a gap instead of guessed. Place window boundaries outside the DST transition.',
       });
       continue;

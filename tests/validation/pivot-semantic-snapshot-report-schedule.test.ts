@@ -1,4 +1,4 @@
-// Semantic rules of the Energy Tariff Pivot 0.1 (§13) on a snapshot, a
+// Semantic rules of the Open Energy Tariff Model 0.1 (§13) on a snapshot, a
 // conversion report or a resolved schedule alone: ETP-SEM-017, -018, -022,
 // -023, -024 and -025. Each negative case asserts the whole list of findings, so a
 // rule that fires where the specification does not apply it fails too.

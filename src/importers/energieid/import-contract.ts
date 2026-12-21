@@ -18,11 +18,11 @@ import { guarded, importOrRefuse, type EnergieIdTariffImportOptions } from './im
 const SUPPORTED = new Set(['supplier', 'timezone', 'start']);
 
 const WHY: Readonly<Record<string, string>> = {
-  distributor: 'a distributor tariff billed with the supplier (no plan composition in ETP 0.1)',
-  fees: 'fees billed with the supplier (no plan composition in ETP 0.1)',
-  taxes: 'tax rates applied on the bill (ETP 0.1 has no tax component, #84)',
-  capacity_rule: 'a capacity measurement rule (no demand charges in ETP 0.1, #88)',
-  end: 'a contract end date (ETP 0.1 contracts have no dates, #21)',
+  distributor: 'a distributor tariff billed with the supplier (no plan composition in OETM 0.1)',
+  fees: 'fees billed with the supplier (no plan composition in OETM 0.1)',
+  taxes: 'tax rates applied on the bill (OETM 0.1 has no tax component, #84)',
+  capacity_rule: 'a capacity measurement rule (no demand charges in OETM 0.1, #88)',
+  end: 'a contract end date (OETM 0.1 contracts have no dates, #21)',
   region: 'a registry key resolved by energy-cost against its bundled data',
   connection_type: 'a registry key resolved by energy-cost against its bundled data',
   customer_type: 'a registry key resolved by energy-cost against its bundled data',
@@ -71,7 +71,7 @@ export function importEnergieIdContract(
       code: 'UNSUPPORTED_CONTRACT_MEMBER',
       category: 'UNSUPPORTED_FEATURE',
       path: `/${key}`,
-      detail: `The contract carries ${Object.hasOwn(WHY, key) ? WHY[key] : key === 'start' ? 'a contract start date (ETP 0.1 contracts have no dates, #21)' : `an unknown member "${key}"`}.`,
+      detail: `The contract carries ${Object.hasOwn(WHY, key) ? WHY[key] : key === 'start' ? 'a contract start date (OETM 0.1 contracts have no dates, #21)' : `an unknown member "${key}"`}.`,
     }));
   const supplier = contract['supplier'];
   if (supplier === undefined || supplier === null) {
@@ -86,7 +86,7 @@ export function importEnergieIdContract(
       code: 'SEVERAL_SUPPLIER_TARIFFS',
       category: 'UNSUPPORTED_FEATURE',
       path: '/supplier',
-      detail: 'The contract sums several supplier tariffs (no plan composition in ETP 0.1).',
+      detail: 'The contract sums several supplier tariffs (no plan composition in OETM 0.1).',
     });
   }
   const declared = contract['timezone'];

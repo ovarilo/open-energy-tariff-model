@@ -159,7 +159,7 @@ function fail(
 }
 
 /**
- * Imports one open-energy-tariffs v1 entry as an ETP 0.1 tariff plan. Never
+ * Imports one open-energy-tariffs v1 entry as an OETM 0.1 tariff plan. Never
  * throws: malformed input, or a feature that would misprice (seasonal rates,
  * consumption tiers), yields an `UNSUPPORTED` result. A plan is at best
  * `PARTIAL`: the tax basis comes from the caller, an assumption that sets
@@ -406,7 +406,7 @@ function parseBands(value: unknown): ReadonlyMap<string, Band> {
       fail(
         ['CONSUMPTION_TIERS', 'UNSUPPORTED_FEATURE'],
         `${path}/tiers`,
-        `Band ${id} prices by cumulative consumption tiers, which ETP 0.1 cannot express.`,
+        `Band ${id} prices by cumulative consumption tiers, which OETM 0.1 cannot express.`,
       );
     }
     if (
@@ -416,7 +416,7 @@ function parseBands(value: unknown): ReadonlyMap<string, Band> {
       fail(
         ['SEASONAL_RATES', 'UNSUPPORTED_FEATURE'],
         `${path}/seasonRates`,
-        `Band ${id} has month-based season rates; ETP 0.1 has no month condition, and its ` +
+        `Band ${id} has month-based season rates; OETM 0.1 has no month condition, and its ` +
           'default rate would misprice the season.',
       );
     }
@@ -667,7 +667,7 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
       source: 'tariff.export',
       path: '/tariff/export',
       detail:
-        'The feed-in (export) rate structure is not carried: ETP 0.1 prices consumed energy ' +
+        'The feed-in (export) rate structure is not carried: OETM 0.1 prices consumed energy ' +
         'only (FEED_IN_ENERGY is registered for later versions, Annex C).',
     });
   }
@@ -678,7 +678,7 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
       source: 'tariff.controlledLoad',
       path: '/tariff/controlledLoad',
       detail:
-        'Rates of separately metered controlled-load circuits are not carried: ETP 0.1 has no ' +
+        'Rates of separately metered controlled-load circuits are not carried: OETM 0.1 has no ' +
         'metering register or circuit dimension.',
     });
   }
@@ -688,7 +688,7 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
       category: 'UNSUPPORTED_FEATURE',
       source: 'tariff.demand',
       path: '/tariff/demand',
-      detail: 'Demand charges per kW are not carried: ETP 0.1 has no DEMAND dimension.',
+      detail: 'Demand charges per kW are not carried: OETM 0.1 has no DEMAND dimension.',
     });
   }
   return dropped;
@@ -714,7 +714,7 @@ function seasonVariant(id: string): UnmappedFeature[] {
       path: '/meta/id',
       detail:
         `meta.id names the ${season} season, but the entry states no months; the plan ` +
-        'applies its schedule all year, and ETP 0.1 has no month condition to restrict it.',
+        'applies its schedule all year, and OETM 0.1 has no month condition to restrict it.',
     },
   ];
 }

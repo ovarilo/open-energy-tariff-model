@@ -1,4 +1,4 @@
-# Gladys energy-contracts: ETP 0.1 gaps
+# Gladys energy-contracts: OETM 0.1 gaps
 
 Found while importing `contracts-v2.json` (issue #34). Machine-readable copy:
 [gladys.json](gladys.json). Mapping: [docs/sources/gladys.md](../../sources/gladys.md).
@@ -21,9 +21,9 @@ eleven gaps are minor.
 | GLADYS-GAP-005 | upstream-ambiguity             | minor    | v2 prices are JSON binary numbers, not decimals                              |
 | GLADYS-GAP-006 | missing-pivot-concept          | minor    | No pivot field for localized names, description or country                   |
 | GLADYS-GAP-007 | importer-limitation            | minor    | Template inputs for amounts are refused                                      |
-| GLADYS-GAP-008 | missing-pivot-concept          | minor    | Conditions beyond ETP 0.1: months, season, not_calendar, tier, power         |
+| GLADYS-GAP-008 | missing-pivot-concept          | minor    | Conditions beyond OETM 0.1: months, season, not_calendar, tier, power         |
 | GLADYS-GAP-009 | missing-pivot-concept          | minor    | Components beyond ENERGY and SUBSCRIPTION: tax, demand, calendar prices      |
-| GLADYS-GAP-010 | insufficient-normative-spec    | minor    | Subscription proration defined by Gladys, left to the biller by ETP          |
+| GLADYS-GAP-010 | insufficient-normative-spec    | minor    | Subscription proration defined by Gladys, left to the biller by OETM          |
 | GLADYS-GAP-011 | upstream-ambiguity             | minor    | A range without consumption price becomes a zero fallback                    |
 
 ## GLADYS-GAP-001: back-filled spans
@@ -39,7 +39,7 @@ The importer makes no version there: those dates resolve as
 `NO_EFFECTIVE_VERSION`, and the report carries `EFFECTIVE_DATES`
 (`UNSUPPORTED_FEATURE`) naming the spans and the dropped copies, e.g.
 `subscription-1970-01-01 [1970-01-01, 2026-02-01) 15.5/MONTH`. Every v2 import
-is `PARTIAL`. No spec change is proposed: ETP could express such a version, the
+is `PARTIAL`. No spec change is proposed: OETM could express such a version, the
 issue is that the source does not tell a default from data.
 
 ## GLADYS-GAP-002: missing calendar value
@@ -56,7 +56,7 @@ where blue off-peak is the fallback), drops it when only a missing value can
 (the catalogue's six-rule Tempo), and reports `EXTERNAL_CALENDAR_DEPENDENCY`
 (`UNSUPPORTED_FEATURE`) in both cases. Deliberately no spec change: a missing
 calendar value is never defaulted. Filed as an upstream ambiguity, not a
-missing pivot concept: the ETP behaviour is intended, the source leaves the
+missing pivot concept: the OETM behaviour is intended, the source leaves the
 missing value unreported.
 
 ## GLADYS-GAP-003: calendar definitions absent
@@ -101,11 +101,11 @@ on `TariffPlan`, or a §12 rule that a dropped display-only field is an
 
 A Gladys template may leave an amount to the user (`amount:
 "{{input:subscription}}"`, `GC server/test/lib/energy-contract/tariffs/fr-peak-off-peak.test.js:14`).
-The importer refuses it (`UNSUPPORTED_TEMPLATE_INPUT`). ETP could carry an
+The importer refuses it (`UNSUPPORTED_TEMPLATE_INPUT`). OETM could carry an
 unknown price (`null`, RFC §9.4) with `MISSING_DATA`, but no contract
 parameter can supply it later. Not used by the catalogue.
 
-## GLADYS-GAP-008: conditions beyond ETP 0.1
+## GLADYS-GAP-008: conditions beyond OETM 0.1
 
 `months`, `season`, `not_calendar`, `tier` and `power_threshold`
 (`GC tariff.schema.json:125-240`) are refused (`UNSUPPORTED_CONDITION`); so is a
@@ -118,13 +118,13 @@ engine (`GC docs/specs/energy-contracts.md:172-218`).
 `tax` (percentage over listed components), `demand` (per kW of peak) and
 `price_from_calendar` (spot price with multiplier and offset)
 (`GC tariff.schema.json:389`, `:260`) are refused (`UNSUPPORTED_COMPONENT`,
-`UNSUPPORTED_PRICE`). ETP 0.1 has a price basis but no tax rate (§9.3), and
+`UNSUPPORTED_PRICE`). OETM 0.1 has a price basis but no tax rate (§9.3), and
 `DEMAND` only in Annex C (open question #88). Not used by the catalogue.
 
 ## GLADYS-GAP-010: subscription proration
 
 Gladys spreads a fixed amount by real duration, clock-change days included
-(`GC docs/specs/energy-contracts.md:246`); ETP leaves proration to the biller
+(`GC docs/specs/energy-contracts.md:246`); OETM leaves proration to the biller
 (RFC §4.7). The amount is imported exactly; two consumers may still compute
 different partial-month charges. Proposed: an optional proration policy on a
 `SUBSCRIPTION` component.

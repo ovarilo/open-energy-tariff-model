@@ -105,7 +105,7 @@ describe('importTariffCorePlan: upstream bill-engine expectations', () => {
     });
     expect(subscriptions(plan)).toEqual([`fixed-3-supply:${GOLDEN.supply}/DAY`]);
 
-    // The golden total adds the controlled load, which ETP 0.1 does not carry (reported).
+    // The golden total adds the controlled load, which OETM 0.1 does not carry (reported).
     const carried = [...byBand.values()].reduce((a, b) => a.plus(b), new Decimal(GOLDEN.supply));
     expect(carried.plus(GOLDEN.controlledLoad1).toFixed(6)).toBe(GOLDEN.total);
   });
@@ -465,7 +465,7 @@ describe('importTariffCorePlan: missing fields are never defaulted', () => {
   });
 });
 
-describe('importTariffCorePlan: features ETP 0.1 cannot express', () => {
+describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
   const withComponents = (...components: object[]) => ({
     ...history()[0],
     components: [{ kind: 'usage', rate: '0.25' }, ...components],

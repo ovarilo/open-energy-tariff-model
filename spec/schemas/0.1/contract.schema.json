@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/contract.schema.json",
-  "$comment": "ETP revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
-  "title": "Energy Tariff Pivot 0.1 contract",
+  "$comment": "OETM revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "title": "Open Energy Tariff Model 0.1 contract",
   "description": "Parameters of a subscribed contract that complete a tariff plan. Private: never part of a public catalogue.",
   "type": "object",
   "properties": {

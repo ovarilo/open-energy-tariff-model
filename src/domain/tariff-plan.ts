@@ -10,7 +10,7 @@ import type {
 } from './pivot-common.ts';
 
 /**
- * Tariff plan of the Energy Tariff Pivot 0.1
+ * Tariff plan of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/tariff-plan.schema.json`, specification §4): a public
  * offer, its immutable versions and the calendars that select their prices.
  * Mirrors the schema: optional members are optional, decimals are strings.

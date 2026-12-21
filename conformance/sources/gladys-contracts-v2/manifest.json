@@ -220,7 +220,7 @@
       "category": "source-import",
       "features": ["source-refusal", "finding-categories"],
       "specSections": ["12.1"],
-      "description": "A rule on months has no ETP 0.1 condition: refused, never imported as an unconditional price.",
+      "description": "A rule on months has no OETM 0.1 condition: refused, never imported as an unconditional price.",
       "input": {
         "document": "documents/unsupported-condition.json",
         "options": {

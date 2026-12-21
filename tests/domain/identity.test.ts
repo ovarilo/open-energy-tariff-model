@@ -1,5 +1,5 @@
 // Content identity: RFC 8785 (JSON Canonicalization Scheme) serialisation and
-// the version and plan hashes of the Energy Tariff Pivot 0.1 (§10.1). The
+// the version and plan hashes of the Open Energy Tariff Model 0.1 (§10.1). The
 // vectors are the RFC's own published examples. canonicalJson, the refresh
 // canonical form, is pinned separately: its output must not change.
 import { createHash } from 'node:crypto';

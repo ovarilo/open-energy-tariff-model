@@ -1,4 +1,4 @@
-# tariff-core → ETP 0.1 mapping
+# tariff-core → OETM 0.1 mapping
 
 Status: implemented by `src/importers/tariff-core/` (issue #62). Gaps are in
 [docs/research/gaps/tariff-core.md](../research/gaps/tariff-core.md); the
@@ -28,7 +28,7 @@ The module is not exported from `src/index.ts` yet (see the PR).
 
 ## Plan mapping
 
-| tariff-core                                                              | ETP 0.1                                                                                                          | Status                                                                                                      |
+| tariff-core                                                              | OETM 0.1                                                                                                         | Status                                                                                                      |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `plan_id`                                                                | `plan.id`, `provenance.sourceId`                                                                                 | LOSSLESS; missing: refused `MISSING_PLAN_ID`                                                                |
 | `id` (`{plan_id}@{from}#{hash8}`)                                        | `version.id`, kept as a label, hash not verified                                                                 | LOSSLESS; missing: `plan_id@from`, `VERSION_ID_DERIVED` (assumption; always the case for `from_cdr` output) |
@@ -51,7 +51,7 @@ The module is not exported from `src/index.ts` yet (see the PR).
 
 ### Components
 
-| Component                                | ETP 0.1                                                      | Status                                                                                  |
+| Component                                | OETM 0.1                                                     | Status                                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | `usage`, import, `general`, fixed `rate` | `ENERGY` element in group `energy` (`FIRST_MATCH`)           | LOSSLESS                                                                                |
 | `usage` with `stack: true`               | `ENERGY` element in group `energy-stack` (`SUM`)             | LOSSLESS                                                                                |
@@ -85,7 +85,7 @@ Tuesday-Friday, and `00:00-07:00` on Saturday. Seven days with the same minutes
 give no `daysOfWeek`, a whole day no `timeWindows`.
 
 **No match.** Upstream bills nothing for an interval no component selects
-(`bill.py` L507, L560). ETP makes it a `NO_APPLICABLE_COMPONENT` gap (§7.2): a
+(`bill.py` L507, L560). OETM makes it a `NO_APPLICABLE_COMPONENT` gap (§7.2): a
 plan whose schedules do not cover the week resolves with gaps, never with free
 energy.
 
@@ -116,7 +116,7 @@ import stays `LOSSLESS`).
 
 ## Contracts
 
-| tariff-core                       | ETP 0.1                                                            | Status                                                      |
+| tariff-core                       | OETM 0.1                                                           | Status                                                      |
 | --------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
 | `segments[].plan`                 | `segments[].plan` through the plan mapping                         | as above                                                    |
 | `segments[].from`, `to`           | `segments[].from`, `to` beside the documents (not in the plan)     | PARTIAL (`EFFECTIVE_DATES`, always)                         |

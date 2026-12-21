@@ -1,4 +1,4 @@
-// Consistency between the Energy Tariff Pivot v0.1 prose and its JSON
+// Consistency between the Open Energy Tariff Model v0.1 prose and its JSON
 // Schemas: every enumerated value and every property name a schema accepts
 // is named in the RFC, so the normative prose documents the whole structure.
 import { describe, expect, test } from 'vite-plus/test';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { repositoryRoot } from '../support/fixtures.ts';
 
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', '0.1');
-const prose = readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8');
+const prose = readFileSync(join(repositoryRoot, 'spec', 'open-energy-tariff-model-0.1.md'), 'utf8');
 
 const schemas = readdirSync(schemaDir)
   .filter((name) => name.endsWith('.schema.json'))

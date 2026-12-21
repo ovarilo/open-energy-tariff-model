@@ -38,7 +38,7 @@ repository and transform it in memory; see
 | `research/*.json`                                          | synthetic               | CC0-1.0    | n/a                                        |
 | `refresh/tempo-subscriptions.synthetic.json`               | synthetic               | CC0-1.0    | `tempo:refresh` example subscriptions      |
 
-`sources/bo4e/gaps/*.json` are experimental: each demonstrates an ETP 0.1 gap
+`sources/bo4e/gaps/*.json` are experimental: each demonstrates an OETM 0.1 gap
 listed in [docs/research/gaps/bo4e.md](../docs/research/gaps/bo4e.md), and
 `tests/importers/bo4e.test.ts` pins how the importer treats it today. They are
 not conformance cases. `preis-trailing-zero.json` (#134),
@@ -305,7 +305,7 @@ object.
 ## Research (synthetic, CC0-1.0)
 
 Neutral descriptions of tariffs the IR does not cover, kept to document its
-gaps. Tests assert that none of them is a valid Energy Tariff Pivot 0.1 tariff plan.
+gaps. Tests assert that none of them is a valid Open Energy Tariff Model 0.1 tariff plan.
 
 | File                                             | Tariff                                                    |
 | ------------------------------------------------ | --------------------------------------------------------- |

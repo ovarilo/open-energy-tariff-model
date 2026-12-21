@@ -1,7 +1,7 @@
 import type { DecimalString, LocalDate, PriceBasis, SpecVersion } from './pivot-common.ts';
 
 /**
- * Resolved schedule of the Energy Tariff Pivot 0.1
+ * Resolved schedule of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/resolved-schedule.schema.json`, specification §7.5):
  * energy prices of a plan over a bounded period, with every span that could
  * not be resolved. `resolvePlan` emits it; the exporters' `ResolvedSchedule`

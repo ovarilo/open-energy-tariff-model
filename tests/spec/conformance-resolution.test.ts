@@ -1,4 +1,4 @@
-// Resolution conformance of the Energy Tariff Pivot v0.1: every `resolution`
+// Resolution conformance of the Open Energy Tariff Model v0.1: every `resolution`
 // case of the manifest resolves schema-valid documents with `resolvePlan`
 // and gets exactly the expected resolved schedule, or a refusal.
 import { describe, expect, test } from 'vite-plus/test';
@@ -84,7 +84,7 @@ describe('pivot v0.1 resolution conformance manifest', () => {
       period: c.input.period,
     });
     const report = toConversionReport(result, {
-      format: 'energy-tariff-pivot',
+      format: 'open-energy-tariff-model',
       sourceId: 'resolution/base',
       licence: 'CC0-1.0',
     });

@@ -63,7 +63,7 @@
       "category": "source-import",
       "features": ["unknown-price"],
       "specSections": ["4.7", "9.4", "12.2"],
-      "description": "Consumption blocks have no ETP 0.1 equivalent: the element keeps an unknown price, never the first block's.",
+      "description": "Consumption blocks have no OETM 0.1 equivalent: the element keeps an unknown price, never the first block's.",
       "input": {
         "document": "documents/consumption-blocks.json"
       },

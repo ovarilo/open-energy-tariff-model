@@ -44,7 +44,7 @@ const cited = new Set(citations.flatMap((c) => c.features));
 
 /** Section numbers and annex letters of the specification's headings. */
 const specificationSections = new Set(
-  readFileSync(join(repositoryRoot, 'spec', 'energy-tariff-pivot-0.1.md'), 'utf8')
+  readFileSync(join(repositoryRoot, 'spec', 'open-energy-tariff-model-0.1.md'), 'utf8')
     .split('\n')
     .flatMap((line) => /^#{2,3} (?:Annex )?([0-9]+(?:\.[0-9]+)?|[A-Z])\.? /.exec(line)?.[1] ?? []),
 );

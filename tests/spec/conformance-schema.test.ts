@@ -1,4 +1,4 @@
-// Schema conformance of the Energy Tariff Pivot v0.1: every JSON Schema
+// Schema conformance of the Open Energy Tariff Model v0.1: every JSON Schema
 // compiles under ajv strict mode, every manifest case gives its expected
 // outcome under the portable runner, and ajv reports the keyword hints.
 import { describe, expect, test } from 'vite-plus/test';

@@ -15,7 +15,7 @@
       "reason": "AMBIGUOUS_LOCAL_TIME",
       "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
       "end": "2026-03-30T00:00:00+02:00[Europe/Paris]",
-      "detail": "Tariff day 2026-03-29: boundary at local time 2026-03-29 02:30 is nonexistent in Europe/Paris; ETP 0.1 defines no instant for it (Section 8.7), so the date is reported as a gap instead of guessed. Place window boundaries outside the DST transition."
+      "detail": "Tariff day 2026-03-29: boundary at local time 2026-03-29 02:30 is nonexistent in Europe/Paris; OETM 0.1 defines no instant for it (Section 8.7), so the date is reported as a gap instead of guessed. Place window boundaries outside the DST transition."
     }
   ]
 }

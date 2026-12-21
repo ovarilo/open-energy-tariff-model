@@ -524,7 +524,7 @@ describe('Gladys v2: the Gladys core test vectors', () => {
       },
       { inputs: [{ key: 'off_peak_slots', type: 'time_intervals', required: true }] },
     );
-    // off_peak_slots [["22:00","06:00"],["14:00","16:00"]], as ETP windows.
+    // off_peak_slots [["22:00","06:00"],["14:00","16:00"]], as OETM windows.
     const windows = [
       { start: '00:00', end: '06:00' },
       { start: '14:00', end: '16:00' },

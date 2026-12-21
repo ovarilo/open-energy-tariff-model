@@ -378,7 +378,7 @@ content hash (`tariffContentHash`) tell whether an archived tariff is that revis
 `tariff.version.published` is emitted only when the caller's `definitionVersion` differs from the
 recorded one, never on a first publication: nothing in the Tempo calendar triggers a new
 definition version. Which change should trigger it is an open question
-([#46](https://github.com/juherr/energy-tariff-ocpi/issues/46)).
+([#46](https://github.com/ovarilo/open-energy-tariff-model/issues/46)).
 
 ### Collection window
 

@@ -7,7 +7,7 @@ import type {
 import type { SpecVersion } from './pivot-common.ts';
 
 /**
- * Calendar observation snapshot of the Energy Tariff Pivot 0.1
+ * Calendar observation snapshot of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/calendar-observation-snapshot.schema.json`,
  * specification §6): the in-memory snapshot, whose shape the schema takes,
  * plus the document's `specVersion`.

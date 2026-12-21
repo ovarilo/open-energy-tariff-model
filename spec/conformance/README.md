@@ -1,11 +1,11 @@
-# Energy Tariff Pivot conformance cases
+# Open Energy Tariff Model conformance cases
 
-Language-independent test cases for the Energy Tariff Pivot (ETP). An
+Language-independent test cases for the Open Energy Tariff Model (OETM). An
 implementation in any language can run them to check that it accepts and
 rejects the same documents as the reference implementation.
 
 Cases live in one directory per specification version: `0.1/` holds the cases
-of ETP 0.1. The worked examples in [`../examples/0.1/`](../examples/0.1/) are
+of OETM 0.1. The worked examples in [`../examples/0.1/`](../examples/0.1/) are
 separate: every example is a valid document, and the reference test suite
 validates each one against the schema named by its file name prefix
 (`<schema>.<name>.json`).
@@ -13,7 +13,7 @@ validates each one against the schema named by its file name prefix
 ## Manifest
 
 A manifest is a JSON file listing cases. `0.1/manifest.json` holds the pivot
-cases of ETP 0.1; it is self-contained, so an implementation of the pivot
+cases of OETM 0.1; it is self-contained, so an implementation of the pivot
 alone (no importer, no exporter) runs it without any source manifest. Cases
 that convert a source format into the pivot live in separate manifests whose
 `scope` names the source. The format is described by the JSON Schema
@@ -74,7 +74,7 @@ manifest.
 
 `0.1/features.json` lists every feature a case may cite, with its `title`,
 `category`, the `specSections` that define it, and a `specStatus`:
-`SPECIFIED` when ETP 0.1 defines it, `NOT_SPECIFIED` when it does not define
+`SPECIFIED` when OETM 0.1 defines it, `NOT_SPECIFIED` when it does not define
 it yet (dynamic indexes, tax rates, tiered pricing…), with at least one entry
 in `issues` that tracks it. Its format is [`features.schema.json`](features.schema.json). The
 reference test suite checks that every feature a manifest cites is

@@ -1,4 +1,4 @@
-# EnergieID energy-cost: gaps against ETP 0.1
+# EnergieID energy-cost: gaps against OETM 0.1
 
 Machine-readable list: [energieid.json](energieid.json). Upstream revision:
 [`860a497b3e92f9c34a4673ee05df4734e2feadeb`](https://github.com/EnergieID/energy-cost/tree/860a497b3e92f9c34a4673ee05df4734e2feadeb)
@@ -24,7 +24,7 @@ Machine-readable list: [energieid.json](energieid.json). Upstream revision:
 ## ENERGIEID-GAP-001 — index-based (dynamic) energy prices
 
 An `index` formula is `constant_cost + Σ scalar × index` (`formula/index.py:18-53`), the index
-being an external time series (ENTSO-E day-ahead, Synergrid profiles, Belpex averages). ETP 0.1
+being an external time series (ENTSO-E day-ahead, Synergrid profiles, Belpex averages). OETM 0.1
 has no price index (Annex D, #26). The importer writes the cost type as an `ENERGY` element with
 `price: null` and an `UNSUPPORTED_FEATURE` finding on `…/variable_costs`, so every span resolves
 to an `UNKNOWN_PRICE` gap instead of the constant part alone. Proposal: a `PriceIndex` reference
@@ -34,7 +34,7 @@ resolved from index observations stored outside the plan, like calendar observat
 
 `tiered` formulas price a kWh by the consumption cumulated over `band_period`, in `progressive`
 or `banded` mode (`formula/tiered.py:27-54`). The federal excise in every bundled Belgian fees
-file is tiered, so no Belgian contract converts fully. ETP 0.1 excludes tiers (§1.2, #89): the
+file is tiered, so no Belgian contract converts fully. OETM 0.1 excludes tiers (§1.2, #89): the
 importer writes a null price with a `CONSUMPTION_TIERS` finding. Tiers need consumption input,
 which places their evaluation in rating (the Ledger) unless the pivot gains a tier table.
 
@@ -55,7 +55,7 @@ Irrelevant to EV charging, but every prosumer tariff converts `PARTIAL`.
 
 `Tax` versions hold a default rate and rules selecting cost columns by
 `(category, cost group, cost type)` with wildcards, the most specific winning (`tax.py:33-54`);
-Belgian VAT is 6 % with injection and the energy fund at 0 %. ETP 0.1 has only `priceBasis`
+Belgian VAT is 6 % with injection and the energy fund at 0 %. OETM 0.1 has only `priceBasis`
 (§9.3, #84). The tariff importer writes `TAX_EXCLUDED` with an `ASSUMPTION`; the contract
 importer refuses a contract with `taxes`. The Belgian excise and energy contribution are
 `fees` *tariffs*, not taxes, upstream: they are priced, not rated.
@@ -64,14 +64,14 @@ importer refuses a contract with `taxes`. The Belgian excise and energy contribu
 
 A `Contract` sums a supplier, a distributor and fees tariffs, each versioned on its own, chosen
 from a registry by region, customer type and distributor (`contract.py:24-58`, `139-175`). An
-ETP contract subscribes to one plan. Importing the supplier part alone would understate the
+OETM contract subscribes to one plan. Importing the supplier part alone would understate the
 price, so the contract importer refuses any contract carrying more than an inline supplier and
 its zone. Proposal: a contract that references several plans whose prices add, or a merge rule.
 
 ## ENERGIEID-GAP-007 — versions start at an instant
 
 `Versioned.start` is a datetime (`versioning.py:17-21`); upstream's own test switches version at
-00:30 (`tests/test_tariff.py:56-79`). ETP versions start on local dates (§8.1). The importer
+00:30 (`tests/test_tariff.py:56-79`). OETM versions start on local dates (§8.1). The importer
 refuses a start that is not local midnight in the plan's zone, including a fixed `+01:00`
 offset that falls in summer time. Real bundled data starts on 1 January or 1 November at
 `+01:00`, which is local midnight in Brussels.
@@ -99,14 +99,14 @@ kept digit for digit.
 ## ENERGIEID-GAP-010 — meter type
 
 `meter_type` formulas pick an entry by the meter's type, else `default`
-(`formula/metertype.py:18-39`). ETP contracts have no meter type. The importer takes
+(`formula/metertype.py:18-39`). OETM contracts have no meter type. The importer takes
 `meterType` as an option and imports one plan per meter type (`METER_TYPE_SELECTED`); without it
 the price is null (`MISSING_DATA`).
 
 ## ENERGIEID-GAP-011 — other periods, prorating
 
 `periodic` takes any ISO 8601 duration and prorates the amount over shorter intervals
-(`formula/periodic.py:20-50`; `tests/integration/test_tarifs.py:216-251`). ETP has `DAY`,
+(`formula/periodic.py:20-50`; `tests/integration/test_tarifs.py:216-251`). OETM has `DAY`,
 `MONTH`, `YEAR` and leaves prorating to billing (§4.7). `P1D`, `P1M`, `P1Y` map exactly; any
 other period is dropped with `FIXED_SUBSCRIPTION_CHARGE`.
 
@@ -115,9 +115,9 @@ other period is dropped with `FIXED_SUBSCRIPTION_CHARGE`.
 `ScheduledFormula.when` is documented as "always when empty", but the code applies an entry
 only when `when is None`; an empty list masks every instant (`formula/scheduled.py:115-128`).
 `ScheduledFormulas` merges entries with `combine_first`, so a NaN from the matching entry (a
-missing index value) falls through to the next entry (`scheduled.py:188-194`). ETP's
+missing index value) falls through to the next entry (`scheduled.py:188-194`). OETM's
 `FIRST_MATCH` takes the first matching element whatever its price. The importer refuses an empty
-`when` list (null price, `PRICING_RESTRICTION`) and keeps ETP's reading for the second case,
+`when` list (null price, `PRICING_RESTRICTION`) and keeps OETM's reading for the second case,
 which yields a gap, never a fallback price.
 
 ## ENERGIEID-GAP-013 — licence of bundled data

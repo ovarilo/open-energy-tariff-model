@@ -14,7 +14,7 @@ import { readVersion, type TariffCoreVersion } from './plan-version.ts';
 /**
  * Importer for tariff-core plan versions (https://github.com/cabberley/tariff-core,
  * `docs/schema.md`, schema v1): one `PlanVersion` document, or several
- * versions of one `plan_id`, become one ETP 0.1 tariff plan.
+ * versions of one `plan_id`, become one OETM 0.1 tariff plan.
  */
 
 /** `provenance.format` and report format of an imported tariff-core plan. */
@@ -175,7 +175,7 @@ function sameHeader(
     field === 'plan_id' ? 'MIXED_PLAN_IDS' : 'PLAN_HEADER_CHANGES',
     'UNSUPPORTED_FEATURE',
     `${other.path}/${field.split('.')[0]}`,
-    `Versions disagree on ${field} (${get(first)} and ${get(other)}): an ETP 0.1 plan holds ` +
+    `Versions disagree on ${field} (${get(first)} and ${get(other)}): an OETM 0.1 plan holds ` +
       'one value for all its versions.',
   );
 }
@@ -303,7 +303,7 @@ function versionId(version: TariffCoreVersion, findings: Findings): string {
 }
 
 /**
- * One ETP version for a bundled version; for a `pass_through` version, one
+ * One OETM version for a bundled version; for a `pass_through` version, one
  * per effective range of its network tariff, whose groups are added as
  * separate groups (§4.4). A range no supplied network version covers gets a
  * network energy price of `null` (§9.4). Adds the network versions it uses to `used`.

@@ -12,7 +12,7 @@ import { isRecord } from './plan-version.ts';
  * one household is on, as segments `[from, to)` that each embed a frozen copy
  * of a plan version.
  *
- * ETP 0.1 has no contract segments (§5): a contract names one plan by id.
+ * OETM 0.1 has no contract segments (§5): a contract names one plan by id.
  * Each segment therefore becomes its own pair, the frozen plan version as a
  * one-version plan and a contract that names it, with the segment's dates
  * beside them. The segment dates are not written into the plan, which stays
@@ -44,7 +44,7 @@ const SEGMENT_KEYS = new Set(['from', 'to', 'plan', 'overrides', 'catalogue_ref'
 /**
  * Imports a tariff-core contract. Never throws: input the importer cannot
  * represent gives an `UNSUPPORTED` result. Always `PARTIAL` at best, since
- * the segments themselves are not an ETP concept.
+ * the segments themselves are not an OETM concept.
  */
 export function importTariffCoreContract(
   input: unknown,
@@ -67,7 +67,7 @@ export function importTariffCoreContract(
     const meters = input['meters'] ?? {};
     if (!isRecord(meters)) malformed('/meters', 'meters is not an object.');
     for (const [register, unit] of Object.entries(meters)) {
-      // A meter in Wh, kWh or MWh needs no conversion: ETP prices are per kWh.
+      // A meter in Wh, kWh or MWh needs no conversion: OETM prices are per kWh.
       if (!['Wh', 'kWh', 'MWh'].includes(String(unit))) {
         findings.drop(
           'OTHER',
@@ -84,7 +84,7 @@ export function importTariffCoreContract(
         'OTHER',
         'UNMAPPED_FIELD',
         '/conversions',
-        'Dated meter-to-billed unit conversions are not carried: ETP 0.1 meters energy in kWh.',
+        'Dated meter-to-billed unit conversions are not carried: OETM 0.1 meters energy in kWh.',
       );
     }
     const raw = input['segments'] ?? [];
@@ -109,7 +109,7 @@ export function importTariffCoreContract(
       'EFFECTIVE_DATES',
       'UNSUPPORTED_FEATURE',
       '/segments',
-      `The ${segments.length} contract segment(s) are returned beside the ETP documents: an ETP ` +
+      `The ${segments.length} contract segment(s) are returned beside the OETM documents: an OETM ` +
         '0.1 contract names one plan and carries no dated segments (§5, open question #21).',
     );
     return findings.result({ segments });
@@ -163,7 +163,7 @@ function segment(
       'ASSUMPTION',
       path,
       `Segment ${index} (${from} to ${to ?? 'open'}) is not inside the effective range of its ` +
-        'frozen plan; upstream bills the segment with that plan anyway, a resolution of the ETP ' +
+        'frozen plan; upstream bills the segment with that plan anyway, a resolution of the OETM ' +
         'plan gives NO_EFFECTIVE_VERSION outside it.',
     );
   }
@@ -197,7 +197,7 @@ function boundary(value: unknown, path: string, timeZone: string): LocalDate {
       'SEGMENT_BOUNDARY_NOT_A_DATE',
       'UNSUPPORTED_FEATURE',
       path,
-      `Segment bound ${value} is ${local.toString()} in ${timeZone}, not a local midnight: ETP ` +
+      `Segment bound ${value} is ${local.toString()} in ${timeZone}, not a local midnight: OETM ` +
         'effective ranges are local dates.',
     );
   }

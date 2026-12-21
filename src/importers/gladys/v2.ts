@@ -85,7 +85,7 @@ const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = { day: 'DAY', mont
 const TIME = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
 /** Prices beyond 1e±30 are refused: no tariff needs them (the tariff-core bound). */
 const MAX_DECIMAL_EXPONENT = 30;
-/** The ETP `timeZone` pattern: an IANA name, never a `+01:00` offset Temporal accepts. */
+/** The OETM `timeZone` pattern: an IANA name, never a `+01:00` offset Temporal accepts. */
 const IANA_ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z][A-Za-z0-9_+-]*)*$/;
 
 /**
@@ -119,7 +119,7 @@ const MEMBERS = {
   fallback: new Set(['label', 'price', 'price_from_calendar', 'multiplier', 'offset']),
   dates: new Set(['from', 'to']),
 } as const;
-/** Rule members that change the price and ETP 0.1 does not express. */
+/** Rule members that change the price and OETM 0.1 does not express. */
 const PRICE_MODIFIERS = ['multiplier', 'offset'] as const;
 
 function checkMembers(
@@ -371,7 +371,7 @@ function importOrFail(
       category: 'UNMAPPED_FIELD',
       path: where.at('inputs', input.index, 'default'),
       detail:
-        `${where.name}: the default of input "${input.key}" is not carried; ETP 0.1 never ` +
+        `${where.name}: the default of input "${input.key}" is not carried; OETM 0.1 never ` +
         'defaults the off-peak windows, the contract supplies them.',
     })),
   );
@@ -579,7 +579,7 @@ function ruleOf(
     fail(
       unsupportedAs('UNSUPPORTED_PRICE'),
       `${where.name}: a price read from calendar ${JSON.stringify(value.price_from_calendar)} ` +
-        'is a dynamic price ETP 0.1 does not express.',
+        'is a dynamic price OETM 0.1 does not express.',
       where.at('price_from_calendar'),
     );
   }
@@ -602,7 +602,7 @@ function ruleOf(
     if (!RULE_CONDITIONS.has(condition)) {
       fail(
         unsupportedAs('UNSUPPORTED_CONDITION'),
-        `${where.name}: the "${condition}" condition has no ETP 0.1 equivalent the importer maps.`,
+        `${where.name}: the "${condition}" condition has no OETM 0.1 equivalent the importer maps.`,
         where.at('when', condition),
       );
     }
@@ -719,7 +719,7 @@ function calendarValuesOf(value: unknown, calendars: readonly string[], where: W
   if (entry === undefined || others.length > 0) {
     fail(
       unsupportedAs('UNSUPPORTED_CONDITION'),
-      `${where.name}: a rule must read exactly one calendar; ETP 0.1 resolves one per plan.`,
+      `${where.name}: a rule must read exactly one calendar; OETM 0.1 resolves one per plan.`,
       path,
     );
   }
@@ -815,7 +815,7 @@ function fixedOf(component: Record<string, unknown>, where: Where): Fixed {
     if (condition !== 'dates') {
       fail(
         unsupportedAs('UNSUPPORTED_CONDITION'),
-        `${where.name}: fixed "${key}" depends on "${condition}"; an ETP 0.1 subscription has ` +
+        `${where.name}: fixed "${key}" depends on "${condition}"; an OETM 0.1 subscription has ` +
           'no condition (ETP-SEM-013).',
         where.at('when', condition),
       );
@@ -864,7 +864,7 @@ const describe = (r: Range) => `[${r.from}, ${r.to ?? '…'})`;
  * own dated rules and the undated ones, in order), then the fallback, cut
  * after the first element without condition. A trailing catch-all after rules
  * that answer every Tempo colour is only reached when the colour is missing,
- * which ETP reports as a gap: it is dropped. After off-peak input rules only,
+ * which OETM reports as a gap: it is dropped. After off-peak input rules only,
  * the catch-all is the peak band.
  */
 function energyElements(
@@ -993,7 +993,7 @@ function calendarFallback(where: Where, key: string, variant: string): UnmappedF
     path: where.at('fallback'),
     detail:
       'Gladys skips a calendar rule whose day has no value and prices it with a later rule or ' +
-      'the fallback, without warning; ETP 0.1 never defaults a missing calendar value, so such ' +
+      'the fallback, without warning; OETM 0.1 never defaults a missing calendar value, so such ' +
       'a span resolves as MISSING_CALENDAR_VALUE.',
   };
 }
@@ -1035,7 +1035,7 @@ function displayFields(
     category: 'DISPLAY_FIELD',
     path: where.at(),
     detail:
-      `${where.name}: ${dropped.join(', ')} not carried; they price nothing, and ETP 0.1 has ` +
+      `${where.name}: ${dropped.join(', ')} not carried; they price nothing, and OETM 0.1 has ` +
       'one plan name and no description or country. Rule labels are kept in the element ids.',
   };
 }
