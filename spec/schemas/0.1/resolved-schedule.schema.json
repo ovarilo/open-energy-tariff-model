@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/resolved-schedule.schema.json",
-  "$comment": "OETM revision 0.1.0-alpha.1. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/resolved-schedule.schema.json",
+  "$comment": "OETM revision 0.1.0-alpha.2. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
   "title": "Open Energy Tariff Model 0.1 resolved schedule",
   "description": "Energy prices of a tariff plan resolved over a bounded period, with every span that could not be resolved. A time-bounded projection, not a contract.",
   "type": "object",

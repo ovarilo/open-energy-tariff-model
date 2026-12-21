@@ -26,7 +26,7 @@ import type {
 
 const repositoryRoot = join(import.meta.dirname, '..', '..');
 const schemaDir = join(repositoryRoot, 'spec', 'schemas', SPEC_VERSION);
-const idBase = `https://ovarilo.github.io/energy-tariff-ocpi/spec/${SPEC_VERSION}/`;
+const idBase = `https://ovarilo.github.io/open-energy-tariff-model/spec/${SPEC_VERSION}/`;
 
 /** ajv in strict mode with every schema of the spec version registered, collecting all errors. */
 function createValidator() {

@@ -4,11 +4,23 @@
 
 ### Changed
 
+- **Breaking:** move every JSON Schema `$id` from `https://ovarilo.github.io/energy-tariff-ocpi/`
+  to `https://ovarilo.github.io/open-energy-tariff-model/`, path unchanged, so that each schema
+  can be served at its `$id` (RFC §10.4, ADR 0007). Documents are unchanged and stay valid; a
+  consumer that registers or looks up the schemas by `$id` must use the new form. The revision
+  becomes `0.1.0-alpha.2`, in preparation
+  ([#109](https://github.com/ovarilo/open-energy-tariff-model/issues/109)).
 - Rename the specification from Energy Tariff Pivot (ETP) to Open Energy Tariff Model (OETM), with
   the RFC at `spec/open-energy-tariff-model-0.1.md`. Editorial: schema `$id`s, `ETP-SEM-NNN` rule
   codes, conformance case ids and extension URIs keep their ETP form, so every 0.1 document and
   report stays valid (RFC §10.4, ADR 0006)
   ([#163](https://github.com/ovarilo/open-energy-tariff-model/issues/163)).
+
+### Added
+
+- Serve every JSON Schema at its `$id` on GitHub Pages, deployed from the tag of each published
+  release (`bun run schemas:site`, workflow `schemas-pages.yml`); live once the repository is
+  public ([#109](https://github.com/ovarilo/open-energy-tariff-model/issues/109)).
 
 ## [0.1.0-alpha.1] - 2026-12-20
 

@@ -9,7 +9,7 @@ import { referenceAjv, validateWithAjv } from '../../scripts/conformance/referen
 import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, exampleDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
 
-const idBase = 'https://ovarilo.github.io/energy-tariff-ocpi/spec/0.1/';
+const idBase = 'https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/';
 
 const documentSchemas = [
   'tariff-plan',
