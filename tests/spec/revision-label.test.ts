@@ -44,7 +44,7 @@ describe('OETM 0.1 revision label', () => {
     // Other labels may appear elsewhere in the README (past revisions, tags).
     const currentLines = read('spec', 'README.md')
       .split('\n')
-      .filter((line) => /^Current revision:/.test(line));
+      .filter((line) => line.startsWith('Current revision:'));
     expect(currentLines).toHaveLength(1);
     expect(labelsIn(currentLines[0] ?? '')).toEqual([label]);
   });
