@@ -13,10 +13,12 @@ mise exec -- bun run test
 mise exec -- bun run fmt    # before committing; `check` fails on unformatted files
 mise exec -- bun run demo   # Gladys -> Tempo -> OCPI projection, prints the conversion report
 mise exec -- bun run schemas:site  # the GitHub Pages site serving each schema at its $id (ADR 0007)
+mise exec -- bun run package:smoke # pack @ovarilo/oetm, check its files, install and import it (docs/package.md)
 ```
 
 Every `*.schema.json` carries the `$id` `https://ovarilo.github.io/open-energy-tariff-model/`
-followed by its path (`spec/schemas/<v>/` is served as `spec/<v>/`).
+followed by its path (`spec/schemas/<v>/` is served as `spec/<v>/`). A new public type goes in
+`tests/public-api-types.ts`, a new runtime export in `tests/public-api.test.ts`.
 
 Run everything through `mise exec`: the code relies on Node 26's native
 `Temporal` (pinned in mise.toml); other runtimes are tracked in #37.

@@ -25,3 +25,4 @@ jobs:
       - run: mise exec -- bun install --frozen-lockfile
       - run: mise exec -- bun run check
       - run: mise exec -- bun run test
+      - run: mise exec -- bun run package:smoke

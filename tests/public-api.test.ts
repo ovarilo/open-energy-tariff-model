@@ -128,3 +128,24 @@ test('the package entry names every export instead of re-exporting whole modules
   // `export type * as Ocpi221` names a namespace and stays allowed.
   expect(ENTRY_SOURCE).not.toMatch(/^export (type )?\* from /m);
 });
+
+/** Names exported as types by `source`: `export type { … }` lists and `type` members of mixed lists. */
+function typeExportNames(source: string): string[] {
+  const names: string[] = [];
+  for (const [, whole, list] of source.matchAll(/^export (type )?\{([^}]*)\}/gm)) {
+    for (const raw of (list ?? '').split(',')) {
+      const part = raw.trim();
+      if (part === '') continue;
+      const name =
+        whole === undefined ? (part.startsWith('type ') ? part.slice(5) : undefined) : part;
+      if (name !== undefined) names.push(name.split(' as ').at(-1)?.trim() ?? name);
+    }
+  }
+  for (const [, name] of source.matchAll(/^export type \* as (\w+)/gm)) if (name) names.push(name);
+  return names.sort();
+}
+
+test('every type the package entry exports is pinned in public-api-types.ts', () => {
+  const pinned = readFileSync(new URL('./public-api-types.ts', import.meta.url), 'utf8');
+  expect(typeExportNames(pinned)).toEqual(typeExportNames(ENTRY_SOURCE));
+});

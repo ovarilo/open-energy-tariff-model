@@ -1,15 +1,52 @@
 {
-  "name": "energy-tariff-ocpi",
+  "name": "@ovarilo/oetm",
   "version": "0.1.0-alpha.1",
   "private": true,
-  "description": "Experimental interoperability layer that imports energy supply tariffs, resolves external calendars and exports OCPI tariffs.",
+  "description": "Experimental reference implementation of the Open Energy Tariff Model (OETM): import, validate and resolve energy supply tariffs, and export OCPI 2.2.1 tariffs.",
+  "keywords": [
+    "electricity",
+    "energy",
+    "json-schema",
+    "ocpi",
+    "oetm",
+    "tariff",
+    "tempo"
+  ],
+  "homepage": "https://github.com/ovarilo/open-energy-tariff-model#readme",
+  "bugs": {
+    "url": "https://github.com/ovarilo/open-energy-tariff-model/issues"
+  },
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ovarilo/open-energy-tariff-model.git"
+  },
+  "files": [
+    "dist/package/"
+  ],
   "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/package/src/index.d.ts",
+      "default": "./dist/package/src/index.js"
+    },
+    "./schemas/0.1/*.schema.json": "./dist/package/spec/schemas/0.1/*.schema.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "tag": "alpha"
+  },
   "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist/package',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "check": "vp check && tsc --noEmit",
     "conformance:matrix": "bun scripts/conformance-matrix.ts",
     "demo": "bun scripts/demo.ts",
     "fmt": "vp fmt",
+    "package:smoke": "bun scripts/package-smoke.ts",
+    "prepack": "bun run build",
     "schemas:site": "bun scripts/build-schema-site.ts",
     "test": "vp test run",
     "test:bo4e-release": "BO4E_SCHEMAS_DIR=${BO4E_SCHEMAS_DIR:?set BO4E_SCHEMAS_DIR to src/bo4e_schemas of BO4E-Schemas v202607.1.0} MAKO_DIR=${MAKO_DIR:?set MAKO_DIR to a hupe1980/mako v0.53.0 checkout} vp test run tests/integration/bo4e-release.test.ts",
@@ -31,6 +68,9 @@
     "@types/node": "26.6.12",
     "typescript": "7.1.2",
     "vite-plus": "1.11.1"
+  },
+  "engines": {
+    "node": ">=26"
   },
   "packageManager": "bun@1.5.0"
 }
