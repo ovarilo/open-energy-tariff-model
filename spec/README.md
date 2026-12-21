@@ -111,19 +111,18 @@ the only place of this README that names the current label; the RFC status
 table and the `$comment` of every schema of `schemas/0.1/` carry the same label,
 and `tests/spec/revision-label.test.ts` checks that they agree.
 
-Current revision: `0.1.0-alpha.2`, in preparation: not tagged yet. The latest
-tagged revision is `0.1.0-alpha.1` (`v0.1.0-alpha.1`, 2026-12-20).
+Current revision: `0.1.0-alpha.2`, tagged `v0.1.0-alpha.2` on 2026-12-21.
 
-| Artefact                                                 | What it says about the revision                                                                                    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Document `specVersion`                                   | Nothing: `"0.1"` in every revision of 0.1. Documents carry no revision.                                            |
-| RFC status table                                         | The label of the revision this text describes, and whether that revision is tagged or in preparation.              |
-| Schema `$comment`                                        | The label of the revision the schema belongs to.                                                                   |
-| Schema `$id` and path (`schemas/0.1/`)                   | Nothing: they name version 0.1 and do not change between revisions. A `$id` is an identifier, not a download link. |
-| Git tag `v0.1.0-alpha.N`                                 | Pins the published revision: RFC, schemas, examples and conformance cases at one commit. Never moved or reused.    |
-| `CHANGELOG.md`                                           | What each revision changed, under a heading named after its label, breaking changes marked **Breaking:**.          |
-| Conformance manifests (`specVersion`, `manifestVersion`) | `specVersion` is `"0.1"`; `manifestVersion` versions the manifest format. Cases are pinned by the revision's tag.  |
-| `package.json` version                                   | The label of the latest published revision: the package is released with each revision (ADR 0005).                 |
+| Artefact                                                 | What it says about the revision                                                                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Document `specVersion`                                   | Nothing: `"0.1"` in every revision of 0.1. Documents carry no revision.                                                                  |
+| RFC status table                                         | The label of the revision this text describes, and whether that revision is tagged or in preparation.                                    |
+| Schema `$comment`                                        | The label of the revision the schema belongs to.                                                                                         |
+| Schema `$id` and path (`schemas/0.1/`)                   | Nothing: they name version 0.1. The `$id` serves the latest tagged revision ([ADR 0007](../docs/adr/0007-serve-schemas-at-their-id.md)). |
+| Git tag `v0.1.0-alpha.N`                                 | Pins the published revision: RFC, schemas, examples and conformance cases at one commit. Never moved or reused.                          |
+| `CHANGELOG.md`                                           | What each revision changed, under a heading named after its label, breaking changes marked **Breaking:**.                                |
+| Conformance manifests (`specVersion`, `manifestVersion`) | `specVersion` is `"0.1"`; `manifestVersion` versions the manifest format. Cases are pinned by the revision's tag.                        |
+| `package.json` version                                   | The label of the latest published revision: the package is released with each revision (ADR 0005).                                       |
 
 **Which changes need a new label.** A change is one of:
 

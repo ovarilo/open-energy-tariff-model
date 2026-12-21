@@ -6,7 +6,9 @@ Accepted (experimental phase), 2026-12-21. Issue #163. Amends the naming of
 [ADR 0001](0001-rfc-first-energy-tariff-pivot.md), [ADR 0003](0003-etp-draft-revision-policy.md)
 and [ADR 0005](0005-etp-revision-changelog-and-tag.md); their decisions are otherwise unchanged.
 Rule 2 amended by [ADR 0007](0007-serve-schemas-at-their-id.md) for the schema `$id`s only. Rule 6
-settled by #165: the package is named `@ovarilo/oetm` ([package](../package.md)).
+settled by #165: the package is named `@ovarilo/oetm` ([package](../package.md)). Rule 5 settled on
+2026-12-21 by Julien: the remaining identifiers keep their ETP form for all of 0.1 and are renamed
+with 0.2.
 
 ## Context
 

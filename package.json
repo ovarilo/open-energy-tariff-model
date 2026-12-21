@@ -1,7 +1,6 @@
 {
   "name": "@ovarilo/oetm",
-  "version": "0.1.0-alpha.1",
-  "private": true,
+  "version": "0.1.0-alpha.2",
   "description": "Experimental reference implementation of the Open Energy Tariff Model (OETM): import, validate and resolve energy supply tariffs, and export OCPI 2.2.1 tariffs.",
   "keywords": [
     "electricity",
