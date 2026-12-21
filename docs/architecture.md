@@ -16,12 +16,11 @@ dependency rules).
 | 2   | Tariff representation: the OETM specification, its schemas and conformance cases          | **This repo** (`spec/`)                                                                                                    |
 | 3   | Tariff resolution: applicable prices from contractual rules, dates and calendars          | **This repo** (lightweight, bounded periods)                                                                               |
 | 4   | Tariff conversion: import/export between representations, including OCPI                  | **This repo**                                                                                                              |
-| 5   | Rating: amounts from measured consumption                                                 | EV Charge Ledger + [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs)                                                 |
-| 6   | Billing: evidence, invoicing, payments, reimbursement                                     | EV Charge Ledger                                                                                                           |
+| 5   | Rating: amounts from measured consumption                                                 | An OCPI rating engine, such as one built on [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs)                        |
+| 6   | Billing: evidence, invoicing, payments, reimbursement                                     | The billing system                                                                                                         |
 | 7   | Protocol transport: OCPI credentials, synchronisation, routing                            | OCPI Gateway                                                                                                               |
 
-The resolver produces prices per span of time; it never computes an amount. Extracting
-operational tariff management from the Ledger is out of scope (see the [roadmap](roadmap.md)).
+The resolver produces prices per span of time; it never computes an amount.
 
 ## Sources of truth
 
@@ -47,13 +46,13 @@ The boundaries are folders under `src/`, not workspace packages (ADR 0002). Each
 import only what its row allows; `tests/architecture/boundaries.test.ts` resolves every
 `import … from` and `export … from` of `src/**/*.ts` and fails on any other edge.
 
-| Layer       | Modules                                                                                      | May import                                                                                                                                                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core        | `domain`                                                                                     | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                                                                                                                       |
-| Core        | `resolution`                                                                                 | `domain`, `decimal.js`                                                                                                                                                                                                           |
-| Core        | `validation/pivot`                                                                           | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                                                                                                                   |
-| Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`           | The core and their own format; an importer never imports another importer, an exporter never imports an importer                                                                                                                 |
-| Composition | `calendar-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table (`scripts/` composes freely and is not checked by the boundary test, which scans only `src/`); network code lives only in `integrations` (`ledger`, `http`, `jourtempo`, `rte`) |
+| Layer       | Modules                                                                                      | May import                                                                                                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core        | `domain`                                                                                     | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                                                                                                             |
+| Core        | `resolution`                                                                                 | `domain`, `decimal.js`                                                                                                                                                                                                 |
+| Core        | `validation/pivot`                                                                           | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                                                                                                         |
+| Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`           | The core and their own format; an importer never imports another importer, an exporter never imports an importer                                                                                                       |
+| Composition | `calendar-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table (`scripts/` composes freely and is not checked by the boundary test, which scans only `src/`); network code lives only in `integrations` (`http`, `jourtempo`, `rte`) |
 
 The core never imports `ocpi`, `importers`, `exporters`, `pipeline`, `refresh`, `calendar-sync`
 or `integrations`. A new module, or a new edge, is a reviewed change to the test's table.
@@ -72,7 +71,7 @@ src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthr
 src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
-src/integrations/  network code only: ledger/, http/, jourtempo/, rte/
+src/integrations/  network code only: http/, jourtempo/, rte/
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
                    reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components
@@ -102,7 +101,7 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
                  validation/ocpi (schema + coverage of every local date)
                            |
                            v
-     EV Charge Ledger  POST /api/v1/prices/estimate  (tariff_source: override)
+            an OCPI rating engine (outside this repository)
 ```
 
 - **Import.** `importGladysContract` turns one Gladys contract into a `TariffPlan` and the
@@ -196,8 +195,9 @@ In outline:
   `exportNativeOcpiTariff221`,
   `projectGladysTariffToOcpi221`;
 - calendar observations, providers (static, Jour Tempo, RTE) and the observation cache;
-- the Ledger client and session splitting; the refresh layer, including `canonicalJson` and
-  `contentHash`.
+- the OCPI helpers a rating consumer needs (`energyElementAt`, `utcInstant`,
+  `UNVERIFIABLE_RESTRICTIONS`, `exportedOcpiEnergyPrice`); the refresh layer, including
+  `canonicalJson` and `contentHash`.
 
 The package is private at version 0.0.0 and unpublished: the list makes the surface reviewable,
 it does not promise stability.
@@ -235,7 +235,7 @@ delivery). Event ids and tariff revisions derive from content, never from the cl
 tariff id is never reused for other content. Its state (diffed calendar, published revisions,
 last event id per subject) lives in a `RefreshStateStore` kept apart from the observation store.
 That state records tariff ids and content hashes, not the OCPI tariffs: it is not a financial
-archive, and the EV Charge Ledger (or the caller) archives the applied tariff. Refresh is still
+archive: the billing system (or the caller) archives the applied tariff. Refresh is still
 tied to the Gladys→OCPI pipeline (#70).
 
 ## Temporal semantics
@@ -255,10 +255,10 @@ RFC Section 8 is normative; the implementation notes:
 
 ## OCPI projection
 
-Findings from [the OCPI and ocpi-tariffs research](research/ocpi-tariffs.md) and
-[the Ledger research](research/ev-charge-ledger.md) drive the export shape:
+Findings from [the OCPI and ocpi-tariffs research](research/ocpi-tariffs.md) drive the export
+shape. A rating engine built on `ocpi-tariffs` behaves as follows:
 
-1. The Ledger prices a session with **one** tariff: the first active at session start. Colour
+1. It prices a session with **one** tariff: the first active at session start. Colour
    changes during a session must therefore be expressed inside one tariff.
 2. A period for which no element matches **costs zero without warning**.
 3. Restrictions are evaluated at the start of each charging period, in the local time of the
@@ -270,7 +270,7 @@ checks that for every local date of the period the ENERGY elements cover the 24 
 once. Consequences:
 
 - A gap makes the export `UNSUPPORTED` and names the first unresolved tariff day. Truncating
-  `end_date_time` before the gap was rejected: the Ledger prices a session that starts inside the
+  `end_date_time` before the gap was rejected: a rating engine prices a session that starts inside the
   window in full, so the gap would be priced at zero.
 - OCPI prices exclude VAT. Tax-included sources are converted with an explicit VAT rate
   (`price = TTC / (1 + rate)`); rounding to 4 decimals is reported as `PARTIAL` with the delta.
@@ -280,15 +280,11 @@ once. Consequences:
   are never allocated to sessions without an explicit business allocation policy.
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
-- **Callers must export a period that covers the whole session.** The Ledger checks
+- **Callers must export a period that covers the whole session.** A rating engine checks
   `start_date_time`/`end_date_time` only at session start. The ENERGY elements' `end_date` stops
   at the end of the period, so the part of a session that runs past it matches no element and
   costs zero without warning.
 
-Known Ledger-side limitation: a CDR or `charge_curve` that is not split at price boundaries is
+Known rating-side limitation: a CDR or `charge_curve` that is not split at price boundaries is
 priced with the restriction that matches the start of each period. Callers must split sessions
-at 06:00, 22:00, local midnight and version changes. The Ledger client's `estimateProjected`
-enforces this against the resolved schedule and refuses an unsplit or out-of-period session, or
-a tariff that does not price the schedule intervals the session touches at their exported prices,
-or that leaves the exporter's energy-only shape or VAT rate (`unsafe_session`), instead of
-sending it.
+at 06:00, 22:00, local midnight and version changes.

@@ -1,17 +1,14 @@
 // Testable core of `bun run tempo:live`: every dependency (provider, store,
-// clock, Ledger, output) is passed in; `scripts/tempo-live.ts` wires the real ones.
+// clock, output) is passed in; `scripts/tempo-live.ts` wires the real ones.
 import {
   confirmedCalendarObservations,
-  createLedgerClient,
   createObservationCache,
   projectGladysTariffToOcpi221,
-  splitConstantPowerSession,
   JsonFileObservationStore,
   MemoryObservationStore,
   validateOcpiTariff221,
   type CalendarDayObservation,
   type CalendarObservationProvider,
-  type LedgerClient,
   type LocalDate,
   type ObservationStore,
   type TariffDayRange,
@@ -25,7 +22,6 @@ import {
   nextRefreshDelayMs,
   parseTempoProviders,
   parseWindowFlags,
-  sampleSession,
   TEMPO_DAY_STARTS_AT,
   TEMPO_PROVIDERS,
   TIME_ZONE,
@@ -57,7 +53,6 @@ export interface TempoLiveOptions {
   readonly to?: LocalDate;
   readonly acceptMirror: boolean;
   readonly state?: string;
-  readonly ledgerUrl?: string;
   /** `--interval`: refresh and project again every this many seconds until SIGINT. */
   readonly intervalSeconds?: number;
   /** `--window`: with `--interval`, refresh every interval inside it only (#55). */
@@ -79,7 +74,6 @@ const VALUE_FLAGS = [
   '--from',
   '--to',
   '--state',
-  '--ledger-url',
   '--interval',
   '--window',
   '--outside-interval',
@@ -145,7 +139,6 @@ export function parseTempoLiveArgs(argv: readonly string[]): ParsedArgs {
       ...(to === undefined ? {} : { to }),
       acceptMirror,
       ...(values.state === undefined ? {} : { state: values.state }),
-      ...(values['ledger-url'] === undefined ? {} : { ledgerUrl: values['ledger-url'] }),
       ...(interval === undefined ? {} : { intervalSeconds: Number(interval) }),
       ...(windowFlags.window === undefined ? {} : { window: windowFlags.window }),
     },
@@ -180,7 +173,6 @@ export interface TempoLiveDeps {
   readonly now: () => string;
   /** Parsed synthetic Gladys `contracts.json` (the demo's fixture). */
   readonly gladysFile: unknown;
-  readonly ledger?: LedgerClient;
   readonly out: (line: string) => void;
   /** Tariff id of the projected period; defaults to {@link liveTariffId}. */
   readonly tariffId?: (range: TariffDayRange) => string;
@@ -320,28 +312,6 @@ export async function runTempoLive(
   out('OCPI 2.2.1 tariff:');
   out(JSON.stringify(tariff, null, 2));
 
-  if (deps.ledger === undefined) return 0;
-  const session = sampleSession(result.schedule);
-  const priced = await deps.ledger.estimateProjected({
-    schedule: result.schedule,
-    vatRatePercent: VAT_RATE_PERCENT,
-    tariff,
-    timeZone: TIME_ZONE,
-    currency: 'EUR',
-    ...splitConstantPowerSession(result.schedule, session),
-  });
-  out(`Ledger sample session: ${session.start} to ${session.end} at ${session.powerKw} kW`);
-  if (!priced.ok) {
-    out(`Ledger failure: ${priced.code} (HTTP ${priced.status}): ${priced.message}`);
-    return 1;
-  }
-  if (priced.total === null) {
-    out('Ledger total: none (no period priced)');
-    return 1;
-  }
-  out(
-    `Ledger total: excl. VAT ${priced.total.exclVat} EUR, incl. VAT ${priced.total.inclVat ?? 'n/a'} EUR`,
-  );
   return 0;
 }
 
@@ -409,8 +379,7 @@ export async function mainTempoLive(
     deps.err(`tempo:live: ${built.message}`);
     return USAGE_EXIT_CODE;
   }
-  const { fetch, now } = deps;
-  const http = fetch === undefined ? {} : { fetch };
+  const { now } = deps;
   const runDeps: TempoLiveDeps = {
     providers: built.providers,
     store:
@@ -419,9 +388,6 @@ export async function mainTempoLive(
         : new JsonFileObservationStore(options.state),
     now,
     gladysFile: deps.gladysFile,
-    ...(options.ledgerUrl === undefined
-      ? {}
-      : { ledger: createLedgerClient({ baseUrl: options.ledgerUrl, ...http }) }),
     out: deps.out,
   };
   const { intervalSeconds } = options;

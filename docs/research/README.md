@@ -16,4 +16,3 @@ the licences and `path:line` evidence. The cross-project comparison is in
 | [edf-simulateur-prix.md](edf-simulateur-prix.md) | Browser comparator of 141 French offers, Tempo/EJP calendars | `fedfe3f` (no release) | GPL-3.0 | GPL-3.0; spot series CC BY 4.0 |
 | [french-tariff-data.md](french-tariff-data.md) | CRE TRV history, VAT/excise, Tempo and EJP rules, RTE Tempo API | CRE CSVs downloaded 2026-11-30 (sha256 in note) | n/a | CRE: no named licence, reproduction with integrity clause; RTE CGU; Jour Tempo: Licence Ouverte 2.0 |
 | [ocpi-tariffs.md](ocpi-tariffs.md) | OCPI 2.2.1 Tariffs module and the `ocpi-tariffs` crate | spec `v2.2.1-d2` (`d7d82b6`); crate `0.54.0` | crate: MIT OR Apache-2.0; OpenAPI repo: no licence | Spec: CC BY-ND 4.0 |
-| [ev-charge-ledger.md](ev-charge-ledger.md) | EV Charge Ledger price estimate API and its use of `ocpi-tariffs` | `6d0b423` (pins `ocpi-tariffs =0.51.0`) | AGPL-3.0-or-later OR commercial | n/a |
