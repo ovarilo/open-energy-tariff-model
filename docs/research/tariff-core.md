@@ -92,8 +92,8 @@ Evidence against:
 - `content_hash` covers `effective` (incl. `effective.to`), `notes`, `display_name`, `partial` (serialise.py:196-230, 262-268). Closing a version (setting `effective.to`) or editing a note yields a new hash and a new version ID, so a "version" is not stable across closing.
 - Contract: `overrides` are parsed and stored but never applied anywhere outside parse.py/contract.py. `active_segment` returns the first match; no check for overlapping or gapped segments (contract.py:41-52). When no segment matches, the bill engine silently falls back to the top-level plan (bill.py:461-468). Only the plan has a JSON Schema; no contract schema.
 - No publication / announcement date, no supersession link between versions; ordering relies on `effective.from`.
-- Maturity: repository created 2026-10-08, last push 2026-10-10; 30 commits, contributors `Copilot` (29) and `cabberley` (18); 0 stars/forks; all 17 issues/PRs closed (sequenced "Issue N" PRs). `tests/golden/` holds only `.gitkeep`. schema.md:11: "Project and package names are working names and may change before first release." Tag `2026.10.1` vs CHANGELOG `0.1.0`; the sibling catalogue pins a git SHA rather than a release.
+- Stage: pre-release, last commit 2026-10-10 (unchanged at the 2026-12-21 re-check). `tests/golden/` holds only `.gitkeep`. schema.md:11: "Project and package names are working names and may change before first release." Tag `2026.10.1` vs CHANGELOG `0.1.0`; the sibling catalogue pins a git SHA rather than a release.
 
 ## Governance
 
-Single maintainer, AI-assisted (Copilot-authored PRs), 3 days of activity, no external issues. CI workflows in `.github/workflows/` (4 files), PyPI trusted publishing mentioned in CHANGELOG.
+Pre-release project; no external issue yet. CI workflows in `.github/workflows/` (4 files), PyPI trusted publishing mentioned in CHANGELOG.

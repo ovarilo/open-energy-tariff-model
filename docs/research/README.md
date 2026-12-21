@@ -16,3 +16,26 @@ the licences and `path:line` evidence. The cross-project comparison is in
 | [edf-simulateur-prix.md](edf-simulateur-prix.md) | Browser comparator of 141 French offers, Tempo/EJP calendars | `fedfe3f` (no release) | GPL-3.0 | GPL-3.0; spot series CC BY 4.0 |
 | [french-tariff-data.md](french-tariff-data.md) | CRE TRV history, VAT/excise, Tempo and EJP rules, RTE Tempo API | CRE CSVs downloaded 2026-11-30 (sha256 in note) | n/a | CRE: no named licence, reproduction with integrity clause; RTE CGU; Jour Tempo: Licence Ouverte 2.0 |
 | [ocpi-tariffs.md](ocpi-tariffs.md) | OCPI 2.2.1 Tariffs module and the `ocpi-tariffs` crate | spec `v2.2.1-d2` (`d7d82b6`); crate `0.54.0` | crate: MIT OR Apache-2.0; OpenAPI repo: no licence | Spec: CC BY-ND 4.0 |
+
+## Re-check of 2026-12-21
+
+Before contacting maintainers, every finding used in
+[../collaboration-proposal.md](../collaboration-proposal.md) was re-checked against each
+project's default branch on 2026-12-21.
+
+| Project | HEAD on 2026-12-21 | Changed since the inspected revision | Effect on the findings |
+|---|---|---|---|
+| tariff-core | `28e9335` | Nothing | All findings hold |
+| tariff-catalogue | `c006d7d` | Nothing | All findings hold |
+| Gladys energy-contracts | `207bf96` | Nothing on `main`; PR #23 adds the SIL provider | All findings hold; still no LICENSE file |
+| Gladys core | `0e71c7e0` | 35 commits; `edf-tempo` now publishes tomorrow's colour (#3475) | A missing Tempo colour still selects the fallback without a warning; a missing calendar *price* warns (see the note) |
+| EnergieID energy-cost | `e7bb794` (`v0.9.2`) | Capacity-rule fixes, 2027 network and excise data | All findings hold |
+| open-energy-tariffs | `6babb72` | Scheduled data refreshes only | All findings hold; Tempo still skipped, French entries still `license: other` |
+| hupe1980/mako | `c9a9142c` (`v0.58.0`) | Ten releases | Overlap constraint and refusal of missing inputs hold |
+| BO4E-Schemas | `fb4a8ab` (`v202607.1.0`) | Nothing | All findings hold |
+| ratebook | `d6acd29` | Nothing | All findings hold |
+| EDF_Simulateur_Prix | `9dab2a4` | Price updates | Tempo and EJP still default to `bleu` |
+
+The CRE dataset on data.gouv.fr still reports `license: notspecified` (API, 2026-12-21).
+Popularity and authorship counts (stars, commit counts, AI-assisted commits) were removed from
+the notes: they say nothing about a model's design.

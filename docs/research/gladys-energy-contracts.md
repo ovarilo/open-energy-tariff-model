@@ -34,7 +34,7 @@ Gladys does not read the repository sources. It reads the **assets of the latest
 - It prefers v2 and converts v1 when v2 is absent (`template.catalogue.js:121-150`).
 - The catalogue is cached for 6 h, with a 10 s timeout.
 
-Both assets are generated and gitignored (`.gitignore:2-3`). `npm run build` runs `process.js`, which writes `contracts.json` and calls `process-v2.js`. The release workflow (`.github/workflows/release.yml`) creates the tag `v<YYYY-MM-DD>-<sha7>` on every push to `main`. The repository has 64 tracked files, 2 stars, 6 contributors (top: smuteau 12, Pierre-Gilles 9) and no issues; it was created on 2025-09-29.
+Both assets are generated and gitignored (`.gitignore:2-3`). `npm run build` runs `process.js`, which writes `contracts.json` and calls `process-v2.js`. The release workflow (`.github/workflows/release.yml`) creates the tag `v<YYYY-MM-DD>-<sha7>` on every push to `main`. The repository has 64 tracked files; it was created on 2025-09-29.
 
 ## 2. Source layout (repository)
 
@@ -297,7 +297,7 @@ The importer contract is the release asset (`contracts.json` and/or `contracts-v
 - On DST days the local day has 46 or 50 half-hours. `fixed` charges are spread by real duration (`amount × duration / period duration`, spec §7.2).
 - Intervals are 30 min, and are priced as two 15-min quarters when the tariff reads a 15-min calendar.
 
-**Missing colour.** A `calendar` condition with no value is a silent miss, and the `fallback` applies. For Tempo the fallback is the blue off-peak price, even at peak hours, with no warning. Spec line 85: « a Tempo day without a colour yet is priced by the fallback silently ».
+**Missing colour.** A `calendar` condition with no value is a silent miss, and the `fallback` applies. For Tempo the fallback is the blue off-peak price, even at peak hours, with no warning. Re-checked at Gladys `0e71c7e0` (2026-12-21): `docs/specs/energy-contracts.md:66` says a calendar miss is « an ordinary condition miss: the next rules and the `fallback` apply, **no warning** ». A *price* read from a calendar (`price_from_calendar`) with no value does warn (`tariff.priceIntervals.js:90-132`, spec §7.6), but the Tempo rules use calendar *conditions*, so they are not covered.
 
 **Subscription.** The cost states store energy only; `fixed` components are added at display time (spec §7.2, §10 open question resolved 2026-09-24).
 
@@ -325,7 +325,7 @@ The importer contract is the release asset (`contracts.json` and/or `contracts-v
 | Missing or provisional data | Empty CSV prices are silently skipped. A missing Tempo colour falls to the fallback silently. Nothing is flagged provisional. |
 | Provenance and licensing | No licence and no attribution (see header). |
 | Import/export capabilities | Export: GitHub release JSON (v1 and v2). No importer of other formats. Source converters are per-folder JS. |
-| Governance and activity | Last commit 2026-11-18; 5 releases since 2026-02; 6 contributors; 2 open PRs (#21, #22). The maintainers are Gladys core developers. |
+| Governance and activity | Last commit 2026-11-18 (unchanged at the 2026-12-21 re-check); 5 releases since 2026-02; open PRs #21, #22, #23 (SIL provider). The maintainers are Gladys core developers. |
 
 ## 8. Hypothesis: "Gladys provides expressive calendar-based tariff rules"
 

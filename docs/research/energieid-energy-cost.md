@@ -70,7 +70,7 @@ Excerpt from `examples/tariffs/scheduled.yml`, the time-of-use form:
 | Missing or provisional data | NaN propagates. `sum_frames` keeps NaN when any frame is NaN for a timestamp (`versioning.py:102-106`). A period between contracts yields no cost. There is no provisional flag. |
 | Provenance and licensing | Data sources are listed in `data/be/README.md`; each tariff file carries no per-file source or URL. Licence: MIT (code and bundled data alike). |
 | Import/export capabilities | Import: YAML/JSON (`from_yaml`), and parsers for the VREG Excel sheets (`parse_distributors.py`). Export: pandas cost frames; JSON schema for forms. No tariff exchange format (e.g. OCPI). |
-| Governance and activity | Created 2026-03-10; last push 2026-11-03; releases v0.8.4–v0.9.0 in Oct–Nov 2026. Contributors: jorg-vr 397 commits, dependabot 58, two others with 1 each. 2 stars, 5 open issues. Effectively a single maintainer at EnergieID. |
+| Governance and activity | Maintained by EnergieID; releases v0.8.4–v0.9.0 in Oct–Nov 2026, then v0.9.1 and v0.9.2 (last commit 2026-12-11 at the 2026-12-21 re-check: capacity-rule fixes, 2027 network data; the findings above still hold). |
 
 ## Relevance to French BASE, HP/HC and Tempo
 
