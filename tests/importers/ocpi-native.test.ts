@@ -114,8 +114,8 @@ describe('native OCPI 2.2.1 passthrough', () => {
     expect(result.warnings.join('\n')).toContain('currency');
   });
 
-  // Characterization: the gated Ledger suite passes these objects to the
-  // Ledger, so a parsed-object import and its export keep their exact shape.
+  // Characterization: rating consumers receive these objects as they are, so
+  // a parsed-object import and its export keep their exact shape.
   test('keeps the result shape of a parsed-object import and of its export', () => {
     const json = fixture();
     const result = importNativeOcpiTariff221(json);

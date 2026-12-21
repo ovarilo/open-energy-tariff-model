@@ -96,10 +96,9 @@ that resolves to one per-kWh price per span can be exported, seasons and
 holidays included, once resolution supports it. Tiers, demand, feed-in,
 subscription periods and index prices without observations cannot: OCPI
 2.2.1 has `min_kwh` per session only and an `ENERGY` dimension for consumed
-energy ([ocpi-tariffs.md](../ocpi-tariffs.md) lines 84 and 100). The Ledger
-prices only OCPI tariffs through `ocpi-tariffs`
-([ev-charge-ledger.md](../ev-charge-ledger.md)), so what the exporter cannot
-carry does not reach it either.
+energy ([ocpi-tariffs.md](../ocpi-tariffs.md) lines 84 and 100). An OCPI
+rating engine prices only what the OCPI tariff carries, so what the exporter
+cannot carry does not reach it either.
 
 | Rank | Cluster      | Concept                               | Sources | Score | OCPI 2.2.1 at export      | Issue       |
 | ---- | ------------ | ------------------------------------- | ------- | ----- | ------------------------- | ----------- |
@@ -158,7 +157,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   as in the JSON. The mako billing-period rule stays outside the condition.
 - **Impact:** none on the gladys v1 or OCPI importers. The OCPI exporter
   already emits dated elements from a resolved schedule; a seasonal plan
-  reaches neither it nor the Ledger today only because the importers refuse it
+  reaches neither it nor a rating engine today only because the importers refuse it
   (OET-003). Related: #87 (OCPI date restrictions become versions), #122 (a
   seasonal calendar beside a day-type calendar).
 
@@ -181,7 +180,7 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Proposed change:** as in the JSON. Every Belgian residential fee tariff
   uses excise tiers, so no Belgian contract converts fully (EID-002).
 - **Impact:** OCPI 2.2.1 has no accumulated tiers, so the exporter would need
-  the contract's tier resolved first. The same holds for the Ledger.
+  the contract's tier resolved first. The same holds for a rating engine.
 
 #### ETP-NEXT-003 Demand and capacity (#88)
 
@@ -199,7 +198,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   (Annex C) and are rejected by the 0.1 schema" (declarative). Importers drop
   the charge with `POWER_BASED_CHARGE`; energy prices are unchanged.
 - **Impact:** Flemish distributor and German RLM tariffs are always PARTIAL.
-  OCPI has no household peak charge; the Ledger would need measured peaks.
+  OCPI has no household peak charge; a rating engine would need measured peaks.
 
 #### ETP-NEXT-004 Index-based prices (#26)
 
@@ -294,7 +293,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   appears in the plan, every member included" (declarative), so closing an open
   version is formally a new version. §4.3 "Two versions of one plan MUST NOT
   share a local date (ETP-SEM-006)", and nothing orders two revisions.
-- **Impact:** gladys v1 releases close rows the same way; the Ledger stores
+- **Impact:** gladys v1 releases close rows the same way; a rating engine stores
   plan revisions whole. A consumer that needs past prices from
   open-energy-tariffs must import older catalogue commits (#25).
 
@@ -312,7 +311,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   require a snapshot of observations for a value that is computed from the
   date" (non-normative note).
 - **Impact:** OCPI 2.2.1 has no holiday restriction, but the exporter emits
-  dated elements from the resolved schedule. The Ledger receives those.
+  dated elements from the resolved schedule. A rating engine receives those.
 
 #### ETP-NEXT-010 Other fixed-charge periods and proration (#136)
 
@@ -324,7 +323,7 @@ declarative sentence without MUST or SHOULD is marked as such.
   subscription charge is prorated over a partial period is a billing matter
   outside OETM" (declarative). Rewriting a quarter as a fraction of a year changes
   the per-started-period semantics, so importers drop it.
-- **Impact:** Ledger and Gladys may show different subscription totals for a
+- **Impact:** A rating engine and Gladys may show different subscription totals for a
   partial month (GL-010). OCPI has no subscription (Annex B, "OETM only").
 
 #### ETP-NEXT-011 Tax rates (#84)
@@ -522,7 +521,7 @@ existing case changes outcome.
 **Deferred.**
 
 - OCPI 2.2.1 cannot carry it at export: tiers #89, demand #88, index prices
-  #26, feed-in #137. The Ledger prices only what the exporter emits, so the
+  #26, feed-in #137. A rating engine prices only what the exporter emits, so the
   pivot would hold prices nothing downstream can use.
 - Design question open: registers #132 (qualifier or one plan per register,
   design question 6); plan composition, the second half of #133; version

@@ -8,7 +8,7 @@
     "expectedSemantics": "Each entry states whether its rates include taxes; the catalogue mixes TTC (FR, from CRE) and pre-tax sources (URDB, DK network tariffs).",
     "currentOetm": "priceBasis is required (RFC §4.1, §9.3). The importer takes it from options.priceBasis with an ASSUMPTION finding PRICE_BASIS_FROM_CALLER, which sets every price and so makes the result PARTIAL at best (RFC §12.3), and returns UNSUPPORTED with MISSING_DATA PRICE_BASIS_NOT_STATED when the caller gives none.",
     "proposedSpecChange": null,
-    "impact": "None on gladys or ocpi. A consumer (OCPI exporter, Ledger) relies on a caller assertion that the source cannot back; a catalogue-wide import needs a per-source table outside the data.",
+    "impact": "None on gladys or ocpi. A consumer (OCPI exporter, rating engine) relies on a caller assertion that the source cannot back; a catalogue-wide import needs a per-source table outside the data.",
     "severity": "major"
   },
   {
@@ -32,7 +32,7 @@
     "expectedSemantics": "A band's rate is seasonRates[season] in the months of that season (from..to, wrapping the year), its default rate otherwise.",
     "currentOetm": "TariffConditions has no recurring date or month condition (RFC §4.6). The importer refuses the entry: UNSUPPORTED, UNSUPPORTED_FEATURE SEASONAL_RATES at /tariff/import/bands/<i>/seasonRates; the default rate is never used all year.",
     "proposedSpecChange": "Add a recurring annual condition (months or month-day ranges, evaluated on the civil local date like daysOfWeek) in 0.2.",
-    "impact": "None on gladys (no seasons) or ocpi (OCPI restrictions have start_date/end_date, not recurring months). Because the importer refuses it, a seasonal entry reaches neither the OCPI exporter nor the Ledger; nothing downstream would stop a seasonal plan from another importer that applied one season's rates all year.",
+    "impact": "None on gladys (no seasons) or ocpi (OCPI restrictions have start_date/end_date, not recurring months). Because the importer refuses it, a seasonal entry reaches neither the OCPI exporter nor a rating engine; nothing downstream would stop a seasonal plan from another importer that applied one season's rates all year.",
     "severity": "major"
   },
   {
@@ -116,7 +116,7 @@
     "expectedSemantics": "A plan keeps its past and announced versions, each with its effective range.",
     "currentOetm": "The importer maps one entry to one version (id <meta.id>@<validFrom>) and refuses history[] as UNKNOWN_MEMBER. A new validFrom gives a new version id; an in-place correction keeps the id and changes the content hash (RFC §8.2, §10.1). Past versions exist only in older catalogue commits.",
     "proposedSpecChange": null,
-    "impact": "None on gladys or ocpi. A consumer that needs past prices (Ledger re-rating) must import older catalogue commits itself; an entry with a future validFrom leaves today unpriced.",
+    "impact": "None on gladys or ocpi. A consumer that needs past prices (re-rating) must import older catalogue commits itself; an entry with a future validFrom leaves today unpriced.",
     "severity": "major"
   },
   {

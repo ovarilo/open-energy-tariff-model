@@ -8,7 +8,7 @@
     "expectedSemantics": "Upstream: the undated rules and the back-filled fixed copies price every date before the first known range and in every gap, back to 1970-01-01, at the latest prices. These spans hold no historical data; they are a default.",
     "currentOetm": "The importer creates no version there: those dates resolve as NO_EFFECTIVE_VERSION. Finding EFFECTIVE_DATES (UNSUPPORTED_FEATURE) naming the spans and the dropped copies; every v2 import is PARTIAL.",
     "proposedSpecChange": null,
-    "impact": "gladys v2: every template PARTIAL; gladys v1 and ocpi importers unaffected. OCPI exporter and Ledger: only periods before the first published range differ (gap instead of a price).",
+    "impact": "gladys v2: every template PARTIAL; gladys v1 and ocpi importers unaffected. OCPI exporter and rating engines: only periods before the first published range differ (gap instead of a price).",
     "severity": "minor"
   },
   {
@@ -20,7 +20,7 @@
     "expectedSemantics": "Gladys: the calendar rule is false, the next rule or the fallback prices the day (Tempo: blue off-peak, peak hours included).",
     "currentOetm": "ETP-SEM-021: only a CONFIRMED value selects an element; the span is a MISSING_CALENDAR_VALUE gap and the resolution UNSUPPORTED. The importer drops a fallback only a missing colour reaches and reports EXTERNAL_CALENDAR_DEPENDENCY (UNSUPPORTED_FEATURE): Tempo imports are PARTIAL.",
     "proposedSpecChange": null,
-    "impact": "gladys v2 Tempo templates PARTIAL; no change for v1 or ocpi. OCPI exporter and Ledger receive a gap rather than a silently defaulted price, which is the intended behaviour (never default a missing calendar value).",
+    "impact": "gladys v2 Tempo templates PARTIAL; no change for v1 or ocpi. OCPI exporter and rating engines receive a gap rather than a silently defaulted price, which is the intended behaviour (never default a missing calendar value).",
     "severity": "minor"
   },
   {
@@ -68,7 +68,7 @@
     "expectedSemantics": "Display texts per language and the country of the offer.",
     "currentOetm": "plan.name takes name.en; the other languages, description, country, contract_type, component labels and input labels, descriptions and units are reported under the dedicated code DISPLAY_FIELDS_NOT_CARRIED (UNMAPPED_FIELD), which makes the report PARTIAL although no price changes (RFC §12.1 defines LOSSLESS by the features that matter to prices, §12.3 counts every UNMAPPED_FIELD as a loss). Members outside the Gladys schema are refused (UNKNOWN_MEMBER), never ignored.",
     "proposedSpecChange": "Optional TariffPlan fields: localized names and descriptions keyed by BCP 47 tag, and an ISO 3166-1 alpha-2 country; or state in §12 that a display-only field dropped is an ASSUMPTION-level finding.",
-    "impact": "gladys v2: every template PARTIAL for display data alone. ocpi importer: tariff_alt_text has the same shape. No effect on the OCPI exporter or the Ledger.",
+    "impact": "gladys v2: every template PARTIAL for display data alone. ocpi importer: tariff_alt_text has the same shape. No effect on the OCPI exporter or a rating engine.",
     "severity": "minor"
   },
   {
@@ -116,7 +116,7 @@
     "expectedSemantics": "Gladys spreads a monthly amount over the intervals by real duration.",
     "currentOetm": "SUBSCRIPTION 15.5 per MONTH, imported exactly; the resolver never prices it (FIXED_SUBSCRIPTION_CHARGE) and OETM states no proration rule.",
     "proposedSpecChange": "Optionally declare the proration policy of a SUBSCRIPTION component (per started period, by real duration), so two consumers compute the same partial charge.",
-    "impact": "Ledger and Gladys may show different subscription totals for a partial month; no effect on energy prices.",
+    "impact": "A rating engine and Gladys may show different subscription totals for a partial month; no effect on energy prices.",
     "severity": "minor"
   },
   {
