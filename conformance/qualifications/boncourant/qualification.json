@@ -204,7 +204,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No credit, and no condition on the customer or the contract.",
-              "issues": [138]
+              "issues": [208, 138]
             }
           ],
           "cases": []
@@ -407,7 +407,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No credit, and no condition on the customer or the contract.",
-              "issues": [138]
+              "issues": [208, 138]
             }
           ],
           "cases": []
@@ -599,7 +599,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No credit, and no condition on the customer or the contract.",
-              "issues": [138]
+              "issues": [208, 138]
             }
           ],
           "cases": []

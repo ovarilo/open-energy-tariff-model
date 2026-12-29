@@ -237,7 +237,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No credit, and no condition on contract age or annual consumption.",
-              "issues": []
+              "issues": [208, 21]
             }
           ],
           "cases": []

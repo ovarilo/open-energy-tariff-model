@@ -272,7 +272,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 21]
+              "issues": [140, 208, 21]
             }
           ],
           "cases": []
@@ -470,7 +470,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 21]
+              "issues": [140, 208, 21]
             }
           ],
           "cases": []
@@ -628,7 +628,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 21]
+              "issues": [140, 208, 21]
             }
           ],
           "cases": []
@@ -806,7 +806,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 21]
+              "issues": [140, 208, 21]
             }
           ],
           "cases": []

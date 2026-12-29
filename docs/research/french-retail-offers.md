@@ -51,8 +51,8 @@ grid can be written as a version, without the rule that gives the next one.
 | Public holidays priced as weekends      | EDF                                | no         | #135                                                                                                              |
 | Term counted from the start of contract | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | versions have calendar dates only, #21                                                                            |
 | Tax changes during a guaranteed price   | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | no tax rates, #84                                                                                                 |
-| Conditional bill credits                | Mint                               | no         | no issue yet                                                                                                      |
-| Rewards that depend on past consumption | EDF                                | no         | no issue yet                                                                                                      |
+| Conditional bill credits                | Mint                               | no         | #208                                                                                                      |
+| Rewards that depend on past consumption | EDF                                | no         | #209                                                                                                      |
 | Surcharge for some customers or meters  | EDF                                | no         | #138                                                                                                              |
 
 ## Result

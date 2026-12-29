@@ -379,7 +379,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price or credit that depends on past consumption.",
-              "issues": []
+              "issues": [209]
             }
           ],
           "cases": []
