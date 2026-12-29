@@ -17,7 +17,10 @@
   },
   "rights": {
     "dataLicence": "etalab-2.0, as stated by the publisher",
-    "redistribution": "UNVERIFIED",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
     "attribution": "Comparator of the Médiateur national de l’énergie (energie-info.fr), reading date, Boncourant, link to the page",
     "detail": "The publisher says the data is reused with the agreement of the Médiateur. That agreement was not seen, and its scope for third parties is an open question to the publisher."
   },
@@ -58,7 +61,7 @@
           "description": "One energy price for all hours",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
@@ -81,7 +84,7 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -109,7 +112,7 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -132,7 +135,7 @@
           "description": "Prices including tax",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -154,7 +157,7 @@
           "description": "First and last day of each price",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["only the reading date is given"],
           "feature": "effective-dates",
           "mapping": "The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date",
           "outcome": "LOSSLESS",
@@ -171,7 +174,7 @@
           "description": "Fixed or indexed price, with its formula and term",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no formula, term or reference tariff"],
           "feature": "version-change",
           "mapping": "A nullable label; no formula, no term, no reference tariff",
           "outcome": "PARTIAL",
@@ -194,7 +197,7 @@
           "description": "Discounts, credits, eligibility, automatic increases",
           "material": true,
           "evidence": ["household-schema", "dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no column for them"],
           "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -211,7 +214,7 @@
           "description": "Stable identity of an offer and address of the document that states its price",
           "material": false,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no identifier, document address or revision"],
           "mapping": "Supplier and offer names only, so an offer renamed or revised cannot be told apart",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -224,6 +227,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The columns map, but no price was checked against a supplier document, and the files give neither validity, index formula, term nor conditions."
     },
@@ -237,7 +241,7 @@
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
@@ -260,7 +264,7 @@
           "description": "Off-peak hours of the delivery point",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no column for the hours"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the files have no hours",
           "outcome": "LOSSLESS",
@@ -283,7 +287,7 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -311,7 +315,7 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -334,7 +338,7 @@
           "description": "Prices including tax",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -356,7 +360,7 @@
           "description": "First and last day of each price",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["only the reading date is given"],
           "feature": "effective-dates",
           "mapping": "The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date",
           "outcome": "LOSSLESS",
@@ -373,7 +377,7 @@
           "description": "Fixed or indexed price, with its formula and term",
           "material": true,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no formula, term or reference tariff"],
           "feature": "version-change",
           "mapping": "A nullable label; no formula, no term, no reference tariff",
           "outcome": "PARTIAL",
@@ -396,7 +400,7 @@
           "description": "Discounts, credits, eligibility, automatic increases",
           "material": true,
           "evidence": ["household-schema", "dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no column for them"],
           "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -413,7 +417,7 @@
           "description": "Stable identity of an offer and address of the document that states its price",
           "material": false,
           "evidence": ["household-schema"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no identifier, document address or revision"],
           "mapping": "Supplier and offer names only, so an offer renamed or revised cannot be told apart",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -430,7 +434,7 @@
           "description": "Weekend, day-type, seasonal and super off-peak prices",
           "material": false,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "mapping": "Outside the survey, which covers single price and peak or off-peak only",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -443,6 +447,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "Same limits as the single-price family, and the off-peak hours are not in the files."
     },
@@ -456,7 +461,7 @@
           "description": "Single price, or peak and off-peak prices",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components, conditioned by contract time band for two prices",
           "outcome": "LOSSLESS",
@@ -479,7 +484,7 @@
           "description": "Annual fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR, not converted to months",
           "outcome": "LOSSLESS",
@@ -507,7 +512,7 @@
           "description": "Flag for offers whose price follows a market",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the index is not named"],
           "feature": "dynamic-price-indexes",
           "mapping": "Not carried: a flag without the index",
           "outcome": "UNSUPPORTED",
@@ -525,7 +530,7 @@
           "description": "Tax basis of the professional file",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -547,7 +552,7 @@
           "description": "First and last day of each price",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["only the reading date is given"],
           "feature": "effective-dates",
           "mapping": "The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date",
           "outcome": "LOSSLESS",
@@ -564,7 +569,7 @@
           "description": "Fixed or indexed price, with its formula and term",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no formula, term or reference tariff"],
           "feature": "version-change",
           "mapping": "A nullable label; no formula, no term, no reference tariff",
           "outcome": "PARTIAL",
@@ -587,7 +592,7 @@
           "description": "Discounts, credits, eligibility, automatic increases",
           "material": true,
           "evidence": ["dataset-page"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no column for them"],
           "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -600,6 +605,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "No professional offer was checked against a supplier document, and dynamic prices have no index."
     }

@@ -205,7 +205,7 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
 /**
  * ETP-SEM-028: each subscription starts before it ends, lies within the
  * period, is not sorted before the previous one, and is the only one of its
- * version and element. Reported at each offending subscription.
+ * version and element, whose id is unique across groups (ETP-SEM-008). Reported at each offending subscription.
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
   period,

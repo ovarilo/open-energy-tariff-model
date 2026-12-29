@@ -20,7 +20,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 40/40 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 6/6 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 7/7 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 176/176 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 177/177 |
 
 ## component-composition
 

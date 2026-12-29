@@ -1779,8 +1779,14 @@
       "id": "resolution/tempo-day-start-and-version-change",
       "kind": "resolution",
       "category": "temporal-resolution",
-      "features": ["tariff-day-start", "calendar-value-conditions", "version-change"],
-      "specSections": ["8.1", "8.2", "8.3"],
+      "features": [
+        "tariff-day-start",
+        "calendar-value-conditions",
+        "version-change",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["7.5", "8.1", "8.2", "8.3"],
+      "description": "A new version takes effect at 00:00 local time inside a tariff day that started at 06:00: the energy price and the subscription both change at midnight, not at the start of the next tariff day.",
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
         "observations": [
@@ -2776,6 +2782,20 @@
       "description": "One version and element listed twice.",
       "documents": {
         "resolved-schedule": "semantic/resolved-schedule-subscription-listed-twice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-subscription-in-two-groups",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "description": "One version and element listed under two groups: element ids are unique within a version (ETP-SEM-008), so no plan gives both.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-subscription-in-two-groups.json"
       },
       "expect": {
         "codes": ["ETP-SEM-028"]

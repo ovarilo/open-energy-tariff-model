@@ -17,7 +17,10 @@
   },
   "rights": {
     "dataLicence": "No licence stated in the documents read; no reuse right is implied",
-    "redistribution": "UNVERIFIED",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
     "detail": "The documents inform customers. Nothing read allows a catalogue to republish the grids. This record quotes no price."
   },
   "evidence": [
@@ -73,7 +76,9 @@
           "description": "One energy price for all hours",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
@@ -96,7 +101,9 @@
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
@@ -119,7 +126,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["fixed-grid", "verte-sheet"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
           "outcome": "LOSSLESS",
@@ -142,7 +149,9 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -170,7 +179,9 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -193,7 +204,9 @@
           "description": "Grid amounts include tax",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "mapping": "priceBasis TAX_INCLUDED",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -215,7 +228,7 @@
           "description": "Energy price and subscription excluding tax fixed for three years from the start of supply, then renewed at prices announced one month before",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "contract-segments",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
@@ -233,7 +246,7 @@
           "description": "The price excluding tax is guaranteed; a tax change reaches the customer at once",
           "material": true,
           "evidence": ["fixed-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "tax-rates",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
@@ -247,6 +260,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The published prices resolve. The fixed term runs from each contract and taxes can change during it."
     },
@@ -260,7 +274,7 @@
           "description": "Same price as the regulated tariff, or that price plus or minus a fixed amount per kWh for peak and off-peak hours, before tax",
           "material": true,
           "evidence": ["online-grid", "verte-sheet", "eco-sheet"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "version-change",
           "mapping": "The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried",
           "outcome": "PARTIAL",
@@ -283,7 +297,9 @@
           "description": "One energy price for all hours",
           "material": true,
           "evidence": ["online-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
@@ -306,7 +322,9 @@
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["online-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
@@ -329,7 +347,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["verte-sheet", "eco-sheet"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
           "outcome": "LOSSLESS",
@@ -352,7 +370,9 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["online-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -380,7 +400,9 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["online-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -403,7 +425,9 @@
           "description": "Grid amounts include tax",
           "material": true,
           "evidence": ["online-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "mapping": "priceBasis TAX_INCLUDED",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -425,7 +449,7 @@
           "description": "The indexation is on prices before tax; a tax change applies to running contracts at once",
           "material": true,
           "evidence": ["verte-sheet", "eco-sheet"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "tax-rates",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
@@ -439,6 +463,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "Each published grid resolves, but the next price follows from the regulated tariff and OETM has no relative price."
     },
@@ -452,7 +477,9 @@
           "description": "Super off-peak price from 02:00 to 06:00, then peak and off-peak prices",
           "material": true,
           "evidence": ["charge-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "first-match-composition",
           "mapping": "A fixed time window placed before the contract time bands in a FIRST_MATCH group",
           "outcome": "LOSSLESS",
@@ -475,7 +502,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["charge-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["who sets the off-peak hours other than 02:00 to 06:00 is not stated"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
           "outcome": "LOSSLESS",
@@ -498,7 +525,9 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["charge-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -526,7 +555,9 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["charge-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -549,7 +580,9 @@
           "description": "Grid amounts include tax",
           "material": true,
           "evidence": ["charge-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "mapping": "priceBasis TAX_INCLUDED",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -571,7 +604,7 @@
           "description": "Prices revised up to twice per calendar year, with one month of notice",
           "material": true,
           "evidence": ["charge-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "version-change",
           "mapping": "One version per published grid",
           "outcome": "LOSSLESS",
@@ -590,8 +623,9 @@
           ]
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Every mechanism read resolves. The grid does not say who sets the other off-peak hours, and no right to republish it was found."
+      "rationale": "OETM can carry every mechanism read, but the price table was not verified. The grid does not say who sets the other off-peak hours, and no right to republish it was found."
     }
   ]
 }

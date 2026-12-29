@@ -18,7 +18,10 @@
   "rights": {
     "dataLicence": "No licence stated for the prices; no reuse right is implied",
     "codeLicence": "Apache-2.0 declared in apps/api/pyproject.toml only; the repository has no licence file",
-    "redistribution": "UNVERIFIED",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
     "detail": "The supplier documents state no reuse right, and the project was asked about both licences without an answer yet. No code or data was copied."
   },
   "evidence": [
@@ -82,7 +85,10 @@
           "description": "One energy price for all hours",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
@@ -105,7 +111,10 @@
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
@@ -128,7 +137,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["scraper-code"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no scraper fills the field"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
           "outcome": "LOSSLESS",
@@ -151,7 +160,10 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -179,7 +191,10 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -202,7 +217,10 @@
           "description": "Prices including tax only",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -224,7 +242,7 @@
           "description": "First day of each grid, read in the document; no last day",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no last day"],
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
@@ -247,7 +265,7 @@
           "description": "Indexation, fixed term, credits and surcharges",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the scrapers do not read them"],
           "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -260,6 +278,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The scrapers are careful, but they keep neither the off-peak hours nor the terms that decide the next price."
     },
@@ -273,7 +292,10 @@
           "description": "Weekday and weekend prices, with or without off-peak hours",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "day-of-week-conditions",
           "mapping": "daysOfWeek and contractTimeBand conditions",
           "outcome": "LOSSLESS",
@@ -296,7 +318,7 @@
           "description": "National holidays priced as weekends",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no field for them"],
           "mapping": "Neither in the catalogue nor in OETM",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -313,7 +335,7 @@
           "description": "The weekday picked by the customer",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no field for the day"],
           "feature": "day-of-week-conditions",
           "mapping": "The catalogue has one reduced price and no field for the day; one OETM plan per choice",
           "outcome": "PARTIAL",
@@ -336,7 +358,10 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -364,7 +389,10 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -387,7 +415,10 @@
           "description": "Prices including tax only",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -409,7 +440,7 @@
           "description": "First day of each grid, read in the document; no last day",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no last day"],
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
@@ -432,7 +463,7 @@
           "description": "Indexation, fixed term, credits and surcharges",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the scrapers do not read them"],
           "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -445,6 +476,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "Public holidays are lost by both the catalogue and OETM."
     },
@@ -458,7 +490,10 @@
           "description": "Four prices, by day type and peak or off-peak",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "calendar-value-conditions",
           "mapping": "Calendar observations and time windows. The catalogue stores the prices in its summer and winter fields, to be read by convention",
           "outcome": "LOSSLESS",
@@ -481,7 +516,10 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -509,7 +547,10 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -532,7 +573,10 @@
           "description": "Prices including tax only",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -554,7 +598,7 @@
           "description": "First day of each grid, read in the document; no last day",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no last day"],
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
@@ -577,7 +621,7 @@
           "description": "Indexation, fixed term, credits and surcharges",
           "material": true,
           "evidence": ["edf-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the scrapers do not read them"],
           "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -590,6 +634,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The prices are stored in fields named after seasons, and the announced days come from another route that was not read."
     },
@@ -603,7 +648,7 @@
           "description": "Peak, off-peak and super off-peak prices",
           "material": true,
           "evidence": ["totalenergies-rules", "alterna-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the third price is left out"],
           "feature": "first-match-composition",
           "mapping": "A fixed window before the contract time bands. The catalogue has no field for the third price, which it leaves out",
           "outcome": "LOSSLESS",
@@ -626,7 +671,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["scraper-code"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no scraper fills the field"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
           "outcome": "LOSSLESS",
@@ -649,7 +694,10 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["totalenergies-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -677,7 +725,10 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["totalenergies-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -700,7 +751,10 @@
           "description": "Prices including tax only",
           "material": true,
           "evidence": ["totalenergies-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -722,7 +776,7 @@
           "description": "First day of each grid, read in the document; no last day",
           "material": true,
           "evidence": ["totalenergies-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["no last day"],
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
@@ -745,7 +799,7 @@
           "description": "Indexation, fixed term, credits and surcharges",
           "material": true,
           "evidence": ["totalenergies-rules"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the scrapers do not read them"],
           "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -758,6 +812,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The catalogue leaves out the super off-peak price, so its two other prices are not the whole offer."
     }

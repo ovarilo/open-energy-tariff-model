@@ -14,17 +14,22 @@ export interface Limitation {
   readonly issues: readonly number[];
 }
 
+export interface CaseReference {
+  readonly manifest: string;
+  readonly case: string;
+}
+
 export interface Mechanism {
   readonly id: string;
   readonly description: string;
   readonly material: boolean;
   readonly evidence: readonly string[];
-  readonly evidenceStatus: 'COMPLETE' | 'INCOMPLETE';
+  readonly evidenceGaps: readonly string[];
   readonly feature?: string;
   readonly mapping: string;
   readonly outcome: QualificationOutcome;
   readonly limitations: readonly Limitation[];
-  readonly cases: readonly { readonly manifest: string; readonly case: string }[];
+  readonly cases: readonly CaseReference[];
 }
 
 export interface OfferFamily {
@@ -32,9 +37,12 @@ export interface OfferFamily {
   readonly title: string;
   readonly suppliers: readonly string[];
   readonly mechanisms: readonly Mechanism[];
+  readonly importCases: readonly CaseReference[];
   readonly decision: 'GO' | 'NO_GO';
   readonly rationale: string;
 }
+
+type Permission = 'GRANTED' | 'REFUSED' | 'UNVERIFIED';
 
 /** A record, as `spec/conformance/qualification.schema.json` describes it. */
 export interface Qualification {
@@ -58,7 +66,7 @@ export interface Qualification {
   readonly rights: {
     readonly dataLicence: string;
     readonly codeLicence?: string;
-    readonly redistribution: 'GRANTED' | 'REFUSED' | 'UNVERIFIED';
+    readonly redistribution: { readonly unmodified: Permission; readonly adapted: Permission };
     readonly attribution?: string;
     readonly detail: string;
   };
@@ -68,6 +76,7 @@ export interface Qualification {
     readonly title: string;
     readonly uri: string;
     readonly revision: string;
+    readonly sha256?: string;
     readonly retrievedOn: string;
   }[];
   readonly families: readonly OfferFamily[];
@@ -105,34 +114,74 @@ export function familyOutcome(family: OfferFamily): QualificationOutcome {
     );
 }
 
+const materialOf = (family: OfferFamily) => family.mechanisms.filter((m) => m.material);
+
+/** What keeps the evidence of a mechanism from being complete and primary. */
+function evidenceGapsOf(record: Qualification, m: Mechanism): string[] {
+  const secondary = m.evidence.filter((id) =>
+    record.evidence.some((e) => e.id === id && e.kind === 'SECONDARY'),
+  );
+  return [
+    ...(m.evidence.length === 0 ? ['no document cited'] : []),
+    ...(secondary.length === 0 ? [] : [`relies on secondary ${secondary.join(', ')}`]),
+    ...m.evidenceGaps,
+  ];
+}
+
+/** Documents the material mechanisms rely on whose content no hash pins. */
+function unpinnedDocuments(record: Qualification, family: OfferFamily): string[] {
+  const cited = new Set(materialOf(family).flatMap((m) => m.evidence));
+  return record.evidence.filter((e) => cited.has(e.id) && e.sha256 === undefined).map((e) => e.id);
+}
+
 /**
  * Why a family cannot be recommended to a catalogue: a material mechanism
- * that is not LOSSLESS, one whose evidence is incomplete or not primary, or
- * redistribution rights that are not established.
+ * that is not LOSSLESS or whose evidence is not complete and primary, a
+ * document that no hash pins, no tested import of the source, or no
+ * established right to republish the data as a catalogue does, adapted.
  */
 export function familyBlockers(record: Qualification, family: OfferFamily): string[] {
-  const primary = new Set(record.evidence.filter((e) => e.kind === 'PRIMARY').map((e) => e.id));
-  const material = family.mechanisms.filter((m) => m.material);
-  const { redistribution } = record.rights;
+  const material = materialOf(family);
+  const unpinned = unpinnedDocuments(record, family);
+  const { adapted } = record.rights.redistribution;
   return [
     ...material
       .filter((m) => m.outcome !== 'LOSSLESS')
       .map((m) => `semantics: ${m.id} is ${m.outcome}`),
-    ...material.flatMap((m) => {
-      if (m.evidenceStatus === 'INCOMPLETE') return [`evidence: ${m.id} is incomplete`];
-      return m.evidence.some((id) => primary.has(id))
-        ? []
-        : [`evidence: ${m.id} has no primary document`];
-    }),
-    ...(redistribution === 'GRANTED'
+    ...material.flatMap((m) => evidenceGapsOf(record, m).map((gap) => `evidence: ${m.id}: ${gap}`)),
+    ...(unpinned.length === 0 ? [] : [`evidence: no file hash for ${unpinned.join(', ')}`]),
+    ...(family.importCases.length === 0 ? ['import: no tested import of this source'] : []),
+    ...(adapted === 'GRANTED'
       ? []
-      : [`rights: redistribution is ${redistribution.toLowerCase()}`]),
+      : [`rights: redistribution of adapted data is ${adapted.toLowerCase()}`]),
   ];
 }
 
 const duplicates = (ids: readonly string[]) => [
   ...new Set(ids.filter((id, i) => ids.indexOf(id) !== i)),
 ];
+
+/** The case a record cites, and whether it passed. */
+function lookUp(reference: CaseReference, context: QualificationContext) {
+  const run = context.runs.find((r) => r.manifestPath === reference.manifest);
+  const found = run?.manifest.cases.find((c) => c.id === reference.case);
+  return {
+    at: `case ${reference.manifest}#${reference.case}`,
+    found,
+    passed: run?.results.find((r) => r.caseId === found?.id)?.passed === true,
+  };
+}
+
+/** An import case is a conversion that passes and expects no loss. */
+const importProblems = (family: OfferFamily, context: QualificationContext): string[] =>
+  family.importCases.flatMap((reference) => {
+    const { at, found, passed } = lookUp(reference, context);
+    if (found === undefined) return [`import ${at} was not run`];
+    if (!passed) return [`import ${at} did not pass`];
+    return found.kind === 'conversion' && demonstrates(found, outcomesOf('SUPPORTED'))
+      ? []
+      : [`import ${at} is not a lossless conversion`];
+  });
 
 function mechanismProblems(
   m: Mechanism,
@@ -159,16 +208,13 @@ function mechanismProblems(
     problems.push(`${m.outcome} without a conformance case`);
   let demonstrated = false;
   for (const reference of m.cases) {
-    const at = `case ${reference.manifest}#${reference.case}`;
-    const run = context.runs.find((r) => r.manifestPath === reference.manifest);
-    const c = run?.manifest.cases.find((x) => x.id === reference.case);
-    if (run === undefined || c === undefined) problems.push(`${at} was not run`);
-    else if (entry !== undefined && !(c.features ?? []).includes(entry.id))
+    const { at, found, passed } = lookUp(reference, context);
+    if (found === undefined) problems.push(`${at} was not run`);
+    else if (entry !== undefined && !(found.features ?? []).includes(entry.id))
       problems.push(`${at} does not cite ${entry.id}`);
-    else if (run.results.find((r) => r.caseId === c.id)?.passed !== true)
-      problems.push(`${at} did not pass`);
+    else if (!passed) problems.push(`${at} did not pass`);
     else if (claim !== undefined)
-      demonstrated ||= entry?.outcomeIndependent === true || demonstrates(c, outcomesOf(claim));
+      demonstrated ||= entry?.outcomeIndependent === true || demonstrates(found, outcomesOf(claim));
   }
   if (claim !== undefined && m.cases.length > 0 && problems.length === 0 && !demonstrated)
     problems.push(`no case demonstrates ${m.outcome}`);
@@ -200,6 +246,7 @@ export function qualificationProblems(
       problems.push(
         ...mechanismProblems(m, evidence, context).map((p) => `${family.id}/${m.id}: ${p}`),
       );
+    problems.push(...importProblems(family, context).map((p) => `${family.id}: ${p}`));
     if (!family.mechanisms.some((m) => m.material))
       problems.push(`${family.id}: no material mechanism`);
     if (family.decision === 'GO')
@@ -217,14 +264,28 @@ const layer = (m: Mechanism, name: Limitation['layer']) =>
     .map((l) => (l.issues.length === 0 ? l.detail : `${l.detail} (${issueList(l.issues)})`))
     .join('; ') || '-';
 
+const importsOf = (family: OfferFamily) =>
+  family.importCases.map((c) => `\`${c.case}\``).join(', ') || 'none';
+
+/** "3 of 8": the material mechanisms whose evidence has no gap. */
+function evidenceCoverage(record: Qualification, family: OfferFamily): string {
+  const material = materialOf(family);
+  const complete = material.filter((m) => evidenceGapsOf(record, m).length === 0);
+  return `${complete.length} of ${material.length}`;
+}
+
 function familySection(record: Qualification, family: OfferFamily): string[] {
   const blockers = familyBlockers(record, family);
+  const imports = importsOf(family);
   return [
     '',
     `### ${family.title}`,
     '',
-    `Suppliers: ${family.suppliers.join(', ')}. Outcome: **${familyOutcome(family)}**. ` +
-      `Decision: **${family.decision}**. ${family.rationale}`,
+    `Suppliers: ${family.suppliers.join(', ')}. Decision: **${family.decision}**. ${family.rationale}`,
+    '',
+    `- What OETM can carry: **${familyOutcome(family)}**`,
+    `- Mechanisms with complete primary evidence: ${evidenceCoverage(record, family)}`,
+    `- Tested import of this source: ${imports}`,
     ...(blockers.length === 0 ? [] : ['', 'Blockers:', '', ...blockers.map((b) => `- ${b}`)]),
     '',
     row([
@@ -232,7 +293,7 @@ function familySection(record: Qualification, family: OfferFamily): string[] {
       'Material',
       'Evidence',
       'OETM mapping',
-      'Outcome',
+      'OETM can carry it',
       'Specification',
       'Resolver',
       'Importer',
@@ -244,7 +305,7 @@ function familySection(record: Qualification, family: OfferFamily): string[] {
       row([
         `\`${m.id}\`: ${m.description}`,
         m.material ? 'yes' : 'no',
-        `${m.evidenceStatus}${m.evidence.length === 0 ? '' : ` (${m.evidence.join(', ')})`}`,
+        `${evidenceGapsOf(record, m).length === 0 ? 'complete' : 'incomplete'}${m.evidence.length === 0 ? '' : ` (${m.evidence.join(', ')})`}`,
         m.feature === undefined ? m.mapping : `${m.mapping} (\`${m.feature}\`)`,
         m.outcome,
         layer(m, 'SPECIFICATION'),
@@ -272,12 +333,20 @@ function recordSection(record: Qualification): string[] {
     `- Data licence: ${rights.dataLicence}`,
     ...(rights.codeLicence === undefined ? [] : [`- Code licence: ${rights.codeLicence}`]),
     ...(rights.attribution === undefined ? [] : [`- Attribution: ${rights.attribution}`]),
-    `- Redistribution: ${rights.redistribution}. ${rights.detail}`,
+    `- Redistribution: ${rights.redistribution.unmodified} as published, ` +
+      `${rights.redistribution.adapted} when adapted. ${rights.detail}`,
     '',
-    row(['Evidence', 'Kind', 'Document', 'Revision', 'Retrieved']),
-    row(['---', '---', '---', '---', '---']),
+    row(['Evidence', 'Kind', 'Document', 'Revision', 'SHA-256', 'Retrieved']),
+    row(['---', '---', '---', '---', '---', '---']),
     ...record.evidence.map((e) =>
-      row([`\`${e.id}\``, e.kind, `[${e.title}](${e.uri})`, e.revision, e.retrievedOn]),
+      row([
+        `\`${e.id}\``,
+        e.kind,
+        `[${e.title}](${e.uri})`,
+        e.revision,
+        e.sha256 === undefined ? 'none' : `\`${e.sha256.slice(0, 12)}…\``,
+        e.retrievedOn,
+      ]),
     ),
     ...record.families.flatMap((f) => familySection(record, f)),
   ];
@@ -295,16 +364,34 @@ export function renderQualifications(records: readonly Qualification[]): string 
     'mechanisms of each offer family. [Source qualification](qualification.md) explains the',
     'records, the outcomes and the go/no-go gate.',
     '',
-    row(['Source', 'Offer family', 'Outcome', 'Decision', 'Blockers']),
-    row(['---', '---', '---', '---', '---']),
+    'The columns answer separate questions, and none stands for another:',
+    '',
+    '- **OETM can carry**: what a plan and its resolution can express, shown by synthetic cases.',
+    '  It does not say that the terms or prices of the real offer were captured.',
+    '- **Complete evidence**: material mechanisms whose whole rule was read in primary documents.',
+    '- **Tested import**: whether a conversion case maps this source to a plan.',
+    '- **Adapted reuse**: the right to republish converted or rounded data, as a catalogue does.',
+    '',
+    row([
+      'Source',
+      'Offer family',
+      'OETM can carry',
+      'Complete evidence',
+      'Tested import',
+      'Adapted reuse',
+      'Decision',
+    ]),
+    row(Array.from({ length: 7 }, () => '---')),
     ...sorted.flatMap((record) =>
       record.families.map((family) =>
         row([
           record.title,
           family.title,
           familyOutcome(family),
+          evidenceCoverage(record, family),
+          importsOf(family),
+          record.rights.redistribution.adapted,
           family.decision,
-          familyBlockers(record, family).join('; ') || '-',
         ]),
       ),
     ),

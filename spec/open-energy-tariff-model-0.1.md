@@ -755,7 +755,7 @@ nor write them as another kind of fee.
 A version with `effective { from, to }` applies to every local date _d_ of the
 plan's zone with `from ≤ d < to`; without `to`, to every _d_ with `from ≤ d`.
 A version takes effect at 00:00 local time on `from` and stops at 00:00 local
-time on `to`.
+time on `to`, for its energy prices and its subscriptions alike.
 
 This holds even for a calendar whose tariff day starts later: for Tempo, the
 slice 00:00–06:00 of the first effective date belongs to the previous tariff
@@ -1234,7 +1234,8 @@ marked withdrawn.
 - **ETP-SEM-028 SCHEDULE_SUBSCRIPTIONS.** In a resolved schedule, each entry of
   `subscriptions` has `start` earlier than `end` and lies within `period`; the
   entries are sorted by `start`; and no two of them have the same `versionId`
-  and `elementId`. Reported at each offending entry.
+  and `elementId`, whatever their `groupId`, since an element id is unique
+  within a version (ETP-SEM-008). Reported at each offending entry.
 
 ## 14. Security and privacy considerations
 

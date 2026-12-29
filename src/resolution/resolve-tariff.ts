@@ -484,6 +484,7 @@ const isSubscribed = (element: TariffElement) =>
 /**
  * The subscription charges of every version effective in `[start, end)`, each
  * over the part of the version's effective range it covers (§7.5). A version
+ * starts at local midnight, as for energy, whatever the calendar's day start (§8.1). A version
  * whose energy could not be priced is charged all the same. The conditions of
  * §7.2 do not matter: a subscription has none (ETP-SEM-013), so a
  * `FIRST_MATCH` group gives its first one and the others all of theirs.

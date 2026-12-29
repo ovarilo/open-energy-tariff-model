@@ -93,8 +93,20 @@
         },
         "codeLicence": { "$ref": "#/$defs/text" },
         "redistribution": {
-          "description": "GRANTED: the terms allow it, conditions included in detail. REFUSED: they forbid it. UNVERIFIED: not established, upstream rights included.",
-          "enum": ["GRANTED", "REFUSED", "UNVERIFIED"]
+          "description": "Per use, whether the terms allow republishing. GRANTED: they allow it, conditions included in detail. REFUSED: they forbid it. UNVERIFIED: not established, upstream rights included.",
+          "type": "object",
+          "properties": {
+            "unmodified": {
+              "description": "The data as published.",
+              "$ref": "#/$defs/permission"
+            },
+            "adapted": {
+              "description": "The data converted, rounded, selected or restructured, as a catalogue entry is.",
+              "$ref": "#/$defs/permission"
+            }
+          },
+          "required": ["unmodified", "adapted"],
+          "additionalProperties": false
         },
         "attribution": { "$ref": "#/$defs/text" },
         "detail": { "$ref": "#/$defs/text" }
@@ -102,6 +114,7 @@
       "required": ["dataLicence", "redistribution", "detail"],
       "additionalProperties": false
     },
+    "permission": { "enum": ["GRANTED", "REFUSED", "UNVERIFIED"] },
     "evidence": {
       "type": "object",
       "properties": {
@@ -113,6 +126,11 @@
         "title": { "$ref": "#/$defs/text" },
         "uri": { "$ref": "#/$defs/uri" },
         "revision": { "$ref": "#/$defs/text" },
+        "sha256": {
+          "description": "Hash of the file that was read; absent when no file was kept, for a page or a text extraction.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
         "retrievedOn": { "$ref": "#/$defs/date" }
       },
       "required": ["id", "kind", "title", "uri", "revision", "retrievedOn"],
@@ -130,10 +148,23 @@
           "uniqueItems": true
         },
         "mechanisms": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/mechanism" } },
+        "importCases": {
+          "description": "Conversion cases that map a document of this source, for this family, to a plan without loss; empty when no importer is tested.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/caseReference" }
+        },
         "decision": { "enum": ["GO", "NO_GO"] },
         "rationale": { "$ref": "#/$defs/text" }
       },
-      "required": ["id", "title", "suppliers", "mechanisms", "decision", "rationale"],
+      "required": [
+        "id",
+        "title",
+        "suppliers",
+        "mechanisms",
+        "importCases",
+        "decision",
+        "rationale"
+      ],
       "additionalProperties": false
     },
     "mechanism": {
@@ -146,14 +177,16 @@
           "type": "boolean"
         },
         "evidence": {
-          "description": "Ids of the record's evidence that document the mechanism.",
+          "description": "Ids of the record's evidence that state the rule. Each one is relied on: a secondary document keeps the evidence incomplete.",
           "type": "array",
           "items": { "$ref": "#/$defs/id" },
           "uniqueItems": true
         },
-        "evidenceStatus": {
-          "description": "COMPLETE: the evidence states the whole rule. INCOMPLETE: part of it is missing, ambiguous or not checked against a primary document.",
-          "enum": ["COMPLETE", "INCOMPLETE"]
+        "evidenceGaps": {
+          "description": "Each part of the rule that the cited documents leave out, state differently or leave ambiguous.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" },
+          "uniqueItems": true
         },
         "feature": {
           "description": "Feature of the catalog the mechanism maps to; absent when the catalog has none.",
@@ -163,7 +196,10 @@
           "description": "The OETM members that carry it, or what is lost.",
           "$ref": "#/$defs/text"
         },
-        "outcome": { "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"] },
+        "outcome": {
+          "description": "What an OETM plan and its resolution can carry. It says nothing about whether this source was read completely or imported.",
+          "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"]
+        },
         "limitations": { "type": "array", "items": { "$ref": "#/$defs/limitation" } },
         "cases": { "type": "array", "items": { "$ref": "#/$defs/caseReference" } }
       },
@@ -172,7 +208,7 @@
         "description",
         "material",
         "evidence",
-        "evidenceStatus",
+        "evidenceGaps",
         "mapping",
         "outcome",
         "limitations",

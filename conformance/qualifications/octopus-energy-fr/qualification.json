@@ -17,7 +17,10 @@
   },
   "rights": {
     "dataLicence": "No licence stated in the documents read; no reuse right is implied",
-    "redistribution": "UNVERIFIED",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
     "detail": "The documents inform customers. Nothing read allows a catalogue to republish the grids. This record quotes no price."
   },
   "evidence": [
@@ -73,7 +76,9 @@
           "description": "Winter prices from November to March and summer prices from April to October, every year",
           "material": true,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "version-change",
           "mapping": "One dated version per season: every season written resolves, the yearly rule does not",
           "outcome": "PARTIAL",
@@ -96,7 +101,9 @@
           "description": "Peak and off-peak prices in each season",
           "material": true,
           "evidence": ["eco-peak", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "contract-time-bands",
           "mapping": "Contract time bands in each dated version",
           "outcome": "LOSSLESS",
@@ -119,7 +126,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["eco-peak", "cocon-peak"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["who sets the hours is not stated"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
           "outcome": "LOSSLESS",
@@ -142,7 +149,9 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -170,7 +179,9 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -193,7 +204,9 @@
           "description": "Grids both excluding and including tax",
           "material": true,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -215,7 +228,7 @@
           "description": "Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews",
           "material": true,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "contract-segments",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
@@ -233,7 +246,7 @@
           "description": "Tax, network tariff and market-mechanism changes apply as soon as they come into force",
           "material": true,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "tax-rates",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
@@ -251,7 +264,7 @@
           "description": "Credit for referring another customer, unlimited",
           "material": false,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "mapping": "Not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -264,6 +277,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The seasons recur every year, which OETM cannot state, and the fixed term runs from each contract."
     },
@@ -277,7 +291,9 @@
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
@@ -300,7 +316,7 @@
           "description": "Off-peak hours set by the network operator for each delivery point",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["who sets the hours is not stated"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
           "outcome": "LOSSLESS",
@@ -323,7 +339,9 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -351,7 +369,9 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -374,7 +394,9 @@
           "description": "Grids both excluding and including tax",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -396,7 +418,7 @@
           "description": "Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "contract-segments",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
@@ -414,7 +436,7 @@
           "description": "Tax, network tariff and market-mechanism changes apply as soon as they come into force",
           "material": true,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "tax-rates",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
@@ -432,7 +454,7 @@
           "description": "Credit for referring another customer, unlimited",
           "material": false,
           "evidence": ["go-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "mapping": "Not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -445,6 +467,7 @@
           "cases": []
         }
       ],
+      "importCases": [],
       "decision": "NO_GO",
       "rationale": "The published prices resolve. The fixed term runs from each contract, taxes can change during it, and the off-peak hours are not in the document."
     }

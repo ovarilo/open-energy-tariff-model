@@ -23,11 +23,17 @@ quotes no price: the documents carry no reuse licence.
   [first record](../../conformance/qualifications/cre-trve/qualification.json),
   not read again.
 
+This is not a verified survey of the market. It establishes which mechanisms the
+suppliers describe, not that a grid was captured faithfully: no supplier file is
+pinned, no price was compared between two sources, and no importer reads any of
+them.
+
 ## Semantic coverage
 
-"Yes" means a plan carries the mechanism and the resolver applies it, shown by
-a synthetic conformance case. "Dated only" means each published grid can be
-written as a version, without the rule that gives the next one.
+The table is about OETM alone: "yes" means a plan carries the mechanism and the
+resolver applies it, shown by a synthetic conformance case. It does not say that
+the real offer was read completely or imported. "Dated only" means each published
+grid can be written as a version, without the rule that gives the next one.
 
 | Mechanism                               | Seen at                            | OETM       | Case or gap                                                                                                       |
 | --------------------------------------- | ---------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -51,12 +57,19 @@ written as a version, without the rule that gives the next one.
 
 ## Result
 
-No family is `GO`. The regulated tariffs and the three-band offer resolve
-without loss, and wait for evidence: a subscription difference between the CRE
-and EDF, and the off-peak hours. Every other family has at least one material
-mechanism that OETM does not carry. No supplier document read allows a
-catalogue to republish its prices, and the scope of the agreement behind the
-Boncourant licence is not established.
+No family is `GO`. Four questions are answered apart:
+
+| Question                          | Answer today                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Can OETM carry the offer?         | Yes for the regulated tariffs and the three-band offer. Every other family has at least one material mechanism that OETM does not carry.   |
+| Was the source read completely?   | No. The regulated tariffs come closest. Supplier grids were read as text without a file hash; derived sources were not checked at all.     |
+| Is there a tested import?         | No, for none of these sources.                                                                                                            |
+| May a catalogue republish it?     | Not established. The CRE allows reproduction of its data unmodified only; no supplier document gives a right; the Boncourant agreement was not seen. |
+
+Before a family can move to `GO`, its documents must be kept with their hash, the
+price tables checked against their layout, a conversion case must map the source
+to a plan, and the right to republish adapted data must be confirmed. A derived
+source also needs its prices compared with a supplier document.
 
 The two derived sources help to find offers and to check prices. Neither can
 replace the supplier documents:
