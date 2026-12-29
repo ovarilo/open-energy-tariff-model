@@ -2,11 +2,14 @@
 // the checks that tie an outcome to cases that pass, the go/no-go gate and the
 // generated report.
 import { describe, expect, test } from 'vite-plus/test';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { qualificationPaths } from '../../scripts/conformance/discovery.ts';
 import {
   familyBlockers,
   familyOutcome,
+  type ImportCase,
   type Mechanism,
   type OfferFamily,
   type Qualification,
@@ -14,6 +17,8 @@ import {
   qualificationProblems,
   renderQualifications,
 } from '../../scripts/conformance/qualifications.ts';
+import { inputSha256 } from '../../scripts/conformance/matrix-files.ts';
+import type { ConformanceManifest, ManifestCase } from '../../scripts/conformance/runner.ts';
 import { compileSchema } from '../support/conformance.ts';
 import { readJson, repositoryRoot } from '../support/fixtures.ts';
 
@@ -22,6 +27,14 @@ const validate = compileSchema(
 );
 
 const cites = (id: string) => [{ manifest: 'm.json', case: id }];
+
+const imports = (change: Partial<ImportCase> = {}): ImportCase => ({
+  manifest: 'i.json',
+  case: 'imported',
+  document: 'price-sheet',
+  covers: [{ mechanism: 'flat-price', feature: 'known' }],
+  ...change,
+});
 
 const mechanism = (change: Partial<Mechanism> = {}): Mechanism => ({
   id: 'flat-price',
@@ -42,7 +55,7 @@ const family = (mechanisms: Mechanism[], change: Partial<OfferFamily> = {}): Off
   title: 'Flat offers',
   suppliers: ['Example Energy'],
   mechanisms,
-  importCases: cites('imported'),
+  importCases: [imports()],
   decision: 'GO',
   rationale: 'All of it is carried.',
   ...change,
@@ -93,6 +106,15 @@ const record = (
       retrievedOn: '2026-01-01',
     },
     {
+      id: 'other-sheet',
+      kind: 'PRIMARY',
+      title: 'Price sheet of another family',
+      uri: 'https://example.org/other',
+      revision: '1',
+      sha256: 'c'.repeat(64),
+      retrievedOn: '2026-01-01',
+    },
+    {
       id: 'web-page',
       kind: 'PRIMARY',
       title: 'Web page',
@@ -106,13 +128,50 @@ const record = (
 });
 
 const feature = { title: 'x', category: 'temporal-resolution', specSections: ['7'], issues: [] };
+const converts = (id: string, status = 'LOSSLESS'): ManifestCase => ({
+  id,
+  kind: 'conversion',
+  features: ['known'],
+  expect: { status },
+});
+const passes = (caseId: string) => ({ caseId, kind: 'conversion', passed: true, reason: '' });
+/** A manifest of one source whose cases read `price-sheet`, unless their id says otherwise. */
+const sourceRun = (manifestPath: string, source: string, direction: 'import' | 'export') => ({
+  manifestPath,
+  manifest: {
+    manifestVersion: '1.0.0',
+    specVersion: '0.1',
+    scope: { kind: 'source' as const, source, direction },
+    cases: [
+      converts('imported'),
+      converts('partial', 'PARTIAL'),
+      converts('fails'),
+      converts('other-revision'),
+      converts('other-sheet'),
+      { id: 'resolves', kind: 'resolution', features: ['known'] },
+    ],
+  },
+  results: [
+    ...['imported', 'partial', 'other-revision', 'other-sheet', 'resolves'].map(passes),
+    { caseId: 'fails', kind: 'conversion', passed: false, reason: 'no' },
+  ],
+});
+const INPUTS: Readonly<Record<string, string>> = {
+  'other-revision': 'd'.repeat(64),
+  'other-sheet': 'c'.repeat(64),
+};
+
 const context: QualificationContext = {
+  inputSha256: ({ case: id }) => INPUTS[id] ?? 'a'.repeat(64),
   specVersion: '0.1',
   catalog: [
     { ...feature, id: 'known', specStatus: 'SPECIFIED' },
     { ...feature, id: 'future', specStatus: 'NOT_SPECIFIED', issues: [9] },
   ],
   runs: [
+    sourceRun('i.json', 'example', 'import'),
+    sourceRun('other-source.json', 'another', 'import'),
+    sourceRun('export.json', 'example', 'export'),
     {
       manifestPath: 'm.json',
       manifest: {
@@ -129,12 +188,7 @@ const context: QualificationContext = {
             features: ['known'],
             expect: { status: 'PARTIAL' },
           },
-          {
-            id: 'imported',
-            kind: 'conversion',
-            features: ['known'],
-            expect: { status: 'LOSSLESS' },
-          },
+          converts('imported'),
         ],
       },
       results: [
@@ -217,21 +271,65 @@ describe('qualificationProblems', () => {
     );
   });
 
-  test.each([
-    ['x', 'was not run'],
-    ['fails', 'did not pass'],
-    ['passes', 'is not a lossless conversion'],
-    ['partial', 'is not a lossless conversion'],
-  ])('refuses %s as an import case', (id, problem) => {
-    const refused = record([family([mechanism()], { importCases: cites(id) })]);
+  test('refuses an import case that was not run', () => {
+    const refused = record([family([mechanism()], { importCases: [imports({ case: 'x' })] })]);
     expect(qualificationProblems(refused, context)).toEqual([
-      `qualification example: flat: import case m.json#${id} ${problem}`,
+      'qualification example: flat: import case i.json#x was not run',
+    ]);
+  });
+
+  // Each of these conversions is real and most of them pass; none imports the
+  // qualified source, so none may unlock GO.
+  test.each<[string, Partial<ImportCase>, string]>([
+    [
+      'of another source',
+      { manifest: 'other-source.json' },
+      'is not in an import manifest of example',
+    ],
+    ['that exports', { manifest: 'export.json' }, 'is not in an import manifest of example'],
+    ['of the pivot', { manifest: 'm.json' }, 'is not in an import manifest of example'],
+    ['that failed', { case: 'fails' }, 'did not pass'],
+    ['with a loss', { case: 'partial' }, 'is not a lossless conversion'],
+    ['that is not a conversion', { case: 'resolves' }, 'is not a lossless conversion'],
+    [
+      'of another revision',
+      { case: 'other-revision' },
+      'does not read the pinned content of price-sheet',
+    ],
+    [
+      'of a document of another family',
+      { document: 'other-sheet', case: 'other-sheet' },
+      'reads other-sheet, which no material mechanism relies on',
+    ],
+    [
+      'for an unknown mechanism',
+      {
+        covers: [
+          { mechanism: 'flat-price', feature: 'known' },
+          { mechanism: 'x', feature: 'known' },
+        ],
+      },
+      'covers x, which is not in the family',
+    ],
+    [
+      'that does not cite the feature',
+      { covers: [{ mechanism: 'flat-price', feature: 'future' }] },
+      'does not cite future for flat-price',
+    ],
+  ])('refuses an import case %s', (_name, change, problem) => {
+    const reference = imports(change);
+    const refused = record([family([mechanism()], { importCases: [reference] })]);
+    expect(qualificationProblems(refused, context)).toEqual([
+      `qualification example: flat: import case ${reference.manifest}#${reference.case} ${problem}`,
     ]);
   });
 
   test('refuses duplicate ids, another specification version and an immaterial family', () => {
     const m = mechanism({ material: false });
-    const base = record([family([m, m]), family([mechanism()])], { specVersion: '0.2' });
+    const base = record(
+      [family([m, m], { importCases: [], decision: 'NO_GO' }), family([mechanism()])],
+      { specVersion: '0.2' },
+    );
     const problems = qualificationProblems(
       { ...base, evidence: [...base.evidence, base.evidence[0]!] },
       context,
@@ -247,6 +345,18 @@ describe('qualificationProblems', () => {
 });
 
 describe('go/no-go gate', () => {
+  /** A family with a second mechanism, imported too. */
+  const withHours = (change: Partial<Mechanism>) =>
+    family([mechanism(), mechanism({ id: 'hours', ...change })], {
+      importCases: [
+        imports({
+          covers: [
+            { mechanism: 'flat-price', feature: 'known' },
+            { mechanism: 'hours', feature: 'known' },
+          ],
+        }),
+      ],
+    });
   const unsupported = mechanism({
     outcome: 'UNSUPPORTED',
     limitations: [limitation('SPECIFICATION')],
@@ -266,13 +376,13 @@ describe('go/no-go gate', () => {
     ],
     [
       'no document is cited',
-      record([family([mechanism({ evidence: [] })])]),
-      'evidence: flat-price: no document cited',
+      record([withHours({ evidence: [] })]),
+      'evidence: hours: no document cited',
     ],
     [
       'only a secondary document was read',
-      record([family([mechanism({ evidence: ['comparator'] })])]),
-      'evidence: flat-price: relies on secondary comparator',
+      record([withHours({ evidence: ['comparator'] })]),
+      'evidence: hours: relies on secondary comparator',
     ],
     [
       'a primary document comes with a secondary one',
@@ -288,6 +398,11 @@ describe('go/no-go gate', () => {
       'no import is tested',
       record([family([mechanism()], { importCases: [] })]),
       'import: no tested import of this source',
+    ],
+    [
+      'an import case leaves a mechanism out',
+      record([family([mechanism(), mechanism({ id: 'subscription' })])]),
+      'import: subscription is in no import case',
     ],
     [
       'only the unmodified data may be republished',
@@ -346,4 +461,21 @@ describe('renderQualifications', () => {
     expect(markdown).toContain('`flat-price`: a \\| b');
     expect(markdown).toContain('Not carried. (#9)');
   });
+});
+
+describe('inputSha256', () => {
+  const manifestPath = 'conformance/sources/tariff-core/manifest.json';
+  const manifest = readJson(join(repositoryRoot, manifestPath)) as ConformanceManifest;
+  const runs = [{ manifestPath, manifest, results: [] }];
+  const hash = (id: string) =>
+    inputSha256(repositoryRoot, runs, { manifest: manifestPath, case: id });
+
+  test('hashes the stored file that a case reads', () => {
+    const stored = readFileSync(
+      join(repositoryRoot, 'conformance/sources/tariff-core/documents/weekday-peak.json'),
+    );
+    expect(hash('conversion/weekday-peak')).toBe(createHash('sha256').update(stored).digest('hex'));
+  });
+
+  test('gives nothing for an unknown case', () => expect(hash('x')).toBeUndefined());
 });

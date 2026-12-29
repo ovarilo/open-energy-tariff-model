@@ -29,8 +29,9 @@ the same conformance cases.
   price row.
 - **Mechanisms** of each family: what the documents say, the OETM members that
   carry it, the outcome, the limitations and the cases that prove it.
-- **Import cases** of each family: the conversion cases that map a document of
-  this source to a plan without loss; empty while no importer is tested.
+- **Import cases** of each family: the conversion cases that read a document of
+  this source and give a plan without loss, the document each one reads and the
+  mechanisms it covers; empty while no importer is tested.
 
 ## Material mechanisms and evidence
 
@@ -80,13 +81,24 @@ unless all of these hold:
 - every material mechanism is `LOSSLESS`;
 - every material mechanism has complete evidence, and a `sha256` pins each
   document it cites;
-- at least one import case maps the source to a plan, and passes without loss;
+- an import case covers every material mechanism;
 - redistribution is `GRANTED` for adapted data.
 
-`NO_GO` is always allowed: the gate is necessary, not sufficient. A script cannot
-read a document, so a reviewer of a `GO` opens the cited files and checks that
-they state each rule and that their tables were read correctly. A decision
+`NO_GO` is always allowed: the gate is necessary, not sufficient. A decision
 applies to the source revision of the record.
+
+The gate cannot read a document or judge a mapping. These parts of a `GO` rest
+on the record's word, and its reviewer checks them against the cited files:
+
+- the documents state each rule completely, and `evidenceGaps` is not missing
+  one;
+- the price tables were read correctly;
+- the plan an import case expects has the prices and terms of the document;
+- the feature given for a covered mechanism is the one that carries it;
+- the rights are as described.
+
+An import case must read the file itself, so it can only be committed when the
+rights allow it. Until then the family stays `NO_GO`.
 
 ## Checks
 
@@ -97,7 +109,11 @@ report, and fails when:
 - a case did not pass, or does not cite the feature of the mechanism;
 - a `LOSSLESS` or `PARTIAL` mechanism has no case that demonstrates it;
 - the outcome and the limitations contradict each other;
-- an import case is not a passing conversion without loss;
+- an import case is not a passing conversion without loss, or its manifest is
+  not the import of this source (`scope.source` is the record's id);
+- an import case reads anything but the pinned document: the hash of its input
+  file must be the `sha256` of an evidence that the family relies on;
+- an import case does not cite the feature given for a mechanism it covers;
 - a `GO` does not meet the gate.
 
 `tests/spec/conformance-qualifications.test.ts` validates the records against
@@ -112,7 +128,8 @@ the schema, and the drift test fails while the report is out of date.
    [feature catalog](../../spec/conformance/README.md#feature-catalog) and find
    a case that shows it. When none does, add a synthetic CC0 case to an existing
    manifest, or to `conformance/qualifications/<source>/manifest.json` and name
-   it in the record's `manifest`. Never copy a real price.
+   it in the record's `manifest`. Never copy a real price,
+   except in the pinned file of an import case whose redistribution is granted.
 4. Link the open issue of each gap, or open one when the gap is demonstrated
    and not tracked.
 5. Copy [the CRE record](../../conformance/qualifications/cre-trve/qualification.json)
