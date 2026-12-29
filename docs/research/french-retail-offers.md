@@ -18,15 +18,16 @@ quotes no price: the documents carry no reuse licence.
   2026-12-27. The rows were not downloaded, so no price was compared with a
   supplier document.
 - **MyElectricalData** (derived): documentation and scraper code at commit
-  `b911dbf`. No running server was queried.
+  `b911dbf`. Its public offers answer was read later, on 2026-12-29, for the
+  [importer](../sources/myelectricaldata.md); no price was compared.
 - **CRE** (primary): the regulated tariffs of the
   [first record](../../conformance/qualifications/cre-trve/qualification.json),
   not read again.
 
 This is not a verified survey of the market. It establishes which mechanisms the
 suppliers describe, not that a grid was captured faithfully: no supplier file is
-pinned, no price was compared between two sources, and no importer reads any of
-them.
+pinned, no price was compared between two sources, and only the
+single-price, peak/off-peak and Tempo offers of MyElectricalData have an importer.
 
 ## Semantic coverage
 

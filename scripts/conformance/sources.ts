@@ -16,6 +16,10 @@ import {
   importEnergieIdTariff,
   importBo4e,
   importGladysContract,
+  importMyElectricalDataOffer,
+  type MyElectricalDataImportOptions,
+  type MyElectricalDataOfferKey,
+  myElectricalDataReportSource,
   importOpenEnergyTariffsEntry,
   type OpenEnergyTariffsImportOptions,
   openEnergyTariffsReportSource,
@@ -118,6 +122,21 @@ const openEnergyTariffs: Converter = (document, options) => {
     openEnergyTariffsReportSource(document, typed.revision),
   );
   return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
+};
+
+/**
+ * MyElectricalData offers answer to a tariff plan. Options: the offer key
+ * (`providerId`, `name`, `offerType`, `powerKva`) and those of
+ * `importMyElectricalDataOffer`.
+ */
+const myElectricalData: Converter = (document, options) => {
+  const typed = options as unknown as MyElectricalDataOfferKey & MyElectricalDataImportOptions;
+  const result = importMyElectricalDataOffer(document, typed, typed);
+  const { status, findings } = toConversionReport(
+    result,
+    myElectricalDataReportSource(typed, typed),
+  );
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data.plan }) };
 };
 
 /**
@@ -279,6 +298,7 @@ export const referenceConverters: Readonly<Record<string, Converter>> = {
   'tariff-core': tariffCore,
   energieid: energieId,
   'open-energy-tariffs': openEnergyTariffs,
+  myelectricaldata: myElectricalData,
   bo4e,
   'ocpi-2.2.1': ocpi221,
 };

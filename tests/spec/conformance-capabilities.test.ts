@@ -72,6 +72,7 @@ describe('capability declarations', () => {
       'importer/energieid',
       'importer/gladys-contracts-v1',
       'importer/gladys-contracts-v2',
+      'importer/myelectricaldata',
       'importer/ocpi-2.2.1',
       'importer/open-energy-tariffs',
       'importer/tariff-core',

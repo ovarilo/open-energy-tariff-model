@@ -33,6 +33,10 @@
   documents and the right to republish adapted data; the report is generated with the
   compatibility matrix. The French regulated tariffs published by the CRE are the first record
   ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
+- Import the single-price, peak/off-peak and Tempo offers of the MyElectricalData catalogue, with
+  their price history, as a tariff plan and contract (`importMyElectricalDataOffer`); weekend,
+  seasonal and EJP offers are refused because the rows do not state when their prices apply
+  ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
   observations resolve it ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#day-calendars)).

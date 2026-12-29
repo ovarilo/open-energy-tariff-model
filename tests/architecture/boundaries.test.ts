@@ -41,6 +41,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
   'importers/bo4e': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/energieid': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/gladys': { modules: [...CORE], packages: ['decimal.js'] },
+  'importers/myelectricaldata': { modules: [...CORE], packages: [] },
   'importers/ocpi': {
     modules: [...CORE, 'ocpi/v221', 'validation/ocpi'],
     packages: ['decimal.js'],

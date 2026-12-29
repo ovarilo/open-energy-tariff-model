@@ -1,0 +1,72 @@
+{
+  "component": "importer/myelectricaldata",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "myelectricaldata",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/myelectricaldata/manifest.json",
+  "claims": {
+    "calendar-references": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/tempo"]
+    },
+    "calendar-value-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/tempo"]
+    },
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/peak-off-peak"]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "decimal-scale": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-versions", "conversion/closed-within-a-day"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/closed-within-a-day", "refusal/unsupported-offer-type"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions", "conversion/peak-off-peak", "conversion/tempo"]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": ["refusal/unsupported-offer-type", "refusal/missing-offer"]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions", "refusal/missing-offer"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/tempo"]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    }
+  }
+}
