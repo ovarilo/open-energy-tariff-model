@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Qualify a tariff source before proposing it to a catalogue: a record per source under
+  `conformance/qualifications/` lists the mechanisms of each offer family, the documents and
+  conformance cases behind them, the layer of each limitation and a go/no-go decision that is
+  checked, not declared; the report is generated with the compatibility matrix. The French
+  regulated tariffs published by the CRE are the first record
+  ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
+
 ## [0.1.0-alpha.2] - 2026-12-21
 
 _First public revision, under the name Open Energy Tariff Model (OETM). The schemas move to the

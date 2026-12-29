@@ -58,6 +58,11 @@ const DEMONSTRATING_OUTCOMES: Readonly<Partial<Record<CapabilityStatus, readonly
   SUPPORTED_WITH_LOSS: ['LOSSLESS', 'PARTIAL'],
 };
 
+/** The expected conversion statuses that demonstrate a claim; none for a claim without evidence. */
+export function outcomesOf(status: CapabilityStatus): readonly string[] {
+  return DEMONSTRATING_OUTCOMES[status] ?? [];
+}
+
 /** Case kinds that check the pivot alone and expect no conversion status. */
 const PIVOT_KINDS: ReadonlySet<string> = new Set(['schema', 'semantic', 'resolution', 'identity']);
 
@@ -67,7 +72,7 @@ const PIVOT_KINDS: ReadonlySet<string> = new Set(['schema', 'semantic', 'resolut
  * that the rule is enforced; any other case (conversion, round-trip) by the
  * conversion status it expects.
  */
-function demonstrates(c: ManifestCase, outcomes: readonly string[]): boolean {
+export function demonstrates(c: ManifestCase, outcomes: readonly string[]): boolean {
   if (PIVOT_KINDS.has(c.kind)) return true;
   const status = (c['expect'] as { readonly status?: unknown } | undefined)?.status;
   return typeof status === 'string' && outcomes.includes(status);
@@ -133,7 +138,7 @@ export function claimProblems(
     }
     if (problems.length > before || entry.outcomeIndependent === true) continue;
     // Every positive status has an entry; an empty list would refuse the claim.
-    const outcomes = DEMONSTRATING_OUTCOMES[status] ?? [];
+    const outcomes = outcomesOf(status);
     if (!cases.some((c) => demonstrates(c, outcomes)))
       problems.push(
         `${feature}: ${status} claimed, but no evidence case expects a ` +

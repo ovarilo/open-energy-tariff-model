@@ -15,6 +15,10 @@ repository:
   with the cases that prove it. The
   [compatibility matrix](../docs/compatibility/README.md) is generated from
   these declarations.
+- `qualifications/<source>/qualification.json`: whether OETM carries the offer
+  families of a real tariff source, with documents and cases as evidence, and a
+  go/no-go decision per family
+  ([Source qualification](../docs/compatibility/qualification.md)).
 
 To add a source, follow
 [adding a source importer](../docs/compatibility/README.md#adding-a-source-importer),
@@ -77,4 +81,6 @@ explains what these round-trips show and what they cannot.
 The files of this directory, and the fixtures and examples they reference, are
 synthetic data invented by this project and released under
 [CC0-1.0](../LICENSES/CC0-1.0.txt). They contain no real tariff and no text or
-schema from the OCPI specification.
+schema from the OCPI specification. The qualification records describe real
+offers in our own words, quote no price and link the documents they cite, which
+keep their own terms.

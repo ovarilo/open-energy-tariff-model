@@ -1,0 +1,649 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "cre-trve",
+  "title": "CRE history of French regulated residential tariffs",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198, 61],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "Commission de régulation de l'énergie (CRE)",
+    "uri": "https://www.cre.fr/documents/open-data/historique-des-tarifs-reglementes-de-vente-delectricite-pour-les-consommateurs-residentiels.html",
+    "revision": "page updated on 2026-08-26; files pinned by SHA-256 below",
+    "retrievedOn": "2026-11-30",
+    "format": "CSV, one file per option",
+    "access": "Public download without an account; updated when the regulated tariffs change.",
+    "provenance": "Regulated tariffs set by ministerial decision on a CRE proposal, for the Enedis network and up to 36 kVA."
+  },
+  "rights": {
+    "dataLicence": "Terms of use: CRE legal notice, reproduction rights (see detail)",
+    "redistribution": "GRANTED",
+    "attribution": "CRE, update date of the page, link to the page",
+    "detail": "The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. It covers the amounts and units as published; a catalogue that converts or rounds them is not covered."
+  },
+  "evidence": [
+    {
+      "id": "cre-base",
+      "kind": "PRIMARY",
+      "title": "Option_Base.csv",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Base.csv",
+      "revision": "sha256 29e972a385129d24512db22d3fc9af5c973b9df34ec988113b4734c16729ee3a",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "cre-hphc",
+      "kind": "PRIMARY",
+      "title": "Option_HPHC.csv",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_HPHC.csv",
+      "revision": "sha256 17f890286edf95b8543f550b64de56570262f7af7613fbb4e929e526824dde57",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "cre-tempo",
+      "kind": "PRIMARY",
+      "title": "Option_Tempo.csv",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Tempo.csv",
+      "revision": "sha256 3dc865d302c17ce02840cee208815075bef6677c23192ad5261540d9c4e0ab82",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "cre-notice",
+      "kind": "PRIMARY",
+      "title": "Notice.txt",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Notice.txt",
+      "revision": "sha256 1b064e5ddce8136c090659d7433eb679618af2a5c2d58f0e9cf0a4b8527a30eb",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "edf-grid",
+      "kind": "PRIMARY",
+      "title": "EDF price grid \"Tarif Bleu\"",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_Tarif_Bleu.pdf",
+      "revision": "applicable on 2026-08-01, sha256 4b9cbe50394aa69693385a99bce53bcc35562341a3a883b0f07d36fff2ff81db",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "decision-2026-07-29",
+      "kind": "PRIMARY",
+      "title": "Decision of 29 July 2026 on the regulated residential tariffs",
+      "uri": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054569470",
+      "revision": "in force on 2026-08-01",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "edf-tempo",
+      "kind": "PRIMARY",
+      "title": "EDF, details of the Tempo option",
+      "uri": "https://particulier.edf.fr/fr/accueil/gestion-contrat/options/tempo/details.html",
+      "revision": "as read on 2026-11-30",
+      "retrievedOn": "2026-11-30"
+    }
+  ],
+  "families": [
+    {
+      "id": "base",
+      "title": "Regulated tariff, Base option",
+      "suppliers": ["EDF"],
+      "decision": "NO_GO",
+      "rationale": "The annual charge is not resolved, and the CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason.",
+      "mechanisms": [
+        {
+          "id": "flat-energy-price",
+          "description": "One energy price per kWh, all hours",
+          "material": true,
+          "evidence": ["cre-base", "edf-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-schedule",
+          "mapping": "ENERGY component without condition",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Annual fixed charge in euros, one amount per subscribed power",
+          "material": true,
+          "evidence": ["cre-base", "cre-notice", "edf-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "subscription-component",
+          "mapping": "SUBSCRIPTION component, period YEAR",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "RESOLVER",
+              "detail": "The resolved schedule does not carry the charge: FIXED_SUBSCRIPTION_CHARGE is reported.",
+              "issues": [174]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "One price row per subscribed power from 3 to 36 kVA",
+          "material": true,
+          "evidence": ["cre-base", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/refused-subscribed-power-mismatch"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "dated-versions",
+          "description": "Dated price revisions, with an open end for the one in force",
+          "material": true,
+          "evidence": ["cre-base", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "effective-dates",
+          "mapping": "Plan versions, effectiveFrom and effectiveTo",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/no-effective-version-between-versions"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Every amount published both excluding and including tax",
+          "material": true,
+          "evidence": ["cre-base", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "Rates of the CTA, the excise duty and VAT inside the tax-included amount",
+          "material": false,
+          "evidence": ["cre-notice", "edf-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "tax-rates",
+          "mapping": "Not carried: a plan states one basis, not the rates",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ]
+    },
+    {
+      "id": "peak-off-peak",
+      "title": "Regulated tariff, peak and off-peak option",
+      "suppliers": ["EDF"],
+      "decision": "NO_GO",
+      "rationale": "Same subscription blockers as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract.",
+      "mechanisms": [
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["cre-hphc", "edf-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Eight off-peak hours a day, set per delivery point",
+          "material": true,
+          "evidence": ["cre-hphc"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-time-band-without-contract"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Annual fixed charge in euros, one amount per subscribed power",
+          "material": true,
+          "evidence": ["cre-hphc", "cre-notice", "edf-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "subscription-component",
+          "mapping": "SUBSCRIPTION component, period YEAR",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "RESOLVER",
+              "detail": "The resolved schedule does not carry the charge: FIXED_SUBSCRIPTION_CHARGE is reported.",
+              "issues": [174]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "One price row per subscribed power from 3 to 36 kVA",
+          "material": true,
+          "evidence": ["cre-hphc", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/refused-subscribed-power-mismatch"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "dated-versions",
+          "description": "Dated price revisions, with an open end for the one in force",
+          "material": true,
+          "evidence": ["cre-hphc", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "effective-dates",
+          "mapping": "Plan versions, effectiveFrom and effectiveTo",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/no-effective-version-between-versions"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Every amount published both excluding and including tax",
+          "material": true,
+          "evidence": ["cre-hphc", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "Rates of the CTA, the excise duty and VAT inside the tax-included amount",
+          "material": false,
+          "evidence": ["cre-notice", "edf-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "tax-rates",
+          "mapping": "Not carried: a plan states one basis, not the rates",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ]
+    },
+    {
+      "id": "tempo",
+      "title": "Regulated tariff, Tempo option",
+      "suppliers": ["EDF"],
+      "decision": "NO_GO",
+      "rationale": "Same subscription blockers as Base. Day colours are calendar observations, published by RTE and not by this source.",
+      "mechanisms": [
+        {
+          "id": "day-colours",
+          "description": "Six energy prices, by day colour and peak or off-peak hours",
+          "material": true,
+          "evidence": ["cre-tempo", "decision-2026-07-29"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "calendar-value-conditions",
+          "mapping": "ENERGY components conditioned by calendar value and time window",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/tempo-day-start-and-version-change"
+            }
+          ]
+        },
+        {
+          "id": "tariff-day",
+          "description": "A Tempo day runs from 06:00 to 06:00",
+          "material": true,
+          "evidence": ["edf-tempo", "decision-2026-07-29"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "tariff-day-start",
+          "mapping": "dayStart of the calendar reference",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/tempo-day-start-and-version-change"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/tempo-23-hour-tariff-day"
+            }
+          ]
+        },
+        {
+          "id": "unknown-colour",
+          "description": "A day whose colour is not published has no price",
+          "material": true,
+          "evidence": ["edf-tempo"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "missing-observation",
+          "mapping": "Schedule gap, never a default colour",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/missing-observation"
+            }
+          ]
+        },
+        {
+          "id": "season-day-counts",
+          "description": "22 red and 43 white days per season",
+          "material": false,
+          "evidence": ["decision-2026-07-29"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "Not carried: a constraint on the colour publisher, not on the price of a published day",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No quota on calendar values.",
+              "issues": []
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "subscription",
+          "description": "Annual fixed charge in euros, one amount per subscribed power",
+          "material": true,
+          "evidence": ["cre-tempo", "cre-notice", "edf-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "subscription-component",
+          "mapping": "SUBSCRIPTION component, period YEAR",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "RESOLVER",
+              "detail": "The resolved schedule does not carry the charge: FIXED_SUBSCRIPTION_CHARGE is reported.",
+              "issues": [174]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "One price row per subscribed power from 3 to 36 kVA",
+          "material": true,
+          "evidence": ["cre-tempo", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/refused-subscribed-power-mismatch"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "dated-versions",
+          "description": "Dated price revisions, with an open end for the one in force",
+          "material": true,
+          "evidence": ["cre-tempo", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "effective-dates",
+          "mapping": "Plan versions, effectiveFrom and effectiveTo",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/no-effective-version-between-versions"
+            },
+            {
+              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
+              "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Every amount published both excluding and including tax",
+          "material": true,
+          "evidence": ["cre-tempo", "cre-notice"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE files yet.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/tempo-day-start-and-version-change"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "Rates of the CTA, the excise duty and VAT inside the tax-included amount",
+          "material": false,
+          "evidence": ["cre-notice", "edf-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "tax-rates",
+          "mapping": "Not carried: a plan states one basis, not the rates",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ]
+    }
+  ]
+}
