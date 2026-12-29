@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/conformance/qualification.schema.json",
+  "title": "Qualification record of a tariff source",
+  "description": "What one tariff source publishes, under which rights, which pricing mechanisms its offer families use, and whether OETM carries each of them, with the conformance cases that prove it. Family outcomes are derived from the mechanisms, never written here.",
+  "type": "object",
+  "properties": {
+    "qualificationVersion": {
+      "description": "Version of this record format (semantic versioning), independent of specVersion.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "$ref": "#/$defs/text" },
+    "specVersion": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "assessedOn": { "$ref": "#/$defs/date" },
+    "issues": { "$ref": "#/$defs/issues" },
+    "manifest": {
+      "description": "Repository-relative path of a manifest written for this record, run with the others.",
+      "$ref": "#/$defs/text"
+    },
+    "source": { "$ref": "#/$defs/source" },
+    "rights": { "$ref": "#/$defs/rights" },
+    "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } },
+    "families": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/family" } }
+  },
+  "required": [
+    "qualificationVersion",
+    "id",
+    "title",
+    "specVersion",
+    "assessedOn",
+    "issues",
+    "source",
+    "rights",
+    "evidence",
+    "families"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "text": { "type": "string", "minLength": 1 },
+    "date": { "type": "string", "format": "date" },
+    "uri": { "type": "string", "format": "uri" },
+    "issues": {
+      "description": "Issue numbers of this repository.",
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 },
+      "uniqueItems": true
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "PRIMARY: published by the party that sets the prices. DERIVED: compiled from others, such as a comparator export or a scraper.",
+          "enum": ["PRIMARY", "DERIVED"]
+        },
+        "publisher": { "$ref": "#/$defs/text" },
+        "uri": { "$ref": "#/$defs/uri" },
+        "revision": {
+          "description": "What pins the content inspected: a commit, a version, a hash or an effective date.",
+          "$ref": "#/$defs/text"
+        },
+        "retrievedOn": { "$ref": "#/$defs/date" },
+        "format": { "$ref": "#/$defs/text" },
+        "access": {
+          "description": "How the data is obtained and how often it changes.",
+          "$ref": "#/$defs/text"
+        },
+        "provenance": {
+          "description": "Where the publisher takes the data from.",
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "kind",
+        "publisher",
+        "uri",
+        "revision",
+        "retrievedOn",
+        "format",
+        "access",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "rights": {
+      "type": "object",
+      "properties": {
+        "dataLicence": {
+          "description": "In the three forms of RFC Section 3.6.",
+          "$ref": "#/$defs/text"
+        },
+        "codeLicence": { "$ref": "#/$defs/text" },
+        "redistribution": {
+          "description": "Per use, whether the terms allow republishing. GRANTED: they allow it, conditions included in detail. REFUSED: they forbid it. UNVERIFIED: not established, upstream rights included.",
+          "type": "object",
+          "properties": {
+            "unmodified": {
+              "description": "The data as published.",
+              "$ref": "#/$defs/permission"
+            },
+            "adapted": {
+              "description": "The data converted, rounded, selected or restructured, as a catalogue entry is.",
+              "$ref": "#/$defs/permission"
+            }
+          },
+          "required": ["unmodified", "adapted"],
+          "additionalProperties": false
+        },
+        "attribution": { "$ref": "#/$defs/text" },
+        "detail": { "$ref": "#/$defs/text" }
+      },
+      "required": ["dataLicence", "redistribution", "detail"],
+      "additionalProperties": false
+    },
+    "permission": { "enum": ["GRANTED", "REFUSED", "UNVERIFIED"] },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": {
+          "description": "PRIMARY: published by the supplier, the regulator or a legal text. SECONDARY: anyone else.",
+          "enum": ["PRIMARY", "SECONDARY"]
+        },
+        "title": { "$ref": "#/$defs/text" },
+        "uri": { "$ref": "#/$defs/uri" },
+        "revision": { "$ref": "#/$defs/text" },
+        "sha256": {
+          "description": "Hash of the file that was read; absent when no file was kept, for a page or a text extraction.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "retrievedOn": { "$ref": "#/$defs/date" }
+      },
+      "required": ["id", "kind", "title", "uri", "revision", "retrievedOn"],
+      "additionalProperties": false
+    },
+    "family": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "suppliers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/text" },
+          "uniqueItems": true
+        },
+        "mechanisms": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/mechanism" } },
+        "importCases": {
+          "description": "Import cases of this source for this family; empty when no importer is tested.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/importCase" }
+        },
+        "decision": { "enum": ["GO", "NO_GO"] },
+        "rationale": { "$ref": "#/$defs/text" }
+      },
+      "required": [
+        "id",
+        "title",
+        "suppliers",
+        "mechanisms",
+        "importCases",
+        "decision",
+        "rationale"
+      ],
+      "additionalProperties": false
+    },
+    "mechanism": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "description": { "$ref": "#/$defs/text" },
+        "material": {
+          "description": "Whether it can change a price or which price applies.",
+          "type": "boolean"
+        },
+        "evidence": {
+          "description": "Ids of the record's evidence that state the rule. Each one is relied on: a secondary document keeps the evidence incomplete.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "uniqueItems": true
+        },
+        "evidenceGaps": {
+          "description": "Each part of the rule that the cited documents leave out, state differently or leave ambiguous.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" },
+          "uniqueItems": true
+        },
+        "feature": {
+          "description": "Feature of the catalog the mechanism maps to; absent when the catalog has none.",
+          "$ref": "#/$defs/id"
+        },
+        "mapping": {
+          "description": "The OETM members that carry it, or what is lost.",
+          "$ref": "#/$defs/text"
+        },
+        "outcome": {
+          "description": "What an OETM plan and its resolution can carry. It says nothing about whether this source was read completely or imported.",
+          "enum": ["LOSSLESS", "PARTIAL", "UNSUPPORTED"]
+        },
+        "limitations": { "type": "array", "items": { "$ref": "#/$defs/limitation" } },
+        "cases": { "type": "array", "items": { "$ref": "#/$defs/caseReference" } }
+      },
+      "required": [
+        "id",
+        "description",
+        "material",
+        "evidence",
+        "evidenceGaps",
+        "mapping",
+        "outcome",
+        "limitations",
+        "cases"
+      ],
+      "additionalProperties": false
+    },
+    "limitation": {
+      "type": "object",
+      "properties": {
+        "layer": {
+          "description": "Where the limitation lies. SPECIFICATION and RESOLVER limitations keep the outcome from being LOSSLESS; IMPORTER and EXPORTER ones are disclosed next to it.",
+          "enum": ["SPECIFICATION", "RESOLVER", "IMPORTER", "EXPORTER"]
+        },
+        "detail": { "$ref": "#/$defs/text" },
+        "issues": { "$ref": "#/$defs/issues" }
+      },
+      "required": ["layer", "detail", "issues"],
+      "additionalProperties": false
+    },
+    "importCase": {
+      "description": "A conversion case that reads a pinned document of this source and gives a plan without loss.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "Repository-relative path of a manifest whose scope is the import of this record's id.",
+          "$ref": "#/$defs/text"
+        },
+        "case": { "$ref": "#/$defs/text" },
+        "document": {
+          "description": "Id of the evidence the case reads: its input file has the sha256 of that evidence.",
+          "$ref": "#/$defs/id"
+        },
+        "covers": {
+          "description": "Mechanisms of the family that the case imports, each with the feature of the case that shows it.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "mechanism": { "$ref": "#/$defs/id" },
+              "feature": { "$ref": "#/$defs/id" }
+            },
+            "required": ["mechanism", "feature"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["manifest", "case", "document", "covers"],
+      "additionalProperties": false
+    },
+    "caseReference": {
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "Repository-relative path of a conformance manifest.",
+          "$ref": "#/$defs/text"
+        },
+        "case": { "$ref": "#/$defs/text" }
+      },
+      "required": ["manifest", "case"],
+      "additionalProperties": false
+    }
+  }
+}

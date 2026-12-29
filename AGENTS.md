@@ -54,6 +54,8 @@ into events and new projection revisions; network code lives only in
 - Do not implement rating or billing: amounts are computed outside this
   repository, by OCPI rating engines such as those built on `ocpi-tariffs`.
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
+- Qualify a real tariff source with a record (docs/compatibility/qualification.md)
+  before proposing it to an external catalogue; a record quotes no price.
 - Every importer and exporter returns a conversion report (`LOSSLESS`,
   `PARTIAL`, `UNSUPPORTED`) and never drops a feature silently.
 - Importers treat input as hostile: look tables up by own key (`Map` or

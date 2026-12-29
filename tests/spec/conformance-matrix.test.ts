@@ -319,14 +319,15 @@ describe('committed matrix', () => {
     expect(generated.ok ? [] : generated.problems).toEqual([]);
   });
 
-  test.each(['docs/compatibility/matrix.json', 'docs/compatibility/matrix.md'])(
-    '%s matches a fresh generation',
-    (path) => {
-      if (!generated.ok) throw new Error(generated.problems.join('\n'));
-      expect(
-        readFileSync(join(repositoryRoot, path), 'utf8') === generated.files[path],
-        `${path} is out of date: run \`mise exec -- bun run conformance:matrix\` and commit the result`,
-      ).toBe(true);
-    },
-  );
+  test.each([
+    'docs/compatibility/matrix.json',
+    'docs/compatibility/matrix.md',
+    'docs/compatibility/qualifications.md',
+  ])('%s matches a fresh generation', (path) => {
+    if (!generated.ok) throw new Error(generated.problems.join('\n'));
+    expect(
+      readFileSync(join(repositoryRoot, path), 'utf8') === generated.files[path],
+      `${path} is out of date: run \`mise exec -- bun run conformance:matrix\` and commit the result`,
+    ).toBe(true);
+  });
 });

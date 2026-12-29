@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 export const CAPABILITIES = 'conformance/capabilities';
 const SOURCES = 'conformance/sources';
+const QUALIFICATIONS = 'conformance/qualifications';
 
 /** Repository-relative `.json` files under `dir`, sorted, with `/` separators. */
 export function jsonFiles(root: string, dir: string): string[] {
@@ -32,4 +33,9 @@ export function sourceManifestPaths(root: string): string[] {
     .flatMap((source) => [source, ...below(source)])
     .map((dir) => `${dir}/manifest.json`)
     .filter((path) => existsSync(join(root, path)));
+}
+
+/** Repository-relative qualification records, sorted: `<source>/qualification.json`. */
+export function qualificationPaths(root: string): string[] {
+  return jsonFiles(root, QUALIFICATIONS).filter((path) => path.endsWith('/qualification.json'));
 }

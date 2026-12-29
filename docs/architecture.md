@@ -160,6 +160,8 @@ format adds its own conversion and round-trip cases under `conformance/sources/`
 component declares what it supports under `conformance/capabilities/`.
 `scripts/conformance/` runs every manifest against the reference implementation and generates
 the [compatibility matrix](compatibility/README.md); a claim without a passing case is refused.
+Qualification records under `conformance/qualifications/` apply the same evidence to the offer
+families of a real tariff source ([Source qualification](compatibility/qualification.md)).
 A new importer or exporter follows
 [adding a source importer](compatibility/README.md#adding-a-source-importer).
 
