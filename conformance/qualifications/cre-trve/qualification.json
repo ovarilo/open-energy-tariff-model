@@ -17,9 +17,12 @@
   },
   "rights": {
     "dataLicence": "Terms of use: CRE legal notice, reproduction rights (see detail)",
-    "redistribution": "GRANTED",
+    "redistribution": {
+      "unmodified": "GRANTED",
+      "adapted": "UNVERIFIED"
+    },
     "attribution": "CRE, update date of the page, link to the page",
-    "detail": "The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. It covers the amounts and units as published; a catalogue that converts or rounds them is not covered."
+    "detail": "The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. It covers the amounts and units as published. Whether a catalogue may convert, round or restructure them is not established."
   },
   "evidence": [
     {
@@ -27,7 +30,8 @@
       "kind": "PRIMARY",
       "title": "Option_Base.csv",
       "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Base.csv",
-      "revision": "sha256 29e972a385129d24512db22d3fc9af5c973b9df34ec988113b4734c16729ee3a",
+      "revision": "page updated on 2026-08-26",
+      "sha256": "29e972a385129d24512db22d3fc9af5c973b9df34ec988113b4734c16729ee3a",
       "retrievedOn": "2026-11-30"
     },
     {
@@ -35,7 +39,8 @@
       "kind": "PRIMARY",
       "title": "Option_HPHC.csv",
       "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_HPHC.csv",
-      "revision": "sha256 17f890286edf95b8543f550b64de56570262f7af7613fbb4e929e526824dde57",
+      "revision": "page updated on 2026-08-26",
+      "sha256": "17f890286edf95b8543f550b64de56570262f7af7613fbb4e929e526824dde57",
       "retrievedOn": "2026-11-30"
     },
     {
@@ -43,7 +48,8 @@
       "kind": "PRIMARY",
       "title": "Option_Tempo.csv",
       "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Tempo.csv",
-      "revision": "sha256 3dc865d302c17ce02840cee208815075bef6677c23192ad5261540d9c4e0ab82",
+      "revision": "page updated on 2026-08-26",
+      "sha256": "3dc865d302c17ce02840cee208815075bef6677c23192ad5261540d9c4e0ab82",
       "retrievedOn": "2026-11-30"
     },
     {
@@ -51,7 +57,8 @@
       "kind": "PRIMARY",
       "title": "Notice.txt",
       "uri": "https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Notice.txt",
-      "revision": "sha256 1b064e5ddce8136c090659d7433eb679618af2a5c2d58f0e9cf0a4b8527a30eb",
+      "revision": "page updated on 2026-08-26",
+      "sha256": "1b064e5ddce8136c090659d7433eb679618af2a5c2d58f0e9cf0a4b8527a30eb",
       "retrievedOn": "2026-11-30"
     },
     {
@@ -59,7 +66,8 @@
       "kind": "PRIMARY",
       "title": "EDF price grid \"Tarif Bleu\"",
       "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_Tarif_Bleu.pdf",
-      "revision": "applicable on 2026-08-01, sha256 4b9cbe50394aa69693385a99bce53bcc35562341a3a883b0f07d36fff2ff81db",
+      "revision": "applicable on 2026-08-01",
+      "sha256": "4b9cbe50394aa69693385a99bce53bcc35562341a3a883b0f07d36fff2ff81db",
       "retrievedOn": "2026-11-30"
     },
     {
@@ -84,15 +92,13 @@
       "id": "base",
       "title": "Regulated tariff, Base option",
       "suppliers": ["EDF"],
-      "decision": "NO_GO",
-      "rationale": "The annual charge is not resolved, and the CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason.",
       "mechanisms": [
         {
           "id": "flat-energy-price",
           "description": "One energy price per kWh, all hours",
           "material": true,
           "evidence": ["cre-base", "edf-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
@@ -115,7 +121,9 @@
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
           "evidence": ["cre-base", "cre-notice", "edf-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown"
+          ],
           "feature": "subscription-component",
           "mapping": "SUBSCRIPTION component, period YEAR",
           "outcome": "PARTIAL",
@@ -152,7 +160,7 @@
           "description": "One price row per subscribed power from 3 to 36 kVA",
           "material": true,
           "evidence": ["cre-base", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -179,7 +187,7 @@
           "description": "Dated price revisions, with an open end for the one in force",
           "material": true,
           "evidence": ["cre-base", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "effective-dates",
           "mapping": "Plan versions, effectiveFrom and effectiveTo",
           "outcome": "LOSSLESS",
@@ -206,7 +214,7 @@
           "description": "Every amount published both excluding and including tax",
           "material": true,
           "evidence": ["cre-base", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -228,7 +236,7 @@
           "description": "Rates of the CTA, the excise duty and VAT inside the tax-included amount",
           "material": false,
           "evidence": ["cre-notice", "edf-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
@@ -241,21 +249,22 @@
           ],
           "cases": []
         }
-      ]
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The annual charge is not resolved, and the CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason."
     },
     {
       "id": "peak-off-peak",
       "title": "Regulated tariff, peak and off-peak option",
       "suppliers": ["EDF"],
-      "decision": "NO_GO",
-      "rationale": "Same subscription blockers as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract.",
       "mechanisms": [
         {
           "id": "peak-off-peak-prices",
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["cre-hphc", "edf-grid"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
@@ -278,7 +287,9 @@
           "description": "Eight off-peak hours a day, set per delivery point",
           "material": true,
           "evidence": ["cre-hphc"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "no document lists the hours of a delivery point; they come from its contract"
+          ],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document",
           "outcome": "LOSSLESS",
@@ -299,7 +310,9 @@
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
           "evidence": ["cre-hphc", "cre-notice", "edf-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown"
+          ],
           "feature": "subscription-component",
           "mapping": "SUBSCRIPTION component, period YEAR",
           "outcome": "PARTIAL",
@@ -336,7 +349,7 @@
           "description": "One price row per subscribed power from 3 to 36 kVA",
           "material": true,
           "evidence": ["cre-hphc", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -363,7 +376,7 @@
           "description": "Dated price revisions, with an open end for the one in force",
           "material": true,
           "evidence": ["cre-hphc", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "effective-dates",
           "mapping": "Plan versions, effectiveFrom and effectiveTo",
           "outcome": "LOSSLESS",
@@ -390,7 +403,7 @@
           "description": "Every amount published both excluding and including tax",
           "material": true,
           "evidence": ["cre-hphc", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -412,7 +425,7 @@
           "description": "Rates of the CTA, the excise duty and VAT inside the tax-included amount",
           "material": false,
           "evidence": ["cre-notice", "edf-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
@@ -425,21 +438,22 @@
           ],
           "cases": []
         }
-      ]
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "Same subscription blockers as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract."
     },
     {
       "id": "tempo",
       "title": "Regulated tariff, Tempo option",
       "suppliers": ["EDF"],
-      "decision": "NO_GO",
-      "rationale": "Same subscription blockers as Base. Day colours are calendar observations, published by RTE and not by this source.",
       "mechanisms": [
         {
           "id": "day-colours",
           "description": "Six energy prices, by day colour and peak or off-peak hours",
           "material": true,
           "evidence": ["cre-tempo", "decision-2026-07-29"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "calendar-value-conditions",
           "mapping": "ENERGY components conditioned by calendar value and time window",
           "outcome": "LOSSLESS",
@@ -462,7 +476,7 @@
           "description": "A Tempo day runs from 06:00 to 06:00",
           "material": true,
           "evidence": ["edf-tempo", "decision-2026-07-29"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "tariff-day-start",
           "mapping": "dayStart of the calendar reference",
           "outcome": "LOSSLESS",
@@ -483,7 +497,7 @@
           "description": "A day whose colour is not published has no price",
           "material": true,
           "evidence": ["edf-tempo"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "missing-observation",
           "mapping": "Schedule gap, never a default colour",
           "outcome": "LOSSLESS",
@@ -500,7 +514,7 @@
           "description": "22 red and 43 white days per season",
           "material": false,
           "evidence": ["decision-2026-07-29"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "mapping": "Not carried: a constraint on the colour publisher, not on the price of a published day",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -517,7 +531,9 @@
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
           "evidence": ["cre-tempo", "cre-notice", "edf-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": [
+            "the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown"
+          ],
           "feature": "subscription-component",
           "mapping": "SUBSCRIPTION component, period YEAR",
           "outcome": "PARTIAL",
@@ -554,7 +570,7 @@
           "description": "One price row per subscribed power from 3 to 36 kVA",
           "material": true,
           "evidence": ["cre-tempo", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
@@ -581,7 +597,7 @@
           "description": "Dated price revisions, with an open end for the one in force",
           "material": true,
           "evidence": ["cre-tempo", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "feature": "effective-dates",
           "mapping": "Plan versions, effectiveFrom and effectiveTo",
           "outcome": "LOSSLESS",
@@ -608,7 +624,7 @@
           "description": "Every amount published both excluding and including tax",
           "material": true,
           "evidence": ["cre-tempo", "cre-notice"],
-          "evidenceStatus": "COMPLETE",
+          "evidenceGaps": [],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
           "limitations": [
@@ -630,7 +646,7 @@
           "description": "Rates of the CTA, the excise duty and VAT inside the tax-included amount",
           "material": false,
           "evidence": ["cre-notice", "edf-grid"],
-          "evidenceStatus": "INCOMPLETE",
+          "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
@@ -643,7 +659,10 @@
           ],
           "cases": []
         }
-      ]
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "Same subscription blockers as Base. Day colours are calendar observations, published by RTE and not by this source."
     }
   ]
 }

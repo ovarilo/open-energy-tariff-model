@@ -19,14 +19,18 @@ the same conformance cases.
   `DERIVED` (a comparator export, a scraper).
 - **Rights**: licence of the data, licence of the code when code is involved,
   attribution, and whether redistribution is `GRANTED`, `REFUSED` or
-  `UNVERIFIED`. Upstream rights count: a publisher cannot license what it does
-  not own.
+  `UNVERIFIED`, once for the data `unmodified` and once `adapted`. A catalogue
+  converts, rounds and restructures, so a permission to reproduce a document
+  unaltered does not cover it. Upstream rights count: a publisher cannot license
+  what it does not own.
 - **Evidence**: each document read, with its revision and date, `PRIMARY` or
-  `SECONDARY`.
+  `SECONDARY`, and the `sha256` of the file when one was kept.
 - **Offer families**: offers that share the same mechanisms, not one entry per
   price row.
 - **Mechanisms** of each family: what the documents say, the OETM members that
   carry it, the outcome, the limitations and the cases that prove it.
+- **Import cases** of each family: the conversion cases that map a document of
+  this source to a plan without loss; empty while no importer is tested.
 
 ## Material mechanisms and evidence
 
@@ -34,11 +38,14 @@ A mechanism is `material` when it can change a price or which price applies.
 Mark it `false` only when a holder of the offer pays the same without it, and
 say why in its mapping.
 
-`evidenceStatus` is `COMPLETE` when the documents state the whole rule. It is
-`INCOMPLETE` when a part is missing, when two documents disagree, or when no
-primary document was read. A field the source leaves out is missing evidence,
-not an OETM limitation: never infer it from a label or from the date of a
-snapshot.
+`evidence` lists the documents that state the rule, and `evidenceGaps` each
+part of the rule that they leave out, state differently or leave ambiguous. The
+evidence of a mechanism is complete when it cites at least one document, every
+cited document is primary and there is no gap. A primary document does not make
+up for a secondary one cited next to it: either the primary documents state the
+whole rule and the secondary one is not cited, or the rule is not proven. A
+field the source leaves out is a gap, not an OETM limitation: never infer it
+from a label or from the date of a snapshot.
 
 ## Outcomes and limitations
 
@@ -57,6 +64,11 @@ Each limitation names its layer:
 | `IMPORTER`      | the reading of this source into a plan          | no, disclosed      |
 | `EXPORTER`      | the target format, for instance OCPI 2.2.1      | no, disclosed      |
 
+An outcome is about OETM, not about the source. The cases behind it are
+synthetic: `LOSSLESS` shows that a plan can carry such a mechanism, not that the
+terms and prices of the real offer were captured. The report gives the outcome,
+the evidence, the import and the rights in separate columns.
+
 The outcome of a family is the worst outcome of its material mechanisms. It is
 computed, never written in the record.
 
@@ -66,10 +78,14 @@ computed, never written in the record.
 unless all of these hold:
 
 - every material mechanism is `LOSSLESS`;
-- every material mechanism has `COMPLETE` evidence with a primary document;
-- redistribution is `GRANTED`.
+- every material mechanism has complete evidence, and a `sha256` pins each
+  document it cites;
+- at least one import case maps the source to a plan, and passes without loss;
+- redistribution is `GRANTED` for adapted data.
 
-`NO_GO` is always allowed: the gate is necessary, not sufficient. A decision
+`NO_GO` is always allowed: the gate is necessary, not sufficient. A script cannot
+read a document, so a reviewer of a `GO` opens the cited files and checks that
+they state each rule and that their tables were read correctly. A decision
 applies to the source revision of the record.
 
 ## Checks
@@ -81,6 +97,7 @@ report, and fails when:
 - a case did not pass, or does not cite the feature of the mechanism;
 - a `LOSSLESS` or `PARTIAL` mechanism has no case that demonstrates it;
 - the outcome and the limitations contradict each other;
+- an import case is not a passing conversion without loss;
 - a `GO` does not meet the gate.
 
 `tests/spec/conformance-qualifications.test.ts` validates the records against
