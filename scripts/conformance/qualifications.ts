@@ -19,6 +19,12 @@ export interface CaseReference {
   readonly case: string;
 }
 
+/** A conversion case that reads a pinned document of the record's source. */
+export interface ImportCase extends CaseReference {
+  readonly document: string;
+  readonly covers: readonly { readonly mechanism: string; readonly feature: string }[];
+}
+
 export interface Mechanism {
   readonly id: string;
   readonly description: string;
@@ -37,7 +43,7 @@ export interface OfferFamily {
   readonly title: string;
   readonly suppliers: readonly string[];
   readonly mechanisms: readonly Mechanism[];
-  readonly importCases: readonly CaseReference[];
+  readonly importCases: readonly ImportCase[];
   readonly decision: 'GO' | 'NO_GO';
   readonly rationale: string;
 }
@@ -87,6 +93,8 @@ export interface QualificationContext {
   readonly specVersion: string;
   readonly catalog: readonly CatalogEntry[];
   readonly runs: readonly ManifestRun[];
+  /** Hash of the input document of a case; undefined when there is none. */
+  readonly inputSha256: (reference: CaseReference) => string | undefined;
 }
 
 const RANK: Readonly<Record<QualificationOutcome, number>> = {
@@ -134,10 +142,13 @@ function unpinnedDocuments(record: Qualification, family: OfferFamily): string[]
   return record.evidence.filter((e) => cited.has(e.id) && e.sha256 === undefined).map((e) => e.id);
 }
 
+const importedMechanisms = (family: OfferFamily): ReadonlySet<string> =>
+  new Set(family.importCases.flatMap((c) => c.covers.map(({ mechanism }) => mechanism)));
+
 /**
  * Why a family cannot be recommended to a catalogue: a material mechanism
  * that is not LOSSLESS or whose evidence is not complete and primary, a
- * document that no hash pins, no tested import of the source, or no
+ * document that no hash pins, a material mechanism no import case covers, or no
  * established right to republish the data as a catalogue does, adapted.
  */
 export function familyBlockers(record: Qualification, family: OfferFamily): string[] {
@@ -150,7 +161,11 @@ export function familyBlockers(record: Qualification, family: OfferFamily): stri
       .map((m) => `semantics: ${m.id} is ${m.outcome}`),
     ...material.flatMap((m) => evidenceGapsOf(record, m).map((gap) => `evidence: ${m.id}: ${gap}`)),
     ...(unpinned.length === 0 ? [] : [`evidence: no file hash for ${unpinned.join(', ')}`]),
-    ...(family.importCases.length === 0 ? ['import: no tested import of this source'] : []),
+    ...(family.importCases.length === 0
+      ? ['import: no tested import of this source']
+      : material
+          .filter((m) => !importedMechanisms(family).has(m.id))
+          .map((m) => `import: ${m.id} is in no import case`)),
     ...(adapted === 'GRANTED'
       ? []
       : [`rights: redistribution of adapted data is ${adapted.toLowerCase()}`]),
@@ -167,21 +182,49 @@ function lookUp(reference: CaseReference, context: QualificationContext) {
   const found = run?.manifest.cases.find((c) => c.id === reference.case);
   return {
     at: `case ${reference.manifest}#${reference.case}`,
+    scope: run?.manifest.scope,
     found,
     passed: run?.results.find((r) => r.caseId === found?.id)?.passed === true,
   };
 }
 
-/** An import case is a conversion that passes and expects no loss. */
-const importProblems = (family: OfferFamily, context: QualificationContext): string[] =>
-  family.importCases.flatMap((reference) => {
-    const { at, found, passed } = lookUp(reference, context);
+/**
+ * What keeps an import case from showing that this source is imported for this
+ * family: a manifest that is not the import of the record's source, a case that
+ * is not a passing conversion without loss, an input that is not the pinned
+ * document, a document no material mechanism relies on, or a covered mechanism
+ * whose feature the case does not cite.
+ */
+function importProblems(
+  record: Qualification,
+  family: OfferFamily,
+  context: QualificationContext,
+): string[] {
+  const relied = new Set(materialOf(family).flatMap((m) => m.evidence));
+  return family.importCases.flatMap((reference) => {
+    const { at, scope, found, passed } = lookUp(reference, context);
     if (found === undefined) return [`import ${at} was not run`];
-    if (!passed) return [`import ${at} did not pass`];
-    return found.kind === 'conversion' && demonstrates(found, outcomesOf('SUPPORTED'))
-      ? []
-      : [`import ${at} is not a lossless conversion`];
+    const { document, covers } = reference;
+    const pinned = record.evidence.find((e) => e.id === document)?.sha256;
+    const problems: string[] = [];
+    if (scope?.kind !== 'source' || scope.source !== record.id || scope.direction !== 'import')
+      problems.push(`is not in an import manifest of ${record.id}`);
+    if (!passed) problems.push('did not pass');
+    if (found.kind !== 'conversion' || !demonstrates(found, outcomesOf('SUPPORTED')))
+      problems.push('is not a lossless conversion');
+    if (!relied.has(document))
+      problems.push(`reads ${document}, which no material mechanism relies on`);
+    if (pinned === undefined || context.inputSha256(reference) !== pinned)
+      problems.push(`does not read the pinned content of ${document}`);
+    for (const { mechanism, feature } of covers) {
+      if (!family.mechanisms.some((m) => m.id === mechanism))
+        problems.push(`covers ${mechanism}, which is not in the family`);
+      if (!(found.features ?? []).includes(feature))
+        problems.push(`does not cite ${feature} for ${mechanism}`);
+    }
+    return problems.map((problem) => `import ${at} ${problem}`);
   });
+}
 
 function mechanismProblems(
   m: Mechanism,
@@ -246,7 +289,7 @@ export function qualificationProblems(
       problems.push(
         ...mechanismProblems(m, evidence, context).map((p) => `${family.id}/${m.id}: ${p}`),
       );
-    problems.push(...importProblems(family, context).map((p) => `${family.id}: ${p}`));
+    problems.push(...importProblems(record, family, context).map((p) => `${family.id}: ${p}`));
     if (!family.mechanisms.some((m) => m.material))
       problems.push(`${family.id}: no material mechanism`);
     if (family.decision === 'GO')
@@ -369,7 +412,7 @@ export function renderQualifications(records: readonly Qualification[]): string 
     '- **OETM can carry**: what a plan and its resolution can express, shown by synthetic cases.',
     '  It does not say that the terms or prices of the real offer were captured.',
     '- **Complete evidence**: material mechanisms whose whole rule was read in primary documents.',
-    '- **Tested import**: whether a conversion case maps this source to a plan.',
+    '- **Tested import**: conversion cases that read a pinned document of this source.',
     '- **Adapted reuse**: the right to republish converted or rounded data, as a catalogue does.',
     '',
     row([

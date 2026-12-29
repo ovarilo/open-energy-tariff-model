@@ -4,6 +4,7 @@
 // manifest against the reference implementation and renders the files of
 // docs/compatibility/. Shared by `bun run conformance:matrix` and the drift
 // test.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { SPEC_VERSION } from '../../src/index.ts';
@@ -19,6 +20,7 @@ import {
 } from './matrix.ts';
 import {
   type Qualification,
+  type CaseReference,
   qualificationProblems,
   renderQualifications,
 } from './qualifications.ts';
@@ -86,6 +88,22 @@ export function loadMatrixInput(
   };
 }
 
+/** Hash of the file a conversion case reads, as stored in the checkout. */
+export function inputSha256(
+  root: string,
+  runs: readonly ManifestRun[],
+  { manifest, case: id }: CaseReference,
+): string | undefined {
+  const found = runs
+    .find((r) => r.manifestPath === manifest)
+    ?.manifest.cases.find((c) => c.id === id);
+  const document = (found?.['input'] as { readonly document?: unknown } | undefined)?.document;
+  if (typeof document !== 'string') return undefined;
+  return createHash('sha256')
+    .update(readFileSync(join(root, dirname(manifest), document)))
+    .digest('hex');
+}
+
 export type MatrixFiles =
   | { readonly ok: true; readonly files: Readonly<Record<string, string>> }
   | { readonly ok: false; readonly problems: readonly string[] };
@@ -96,7 +114,11 @@ export function generateMatrixFiles(root: string): MatrixFiles {
   const input = loadMatrixInput(root, qualifications);
   const result = buildMatrix(input);
   if (!result.ok) return result;
-  const problems = qualifications.flatMap((record) => qualificationProblems(record, input));
+  const context = {
+    ...input,
+    inputSha256: (reference: CaseReference) => inputSha256(root, input.runs, reference),
+  };
+  const problems = qualifications.flatMap((record) => qualificationProblems(record, context));
   if (problems.length > 0) return { ok: false, problems };
   return {
     ok: true,

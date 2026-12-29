@@ -29,7 +29,8 @@
 - Qualify a tariff source before proposing it to a catalogue: a record per source under
   `conformance/qualifications/` lists the mechanisms of each offer family, the documents and
   conformance cases behind them, the layer of each limitation and a go/no-go decision that is
-  checked, not declared: it needs primary documents pinned by a hash, a tested import and the
+  checked, not declared: it needs primary documents pinned by a hash, an import tested on those
+  documents and the
   right to republish adapted data; the report is generated with the compatibility matrix. The French
   regulated tariffs published by the CRE are the first record
   ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
