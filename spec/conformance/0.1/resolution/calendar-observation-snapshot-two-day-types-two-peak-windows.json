@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "calendar": "SYNTHETIC_DAY_TYPES",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "synthetic",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-01-15T17:00:00+01:00",
+  "days": [
+    {
+      "calendar": "SYNTHETIC_DAY_TYPES",
+      "tariffDay": "2026-01-13",
+      "status": "CONFIRMED",
+      "value": "NORMAL",
+      "source": {
+        "id": "synthetic",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-01-15T17:00:00+01:00"
+    },
+    {
+      "calendar": "SYNTHETIC_DAY_TYPES",
+      "tariffDay": "2026-01-14",
+      "status": "CONFIRMED",
+      "value": "ALERT",
+      "source": {
+        "id": "synthetic",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-01-15T17:00:00+01:00"
+    },
+    {
+      "calendar": "SYNTHETIC_DAY_TYPES",
+      "tariffDay": "2026-01-15",
+      "status": "CONFIRMED",
+      "value": "NORMAL",
+      "source": {
+        "id": "synthetic",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-01-15T17:00:00+01:00"
+    }
+  ],
+  "findings": []
+}

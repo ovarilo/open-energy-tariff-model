@@ -1,0 +1,17 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "weekend-and-off-peak-prices",
+  "parameters": {
+    "subscribedPowerKva": "6",
+    "offPeakWindows": [
+      {
+        "start": "22:00",
+        "end": "24:00"
+      },
+      {
+        "start": "00:00",
+        "end": "06:00"
+      }
+    ]
+  }
+}

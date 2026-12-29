@@ -1,0 +1,98 @@
+{
+  "specVersion": "0.1",
+  "id": "supply-network-and-levy-groups",
+  "name": "supply-network-and-levy-groups",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "supply-network-and-levy-groups@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "supply",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "supply-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "network",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "network-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "levies",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "levy-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0150"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply-fixed",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "20.00",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "network-fixed",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "110.00",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "supply-network-and-levy-groups",
+    "licence": "CC0-1.0"
+  }
+}

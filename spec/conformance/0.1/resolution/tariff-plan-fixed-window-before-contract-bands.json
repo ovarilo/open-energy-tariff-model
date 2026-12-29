@@ -1,0 +1,90 @@
+{
+  "specVersion": "0.1",
+  "id": "fixed-window-before-contract-bands",
+  "name": "fixed-window-before-contract-bands",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "fixed-window-before-contract-bands@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "super-off-peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1200"
+                }
+              ]
+            },
+            {
+              "id": "off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            },
+            {
+              "id": "peak",
+              "conditions": {
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2300"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "fixed-window-before-contract-bands",
+    "licence": "CC0-1.0"
+  }
+}

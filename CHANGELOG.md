@@ -22,6 +22,10 @@
   `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
   §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys
   v2 importer states `PRO_RATA` ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
+- Compare the market offers of five French suppliers, and the Boncourant and MyElectricalData
+  datasets, with what OETM carries: seven qualification records, five conformance cases and a
+  [coverage table](docs/research/french-retail-offers.md). No offer family qualifies yet
+  ([#198](https://github.com/ovarilo/open-energy-tariff-model/issues/198)).
 - Qualify a tariff source before proposing it to a catalogue: a record per source under
   `conformance/qualifications/` lists the mechanisms of each offer family, the documents and
   conformance cases behind them, the layer of each limitation and a go/no-go decision that is

@@ -1,0 +1,678 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "edf-market-offers",
+  "title": "EDF market offers for households (Zen)",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "EDF",
+    "uri": "https://particulier.edf.fr/fr/accueil/electricite-gaz/offres-electricite.html",
+    "revision": "documents dated January to October 2026",
+    "retrievedOn": "2026-12-29",
+    "format": "PDF documents, one or more per offer",
+    "access": "Public download without an account.",
+    "provenance": "Market offers of EDF, whose prices the supplier sets. The regulated tariffs are in the CRE record."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the documents read; no reuse right is implied",
+    "redistribution": "UNVERIFIED",
+    "detail": "The documents inform customers. Nothing read allows a catalogue to republish the grids. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "week-end-sheet",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End, presentation sheet",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/fiche-presentation-zen-week-end.pdf",
+      "revision": "footer January 2026; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "week-end-grid",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End, price grid",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/grille-prix-zen-week-end.pdf",
+      "revision": "new subscriptions from 2026-09-15; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "week-end-plus-sheet",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End Plus, presentation sheet",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/fiche-presentation-zen-week-end-plus.pdf",
+      "revision": "undated; read as extracted text, no file hash",
+      "retrievedOn": "2026-11-29"
+    },
+    {
+      "id": "week-end-plus-grid",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End Plus, price grid",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/grille-prix-zen-week-end-plus.pdf",
+      "revision": "new subscriptions from 2026-09-15; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "flex-sheet",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End Flex option, presentation",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Presentation-zen-flex.pdf",
+      "revision": "January 2026; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "fixed-grid",
+      "kind": "PRIMARY",
+      "title": "Zen Fixe 3 years, price grid",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Prix/grille-prix-zen-fixe50.pdf",
+      "revision": "new subscriptions from 2026-10-21; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-29"
+    }
+  ],
+  "families": [
+    {
+      "id": "week-end",
+      "title": "Lower price at weekends, with or without off-peak hours and a chosen weekday",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "weekend-prices",
+          "description": "Lower energy price from Saturday 00:00 to Sunday 24:00",
+          "material": true,
+          "evidence": ["week-end-sheet", "week-end-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "day-of-week-conditions",
+          "mapping": "daysOfWeek conditions on local dates",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/days-of-week-weekday-weekend"
+            }
+          ]
+        },
+        {
+          "id": "weekend-and-off-peak",
+          "description": "Peak and off-peak prices on weekdays combined with the weekend price",
+          "material": true,
+          "evidence": ["week-end-sheet", "week-end-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "daysOfWeek and contractTimeBand conditions together",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/weekend-and-off-peak-prices"
+            }
+          ]
+        },
+        {
+          "id": "public-holidays",
+          "description": "The weekend price also applies on national public holidays",
+          "material": true,
+          "evidence": ["week-end-sheet", "week-end-plus-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "Not carried: holidays would be priced as ordinary weekdays",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No public-holiday condition.",
+              "issues": [135]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "chosen-weekday",
+          "description": "The customer picks Monday, Wednesday or Friday for the lower price and may change it twice per contract year",
+          "material": true,
+          "evidence": ["week-end-plus-sheet", "week-end-plus-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "day-of-week-conditions",
+          "mapping": "One plan per choice, with that day in daysOfWeek; the choice and its changes are not carried",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No choice in the contract document, and no change of it over time.",
+              "issues": [21]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/days-of-week-weekday-weekend"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["week-end-plus-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["week-end-grid", "week-end-plus-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["week-end-grid", "week-end-plus-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grid amounts include tax",
+          "material": true,
+          "evidence": ["week-end-grid", "week-end-plus-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis TAX_INCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-revision",
+          "description": "Prices set by the supplier, revised up to twice a year; the grid is for new subscriptions",
+          "material": true,
+          "evidence": ["week-end-sheet", "week-end-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "version-change",
+          "mapping": "One version per published grid. Which grid an existing customer has is not carried, nor stated in the documents read",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No rule for who subscribed when.",
+              "issues": [138]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "National public holidays are priced as weekends, and OETM has no holiday condition: a plan would overcharge those days."
+    },
+    {
+      "id": "flex",
+      "title": "Two day types announced the day before (Flex option)",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "day-types",
+          "description": "20 high-price days a year, from 1 January to 15 April and 15 October to 31 December, never at weekends or on holidays; announced at 16:00 the day before",
+          "material": true,
+          "evidence": ["flex-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "calendar-value-conditions",
+          "mapping": "Calendar observations with one value per day type",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the announced days.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "day-type-source",
+          "description": "Where the announced days can be read by a program",
+          "material": true,
+          "evidence": ["flex-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "calendar-references",
+          "mapping": "A calendar reference and observation snapshots; the sheet names the customer area, the app, SMS and email, no public feed",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "peak-windows",
+          "description": "Peak hours from 08:00 to 13:00 and 18:00 to 20:00, the same for everyone",
+          "material": true,
+          "evidence": ["flex-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "time-windows",
+          "mapping": "timeWindows conditions",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "bonus-days",
+          "description": "Occasional days that reward a lower consumption than the usual one of the customer",
+          "material": true,
+          "evidence": ["flex-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "Not carried: the reward depends on past consumption",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price or credit that depends on past consumption.",
+              "issues": []
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["week-end-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["week-end-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grid amounts include tax",
+          "material": true,
+          "evidence": ["week-end-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis TAX_INCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-revision",
+          "description": "Prices set by the supplier, revised up to twice a year; the grid is for new subscriptions",
+          "material": true,
+          "evidence": ["flex-sheet", "week-end-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "version-change",
+          "mapping": "One version per published grid. Which grid an existing customer has is not carried, nor stated in the documents read",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No rule for who subscribed when.",
+              "issues": [138]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "The day types and hours resolve, but no public source of the announced days was found and the bonus days depend on past consumption."
+    },
+    {
+      "id": "fixed",
+      "title": "Price fixed for three years, single price or off-peak hours",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "energy-price",
+          "description": "One energy price for all hours",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-schedule",
+          "mapping": "ENERGY component without condition",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grid amounts include tax",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis TAX_INCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-term",
+          "description": "Energy price excluding tax fixed for three years; the grid is for new subscriptions",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-segments",
+          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract, and no rule for who subscribed when.",
+              "issues": [21, 138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tax-pass-through",
+          "description": "The price excluding tax is guaranteed; a tax change reaches the customer at once",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "tax-rates",
+          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "Annual surcharge for customers who produce and inject, and for some without a communicating meter",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "A fixed charge can be written, but not the condition on the customer",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No condition on the customer or the meter.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "The published prices resolve. The fixed term runs from each contract, taxes can change during it, and some customers pay a surcharge."
+    }
+  ]
+}

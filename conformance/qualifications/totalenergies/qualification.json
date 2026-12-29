@@ -1,0 +1,597 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "totalenergies",
+  "title": "TotalEnergies offers for households",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "TotalEnergies",
+    "uri": "https://www.totalenergies.fr/particuliers/electricite/prix-de-l-electricite/prix-des-offres-d-electricite-totalenergies",
+    "revision": "documents dated November and December 2026",
+    "retrievedOn": "2026-12-29",
+    "format": "PDF documents, one or more per offer",
+    "access": "Public download without an account.",
+    "provenance": "Market offers of TotalEnergies."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the documents read; no reuse right is implied",
+    "redistribution": "UNVERIFIED",
+    "detail": "The documents inform customers. Nothing read allows a catalogue to republish the grids. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "fixed-grid",
+      "kind": "PRIMARY",
+      "title": "Fixe 3 ans, price grid",
+      "uri": "https://www.totalenergies.fr/fileadmin/Digital/Groupe/PDF/Documents_contractuels/Particuliers/Tarifs_TotalEnergies/fr/grille-tarifaire-fixe-3ans-particuliers.pdf",
+      "revision": "2026-11-23; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "online-grid",
+      "kind": "PRIMARY",
+      "title": "Online, price grid",
+      "uri": "https://www.totalenergies.fr/fileadmin/Digital/Documents-contractuels/GT/grille-tarifaire-online-particuliers.pdf",
+      "revision": "2026-12-01; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "verte-sheet",
+      "kind": "PRIMARY",
+      "title": "Verte, standard information sheet",
+      "uri": "https://totalenergies.fr/fileadmin/Digital/Groupe/PDF/Documents_contractuels/Particuliers/Fiches_informations_standardisees/fr/Offre-verte-electricite-particuliers.pdf",
+      "revision": "undated; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-04"
+    },
+    {
+      "id": "eco-sheet",
+      "kind": "PRIMARY",
+      "title": "Heures Eco, standard information sheet",
+      "uri": "https://www.totalenergies.fr/fileadmin/Digital/Groupe/PDF/Documents_contractuels/Particuliers/Fiches_informations_standardisees/fr/Offre-heures-eco-electricite-particuliers.pdf",
+      "revision": "undated; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "charge-grid",
+      "kind": "PRIMARY",
+      "title": "Charge'Heures, price grid",
+      "uri": "https://www.totalenergies.fr/grille-tarifaire-charge-heures.pdf",
+      "revision": "2026-12-01; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    }
+  ],
+  "families": [
+    {
+      "id": "fixed",
+      "title": "Price fixed for three years, single price or off-peak hours",
+      "suppliers": ["TotalEnergies"],
+      "mechanisms": [
+        {
+          "id": "energy-price",
+          "description": "One energy price for all hours",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-schedule",
+          "mapping": "ENERGY component without condition",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["fixed-grid", "verte-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grid amounts include tax",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis TAX_INCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-term",
+          "description": "Energy price and subscription excluding tax fixed for three years from the start of supply, then renewed at prices announced one month before",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-segments",
+          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract, and no rule for who subscribed when.",
+              "issues": [21, 138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tax-pass-through",
+          "description": "The price excluding tax is guaranteed; a tax change reaches the customer at once",
+          "material": true,
+          "evidence": ["fixed-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "tax-rates",
+          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "The published prices resolve. The fixed term runs from each contract and taxes can change during it."
+    },
+    {
+      "id": "indexed",
+      "title": "Price indexed on the regulated tariff, with a fixed difference per kWh",
+      "suppliers": ["TotalEnergies"],
+      "mechanisms": [
+        {
+          "id": "indexed-price",
+          "description": "Same price as the regulated tariff, or that price plus or minus a fixed amount per kWh for peak and off-peak hours, before tax",
+          "material": true,
+          "evidence": ["online-grid", "verte-sheet", "eco-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "version-change",
+          "mapping": "The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price relative to another tariff.",
+              "issues": [140, 26]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "energy-price",
+          "description": "One energy price for all hours",
+          "material": true,
+          "evidence": ["online-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-schedule",
+          "mapping": "ENERGY component without condition",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["online-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["verte-sheet", "eco-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["online-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["online-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grid amounts include tax",
+          "material": true,
+          "evidence": ["online-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis TAX_INCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-pass-through",
+          "description": "The indexation is on prices before tax; a tax change applies to running contracts at once",
+          "material": true,
+          "evidence": ["verte-sheet", "eco-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "tax-rates",
+          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "Each published grid resolves, but the next price follows from the regulated tariff and OETM has no relative price."
+    },
+    {
+      "id": "super-off-peak",
+      "title": "Three time bands for night charging",
+      "suppliers": ["TotalEnergies"],
+      "mechanisms": [
+        {
+          "id": "three-bands",
+          "description": "Super off-peak price from 02:00 to 06:00, then peak and off-peak prices",
+          "material": true,
+          "evidence": ["charge-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "first-match-composition",
+          "mapping": "A fixed time window placed before the contract time bands in a FIRST_MATCH group",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/fixed-window-before-contract-bands"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["charge-grid"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["charge-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["charge-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grid amounts include tax",
+          "material": true,
+          "evidence": ["charge-grid"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis TAX_INCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-revision",
+          "description": "Prices revised up to twice per calendar year, with one month of notice",
+          "material": true,
+          "evidence": ["charge-grid"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "version-change",
+          "mapping": "One version per published grid",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "Every mechanism read resolves. The grid does not say who sets the other off-peak hours, and no right to republish it was found."
+    }
+  ]
+}

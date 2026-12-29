@@ -2884,6 +2884,110 @@
           }
         ]
       }
+    },
+    {
+      "id": "resolution/weekend-and-off-peak-prices",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["day-of-week-conditions", "contract-time-bands", "subscribed-power"],
+      "specSections": ["4.6", "7.1", "7.4"],
+      "description": "A lower price all weekend and two prices on weekdays, whose off-peak hours come from the contract: the weekend starts and ends at local midnight and ignores the off-peak hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-weekend-and-off-peak-prices.json",
+        "contract": "resolution/contract-weekend-and-off-peak-prices.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-07",
+          "toTariffDay": "2026-08-11"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-weekend-and-off-peak-prices.json"
+      }
+    },
+    {
+      "id": "resolution/two-day-types-two-peak-windows",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "time-windows",
+        "exclusive-composition",
+        "calendar-references"
+      ],
+      "specSections": ["4.5", "4.6", "6.3", "7.1"],
+      "description": "Two day types announced by a calendar and two peak windows a day: an alert day raises both prices, and the same hours apply to every day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-two-day-types-two-peak-windows.json",
+        "observations": [
+          "resolution/calendar-observation-snapshot-two-day-types-two-peak-windows.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-01-13",
+          "toTariffDay": "2026-01-16"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-two-day-types-two-peak-windows.json"
+      }
+    },
+    {
+      "id": "resolution/fixed-window-before-contract-bands",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["first-match-composition", "time-windows", "contract-time-bands"],
+      "specSections": ["4.6", "7.2", "7.4"],
+      "description": "Three bands: the offer fixes a super off-peak window for everyone and the contract gives the other off-peak hours. FIRST_MATCH lets the fixed window win where the two overlap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-fixed-window-before-contract-bands.json",
+        "contract": "resolution/contract-fixed-window-before-contract-bands.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-fixed-window-before-contract-bands.json"
+      }
+    },
+    {
+      "id": "resolution/seasons-as-dated-versions",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["effective-dates", "version-change"],
+      "specSections": ["4.3", "8.1"],
+      "description": "A summer price and a winter price written as dated versions, across 1 November: each season that is written resolves. The plan states no rule for the seasons after the last version.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-seasons-as-dated-versions.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-seasons-as-dated-versions.json"
+      }
+    },
+    {
+      "id": "resolution/supply-network-and-levy-groups",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["component-groups", "resolved-subscriptions", "schedule-contributions"],
+      "specSections": ["4.4", "7.3", "7.5"],
+      "description": "Supply, network and levy prices published apart add up per kWh and stay visible as contributions; the supply and network fixed charges stay two entries.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-supply-network-and-levy-groups.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-supply-network-and-levy-groups.json"
+      }
     }
   ]
 }

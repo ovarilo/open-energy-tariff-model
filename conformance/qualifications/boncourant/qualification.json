@@ -1,0 +1,607 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "boncourant",
+  "title": "Boncourant weekly survey of French offers",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198],
+  "source": {
+    "kind": "DERIVED",
+    "publisher": "Boncourant",
+    "uri": "https://boncourant.fr/data/offres-fourniture-electricite",
+    "revision": "data package 2026-12-27",
+    "retrievedOn": "2026-12-29",
+    "format": "CSV, JSON and Parquet, with a Frictionless data package",
+    "access": "Public download without an account; updated every week.",
+    "provenance": "Weekly readings of the comparator of the Médiateur national de l’énergie, where suppliers list offers voluntarily, joined with the regulated tariffs of the CRE."
+  },
+  "rights": {
+    "dataLicence": "etalab-2.0, as stated by the publisher",
+    "redistribution": "UNVERIFIED",
+    "attribution": "Comparator of the Médiateur national de l’énergie (energie-info.fr), reading date, Boncourant, link to the page",
+    "detail": "The publisher says the data is reused with the agreement of the Médiateur. That agreement was not seen, and its scope for third parties is an open question to the publisher."
+  },
+  "evidence": [
+    {
+      "id": "dataset-page",
+      "kind": "SECONDARY",
+      "title": "Dataset page",
+      "uri": "https://boncourant.fr/data/offres-fourniture-electricite",
+      "revision": "readings from 2026-09-08 to 2026-12-27; text extraction",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "data-package",
+      "kind": "SECONDARY",
+      "title": "datapackage.json",
+      "uri": "https://boncourant.fr/data/offres-fourniture-electricite/datapackage.json",
+      "revision": "version 2026-12-27; text extraction",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "household-schema",
+      "kind": "SECONDARY",
+      "title": "Table schema of the household file",
+      "uri": "https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.schema.json",
+      "revision": "version 2026-12-27; text extraction",
+      "retrievedOn": "2026-12-29"
+    }
+  ],
+  "families": [
+    {
+      "id": "household-single-price",
+      "title": "Households, single price",
+      "suppliers": ["Suppliers listed by the comparator of the Médiateur national de l’énergie"],
+      "mechanisms": [
+        {
+          "id": "energy-price",
+          "description": "One energy price for all hours",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "resolved-schedule",
+          "mapping": "ENERGY component without condition",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Prices including tax",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First and last day of each price",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "effective-dates",
+          "mapping": "The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "price-type",
+          "description": "Fixed or indexed price, with its formula and term",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "version-change",
+          "mapping": "A nullable label; no formula, no term, no reference tariff",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price relative to another tariff.",
+              "issues": [140]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Discounts, credits, eligibility, automatic increases",
+          "material": true,
+          "evidence": ["household-schema", "dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No credit, and no condition on the customer or the contract.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "offer-identity",
+          "description": "Stable identity of an offer and address of the document that states its price",
+          "material": false,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "Supplier and offer names only, so an offer renamed or revised cannot be told apart",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "One provenance instant and source per plan.",
+              "issues": [95]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "The columns map, but no price was checked against a supplier document, and the files give neither validity, index formula, term nor conditions."
+    },
+    {
+      "id": "household-peak-off-peak",
+      "title": "Households, peak and off-peak prices",
+      "suppliers": ["Suppliers listed by the comparator of the Médiateur national de l’énergie"],
+      "mechanisms": [
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours of the delivery point",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the files have no hours",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Prices including tax",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First and last day of each price",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "effective-dates",
+          "mapping": "The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "price-type",
+          "description": "Fixed or indexed price, with its formula and term",
+          "material": true,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "version-change",
+          "mapping": "A nullable label; no formula, no term, no reference tariff",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price relative to another tariff.",
+              "issues": [140]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Discounts, credits, eligibility, automatic increases",
+          "material": true,
+          "evidence": ["household-schema", "dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No credit, and no condition on the customer or the contract.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "offer-identity",
+          "description": "Stable identity of an offer and address of the document that states its price",
+          "material": false,
+          "evidence": ["household-schema"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "Supplier and offer names only, so an offer renamed or revised cannot be told apart",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "One provenance instant and source per plan.",
+              "issues": [95]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "other-bands",
+          "description": "Weekend, day-type, seasonal and super off-peak prices",
+          "material": false,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "Outside the survey, which covers single price and peak or off-peak only",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "Yearly seasons and holidays are not carried.",
+              "issues": [131, 135]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "Same limits as the single-price family, and the off-peak hours are not in the files."
+    },
+    {
+      "id": "professional",
+      "title": "Professionals up to 36 kVA",
+      "suppliers": ["Suppliers listed by the comparator of the Médiateur national de l’énergie"],
+      "mechanisms": [
+        {
+          "id": "energy-prices",
+          "description": "Single price, or peak and off-peak prices",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components, conditioned by contract time band for two prices",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Annual fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period YEAR, not converted to months",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "dynamic-price",
+          "description": "Flag for offers whose price follows a market",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "dynamic-price-indexes",
+          "mapping": "Not carried: a flag without the index",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No market index.",
+              "issues": [26]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tax-basis",
+          "description": "Tax basis of the professional file",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these files.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First and last day of each price",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "effective-dates",
+          "mapping": "The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "price-type",
+          "description": "Fixed or indexed price, with its formula and term",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "version-change",
+          "mapping": "A nullable label; no formula, no term, no reference tariff",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price relative to another tariff.",
+              "issues": [140]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Discounts, credits, eligibility, automatic increases",
+          "material": true,
+          "evidence": ["dataset-page"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No credit, and no condition on the customer or the contract.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "No professional offer was checked against a supplier document, and dynamic prices have no index."
+    }
+  ]
+}

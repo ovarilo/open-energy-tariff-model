@@ -1,0 +1,388 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "engie",
+  "title": "ENGIE offers for households",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "ENGIE",
+    "uri": "https://particuliers.engie.fr/electricite/contrat-electricite/contrat-elec-verte.html",
+    "revision": "one sheet of December 2026, one of May 2023",
+    "retrievedOn": "2026-12-29",
+    "format": "PDF documents, one or more per offer",
+    "access": "Public download without an account.",
+    "provenance": "Market offers of ENGIE."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the documents read; no reuse right is implied",
+    "redistribution": "UNVERIFIED",
+    "detail": "The documents inform customers. Nothing read allows a catalogue to republish the grids. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "car-sheet",
+      "kind": "PRIMARY",
+      "title": "Elec'Car 1 an, description sheet",
+      "uri": "https://particuliers.engie.fr/content/dam/pdf/fiches-descriptives/fiche_descriptive_eleccar_1_an.pdf",
+      "revision": "grid of December 2026; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-27"
+    },
+    {
+      "id": "reference-sheet",
+      "kind": "PRIMARY",
+      "title": "Elec Référence, description sheet",
+      "uri": "https://particuliers.engie.fr/content/dam/pdf/fiches-descriptives/fiche-descriptive-elec-reference.pdf",
+      "revision": "grid of 2023-05-01, probably superseded; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-29"
+    }
+  ],
+  "families": [
+    {
+      "id": "indexed-vehicle",
+      "title": "Off-peak discount for electric vehicle owners, indexed on the regulated tariff",
+      "suppliers": ["ENGIE"],
+      "mechanisms": [
+        {
+          "id": "indexed-price",
+          "description": "Subscription and energy price before tax indexed on the regulated tariff at the same power; they change with it",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "version-change",
+          "mapping": "The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price relative to another tariff.",
+              "issues": [140, 26]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-discount",
+          "description": "Off-peak price half of the peak price, before tax",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Two ENERGY prices, as the grid states them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Annual fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION components, period YEAR, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grids both excluding and including tax",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "eligibility",
+          "description": "Reserved to owners of an electric or plug-in hybrid vehicle; proof may be asked",
+          "material": false,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "mapping": "Not carried: it does not change the price of a holder, only who may subscribe",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No applicability metadata.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "price-term",
+          "description": "One-year term, prices may be revised at renewal",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "contract-segments",
+          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract, and no rule for who subscribed when.",
+              "issues": [21, 138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tax-pass-through",
+          "description": "The indexation is on prices before tax",
+          "material": true,
+          "evidence": ["car-sheet"],
+          "evidenceStatus": "COMPLETE",
+          "feature": "tax-rates",
+          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "The price follows the regulated tariff, and OETM has no relative price."
+    },
+    {
+      "id": "separate-components",
+      "title": "Supply, network and obligation prices stated and revised apart",
+      "suppliers": ["ENGIE"],
+      "mechanisms": [
+        {
+          "id": "price-components",
+          "description": "Supply price fixed for the term, network price set by the regulator, obligation price revised once a year up to a maximum",
+          "material": true,
+          "evidence": ["reference-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "component-groups",
+          "mapping": "One component group per part, added per kWh, with a version for each change",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/supply-network-and-levy-groups"
+            }
+          ]
+        },
+        {
+          "id": "price-owner",
+          "description": "Which party sets each part and which plan covers the whole price",
+          "material": true,
+          "evidence": ["reference-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "mapping": "Not carried: groups have an id but no scope, and plans of two parties do not compose",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "seasonal-network-price",
+          "description": "Network options with four prices, by season and peak or off-peak",
+          "material": true,
+          "evidence": ["reference-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "version-change",
+          "mapping": "One dated version per season",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No yearly recurring date condition.",
+              "issues": [131]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Two annual fixed charges, supply and network",
+          "material": true,
+          "evidence": ["reference-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION components, period YEAR, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/supply-network-and-levy-groups"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["reference-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "price-term",
+          "description": "Supply price fixed for the term of the contract, new prices announced 30 days before renewal",
+          "material": true,
+          "evidence": ["reference-sheet"],
+          "evidenceStatus": "INCOMPLETE",
+          "feature": "contract-segments",
+          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract, and no rule for who subscribed when.",
+              "issues": [21, 138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "decision": "NO_GO",
+      "rationale": "The only sheet found dates from May 2023, so the evidence is not current. The composition of prices set by two parties is not carried."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "seasons-as-dated-versions",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-10-31T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-11-02T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-10-31",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-10-31T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-11-01T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1700",
+      "versionId": "seasons-as-dated-versions@2026-04-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "summer",
+          "price": "0.1700"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-11-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-11-02T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.2200",
+      "versionId": "seasons-as-dated-versions@2026-11-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "winter",
+          "price": "0.2200"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["seasons-as-dated-versions@2026-04-01", "seasons-as-dated-versions@2026-11-01"],
+  "subscriptions": [
+    {
+      "versionId": "seasons-as-dated-versions@2026-04-01",
+      "groupId": "fixed",
+      "elementId": "subscription",
+      "price": "15.00",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-10-31T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-11-01T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "versionId": "seasons-as-dated-versions@2026-11-01",
+      "groupId": "fixed",
+      "elementId": "subscription",
+      "price": "15.00",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-11-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-11-02T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}
