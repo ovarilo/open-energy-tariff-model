@@ -1,0 +1,214 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-tempo",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance Tempo",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "FR_TEMPO",
+      "dayStartsAt": "06:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "conf-oet-tempo@2026-09-01",
+      "effective": {
+        "from": "2026-09-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-night-blue-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            },
+            {
+              "id": "import-night-white-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            },
+            {
+              "id": "import-night-red-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            },
+            {
+              "id": "import-day-blue-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.16"
+                }
+              ]
+            },
+            {
+              "id": "import-day-white-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.16"
+                }
+              ]
+            },
+            {
+              "id": "import-red-day-red-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.6"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-tempo",
+    "licence": "CC0-1.0"
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "country": "FR",
+        "source": "manual",
+        "license": "CC0-1.0",
+        "updated": "2026-12-29",
+        "verified": true
+      },
+      "importBands": [
+        {
+          "id": "night",
+          "name": "Night",
+          "rate": 0.12
+        },
+        {
+          "id": "day",
+          "name": "Day",
+          "rate": 0.16
+        },
+        {
+          "id": "red-day",
+          "name": "Red day",
+          "rate": 0.6
+        }
+      ],
+      "calendars": [
+        {
+          "id": "tempo",
+          "name": "Tempo",
+          "values": ["blue", "white", "red"],
+          "dayStartsAt": "06:00",
+          "sourceUrl": "https://www.services-rte.com/"
+        }
+      ]
+    }
+  }
+}

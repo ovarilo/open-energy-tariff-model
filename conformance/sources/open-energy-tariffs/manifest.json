@@ -48,6 +48,79 @@
       }
     },
     {
+      "id": "conversion/tempo-daytype",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["4.2", "4.6", "8.3"],
+      "description": "A daytype entry whose every interval reads the Tempo day calendar: one element per colour, and the calendar, whose source is RTE, named FR_TEMPO as in calendar observations.",
+      "input": {
+        "document": "documents/tempo-daytype.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "CALENDAR_IDENTIFIED",
+            "category": "ASSUMPTION",
+            "path": "/tariff/calendars/0"
+          }
+        ],
+        "output": "plans/conf-oet-tempo.json"
+      }
+    },
+    {
+      "id": "conversion/tempo-daytype-mixed",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["calendar-value-conditions", "finding-categories"],
+      "specSections": ["7.2", "12.1", "12.2"],
+      "description": "A night interval reads no colour: upstream prices it on a day whose colour is missing or undeclared, while section 7.2 leaves that whole day unpriced. The import reports the loss and is PARTIAL.",
+      "input": {
+        "document": "documents/tempo-daytype-mixed.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "UNCONDITIONAL_PRICE_NEEDS_CALENDAR",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/tariff/import/schedule"
+          },
+          {
+            "code": "CALENDAR_IDENTIFIED",
+            "category": "ASSUMPTION",
+            "path": "/tariff/calendars/0"
+          }
+        ],
+        "output": "plans/conf-oet-tempo-mixed.json"
+      }
+    },
+    {
       "id": "conversion/licence-not-open",
       "kind": "conversion",
       "category": "source-import",

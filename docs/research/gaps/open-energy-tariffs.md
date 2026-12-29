@@ -24,6 +24,7 @@ Counts are over the 10,951 entries under `tariffs/` at that commit.
 | OPEN-ENERGY-TARIFFS-GAP-014 | Band labels, roles, network and coverage            | missing-pivot-concept          | minor    |
 | OPEN-ENERGY-TARIFFS-GAP-015 | Rates are JSON numbers read after parsing           | importer-limitation            | minor    |
 | OPEN-ENERGY-TARIFFS-GAP-016 | One season's schedule as a year-round entry | upstream-ambiguity | minor |
+| OPEN-ENERGY-TARIFFS-GAP-017 | Price kept without a day value (found at `3d2dafd`) | schema-limitation | minor |
 
 No gap is a blocker: every entry gives either a valid plan or a documented
 refusal (see the gated run in the source document).
@@ -55,6 +56,12 @@ travel in a non-required plan extension, so nothing is dropped; the pivot
 could offer an element display name and a network operator.
 
 ## Schema limitations
+
+**Price kept without a day value (GAP-017).** The `daytype` kind, added after the
+revision above and read at `3d2dafd202e3285ffa4f2dc8ffda46b38aa9d84d`, prices an
+interval without `dayType` even when the day's value is missing. RFC §7.2 leaves
+the whole day unpriced. No entry mixes both kinds of interval; such an import is
+`PARTIAL`.
 
 **Open start (GAP-002).** Upstream reads a missing `validFrom` as "always";
 94% of entries have none. OETM requires `effective.from`. The importer writes
