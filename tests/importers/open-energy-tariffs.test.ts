@@ -508,6 +508,7 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
     import: { bands: Record<string, unknown>[]; schedule: Interval[] };
   };
   const tempo = () => synthetic('fr-tempo-6-kva');
+  const SCOPED_ID = 'open-energy-tariffs/fr-national-synthetic-tempo-6-kva/tempo';
   const importTempo = (edit: (tariff: DayTypeTariff, meta: Entry['meta']) => void) => {
     const entry = edited(tempo() as Entry, (e) => {
       edit(e.tariff as unknown as DayTypeTariff, e.meta);
@@ -594,7 +595,7 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
     expect(actual.gaps.length > 0).toBe(calendar.includes('missing'));
   });
 
-  test('a calendar that is not the Tempo one keeps its own id and values', () => {
+  test('a calendar that is not the Tempo one keeps its values, under an id scoped to the entry', () => {
     for (const edit of [
       (c: Record<string, unknown>) => (c.dayStartsAt = '00:00'),
       (c: Record<string, unknown>) => (c.values = ['blue', 'white', 'red', 'green']),
@@ -608,15 +609,47 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
         edit(t.calendars![0]!);
       });
       const [reference] = planOf(result).calendarReferences;
-      expect(reference).toMatchObject({ calendarId: 'tempo' });
+      expect(reference).toMatchObject({ calendarId: SCOPED_ID });
       expect(reference!.values).toContain('blue');
-      expect(codes(result)).toContain('ASSUMPTION:CALENDAR_ID_LOCAL');
+      expect(codes(result)).toContain('ASSUMPTION:CALENDAR_ID_SCOPED');
       expect(codes(result)).not.toContain('ASSUMPTION:CALENDAR_IDENTIFIED');
     }
     const abroad = importTempo((_, meta) => {
       meta.country = 'BE';
     });
-    expect(planOf(abroad).calendarReferences[0]!.calendarId).toBe('tempo');
+    expect(planOf(abroad).calendarReferences[0]!.calendarId).toBe(SCOPED_ID);
+  });
+
+  test('observations of one entry never price another that uses the same local calendar id', () => {
+    const from = (id: string, sourceUrl: string) =>
+      planOf(
+        importTempo((t, meta) => {
+          meta.id = id;
+          t.calendars![0]!.sourceUrl = sourceUrl;
+        }),
+      );
+    const first = from('fr-supplier-a', 'https://a.example.org/colours');
+    const second = from('fr-supplier-b', 'https://b.example.org/colours');
+    const calendarId = first.calendarReferences[0]!.calendarId;
+    const priced = (p: TariffPlan) =>
+      resolvePlan({
+        plan: p,
+        observations: [
+          calendarFixtureSnapshot(
+            {
+              ...(readFixture('calendars', tempoSample) as CalendarFixture),
+              calendar: calendarId,
+              days: { '2026-03-23': 'blue' },
+            },
+            { retrievedAt: '2026-01-01T00:00:00+01:00' },
+          ),
+        ],
+        period: { fromTariffDay: '2026-03-23', toTariffDay: '2026-03-24' },
+      }).data!;
+    const noon = '2026-03-23T12:00:00+01:00';
+    expect(spanAt(priced(first), noon)).toEqual(['0.15']);
+    expect(spanAt(priced(second), noon)).toEqual(['MISSING_CALENDAR_VALUE']);
+    expect(priced(second).intervals).toEqual([]);
   });
 
   test('the RTE data portal identifies Tempo too', () => {

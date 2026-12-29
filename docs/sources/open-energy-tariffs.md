@@ -119,8 +119,12 @@ whose value it lists.
   `services-rte.com` or `rte-france.com`: an id is local to its entry, so the
   shape alone does not prove that RTE decides the colours. The `ASSUMPTION` `CALENDAR_IDENTIFIED` says
   so; it renames and changes no price, so it does not lower the status.
-- Any other calendar keeps the entry's own id and values, with the `ASSUMPTION`
-  `CALENDAR_ID_LOCAL`: the consumer's observations must use them.
+- Any other calendar keeps its values under the id
+  `open-energy-tariffs/<meta.id>/<calendar id>`, with the `ASSUMPTION`
+  `CALENDAR_ID_SCOPED`. Two entries may use one local id for different signals,
+  so observations of one never price the other. To resolve such a plan, publish
+  the entry's observations under that id, with the entry's own values; a signal
+  that several entries share is published once per entry.
 - Holes and overlaps are checked for every declared value, and reported with it
   (`tempo=red mon,…: 06:00-22:00`).
 - `calendarReferences` lists only the calendar the schedule reads. Intervals

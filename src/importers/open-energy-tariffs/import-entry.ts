@@ -304,7 +304,7 @@ function importOrFail(
   }
   const calendars =
     kind === 'daytype'
-      ? parseCalendars(tariff.calendars, meta.country, timeZone)
+      ? parseCalendars(tariff.calendars, id, meta.country, timeZone)
       : new Map<string, Calendar>();
   const from =
     tariff.validFrom === undefined ? ALWAYS_FROM : localDate(tariff.validFrom, '/tariff/validFrom');
@@ -395,10 +395,12 @@ interface Calendar {
  * `FR_TEMPO` names, only when its whole declaration is that of Tempo and its
  * `sourceUrl` is RTE's: a calendar id is local to its entry, and another
  * signal of the same shape must not be priced with RTE's colours. Any other
- * calendar keeps the entry's own id and values.
+ * calendar keeps its values under an id scoped to the entry, so that the
+ * observations of one entry's calendar never price another entry.
  */
 function parseCalendars(
   value: unknown,
+  entryId: string,
   country: unknown,
   timeZone: string,
 ): ReadonlyMap<string, Calendar> {
@@ -435,7 +437,7 @@ function parseCalendars(
       id,
       path,
       reference: {
-        calendarId: isTempo ? TEMPO.calendarId : id,
+        calendarId: isTempo ? TEMPO.calendarId : `open-energy-tariffs/${entryId}/${id}`,
         dayStartsAt,
         values: [...names.values()],
       },
@@ -457,14 +459,14 @@ function isPublishedByRte(sourceUrl: unknown): boolean {
 /** How the calendar of the plan is named, which decides the observations that match it. */
 function calendarIdentity({ id, path, reference }: Calendar): ConversionFinding {
   const { calendarId, values } = reference;
-  return calendarId === id
+  return calendarId !== TEMPO.calendarId
     ? {
-        code: 'CALENDAR_ID_LOCAL',
+        code: 'CALENDAR_ID_SCOPED',
         category: 'ASSUMPTION',
         path,
         detail:
-          `Calendar "${id}" is not identified as a known one and keeps the id and values of the ` +
-          'entry, which are local to it; only observations published under them apply.',
+          `Calendar "${id}" is not identified as a known one, and its id is local to the entry; ` +
+          `it is named ${calendarId}, and only observations published under that id apply.`,
       }
     : {
         code: 'CALENDAR_IDENTIFIED',
