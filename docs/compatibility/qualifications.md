@@ -11,7 +11,7 @@ The columns answer separate questions, and none stands for another:
 - **OETM can carry**: what a plan and its resolution can express, shown by synthetic cases.
   It does not say that the terms or prices of the real offer were captured.
 - **Complete evidence**: material mechanisms whose whole rule was read in primary documents.
-- **Tested import**: whether a conversion case maps this source to a plan.
+- **Tested import**: conversion cases that read a pinned document of this source.
 - **Adapted reuse**: the right to republish converted or rounded data, as a catalogue does.
 
 | Source | Offer family | OETM can carry | Complete evidence | Tested import | Adapted reuse | Decision |
