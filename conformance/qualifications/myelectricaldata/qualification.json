@@ -1,0 +1,820 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "myelectricaldata",
+  "title": "MyElectricalData price scrapers",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198],
+  "source": {
+    "kind": "DERIVED",
+    "publisher": "MyElectricalData",
+    "uri": "https://github.com/MyElectricalData/myelectricaldata_new",
+    "revision": "commit b911dbf of 2026-12-28",
+    "retrievedOn": "2026-12-29",
+    "format": "Python scrapers that read supplier PDF documents into a database; no published export",
+    "access": "Public source code. The catalogue of a running server was not read.",
+    "provenance": "Prices read in the public documents of five suppliers. A document whose date or layout is unexpected is refused, not guessed. Other suppliers are kept by user contributions."
+  },
+  "rights": {
+    "dataLicence": "No licence stated for the prices; no reuse right is implied",
+    "codeLicence": "Apache-2.0 declared in apps/api/pyproject.toml only; the repository has no licence file",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
+    "detail": "The supplier documents state no reuse right, and the project was asked about both licences without an answer yet. No code or data was copied."
+  },
+  "evidence": [
+    {
+      "id": "offer-guide",
+      "kind": "SECONDARY",
+      "title": "Scrapers: sources, fields and offer types",
+      "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/docs/server-mode/offers/README.md",
+      "revision": "commit b911dbf of 2026-12-28",
+      "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "edf-rules",
+      "kind": "SECONDARY",
+      "title": "EDF: documents and reading rules",
+      "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/docs/server-mode/offers/edf.md",
+      "revision": "commit b911dbf of 2026-12-28",
+      "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "totalenergies-rules",
+      "kind": "SECONDARY",
+      "title": "TotalEnergies: documents and reading rules",
+      "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/docs/server-mode/offers/totalenergies.md",
+      "revision": "commit b911dbf of 2026-12-28",
+      "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "mint-rules",
+      "kind": "SECONDARY",
+      "title": "Mint Énergie: documents and reading rules",
+      "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/docs/server-mode/offers/mint.md",
+      "revision": "commit b911dbf of 2026-12-28",
+      "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "alterna-rules",
+      "kind": "SECONDARY",
+      "title": "Alterna: documents and reading rules",
+      "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/docs/server-mode/offers/alterna.md",
+      "revision": "commit b911dbf of 2026-12-28",
+      "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "scraper-code",
+      "kind": "SECONDARY",
+      "title": "Scraper base class",
+      "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/apps/api/src/services/price_scrapers/base.py",
+      "revision": "commit b911dbf of 2026-12-28",
+      "retrievedOn": "2026-12-29"
+    }
+  ],
+  "families": [
+    {
+      "id": "single-and-peak-off-peak",
+      "title": "Single price, or peak and off-peak prices",
+      "suppliers": ["EDF", "TotalEnergies", "Mint Énergie", "Alterna", "ALPIQ"],
+      "mechanisms": [
+        {
+          "id": "energy-price",
+          "description": "One energy price for all hours",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "resolved-schedule",
+          "mapping": "ENERGY component without condition",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["scraper-code"],
+          "evidenceGaps": ["no scraper fills the field"],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The scrapers never fill the field for the off-peak hours.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Prices including tax only",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First day of each grid, read in the document; no last day",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": ["no last day"],
+          "feature": "effective-dates",
+          "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Indexation, fixed term, credits and surcharges",
+          "material": true,
+          "evidence": ["offer-guide"],
+          "evidenceGaps": ["the scrapers do not read them"],
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No relative price, credit or contract-relative term.",
+              "issues": [140, 208, 21]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The scrapers are careful, but they keep neither the off-peak hours nor the terms that decide the next price."
+    },
+    {
+      "id": "week-end",
+      "title": "Weekend prices",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "weekend-prices",
+          "description": "Weekday and weekend prices, with or without off-peak hours",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "day-of-week-conditions",
+          "mapping": "daysOfWeek and contractTimeBand conditions",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/weekend-and-off-peak-prices"
+            }
+          ]
+        },
+        {
+          "id": "public-holidays",
+          "description": "National holidays priced as weekends",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": ["no field for them"],
+          "mapping": "Neither in the catalogue nor in OETM",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No public-holiday condition.",
+              "issues": [135]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "chosen-weekday",
+          "description": "The weekday picked by the customer",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": ["no field for the day"],
+          "feature": "day-of-week-conditions",
+          "mapping": "The catalogue has one reduced price and no field for the day; one OETM plan per choice",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No choice in the contract document.",
+              "issues": [21]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/days-of-week-weekday-weekend"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Prices including tax only",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First day of each grid, read in the document; no last day",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": ["no last day"],
+          "feature": "effective-dates",
+          "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Indexation, fixed term, credits and surcharges",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": ["the scrapers do not read them"],
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No relative price, credit or contract-relative term.",
+              "issues": [140, 208, 21]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "Public holidays are lost by both the catalogue and OETM."
+    },
+    {
+      "id": "flex",
+      "title": "Two day types announced the day before",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "day-types",
+          "description": "Four prices, by day type and peak or off-peak",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "calendar-value-conditions",
+          "mapping": "Calendar observations and time windows. The catalogue stores the prices in its summer and winter fields, to be read by convention",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Prices including tax only",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First day of each grid, read in the document; no last day",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": ["no last day"],
+          "feature": "effective-dates",
+          "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Indexation, fixed term, credits and surcharges",
+          "material": true,
+          "evidence": ["edf-rules"],
+          "evidenceGaps": ["the scrapers do not read them"],
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No relative price, credit or contract-relative term.",
+              "issues": [140, 208, 21]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The prices are stored in fields named after seasons, and the announced days come from another route that was not read."
+    },
+    {
+      "id": "super-off-peak",
+      "title": "Three time bands",
+      "suppliers": ["TotalEnergies", "Alterna"],
+      "mechanisms": [
+        {
+          "id": "three-bands",
+          "description": "Peak, off-peak and super off-peak prices",
+          "material": true,
+          "evidence": ["totalenergies-rules", "alterna-rules"],
+          "evidenceGaps": ["the third price is left out"],
+          "feature": "first-match-composition",
+          "mapping": "A fixed window before the contract time bands. The catalogue has no field for the third price, which it leaves out",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The third price is not read by the scrapers.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/fixed-window-before-contract-bands"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["scraper-code"],
+          "evidenceGaps": ["no scraper fills the field"],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The scrapers never fill the field for the off-peak hours.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["totalenergies-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["totalenergies-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Prices including tax only",
+          "material": true,
+          "evidence": ["totalenergies-rules"],
+          "evidenceGaps": [
+            "not compared with a supplier document",
+            "only the code and its documentation were read, not a catalogue"
+          ],
+          "mapping": "priceBasis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "validity",
+          "description": "First day of each grid, read in the document; no last day",
+          "material": true,
+          "evidence": ["totalenergies-rules"],
+          "evidenceGaps": ["no last day"],
+          "feature": "effective-dates",
+          "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads this catalogue.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "conditions",
+          "description": "Indexation, fixed term, credits and surcharges",
+          "material": true,
+          "evidence": ["totalenergies-rules"],
+          "evidenceGaps": ["the scrapers do not read them"],
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No relative price, credit or contract-relative term.",
+              "issues": [140, 208, 21]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The catalogue leaves out the super off-peak price, so its two other prices are not the whole offer."
+    }
+  ]
+}

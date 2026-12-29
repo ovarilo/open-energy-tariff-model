@@ -1,0 +1,102 @@
+{
+  "specVersion": "0.1",
+  "id": "seasons-as-dated-versions",
+  "name": "seasons-as-dated-versions",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "seasons-as-dated-versions@2026-04-01",
+      "effective": {
+        "from": "2026-04-01",
+        "to": "2026-11-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "summer",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1700"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seasons-as-dated-versions@2026-11-01",
+      "effective": {
+        "from": "2026-11-01",
+        "to": "2027-04-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "winter",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "seasons-as-dated-versions",
+    "licence": "CC0-1.0"
+  }
+}

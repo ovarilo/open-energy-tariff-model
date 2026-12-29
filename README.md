@@ -127,7 +127,7 @@ component is either supported or not evaluated; the matrix has the full detail.
 | [open-energy-tariffs](docs/sources/open-energy-tariffs.md) importer (a dataset, read as a source) | 8/8     | None                                                                                                                                                                  |
 | OCPI 2.2.1 exporter                                                                               | 34/34   | Subscriptions unsupported (reported, never a session fee); arbitrary precision supported with loss (OCPI numbers); schedule gaps unsupported (a gap stops the export) |
 | OCPI 2.2.1 native passthrough                                                                     | 21/21   | Passthrough only: a native tariff is emitted again byte for byte                                                                                                      |
-| Reference core (validation, resolution, identity)                                                 | 172/172 | 9 features not evaluated, all outside 0.1 (for example demand charges, dynamic prices, tax rates)                                                                     |
+| Reference core (validation, resolution, identity)                                                 | 177/177 | 9 features not evaluated, all outside 0.1 (for example demand charges, dynamic prices, tax rates)                                                                     |
 
 "None" means no reported loss among the features evaluated, not full coverage: each source
 document lists what its format cannot express.

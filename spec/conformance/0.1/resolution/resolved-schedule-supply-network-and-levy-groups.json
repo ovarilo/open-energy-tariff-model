@@ -1,0 +1,63 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "supply-network-and-levy-groups",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1850",
+      "versionId": "supply-network-and-levy-groups@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "supply-energy",
+          "price": "0.1200"
+        },
+        {
+          "groupId": "network",
+          "elementId": "network-energy",
+          "price": "0.0500"
+        },
+        {
+          "groupId": "levies",
+          "elementId": "levy-energy",
+          "price": "0.0150"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["supply-network-and-levy-groups@2026-01-01"],
+  "subscriptions": [
+    {
+      "versionId": "supply-network-and-levy-groups@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "supply-fixed",
+      "price": "20.00",
+      "period": "YEAR",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "supply-network-and-levy-groups@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "network-fixed",
+      "price": "110.00",
+      "period": "YEAR",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

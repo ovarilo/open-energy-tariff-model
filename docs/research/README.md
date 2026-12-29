@@ -15,6 +15,7 @@ the licences and `path:line` evidence. The cross-project comparison is in
 | [ratebook.md](ratebook.md) | US tariff schema, engine and URDB-derived dataset | `d6acd29` (`v0.2.0`) | Apache-2.0 | CC0-1.0 |
 | [edf-simulateur-prix.md](edf-simulateur-prix.md) | Browser comparator of 141 French offers, Tempo/EJP calendars | `fedfe3f` (no release) | GPL-3.0 | GPL-3.0; spot series CC BY 4.0 |
 | [french-tariff-data.md](french-tariff-data.md) | CRE TRV history, VAT/excise, Tempo and EJP rules, RTE Tempo API | CRE CSVs downloaded 2026-11-30 (sha256 in note) | n/a | CRE: no named licence, reproduction with integrity clause; RTE CGU; Jour Tempo: Licence Ouverte 2.0 |
+| [french-retail-offers.md](french-retail-offers.md) | Market offers of five French suppliers, Boncourant and MyElectricalData, against OETM | documents of 2026, read in December 2026; MyElectricalData `b911dbf` | MyElectricalData: Apache-2.0 in one metadata file, no LICENSE | Supplier documents: none stated; Boncourant: Licence Ouverte 2.0, upstream scope unknown |
 | [ocpi-tariffs.md](ocpi-tariffs.md) | OCPI 2.2.1 Tariffs module and the `ocpi-tariffs` crate | spec `v2.2.1-d2` (`d7d82b6`); crate `0.54.0` | crate: MIT OR Apache-2.0; OpenAPI repo: no licence | Spec: CC BY-ND 4.0 |
 
 ## Re-check of 2026-12-21

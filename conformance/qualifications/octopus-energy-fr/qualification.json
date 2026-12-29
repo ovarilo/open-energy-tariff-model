@@ -1,0 +1,475 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "octopus-energy-fr",
+  "title": "Octopus Energy France offers for households",
+  "specVersion": "0.1",
+  "assessedOn": "2026-12-29",
+  "issues": [195, 198],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "Octopus Energy France",
+    "uri": "https://a.storyblok.com/f/151412/x/f9e6edf063/grille-tarifaire-eco-fixe-aout-26-base.pdf",
+    "revision": "documents dated August to December 2026",
+    "retrievedOn": "2026-12-29",
+    "format": "PDF documents, one or more per offer",
+    "access": "Public download without an account.",
+    "provenance": "Market offers of Octopus Energy France."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the documents read; no reuse right is implied",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
+    "detail": "The documents inform customers. Nothing read allows a catalogue to republish the grids. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "eco-base",
+      "kind": "PRIMARY",
+      "title": "Eco fixe, single price, grid",
+      "uri": "https://a.storyblok.com/f/151412/x/f9e6edf063/grille-tarifaire-eco-fixe-aout-26-base.pdf",
+      "revision": "from 2026-08-12; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-25"
+    },
+    {
+      "id": "eco-peak",
+      "kind": "PRIMARY",
+      "title": "Eco fixe, off-peak hours, grid",
+      "uri": "https://a.storyblok.com/f/151412/x/d505811345/grille-tarifaire-ecofixe-aout-26-hphc.pdf",
+      "revision": "August 2026; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-18"
+    },
+    {
+      "id": "cocon-base",
+      "kind": "PRIMARY",
+      "title": "Cocon saisonnalisé, single price, grid",
+      "uri": "https://a.storyblok.com/f/151412/x/e7ba241463/grille-tarifaire-cocon_saisonnalise_base_nov26_b.pdf",
+      "revision": "from 2026-11-16; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-23"
+    },
+    {
+      "id": "cocon-peak",
+      "kind": "PRIMARY",
+      "title": "Cocon saisonnalisé, off-peak hours, grid",
+      "uri": "https://a.storyblok.com/f/151412/x/82c5f363e2/grille-tarifaire-cocon_saisonnalise_hphc_nov26_b.pdf",
+      "revision": "November 2026; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "go-grid",
+      "kind": "PRIMARY",
+      "title": "Octopus Go fixe, grid",
+      "uri": "https://a.storyblok.com/f/151412/x/a632975ed6/grille-tarifaire-octopus_go_fixe_dec26.pdf",
+      "revision": "from 2026-12-07; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-28"
+    }
+  ],
+  "families": [
+    {
+      "id": "seasonal",
+      "title": "Winter and summer prices, single price or off-peak hours, fixed for two years",
+      "suppliers": ["Octopus Energy France"],
+      "mechanisms": [
+        {
+          "id": "recurring-seasons",
+          "description": "Winter prices from November to March and summer prices from April to October, every year",
+          "material": true,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "version-change",
+          "mapping": "One dated version per season: every season written resolves, the yearly rule does not",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No yearly recurring date condition.",
+              "issues": [131]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasons-as-dated-versions"
+            }
+          ]
+        },
+        {
+          "id": "season-and-off-peak",
+          "description": "Peak and off-peak prices in each season",
+          "material": true,
+          "evidence": ["eco-peak", "cocon-peak"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "contract-time-bands",
+          "mapping": "Contract time bands in each dated version",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["eco-peak", "cocon-peak"],
+          "evidenceGaps": ["who sets the hours is not stated"],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grids both excluding and including tax",
+          "material": true,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-term",
+          "description": "Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews",
+          "material": true,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [],
+          "feature": "contract-segments",
+          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract, and no rule for who subscribed when.",
+              "issues": [21, 138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tax-pass-through",
+          "description": "Tax, network tariff and market-mechanism changes apply as soon as they come into force",
+          "material": true,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [],
+          "feature": "tax-rates",
+          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "referral-credit",
+          "description": "Credit for referring another customer, unlimited",
+          "material": false,
+          "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No credit outside energy and subscription.",
+              "issues": []
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The seasons recur every year, which OETM cannot state, and the fixed term runs from each contract."
+    },
+    {
+      "id": "peak-off-peak-fixed",
+      "title": "Peak and off-peak prices fixed for two years (Go)",
+      "suppliers": ["Octopus Energy France"],
+      "mechanisms": [
+        {
+          "id": "peak-off-peak-prices",
+          "description": "Two energy prices, peak and off-peak",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "contract-time-bands",
+          "mapping": "ENERGY components conditioned by contract time band",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Off-peak hours set by the network operator for each delivery point",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": ["who sets the hours is not stated"],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "The hours must come from the contract or the meter.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "description": "Monthly fixed charge, one amount per subscribed power",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "Subscription and, for some offers, energy price depend on the subscribed power",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Grids both excluding and including tax",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [
+            "read as extracted text, so the layout of the price table is not checked"
+          ],
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "price-term",
+          "description": "Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [],
+          "feature": "contract-segments",
+          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract, and no rule for who subscribed when.",
+              "issues": [21, 138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tax-pass-through",
+          "description": "Tax, network tariff and market-mechanism changes apply as soon as they come into force",
+          "material": true,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [],
+          "feature": "tax-rates",
+          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "referral-credit",
+          "description": "Credit for referring another customer, unlimited",
+          "material": false,
+          "evidence": ["go-grid"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No credit outside energy and subscription.",
+              "issues": []
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The published prices resolve. The fixed term runs from each contract, taxes can change during it, and the off-peak hours are not in the document."
+    }
+  ]
+}

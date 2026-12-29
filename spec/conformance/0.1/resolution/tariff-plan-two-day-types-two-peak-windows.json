@@ -1,0 +1,163 @@
+{
+  "specVersion": "0.1",
+  "id": "two-day-types-two-peak-windows",
+  "name": "two-day-types-two-peak-windows",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "SYNTHETIC_DAY_TYPES",
+      "dayStartsAt": "00:00",
+      "values": ["NORMAL", "ALERT"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "two-day-types-two-peak-windows@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "normal-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "SYNTHETIC_DAY_TYPES",
+                  "value": "NORMAL"
+                },
+                "timeWindows": [
+                  {
+                    "start": "08:00",
+                    "end": "13:00"
+                  },
+                  {
+                    "start": "18:00",
+                    "end": "20:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            },
+            {
+              "id": "normal-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "SYNTHETIC_DAY_TYPES",
+                  "value": "NORMAL"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "08:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "18:00"
+                  },
+                  {
+                    "start": "20:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1600"
+                }
+              ]
+            },
+            {
+              "id": "alert-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "SYNTHETIC_DAY_TYPES",
+                  "value": "ALERT"
+                },
+                "timeWindows": [
+                  {
+                    "start": "08:00",
+                    "end": "13:00"
+                  },
+                  {
+                    "start": "18:00",
+                    "end": "20:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.7500"
+                }
+              ]
+            },
+            {
+              "id": "alert-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "SYNTHETIC_DAY_TYPES",
+                  "value": "ALERT"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "08:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "18:00"
+                  },
+                  {
+                    "start": "20:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "two-day-types-two-peak-windows",
+    "licence": "CC0-1.0"
+  }
+}

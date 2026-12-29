@@ -1,0 +1,107 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "fixed-window-before-contract-bands",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "02:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T02:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "fixed-window-before-contract-bands@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.1500"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "02:00",
+      "endTime": "06:00",
+      "start": "2026-08-01T02:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1200",
+      "versionId": "fixed-window-before-contract-bands@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "super-off-peak",
+          "price": "0.1200"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "06:00",
+      "endTime": "07:00",
+      "start": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T07:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "fixed-window-before-contract-bands@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.1500"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "07:00",
+      "endTime": "23:00",
+      "start": "2026-08-01T07:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T23:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2300",
+      "versionId": "fixed-window-before-contract-bands@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "peak",
+          "price": "0.2300"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "23:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T23:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "fixed-window-before-contract-bands@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.1500"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["fixed-window-before-contract-bands@2026-01-01"],
+  "subscriptions": [
+    {
+      "versionId": "fixed-window-before-contract-bands@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "subscription",
+      "price": "15.00",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}
