@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "id": "fr-national-synthetic-tempo-6-kva",
+    "schemaVersion": "1",
+    "country": "FR",
+    "provider": "Synthetic",
+    "plan": "Synthetic Tempo 6 kVA",
+    "currency": "EUR",
+    "timezone": "Europe/Paris",
+    "source": "manual",
+    "license": "CC0-1.0",
+    "updated": "2026-12-22",
+    "notes": "Synthetic fixture with invented prices, not a real offer. Translated from the CC0-1.0 Tempo conformance cases of the Open Energy Tariff Model (ovarilo/open-energy-tariff-model, spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json, version 2026-02-01)."
+  },
+  "tariff": {
+    "kind": "daytype",
+    "validFrom": "2026-02-01",
+    "supply": { "daily": 0.503 },
+    "calendars": [
+      {
+        "id": "tempo",
+        "name": "Tempo (RTE)",
+        "values": ["blue", "white", "red"],
+        "dayStartsAt": "06:00",
+        "sourceUrl": "https://www.services-rte.com/fr/visualisez-les-donnees-publiees-par-rte/calendrier-des-offres-de-fourniture-de-type-tempo.html"
+      }
+    ],
+    "import": {
+      "bands": [
+        { "id": "blue-hc", "name": "Bleu Heures Creuses", "role": "offpeak", "rate": 0.12 },
+        { "id": "blue-hp", "name": "Bleu Heures Pleines", "role": "shoulder", "rate": 0.15 },
+        { "id": "white-hc", "name": "Blanc Heures Creuses", "role": "offpeak", "rate": 0.144 },
+        { "id": "white-hp", "name": "Blanc Heures Pleines", "role": "shoulder", "rate": 0.185 },
+        { "id": "red-hc", "name": "Rouge Heures Creuses", "role": "offpeak", "rate": 0.156 },
+        { "id": "red-hp", "name": "Rouge Heures Pleines", "role": "peak", "rate": 0.6 }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "blue-hc",
+          "dayType": { "calendar": "tempo", "values": ["blue"] }
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "blue-hp",
+          "dayType": { "calendar": "tempo", "values": ["blue"] }
+        },
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "white-hc",
+          "dayType": { "calendar": "tempo", "values": ["white"] }
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "white-hp",
+          "dayType": { "calendar": "tempo", "values": ["white"] }
+        },
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "red-hc",
+          "dayType": { "calendar": "tempo", "values": ["red"] }
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "red-hp",
+          "dayType": { "calendar": "tempo", "values": ["red"] }
+        }
+      ]
+    }
+  }
+}

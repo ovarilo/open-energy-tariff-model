@@ -131,6 +131,10 @@ the attribution path), the EDF Tarif Bleu HP/HC
 interval, export and controlled load, or with one-minute holes (`other`), a
 Taipower seasonal entry (`other`), and the `tou` tariff of the upstream SDK
 test `packages/sdk-js/cost.test.mjs` (MIT code) wrapped in an entry.
+`fr-tempo-6-kva.synthetic.json` is the `daytype` fixture this project wrote for
+upstream from its own Tempo example (`packages/sdk-js/fixtures/daytype/`,
+CC0-1.0), reformatted only, and `fr-tempo-6-kva.cases.synthetic.json` holds the
+expected prices and gaps that go with it.
 
 ### `sources/open-energy-tariffs/gaps/` (synthetic, experimental)
 
@@ -235,7 +239,7 @@ files; they check the SHA-256 first and transform the data in memory only.
 ### open-energy-tariffs catalogue (`bun run test:open-energy-tariffs-release`)
 
 - **Source:** a clone of https://github.com/botts7/open-energy-tariffs, last
-  run at `2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7` (2026-12-08).
+  run at `3d2dafd202e3285ffa4f2dc8ffda46b38aa9d84d` (2026-12-29).
 - **Licence:** per entry; most entries are `license: "other"` (AER CDR, CRE,
   Taipower…), so the catalogue is not redistributed.
 - **Run:**
@@ -247,10 +251,10 @@ files; they check the SHA-256 first and transform the data in memory only.
 
 - **What it checks:** every entry under `tariffs/` gives a schema-valid
   conversion report, every plan is schema- and semantically valid, and every
-  refusal is a documented one, and no entry is `LOSSLESS` (the caller's tax
-  basis sets every price). It prints the status and finding counts of the run
-  and asserts those measured at the pin: 10,951 entries, 0 `LOSSLESS`, 10,914
-  `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2 `SEASONAL_RATES`).
+  refusal is a documented one. It also checks the eight EDF Tempo entries one by
+  one, prices included. It prints the status and finding counts of the run
+  and asserts those measured at the pin: 11,407 entries, 1,343 `LOSSLESS`,
+  10,027 `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2 `SEASONAL_RATES`).
 
 ## History of this directory
 
