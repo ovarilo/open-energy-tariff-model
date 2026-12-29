@@ -4,6 +4,8 @@
 // not listed here. Update this list on purpose, never to make a check pass.
 export type {
   Bo4eImportOptions,
+  BoncourantImportOptions,
+  BoncourantOfferSelection,
   CalendarChange,
   CalendarDayObservation,
   CalendarObservationProvider,

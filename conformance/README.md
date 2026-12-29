@@ -29,7 +29,7 @@ which walks through the Gladys importer as a worked example.
 with the options `key` and `kva`, and compares the plans with the worked
 examples of [`spec/examples/0.1/`](../spec/examples/0.1/).
 
-The five other source importers have one directory each, with the source
+The six other source importers have one directory each, with the source
 documents written for their cases under `documents/` and the expected plans,
 written by hand from the mapping in `docs/sources/<source>.md`, under
 `plans/`; a case may also read a fixture of `fixtures/sources/`:
@@ -43,6 +43,9 @@ written by hand from the mapping in `docs/sources/<source>.md`, under
   which the catalogue does not state.
 - `sources/bo4e/`: BO4E `Tarifpreisblatt` documents and a mako product;
   options `timeZone` and `priceBasis`, which standard BO4E does not state.
+- `sources/boncourant/`: the Boncourant household CSV; options `network`,
+  `subscribedPowerKva`, `option`, `supplier` and `offer`, which select one
+  offer. The converter reads the raw text.
 
 `sources/ocpi-2.2.1/` imports OCPI 2.2.1 Tariff objects written for these
 cases: one file per case under `tariffs/` (the time-zone cases and the replay

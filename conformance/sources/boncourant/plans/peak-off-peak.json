@@ -1,0 +1,82 @@
+{
+  "specVersion": "0.1",
+  "id": "boncourant/enedis/Fournisseur%20Exemple/Offre%20Fixe/hp_hc/6kVA",
+  "provider": {
+    "name": "Fournisseur Exemple"
+  },
+  "name": "Offre Fixe",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "boncourant/enedis/Fournisseur%20Exemple/Offre%20Fixe/hp_hc/6kVA@2026-10-04",
+      "effective": {
+        "from": "2026-10-04",
+        "to": "2026-10-26"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-peak",
+              "conditions": {
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2100"
+                }
+              ]
+            },
+            {
+              "id": "energy-off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1600"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.90",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "boncourant/offres-particuliers",
+    "sourceId": "enedis/Fournisseur%20Exemple/Offre%20Fixe/hp_hc/6kVA",
+    "licence": "etalab-2.0",
+    "attribution": "Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé du 2026-10-25",
+    "notes": [
+      "Distribution network: enedis.",
+      "The file has no column for discounts, eligibility, contract term or fees."
+    ]
+  }
+}

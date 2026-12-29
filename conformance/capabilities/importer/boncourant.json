@@ -1,0 +1,69 @@
+{
+  "component": "importer/boncourant",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "boncourant",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/boncourant/manifest.json",
+  "claims": {
+    "contract-time-bands": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/peak-off-peak"]
+    },
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/single-price"]
+    },
+    "currency": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    },
+    "data-licence": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/indexed-price"]
+    },
+    "exclusive-composition": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/peak-off-peak"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/single-price"]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "refusal/no-energy-price",
+        "refusal/ambiguous-offer",
+        "refusal/offer-not-found",
+        "refusal/professional-file"
+      ]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    },
+    "tariff-plan": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/single-price"]
+    }
+  }
+}

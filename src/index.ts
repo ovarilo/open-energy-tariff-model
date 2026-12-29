@@ -187,6 +187,15 @@ export {
   type EnergieIdTariffImportOptions,
 } from './importers/energieid/index.ts';
 export {
+  BONCOURANT_HOUSEHOLD_FORMAT,
+  BONCOURANT_LICENCE,
+  boncourantReportSource,
+  importBoncourantOffer,
+  listBoncourantOffers,
+  type BoncourantImportOptions,
+  type BoncourantOfferSelection,
+} from './importers/boncourant/index.ts';
+export {
   OPEN_ENERGY_TARIFFS_EXTENSION,
   OPEN_ENERGY_TARIFFS_V1_FORMAT,
   importOpenEnergyTariffsEntry,

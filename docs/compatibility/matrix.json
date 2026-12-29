@@ -48,6 +48,19 @@
       }
     },
     {
+      "component": "importer/boncourant",
+      "scope": {
+        "kind": "source",
+        "source": "boncourant",
+        "direction": "import"
+      },
+      "manifest": "conformance/sources/boncourant/manifest.json",
+      "cases": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    {
       "component": "importer/energieid",
       "scope": {
         "kind": "source",
@@ -163,6 +176,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -224,6 +241,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -276,6 +297,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -341,6 +366,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -399,6 +428,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -461,6 +494,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -517,6 +554,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -569,6 +610,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -631,6 +676,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -689,6 +738,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -742,6 +795,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/zweitarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/peak-off-peak"
           ]
         },
         "importer/energieid": {
@@ -806,6 +865,12 @@
           "evidence": [
             "conversion/leistungspreis",
             "conversion/mako-product"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/single-price"
           ]
         },
         "importer/energieid": {
@@ -876,6 +941,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -932,6 +1001,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/eintarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
           ]
         },
         "importer/energieid": {
@@ -994,6 +1069,12 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
+          ]
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1051,6 +1132,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1130,6 +1215,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1192,6 +1281,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/eintarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
           ]
         },
         "importer/energieid": {
@@ -1265,6 +1360,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1320,6 +1419,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1371,6 +1474,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1434,6 +1541,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1487,6 +1598,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/eintarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/indexed-price"
           ]
         },
         "importer/energieid": {
@@ -1557,6 +1674,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1609,6 +1730,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/eintarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/peak-off-peak"
           ]
         },
         "importer/energieid": {
@@ -1673,6 +1800,12 @@
           "evidence": [
             "conversion/leistungspreis",
             "refusal/peak-alone"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/single-price"
           ]
         },
         "importer/energieid": {
@@ -1744,6 +1877,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
@@ -1811,6 +1948,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -1864,6 +2005,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -1928,6 +2073,10 @@
             "conversion/eintarif",
             "conversion/zweitarif"
           ]
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         },
         "importer/energieid": {
           "status": "SUPPORTED",
@@ -1994,6 +2143,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2069,6 +2222,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2120,6 +2277,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2178,6 +2339,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2230,6 +2395,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2288,6 +2457,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2343,6 +2516,12 @@
         "importer/bo4e": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
+          ]
         },
         "importer/energieid": {
           "status": "SUPPORTED",
@@ -2407,6 +2586,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2465,6 +2648,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2516,6 +2703,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2577,6 +2768,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2631,6 +2826,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2690,6 +2889,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2744,6 +2947,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -2809,6 +3016,15 @@
           "evidence": [
             "refusal/no-time-zone",
             "refusal/peak-alone"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "refusal/ambiguous-offer",
+            "refusal/no-energy-price",
+            "refusal/offer-not-found",
+            "refusal/professional-file"
           ]
         },
         "importer/energieid": {
@@ -2888,6 +3104,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -2943,6 +3163,12 @@
         "importer/bo4e": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
+          ]
         },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
@@ -3005,6 +3231,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/eintarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
           ]
         },
         "importer/energieid": {
@@ -3074,6 +3306,10 @@
             "conversion/quartal-halbjahr"
           ]
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
@@ -3133,6 +3369,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -3187,6 +3427,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -3250,6 +3494,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -3302,6 +3550,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -3359,6 +3611,12 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/eintarif"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/single-price"
           ]
         },
         "importer/energieid": {
@@ -3422,6 +3680,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -3473,6 +3735,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -3528,6 +3794,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -3606,6 +3876,10 @@
             "conversion/eintarif"
           ]
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
@@ -3671,6 +3945,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },
@@ -3741,6 +4019,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -3798,6 +4080,10 @@
           "status": "NOT_EVALUATED",
           "evidence": []
         },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
           "evidence": []
@@ -3849,6 +4135,10 @@
           "evidence": []
         },
         "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
           "status": "NOT_EVALUATED",
           "evidence": []
         },

@@ -1,0 +1,293 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "boncourant",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/single-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "tariff-plan",
+        "currency",
+        "decimal-values",
+        "plan-versions",
+        "subscribed-power",
+        "subscription-component",
+        "data-licence",
+        "conversion-report",
+        "finding-categories"
+      ],
+      "specSections": ["3.2", "3.6", "4.3", "4.7", "12.2"],
+      "description": "An offer read four times with one price change: two versions of dated readings, and no price for the days between the two readings that differ.",
+      "input": {
+        "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "6",
+          "option": "base",
+          "supplier": "Fournisseur Exemple",
+          "offer": "Offre Fixe"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "EFFECTIVE_DATES_FROM_READINGS",
+            "category": "MISSING_DATA",
+            "path": "/0/date_releve"
+          },
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/date_releve"
+          },
+          {
+            "code": "GREEN_SHARE_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/0/offre_verte"
+          },
+          {
+            "code": "REGULATED_COMPARISON_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/0/trv_grille_date_effet"
+          },
+          {
+            "code": "REUSE_AGREEMENT_NOT_SEEN",
+            "category": "LICENSING"
+          }
+        ],
+        "output": "plans/single-price.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/peak-off-peak",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["contract-time-bands", "exclusive-composition"],
+      "specSections": ["4.6", "7.2", "7.4"],
+      "description": "Peak and off-peak prices whose hours come from the contract, since the file has none.",
+      "input": {
+        "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "6",
+          "option": "hp_hc",
+          "supplier": "Fournisseur Exemple",
+          "offer": "Offre Fixe"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "EFFECTIVE_DATES_FROM_READINGS",
+            "category": "MISSING_DATA",
+            "path": "/2/date_releve"
+          },
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/2/date_releve"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION",
+            "path": "/2/option"
+          },
+          {
+            "code": "GREEN_SHARE_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/2/offre_verte"
+          },
+          {
+            "code": "REGULATED_COMPARISON_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/2/trv_grille_date_effet"
+          },
+          {
+            "code": "REUSE_AGREEMENT_NOT_SEEN",
+            "category": "LICENSING"
+          }
+        ],
+        "output": "plans/peak-off-peak.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/indexed-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates"],
+      "specSections": ["4.3", "12.3"],
+      "description": "An offer missing from one reading, whose price type is first empty, then indexed: a version on each side of the missing reading, and the unstated price evolution reported.",
+      "input": {
+        "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "6",
+          "option": "base",
+          "supplier": "Énergie Fictive, SA",
+          "offer": "Offre \"Verte\""
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "EFFECTIVE_DATES_FROM_READINGS",
+            "category": "MISSING_DATA",
+            "path": "/3/date_releve"
+          },
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/3/date_releve"
+          },
+          {
+            "code": "PRICE_TYPE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/3/type_prix"
+          },
+          {
+            "code": "PRICE_EVOLUTION_NOT_CARRIED",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/14/type_prix"
+          },
+          {
+            "code": "GREEN_SHARE_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/3/offre_verte"
+          },
+          {
+            "code": "REGULATED_COMPARISON_NOT_CARRIED",
+            "category": "DISPLAY_FIELD",
+            "path": "/3/trv_grille_date_effet"
+          },
+          {
+            "code": "REUSE_AGREEMENT_NOT_SEEN",
+            "category": "LICENSING"
+          }
+        ],
+        "output": "plans/indexed-price.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "refusal/no-energy-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["9.4", "12.1"],
+      "description": "An offer the file lists without any energy price is refused, not priced at zero.",
+      "input": {
+        "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "6",
+          "option": "base",
+          "supplier": "Fournisseur Exemple",
+          "offer": "Offre Super Creuses"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "NO_ENERGY_PRICE",
+            "category": "MISSING_DATA",
+            "path": "/4/prix_kwh_base_ttc_eur"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/ambiguous-offer",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["12.1"],
+      "description": "Two rows give one offer two prices on the same date; neither is chosen.",
+      "input": {
+        "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "6",
+          "option": "base",
+          "supplier": "Énergie Fictive, SA",
+          "offer": "Offre Double"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "AMBIGUOUS_OFFER",
+            "category": "MISSING_DATA",
+            "path": "/6/offre"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/offer-not-found",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["12.1"],
+      "description": "No row of the file matches the selected offer.",
+      "input": {
+        "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "12",
+          "option": "base",
+          "supplier": "Fournisseur Exemple",
+          "offer": "Offre Fixe"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "OFFER_NOT_FOUND",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/professional-file",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["12.1"],
+      "description": "A file with other columns, such as the professional one, is refused: its amounts are annual.",
+      "input": {
+        "document": "documents/other-columns.csv",
+        "options": {
+          "network": "enedis",
+          "subscribedPowerKva": "6",
+          "option": "base",
+          "supplier": "Fournisseur Exemple",
+          "offer": "Offre Pro"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "NOT_A_BONCOURANT_HOUSEHOLD_FILE",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -9,7 +9,7 @@ Every file under `fixtures/` is synthetic data written by this project and is
 dedicated to the public domain under
 [CC0-1.0](../LICENSES/CC0-1.0.txt), except the files listed below. This
 covers the synthetic Gladys v1- and v2-shape inputs, the synthetic
-calendars, the native OCPI tariff, the research fixtures and the example
+Boncourant survey, the synthetic calendars, the native OCPI tariff, the research fixtures and the example
 `tempo:refresh` subscriptions.
 
 ## Licence Ouverte / Etalab 2.0 (exceptions)
@@ -84,7 +84,7 @@ importer's attribution path.
 ## No other third-party data
 
 No file under `fixtures/` contains CRE tariff values, data from the Gladys
-energy-contracts repository, or an open-energy-tariffs entry other than the
+energy-contracts repository or the Boncourant survey, or an open-energy-tariffs entry other than the
 two above. Tests that check the code against those sources
 read the files from outside the repository; see
 [README.md](README.md#real-sources-used-by-gated-tests).

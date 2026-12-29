@@ -124,6 +124,7 @@ component is either supported or not evaluated; the matrix has the full detail.
 | [tariff-core](docs/sources/tariff-core.md) importer                                               | 7/7     | Unknown prices supported with loss                                                                                                                                    |
 | [BO4E / mako](docs/sources/bo4e.md) importer                                                      | 8/8     | None                                                                                                                                                                  |
 | [EnergieID energy-cost](docs/sources/energieid.md) importer                                       | 7/7     | None                                                                                                                                                                  |
+| [Boncourant household survey](docs/sources/boncourant.md) importer (a dataset, read as a source)  | 7/7     | Every plan supported with loss: the file dates its readings, not the prices                                                                                           |
 | [open-energy-tariffs](docs/sources/open-energy-tariffs.md) importer (a dataset, read as a source) | 8/8     | None                                                                                                                                                                  |
 | OCPI 2.2.1 exporter                                                                               | 34/34   | Subscriptions unsupported (reported, never a session fee); arbitrary precision supported with loss (OCPI numbers); schedule gaps unsupported (a gap stops the export) |
 | OCPI 2.2.1 native passthrough                                                                     | 21/21   | Passthrough only: a native tariff is emitted again byte for byte                                                                                                      |
@@ -205,5 +206,5 @@ Commits, tests first, synthetic fixtures only. Decisions are recorded as
 | Copied upstream examples (EnergieID, open-energy-tariffs) | Their upstream licence              |
 
 Exceptions are listed in [fixtures/LICENSE.md](fixtures/LICENSE.md). Real tariff data (CRE,
-Gladys) is not redistributed: opt-in tests read it from downloaded files. OCPI is a conceptual
+Gladys, Boncourant) is not redistributed: opt-in tests read it from downloaded files. OCPI is a conceptual
 reference only; no OCPI text is copied. Details: [docs/licensing.md](docs/licensing.md).

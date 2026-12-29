@@ -48,6 +48,15 @@
       "uri": "https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.schema.json",
       "revision": "version 2026-12-27; text extraction",
       "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "household-file",
+      "kind": "SECONDARY",
+      "title": "Household file",
+      "uri": "https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.csv",
+      "revision": "readings from 2026-11-06 to 2026-12-27",
+      "retrievedOn": "2026-12-29",
+      "sha256": "a804b948d097a04dea302e70d692b3c1b011af325a57c75c5968a059ee74c518"
     }
   ],
   "families": [
@@ -60,18 +69,12 @@
           "id": "energy-price",
           "description": "One energy price for all hours",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -83,8 +86,8 @@
           "id": "subscription",
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -92,11 +95,6 @@
             {
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
-              "issues": []
-            },
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
               "issues": []
             }
           ],
@@ -111,18 +109,12 @@
           "id": "contracted-power",
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -134,17 +126,11 @@
           "id": "tax-basis",
           "description": "Prices including tax",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -173,8 +159,11 @@
           "id": "price-type",
           "description": "Fixed or indexed price, with its formula and term",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["no formula, term or reference tariff"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": [
+            "no formula, term or reference tariff",
+            "the label is empty in every row read"
+          ],
           "feature": "version-change",
           "mapping": "A nullable label; no formula, no term, no reference tariff",
           "outcome": "PARTIAL",
@@ -240,18 +229,12 @@
           "id": "peak-off-peak-prices",
           "description": "Two energy prices, peak and off-peak",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -268,13 +251,7 @@
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the files have no hours",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -286,8 +263,8 @@
           "id": "subscription",
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -295,11 +272,6 @@
             {
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
-              "issues": []
-            },
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
               "issues": []
             }
           ],
@@ -314,18 +286,12 @@
           "id": "contracted-power",
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -337,17 +303,11 @@
           "id": "tax-basis",
           "description": "Prices including tax",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads these files.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -376,8 +336,11 @@
           "id": "price-type",
           "description": "Fixed or indexed price, with its formula and term",
           "material": true,
-          "evidence": ["household-schema"],
-          "evidenceGaps": ["no formula, term or reference tariff"],
+          "evidence": ["household-schema", "household-file"],
+          "evidenceGaps": [
+            "no formula, term or reference tariff",
+            "the label is empty in every row read"
+          ],
           "feature": "version-change",
           "mapping": "A nullable label; no formula, no term, no reference tariff",
           "outcome": "PARTIAL",
@@ -433,9 +396,9 @@
           "id": "other-bands",
           "description": "Weekend, day-type, seasonal and super off-peak prices",
           "material": false,
-          "evidence": ["dataset-page"],
-          "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
-          "mapping": "Outside the survey, which covers single price and peak or off-peak only",
+          "evidence": ["dataset-page", "household-file"],
+          "evidenceGaps": ["not compared with a supplier document"],
+          "mapping": "The file lists such offers without an energy price; the importer refuses them",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {

@@ -55,6 +55,7 @@ Assessed on 2026-12-29 (#195, #198).
 | `dataset-page` | SECONDARY | [Dataset page](https://boncourant.fr/data/offres-fourniture-electricite) | readings from 2026-09-08 to 2026-12-27; text extraction | none | 2026-12-28 |
 | `data-package` | SECONDARY | [datapackage.json](https://boncourant.fr/data/offres-fourniture-electricite/datapackage.json) | version 2026-12-27; text extraction | none | 2026-12-28 |
 | `household-schema` | SECONDARY | [Table schema of the household file](https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.schema.json) | version 2026-12-27; text extraction | none | 2026-12-29 |
+| `household-file` | SECONDARY | [Household file](https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.csv) | readings from 2026-11-06 to 2026-12-27 | `a804b948d097…` | 2026-12-29 |
 
 ### Households, single price
 
@@ -68,22 +69,19 @@ Blockers:
 
 - semantics: price-type is PARTIAL
 - semantics: conditions is UNSUPPORTED
-- evidence: energy-price: relies on secondary household-schema
+- evidence: energy-price: relies on secondary household-schema, household-file
 - evidence: energy-price: not compared with a supplier document
-- evidence: energy-price: the rows were not downloaded
-- evidence: subscription: relies on secondary household-schema
+- evidence: subscription: relies on secondary household-schema, household-file
 - evidence: subscription: not compared with a supplier document
-- evidence: subscription: the rows were not downloaded
-- evidence: contracted-power: relies on secondary household-schema
+- evidence: contracted-power: relies on secondary household-schema, household-file
 - evidence: contracted-power: not compared with a supplier document
-- evidence: contracted-power: the rows were not downloaded
-- evidence: tax-basis: relies on secondary household-schema
+- evidence: tax-basis: relies on secondary household-schema, household-file
 - evidence: tax-basis: not compared with a supplier document
-- evidence: tax-basis: the rows were not downloaded
 - evidence: validity: relies on secondary household-schema
 - evidence: validity: only the reading date is given
-- evidence: price-type: relies on secondary household-schema
+- evidence: price-type: relies on secondary household-schema, household-file
 - evidence: price-type: no formula, term or reference tariff
+- evidence: price-type: the label is empty in every row read
 - evidence: conditions: relies on secondary household-schema, dataset-page
 - evidence: conditions: no column for them
 - evidence: no file hash for dataset-page, household-schema
@@ -92,12 +90,12 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `energy-price`: One energy price for all hours | yes | incomplete (household-schema) | ENERGY component without condition (`resolved-schedule`) | LOSSLESS | - | - | No importer reads these files. | - | `resolution/base` |
-| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (household-schema) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these files. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
-| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (household-schema) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these files. | - | `resolution/subscription-at-another-power` |
-| `tax-basis`: Prices including tax | yes | incomplete (household-schema) | priceBasis | LOSSLESS | - | - | No importer reads these files. | - | `resolution/base` |
+| `energy-price`: One energy price for all hours | yes | incomplete (household-schema, household-file) | ENERGY component without condition (`resolved-schedule`) | LOSSLESS | - | - | - | - | `resolution/base` |
+| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (household-schema, household-file) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | - | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
+| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (household-schema, household-file) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
+| `tax-basis`: Prices including tax | yes | incomplete (household-schema, household-file) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First and last day of each price | yes | incomplete (household-schema) | The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema, household-file) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
 | `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No credit, and no condition on the customer or the contract. (#208, #138) | - | - | - | - |
 | `offer-identity`: Stable identity of an offer and address of the document that states its price | no | incomplete (household-schema) | Supplier and offer names only, so an offer renamed or revised cannot be told apart | UNSUPPORTED | One provenance instant and source per plan. (#95) | - | - | - | - |
 
@@ -113,24 +111,21 @@ Blockers:
 
 - semantics: price-type is PARTIAL
 - semantics: conditions is UNSUPPORTED
-- evidence: peak-off-peak-prices: relies on secondary household-schema
+- evidence: peak-off-peak-prices: relies on secondary household-schema, household-file
 - evidence: peak-off-peak-prices: not compared with a supplier document
-- evidence: peak-off-peak-prices: the rows were not downloaded
 - evidence: off-peak-hours: relies on secondary household-schema
 - evidence: off-peak-hours: no column for the hours
-- evidence: subscription: relies on secondary household-schema
+- evidence: subscription: relies on secondary household-schema, household-file
 - evidence: subscription: not compared with a supplier document
-- evidence: subscription: the rows were not downloaded
-- evidence: contracted-power: relies on secondary household-schema
+- evidence: contracted-power: relies on secondary household-schema, household-file
 - evidence: contracted-power: not compared with a supplier document
-- evidence: contracted-power: the rows were not downloaded
-- evidence: tax-basis: relies on secondary household-schema
+- evidence: tax-basis: relies on secondary household-schema, household-file
 - evidence: tax-basis: not compared with a supplier document
-- evidence: tax-basis: the rows were not downloaded
 - evidence: validity: relies on secondary household-schema
 - evidence: validity: only the reading date is given
-- evidence: price-type: relies on secondary household-schema
+- evidence: price-type: relies on secondary household-schema, household-file
 - evidence: price-type: no formula, term or reference tariff
+- evidence: price-type: the label is empty in every row read
 - evidence: conditions: relies on secondary household-schema, dataset-page
 - evidence: conditions: no column for them
 - evidence: no file hash for dataset-page, household-schema
@@ -139,16 +134,16 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `peak-off-peak-prices`: Two energy prices, peak and off-peak | yes | incomplete (household-schema) | ENERGY components conditioned by contract time band (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these files. | - | `resolution/peak-off-peak` |
-| `off-peak-hours`: Off-peak hours of the delivery point | yes | incomplete (household-schema) | Off-peak windows of the contract document; the files have no hours (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these files. | - | `resolution/peak-off-peak` |
-| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (household-schema) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these files. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
-| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (household-schema) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these files. | - | `resolution/subscription-at-another-power` |
-| `tax-basis`: Prices including tax | yes | incomplete (household-schema) | priceBasis | LOSSLESS | - | - | No importer reads these files. | - | `resolution/base` |
+| `peak-off-peak-prices`: Two energy prices, peak and off-peak | yes | incomplete (household-schema, household-file) | ENERGY components conditioned by contract time band (`contract-time-bands`) | LOSSLESS | - | - | - | - | `resolution/peak-off-peak` |
+| `off-peak-hours`: Off-peak hours of the delivery point | yes | incomplete (household-schema) | Off-peak windows of the contract document; the files have no hours (`contract-time-bands`) | LOSSLESS | - | - | - | - | `resolution/peak-off-peak` |
+| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (household-schema, household-file) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | - | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
+| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (household-schema, household-file) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
+| `tax-basis`: Prices including tax | yes | incomplete (household-schema, household-file) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First and last day of each price | yes | incomplete (household-schema) | The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema, household-file) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
 | `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No credit, and no condition on the customer or the contract. (#208, #138) | - | - | - | - |
 | `offer-identity`: Stable identity of an offer and address of the document that states its price | no | incomplete (household-schema) | Supplier and offer names only, so an offer renamed or revised cannot be told apart | UNSUPPORTED | One provenance instant and source per plan. (#95) | - | - | - | - |
-| `other-bands`: Weekend, day-type, seasonal and super off-peak prices | no | incomplete (dataset-page) | Outside the survey, which covers single price and peak or off-peak only | UNSUPPORTED | Yearly seasons and holidays are not carried. (#131, #135) | - | - | - | - |
+| `other-bands`: Weekend, day-type, seasonal and super off-peak prices | no | incomplete (dataset-page, household-file) | The file lists such offers without an energy price; the importer refuses them | UNSUPPORTED | Yearly seasons and holidays are not carried. (#131, #135) | - | - | - | - |
 
 ### Professionals up to 36 kVA
 

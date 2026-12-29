@@ -18,6 +18,10 @@
 
 ### Added
 
+- Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
+  `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
+  tariff plan. The file dates its readings, not its prices, so the days around a price change have
+  no price and every import is `PARTIAL` ([docs/sources/boncourant.md](docs/sources/boncourant.md)).
 - Carry quarterly and half-yearly subscriptions (`QUARTER`, `HALF_YEAR`) and an optional
   `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
   §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys

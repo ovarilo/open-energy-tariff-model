@@ -1,0 +1,74 @@
+[
+  {
+    "id": "BONCOURANT-GAP-001",
+    "title": "A price known only on the days it was read",
+    "category": "schema-limitation",
+    "evidence": "household file, column date_releve; offres-particuliers.schema.json: « Jour du relevé sur le comparateur (heure de Paris) »",
+    "minimalExample": "date_releve 2026-10-04 at 0.1910, then 2026-10-18 at 0.1850 (synthetic)",
+    "expectedSemantics": "The offer had each price on the day it was read. It changed on an unknown day in between; it may have started earlier and may still apply later.",
+    "currentOetm": "A version needs a first day and is either closed or open-ended (§4.3). The importer covers the readings only, leaves the days between two different readings without a version, and reports EFFECTIVE_DATES_FROM_READINGS, so every import is PARTIAL.",
+    "proposedSpecChange": "Consider a way to state that a version's bounds are observed, not published (§4.3, related to #94 and #95).",
+    "impact": "A comparison or survey source cannot give a LOSSLESS plan. A day after the last reading has no price.",
+    "severity": "major"
+  },
+  {
+    "id": "BONCOURANT-GAP-002",
+    "title": "Price type without a formula, a term or a reference",
+    "category": "missing-source-data-or-licence",
+    "evidence": "household file, column type_prix, empty in all 35,719 rows of the copy of 2026-12-27; the schema gives « Prix fixe » and « Prix indexé » as examples",
+    "minimalExample": "type_prix: Prix indexé (synthetic)",
+    "expectedSemantics": "An indexed price follows another tariff or a market; the label alone does not say how.",
+    "currentOetm": "The dated prices are carried. PRICE_TYPE_NOT_STATED or PRICE_EVOLUTION_NOT_CARRIED is reported.",
+    "proposedSpecChange": null,
+    "impact": "The formula would need #140, but the source does not give one.",
+    "severity": "major"
+  },
+  {
+    "id": "BONCOURANT-GAP-003",
+    "title": "Offers listed without an energy price",
+    "category": "missing-source-data-or-licence",
+    "evidence": "household file: 8,037 rows with a subscription and no energy price, mostly weekend, seasonal, Tempo and electric-vehicle offers",
+    "minimalExample": "option base with an empty prix_kwh_base_ttc_eur (synthetic fixture, Offre Super Creuses)",
+    "expectedSemantics": "The columns hold one price or a peak and off-peak pair; an offer with other bands has no cell for its prices.",
+    "currentOetm": "Refused as NO_ENERGY_PRICE when no reading has a price; a single unpriced reading becomes a null price, never zero (§9.4).",
+    "proposedSpecChange": null,
+    "impact": "1,202 of the 5,322 offers of that copy are refused.",
+    "severity": "major"
+  },
+  {
+    "id": "BONCOURANT-GAP-004",
+    "title": "No off-peak hours",
+    "category": "missing-source-data-or-licence",
+    "evidence": "household file: no column for the hours",
+    "minimalExample": "option hp_hc",
+    "expectedSemantics": "The hours belong to the delivery point.",
+    "currentOetm": "contractTimeBand conditions; the contract supplies the windows (§4.6). CONTRACT_TIME_BANDS is reported.",
+    "proposedSpecChange": null,
+    "impact": "None on the plan; a schedule needs a contract.",
+    "severity": "minor"
+  },
+  {
+    "id": "BONCOURANT-GAP-005",
+    "title": "No offer identifier and no source document",
+    "category": "missing-source-data-or-licence",
+    "evidence": "household file: supplier and offer names only",
+    "minimalExample": "two offers renamed between two readings",
+    "expectedSemantics": "An offer keeps one identity when it is renamed or revised.",
+    "currentOetm": "The plan id is built from the network, supplier, offer, option and power. A renamed offer becomes another plan.",
+    "proposedSpecChange": null,
+    "impact": "A history breaks at each renaming; a price cannot be checked from the file alone.",
+    "severity": "minor"
+  },
+  {
+    "id": "BONCOURANT-GAP-006",
+    "title": "Scope of the reuse agreement",
+    "category": "missing-source-data-or-licence",
+    "evidence": "https://boncourant.fr/data/offres-fourniture-electricite: Licence Ouverte 2.0, data reused with the agreement of the Médiateur national de l’énergie",
+    "minimalExample": "fixtures/sources/boncourant/offres-particuliers.synthetic.csv (synthetic)",
+    "expectedSemantics": "The licence covers what the publisher may license; whether the agreement lets third parties republish the prices is not stated.",
+    "currentOetm": "licence etalab-2.0 with the attribution the publisher asks for, and a LICENSING finding REUSE_AGREEMENT_NOT_SEEN. No real row is committed.",
+    "proposedSpecChange": null,
+    "impact": "No catalogue entry and no real fixture until the scope is confirmed.",
+    "severity": "major"
+  }
+]

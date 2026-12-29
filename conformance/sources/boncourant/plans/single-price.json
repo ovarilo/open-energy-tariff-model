@@ -1,0 +1,110 @@
+{
+  "specVersion": "0.1",
+  "id": "boncourant/enedis/Fournisseur%20Exemple/Offre%20Fixe/base/6kVA",
+  "provider": {
+    "name": "Fournisseur Exemple"
+  },
+  "name": "Offre Fixe",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "boncourant/enedis/Fournisseur%20Exemple/Offre%20Fixe/base/6kVA@2026-10-04",
+      "effective": {
+        "from": "2026-10-04",
+        "to": "2026-10-12"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1910"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.30",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boncourant/enedis/Fournisseur%20Exemple/Offre%20Fixe/base/6kVA@2026-10-18",
+      "effective": {
+        "from": "2026-10-18",
+        "to": "2026-10-26"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1850"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.80",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "boncourant/offres-particuliers",
+    "sourceId": "enedis/Fournisseur%20Exemple/Offre%20Fixe/base/6kVA",
+    "licence": "etalab-2.0",
+    "attribution": "Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé du 2026-10-25",
+    "notes": [
+      "Distribution network: enedis.",
+      "The file has no column for discounts, eligibility, contract term or fees."
+    ]
+  }
+}

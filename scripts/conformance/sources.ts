@@ -4,6 +4,10 @@
 import {
   BO4E_TARIFPREISBLATT_FORMAT,
   type Bo4eImportOptions,
+  type BoncourantImportOptions,
+  type BoncourantOfferSelection,
+  boncourantReportSource,
+  importBoncourantOffer,
   type ConversionResult,
   GLADYS_V1_FORMAT,
   GLADYS_V2_FORMAT,
@@ -136,6 +140,22 @@ const bo4e: Converter = (document, options) => {
     licence: plan?.provenance.licence ?? LICENCE_NOT_STATED,
   });
   return { status, findings, ...(plan === undefined ? {} : { output: plan }) };
+};
+
+/**
+ * One offer of the Boncourant household file, read from its raw text, to a
+ * tariff plan. Options: the selection (`network`, `subscribedPowerKva`,
+ * `option`, `supplier`, `offer`) and the optional `retrievedAt` and `uri`.
+ */
+const boncourant: Converter = (_document, options, source) => {
+  const { retrievedAt, uri, ...rest } = options as unknown as BoncourantOfferSelection &
+    BoncourantImportOptions;
+  const result = importBoncourantOffer(new TextDecoder().decode(source), rest, {
+    ...(retrievedAt === undefined ? {} : { retrievedAt }),
+    ...(uri === undefined ? {} : { uri }),
+  });
+  const { status, findings } = toConversionReport(result, boncourantReportSource(rest));
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
 };
 
 /** The status and findings of `result`, and its plan when it has one. */
@@ -280,6 +300,7 @@ export const referenceConverters: Readonly<Record<string, Converter>> = {
   energieid: energieId,
   'open-energy-tariffs': openEnergyTariffs,
   bo4e,
+  boncourant,
   'ocpi-2.2.1': ocpi221,
 };
 
