@@ -1,0 +1,86 @@
+{
+  "description": "Expected band per instant for fr-synthetic-tempo-6kva.json. Observed colours are inputs, never part of the tariff file. Each case cites the OETM 0.1 example or conformance case it was translated from (spec/conformance/0.1/resolution/ unless a path is given).",
+  "cases": [
+    {
+      "name": "the calendar day starts at 06:00: the night after a red day is red off-peak, even before a blue day",
+      "from": "spec/examples/0.1/resolved-schedule.gladys-synthetic-tempo-6kva-2026-07-31",
+      "observations": { "tempo": { "2027-01-12": "red", "2027-01-13": "blue" } },
+      "expect": [
+        { "at": "2027-01-12T07:00:00+01:00", "band": "red-hp", "rate": 0.6 },
+        { "at": "2027-01-12T23:00:00+01:00", "band": "red-hc", "rate": 0.156 },
+        { "at": "2027-01-13T03:00:00+01:00", "band": "red-hc", "rate": 0.156 },
+        { "at": "2027-01-13T06:00:00+01:00", "band": "blue-hp", "rate": 0.15 }
+      ]
+    },
+    {
+      "name": "a missing colour is a gap for its whole calendar day, never a blue default",
+      "from": "resolved-schedule-missing-observation",
+      "observations": { "tempo": { "2026-08-02": "blue" } },
+      "expect": [
+        { "at": "2026-08-03T05:59:00+02:00", "band": "blue-hc", "rate": 0.12 },
+        {
+          "at": "2026-08-03T06:00:00+02:00",
+          "gap": { "reason": "missing-value", "calendar": "tempo", "day": "2026-08-03" }
+        },
+        {
+          "at": "2026-08-03T23:00:00+02:00",
+          "gap": { "reason": "missing-value", "calendar": "tempo", "day": "2026-08-03" }
+        },
+        {
+          "at": "2026-08-04T05:00:00+02:00",
+          "gap": { "reason": "missing-value", "calendar": "tempo", "day": "2026-08-03" }
+        }
+      ]
+    },
+    {
+      "name": "a value the calendar does not declare is a gap too, never a fall-through",
+      "from": "resolved-schedule-missing-observation",
+      "observations": { "tempo": { "2027-01-12": "RED" } },
+      "expect": [
+        {
+          "at": "2027-01-12T07:00:00+01:00",
+          "gap": {
+            "reason": "undeclared-value",
+            "calendar": "tempo",
+            "day": "2027-01-12",
+            "value": "RED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "before validFrom the price is unknown; validFrom is a local date, so 05:00 on that date is priced with the colour of the day before",
+      "from": "resolved-schedule-version-gap",
+      "observations": { "tempo": { "2026-01-31": "blue" } },
+      "expect": [
+        {
+          "at": "2026-01-31T12:00:00+01:00",
+          "gap": { "reason": "before-valid-from", "validFrom": "2026-02-01" }
+        },
+        { "at": "2026-02-01T05:00:00+01:00", "band": "blue-hc", "rate": 0.12 }
+      ]
+    },
+    {
+      "name": "23-hour calendar day (spring forward): 03:30 after the clock change still belongs to the previous day",
+      "from": "resolved-schedule-tempo-23-hour-tariff-day",
+      "observations": { "tempo": { "2026-03-28": "white", "2026-03-29": "blue" } },
+      "expect": [
+        { "at": "2026-03-28T21:59:00+01:00", "band": "white-hp", "rate": 0.185 },
+        { "at": "2026-03-29T01:30:00+01:00", "band": "white-hc", "rate": 0.144 },
+        { "at": "2026-03-29T03:30:00+02:00", "band": "white-hc", "rate": 0.144 },
+        { "at": "2026-03-29T06:00:00+02:00", "band": "blue-hp", "rate": 0.15 }
+      ]
+    },
+    {
+      "name": "25-hour calendar day (fall back): both 02:30 instants belong to the previous day",
+      "from": "resolved-schedule-tempo-25-hour-tariff-day",
+      "observations": { "tempo": { "2026-10-24": "white", "2026-10-25": "blue" } },
+      "expect": [
+        { "at": "2026-10-25T02:30:00+02:00", "band": "white-hc", "rate": 0.144 },
+        { "at": "2026-10-25T02:30:00+01:00", "band": "white-hc", "rate": 0.144 },
+        { "at": "2026-10-25T05:59:00+01:00", "band": "white-hc", "rate": 0.144 },
+        { "at": "2026-10-25T06:00:00+01:00", "band": "blue-hp", "rate": 0.15 }
+      ]
+    }
+  ]
+}

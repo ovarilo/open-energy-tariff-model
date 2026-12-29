@@ -27,8 +27,62 @@
           "composition": "EXCLUSIVE",
           "elements": [
             {
-              "id": "import-night-all",
+              "id": "import-night-blue-all",
               "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            },
+            {
+              "id": "import-night-white-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            },
+            {
+              "id": "import-night-red-all",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
                 "timeWindows": [
                   {
                     "start": "00:00",
@@ -151,7 +205,8 @@
           "id": "tempo",
           "name": "Tempo",
           "values": ["blue", "white", "red"],
-          "dayStartsAt": "06:00"
+          "dayStartsAt": "06:00",
+          "sourceUrl": "https://www.services-rte.com/"
         }
       ]
     }

@@ -20,7 +20,8 @@
         "id": "tempo",
         "name": "Tempo",
         "values": ["blue", "white", "red"],
-        "dayStartsAt": "06:00"
+        "dayStartsAt": "06:00",
+        "sourceUrl": "https://www.services-rte.com/"
       }
     ],
     "import": {
@@ -46,7 +47,11 @@
           "days": "all",
           "from": "22:00",
           "to": "06:00",
-          "band": "night"
+          "band": "night",
+          "dayType": {
+            "calendar": "tempo",
+            "values": ["blue", "white", "red"]
+          }
         },
         {
           "days": "all",

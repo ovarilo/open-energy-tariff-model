@@ -114,11 +114,13 @@ whose value it lists.
 - **Tempo.** An observation matches a plan by exact calendar id and value (RFC
   §4.2), and the providers of this repository publish `FR_TEMPO` with `BLUE`,
   `WHITE` and `RED`. The calendar `tempo` is written that way when the entry has
-  `country: "FR"`, zone `Europe/Paris`, `dayStartsAt: "06:00"` and exactly the
-  values `blue`, `white` and `red`. The `ASSUMPTION` `CALENDAR_IDENTIFIED` says
+  `country: "FR"`, zone `Europe/Paris`, `dayStartsAt: "06:00"`, exactly the
+  values `blue`, `white` and `red`, and an `https` `sourceUrl` on RTE's
+  `services-rte.com` or `rte-france.com`: an id is local to its entry, so the
+  shape alone does not prove that RTE decides the colours. The `ASSUMPTION` `CALENDAR_IDENTIFIED` says
   so; it renames and changes no price, so it does not lower the status.
-- Any other calendar keeps the entry's own id and values: the consumer's
-  observations must use them.
+- Any other calendar keeps the entry's own id and values, with the `ASSUMPTION`
+  `CALENDAR_ID_LOCAL`: the consumer's observations must use them.
 - Holes and overlaps are checked for every declared value, and reported with it
   (`tempo=red mon,…: 06:00-22:00`).
 - `calendarReferences` lists only the calendar the schedule reads. Intervals
@@ -129,10 +131,12 @@ whose value it lists.
   `dayType` outside a `daytype` entry, or a `daytype` entry whose intervals read
   no calendar: `INCONSISTENT_KIND`, `UNSUPPORTED`.
 - A day without an observed value is a `MISSING_CALENDAR_VALUE` gap, never
-  another band. OETM is stricter than the upstream SDK when intervals with and
-  without `dayType` are mixed: the gap covers the whole day (RFC §7.2), where
-  the SDK still prices the intervals without `dayType`. No entry at the pin mixes
-  them.
+  another band.
+- Intervals with and without `dayType` in one entry:
+  `UNCONDITIONAL_PRICE_NEEDS_CALENDAR` (`UNSUPPORTED_FEATURE`), `PARTIAL`. On a
+  day whose value is missing or undeclared, the upstream SDK still prices the
+  intervals without `dayType`; RFC §7.2 leaves the whole day unpriced (GAP-017).
+  No entry at the pin mixes them.
 
 ### Licences
 
@@ -155,6 +159,7 @@ never lowers the status of an `other` entry.
 | Flat import rate                                              | LOSSLESS                                                 | 5,186              |
 | Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                 | 6,213              |
 | Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified) | 8                  |
+| `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)       | 0                  |
 | Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                        | 11,195             |
 | `validFrom`                                                   | LOSSLESS                                                 | 676                |
 | Missing `validFrom` ("always")                                | LOSSLESS with ASSUMPTION (sentinel `0001-01-01`)         | 10,731             |

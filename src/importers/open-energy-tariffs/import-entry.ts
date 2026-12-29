@@ -133,6 +133,8 @@ const TEMPO = {
   dayStartsAt: '06:00',
   values: ['blue', 'white', 'red'],
   calendarId: 'FR_TEMPO',
+  /** Domains of RTE, which decides the colours. */
+  publishers: ['services-rte.com', 'rte-france.com'],
 } as const;
 
 /** Upstream day names, Monday first like {@link DAYS_OF_WEEK}. */
@@ -328,17 +330,7 @@ function importOrFail(
   }
 
   const { group: energy, calendar } = energyGroup(kind, tariff.import, calendars, warnings);
-  if (calendar !== undefined && calendar.reference.calendarId !== calendar.id) {
-    warnings.push({
-      code: 'CALENDAR_IDENTIFIED',
-      category: 'ASSUMPTION',
-      path: calendar.path,
-      detail:
-        `Calendar "${calendar.id}" of this French entry, with its values and day start, is ` +
-        `read as ${calendar.reference.calendarId}, whose values are written ` +
-        `${calendar.reference.values.join(', ')}.`,
-    });
-  }
+  if (calendar !== undefined) warnings.push(calendarIdentity(calendar));
   const groups: ComponentGroup[] = [energy];
   if (tariff.supply !== undefined) {
     const supply = record(tariff.supply, '/tariff/supply');
@@ -400,8 +392,10 @@ interface Calendar {
 /**
  * The calendars a daytype entry declares. An observation matches a plan by
  * exact calendar id and value (§4.2), so the Tempo calendar takes the
- * `FR_TEMPO` names, only when its whole declaration is that of Tempo; any
- * other calendar keeps the entry's own id and values.
+ * `FR_TEMPO` names, only when its whole declaration is that of Tempo and its
+ * `sourceUrl` is RTE's: a calendar id is local to its entry, and another
+ * signal of the same shape must not be priced with RTE's colours. Any other
+ * calendar keeps the entry's own id and values.
  */
 function parseCalendars(
   value: unknown,
@@ -433,6 +427,7 @@ function parseCalendars(
       timeZone === TEMPO.timeZone &&
       id === TEMPO.id &&
       dayStartsAt === TEMPO.dayStartsAt &&
+      isPublishedByRte(calendar.sourceUrl) &&
       values.length === TEMPO.values.length &&
       TEMPO.values.every((v) => values.includes(v));
     const names = new Map(values.map((v) => [v, isTempo ? v.toUpperCase() : v]));
@@ -448,6 +443,37 @@ function parseCalendars(
     });
   });
   return calendars;
+}
+
+function isPublishedByRte(sourceUrl: unknown): boolean {
+  if (typeof sourceUrl !== 'string' || !URL.canParse(sourceUrl)) return false;
+  const { protocol, hostname } = new URL(sourceUrl);
+  return (
+    protocol === 'https:' &&
+    TEMPO.publishers.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`))
+  );
+}
+
+/** How the calendar of the plan is named, which decides the observations that match it. */
+function calendarIdentity({ id, path, reference }: Calendar): ConversionFinding {
+  const { calendarId, values } = reference;
+  return calendarId === id
+    ? {
+        code: 'CALENDAR_ID_LOCAL',
+        category: 'ASSUMPTION',
+        path,
+        detail:
+          `Calendar "${id}" is not identified as a known one and keeps the id and values of the ` +
+          'entry, which are local to it; only observations published under them apply.',
+      }
+    : {
+        code: 'CALENDAR_IDENTIFIED',
+        category: 'ASSUMPTION',
+        path,
+        detail:
+          `Calendar "${id}" of this French entry, with its values, day start and RTE source, is ` +
+          `read as ${calendarId}, whose values are written ${values.join(', ')}.`,
+      };
 }
 
 /** A non-empty array of distinct slugs. */
@@ -691,6 +717,17 @@ function scheduleElements(
 
   const elements = regroup(painted.values());
   checkCoverage(elements, calendar, warnings);
+  if (calendar !== undefined && elements.some((e) => e.value === undefined)) {
+    warnings.push({
+      code: 'UNCONDITIONAL_PRICE_NEEDS_CALENDAR',
+      category: 'UNSUPPORTED_FEATURE',
+      path: '/tariff/import/schedule',
+      detail:
+        `Intervals without dayType are priced upstream whatever the value of ${calendar.id}; in ` +
+        'OETM 0.1 a day whose value is missing or undeclared leaves its whole group unpriced ' +
+        '(§7.2), these intervals included.',
+    });
+  }
   const ids = new Set<string>();
   return elements.map(({ band, value: calendarValue, days, windows }) => {
     const id = ['import', band.id, calendarValue, dayKey(days)]

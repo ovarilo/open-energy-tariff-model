@@ -108,8 +108,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 7,
-        "passed": 7
+        "total": 8,
+        "passed": 8
       }
     },
     {

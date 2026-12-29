@@ -1,3 +1,4 @@
+import { Decimal } from 'decimal.js';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
@@ -576,7 +577,11 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
         period: { fromTariffDay: from, toTariffDay: to },
       });
       return {
-        intervals: data!.intervals.map((i) => [i.start, i.end, Number(i.pricePerKwh)]),
+        intervals: data!.intervals.map((i) => [
+          i.start,
+          i.end,
+          new Decimal(i.pricePerKwh).toFixed(),
+        ]),
         gaps: data!.gaps.map((g) => [g.start, g.end, g.reason]),
       };
     };
@@ -593,6 +598,11 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
     for (const edit of [
       (c: Record<string, unknown>) => (c.dayStartsAt = '00:00'),
       (c: Record<string, unknown>) => (c.values = ['blue', 'white', 'red', 'green']),
+      // The same shape from another publisher, or from none, is not RTE's signal.
+      (c: Record<string, unknown>) => (c.sourceUrl = 'https://example.org/tempo'),
+      (c: Record<string, unknown>) => (c.sourceUrl = 'https://services-rte.com.example.org/'),
+      (c: Record<string, unknown>) => (c.sourceUrl = 'not a url'),
+      (c: Record<string, unknown>) => delete c.sourceUrl,
     ]) {
       const result = importTempo((t) => {
         edit(t.calendars![0]!);
@@ -600,6 +610,7 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
       const [reference] = planOf(result).calendarReferences;
       expect(reference).toMatchObject({ calendarId: 'tempo' });
       expect(reference!.values).toContain('blue');
+      expect(codes(result)).toContain('ASSUMPTION:CALENDAR_ID_LOCAL');
       expect(codes(result)).not.toContain('ASSUMPTION:CALENDAR_IDENTIFIED');
     }
     const abroad = importTempo((_, meta) => {
@@ -608,7 +619,90 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
     expect(planOf(abroad).calendarReferences[0]!.calendarId).toBe('tempo');
   });
 
-  test('an interval may list several values, or none', () => {
+  test('the RTE data portal identifies Tempo too', () => {
+    const result = importTempo((t) => {
+      t.calendars![0]!.sourceUrl = 'https://data.rte-france.com/catalog';
+    });
+    expect(planOf(result).calendarReferences[0]!.calendarId).toBe('FR_TEMPO');
+  });
+
+  type Vector = {
+    name: string;
+    observations: { tempo: Record<string, string> };
+    expect: { at: string; rate?: number; gap?: { reason: string } }[];
+  };
+  const vectors = (synthetic('fr-tempo-6-kva.cases') as { cases: Vector[] }).cases;
+  const GAP_REASONS = new Map([
+    ['missing-value', 'MISSING_CALENDAR_VALUE'],
+    ['undeclared-value', 'MISSING_CALENDAR_VALUE'],
+    ['before-valid-from', 'NO_EFFECTIVE_VERSION'],
+  ]);
+  /** Upstream values under their pivot names; one the calendar does not declare stays undeclared. */
+  const COLOURS = new Map([
+    ['blue', 'BLUE'],
+    ['white', 'WHITE'],
+    ['red', 'RED'],
+  ]);
+  const resolveWith = (p: TariffPlan, days: Record<string, string>, from: string, to: string) =>
+    resolvePlan({
+      plan: p,
+      observations: [
+        calendarFixtureSnapshot(
+          { ...(readFixture('calendars', tempoSample) as CalendarFixture), days },
+          { retrievedAt: '2026-01-01T00:00:00+01:00' },
+        ),
+      ],
+      period: { fromTariffDay: from, toTariffDay: to },
+    }).data!;
+  const tempoSample = 'fr-tempo-2026-03-22_2026-04-05.json';
+  /** The price, or the gap reason, of the one span holding `at`. */
+  const spanAt = ({ intervals, gaps }: ResolvedScheduleDocument, at: string) => {
+    const instant = Temporal.Instant.from(at);
+    const holds = ({ start, end }: { start: string; end: string }) =>
+      Temporal.Instant.compare(Temporal.Instant.from(start), instant) <= 0 &&
+      Temporal.Instant.compare(instant, Temporal.Instant.from(end)) < 0;
+    return [
+      ...intervals.filter(holds).map((i) => i.pricePerKwh),
+      ...gaps.filter(holds).map((g) => g.reason),
+    ];
+  };
+
+  test.each(vectors.map((v) => [v.name, v] as const))('upstream vector: %s', (_, vector) => {
+    const days = Object.fromEntries(
+      Object.entries(vector.observations.tempo).map(([day, v]) => [
+        day,
+        COLOURS.get(v) ?? `UNDECLARED_${v}`,
+      ]),
+    );
+    const dates = vector.expect
+      .map(({ at }) => Temporal.Instant.from(at).toZonedDateTimeISO('Europe/Paris').toPlainDate())
+      .sort((a, b) => Temporal.PlainDate.compare(a, b));
+    const schedule = resolveWith(
+      plan,
+      days,
+      dates[0]!.subtract({ days: 1 }).toString(),
+      dates.at(-1)!.add({ days: 1 }).toString(),
+    );
+    for (const { at, rate, gap } of vector.expect) {
+      const expected = gap === undefined ? String(rate) : GAP_REASONS.get(gap.reason);
+      expect(spanAt(schedule, at), at).toEqual([expected]);
+    }
+  });
+
+  test('an interval may list several values', () => {
+    const result = importTempo((t) => {
+      t.import.schedule[0]!.dayType!.values = ['blue', 'white'];
+      t.import.schedule = t.import.schedule.filter((i) => i.band !== 'white-hc');
+    });
+    expect(result.status).toBe('LOSSLESS');
+    const elements = version(planOf(result)).componentGroups[0]!.elements;
+    expect(elements.slice(0, 2).map((e) => [e.id, e.conditions?.calendarValue?.value])).toEqual([
+      ['import-blue-hc-blue-all', 'BLUE'],
+      ['import-blue-hc-white-all', 'WHITE'],
+    ]);
+  });
+
+  test('intervals without dayType beside others: PARTIAL, their price is lost with the colour', () => {
     const result = importTempo((t) => {
       t.import.schedule = [
         { days: 'all', from: '22:00', to: '06:00', band: 'blue-hc' },
@@ -628,7 +722,8 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
         },
       ];
     });
-    expect(result.status).toBe('LOSSLESS');
+    expect(result.status).toBe('PARTIAL');
+    expect(codes(result)).toContain('UNSUPPORTED_FEATURE:UNCONDITIONAL_PRICE_NEEDS_CALENDAR');
     const elements = version(planOf(result)).componentGroups[0]!.elements;
     expect(elements.map((e) => [e.id, e.conditions?.calendarValue?.value])).toEqual([
       ['import-blue-hc-all', undefined],
@@ -636,10 +731,19 @@ describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu T
       ['import-blue-hp-white-all', 'WHITE'],
       ['import-red-hp-red-all', 'RED'],
     ]);
-    // A missing value makes the whole span a gap (§7.2), the nights included: never a blue day.
-    const { intervals, gaps } = resolvedData(planOf(result), '2026-03-23', '2026-03-24');
-    expect(intervals).toEqual([]);
-    expect(new Set(gaps.map((g) => g.reason))).toEqual(new Set(['MISSING_CALENDAR_VALUE']));
+    // Upstream (bandAt) prices the nights at 0.12 here; §7.2 makes the whole day a gap.
+    const at = (days: Record<string, string>) => {
+      const schedule = resolveWith(planOf(result), days, '2026-03-23', '2026-03-24');
+      return ['2026-03-23T12:00:00+01:00', '2026-03-23T23:00:00+01:00'].flatMap((instant) =>
+        spanAt(schedule, instant),
+      );
+    };
+    expect(at({ '2026-03-23': 'BLUE' })).toEqual(['0.15', '0.12']);
+    expect(at({})).toEqual(['MISSING_CALENDAR_VALUE', 'MISSING_CALENDAR_VALUE']);
+    expect(at({ '2026-03-23': 'GREEN' })).toEqual([
+      'MISSING_CALENDAR_VALUE',
+      'MISSING_CALENDAR_VALUE',
+    ]);
   });
 
   test('a value the schedule leaves unpriced is a hole, named with its value', () => {

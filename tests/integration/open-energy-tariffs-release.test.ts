@@ -28,6 +28,29 @@ const DOCUMENTED_REFUSALS = new Set([
   'CONSUMPTION_TIERS',
 ]);
 
+/** Daily supply charge of each EDF Tempo entry at the pin, by meta.id. */
+const TEMPO_SUPPLY = {
+  'fr-enedis-edf-tarif-bleu-tempo-6-kva': '0.52049',
+  'fr-enedis-edf-tarif-bleu-tempo-9-kva': '0.65026',
+  'fr-enedis-edf-tarif-bleu-tempo-12-kva': '0.77592',
+  'fr-enedis-edf-tarif-bleu-tempo-15-kva': '0.89118',
+  'fr-enedis-edf-tarif-bleu-tempo-18-kva': '1.01229',
+  'fr-enedis-edf-tarif-bleu-tempo-24-kva': '1.2614',
+  'fr-enedis-edf-tarif-bleu-tempo-30-kva': '1.51364',
+  'fr-enedis-edf-tarif-bleu-tempo-36-kva': '1.77815',
+};
+const OFF_PEAK = '00:00-06:00,22:00-24:00';
+const PEAK = '06:00-22:00';
+/** Colour, windows and rate, the same for every subscribed power at the pin. */
+const TEMPO_ENERGY = [
+  ['BLUE', OFF_PEAK, '0.1356'],
+  ['BLUE', PEAK, '0.1654'],
+  ['WHITE', OFF_PEAK, '0.1536'],
+  ['WHITE', PEAK, '0.1921'],
+  ['RED', OFF_PEAK, '0.1615'],
+  ['RED', PEAK, '0.7295'],
+];
+
 function entries(directory: string): string[] {
   return readdirSync(directory, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.json'))
@@ -73,5 +96,46 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       statuses: { LOSSLESS: 1_343, PARTIAL: 10_027, UNSUPPORTED: 37 },
       refusals: { TIME_ZONE_NOT_STATED: 35, SEASONAL_RATES: 2 },
     });
+  }, 120_000);
+
+  test('the eight EDF Tempo entries, and no other daytype entry, import LOSSLESS', () => {
+    const results = files
+      .map((file) => JSON.parse(readFileSync(file, 'utf8')) as { tariff: { kind: string } })
+      .filter((entry) => entry.tariff.kind === 'daytype')
+      .map((entry) => importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_INCLUDED' }));
+    expect(results.map((r) => r.data?.id).sort()).toEqual(Object.keys(TEMPO_SUPPLY).sort());
+    for (const { status, data } of results) {
+      const plan = data!;
+      expect(status, plan.id).toBe('LOSSLESS');
+      expect(plan).toMatchObject({
+        provider: { name: 'EDF' },
+        currency: 'EUR',
+        timeZone: 'Europe/Paris',
+        calendarReferences: [
+          { calendarId: 'FR_TEMPO', dayStartsAt: '06:00', values: ['BLUE', 'WHITE', 'RED'] },
+        ],
+        provenance: { format: 'open-energy-tariffs/v1', sourceId: plan.id },
+      });
+      expect(plan.provenance.notes?.join(' ')).toContain("Commission de régulation de l'énergie");
+      expect(plan.versions).toHaveLength(1);
+      const [{ effective, componentGroups }] = plan.versions as [(typeof plan.versions)[number]];
+      expect(effective).toEqual({ from: '2026-08-01' });
+      const [energy, supply] = componentGroups;
+      expect(
+        energy!.elements.map(({ conditions, priceComponents }) => [
+          conditions?.calendarValue?.value,
+          conditions?.timeWindows?.map((w) => `${w.start}-${w.end}`).join(),
+          priceComponents[0]!.price,
+        ]),
+        plan.id,
+      ).toEqual(TEMPO_ENERGY);
+      expect(supply!.elements[0]!.priceComponents).toEqual([
+        {
+          dimension: 'SUBSCRIPTION',
+          price: TEMPO_SUPPLY[plan.id as keyof typeof TEMPO_SUPPLY],
+          period: 'DAY',
+        },
+      ]);
+    }
   }, 120_000);
 });
