@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/resolved-schedule.schema.json",
-  "$comment": "OETM revision 0.1.0-alpha.2. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "$comment": "OETM revision 0.1.0-alpha.3. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
   "title": "Open Energy Tariff Model 0.1 resolved schedule",
-  "description": "Energy prices of a tariff plan resolved over a bounded period, with every span that could not be resolved. A time-bounded projection, not a contract.",
+  "description": "Energy prices and subscription charges of a tariff plan resolved over a bounded period, with every span that could not be resolved. A time-bounded projection, not a contract.",
   "type": "object",
   "properties": {
     "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
@@ -34,6 +34,11 @@
       "type": "array",
       "items": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
     },
+    "subscriptions": {
+      "description": "Subscription charges of every version effective during the period, ordered by start (ETP-SEM-028); empty when the plan charges none. Prices, not amounts due.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/subscription" }
+    },
     "gaps": {
       "description": "Spans that could not be resolved, half-open, ordered by start. Together with the intervals they never overlap, lie within the period (ETP-SEM-024) and cover it (ETP-SEM-025).",
       "type": "array",
@@ -49,6 +54,7 @@
     "period",
     "intervals",
     "versionIds",
+    "subscriptions",
     "gaps"
   ],
   "additionalProperties": false,
@@ -116,6 +122,28 @@
         }
       },
       "required": ["groupId", "elementId", "price"],
+      "additionalProperties": false
+    },
+    "subscription": {
+      "type": "object",
+      "properties": {
+        "versionId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "groupId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "elementId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "price": {
+          "description": "Price per period, null when the plan does not know it.",
+          "$ref": "common.schema.json#/$defs/price"
+        },
+        "period": { "$ref": "common.schema.json#/$defs/subscriptionPeriod" },
+        "proration": { "$ref": "common.schema.json#/$defs/prorationPolicy" },
+        "subscribedPowerKva": {
+          "description": "The version's subscribed power, when it declares one.",
+          "$ref": "common.schema.json#/$defs/positiveDecimal"
+        },
+        "start": { "$ref": "common.schema.json#/$defs/zonedDateTime" },
+        "end": { "$ref": "common.schema.json#/$defs/zonedDateTime" }
+      },
+      "required": ["versionId", "groupId", "elementId", "price", "period", "start", "end"],
       "additionalProperties": false
     },
     "gap": {

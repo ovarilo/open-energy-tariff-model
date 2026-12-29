@@ -60,6 +60,10 @@
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/weekday-weekend-9kva"]
     },
+    "subscription-proration": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekday-weekend-9kva"]
+    },
     "sum-composition": {
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/weekday-weekend-9kva"]

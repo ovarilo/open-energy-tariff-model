@@ -106,9 +106,10 @@ the price is null (`MISSING_DATA`).
 ## ENERGIEID-GAP-011 — other periods, prorating
 
 `periodic` takes any ISO 8601 duration and prorates the amount over shorter intervals
-(`formula/periodic.py:20-50`; `tests/integration/test_tarifs.py:216-251`). OETM has `DAY`,
-`MONTH`, `YEAR` and leaves prorating to billing (§4.7). `P1D`, `P1M`, `P1Y` map exactly; any
-other period is dropped with `FIXED_SUBSCRIPTION_CHARGE`.
+(`formula/periodic.py:20-50`; `tests/integration/test_tarifs.py:216-251`). Since
+`0.1.0-alpha.3` (#136), `P1D`, `P1M`, `P3M`, `P6M` and `P1Y` map exactly; any other period is
+dropped with `FIXED_SUBSCRIPTION_CHARGE`. The proration stays unstated: the library gives equal
+shares to equal numbers of output intervals, which is neither value of §4.7.
 
 ## ENERGIEID-GAP-012 — schedule edge cases
 

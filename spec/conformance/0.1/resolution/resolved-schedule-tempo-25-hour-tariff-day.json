@@ -18,9 +18,17 @@
       "pricePerKwh": "0.1590",
       "versionId": "synthetic-tempo/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-blue-peak", "price": "0.1590" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-blue-peak",
+          "price": "0.1590"
+        }
       ],
-      "calendarValue": { "calendar": "FR_TEMPO", "calendarDay": "2026-10-24", "value": "BLUE" }
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-10-24",
+        "value": "BLUE"
+      }
     },
     {
       "date": "2026-10-24",
@@ -31,9 +39,17 @@
       "pricePerKwh": "0.1260",
       "versionId": "synthetic-tempo/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-blue-off-peak", "price": "0.1260" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-blue-off-peak",
+          "price": "0.1260"
+        }
       ],
-      "calendarValue": { "calendar": "FR_TEMPO", "calendarDay": "2026-10-24", "value": "BLUE" }
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-10-24",
+        "value": "BLUE"
+      }
     },
     {
       "date": "2026-10-25",
@@ -44,11 +60,31 @@
       "pricePerKwh": "0.1260",
       "versionId": "synthetic-tempo/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-blue-off-peak", "price": "0.1260" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-blue-off-peak",
+          "price": "0.1260"
+        }
       ],
-      "calendarValue": { "calendar": "FR_TEMPO", "calendarDay": "2026-10-24", "value": "BLUE" }
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-10-24",
+        "value": "BLUE"
+      }
     }
   ],
   "versionIds": ["synthetic-tempo/6kVA@2026-08-01"],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-tempo/6kVA@2026-08-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.8000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-10-24T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-10-25T06:00:00+01:00[Europe/Paris]"
+    }
+  ],
   "gaps": []
 }

@@ -132,6 +132,7 @@ describe('capability declarations', () => {
       'lossless-rule': 'SUPPORTED',
       'negative-price': 'SUPPORTED',
       'resolved-schedule': 'SUPPORTED',
+      'resolved-subscriptions': 'UNSUPPORTED',
       'schedule-gaps': 'UNSUPPORTED',
       'source-refusal': 'SUPPORTED',
       'time-windows': 'SUPPORTED',

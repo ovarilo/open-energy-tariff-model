@@ -629,7 +629,13 @@ export function normaliseSchedule(schedule: unknown): unknown {
     readonly period: { readonly start: string; readonly end: string };
     readonly gaps: readonly Gap[];
     readonly intervals: readonly Interval[];
+    readonly subscriptions: readonly { readonly start: string; readonly end: string }[];
   };
+  const subscriptions = s.subscriptions.map((subscription) => ({
+    ...subscription,
+    start: instant(subscription.start),
+    end: instant(subscription.end),
+  }));
   const period = { ...s.period, start: instant(s.period.start), end: instant(s.period.end) };
   const gaps: Gap[] = [];
   for (const g of s.gaps) {
@@ -655,5 +661,5 @@ export function normaliseSchedule(schedule: unknown): unknown {
       intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end: interval.end };
     else intervals.push(interval);
   }
-  return { ...s, period, gaps, intervals };
+  return { ...s, period, gaps, intervals, subscriptions };
 }

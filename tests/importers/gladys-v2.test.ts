@@ -329,8 +329,8 @@ describe('Gladys v2 agrees with v1 on the same synthetic prices', () => {
   test.each(cases)('%s across the 2026-08-01 version change', (key, observations, windows) => {
     const v1 = resolved(imported(v1File, key), '2026-07-30', '2026-08-03', observations, windows);
     const v2 = resolved(imported(v2File, key), '2026-07-30', '2026-08-03', observations, windows);
-    expect(v1.status).toBe('PARTIAL');
-    expect(v2.status).toBe('PARTIAL');
+    expect(v1.status).toBe('LOSSLESS');
+    expect(v2.status).toBe('LOSSLESS');
     expect(v2.data?.gaps).toEqual([]);
     expect(pricedSpans(v2.data)).toEqual(pricedSpans(v1.data));
     expect(new Set(pricedSpans(v2.data).map(([, , , id]) => id))).toEqual(

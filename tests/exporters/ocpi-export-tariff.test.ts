@@ -61,6 +61,7 @@ function schedule(
     period: { start: first?.start ?? '', end: last?.end ?? '' },
     intervals,
     versionIds: ['v2026-02'],
+    subscriptions: [],
     ...overrides,
   };
 }
@@ -68,6 +69,41 @@ function schedule(
 function energy(price: number) {
   return [{ type: 'ENERGY', price, vat: 20, step_size: 1 }];
 }
+
+describe('subscriptions (#174)', () => {
+  const charged = schedule(day('2026-03-02', ['00:00', '24:00', '0.2000']));
+  const entry = {
+    versionId: 'v2026-02',
+    groupId: 'fixed',
+    elementId: 'supply',
+    price: '12.00',
+    period: 'QUARTER',
+    ...charged.period,
+  } as const;
+
+  test('each one is reported at its path, none becomes a session fee', () => {
+    const result = exportOcpiTariff221(
+      { ...charged, subscriptions: [entry, { ...entry, elementId: 'metering', price: null }] },
+      options,
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures.map((f) => [f.code, f.source, f.path, f.detail])).toEqual([
+      [
+        'FIXED_SUBSCRIPTION_CHARGE',
+        'supply',
+        '/subscriptions/0',
+        'Version v2026-02 charges 12.00 EUR per QUARTER; an OCPI tariff has no recurring charge.',
+      ],
+      [
+        'FIXED_SUBSCRIPTION_CHARGE',
+        'metering',
+        '/subscriptions/1',
+        'Version v2026-02 charges an unknown amount per QUARTER; an OCPI tariff has no recurring charge.',
+      ],
+    ]);
+    expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
+  });
+});
 
 describe('exportOcpiTariff221', () => {
   test('exports a BASE schedule as one element without time restriction', () => {

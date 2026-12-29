@@ -1,10 +1,17 @@
-import type { DecimalString, LocalDate, PriceBasis, SpecVersion } from './pivot-common.ts';
+import type {
+  DecimalString,
+  LocalDate,
+  PriceBasis,
+  PriceValue,
+  SpecVersion,
+} from './pivot-common.ts';
+import type { ProrationPolicy, SubscriptionPeriod } from './tariff-plan.ts';
 
 /**
  * Resolved schedule of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/resolved-schedule.schema.json`, specification §7.5):
- * energy prices of a plan over a bounded period, with every span that could
- * not be resolved. `resolvePlan` emits it; the exporters' `ResolvedSchedule`
+ * energy prices and subscription charges of a plan over a bounded period,
+ * with every span that could not be resolved. `resolvePlan` emits it; the exporters' `ResolvedSchedule`
  * reuses its interval type.
  */
 
@@ -33,6 +40,8 @@ export interface ResolvedScheduleDocument {
   readonly intervals: readonly ScheduleInterval[];
   /** Plan versions that price at least one interval, each once, in the order of the first interval each prices (specification §7.5). */
   readonly versionIds: readonly string[];
+  /** Subscription charges of the versions effective in the period, ordered by start; empty when the plan has none. */
+  readonly subscriptions: readonly ScheduleSubscription[];
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -63,6 +72,26 @@ export interface IntervalContribution {
   readonly groupId: string;
   readonly elementId: string;
   readonly price: DecimalString;
+}
+
+/**
+ * A recurring charge while its version is in effect. It is a price, not an
+ * amount due: how much a bill charges for the span is computed elsewhere.
+ */
+export interface ScheduleSubscription {
+  readonly versionId: string;
+  readonly groupId: string;
+  readonly elementId: string;
+  /** Price per `period`, in the schedule's currency and price basis; `null` when unknown. */
+  readonly price: PriceValue;
+  readonly period: SubscriptionPeriod;
+  /** Absent when the plan does not state it. */
+  readonly proration?: ProrationPolicy;
+  /** Subscribed power of the version, when it declares one. */
+  readonly subscribedPowerKva?: DecimalString;
+  /** Zoned date-times: the version's effective range, clipped to the schedule period. */
+  readonly start: string;
+  readonly end: string;
 }
 
 export interface ScheduleGap {

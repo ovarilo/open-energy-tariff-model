@@ -27,6 +27,7 @@
     }
   ],
   "versionIds": ["example@2026-08-01"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "UNKNOWN_PRICE",

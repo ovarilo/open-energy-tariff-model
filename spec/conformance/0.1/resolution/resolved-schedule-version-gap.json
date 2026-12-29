@@ -43,6 +43,7 @@
     }
   ],
   "versionIds": ["version-gap@2026-01-01", "version-gap@2026-08-03"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "NO_EFFECTIVE_VERSION",

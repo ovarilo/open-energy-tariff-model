@@ -126,15 +126,19 @@ describe('BASE', () => {
     expect(s.priceBasis).toBe('TAX_INCLUDED');
   });
 
-  test('fixed subscription is reported as unmapped: the schedule is energy-only', () => {
+  test('the subscription is in the schedule with its version, power and dates', () => {
     const result = resolve(base, '2026-08-01', '2026-08-03');
-    expect(result.status).toBe('PARTIAL');
-    expect(result.unmappedFeatures).toEqual([
+    expect(result.status).toBe('LOSSLESS');
+    expect(result.data!.subscriptions).toEqual([
       {
-        code: 'FIXED_SUBSCRIPTION_CHARGE',
-        category: 'UNSUPPORTED_FEATURE',
-        source: 'subscription',
-        detail: expect.stringMatching(/synthetic-base\/6kVA@2026-08-01.*15\.5000.*MONTH/),
+        versionId: 'synthetic-base/6kVA@2026-08-01',
+        groupId: 'subscription-group',
+        elementId: 'subscription',
+        price: '15.5000',
+        period: 'MONTH',
+        subscribedPowerKva: '6',
+        start: '2026-08-01T00:00:00+02:00[Europe/Paris]',
+        end: '2026-08-03T00:00:00+02:00[Europe/Paris]',
       },
     ]);
   });
@@ -329,7 +333,7 @@ describe('Tempo', () => {
   test('a period edge does not require the colour of the tariff day before it', () => {
     // realSample has no 2026-03-21: the 2026-03-22 00:00-06:00 slice is outside the period.
     expect(resolve(tempo, '2026-03-22', '2026-03-23', { calendars: [realSample] }).status).toBe(
-      'PARTIAL',
+      'LOSSLESS',
     );
   });
 

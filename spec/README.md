@@ -111,7 +111,7 @@ the only place of this README that names the current label; the RFC status
 table and the `$comment` of every schema of `schemas/0.1/` carry the same label,
 and `tests/spec/revision-label.test.ts` checks that they agree.
 
-Current revision: `0.1.0-alpha.2`, tagged `v0.1.0-alpha.2` on 2026-12-21.
+Current revision: `0.1.0-alpha.3`, in preparation, not tagged.
 
 | Artefact                                                 | What it says about the revision                                                                                                          |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

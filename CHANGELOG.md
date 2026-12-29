@@ -2,8 +2,26 @@
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** require `subscriptions` in a resolved schedule, `[]` when the plan has none: one
+  entry per fixed charge and version, with its price, period, proration, subscribed power and
+  dates, never prorated nor added to the energy price (RFC §7.5). A schedule written by an earlier
+  revision needs the member ([#174](https://github.com/ovarilo/open-energy-tariff-model/issues/174)).
+- **Breaking:** resolution no longer reports `FIXED_SUBSCRIPTION_CHARGE`. A plan with subscriptions
+  resolves as `LOSSLESS`, or `PARTIAL` with `UNKNOWN_SUBSCRIPTION_PRICE` when a price is `null`.
+  The OCPI export reports the charge instead, once per entry and with a path (RFC §7.5)
+  ([#174](https://github.com/ovarilo/open-energy-tariff-model/issues/174)).
+- **Breaking:** refuse an `EXCLUSIVE` group with several subscriptions (ETP-SEM-027, RFC §7.5): use
+  a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
+  (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
+
 ### Added
 
+- Carry quarterly and half-yearly subscriptions (`QUARTER`, `HALF_YEAR`) and an optional
+  `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
+  §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys
+  v2 importer states `PRO_RATA` ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 - Qualify a tariff source before proposing it to a catalogue: a record per source under
   `conformance/qualifications/` lists the mechanisms of each offer family, the documents and
   conformance cases behind them, the layer of each limitation and a go/no-go decision that is

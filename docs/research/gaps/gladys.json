@@ -114,8 +114,8 @@
     "evidence": "https://github.com/GladysAssistant/Gladys/blob/fe3e6dc3ea96e38cfa5eb9416f08349977553e88/docs/specs/energy-contracts.md#L246 (\"amount × duration / period duration (the real duration, a clock-change day or month included)\"); spec/open-energy-tariff-model-0.1.md §4.7 (\"How a subscription charge is prorated over a partial period is a billing matter outside OETM.\")",
     "minimalExample": "{\"kind\": \"fixed\", \"amount\": 15.5, \"per\": \"month\"} over half a month",
     "expectedSemantics": "Gladys spreads a monthly amount over the intervals by real duration.",
-    "currentOetm": "SUBSCRIPTION 15.5 per MONTH, imported exactly; the resolver never prices it (FIXED_SUBSCRIPTION_CHARGE) and OETM states no proration rule.",
-    "proposedSpecChange": "Optionally declare the proration policy of a SUBSCRIPTION component (per started period, by real duration), so two consumers compute the same partial charge.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#136): the v2 importer sets proration PRO_RATA (§4.7). The v1 format states no rule, so its plans carry none.",
+    "proposedSpecChange": "None left.",
     "impact": "A rating engine and Gladys may show different subscription totals for a partial month; no effect on energy prices.",
     "severity": "minor"
   },

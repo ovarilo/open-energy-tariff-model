@@ -17,9 +17,27 @@
       "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
       "pricePerKwh": "0.2000",
       "versionId": "synthetic-base/6kVA@2026-08-01",
-      "contributions": [{ "groupId": "energy-group", "elementId": "energy", "price": "0.2000" }]
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy",
+          "price": "0.2000"
+        }
+      ]
     }
   ],
   "versionIds": ["synthetic-base/6kVA@2026-08-01"],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-base/6kVA@2026-08-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.5000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
   "gaps": []
 }

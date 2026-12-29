@@ -570,7 +570,7 @@ function mapKnownFormula(formula: unknown, path: string, ctx: Context): Mapped {
           'UNSUPPORTED_FEATURE',
           `${path}/period`,
           `A periodic charge every ${JSON.stringify(formula['period'])} matches no OETM ` +
-            'subscription period (P1D, P1M, P1Y) and is not carried.',
+            'subscription period (P1D, P1M, P3M, P6M, P1Y) and is not carried.',
         );
         return { kind: 'dropped' };
       }

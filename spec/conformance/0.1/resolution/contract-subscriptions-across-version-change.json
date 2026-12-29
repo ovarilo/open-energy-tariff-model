@@ -1,0 +1,7 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "subscriptions-across-version-change",
+  "parameters": {
+    "subscribedPowerKva": "9"
+  }
+}

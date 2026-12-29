@@ -71,7 +71,7 @@ cost group is `{total: formula}` (`tariff_version.py:22-26`).
 | `WhenClause.start`/`end` (`end: null` = midnight)                                                                                      | `timeWindows` `[start, end)`, `24:00` for midnight; omitted for a whole day                                                        | LOSSLESS                             |
 | Schedule entry without `when`                                                                                                          | Unconditioned element                                                                                                              | LOSSLESS                             |
 | Clause with seconds, empty `when` or `days`, nested non-constant formula                                                               | `ENERGY` price `null`, `PRICING_RESTRICTION` finding                                                                               | PARTIAL                              |
-| `periodic` with `P1D`/`P1M`/`P1Y`                                                                                                      | `SUBSCRIPTION` `DAY`/`MONTH`/`YEAR`, amount unscaled                                                                               | LOSSLESS                             |
+| `periodic` with `P1D`/`P1M`/`P3M`/`P6M`/`P1Y`                                                                                          | `SUBSCRIPTION` `DAY`/`MONTH`/`QUARTER`/`HALF_YEAR`/`YEAR`, amount unscaled, `proration` unstated (GAP-011)                         | LOSSLESS                             |
 | `periodic` with another period                                                                                                         | Dropped, `FIXED_SUBSCRIPTION_CHARGE` finding                                                                                       | PARTIAL                              |
 | `meter_type` with `meterType` option                                                                                                   | The entry of that type, else `default`; `METER_TYPE_SELECTED` (`ASSUMPTION`)                                                       | LOSSLESS                             |
 | `meter_type` without `meterType`                                                                                                       | `ENERGY` price `null`, `MISSING_DATA` finding                                                                                      | PARTIAL                              |
@@ -107,7 +107,7 @@ prices and are dropped with findings.
 | Consumption tiers (Belgian excise)               | PARTIAL (unknown price)                 |
 | Capacity tariff (Flanders)                       | PARTIAL (dropped)                       |
 | Injection prices                                 | PARTIAL (dropped)                       |
-| Other periodic charges (`P3M`…)                  | PARTIAL (dropped)                       |
+| Other periodic charges (`P2M`…)                  | PARTIAL (dropped)                       |
 | Version starts within a day                      | UNSUPPORTED                             |
 | Taxes (VAT rates)                                | UNSUPPORTED                             |
 | Contracts combining supplier, distributor, fees  | UNSUPPORTED                             |

@@ -54,7 +54,8 @@
                 {
                   "dimension": "SUBSCRIPTION",
                   "price": "12.5",
-                  "period": "MONTH"
+                  "period": "MONTH",
+                  "proration": "PRO_RATA"
                 }
               ]
             }
@@ -108,7 +109,8 @@
                 {
                   "dimension": "SUBSCRIPTION",
                   "price": "12.5",
-                  "period": "MONTH"
+                  "period": "MONTH",
+                  "proration": "PRO_RATA"
                 }
               ]
             }

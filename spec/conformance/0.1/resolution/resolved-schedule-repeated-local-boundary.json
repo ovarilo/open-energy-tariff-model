@@ -10,6 +10,7 @@
   },
   "intervals": [],
   "versionIds": [],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "AMBIGUOUS_LOCAL_TIME",

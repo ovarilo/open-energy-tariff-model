@@ -311,7 +311,14 @@ function importOrFail(
               elements: subscriptions.map((f) => ({
                 id: ids.take(f.key),
                 priceComponents: [
-                  { dimension: 'SUBSCRIPTION' as const, price: f.price, period: f.period },
+                  {
+                    dimension: 'SUBSCRIPTION' as const,
+                    price: f.price,
+                    period: f.period,
+                    // "amount × duration / period duration (the real duration)", core
+                    // specification §7.2; v1 states no such rule.
+                    proration: 'PRO_RATA' as const,
+                  },
                 ],
               })),
             },

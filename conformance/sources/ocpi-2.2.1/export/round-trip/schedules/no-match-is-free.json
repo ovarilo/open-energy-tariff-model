@@ -27,6 +27,7 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-NO-MATCH@2027-01-01"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "NO_APPLICABLE_COMPONENT",

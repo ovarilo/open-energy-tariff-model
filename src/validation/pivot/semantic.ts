@@ -21,6 +21,7 @@ import {
   componentDimensionRule,
   effectiveRangeRule,
   elementIdRule,
+  exclusiveSubscriptionRule,
   groupIdRule,
   planTimeWindowRule,
   requiredExtensionsRule,
@@ -38,6 +39,7 @@ import {
   losslessWithLossRule,
   scheduleCoverageRule,
   scheduleIntervalOrderRule,
+  scheduleSubscriptionRule,
   statusWithoutFindingRule,
 } from './semantic/report-schedule-rules.ts';
 import { conflictingDayRule, observationCalendarRule } from './semantic/snapshot-rules.ts';
@@ -90,6 +92,7 @@ const DOCUMENT_RULES: {
     planTimeWindowRule,
     subscriptionConditionRule,
     componentDimensionRule,
+    exclusiveSubscriptionRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [
@@ -103,6 +106,7 @@ const DOCUMENT_RULES: {
     timeZoneRule,
     scheduleIntervalOrderRule,
     scheduleCoverageRule,
+    scheduleSubscriptionRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

@@ -1,0 +1,52 @@
+{
+  "_typ": "TARIFPREISBLATT",
+  "_version": "202607.1.0",
+  "_id": "conf-bo4e-quartal",
+  "bezeichnung": "Conformance Strom Basis",
+  "anbietername": "Conformance Stadtwerke",
+  "sparte": "STROM",
+  "registeranzahl": "EINTARIF",
+  "zeitlicheGueltigkeit": {
+    "_typ": "ZEITRAUM",
+    "startdatum": "2026-01-01",
+    "enddatum": "2026-12-31"
+  },
+  "tarifpreise": [
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "GRUNDPREIS",
+      "einheit": "EUR",
+      "bezugseinheit": "QUARTAL",
+      "preisstaffeln": [
+        {
+          "_typ": "PREISSTAFFEL",
+          "preis": 37.5
+        }
+      ]
+    },
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "MESSPREIS",
+      "einheit": "EUR",
+      "bezugseinheit": "HALBJAHR",
+      "preisstaffeln": [
+        {
+          "_typ": "PREISSTAFFEL",
+          "preis": 6.25
+        }
+      ]
+    },
+    {
+      "_typ": "TARIFPREISPOSITION",
+      "preistyp": "ARBEITSPREIS_EINTARIF",
+      "einheit": "CT",
+      "bezugseinheit": "KWH",
+      "preisstaffeln": [
+        {
+          "_typ": "PREISSTAFFEL",
+          "preis": 30.25
+        }
+      ]
+    }
+  ]
+}

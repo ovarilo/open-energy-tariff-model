@@ -162,6 +162,7 @@ describe('resolution schedules', () => {
   const fallBack = (...spans: [string, string, string, string][]) => ({
     period: { start: '2026-10-25T00:00:00+02:00', end: '2026-10-26T00:00:00+01:00' },
     gaps: [],
+    subscriptions: [],
     intervals: spans.map(([startTime, endTime, start, end]) => ({
       date: '2026-10-25',
       startTime,

@@ -79,6 +79,7 @@ export {
   CONTRACT_TIME_BANDS,
   DAYS_OF_WEEK,
   PRICE_DIMENSIONS,
+  PRORATION_POLICIES,
   SUBSCRIPTION_PERIODS,
   type CalendarReference,
   type ComponentGroup,
@@ -88,6 +89,7 @@ export {
   type EnergyPriceComponent,
   type PriceComponent,
   type PriceDimension,
+  type ProrationPolicy,
   type SubscriptionPeriod,
   type SubscriptionPriceComponent,
   type TariffConditions,
@@ -110,6 +112,7 @@ export {
   type ResolvedScheduleDocument,
   type ScheduleGap,
   type ScheduleInterval,
+  type ScheduleSubscription,
 } from './domain/resolved-schedule.ts';
 export {
   FINDING_CATEGORIES,

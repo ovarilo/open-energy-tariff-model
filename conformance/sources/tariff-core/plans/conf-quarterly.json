@@ -1,0 +1,55 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-quarterly",
+  "name": "Conformance quarterly",
+  "currency": "AUD",
+  "timeZone": "Australia/Brisbane",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-quarterly@2026-01-01#abcd1234",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "usage-1",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed-0-supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "98.55",
+                  "period": "QUARTER"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "tariff-core/plan-v1",
+    "sourceId": "conf-quarterly",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}

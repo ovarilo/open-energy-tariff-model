@@ -27,5 +27,6 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-NON-ENERGY@2027-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

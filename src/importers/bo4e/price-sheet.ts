@@ -46,6 +46,8 @@ const ENERGY_SHIFT: Readonly<Record<string, number>> = { KWH: 0, MWH: 3, WH: -3 
 const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = {
   TAG: 'DAY',
   MONAT: 'MONTH',
+  QUARTAL: 'QUARTER',
+  HALBJAHR: 'HALF_YEAR',
   JAHR: 'YEAR',
 };
 const CURRENCY_SHIFT: Readonly<Record<string, number>> = { EUR: 0, CT: 2 };

@@ -118,6 +118,7 @@ export function exportOcpiTariff221(
     });
   }
   unmapped.push(...calendarDependencies(schedule.intervals));
+  unmapped.push(...subscriptionCharges(schedule));
 
   const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
   if (!validation.valid) {
@@ -130,6 +131,23 @@ export function exportOcpiTariff221(
   }
   return unmapped.length === 0 ? lossless(tariff) : partial(tariff, unmapped);
 }
+
+/**
+ * One finding per subscription of the schedule. OCPI 2.2.1 has no recurring
+ * charge: its `FLAT` component is a fee per session, so writing the
+ * subscription there would charge it at every session.
+ */
+const subscriptionCharges = ({ subscriptions, currency }: ResolvedSchedule): UnmappedFeature[] =>
+  subscriptions.map(({ versionId, elementId, price, period }, i) => ({
+    code: 'FIXED_SUBSCRIPTION_CHARGE',
+    category: 'UNSUPPORTED_FEATURE',
+    source: elementId,
+    path: `/subscriptions/${i}`,
+    detail:
+      `Version ${versionId} charges ` +
+      (price === null ? 'an unknown amount' : `${price} ${currency}`) +
+      ` per ${period}; an OCPI tariff has no recurring charge.`,
+  }));
 
 /** A refusal for an input value that is absent or unusable. */
 function missing(code: string, detail: string): ConversionFinding {

@@ -1,0 +1,7 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "subscription-at-another-power",
+  "parameters": {
+    "subscribedPowerKva": "12.0"
+  }
+}

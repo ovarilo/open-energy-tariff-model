@@ -51,22 +51,21 @@ The module is not exported from `src/index.ts` yet (see the PR).
 
 ### Components
 
-| Component                                | OETM 0.1                                                     | Status                                                                                  |
-| ---------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `usage`, import, `general`, fixed `rate` | `ENERGY` element in group `energy` (`FIRST_MATCH`)           | LOSSLESS                                                                                |
-| `usage` with `stack: true`               | `ENERGY` element in group `energy-stack` (`SUM`)             | LOSSLESS                                                                                |
-| `quantity_unit` `Wh`/`MWh`               | price converted exactly to per kWh (no 20-digit rounding)    | LOSSLESS                                                                                |
-| `usage` with `blocks`                    | `price: null`                                                | PARTIAL (`CONSUMPTION_TIERS`)                                                           |
-| `usage` with a `RateSource` rate         | `price: null`                                                | PARTIAL (`OTHER`, Annex D)                                                              |
-| `usage` without rate or blocks           | `price: null`                                                | PARTIAL (`MISSING_DATA`)                                                                |
-| `usage` on `controlled_load_*`           | dropped                                                      | PARTIAL (`OTHER`)                                                                       |
-| `usage` export                           | dropped                                                      | PARTIAL (`NON_ENERGY_DIMENSION`)                                                        |
-| `usage` with derived `quantity`          | —                                                            | refused                                                                                 |
-| `fixed` `per_day`/`per_month`/`per_year` | `SUBSCRIPTION` `DAY`/`MONTH`/`YEAR` in group `fixed` (`SUM`) | LOSSLESS; on a controlled-load register: `REGISTER_CHARGE_AS_SUBSCRIPTION` (assumption) |
-| `fixed` `per_quarter`                    | dropped                                                      | PARTIAL (`FIXED_SUBSCRIPTION_CHARGE`)                                                   |
-| `demand`                                 | dropped                                                      | PARTIAL (`POWER_BASED_CHARGE`)                                                          |
-| `discount`                               | dropped; prices stay undiscounted                            | PARTIAL (`OTHER`)                                                                       |
-| `incentive`                              | `provenance.notes` (never billed upstream)                   | LOSSLESS                                                                                |
+| Component                                              | OETM 0.1                                                               | Status                                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `usage`, import, `general`, fixed `rate`               | `ENERGY` element in group `energy` (`FIRST_MATCH`)                     | LOSSLESS                                                                                |
+| `usage` with `stack: true`                             | `ENERGY` element in group `energy-stack` (`SUM`)                       | LOSSLESS                                                                                |
+| `quantity_unit` `Wh`/`MWh`                             | price converted exactly to per kWh (no 20-digit rounding)              | LOSSLESS                                                                                |
+| `usage` with `blocks`                                  | `price: null`                                                          | PARTIAL (`CONSUMPTION_TIERS`)                                                           |
+| `usage` with a `RateSource` rate                       | `price: null`                                                          | PARTIAL (`OTHER`, Annex D)                                                              |
+| `usage` without rate or blocks                         | `price: null`                                                          | PARTIAL (`MISSING_DATA`)                                                                |
+| `usage` on `controlled_load_*`                         | dropped                                                                | PARTIAL (`OTHER`)                                                                       |
+| `usage` export                                         | dropped                                                                | PARTIAL (`NON_ENERGY_DIMENSION`)                                                        |
+| `usage` with derived `quantity`                        | —                                                                      | refused                                                                                 |
+| `fixed` `per_day`/`per_month`/`per_quarter`/`per_year` | `SUBSCRIPTION` `DAY`/`MONTH`/`QUARTER`/`YEAR` in group `fixed` (`SUM`) | LOSSLESS; on a controlled-load register: `REGISTER_CHARGE_AS_SUBSCRIPTION` (assumption) |
+| `demand`                                               | dropped                                                                | PARTIAL (`POWER_BASED_CHARGE`)                                                          |
+| `discount`                                             | dropped; prices stay undiscounted                                      | PARTIAL (`OTHER`)                                                                       |
+| `incentive`                                            | `provenance.notes` (never billed upstream)                             | LOSSLESS                                                                                |
 
 **Precedence.** Upstream `select_component` (`engine/rates.py` L48-84) keeps
 the component with the greatest `(has_schedule, has_season)`, the first one on

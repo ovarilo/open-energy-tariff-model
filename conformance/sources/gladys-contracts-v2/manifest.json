@@ -20,7 +20,8 @@
         "subscription-component",
         "subscribed-power",
         "decimal-values",
-        "time-zones"
+        "time-zones",
+        "subscription-proration"
       ],
       "specSections": ["4.3", "4.6", "4.7", "7.2", "8.1", "8.6", "9.1", "12.3"],
       "description": "A dated range and the latest one become two versions; a weekday rule becomes daysOfWeek, the fallback the last FIRST_MATCH candidate, the undated monthly fee a SUBSCRIPTION in every version. Gladys back-fills the dates before the first range, which no version carries.",

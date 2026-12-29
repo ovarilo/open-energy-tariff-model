@@ -43,6 +43,7 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-LATE@2027-01-01"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "UNKNOWN_PRICE",

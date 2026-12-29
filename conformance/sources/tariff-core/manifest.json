@@ -36,6 +36,22 @@
       }
     },
     {
+      "id": "conversion/quarterly-charge",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["subscription-component", "subscription-periods", "lossless-rule"],
+      "specSections": ["4.7", "12.3"],
+      "description": "A fixed charge per quarter keeps its amount and its period: nothing is divided into months.",
+      "input": {
+        "document": "documents/quarterly-charge.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/conf-quarterly.json"
+      }
+    },
+    {
       "id": "conversion/json-number-rate",
       "kind": "conversion",
       "category": "source-import",
@@ -126,7 +142,7 @@
       "category": "source-import",
       "features": ["source-refusal"],
       "specSections": ["9.3", "12.1"],
-      "description": "A plan without tax.inclusive is refused: \u00a79.3 forbids guessing the price basis.",
+      "description": "A plan without tax.inclusive is refused: §9.3 forbids guessing the price basis.",
       "input": {
         "document": "documents/no-tax-basis.json"
       },

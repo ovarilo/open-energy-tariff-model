@@ -5,6 +5,7 @@ import {
   type ComponentGroup,
   type DayOfWeek,
   type PriceComponent,
+  type SubscriptionPeriod,
   type TariffConditions,
   type TariffElement,
   type TariffPlan,
@@ -82,13 +83,13 @@ const POSITION_READ = new Set<string>([
 const PREIS_READ = new Set<string>([...BO4E_ENVELOPE_FIELDS, 'wert', 'einheit', 'bezugswert']);
 
 const ENERGY_SHIFT: Readonly<Record<string, number>> = { KWH: 0, MWH: 3, WH: -3 };
-const PERIODS: Readonly<Record<string, 'DAY' | 'MONTH' | 'YEAR'>> = {
+const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = {
   TAG: 'DAY',
   MONAT: 'MONTH',
+  QUARTAL: 'QUARTER',
+  HALBJAHR: 'HALF_YEAR',
   JAHR: 'YEAR',
 };
-/** `Mengeneinheit` periods 0.1 subscriptions cannot carry (§4.7). */
-const OTHER_PERIODS = new Set(['QUARTAL', 'HALBJAHR']);
 const CURRENCY_SHIFT: Readonly<Record<string, number>> = { EUR: 0, CT: 2 };
 
 /** Days of each `Wiederholungstyp` the importer reads; `WERKTAGS` and `FEIERTAGS` are refused. */
@@ -109,7 +110,7 @@ type Priced =
   | {
       readonly kind: 'SUBSCRIPTION';
       readonly price: DecimalString;
-      readonly period: 'DAY' | 'MONTH' | 'YEAR';
+      readonly period: SubscriptionPeriod;
     }
   | { readonly kind: 'OTHER'; readonly per: string };
 
@@ -175,13 +176,11 @@ function unitPositions(
     const priced = preisOf(position.preis, pointer(where, 'preis'), findings);
     if (priced.kind === 'OTHER' || reference === 'ANZAHL' || reference === 'PAUSCHAL') {
       findings.lose(
-        priced.kind === 'OTHER' && OTHER_PERIODS.has(priced.per)
-          ? 'FIXED_SUBSCRIPTION_CHARGE'
-          : 'OTHER',
+        'OTHER',
         'UNSUPPORTED_FEATURE',
         where,
         `${where} is priced per ${reference ?? (priced.kind === 'OTHER' ? priced.per : '')}; ` +
-          '0.1 prices per kWh or per DAY, MONTH or YEAR only.',
+          '0.1 prices per kWh or per DAY, MONTH, QUARTER, HALF_YEAR or YEAR only.',
       );
       return;
     }

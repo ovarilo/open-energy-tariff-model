@@ -94,11 +94,12 @@ const COMPONENT_KEYS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   Object.entries(COMPONENT_KEY_SETS),
 );
 
-const FIXED_PERIODS: ReadonlyMap<string, SubscriptionPeriod> = new Map([
-  ['per_day', 'DAY'],
-  ['per_month', 'MONTH'],
-  ['per_year', 'YEAR'],
-]);
+const FIXED_PERIODS = {
+  per_day: 'DAY',
+  per_month: 'MONTH',
+  per_quarter: 'QUARTER',
+  per_year: 'YEAR',
+} as const satisfies Readonly<Record<string, SubscriptionPeriod>>;
 
 /** Exact factor from a price per unit to a price per kWh. */
 const KWH_FACTORS: ReadonlyMap<string, string> = new Map([
@@ -731,24 +732,12 @@ function fixedElement(
   index: number,
   findings: Findings,
 ): TariffElement | undefined {
-  const unit = oneOf(
-    component['unit'],
-    ['per_day', 'per_month', 'per_quarter', 'per_year'],
-    `${path}/unit`,
-  );
+  const period =
+    FIXED_PERIODS[
+      oneOf(component['unit'], ['per_day', 'per_month', 'per_quarter', 'per_year'], `${path}/unit`)
+    ];
   const rate = decimal(component['rate'], `${path}/rate`, findings);
   const fixedLabel = string(component['label'], `${path}/label`);
-  const period = FIXED_PERIODS.get(unit);
-  if (period === undefined) {
-    findings.drop(
-      'FIXED_SUBSCRIPTION_CHARGE',
-      'UNSUPPORTED_FEATURE',
-      path,
-      `Fixed charge ${index} (${fixedLabel}, ${rate} ${unit}) is not carried: OETM 0.1 ` +
-        'subscription periods are DAY, MONTH and YEAR.',
-    );
-    return undefined;
-  }
   const register = component['register'];
   if (register !== undefined && register !== null && register !== 'general') {
     findings.warn(
