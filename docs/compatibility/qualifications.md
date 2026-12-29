@@ -6,11 +6,19 @@ What each qualified tariff source publishes, and whether OETM carries the pricin
 mechanisms of each offer family. [Source qualification](qualification.md) explains the
 records, the outcomes and the go/no-go gate.
 
-| Source | Offer family | Outcome | Decision | Blockers |
-| --- | --- | --- | --- | --- |
-| CRE history of French regulated residential tariffs | Regulated tariff, Base option | LOSSLESS | NO_GO | evidence: subscription is incomplete |
-| CRE history of French regulated residential tariffs | Regulated tariff, peak and off-peak option | LOSSLESS | NO_GO | evidence: off-peak-hours is incomplete; evidence: subscription is incomplete |
-| CRE history of French regulated residential tariffs | Regulated tariff, Tempo option | LOSSLESS | NO_GO | evidence: subscription is incomplete |
+The columns answer separate questions, and none stands for another:
+
+- **OETM can carry**: what a plan and its resolution can express, shown by synthetic cases.
+  It does not say that the terms or prices of the real offer were captured.
+- **Complete evidence**: material mechanisms whose whole rule was read in primary documents.
+- **Tested import**: whether a conversion case maps this source to a plan.
+- **Adapted reuse**: the right to republish converted or rounded data, as a catalogue does.
+
+| Source | Offer family | OETM can carry | Complete evidence | Tested import | Adapted reuse | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| CRE history of French regulated residential tariffs | Regulated tariff, Base option | LOSSLESS | 4 of 5 | none | UNVERIFIED | NO_GO |
+| CRE history of French regulated residential tariffs | Regulated tariff, peak and off-peak option | LOSSLESS | 4 of 6 | none | UNVERIFIED | NO_GO |
+| CRE history of French regulated residential tariffs | Regulated tariff, Tempo option | LOSSLESS | 6 of 7 | none | UNVERIFIED | NO_GO |
 
 ## CRE history of French regulated residential tariffs
 
@@ -21,70 +29,89 @@ Assessed on 2026-12-29 (#195, #198, #61).
 - Provenance: Regulated tariffs set by ministerial decision on a CRE proposal, for the Enedis network and up to 36 kVA.
 - Data licence: Terms of use: CRE legal notice, reproduction rights (see detail)
 - Attribution: CRE, update date of the page, link to the page
-- Redistribution: GRANTED. The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. It covers the amounts and units as published; a catalogue that converts or rounds them is not covered.
+- Redistribution: GRANTED as published, UNVERIFIED when adapted. The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. It covers the amounts and units as published. Whether a catalogue may convert, round or restructure them is not established.
 
-| Evidence | Kind | Document | Revision | Retrieved |
-| --- | --- | --- | --- | --- |
-| `cre-base` | PRIMARY | [Option_Base.csv](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Base.csv) | sha256 29e972a385129d24512db22d3fc9af5c973b9df34ec988113b4734c16729ee3a | 2026-11-30 |
-| `cre-hphc` | PRIMARY | [Option_HPHC.csv](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_HPHC.csv) | sha256 17f890286edf95b8543f550b64de56570262f7af7613fbb4e929e526824dde57 | 2026-11-30 |
-| `cre-tempo` | PRIMARY | [Option_Tempo.csv](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Tempo.csv) | sha256 3dc865d302c17ce02840cee208815075bef6677c23192ad5261540d9c4e0ab82 | 2026-11-30 |
-| `cre-notice` | PRIMARY | [Notice.txt](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Notice.txt) | sha256 1b064e5ddce8136c090659d7433eb679618af2a5c2d58f0e9cf0a4b8527a30eb | 2026-11-30 |
-| `edf-grid` | PRIMARY | [EDF price grid "Tarif Bleu"](https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_Tarif_Bleu.pdf) | applicable on 2026-08-01, sha256 4b9cbe50394aa69693385a99bce53bcc35562341a3a883b0f07d36fff2ff81db | 2026-11-30 |
-| `decision-2026-07-29` | PRIMARY | [Decision of 29 July 2026 on the regulated residential tariffs](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054569470) | in force on 2026-08-01 | 2026-11-30 |
-| `edf-tempo` | PRIMARY | [EDF, details of the Tempo option](https://particulier.edf.fr/fr/accueil/gestion-contrat/options/tempo/details.html) | as read on 2026-11-30 | 2026-11-30 |
+| Evidence | Kind | Document | Revision | SHA-256 | Retrieved |
+| --- | --- | --- | --- | --- | --- |
+| `cre-base` | PRIMARY | [Option_Base.csv](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Base.csv) | page updated on 2026-08-26 | `29e972a38512…` | 2026-11-30 |
+| `cre-hphc` | PRIMARY | [Option_HPHC.csv](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_HPHC.csv) | page updated on 2026-08-26 | `17f890286edf…` | 2026-11-30 |
+| `cre-tempo` | PRIMARY | [Option_Tempo.csv](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Option_Tempo.csv) | page updated on 2026-08-26 | `3dc865d302c1…` | 2026-11-30 |
+| `cre-notice` | PRIMARY | [Notice.txt](https://www.cre.fr/fileadmin/Documents/Open_data/Marches_de_detail/Notice.txt) | page updated on 2026-08-26 | `1b064e5ddce8…` | 2026-11-30 |
+| `edf-grid` | PRIMARY | [EDF price grid "Tarif Bleu"](https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_Tarif_Bleu.pdf) | applicable on 2026-08-01 | `4b9cbe50394a…` | 2026-11-30 |
+| `decision-2026-07-29` | PRIMARY | [Decision of 29 July 2026 on the regulated residential tariffs](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054569470) | in force on 2026-08-01 | none | 2026-11-30 |
+| `edf-tempo` | PRIMARY | [EDF, details of the Tempo option](https://particulier.edf.fr/fr/accueil/gestion-contrat/options/tempo/details.html) | as read on 2026-11-30 | none | 2026-11-30 |
 
 ### Regulated tariff, Base option
 
-Suppliers: EDF. Outcome: **LOSSLESS**. Decision: **NO_GO**. The CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason, so the evidence of the annual charge is incomplete.
+Suppliers: EDF. Decision: **NO_GO**. The CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason, so the evidence of the annual charge is incomplete.
+
+- What OETM can carry: **LOSSLESS**
+- Mechanisms with complete primary evidence: 4 of 5
+- Tested import of this source: none
 
 Blockers:
 
-- evidence: subscription is incomplete
+- evidence: subscription: the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
 
-| Mechanism | Material | Evidence | OETM mapping | Outcome | Specification | Resolver | Importer | Exporter | Cases |
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `flat-energy-price`: One energy price per kWh, all hours | yes | COMPLETE (cre-base, edf-grid) | ENERGY component without condition (`resolved-schedule`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/base` |
-| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | INCOMPLETE (cre-base, cre-notice, edf-grid) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change`, `resolution/base` |
-| `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | COMPLETE (cre-base, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
-| `dated-versions`: Dated price revisions, with an open end for the one in force | yes | COMPLETE (cre-base, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
-| `tax-basis`: Every amount published both excluding and including tax | yes | COMPLETE (cre-base, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/base` |
-| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | INCOMPLETE (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `flat-energy-price`: One energy price per kWh, all hours | yes | complete (cre-base, edf-grid) | ENERGY component without condition (`resolved-schedule`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/base` |
+| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | incomplete (cre-base, cre-notice, edf-grid) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change`, `resolution/base` |
+| `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | complete (cre-base, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
+| `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-base, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
+| `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-base, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/base` |
+| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
 
 ### Regulated tariff, peak and off-peak option
 
-Suppliers: EDF. Outcome: **LOSSLESS**. Decision: **NO_GO**. Same subscription blocker as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract.
+Suppliers: EDF. Decision: **NO_GO**. Same subscription blocker as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract.
+
+- What OETM can carry: **LOSSLESS**
+- Mechanisms with complete primary evidence: 4 of 6
+- Tested import of this source: none
 
 Blockers:
 
-- evidence: off-peak-hours is incomplete
-- evidence: subscription is incomplete
+- evidence: off-peak-hours: no document lists the hours of a delivery point; they come from its contract
+- evidence: subscription: the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
 
-| Mechanism | Material | Evidence | OETM mapping | Outcome | Specification | Resolver | Importer | Exporter | Cases |
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `peak-off-peak-prices`: Two energy prices, peak and off-peak | yes | COMPLETE (cre-hphc, edf-grid) | ENERGY components conditioned by contract time band (`contract-time-bands`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/peak-off-peak` |
-| `off-peak-hours`: Eight off-peak hours a day, set per delivery point | yes | INCOMPLETE (cre-hphc) | Off-peak windows of the contract document (`contract-time-bands`) | LOSSLESS | - | - | - | - | `resolution/peak-off-peak`, `resolution/contract-time-band-without-contract` |
-| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | INCOMPLETE (cre-hphc, cre-notice, edf-grid) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change`, `resolution/base` |
-| `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | COMPLETE (cre-hphc, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
-| `dated-versions`: Dated price revisions, with an open end for the one in force | yes | COMPLETE (cre-hphc, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
-| `tax-basis`: Every amount published both excluding and including tax | yes | COMPLETE (cre-hphc, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/peak-off-peak` |
-| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | INCOMPLETE (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `peak-off-peak-prices`: Two energy prices, peak and off-peak | yes | complete (cre-hphc, edf-grid) | ENERGY components conditioned by contract time band (`contract-time-bands`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/peak-off-peak` |
+| `off-peak-hours`: Eight off-peak hours a day, set per delivery point | yes | incomplete (cre-hphc) | Off-peak windows of the contract document (`contract-time-bands`) | LOSSLESS | - | - | - | - | `resolution/peak-off-peak`, `resolution/contract-time-band-without-contract` |
+| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | incomplete (cre-hphc, cre-notice, edf-grid) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change`, `resolution/base` |
+| `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | complete (cre-hphc, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
+| `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-hphc, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
+| `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-hphc, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/peak-off-peak` |
+| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
 
 ### Regulated tariff, Tempo option
 
-Suppliers: EDF. Outcome: **LOSSLESS**. Decision: **NO_GO**. Same subscription blocker as Base. Day colours are calendar observations, published by RTE and not by this source.
+Suppliers: EDF. Decision: **NO_GO**. Same subscription blocker as Base. Day colours are calendar observations, published by RTE and not by this source.
+
+- What OETM can carry: **LOSSLESS**
+- Mechanisms with complete primary evidence: 6 of 7
+- Tested import of this source: none
 
 Blockers:
 
-- evidence: subscription is incomplete
+- evidence: subscription: the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown
+- evidence: no file hash for decision-2026-07-29, edf-tempo
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
 
-| Mechanism | Material | Evidence | OETM mapping | Outcome | Specification | Resolver | Importer | Exporter | Cases |
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `day-colours`: Six energy prices, by day colour and peak or off-peak hours | yes | COMPLETE (cre-tempo, decision-2026-07-29) | ENERGY components conditioned by calendar value and time window (`calendar-value-conditions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/tempo-day-start-and-version-change` |
-| `tariff-day`: A Tempo day runs from 06:00 to 06:00 | yes | COMPLETE (edf-tempo, decision-2026-07-29) | dayStart of the calendar reference (`tariff-day-start`) | LOSSLESS | - | - | - | - | `resolution/tempo-day-start-and-version-change`, `resolution/tempo-23-hour-tariff-day` |
-| `unknown-colour`: A day whose colour is not published has no price | yes | COMPLETE (edf-tempo) | Schedule gap, never a default colour (`missing-observation`) | LOSSLESS | - | - | - | - | `resolution/missing-observation` |
-| `season-day-counts`: 22 red and 43 white days per season | no | COMPLETE (decision-2026-07-29) | Not carried: a constraint on the colour publisher, not on the price of a published day | UNSUPPORTED | No quota on calendar values. | - | - | - | - |
-| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | INCOMPLETE (cre-tempo, cre-notice, edf-grid) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change`, `resolution/base` |
-| `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | COMPLETE (cre-tempo, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
-| `dated-versions`: Dated price revisions, with an open end for the one in force | yes | COMPLETE (cre-tempo, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
-| `tax-basis`: Every amount published both excluding and including tax | yes | COMPLETE (cre-tempo, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/tempo-day-start-and-version-change` |
-| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | INCOMPLETE (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `day-colours`: Six energy prices, by day colour and peak or off-peak hours | yes | complete (cre-tempo, decision-2026-07-29) | ENERGY components conditioned by calendar value and time window (`calendar-value-conditions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/tempo-day-start-and-version-change` |
+| `tariff-day`: A Tempo day runs from 06:00 to 06:00 | yes | complete (edf-tempo, decision-2026-07-29) | dayStart of the calendar reference (`tariff-day-start`) | LOSSLESS | - | - | - | - | `resolution/tempo-day-start-and-version-change`, `resolution/tempo-23-hour-tariff-day` |
+| `unknown-colour`: A day whose colour is not published has no price | yes | complete (edf-tempo) | Schedule gap, never a default colour (`missing-observation`) | LOSSLESS | - | - | - | - | `resolution/missing-observation` |
+| `season-day-counts`: 22 red and 43 white days per season | no | complete (decision-2026-07-29) | Not carried: a constraint on the colour publisher, not on the price of a published day | UNSUPPORTED | No quota on calendar values. | - | - | - | - |
+| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | incomplete (cre-tempo, cre-notice, edf-grid) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change`, `resolution/base` |
+| `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | complete (cre-tempo, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
+| `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-tempo, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
+| `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-tempo, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/tempo-day-start-and-version-change` |
+| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |

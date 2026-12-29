@@ -21,12 +21,14 @@ const validate = compileSchema(
   readJson(join(repositoryRoot, 'spec/conformance/qualification.schema.json')) as object,
 );
 
+const cites = (id: string) => [{ manifest: 'm.json', case: id }];
+
 const mechanism = (change: Partial<Mechanism> = {}): Mechanism => ({
   id: 'flat-price',
   description: 'One price',
   material: true,
   evidence: ['price-sheet'],
-  evidenceStatus: 'COMPLETE',
+  evidenceGaps: [],
   feature: 'known',
   mapping: 'ENERGY component',
   outcome: 'LOSSLESS',
@@ -40,6 +42,7 @@ const family = (mechanisms: Mechanism[], change: Partial<OfferFamily> = {}): Off
   title: 'Flat offers',
   suppliers: ['Example Energy'],
   mechanisms,
+  importCases: cites('imported'),
   decision: 'GO',
   rationale: 'All of it is carried.',
   ...change,
@@ -65,7 +68,11 @@ const record = (
     access: 'public',
     provenance: 'the supplier',
   },
-  rights: { dataLicence: 'CC0-1.0', redistribution: 'GRANTED', detail: 'Public domain.' },
+  rights: {
+    dataLicence: 'CC0-1.0',
+    redistribution: { unmodified: 'GRANTED', adapted: 'GRANTED' },
+    detail: 'Public domain.',
+  },
   evidence: [
     {
       id: 'price-sheet',
@@ -73,6 +80,7 @@ const record = (
       title: 'Price sheet',
       uri: 'https://example.org/sheet',
       revision: '1',
+      sha256: 'a'.repeat(64),
       retrievedOn: '2026-01-01',
     },
     {
@@ -81,6 +89,15 @@ const record = (
       title: 'Comparator',
       uri: 'https://example.org/comparator',
       revision: '1',
+      sha256: 'b'.repeat(64),
+      retrievedOn: '2026-01-01',
+    },
+    {
+      id: 'web-page',
+      kind: 'PRIMARY',
+      title: 'Web page',
+      uri: 'https://example.org/page',
+      revision: 'as read on 2026-01-01',
       retrievedOn: '2026-01-01',
     },
   ],
@@ -112,6 +129,12 @@ const context: QualificationContext = {
             features: ['known'],
             expect: { status: 'PARTIAL' },
           },
+          {
+            id: 'imported',
+            kind: 'conversion',
+            features: ['known'],
+            expect: { status: 'LOSSLESS' },
+          },
         ],
       },
       results: [
@@ -119,6 +142,7 @@ const context: QualificationContext = {
         { caseId: 'fails', kind: 'resolution', passed: false, reason: 'no' },
         { caseId: 'other', kind: 'resolution', passed: true, reason: '' },
         { caseId: 'partial', kind: 'conversion', passed: true, reason: '' },
+        { caseId: 'imported', kind: 'conversion', passed: true, reason: '' },
       ],
     },
   ],
@@ -129,7 +153,6 @@ const limitation = (layer: 'SPECIFICATION' | 'RESOLVER' | 'IMPORTER' | 'EXPORTER
   detail: 'Not carried.',
   issues: [9],
 });
-const cites = (id: string) => [{ manifest: 'm.json', case: id }];
 
 describe('committed records', () => {
   const paths = qualificationPaths(repositoryRoot);
@@ -194,6 +217,18 @@ describe('qualificationProblems', () => {
     );
   });
 
+  test.each([
+    ['x', 'was not run'],
+    ['fails', 'did not pass'],
+    ['passes', 'is not a lossless conversion'],
+    ['partial', 'is not a lossless conversion'],
+  ])('refuses %s as an import case', (id, problem) => {
+    const refused = record([family([mechanism()], { importCases: cites(id) })]);
+    expect(qualificationProblems(refused, context)).toEqual([
+      `qualification example: flat: import case m.json#${id} ${problem}`,
+    ]);
+  });
+
   test('refuses duplicate ids, another specification version and an immaterial family', () => {
     const m = mechanism({ material: false });
     const base = record([family([m, m]), family([mechanism()])], { specVersion: '0.2' });
@@ -225,21 +260,45 @@ describe('go/no-go gate', () => {
       'semantics: flat-price is UNSUPPORTED',
     ],
     [
-      'evidence is incomplete',
-      record([family([mechanism({ evidenceStatus: 'INCOMPLETE' })])]),
-      'evidence: flat-price is incomplete',
+      'a part of the rule is not documented',
+      record([family([mechanism({ evidenceGaps: ['the hours are not stated'] })])]),
+      'evidence: flat-price: the hours are not stated',
     ],
     [
-      'no primary document was read',
+      'no document is cited',
+      record([family([mechanism({ evidence: [] })])]),
+      'evidence: flat-price: no document cited',
+    ],
+    [
+      'only a secondary document was read',
       record([family([mechanism({ evidence: ['comparator'] })])]),
-      'evidence: flat-price has no primary document',
+      'evidence: flat-price: relies on secondary comparator',
     ],
     [
-      'rights are not established',
+      'a primary document comes with a secondary one',
+      record([family([mechanism({ evidence: ['price-sheet', 'comparator'] })])]),
+      'evidence: flat-price: relies on secondary comparator',
+    ],
+    [
+      'a document has no hash',
+      record([family([mechanism({ evidence: ['price-sheet', 'web-page'] })])]),
+      'evidence: no file hash for web-page',
+    ],
+    [
+      'no import is tested',
+      record([family([mechanism()], { importCases: [] })]),
+      'import: no tested import of this source',
+    ],
+    [
+      'only the unmodified data may be republished',
       record(undefined, {
-        rights: { dataLicence: 'NONE', redistribution: 'UNVERIFIED', detail: 'Unknown.' },
+        rights: {
+          dataLicence: 'NONE',
+          redistribution: { unmodified: 'GRANTED', adapted: 'UNVERIFIED' },
+          detail: 'Reproduction without alteration.',
+        },
       }),
-      'rights: redistribution is unverified',
+      'rights: redistribution of adapted data is unverified',
     ],
   ])('refuses GO when %s, and allows NO_GO', (_name, refused, blocker) => {
     const [f] = refused.families;
@@ -276,10 +335,12 @@ describe('renderQualifications', () => {
       record(undefined, { id: 'a', title: 'A source' }),
     ]);
     const lines = markdown.split('\n');
-    const first = lines.indexOf('| A source | Flat offers | LOSSLESS | GO | - |');
+    const first = lines.indexOf(
+      '| A source | Flat offers | LOSSLESS | 1 of 1 | `imported` | GRANTED | GO |',
+    );
     expect(first).toBeGreaterThan(0);
     expect(lines[first + 1]).toBe(
-      '| Z source | Flat offers | PARTIAL | NO_GO | semantics: flat-price is PARTIAL |',
+      '| Z source | Flat offers | PARTIAL | 1 of 1 | `imported` | GRANTED | NO_GO |',
     );
     expect(markdown).toContain('- semantics: flat-price is PARTIAL');
     expect(markdown).toContain('`flat-price`: a \\| b');
