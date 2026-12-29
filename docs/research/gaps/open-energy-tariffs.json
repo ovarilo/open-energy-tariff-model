@@ -190,5 +190,17 @@
     "proposedSpecChange": null,
     "impact": "None on gladys or ocpi. A consumer that ignores the finding prices the other season with this season's windows; upstream should model the entry with seasons.",
     "severity": "minor"
+  },
+  {
+    "id": "OPEN-ENERGY-TARIFFS-GAP-017",
+    "title": "An interval without dayType keeps its price when the day's value is missing",
+    "category": "schema-limitation",
+    "evidence": "https://github.com/botts7/open-energy-tariffs/blob/3d2dafd202e3285ffa4f2dc8ffda46b38aa9d84d/packages/sdk-js/daytype.mjs (bandAt reads the calendar only for a covering interval that has a dayType)",
+    "minimalExample": "conformance/sources/open-energy-tariffs/documents/tempo-daytype-mixed.json",
+    "expectedSemantics": "In a daytype entry, an interval without dayType is priced whatever the value of the day, known or not.",
+    "currentOetm": "RFC section 7.2 tests calendarValue first on every candidate, so a missing or undeclared value makes the whole span a gap, the unconditional elements included. The importer keeps the plan and reports UNCONDITIONAL_PRICE_NEEDS_CALENDAR (UNSUPPORTED_FEATURE): PARTIAL.",
+    "proposedSpecChange": null,
+    "impact": "None at 3d2dafd: every interval of the eight daytype entries has a dayType. A mixed entry gets a gap where upstream has a price, never a wrong price.",
+    "severity": "minor"
   }
 ]
