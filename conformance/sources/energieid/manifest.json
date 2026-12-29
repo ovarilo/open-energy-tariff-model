@@ -55,6 +55,41 @@
       }
     },
     {
+      "id": "conversion/quarter-and-half-year",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["subscription-component", "subscription-periods", "lossless-rule"],
+      "specSections": ["4.7", "12.3"],
+      "description": "Fixed charges per P3M and P6M become QUARTER and HALF_YEAR subscriptions, amounts unchanged.",
+      "input": {
+        "document": "documents/quarter-and-half-year.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-eid-quarter.json"
+      }
+    },
+    {
       "id": "conversion/json-number-price",
       "kind": "conversion",
       "category": "source-import",

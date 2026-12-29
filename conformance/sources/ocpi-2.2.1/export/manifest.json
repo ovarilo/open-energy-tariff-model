@@ -31,6 +31,40 @@
       }
     },
     {
+      "id": "export/subscription",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["resolved-subscriptions", "conversion-report", "finding-categories"],
+      "specSections": ["7.5", "12.3", "3.5"],
+      "description": "OCPI 2.2.1 has no recurring charge: each subscription of the schedule is a loss with its own path, and the tariff is the energy-only one, without any FLAT fee.",
+      "input": {
+        "document": "schedules/subscription.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/0"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/1"
+          }
+        ],
+        "output": "expected/flat.json"
+      }
+    },
+    {
       "id": "export/two-windows",
       "kind": "conversion",
       "category": "format-conversion",

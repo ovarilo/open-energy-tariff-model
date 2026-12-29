@@ -8,7 +8,9 @@ import type {
   ObservationStatus,
   PlanResolutionRequest,
   PriceValue,
+  ProrationPolicy,
   ResolvedScheduleDocument,
+  SubscriptionPeriod,
   TariffConditions,
   TariffElement,
   TariffPlan,
@@ -782,45 +784,72 @@ describe('resolved schedule document', () => {
     expect(result.data?.gaps).toHaveLength(1);
   });
 
-  test('subscription components are reported, not priced', () => {
-    const p = local(group('energy', 'EXCLUSIVE', element('base', '0.1800')));
-    const withSubscription: TariffPlan = {
-      ...p,
-      versions: [
-        {
-          ...p.versions[0]!,
-          componentGroups: [
-            ...p.versions[0]!.componentGroups,
-            {
-              id: 'standing',
-              composition: 'SUM',
-              elements: [
-                {
-                  id: 'sub',
-                  priceComponents: [{ dimension: 'SUBSCRIPTION', price: '12.00', period: 'MONTH' }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    };
-    const result = resolvePlan({ plan: withSubscription, observations: [], period: DAY });
-    expect(result.status).toBe('PARTIAL');
-    expect(result.unmappedFeatures.map((f) => [f.code, f.source])).toEqual([
-      ['FIXED_SUBSCRIPTION_CHARGE', 'sub'],
-    ]);
-    // A resolved schedule cannot express a subscription (§7.5): the finding
-    // marks a loss (§12.2), so the report builds and stays PARTIAL.
-    const report = toConversionReport(result, {
-      format: 'open-energy-tariff-model/0.1',
-      sourceId: withSubscription.id,
-      licence: 'CC0-1.0',
+  describe('subscriptions (§7.5)', () => {
+    const fee = (
+      id: string,
+      price: PriceValue,
+      extra: { period?: SubscriptionPeriod; proration?: ProrationPolicy } = {},
+    ): TariffElement => ({
+      id,
+      priceComponents: [{ dimension: 'SUBSCRIPTION', price, period: 'MONTH', ...extra }],
     });
-    expect(report.status).toBe('PARTIAL');
-    expect(report.findings.map((f) => [f.code, f.category])).toEqual([
-      ['FIXED_SUBSCRIPTION_CHARGE', 'UNSUPPORTED_FEATURE'],
-    ]);
+    const energy = group('energy', 'EXCLUSIVE', element('base', '0.1800'));
+    const resolvedWith = (...groups: ComponentGroup[]) =>
+      resolvePlan({ plan: local(energy, ...groups), observations: [], period: DAY });
+
+    test('are listed as written, apart from the energy price', () => {
+      const result = resolvedWith(
+        group(
+          'standing',
+          'SUM',
+          fee('sub', '12.00', { proration: 'PRO_RATA' }),
+          fee('meter', '6.5', { period: 'QUARTER' }),
+        ),
+      );
+      expect(result.status).toBe('LOSSLESS');
+      expect(result.unmappedFeatures).toEqual([]);
+      expect(result.data!.intervals.map((i) => i.pricePerKwh)).toEqual(['0.1800']);
+      const common = {
+        versionId: result.data!.versionIds[0],
+        groupId: 'standing',
+        ...result.data!.period,
+      };
+      expect(result.data!.subscriptions).toEqual([
+        { ...common, elementId: 'sub', price: '12.00', period: 'MONTH', proration: 'PRO_RATA' },
+        { ...common, elementId: 'meter', price: '6.5', period: 'QUARTER' },
+      ]);
+    });
+
+    test('an unknown price stays null and is a loss, not a gap', () => {
+      const result = resolvedWith(group('standing', 'SUM', fee('sub', null)));
+      expect(result.status).toBe('PARTIAL');
+      expect(result.data!.gaps).toEqual([]);
+      expect(result.data!.subscriptions.map((s) => s.price)).toEqual([null]);
+      const report = toConversionReport(result, {
+        format: 'open-energy-tariff-model/0.1',
+        sourceId: 'synthetic',
+        licence: 'CC0-1.0',
+      });
+      expect(report.findings.map((f) => [f.code, f.category, f.path])).toEqual([
+        ['UNKNOWN_SUBSCRIPTION_PRICE', 'MISSING_DATA', '/subscriptions/0'],
+      ]);
+    });
+
+    test('several of them in an EXCLUSIVE group are refused, whatever their prices', () => {
+      const result = resolvedWith(group('standing', 'EXCLUSIVE', fee('a', '1'), fee('b', '1')));
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings[0]).toMatch(/^ETP-SEM-027 /);
+    });
+
+    test('one with a condition is refused, not charged part of the day', () => {
+      const result = resolvedWith(
+        group('standing', 'SUM', { ...fee('a', '1'), conditions: MORNING }),
+      );
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings[0]).toMatch(/^ETP-SEM-013 /);
+    });
   });
 
   test.each([

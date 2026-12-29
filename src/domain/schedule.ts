@@ -1,8 +1,8 @@
-import type { ScheduleInterval } from './resolved-schedule.ts';
+import type { ScheduleInterval, ScheduleSubscription } from './resolved-schedule.ts';
 import type { PriceBasis } from './pivot-common.ts';
 
 /**
- * Energy prices of a tariff resolved over a bounded period: the output of
+ * Energy prices and subscription charges of a tariff resolved over a bounded period: the output of
  * calendar resolution and the input of exporters. It is a time-bounded
  * projection, not a contract representation. The pivot 0.1
  * `ResolvedScheduleDocument` without its `specVersion` and `gaps`: a
@@ -22,6 +22,8 @@ export interface ResolvedSchedule {
   readonly intervals: readonly ResolvedInterval[];
   /** Versions that price at least one interval, each once, in the order of the first interval each prices (specification §7.5). */
   readonly versionIds: readonly string[];
+  /** Subscription charges, ordered by start; an exporter that cannot carry them reports each one. */
+  readonly subscriptions: readonly ScheduleSubscription[];
 }
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */

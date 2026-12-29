@@ -27,6 +27,7 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-PARTIAL-DAY@2027-01-01"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "NO_EFFECTIVE_VERSION",

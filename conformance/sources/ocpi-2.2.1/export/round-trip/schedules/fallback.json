@@ -59,5 +59,6 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-FALLBACK@2027-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

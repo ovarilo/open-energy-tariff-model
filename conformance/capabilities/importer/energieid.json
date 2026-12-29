@@ -56,6 +56,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-schedule"]
     },
+    "subscription-periods": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/quarter-and-half-year"]
+    },
     "time-windows": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-schedule"]

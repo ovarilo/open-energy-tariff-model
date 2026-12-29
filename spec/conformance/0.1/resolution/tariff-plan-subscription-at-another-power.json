@@ -1,0 +1,58 @@
+{
+  "specVersion": "0.1",
+  "id": "subscription-at-another-power",
+  "name": "subscription-at-another-power",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "subscription-at-another-power@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "12"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.90",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "subscription-at-another-power",
+    "licence": "CC0-1.0"
+  }
+}

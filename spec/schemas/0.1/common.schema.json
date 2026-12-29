@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/common.schema.json",
-  "$comment": "OETM revision 0.1.0-alpha.2. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "$comment": "OETM revision 0.1.0-alpha.3. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
   "title": "Open Energy Tariff Model 0.1 shared definitions",
   "description": "Value shapes shared by the Open Energy Tariff Model 0.1 documents. Not a document schema.",
   "$defs": {
@@ -78,6 +78,14 @@
     "priceBasis": {
       "description": "Whether prices include taxes.",
       "enum": ["TAX_INCLUDED", "TAX_EXCLUDED"]
+    },
+    "subscriptionPeriod": {
+      "description": "Period a subscription price is stated for (Section 4.7).",
+      "enum": ["DAY", "MONTH", "QUARTER", "HALF_YEAR", "YEAR"]
+    },
+    "prorationPolicy": {
+      "description": "How a subscription period held in part is charged (Section 4.7): the full price per started period, or the share of the period held by real duration. Absent when the source does not state it.",
+      "enum": ["PER_STARTED_PERIOD", "PRO_RATA"]
     },
     "provenance": {
       "description": "Where a document's data comes from and under which licence.",

@@ -543,7 +543,7 @@ describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
     },
   );
 
-  test('demand, discounts and quarterly charges are reported, incentives kept as notes', () => {
+  test('demand and discounts are reported, fixed charges keep their period', () => {
     const result = importTariffCorePlan(
       withComponents(
         {
@@ -568,9 +568,11 @@ describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
       'REGISTER_CHARGE_AS_SUBSCRIPTION:ASSUMPTION:/components/4/register',
       'POWER_BASED_CHARGE:UNSUPPORTED_FEATURE:/components/1',
       'OTHER:UNSUPPORTED_FEATURE:/components/2',
-      'FIXED_SUBSCRIPTION_CHARGE:UNSUPPORTED_FEATURE:/components/3',
     ]);
-    expect(subscriptions(valid(result))).toEqual(['fixed-4-supply:120/YEAR']);
+    expect(subscriptions(valid(result))).toEqual([
+      'fixed-3-metering:30/QUARTER',
+      'fixed-4-supply:120/YEAR',
+    ]);
   });
 });
 

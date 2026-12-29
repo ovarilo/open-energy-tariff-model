@@ -66,8 +66,8 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/docs/schema.md#L144",
     "minimalExample": "{\"kind\":\"fixed\",\"label\":\"metering\",\"unit\":\"per_quarter\",\"rate\":\"30\"}",
     "expectedSemantics": "A charge per quarter held.",
-    "currentOetm": "SUBSCRIPTION periods are DAY, MONTH, YEAR. Rewriting as 4 x YEAR changes the per-started-period semantics, so the importer drops it (FIXED_SUBSCRIPTION_CHARGE, UNSUPPORTED_FEATURE).",
-    "proposedSpecChange": "Add QUARTER to SUBSCRIPTION periods.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#136): per_quarter is a QUARTER subscription (§4.7).",
+    "proposedSpecChange": "None left.",
     "impact": "None.",
     "severity": "minor"
   },

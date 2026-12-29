@@ -41,5 +41,6 @@
     }
   ],
   "versionIds": ["first-match@2026-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

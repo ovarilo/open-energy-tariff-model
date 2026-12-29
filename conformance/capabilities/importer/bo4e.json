@@ -48,6 +48,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/eintarif"]
     },
+    "subscription-periods": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/quartal-halbjahr"]
+    },
     "tariff-plan": {
       "status": "SUPPORTED",
       "evidence": ["conversion/eintarif"]

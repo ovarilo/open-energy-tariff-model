@@ -91,5 +91,6 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-FIRST-MATCH@2027-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

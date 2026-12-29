@@ -85,7 +85,7 @@
       "title": "Regulated tariff, Base option",
       "suppliers": ["EDF"],
       "decision": "NO_GO",
-      "rationale": "The annual charge is not resolved, and the CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason.",
+      "rationale": "The CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason, so the evidence of the annual charge is incomplete.",
       "mechanisms": [
         {
           "id": "flat-energy-price",
@@ -116,15 +116,10 @@
           "material": true,
           "evidence": ["cre-base", "cre-notice", "edf-grid"],
           "evidenceStatus": "INCOMPLETE",
-          "feature": "subscription-component",
+          "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
-          "outcome": "PARTIAL",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "RESOLVER",
-              "detail": "The resolved schedule does not carry the charge: FIXED_SUBSCRIPTION_CHARGE is reported.",
-              "issues": [174]
-            },
             {
               "layer": "IMPORTER",
               "detail": "No importer reads the CRE files yet.",
@@ -139,11 +134,11 @@
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/base"
+              "case": "resolution/subscriptions-across-version-change"
             },
             {
-              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
-              "case": "conversion/synthetic-base-6kva"
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
             }
           ]
         },
@@ -164,6 +159,10 @@
             }
           ],
           "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            },
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/refused-subscribed-power-mismatch"
@@ -248,7 +247,7 @@
       "title": "Regulated tariff, peak and off-peak option",
       "suppliers": ["EDF"],
       "decision": "NO_GO",
-      "rationale": "Same subscription blockers as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract.",
+      "rationale": "Same subscription blocker as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract.",
       "mechanisms": [
         {
           "id": "peak-off-peak-prices",
@@ -300,15 +299,10 @@
           "material": true,
           "evidence": ["cre-hphc", "cre-notice", "edf-grid"],
           "evidenceStatus": "INCOMPLETE",
-          "feature": "subscription-component",
+          "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
-          "outcome": "PARTIAL",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "RESOLVER",
-              "detail": "The resolved schedule does not carry the charge: FIXED_SUBSCRIPTION_CHARGE is reported.",
-              "issues": [174]
-            },
             {
               "layer": "IMPORTER",
               "detail": "No importer reads the CRE files yet.",
@@ -323,11 +317,11 @@
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/base"
+              "case": "resolution/subscriptions-across-version-change"
             },
             {
-              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
-              "case": "conversion/synthetic-base-6kva"
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
             }
           ]
         },
@@ -348,6 +342,10 @@
             }
           ],
           "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            },
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/refused-subscribed-power-mismatch"
@@ -432,7 +430,7 @@
       "title": "Regulated tariff, Tempo option",
       "suppliers": ["EDF"],
       "decision": "NO_GO",
-      "rationale": "Same subscription blockers as Base. Day colours are calendar observations, published by RTE and not by this source.",
+      "rationale": "Same subscription blocker as Base. Day colours are calendar observations, published by RTE and not by this source.",
       "mechanisms": [
         {
           "id": "day-colours",
@@ -518,15 +516,10 @@
           "material": true,
           "evidence": ["cre-tempo", "cre-notice", "edf-grid"],
           "evidenceStatus": "INCOMPLETE",
-          "feature": "subscription-component",
+          "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
-          "outcome": "PARTIAL",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "RESOLVER",
-              "detail": "The resolved schedule does not carry the charge: FIXED_SUBSCRIPTION_CHARGE is reported.",
-              "issues": [174]
-            },
             {
               "layer": "IMPORTER",
               "detail": "No importer reads the CRE files yet.",
@@ -541,11 +534,11 @@
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/base"
+              "case": "resolution/subscriptions-across-version-change"
             },
             {
-              "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
-              "case": "conversion/synthetic-base-6kva"
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
             }
           ]
         },
@@ -566,6 +559,10 @@
             }
           ],
           "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            },
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/refused-subscribed-power-mismatch"

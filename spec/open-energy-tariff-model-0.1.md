@@ -4,8 +4,8 @@
 | -------- | ---------------------------------------------------------------------------------- |
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
-| Revision | `0.1.0-alpha.2`, tagged `v0.1.0-alpha.2` on 2026-12-21 (Section 10.3)              |
-| Date     | 2026-12-21                                                                         |
+| Revision | `0.1.0-alpha.3`, in preparation, not tagged (Section 10.3)                         |
+| Date     | 2026-12-29                                                                         |
 | Tracking | [#23](https://github.com/ovarilo/open-energy-tariff-model/issues/23)               |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
 | Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
@@ -350,21 +350,49 @@ element prices, the contract says when each band applies.
 
 ### 4.7 Price component
 
-| Field       | Req.                | Meaning                                               |
-| ----------- | ------------------- | ----------------------------------------------------- |
-| `dimension` | yes                 | `ENERGY` or `SUBSCRIPTION`.                           |
-| `price`     | yes                 | Decimal string, or `null` when unknown (Section 9.4). |
-| `period`    | `SUBSCRIPTION` only | `DAY`, `MONTH` or `YEAR`. Forbidden for `ENERGY`.     |
+| Field       | Req.                | Meaning                                                                   |
+| ----------- | ------------------- | ------------------------------------------------------------------------- |
+| `dimension` | yes                 | `ENERGY` or `SUBSCRIPTION`.                                               |
+| `price`     | yes                 | Decimal string, or `null` when unknown (Section 9.4).                     |
+| `period`    | `SUBSCRIPTION` only | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for `ENERGY`. |
+| `proration` | no                  | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for `ENERGY`.    |
 
 Units and measurement of each dimension:
 
-| Dimension      | Measured quantity                                        | Unit of price           | Aggregation                                                    | Billing period |
-| -------------- | -------------------------------------------------------- | ----------------------- | -------------------------------------------------------------- | -------------- |
-| `ENERGY`       | Active energy consumed (withdrawn) at the delivery point | `currency` per kWh      | Energy of each span times the price that applies over it       | Not applicable |
-| `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period` | One charge per started or held `period`, as the biller decides | `period`       |
+| Dimension      | Measured quantity                                        | Unit of price           | Aggregation                                                        | Billing period |
+| -------------- | -------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ | -------------- |
+| `ENERGY`       | Active energy consumed (withdrawn) at the delivery point | `currency` per kWh      | Energy of each span times the price that applies over it           | Not applicable |
+| `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period` | One charge per `period`; a period held in part follows `proration` | `period`       |
 
-Both prices follow the plan's `priceBasis`. How a subscription charge is
-prorated over a partial period is a billing matter outside OETM.
+Both prices follow the plan's `priceBasis`.
+
+A `SUBSCRIPTION` price is stated for the period its source uses. A producer
+MUST NOT convert it to another period: 30 per quarter is not written as 10 per
+month, because the two differ as soon as a period is held in part. A period the
+list above does not hold is reported as a loss (`FIXED_SUBSCRIPTION_CHARGE`,
+Section 12.2).
+
+`proration` says how a period held in part is charged:
+
+| Value                | Charge for a period held in part                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `PER_STARTED_PERIOD` | The full price, for each period started.                                                                          |
+| `PRO_RATA`           | The price times the time held, divided by the length of that period, both in elapsed time (DST changes included). |
+
+A producer sets `proration` only when its source documents the rule. When it is
+absent the rule is unknown, and a consumer MUST NOT present one of the two as
+the plan's. A new plan version does not start a new period by itself.
+
+OETM does not say on which date a period starts (the first of the month or the
+anniversary of the contract), nor computes an amount due: both belong to
+billing.
+
+A version with several fixed charges, such as a subscription and a metering
+fee, carries one element per charge, in a `SUM` group or in groups of their
+own. The element `id` tells them apart. A charge that depends on the subscribed
+power gives one plan per power, each version declaring its
+`parameters.subscribedPowerKva`: a version has one power, and two versions of a
+plan never share a date (ETP-SEM-006).
 
 A `SUBSCRIPTION` component MUST sit in an element without conditions
 (ETP-SEM-013): a standing charge does not depend on the hour, the day of the
@@ -623,10 +651,12 @@ period would not meet.
 
 ### 7.5 Resolved schedule
 
-A resolved schedule records the `ENERGY` prices of a plan over a period. It
+A resolved schedule records the `ENERGY` prices of a plan over a period, and
+its `SUBSCRIPTION` charges. It
 names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
-and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, and the
+and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, the
+`subscriptions` (ETP-SEM-028) and the
 unpriced `gaps` `{ reason, start, end, detail }` in order.
 
 `versionIds` lists the versions that price at least one interval of the
@@ -658,7 +688,7 @@ zero or default price. An explicit price of `0` is an interval; a price that is
 not known is a gap (`UNKNOWN_PRICE`).
 
 Validity, price availability and fitness for use are distinct. A schedule that
-satisfies the schema, ETP-SEM-024 and ETP-SEM-025 is valid whatever its gaps; a
+satisfies the schema, ETP-SEM-024, ETP-SEM-025 and ETP-SEM-028 is valid whatever its gaps; a
 schedule made only of gaps is valid and prices nothing. Prices are available
 for the spans of its intervals only. Whether a schedule may be billed or
 exported is decided by its consumer (see below), not by its validity.
@@ -676,6 +706,30 @@ resolved intervals named. Each interval of the reference implementation
 carries its `contributions` as `{ groupId, elementId, price }` entries next to
 the total `pricePerKwh`.
 
+`subscriptions` lists the recurring charges, `[]` when the plan has none. It
+holds one entry for each selected `SUBSCRIPTION` component of each version
+effective during the period (Section 7.4), whether or not that version prices
+an interval: a missing calendar value leaves an energy gap, not a doubt about
+the subscription. A `FIRST_MATCH` group selects its first such component, and
+an `EXCLUSIVE` or `SUM` group all of them (an `EXCLUSIVE` group has at most
+one, ETP-SEM-027). Each entry gives:
+
+| Field                               | Req. | Meaning                                                                                                  |
+| ----------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
+| `versionId`, `groupId`, `elementId` | yes  | Where the charge comes from in the plan.                                                                 |
+| `price`                             | yes  | The component's price as written, or `null` when unknown, in the schedule's `currency` and `priceBasis`. |
+| `period`                            | yes  | The component's `period`.                                                                                |
+| `proration`                         | no   | The component's `proration`; absent exactly when the component has none.                                 |
+| `subscribedPowerKva`                | no   | The version's `subscribedPowerKva`; absent exactly when the version has none.                            |
+| `start`, `end`                      | yes  | Zoned date-times of the version's effective range (Section 8.1), clipped to the schedule's `period`.     |
+
+Entries are ordered by `start`, then in document order; entries of two versions
+are never merged, even at the same price. They are prices with the span they
+apply to, not amounts due: a resolver MUST NOT multiply, prorate or add them,
+nor include them in `pricePerKwh`. A subscription whose `price` is `null` is
+not a gap, since the energy prices stay usable: the resolver keeps the entry
+and reports an `UNKNOWN_SUBSCRIPTION_PRICE` finding of category `MISSING_DATA`.
+
 Gap reasons:
 
 | Reason                       | Meaning                                                                                                                                |
@@ -690,9 +744,9 @@ Gap reasons:
 
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
-at all. A schedule carries `ENERGY` prices only; a resolver that meets
-`SUBSCRIPTION` components in a version listed in `versionIds` reports them in its conversion
-report rather than dropping them silently.
+at all. An exporter whose format has no recurring charge reports each entry of
+`subscriptions` (`FIXED_SUBSCRIPTION_CHARGE`); it MUST NOT drop them silently
+nor write them as another kind of fee.
 
 ## 8. Temporal semantics
 
@@ -832,8 +886,9 @@ means the consumer is paid for consumption. Neither is a placeholder.
 
 `price: null` means the price exists but is not known to the producer. It MUST
 NOT be read as zero, and a consumer MUST NOT fill it from another version,
-another element or a default. A span whose selected component has a `null`
-price is an `UNKNOWN_PRICE` gap. A producer MUST use `null` rather than omit a
+another element or a default. A span whose selected `ENERGY` component has a
+`null` price is an `UNKNOWN_PRICE` gap; a `SUBSCRIPTION` with a `null` price
+stays in the schedule as `null` (Section 7.5). A producer MUST use `null` rather than omit a
 component it knows exists without knowing its price.
 
 ## 10. Identity and versioning
@@ -1037,34 +1092,36 @@ during a period (Section 7.1).
 Codes are never reused. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
 
-| Code        | Name                           | Applies to               | Kind     |
-| ----------- | ------------------------------ | ------------------------ | -------- |
-| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION       | every document           | use      |
-| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION | tariff plan              | use      |
-| ETP-SEM-003 | UNKNOWN_TIME_ZONE              | plan, snapshot, schedule | document |
-| ETP-SEM-004 | DUPLICATE_VERSION_ID           | tariff plan              | document |
-| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE          | tariff plan              | document |
-| ETP-SEM-006 | VERSION_OVERLAP                | tariff plan              | document |
-| ETP-SEM-007 | DUPLICATE_GROUP_ID             | tariff plan              | document |
-| ETP-SEM-008 | DUPLICATE_ELEMENT_ID           | tariff plan              | document |
-| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE   | tariff plan              | document |
-| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE     | tariff plan              | document |
-| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE         | tariff plan              | document |
-| ETP-SEM-012 | EMPTY_TIME_WINDOW              | tariff plan, contract    | document |
-| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION    | tariff plan              | document |
-| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT | tariff plan              | document |
-| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH         | contract with plan       | use      |
-| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH      | contract with plan       | use      |
-| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH  | snapshot                 | document |
-| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS   | snapshot                 | use      |
-| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH | snapshot with plan       | use      |
-| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE      | snapshot with plan       | use      |
-| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED | resolution               | use      |
-| ETP-SEM-022 | LOSSLESS_WITH_LOSS             | conversion report        | document |
-| ETP-SEM-023 | STATUS_WITHOUT_FINDING         | conversion report        | document |
-| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER        | resolved schedule        | document |
-| ETP-SEM-025 | SCHEDULE_COVERAGE              | resolved schedule        | document |
-| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES    | resolution               | use      |
+| Code        | Name                            | Applies to               | Kind     |
+| ----------- | ------------------------------- | ------------------------ | -------- |
+| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION        | every document           | use      |
+| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION  | tariff plan              | use      |
+| ETP-SEM-003 | UNKNOWN_TIME_ZONE               | plan, snapshot, schedule | document |
+| ETP-SEM-004 | DUPLICATE_VERSION_ID            | tariff plan              | document |
+| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE           | tariff plan              | document |
+| ETP-SEM-006 | VERSION_OVERLAP                 | tariff plan              | document |
+| ETP-SEM-007 | DUPLICATE_GROUP_ID              | tariff plan              | document |
+| ETP-SEM-008 | DUPLICATE_ELEMENT_ID            | tariff plan              | document |
+| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE    | tariff plan              | document |
+| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE      | tariff plan              | document |
+| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE          | tariff plan              | document |
+| ETP-SEM-012 | EMPTY_TIME_WINDOW               | tariff plan, contract    | document |
+| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION     | tariff plan              | document |
+| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT  | tariff plan              | document |
+| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH          | contract with plan       | use      |
+| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH       | contract with plan       | use      |
+| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH   | snapshot                 | document |
+| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS    | snapshot                 | use      |
+| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH  | snapshot with plan       | use      |
+| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE       | snapshot with plan       | use      |
+| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED  | resolution               | use      |
+| ETP-SEM-022 | LOSSLESS_WITH_LOSS              | conversion report        | document |
+| ETP-SEM-023 | STATUS_WITHOUT_FINDING          | conversion report        | document |
+| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER         | resolved schedule        | document |
+| ETP-SEM-025 | SCHEDULE_COVERAGE               | resolved schedule        | document |
+| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES     | resolution               | use      |
+| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS | tariff plan              | document |
+| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS          | resolved schedule        | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1169,6 +1226,15 @@ marked withdrawn.
   ETP-SEM-002 (Section 11). The rule constrains resolution, not the plan: such
   a plan is a valid document, and a validator does not report this code for
   it.
+- **ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS.** An `EXCLUSIVE` group MUST NOT
+  hold more than one element with a component of dimension `SUBSCRIPTION`: such
+  elements have no conditions (ETP-SEM-013), so all of them would always apply.
+  Charges that add up go in a `SUM` group or in separate groups. Reported at
+  each such element after the first.
+- **ETP-SEM-028 SCHEDULE_SUBSCRIPTIONS.** In a resolved schedule, each entry of
+  `subscriptions` has `start` earlier than `end` and lies within `period`; the
+  entries are sorted by `start`; and no two of them have the same `versionId`
+  and `elementId`. Reported at each offending entry.
 
 ## 14. Security and privacy considerations
 
@@ -1219,7 +1285,7 @@ Facts about OCPI are taken from
 | No matching element                         | The dimension costs nothing                          | `NO_APPLICABLE_COMPONENT` gap, except in a `SUM` group    | Generalized       |
 | Energy price per kWh                        | Energy dimension                                     | `ENERGY`                                                  | Retained          |
 | Session fee, time, parking time             | Flat, time and parking-time dimensions               | Not in core                                               | Profile (Annex A) |
-| Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month or year                     | OETM only         |
+| Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month, quarter, half-year or year | OETM only         |
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
 | Day-of-week restriction                     | Days of the week in the location's zone              | `daysOfWeek` on the local date in the plan's zone         | Retained          |
 | Date restrictions                           | Present                                              | Absent in 0.1, tracked in #87                             | Not supported     |

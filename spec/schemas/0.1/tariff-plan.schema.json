@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/tariff-plan.schema.json",
-  "$comment": "OETM revision 0.1.0-alpha.2. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "$comment": "OETM revision 0.1.0-alpha.3. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
   "title": "Open Energy Tariff Model 0.1 tariff plan",
   "description": "A public energy supply offer: its immutable versions, the price components of each and the calendars that select them. Independent of any customer.",
   "type": "object",
@@ -178,7 +178,8 @@
       "properties": {
         "dimension": { "enum": ["ENERGY", "SUBSCRIPTION"] },
         "price": { "$ref": "common.schema.json#/$defs/price" },
-        "period": { "enum": ["DAY", "MONTH", "YEAR"] }
+        "period": { "$ref": "common.schema.json#/$defs/subscriptionPeriod" },
+        "proration": { "$ref": "common.schema.json#/$defs/prorationPolicy" }
       },
       "required": ["dimension", "price"],
       "additionalProperties": false,
@@ -188,7 +189,7 @@
         "required": ["dimension"]
       },
       "then": { "type": "object", "properties": { "period": true }, "required": ["period"] },
-      "else": { "properties": { "period": false } }
+      "else": { "properties": { "period": false, "proration": false } }
     }
   }
 }

@@ -44,8 +44,16 @@ export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;
 export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
 
 /** Periods of a SUBSCRIPTION price (§4.7). */
-export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'YEAR'] as const;
+export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'QUARTER', 'HALF_YEAR', 'YEAR'] as const;
 export type SubscriptionPeriod = (typeof SUBSCRIPTION_PERIODS)[number];
+
+/**
+ * How a subscription period held in part is charged (§4.7): the full price
+ * for each period started, or the price times the share of the period held,
+ * by real duration.
+ */
+export const PRORATION_POLICIES = ['PER_STARTED_PERIOD', 'PRO_RATA'] as const;
+export type ProrationPolicy = (typeof PRORATION_POLICIES)[number];
 
 export interface TariffPlan {
   readonly specVersion: SpecVersion;
@@ -118,9 +126,11 @@ export interface EnergyPriceComponent {
   readonly price: PriceValue;
 }
 
-/** Price per subscription period. */
+/** Price per subscription period (§4.7). */
 export interface SubscriptionPriceComponent {
   readonly dimension: 'SUBSCRIPTION';
   readonly price: PriceValue;
   readonly period: SubscriptionPeriod;
+  /** How a period held in part is charged; absent when the source does not say, never to be guessed. */
+  readonly proration?: ProrationPolicy;
 }

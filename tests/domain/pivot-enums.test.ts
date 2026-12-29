@@ -20,6 +20,7 @@ import {
   type ObservationStatus,
   PRICE_BASES,
   PRICE_DIMENSIONS,
+  PRORATION_POLICIES,
   type PriceBasis,
   REPORT_STATUSES,
   SEMANTIC_RULE_CODES,
@@ -60,7 +61,8 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
   'tariff-plan.schema.json#/$defs/conditions/properties/daysOfWeek/items': DAYS_OF_WEEK,
   'tariff-plan.schema.json#/$defs/priceComponent/properties/dimension': PRICE_DIMENSIONS,
-  'tariff-plan.schema.json#/$defs/priceComponent/properties/period': SUBSCRIPTION_PERIODS,
+  'common.schema.json#/$defs/subscriptionPeriod': SUBSCRIPTION_PERIODS,
+  'common.schema.json#/$defs/prorationPolicy': PRORATION_POLICIES,
   'calendar-observation-snapshot.schema.json#/$defs/source/properties/authority':
     SOURCE_AUTHORITIES,
   'calendar-observation-snapshot.schema.json#/$defs/day/properties/status': OBSERVATION_STATUSES,

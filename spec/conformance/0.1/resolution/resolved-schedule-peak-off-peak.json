@@ -18,7 +18,11 @@
       "pricePerKwh": "0.1620",
       "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-off-peak", "price": "0.1620" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-off-peak",
+          "price": "0.1620"
+        }
       ]
     },
     {
@@ -30,7 +34,11 @@
       "pricePerKwh": "0.2600",
       "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-peak", "price": "0.2600" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-peak",
+          "price": "0.2600"
+        }
       ]
     },
     {
@@ -42,10 +50,26 @@
       "pricePerKwh": "0.1620",
       "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-off-peak", "price": "0.1620" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-off-peak",
+          "price": "0.1620"
+        }
       ]
     }
   ],
   "versionIds": ["synthetic-peak-off-peak/6kVA@2026-08-01"],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "16.1000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
   "gaps": []
 }

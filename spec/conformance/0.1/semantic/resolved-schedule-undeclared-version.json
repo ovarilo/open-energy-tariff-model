@@ -21,6 +21,7 @@
     }
   ],
   "versionIds": ["v1"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "UNKNOWN_PRICE",

@@ -47,6 +47,7 @@ describe.skipIf(!schemasDir)('synthetic BO4E fixtures against BO4E-Schemas v2026
 
   test.each([
     ['Tarifpreisblatt', 'tarifpreisblatt-eintarif.synthetic.json'],
+    ['Tarifpreisblatt', 'tarifpreisblatt-messpreis-quartal.synthetic.json'],
     ['Tarif', 'tarif-time-of-use.synthetic.json'],
   ])('%s fixture %s is schema-valid', (bo, file) => {
     expect(errors(bo, readFixture('sources', 'bo4e', file))).toEqual([]);
@@ -66,7 +67,7 @@ describe.skipIf(!schemasDir)('synthetic BO4E fixtures against BO4E-Schemas v2026
       checked.push(file);
       expect([file, errors(bo, document)]).toEqual([file, []]);
     }
-    expect(checked.length).toBeGreaterThanOrEqual(5);
+    expect(checked.length).toBeGreaterThanOrEqual(4);
   });
 
   test('a mako productd Tarifpreisblatt writes prices as strings, off the BO4E schema', () => {

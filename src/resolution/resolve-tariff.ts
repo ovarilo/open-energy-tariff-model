@@ -14,6 +14,7 @@ import type {
   ResolvedScheduleDocument,
   ScheduleGap,
   ScheduleInterval,
+  ScheduleSubscription,
 } from '../domain/resolved-schedule.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
 import { DAYS_OF_WEEK } from '../domain/tariff-plan.ts';
@@ -58,8 +59,8 @@ export interface PlanResolutionRequest {
 
 /**
  * A resolved schedule document. Without gaps the status is `LOSSLESS`, or
- * `PARTIAL` when a version listed in `versionIds` has `SUBSCRIPTION` components (reported as
- * `FIXED_SUBSCRIPTION_CHARGE`, never priced). With gaps the status is
+ * `PARTIAL` when a subscription price is `null` (reported as
+ * `UNKNOWN_SUBSCRIPTION_PRICE`, never read as zero). With gaps the status is
  * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
  * still carries the document, intervals and gaps, so that the gaps can be
  * inspected. A refused request (unimplemented `specVersion` or required
@@ -112,14 +113,16 @@ type Resolution =
   | {
       readonly kind: 'resolved';
       readonly schedule: ResolvedScheduleDocument;
-      readonly subscriptions: readonly UnmappedFeature[];
+      readonly unknownSubscriptions: readonly UnmappedFeature[];
     };
 
 /**
  * Resolves the `ENERGY` prices of a pivot 0.1 plan over a bounded period of
  * tariff days (specification §7): per span, the component groups of the
  * effective version add up, each selecting its elements by its composition
- * (`EXCLUSIVE`, `FIRST_MATCH`, `SUM`). Sums are exact decimals.
+ * (`EXCLUSIVE`, `FIRST_MATCH`, `SUM`). Sums are exact decimals. The
+ * `SUBSCRIPTION` charges of every version effective in the period are listed
+ * with the span they apply to; no amount due is computed.
  *
  * Intrinsic checks (the decimal grammar of every price, and every plan and
  * contract time window under ETP-SEM-012) cover the whole plan, every version
@@ -203,17 +206,19 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
   };
   const resolution = resolve(plan, contract, confirmed, request.period);
   if (resolution.kind === 'refused') return unsupported([resolution.warning]);
-  const { schedule, subscriptions } = resolution;
+  const { schedule, unknownSubscriptions } = resolution;
   const first = schedule.gaps[0];
   if (first !== undefined) {
     return {
       status: 'UNSUPPORTED',
       data: schedule,
       warnings: [gapWarning(first), ...undeclared.values()],
-      unmappedFeatures: subscriptions,
+      unmappedFeatures: unknownSubscriptions,
     };
   }
-  return subscriptions.length > 0 ? partial(schedule, subscriptions) : lossless(schedule);
+  return unknownSubscriptions.length > 0
+    ? partial(schedule, unknownSubscriptions)
+    : lossless(schedule);
 }
 
 /**
@@ -309,8 +314,20 @@ function resolve(
 
   for (const version of plan.versions) {
     for (const group of version.componentGroups) {
+      if (group.composition === 'EXCLUSIVE' && group.elements.filter(isSubscribed).length > 1) {
+        return refuse(
+          `ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS: group ${group.id} of version ` +
+            `${version.id} is EXCLUSIVE and holds several subscriptions.`,
+        );
+      }
       for (const element of group.elements) {
         const where = `of element ${element.id} in group ${group.id} of version ${version.id}`;
+        const { conditions = {} } = element;
+        if (isSubscribed(element) && Object.values(conditions).some((c) => c !== undefined)) {
+          return refuse(
+            `ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION: a subscription ${where} has conditions.`,
+          );
+        }
         const malformed = element.priceComponents.find(
           (c) => c.price !== null && !isDecimalString(c.price),
         );
@@ -441,42 +458,95 @@ function resolve(
     }
   }
 
+  const span = {
+    start: zonedAt(from, dayStartsAt, timeZone),
+    end: zonedAt(to, dayStartsAt, timeZone),
+  };
+  const subscriptions = subscriptionsOf(plan, span);
   const schedule: ResolvedScheduleDocument = {
     specVersion: SPEC_VERSION,
     tariffId: plan.id,
     currency: plan.currency,
     timeZone,
     priceBasis: plan.priceBasis,
-    period: { start: zoned(from, dayStartsAt), end: zoned(to, dayStartsAt) },
+    period: { start: span.start.toString(), end: span.end.toString() },
     intervals,
     versionIds: versionsUsed.map((v) => v.id),
+    subscriptions,
     gaps,
   };
-  const subscriptions: UnmappedFeature[] = versionsUsed.flatMap((v) =>
-    v.componentGroups.flatMap((g) =>
-      g.elements.flatMap((e) =>
-        e.priceComponents.flatMap((c) =>
-          c.dimension === 'SUBSCRIPTION'
-            ? [
-                {
-                  code: 'FIXED_SUBSCRIPTION_CHARGE' as const,
-                  // A resolved schedule carries ENERGY prices only (§7.5): it
-                  // cannot express a subscription, a loss under §12.3.
-                  category: 'UNSUPPORTED_FEATURE' as const,
-                  source: e.id,
-                  detail:
-                    `Version ${v.id} charges ` +
-                    (c.price === null ? 'an unknown amount' : `${c.price} ${plan.currency}`) +
-                    ` per ${c.period}; a resolved schedule carries energy prices only.`,
-                },
-              ]
-            : [],
-        ),
-      ),
-    ),
-  );
-  return { kind: 'resolved', schedule, subscriptions };
+  return { kind: 'resolved', schedule, unknownSubscriptions: unknownPrices(subscriptions) };
 }
+
+const isSubscribed = (element: TariffElement) =>
+  element.priceComponents.some((c) => c.dimension === 'SUBSCRIPTION');
+
+/**
+ * The subscription charges of every version effective in `[start, end)`, each
+ * over the part of the version's effective range it covers (§7.5). A version
+ * whose energy could not be priced is charged all the same. The conditions of
+ * §7.2 do not matter: a subscription has none (ETP-SEM-013), so a
+ * `FIRST_MATCH` group gives its first one and the others all of theirs.
+ */
+function subscriptionsOf(
+  plan: TariffPlan,
+  { start, end }: { readonly start: Temporal.ZonedDateTime; readonly end: Temporal.ZonedDateTime },
+): ScheduleSubscription[] {
+  const midnight = (date: LocalDate) => zonedAt(Temporal.PlainDate.from(date), 0, plan.timeZone);
+  const spans = plan.versions.flatMap((version) => {
+    const { from, to } = version.effective;
+    const effectiveFrom = midnight(from);
+    const effectiveTo = to === undefined ? end : midnight(to);
+    const clipped = {
+      start: Temporal.ZonedDateTime.compare(effectiveFrom, start) > 0 ? effectiveFrom : start,
+      end: Temporal.ZonedDateTime.compare(effectiveTo, end) < 0 ? effectiveTo : end,
+    };
+    return Temporal.ZonedDateTime.compare(clipped.start, clipped.end) < 0
+      ? [{ version, ...clipped }]
+      : [];
+  });
+  spans.sort((a, b) => Temporal.ZonedDateTime.compare(a.start, b.start));
+  return spans.flatMap(({ version, ...span }) =>
+    version.componentGroups.flatMap((group) => {
+      const charges = group.elements.flatMap((element): ScheduleSubscription[] => {
+        const component = element.priceComponents.find((c) => c.dimension === 'SUBSCRIPTION');
+        if (component === undefined) return [];
+        const { price, period, proration } = component;
+        const subscribedPowerKva = version.parameters?.subscribedPowerKva;
+        return [
+          {
+            versionId: version.id,
+            groupId: group.id,
+            elementId: element.id,
+            price,
+            period,
+            ...(proration === undefined ? {} : { proration }),
+            ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
+            start: span.start.toString(),
+            end: span.end.toString(),
+          },
+        ];
+      });
+      return group.composition === 'FIRST_MATCH' ? charges.slice(0, 1) : charges;
+    }),
+  );
+}
+
+/** One finding per subscription whose price the plan does not know (§9.4). */
+const unknownPrices = (subscriptions: readonly ScheduleSubscription[]): UnmappedFeature[] =>
+  subscriptions.flatMap(({ price, elementId, versionId, period }, i) =>
+    price === null
+      ? [
+          {
+            code: 'UNKNOWN_SUBSCRIPTION_PRICE' as const,
+            category: 'MISSING_DATA' as const,
+            source: elementId,
+            path: `/subscriptions/${i}`,
+            detail: `Version ${versionId} charges an unknown amount per ${period}.`,
+          },
+        ]
+      : [],
+  );
 
 /** What the selection of one span reads. */
 interface SelectionScope {

@@ -126,7 +126,7 @@
     "evidence": "https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/formula/periodic.py#L20-L50; src/energy_cost/resolution.py#L44-L49; tests/integration/test_tarifs.py#L216-L251",
     "minimalExample": "{\"fixed\": {\"period\": \"P3M\", \"constant_cost\": 30}}",
     "expectedSemantics": "A fixed amount per ISO 8601 duration (any P<n>D/M/Y), prorated linearly over shorter output intervals (24 €/day is 1 € for one hour).",
-    "currentOetm": "SUBSCRIPTION periods are DAY, MONTH and YEAR; prorating is a billing matter (Section 4.7). P1D/P1M/P1Y map exactly; other periods are dropped with FIXED_SUBSCRIPTION_CHARGE findings.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#136) for P1D, P1M, P3M, P6M and P1Y; other periods are dropped with FIXED_SUBSCRIPTION_CHARGE findings. Proration is left unstated: equal shares per output interval match neither value of §4.7.",
     "proposedSpecChange": "Allow a multiplier on SUBSCRIPTION periods (P3M quarterly) if a second source needs it.",
     "impact": "Minor; no bundled Belgian tariff uses another period.",
     "severity": "minor"

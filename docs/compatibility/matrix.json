@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 33,
-        "passed": 33
+        "total": 34,
+        "passed": 34
       }
     },
     {
@@ -43,8 +43,8 @@
       },
       "manifest": "conformance/sources/bo4e/manifest.json",
       "cases": {
-        "total": 7,
-        "passed": 7
+        "total": 8,
+        "passed": 8
       }
     },
     {
@@ -56,8 +56,8 @@
       },
       "manifest": "conformance/sources/energieid/manifest.json",
       "cases": {
-        "total": 6,
-        "passed": 6
+        "total": 7,
+        "passed": 7
       }
     },
     {
@@ -121,8 +121,8 @@
       },
       "manifest": "conformance/sources/tariff-core/manifest.json",
       "cases": {
-        "total": 6,
-        "passed": 6
+        "total": 7,
+        "passed": 7
       }
     },
     {
@@ -132,8 +132,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 156,
-        "passed": 156
+        "total": 171,
+        "passed": 171
       }
     }
   ],
@@ -2607,6 +2607,64 @@
       }
     },
     {
+      "id": "resolved-subscriptions",
+      "title": "Subscription charges in a resolved schedule",
+      "category": "monetary-semantics",
+      "specSections": [
+        "7.5"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "UNSUPPORTED",
+          "evidence": [
+            "export/subscription"
+          ]
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/subscriptions-across-version-change",
+            "resolution/unknown-subscription-price",
+            "semantic/etp-sem-028-subscription-listed-twice"
+          ]
+        }
+      }
+    },
+    {
       "id": "schedule-contributions",
       "title": "Contributions of a schedule interval",
       "category": "component-composition",
@@ -2984,6 +3042,124 @@
           "evidence": [
             "schema/invalid/subscription-without-period",
             "semantic/etp-sem-013-subscription-with-condition"
+          ]
+        }
+      }
+    },
+    {
+      "id": "subscription-periods",
+      "title": "Subscription periods from a day to a year",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.7"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/quartal-halbjahr"
+          ]
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/quarter-and-half-year"
+          ]
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/quarterly-charge"
+          ]
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/subscriptions-across-version-change",
+            "schema/invalid/subscription-weekly-period"
+          ]
+        }
+      }
+    },
+    {
+      "id": "subscription-proration",
+      "title": "Subscription proration policy",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.7"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/weekday-weekend-9kva"
+          ]
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/subscriptions-across-version-change",
+            "schema/invalid/energy-with-proration"
           ]
         }
       }

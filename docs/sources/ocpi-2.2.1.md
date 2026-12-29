@@ -344,7 +344,7 @@ Case: `ocpi:conversion/lossless-time-of-day`.
 ## Distinctions kept apart
 
 - **`FLAT` is not `SUBSCRIPTION`.** An OCPI flat fee is charged once per
-  session. A pivot subscription is a standing charge per day, month or year,
+  session. A pivot subscription is a standing charge per period, from a day to a year,
   owed whether energy is used or not. Mapping one to the other would invent a
   recurring charge.
 - **`TIME` is not a billing period.** OCPI time is a price per hour of

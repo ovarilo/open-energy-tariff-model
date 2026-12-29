@@ -91,5 +91,6 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-WINDOWS@2027-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

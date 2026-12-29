@@ -10,6 +10,18 @@
   },
   "intervals": [],
   "versionIds": [],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-peak-off-peak/6kVA@2026-08-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "16.1000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
   "gaps": [
     {
       "reason": "MISSING_CONTRACT_PARAMETER",

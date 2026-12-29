@@ -158,12 +158,13 @@ or validator.
   | schedule `intervals`                                                        | ordered     | Sorted by `start` (section 7.5, ETP-SEM-024).                                                                                                                                                            |
   | schedule `gaps`                                                             | ordered     | Sorted by `start` (section 7.5, ETP-SEM-024).                                                                                                                                                            |
   | schedule `versionIds`                                                       | ordered     | Versions that price an interval, in order of first interval (section 7.5).                                                                                                                               |
+  | schedule `subscriptions`                                                    | ordered     | Sorted by `start`, then in document order (section 7.5, ETP-SEM-028).                                                                                                                                    |
   | interval `contributions`                                                    | ordered     | Groups, and elements inside a `SUM` group, in document order (section 7.5).                                                                                                                              |
   | arrays of a converted plan (`versions`, `componentGroups`, `elements`, ...) | ordered     | `elements` are in significant order and `FIRST_MATCH` reads document order (sections 4.4 and 7.2); the content hash of section 10.1 keeps the order of every array, so a reordered plan is another plan. |
   | schema error paths, semantic codes, refusal codes, conversion findings      | set         | Results the specification does not order: section 13 reports codes, not a sequence of them.                                                                                                              |
 
-- **Boundaries as instants.** The `period`, interval and gap boundaries
-  (`start`, `end`) of a schedule are zoned date-times (section 3.3): an
+- **Boundaries as instants.** The `period`, interval, subscription and gap
+  boundaries (`start`, `end`) of a schedule are zoned date-times (section 3.3): an
   RFC 3339 date-time with its UTC offset and a zone name. They are compared as
   the instants they denote, so `2026-08-01T00:00:00+02:00[Europe/Paris]`
   matches `2026-07-31T22:00:00Z`; the zone name is not compared, the
@@ -318,7 +319,7 @@ comparison: a schedule that is not schema-valid fails the case.
   equal to the expected one after both are normalised:
 
   1. every gap's `detail` is removed: it is free text for humans, and every
-     `period`, interval and gap boundary is rewritten as the instant it
+     `period`, interval, subscription and gap boundary is rewritten as the instant it
      denotes, in UTC;
   2. adjacent gaps with the same `reason`, the `end` of one equal to the
      `start` of the next, are merged into one;

@@ -48,6 +48,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-peak"]
     },
+    "subscription-periods": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/quarterly-charge"]
+    },
     "sum-composition": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-peak"]

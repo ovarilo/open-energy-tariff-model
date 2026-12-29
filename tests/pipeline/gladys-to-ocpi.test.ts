@@ -228,7 +228,28 @@ describe('projectGladysTariffToOcpi221', () => {
     // rule code (#23, text only), and a VAT rounding states its exact delta on
     // the source price instead of a 20-digit quotient (text only: the legacy
     // text is rebuilt from it at the legacy precision), and the importer
-    // reports the zone and basis the Gladys format fixes (ADR 0004, #141).
+    // reports the zone and basis the Gladys format fixes (ADR 0004, #141), and
+    // the schedule lists its subscriptions, which the exporter reports after its
+    // other findings where the resolver did before them (#174): `legacySubscriptions`
+    // drops the member and restores the former text and place.
+    type Projection = ReturnType<typeof projectGladysTariffToOcpi221>;
+    const isCharge = (f: { code: string }) => f.code === 'FIXED_SUBSCRIPTION_CHARGE';
+    const legacySubscriptions = (result: Projection) => ({
+      ...result,
+      unmappedFeatures: [
+        ...result.unmappedFeatures.filter(isCharge).map(({ path: _path, ...charge }) => ({
+          ...charge,
+          detail: charge.detail.replace(
+            'an OCPI tariff has no recurring charge.',
+            'a resolved schedule carries energy prices only.',
+          ),
+        })),
+        ...result.unmappedFeatures.filter((f) => !isCharge(f)),
+      ],
+      ...(result.schedule === undefined
+        ? {}
+        : { schedule: { ...result.schedule, subscriptions: undefined } }),
+    });
     const legacyRounding = (_: string, price: string, divisor: string, exported: string) => {
       const source = new Decimal(price);
       const vat = new Decimal(divisor);
@@ -242,8 +263,8 @@ describe('projectGladysTariffToOcpi221', () => {
     };
     const formatContext =
       /,?(\{"code":"(TIME_ZONE|PRICE_BASIS)_FROM_FORMAT","category":"ASSUMPTION","path":"[^"]*","detail":"[^"]*"\}|"The Gladys v1 format (carries no time zone|states no price basis)[^"]*")/g;
-    const legacyJson = (result: unknown) =>
-      JSON.stringify(result)
+    const legacyJson = (result: Projection) =>
+      JSON.stringify(legacySubscriptions(result))
         .replaceAll(formatContext, '')
         .replaceAll('[,', '[')
         .replaceAll(

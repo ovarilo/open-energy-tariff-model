@@ -1,0 +1,51 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "unknown-subscription-price",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2000",
+      "versionId": "unknown-subscription-price@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "flat",
+          "price": "0.2000"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["unknown-subscription-price@2026-01-01"],
+  "subscriptions": [
+    {
+      "versionId": "unknown-subscription-price@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "supply",
+      "price": null,
+      "period": "MONTH",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "unknown-subscription-price@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "metering",
+      "price": "0",
+      "period": "YEAR",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

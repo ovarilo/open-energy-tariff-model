@@ -125,7 +125,8 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   add. Each interval carries its total ENERGY price and the `contributions`
   (`groupId`, `elementId`, `price`) that add up to it. A missing input, a `null` price or a span
   where no group prices energy is a gap, never a zero price. Intervals and gaps together cover
-  the requested period (ETP-SEM-025). The pipeline and the conformance export run
+  the requested period (ETP-SEM-025). `subscriptions` lists the fixed charges of every version
+  effective in the period, without prorating or adding them. The pipeline and the conformance export run
   `gaplessSchedule` (`src/resolution/gapless-schedule.ts`) before the exporter: it refuses a
   schedule with a declared gap (`SCHEDULE_GAP`) or with a span in no interval and no gap
   (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for an empty, inverted or
@@ -277,9 +278,9 @@ once. Consequences:
 - OCPI prices exclude VAT. Tax-included sources are converted with an explicit VAT rate
   (`price = TTC / (1 + rate)`); rounding to 4 decimals is reported as `PARTIAL` with the delta.
   This is not CRE's HT price, which also excludes excise and CTA.
-- `SUBSCRIPTION` components are not resolved: the resolver reports each one as
-  `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`) and the schedule carries ENERGY prices only. They
-  are never allocated to sessions without an explicit business allocation policy.
+- The schedule lists `SUBSCRIPTION` charges in `subscriptions`, apart from the energy intervals, as
+  prices with the span they apply to. OCPI has no recurring charge: the exporter reports each one
+  as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are never allocated to sessions without an explicit business allocation policy.
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
 - **Callers must export a period that covers the whole session.** A rating engine checks

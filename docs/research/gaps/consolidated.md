@@ -50,8 +50,8 @@ importer on its branch, not of the upstream engine.
 | DST                                        | LOSSLESS (23 h and 25 h days tested)                 | not stated                                      | not stated; §8.7 gap at a transition boundary       | not stated                                   | not stated                                            |
 | Window off-peak per delivery point         | LOSSLESS via `contractTimeBand`                      | n/a                                             | n/a                                                 | LOSSLESS as fixed windows (OET-012)          | LOSSLESS via contract time bands, assumption (BO4E-015) |
 | Subscription per day / month / year        | LOSSLESS                                             | LOSSLESS                                        | LOSSLESS                                            | LOSSLESS (day)                               | LOSSLESS                                              |
-| Other periods (quarter, half-year, P3M)    | n/a                                                  | PARTIAL, dropped (TC-006)                       | PARTIAL, dropped (EID-011)                          | n/a                                          | PARTIAL, dropped (BO4E-016)                           |
-| Subscription proration rule                | LOSSLESS, rule not carried (GL-010)                  | not stated                                      | LOSSLESS, rule not carried (EID-011)                | not stated                                   | not stated                                            |
+| Quarter, half-year (P3M, P6M)              | n/a                                                  | LOSSLESS since alpha.3 (TC-006)                 | LOSSLESS since alpha.3 (EID-011)                    | n/a                                          | LOSSLESS since alpha.3 (BO4E-016)                     |
+| Subscription proration rule                | LOSSLESS, `PRO_RATA` since alpha.3 (GL-010)                  | not stated                                      | LOSSLESS, rule not carried (EID-011)                | not stated                                   | not stated                                            |
 | Tempo / external calendar                  | PARTIAL (GL-002, GL-003)                             | n/a                                             | n/a                                                 | n/a                                          | n/a                                                   |
 | Several calendars per rule                 | UNSUPPORTED (ETP-SEM-026, #122)                      | n/a                                             | n/a                                                 | n/a                                          | n/a                                                   |
 | Seasons                                    | UNSUPPORTED (GL-008, unused in catalogue)            | UNSUPPORTED (TC-001)                            | n/a                                                 | UNSUPPORTED (OET-003); one-season entry PARTIAL (OET-016) | UNSUPPORTED Tarif; PARTIAL mako, null price (BO4E-004) |
@@ -325,6 +325,9 @@ declarative sentence without MUST or SHOULD is marked as such.
   the per-started-period semantics, so importers drop it.
 - **Impact:** A rating engine and Gladys may show different subscription totals for a
   partial month (GL-010). OCPI has no subscription (Annex B, "OETM only").
+- **Status:** the periods and an optional `proration` are in `0.1.0-alpha.3`
+  (§4.7), and a resolved schedule lists its subscriptions (§7.5, #174). Billing
+  stays outside OETM. A fee label is not carried: element ids name the fees.
 
 #### ETP-NEXT-011 Tax rates (#84)
 

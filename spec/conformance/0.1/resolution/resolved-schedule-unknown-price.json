@@ -17,10 +17,27 @@
       "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
       "pricePerKwh": "-0.0100",
       "versionId": "example@2026-08-01",
-      "contributions": [{ "groupId": "energy", "elementId": "night", "price": "-0.0100" }]
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "night",
+          "price": "-0.0100"
+        }
+      ]
     }
   ],
   "versionIds": ["example@2026-08-01"],
+  "subscriptions": [
+    {
+      "versionId": "example@2026-08-01",
+      "groupId": "subscription",
+      "elementId": "subscription",
+      "price": "0",
+      "period": "YEAR",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
   "gaps": [
     {
       "reason": "UNKNOWN_PRICE",

@@ -1,0 +1,30 @@
+{
+  "plan_id": "conf-quarterly",
+  "id": "conf-quarterly@2026-01-01#abcd1234",
+  "display_name": "Conformance quarterly",
+  "commodity": "electricity",
+  "kind": "retail",
+  "currency": "AUD",
+  "timezone": "Australia/Brisbane",
+  "tax": {
+    "inclusive": true
+  },
+  "effective": {
+    "from": "2026-01-01"
+  },
+  "components": [
+    {
+      "kind": "fixed",
+      "label": "supply",
+      "rate": "98.55",
+      "unit": "per_quarter"
+    },
+    {
+      "kind": "usage",
+      "direction": "import",
+      "register": "general",
+      "quantity_unit": "kWh",
+      "rate": "0.2200"
+    }
+  ]
+}

@@ -50,6 +50,43 @@
       }
     },
     {
+      "id": "conversion/quartal-halbjahr",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["subscription-component", "subscription-periods", "lossless-rule"],
+      "specSections": ["4.7", "12.3"],
+      "description": "A Grundpreis per QUARTAL and a Messpreis per HALBJAHR become two SUBSCRIPTION groups, amounts and periods unchanged.",
+      "input": {
+        "document": "documents/quartal-halbjahr.json",
+        "options": {
+          "timeZone": "Europe/Berlin",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PERIODIC_FEE_AS_SUBSCRIPTION",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-bo4e-quartal.json"
+      }
+    },
+    {
       "id": "conversion/zweitarif",
       "kind": "conversion",
       "category": "source-import",

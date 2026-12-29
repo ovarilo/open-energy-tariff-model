@@ -72,12 +72,11 @@ describe('pivot v0.1 resolution conformance manifest', () => {
     for (const document of onDisk) expect(referenced, document).toContain(document);
   });
 
-  // Reference only: section 7.5 asks a resolver to report the SUBSCRIPTION
-  // components of the versions it uses; neither the finding code nor its
-  // category is normative, so the manifest cannot state them.
-  test('resolution/base reports its subscription in a PARTIAL conversion report', () => {
-    const c = resolutionCases.find((r) => r.id === 'resolution/base');
-    if (c === undefined) throw new Error('resolution/base is not in the manifest');
+  // Reference only: the manifest compares schedules, not findings.
+  test('resolution/unknown-subscription-price reports the null price in a PARTIAL report', () => {
+    const id = 'resolution/unknown-subscription-price';
+    const c = resolutionCases.find((r) => r.id === id);
+    if (c === undefined) throw new Error(`${id} is not in the manifest`);
     const result = resolvePlan({
       plan: load('tariff-plan', c.input.tariffPlan),
       observations: [],
@@ -85,12 +84,12 @@ describe('pivot v0.1 resolution conformance manifest', () => {
     });
     const report = toConversionReport(result, {
       format: 'open-energy-tariff-model',
-      sourceId: 'resolution/base',
+      sourceId: id,
       licence: 'CC0-1.0',
     });
     expect(report.status).toBe('PARTIAL');
     expect(report.findings.map(({ code, category }) => ({ code, category }))).toEqual([
-      { code: 'FIXED_SUBSCRIPTION_CHARGE', category: 'UNSUPPORTED_FEATURE' },
+      { code: 'UNKNOWN_SUBSCRIPTION_PRICE', category: 'MISSING_DATA' },
     ]);
     expect(validatePivotDocument('conversion-report', report)).toMatchObject({ ok: true });
   });

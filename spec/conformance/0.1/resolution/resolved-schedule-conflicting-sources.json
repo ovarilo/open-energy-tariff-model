@@ -10,6 +10,28 @@
   },
   "intervals": [],
   "versionIds": [],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.3000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-07-31T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "synthetic-tempo/6kVA@2026-08-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.8000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T06:00:00+02:00[Europe/Paris]"
+    }
+  ],
   "gaps": [
     {
       "reason": "MISSING_CALENDAR_VALUE",

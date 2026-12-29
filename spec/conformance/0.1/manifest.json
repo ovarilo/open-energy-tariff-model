@@ -1,7 +1,9 @@
 {
   "manifestVersion": "1.0.0",
   "specVersion": "0.1",
-  "scope": { "kind": "pivot" },
+  "scope": {
+    "kind": "pivot"
+  },
   "cases": [
     {
       "id": "schema/valid/tariff-plan-minimal",
@@ -193,7 +195,12 @@
       "document": "schema/invalid/licence-noassertion.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/provenance/licence", "keyword": "not" }]
+        "errors": [
+          {
+            "instancePath": "/provenance/licence",
+            "keyword": "not"
+          }
+        ]
       }
     },
     {
@@ -206,7 +213,12 @@
       "document": "schema/invalid/licence-none-in-report.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/source/licence", "keyword": "not" }]
+        "errors": [
+          {
+            "instancePath": "/source/licence",
+            "keyword": "not"
+          }
+        ]
       }
     },
     {
@@ -219,7 +231,12 @@
       "document": "schema/invalid/licence-noassertion-in-snapshot.json",
       "expect": {
         "valid": false,
-        "errors": [{ "instancePath": "/source/licence", "keyword": "not" }]
+        "errors": [
+          {
+            "instancePath": "/source/licence",
+            "keyword": "not"
+          }
+        ]
       }
     },
     {
@@ -1136,7 +1153,9 @@
         "resolved-schedule": "schema/valid/resolved-schedule-with-gap.json",
         "conversion-report": "schema/valid/conversion-report-partial.json"
       },
-      "expect": { "codes": [] }
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/valid-required-extension-implemented",
@@ -1144,9 +1163,15 @@
       "category": "extension-handling",
       "features": ["required-extensions"],
       "specSections": ["11"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-required-extension.json" },
-      "consumer": { "implementedExtensions": ["https://example.org/etp/demand"] },
-      "expect": { "codes": [] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-required-extension.json"
+      },
+      "consumer": {
+        "implementedExtensions": ["https://example.org/etp/demand"]
+      },
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/etp-sem-002-unsupported-required-extension",
@@ -1154,9 +1179,15 @@
       "category": "extension-handling",
       "features": ["required-extensions"],
       "specSections": ["11", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-required-extension.json" },
-      "consumer": { "implementedExtensions": [] },
-      "expect": { "codes": ["ETP-SEM-002"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-required-extension.json"
+      },
+      "consumer": {
+        "implementedExtensions": []
+      },
+      "expect": {
+        "codes": ["ETP-SEM-002"]
+      }
     },
     {
       "id": "semantic/etp-sem-003-unknown-time-zone",
@@ -1164,8 +1195,12 @@
       "category": "semantic-validation",
       "features": ["time-zones"],
       "specSections": ["3.4", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-unknown-time-zone.json" },
-      "expect": { "codes": ["ETP-SEM-003"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-unknown-time-zone.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-003"]
+      }
     },
     {
       "id": "semantic/etp-sem-004-duplicate-version-id",
@@ -1173,8 +1208,12 @@
       "category": "semantic-validation",
       "features": ["plan-versions"],
       "specSections": ["4.3", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-version-id.json" },
-      "expect": { "codes": ["ETP-SEM-004"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-duplicate-version-id.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-004"]
+      }
     },
     {
       "id": "semantic/etp-sem-005-empty-effective-range",
@@ -1182,8 +1221,12 @@
       "category": "semantic-validation",
       "features": ["effective-dates"],
       "specSections": ["8.1", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-empty-effective-range.json" },
-      "expect": { "codes": ["ETP-SEM-005"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-effective-range.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-005"]
+      }
     },
     {
       "id": "semantic/etp-sem-006-version-overlap",
@@ -1191,8 +1234,12 @@
       "category": "semantic-validation",
       "features": ["effective-dates", "plan-versions"],
       "specSections": ["8.1", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-version-overlap.json" },
-      "expect": { "codes": ["ETP-SEM-006"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-version-overlap.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-006"]
+      }
     },
     {
       "id": "semantic/etp-sem-007-duplicate-group-id",
@@ -1200,8 +1247,12 @@
       "category": "semantic-validation",
       "features": ["component-groups"],
       "specSections": ["4.4", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-group-id.json" },
-      "expect": { "codes": ["ETP-SEM-007"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-duplicate-group-id.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-007"]
+      }
     },
     {
       "id": "semantic/etp-sem-008-duplicate-element-id",
@@ -1209,8 +1260,12 @@
       "category": "semantic-validation",
       "features": ["tariff-elements"],
       "specSections": ["4.5", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-element-id.json" },
-      "expect": { "codes": ["ETP-SEM-008"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-duplicate-element-id.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-008"]
+      }
     },
     {
       "id": "semantic/etp-sem-009-duplicate-calendar-reference",
@@ -1218,8 +1273,12 @@
       "category": "semantic-validation",
       "features": ["calendar-references"],
       "specSections": ["4.2", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-calendar-reference.json" },
-      "expect": { "codes": ["ETP-SEM-009"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-duplicate-calendar-reference.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-009"]
+      }
     },
     {
       "id": "semantic/etp-sem-010-unknown-calendar-reference",
@@ -1227,8 +1286,12 @@
       "category": "semantic-validation",
       "features": ["calendar-references", "calendar-value-conditions"],
       "specSections": ["4.6", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-unknown-calendar-reference.json" },
-      "expect": { "codes": ["ETP-SEM-010"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-unknown-calendar-reference.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-010"]
+      }
     },
     {
       "id": "semantic/etp-sem-011-unknown-calendar-value",
@@ -1236,8 +1299,12 @@
       "category": "semantic-validation",
       "features": ["calendar-references", "calendar-value-conditions"],
       "specSections": ["4.6", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-unknown-calendar-value.json" },
-      "expect": { "codes": ["ETP-SEM-011"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-unknown-calendar-value.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-011"]
+      }
     },
     {
       "id": "semantic/etp-sem-012-empty-time-window",
@@ -1245,8 +1312,12 @@
       "category": "semantic-validation",
       "features": ["time-windows", "contract-time-bands"],
       "specSections": ["3.3", "5", "13"],
-      "documents": { "contract": "semantic/contract-empty-off-peak-window.json" },
-      "expect": { "codes": ["ETP-SEM-012"] }
+      "documents": {
+        "contract": "semantic/contract-empty-off-peak-window.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-012"]
+      }
     },
     {
       "id": "semantic/etp-sem-012-empty-plan-time-window",
@@ -1254,8 +1325,12 @@
       "category": "semantic-validation",
       "features": ["time-windows"],
       "specSections": ["3.3", "4.6", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-empty-time-window.json" },
-      "expect": { "codes": ["ETP-SEM-012"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-time-window.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-012"]
+      }
     },
     {
       "id": "semantic/etp-sem-013-subscription-with-condition",
@@ -1263,8 +1338,12 @@
       "category": "semantic-validation",
       "features": ["subscription-component"],
       "specSections": ["4.7", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json" },
-      "expect": { "codes": ["ETP-SEM-013"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-with-condition.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
     },
     {
       "id": "semantic/etp-sem-013-subscription-with-days-of-week",
@@ -1272,8 +1351,12 @@
       "category": "semantic-validation",
       "features": ["subscription-component", "day-of-week-conditions"],
       "specSections": ["4.6", "4.7", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-subscription-with-days-of-week.json" },
-      "expect": { "codes": ["ETP-SEM-013"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-with-days-of-week.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
     },
     {
       "id": "semantic/valid-days-of-week",
@@ -1281,8 +1364,12 @@
       "category": "semantic-validation",
       "features": ["day-of-week-conditions"],
       "specSections": ["4.6", "13"],
-      "documents": { "tariff-plan": "schema/valid/tariff-plan-days-of-week.json" },
-      "expect": { "codes": [] }
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-days-of-week.json"
+      },
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/etp-sem-014-duplicate-dimension-in-element",
@@ -1290,8 +1377,12 @@
       "category": "semantic-validation",
       "features": ["price-components"],
       "specSections": ["4.5", "13"],
-      "documents": { "tariff-plan": "semantic/tariff-plan-duplicate-dimension-in-element.json" },
-      "expect": { "codes": ["ETP-SEM-014"] }
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-duplicate-dimension-in-element.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-014"]
+      }
     },
     {
       "id": "semantic/etp-sem-015-contract-plan-mismatch",
@@ -1303,7 +1394,9 @@
         "tariff-plan": "schema/valid/tariff-plan-minimal.json",
         "contract": "semantic/contract-other-plan.json"
       },
-      "expect": { "codes": ["ETP-SEM-015"] }
+      "expect": {
+        "codes": ["ETP-SEM-015"]
+      }
     },
     {
       "id": "semantic/etp-sem-016-subscribed-power-mismatch",
@@ -1315,7 +1408,9 @@
         "tariff-plan": "semantic/tariff-plan-9-kva.json",
         "contract": "schema/valid/contract-minimal.json"
       },
-      "expect": { "codes": ["ETP-SEM-016"] }
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
     },
     {
       "id": "semantic/etp-sem-017-observation-calendar-mismatch",
@@ -1326,7 +1421,9 @@
       "documents": {
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-other-calendar.json"
       },
-      "expect": { "codes": ["ETP-SEM-017"] }
+      "expect": {
+        "codes": ["ETP-SEM-017"]
+      }
     },
     {
       "id": "semantic/etp-sem-018-conflicting-day-observations",
@@ -1337,7 +1434,9 @@
       "documents": {
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-conflicting-days.json"
       },
-      "expect": { "codes": ["ETP-SEM-018"] }
+      "expect": {
+        "codes": ["ETP-SEM-018"]
+      }
     },
     {
       "id": "semantic/etp-sem-019-observation-time-zone-mismatch",
@@ -1349,7 +1448,9 @@
         "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-other-time-zone.json"
       },
-      "expect": { "codes": ["ETP-SEM-019"] }
+      "expect": {
+        "codes": ["ETP-SEM-019"]
+      }
     },
     {
       "id": "semantic/etp-sem-020-undeclared-observed-value",
@@ -1361,7 +1462,9 @@
         "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
         "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-undeclared-value.json"
       },
-      "expect": { "codes": ["ETP-SEM-020"] }
+      "expect": {
+        "codes": ["ETP-SEM-020"]
+      }
     },
     {
       "id": "semantic/etp-sem-022-lossless-with-loss",
@@ -1369,8 +1472,12 @@
       "category": "semantic-validation",
       "features": ["lossless-rule"],
       "specSections": ["12.3", "13"],
-      "documents": { "conversion-report": "semantic/conversion-report-lossless-with-loss.json" },
-      "expect": { "codes": ["ETP-SEM-022"] }
+      "documents": {
+        "conversion-report": "semantic/conversion-report-lossless-with-loss.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-022"]
+      }
     },
     {
       "id": "semantic/etp-sem-023-status-without-finding",
@@ -1381,7 +1488,9 @@
       "documents": {
         "conversion-report": "semantic/conversion-report-partial-without-finding.json"
       },
-      "expect": { "codes": ["ETP-SEM-023"] }
+      "expect": {
+        "codes": ["ETP-SEM-023"]
+      }
     },
     {
       "id": "semantic/etp-sem-023-unsupported-without-finding",
@@ -1392,7 +1501,9 @@
       "documents": {
         "conversion-report": "semantic/conversion-report-unsupported-without-finding.json"
       },
-      "expect": { "codes": ["ETP-SEM-023"] }
+      "expect": {
+        "codes": ["ETP-SEM-023"]
+      }
     },
     {
       "id": "semantic/valid-lossless-assumption",
@@ -1403,7 +1514,9 @@
       "documents": {
         "conversion-report": "schema/valid/conversion-report-lossless-assumption.json"
       },
-      "expect": { "codes": [] }
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/valid-lossless-licensing",
@@ -1414,7 +1527,9 @@
       "documents": {
         "conversion-report": "schema/valid/conversion-report-lossless-licensing.json"
       },
-      "expect": { "codes": [] }
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/valid-lossless-assumption-and-licensing",
@@ -1425,7 +1540,9 @@
       "documents": {
         "conversion-report": "schema/valid/conversion-report-lossless-assumption-and-licensing.json"
       },
-      "expect": { "codes": [] }
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/valid-lossless-display-field",
@@ -1436,7 +1553,9 @@
       "documents": {
         "conversion-report": "schema/valid/conversion-report-lossless-display-field.json"
       },
-      "expect": { "codes": [] }
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/etp-sem-024-schedule-interval-order",
@@ -1444,8 +1563,12 @@
       "category": "semantic-validation",
       "features": ["resolved-schedule"],
       "specSections": ["7.5", "13"],
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-undeclared-version.json" },
-      "expect": { "codes": ["ETP-SEM-024"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-undeclared-version.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-024"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-leading-hole",
@@ -1454,8 +1577,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "The first hours of the period lie in no interval and no gap.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-leading-hole.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-leading-hole.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-trailing-hole",
@@ -1464,8 +1591,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "The last hours of the period lie in no interval and no gap.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-trailing-hole.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-trailing-hole.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-internal-hole",
@@ -1474,8 +1605,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "A span between an interval and a gap lies in neither.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-internal-hole.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-internal-hole.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-several-holes",
@@ -1484,8 +1619,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "Three uncovered spans; codes are compared as a set, so the count of findings is checked by unit tests.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-several-holes.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-several-holes.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-without-entries",
@@ -1494,8 +1633,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "No interval and no gap: the whole period is uncovered.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-without-entries.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-without-entries.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-empty-period",
@@ -1504,8 +1647,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "The period starts where it ends.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-empty-period.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-empty-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-025-schedule-coverage-inverted-period",
@@ -1514,8 +1661,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "The period ends before it starts.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-inverted-period.json" },
-      "expect": { "codes": ["ETP-SEM-025"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-inverted-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-025"]
+      }
     },
     {
       "id": "semantic/etp-sem-024-schedule-overlap-without-hole",
@@ -1524,8 +1675,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "An interval and a gap overlap but leave nothing uncovered: ETP-SEM-024 only.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-overlap.json" },
-      "expect": { "codes": ["ETP-SEM-024"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-overlap.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-024"]
+      }
     },
     {
       "id": "semantic/etp-sem-024-schedule-gap-beyond-period",
@@ -1534,8 +1689,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "A gap runs past the end of the period; clipped to the period it covers the rest of it: ETP-SEM-024 only.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-gap-beyond-period.json" },
-      "expect": { "codes": ["ETP-SEM-024"] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-gap-beyond-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-024"]
+      }
     },
     {
       "id": "semantic/valid-schedule-gaps-only",
@@ -1544,8 +1703,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "A schedule made only of gaps is valid and prices nothing.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-gaps-only.json" },
-      "expect": { "codes": [] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-gaps-only.json"
+      },
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/valid-schedule-adjacent-interval-and-gap",
@@ -1554,8 +1717,12 @@
       "features": ["resolved-schedule", "schedule-gaps"],
       "specSections": ["7.5", "13"],
       "description": "An interval and a gap that meet exactly cover the period.",
-      "documents": { "resolved-schedule": "schema/valid/resolved-schedule-with-gap.json" },
-      "expect": { "codes": [] }
+      "documents": {
+        "resolved-schedule": "schema/valid/resolved-schedule-with-gap.json"
+      },
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "semantic/valid-schedule-25-hour-day",
@@ -1564,14 +1731,18 @@
       "features": ["resolved-schedule", "dst-transitions", "tariff-day-start"],
       "specSections": ["7.5", "8.7", "13"],
       "description": "A 25-hour tariff day starting at 06:00, covered by two intervals met at local midnight.",
-      "documents": { "resolved-schedule": "semantic/resolved-schedule-25-hour-day.json" },
-      "expect": { "codes": [] }
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-25-hour-day.json"
+      },
+      "expect": {
+        "codes": []
+      }
     },
     {
       "id": "resolution/base",
       "kind": "resolution",
       "category": "temporal-resolution",
-      "features": ["resolved-schedule", "subscription-component"],
+      "features": ["resolved-schedule", "subscription-component", "resolved-subscriptions"],
       "specSections": ["7.1", "7.5"],
       "input": {
         "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
@@ -1986,7 +2157,9 @@
           "toTariffDay": "2026-08-02"
         }
       },
-      "consumer": { "implementedExtensions": [] },
+      "consumer": {
+        "implementedExtensions": []
+      },
       "expect": {
         "refused": true,
         "rule": "ETP-SEM-002"
@@ -2240,7 +2413,9 @@
           "toTariffDay": "2026-08-02"
         }
       },
-      "consumer": { "implementedExtensions": [] },
+      "consumer": {
+        "implementedExtensions": []
+      },
       "expect": {
         "schedule": "resolution/resolved-schedule-first-match.json"
       }
@@ -2440,6 +2615,274 @@
           "synthetic-tempo/6kVA@2026-02-01": "45f5138c033d8f6e62abe67f5f9624387080b375f475f09abb89658e726c1c8d",
           "synthetic-tempo/6kVA@2026-08-01": "7c0a43a9b70431bff257628ff09445bc48c3e89bb2d7ea13f6ad8a8e40ecc901"
         }
+      }
+    },
+    {
+      "id": "resolution/subscriptions-across-version-change",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": [
+        "resolved-subscriptions",
+        "subscription-periods",
+        "subscription-proration",
+        "subscription-component",
+        "subscribed-power",
+        "version-change"
+      ],
+      "specSections": ["4.7", "7.5", "8.1"],
+      "description": "Fixed charges per month, quarter, half-year, year and day, in one SUM group and one group of their own, with either proration rule or none; the monthly and quarterly prices change inside the period, so every charge has one entry per version and none is prorated.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-subscriptions-across-version-change.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-03"
+        },
+        "contract": "resolution/contract-subscriptions-across-version-change.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-subscriptions-across-version-change.json"
+      }
+    },
+    {
+      "id": "resolution/subscription-at-another-power",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["resolved-subscriptions", "subscribed-power"],
+      "specSections": ["4.7", "7.4", "7.5"],
+      "description": "The same offer priced for 12 kVA: the charge and the power it depends on are both in the entry.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-subscription-at-another-power.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        },
+        "contract": "resolution/contract-subscription-at-another-power.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-subscription-at-another-power.json"
+      }
+    },
+    {
+      "id": "resolution/unknown-subscription-price",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["resolved-subscriptions", "unknown-price"],
+      "specSections": ["7.5", "9.4"],
+      "description": "An unknown subscription price stays null in the schedule: no gap, never zero, and the energy prices stay usable.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-unknown-subscription-price.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-unknown-subscription-price.json"
+      }
+    },
+    {
+      "id": "resolution/first-match-subscription",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["resolved-subscriptions", "first-match-composition"],
+      "specSections": ["7.2", "7.5"],
+      "description": "A FIRST_MATCH group charges its first subscription only.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-first-match-subscription.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-first-match-subscription.json"
+      }
+    },
+    {
+      "id": "resolution/refused-several-exclusive-subscriptions",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["exclusive-composition", "subscription-component"],
+      "specSections": ["7.1", "7.5", "13"],
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-several-exclusive-subscriptions.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-027"
+      }
+    },
+    {
+      "id": "resolution/refused-subscription-with-condition",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["subscription-component"],
+      "specSections": ["4.7", "7.1", "13"],
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-subscription-with-condition.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-013"
+      }
+    },
+    {
+      "id": "semantic/etp-sem-027-several-exclusive-subscriptions",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component", "exclusive-composition"],
+      "specSections": ["7.5", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-several-exclusive-subscriptions.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-027"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-subscriptions-not-ordered",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "description": "Two versions of a charge listed latest first.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-subscriptions-not-ordered.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-subscription-listed-twice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "description": "One version and element listed twice.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-subscription-listed-twice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-subscription-beyond-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "description": "A charge that runs past the end of the period.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-subscription-beyond-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-subscription-without-duration",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "description": "A charge that ends when it starts.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-subscription-without-duration.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-with-proration",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscription-proration"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-with-proration.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/proration",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/subscription-weekly-period",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscription-periods"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/subscription-weekly-period.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/period",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/subscription-unknown-proration",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["subscription-proration"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/subscription-unknown-proration.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/proration",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/schedule-without-subscriptions",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["resolved-subscriptions"],
+      "specSections": ["7.5"],
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/schedule-without-subscriptions.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "",
+            "keyword": "required"
+          }
+        ]
       }
     }
   ]

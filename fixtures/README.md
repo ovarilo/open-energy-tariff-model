@@ -41,9 +41,8 @@ repository and transform it in memory; see
 `sources/bo4e/gaps/*.json` are experimental: each demonstrates an OETM 0.1 gap
 listed in [docs/research/gaps/bo4e.md](../docs/research/gaps/bo4e.md), and
 `tests/importers/bo4e.test.ts` pins how the importer treats it today. They are
-not conformance cases. `preis-trailing-zero.json` (#134),
-`tarifpreisblatt-messpreis-quartal.json` (#136) and `tarif-two-regions.json`
-(#138) back open spec issues.
+not conformance cases. `preis-trailing-zero.json` (#134) and
+`tarif-two-regions.json` (#138) back open spec issues.
 
 ## EnergieID energy-cost input
 

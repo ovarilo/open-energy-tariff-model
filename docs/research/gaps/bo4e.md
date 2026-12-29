@@ -110,10 +110,10 @@ windows in the contract, without which resolution yields
 §4.6 that a band may be priced from register quantities.
 
 **BO4E-GAP-016 — Quarterly fees and several standing charges** (schema
-limitation): `QUARTAL`/`HALBJAHR` periods are not carried; metering and billing
-fees per period become extra SUBSCRIPTION groups with an `ASSUMPTION`.
-Fixture: `gaps/tarifpreisblatt-messpreis-quartal.json` (the quarterly
-`MESSPREIS` is dropped, `FIXED_SUBSCRIPTION_CHARGE`, PARTIAL).
+limitation), closed in `0.1.0-alpha.3` (#136): `QUARTAL` and `HALBJAHR` are
+`QUARTER` and `HALF_YEAR`; metering and billing fees per period become extra
+SUBSCRIPTION groups with an `ASSUMPTION`. Fixture:
+`tarifpreisblatt-messpreis-quartal.synthetic.json`.
 
 **BO4E-GAP-017 — No licence file** in BO4E-Schemas (`pyproject.toml` says
 MIT): the schemas are not vendored, and the schema check is opt-in.

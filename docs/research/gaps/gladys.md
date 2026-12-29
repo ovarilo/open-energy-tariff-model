@@ -124,10 +124,10 @@ engine (`GC docs/specs/energy-contracts.md:172-218`).
 ## GLADYS-GAP-010: subscription proration
 
 Gladys spreads a fixed amount by real duration, clock-change days included
-(`GC docs/specs/energy-contracts.md:246`); OETM leaves proration to the biller
+(`GC docs/specs/energy-contracts.md:246`); OETM left proration to the biller
 (RFC §4.7). The amount is imported exactly; two consumers may still compute
-different partial-month charges. Proposed: an optional proration policy on a
-`SUBSCRIPTION` component.
+different partial-month charges. Closed in
+`0.1.0-alpha.3`: the v2 importer sets `proration: PRO_RATA` (#136).
 
 ## GLADYS-GAP-011: zero fallback for a range without energy price
 

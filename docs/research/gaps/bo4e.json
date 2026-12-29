@@ -184,10 +184,10 @@
     "title": "Fixed fees per quarter or half-year, and several standing charges",
     "category": "schema-limitation",
     "evidence": "https://github.com/BO4E/BO4E-Schemas/blob/fb4a8ab4b54807e3eba50cac37bd2aaa3e261502/src/bo4e_schemas/enum/Mengeneinheit.json#L20-L21 (QUARTAL, HALBJAHR); enum/Preistyp.json#L9-L12 (MESSPREIS, ENTGELT_ABLESUNG, ENTGELT_ABRECHNUNG, ENTGELT_MSB)",
-    "minimalExample": "fixtures/sources/bo4e/gaps/tarifpreisblatt-messpreis-quartal.json ({ \"preistyp\": \"MESSPREIS\", \"einheit\": \"EUR\", \"bezugseinheit\": \"QUARTAL\" } -> FIXED_SUBSCRIPTION_CHARGE, PARTIAL)",
+    "minimalExample": "fixtures/sources/bo4e/tarifpreisblatt-messpreis-quartal.synthetic.json (a quarterly MESSPREIS)",
     "expectedSemantics": "A metering or billing fee charged per quarter, next to the Grundpreis.",
-    "currentOetm": "SUBSCRIPTION periods are DAY, MONTH, YEAR (§4.7). Per-period fees become extra SUBSCRIPTION groups (ASSUMPTION PERIODIC_FEE_AS_SUBSCRIPTION); QUARTAL and HALBJAHR are not carried (FIXED_SUBSCRIPTION_CHARGE).",
-    "proposedSpecChange": "Allow QUARTER and HALF_YEAR periods, or a label on SUBSCRIPTION components naming the fee.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#136): QUARTAL is QUARTER and HALBJAHR is HALF_YEAR (§4.7). Per-period fees become extra SUBSCRIPTION groups (ASSUMPTION PERIODIC_FEE_AS_SUBSCRIPTION).",
+    "proposedSpecChange": "None left; element ids name the fees.",
     "impact": "None on gladys (monthly) or OCPI.",
     "severity": "minor"
   },

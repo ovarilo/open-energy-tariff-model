@@ -332,6 +332,14 @@
       "issues": []
     },
     {
+      "id": "resolved-subscriptions",
+      "title": "Subscription charges in a resolved schedule",
+      "category": "monetary-semantics",
+      "specSections": ["7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "schedule-contributions",
       "title": "Contributions of a schedule interval",
       "category": "component-composition",
@@ -377,6 +385,22 @@
       "title": "Subscription price component",
       "category": "monetary-semantics",
       "specSections": ["4.7", "7.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "subscription-periods",
+      "title": "Subscription periods from a day to a year",
+      "category": "monetary-semantics",
+      "specSections": ["4.7"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "subscription-proration",
+      "title": "Subscription proration policy",
+      "category": "monetary-semantics",
+      "specSections": ["4.7"],
       "specStatus": "SPECIFIED",
       "issues": []
     },

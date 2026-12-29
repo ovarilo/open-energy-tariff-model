@@ -18,9 +18,17 @@
       "pricePerKwh": "0.1850",
       "versionId": "synthetic-tempo/6kVA@2026-02-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-white-peak", "price": "0.1850" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-white-peak",
+          "price": "0.1850"
+        }
       ],
-      "calendarValue": { "calendar": "FR_TEMPO", "calendarDay": "2026-07-31", "value": "WHITE" }
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-07-31",
+        "value": "WHITE"
+      }
     },
     {
       "date": "2026-07-31",
@@ -31,9 +39,17 @@
       "pricePerKwh": "0.1440",
       "versionId": "synthetic-tempo/6kVA@2026-02-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-white-off-peak", "price": "0.1440" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-white-off-peak",
+          "price": "0.1440"
+        }
       ],
-      "calendarValue": { "calendar": "FR_TEMPO", "calendarDay": "2026-07-31", "value": "WHITE" }
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-07-31",
+        "value": "WHITE"
+      }
     },
     {
       "date": "2026-08-01",
@@ -44,11 +60,41 @@
       "pricePerKwh": "0.1500",
       "versionId": "synthetic-tempo/6kVA@2026-08-01",
       "contributions": [
-        { "groupId": "energy-group", "elementId": "energy-white-off-peak", "price": "0.1500" }
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-white-off-peak",
+          "price": "0.1500"
+        }
       ],
-      "calendarValue": { "calendar": "FR_TEMPO", "calendarDay": "2026-07-31", "value": "WHITE" }
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-07-31",
+        "value": "WHITE"
+      }
     }
   ],
   "versionIds": ["synthetic-tempo/6kVA@2026-02-01", "synthetic-tempo/6kVA@2026-08-01"],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.3000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-07-31T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "synthetic-tempo/6kVA@2026-08-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.8000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T06:00:00+02:00[Europe/Paris]"
+    }
+  ],
   "gaps": []
 }

@@ -21,6 +21,7 @@
     }
   ],
   "versionIds": ["first-match-missing-input@2026-01-01"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "MISSING_CALENDAR_VALUE",

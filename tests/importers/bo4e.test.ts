@@ -453,20 +453,35 @@ describe('BO4E gap fixtures (current behaviour, not conformance)', () => {
     expect(findings(result)).toContain('ASSUMPTION DECIMAL_FROM_JSON_NUMBER');
   });
 
-  test('tarifpreisblatt-messpreis-quartal.json: a quarterly Messpreis is dropped (#136)', () => {
-    const result = importBo4e(fixture('gaps', 'tarifpreisblatt-messpreis-quartal.json'), STANDARD);
-    expect(result.status).toBe('PARTIAL');
-    expect(planOf(result).versions[0]!.componentGroups.map((g) => g.id)).toEqual([
-      'energy-group',
-      'grundpreis-group',
-    ]);
-    expect(findings(result)).toContain('UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE');
-  });
-
   test('tarif-two-regions.json: a Tarif with two regions is refused (#138)', () => {
     const result = importBo4e(fixture('gaps', 'tarif-two-regions.json'), STANDARD);
     expect(result.status).toBe('UNSUPPORTED');
     expect(findings(result)).toEqual(['UNSUPPORTED_FEATURE MULTIPLE_REGIONS']);
+  });
+});
+
+describe('fees per quarter and half-year (#136)', () => {
+  const sheet = fixture('tarifpreisblatt-messpreis-quartal.synthetic.json');
+
+  test.each([
+    ['QUARTAL', 'QUARTER'],
+    ['HALBJAHR', 'HALF_YEAR'],
+  ])('a Messpreis per %s keeps its amount as a %s subscription', (bezugseinheit, period) => {
+    const changed = edited(sheet as Record<string, unknown>, (d) => {
+      (d.tarifpreise as Record<string, unknown>[])[2]!.bezugseinheit = bezugseinheit;
+    });
+    const result = importBo4e(changed, STANDARD);
+    expect(result.status).toBe('LOSSLESS');
+    expect(planOf(result).versions[0]!.componentGroups.at(-1)).toEqual({
+      id: 'messpreis-group',
+      composition: 'EXCLUSIVE',
+      elements: [
+        {
+          id: 'messpreis',
+          priceComponents: [{ dimension: 'SUBSCRIPTION', price: '6.5', period }],
+        },
+      ],
+    });
   });
 });
 
@@ -729,13 +744,18 @@ describe('Tarif details', () => {
     expect(findings(result)).toContain('ASSUMPTION UNIT_PRICES_ADD_UP');
   });
 
-  test('reports a fee per QUARTAL as a FIXED_SUBSCRIPTION_CHARGE loss', () => {
-    const quarterly = edited(tarif as Record<string, unknown>, (d) => {
-      (slices(d)[0]!.einheitsPreispositionen as unknown[]).push(unit(500, 'QUARTAL', 'ZEITRAUM'));
+  test.each([
+    ['QUARTAL', 'QUARTER'],
+    ['HALBJAHR', 'HALF_YEAR'],
+  ])('carries a fee per %s as a %s subscription', (bezugswert, period) => {
+    const changed = edited(tarif as Record<string, unknown>, (d) => {
+      (slices(d)[0]!.einheitsPreispositionen as unknown[]).push(unit(500, bezugswert, 'ZEITRAUM'));
     });
-    expect(findings(importBo4eTarif(quarterly, STANDARD))).toContain(
-      'UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE',
-    );
+    const result = importBo4eTarif(changed, STANDARD);
+    expect(
+      planOf(result).versions[0]!.componentGroups.at(-1)!.elements[0]!.priceComponents,
+    ).toEqual([{ dimension: 'SUBSCRIPTION', price: '5.00', period }]);
+    expect(findings(result)).not.toContain('UNSUPPORTED_FEATURE FIXED_SUBSCRIPTION_CHARGE');
   });
 
   test('carries a VORLAEUFIG price as final and reports it (PARTIAL)', () => {

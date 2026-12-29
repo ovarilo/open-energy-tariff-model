@@ -190,6 +190,31 @@ export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
       : [];
   });
 
+/**
+ * ETP-SEM-027: an EXCLUSIVE group holds at most one element with a
+ * SUBSCRIPTION component. Subscriptions have no condition, so two of them
+ * would always both apply. Reported at each further element.
+ */
+export const exclusiveSubscriptionRule: DocumentRule<TariffPlan> = ({ versions }) =>
+  versions.flatMap((version, v) =>
+    version.componentGroups.flatMap((group, g) =>
+      group.composition !== 'EXCLUSIVE'
+        ? []
+        : group.elements
+            .flatMap(({ priceComponents }, e) =>
+              priceComponents.some(({ dimension }) => dimension === 'SUBSCRIPTION') ? [e] : [],
+            )
+            .slice(1)
+            .map((e) =>
+              violation(
+                'ETP-SEM-027',
+                ['versions', v, 'componentGroups', g, 'elements', e],
+                `EXCLUSIVE group ${JSON.stringify(group.id)} already holds a SUBSCRIPTION component`,
+              ),
+            ),
+    ),
+  );
+
 /** ETP-SEM-014: no two components of one element have the same dimension. */
 export const componentDimensionRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element, at }) =>

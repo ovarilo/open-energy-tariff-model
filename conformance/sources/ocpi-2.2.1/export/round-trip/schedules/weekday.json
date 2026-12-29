@@ -43,5 +43,6 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-WEEKDAY@2027-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

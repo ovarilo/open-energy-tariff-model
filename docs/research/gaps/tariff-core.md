@@ -55,8 +55,8 @@ below are relative to that revision.
 - **GAP-004, blocks, dynamic rates, demand, discounts (missing-pivot-concept):**
   blocks and `RateSource` become `price: null`; demand and discounts are dropped
   with findings. Covered by #89, #26, #88, except discounts.
-- **GAP-006, quarterly charges (schema-limitation):** no `QUARTER`
-  subscription period; dropped.
+- **GAP-006, quarterly charges (schema-limitation):** closed in
+  `0.1.0-alpha.3`, `per_quarter` is a `QUARTER` subscription (#136).
 - **GAP-008, private plans (missing-pivot-concept):** `user:` plans are private
   data, but §4.1 declares every plan public.
 - **GAP-011, per-version provenance (missing-pivot-concept):** each tariff-core

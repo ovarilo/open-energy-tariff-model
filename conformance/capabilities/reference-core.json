@@ -203,6 +203,14 @@
         "schema/valid/resolved-schedule-sum-contributions"
       ]
     },
+    "resolved-subscriptions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/subscriptions-across-version-change",
+        "resolution/unknown-subscription-price",
+        "semantic/etp-sem-028-subscription-listed-twice"
+      ]
+    },
     "schedule-contributions": {
       "status": "SUPPORTED",
       "evidence": [
@@ -230,6 +238,20 @@
       "evidence": [
         "schema/invalid/subscription-without-period",
         "semantic/etp-sem-013-subscription-with-condition"
+      ]
+    },
+    "subscription-periods": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/subscriptions-across-version-change",
+        "schema/invalid/subscription-weekly-period"
+      ]
+    },
+    "subscription-proration": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/subscriptions-across-version-change",
+        "schema/invalid/energy-with-proration"
       ]
     },
     "sum-composition": {

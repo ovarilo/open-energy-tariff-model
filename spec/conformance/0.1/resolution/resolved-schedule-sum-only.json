@@ -23,6 +23,7 @@
     }
   ],
   "versionIds": ["sum-only@2026-01-01"],
+  "subscriptions": [],
   "gaps": [
     {
       "reason": "NO_APPLICABLE_COMPONENT",

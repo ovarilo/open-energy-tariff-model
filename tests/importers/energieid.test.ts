@@ -323,9 +323,25 @@ describe('importEnergieIdTariff: versions, cost types and subscriptions', () => 
     ]);
   });
 
-  test('a periodic charge outside P1D, P1M and P1Y is reported, not approximated', () => {
+  test.each([
+    ['P3M', 'QUARTER'],
+    ['P6M', 'HALF_YEAR'],
+  ])('a charge per %s is a %s subscription, its proration unstated', (iso, period) => {
     const result = importEnergieIdTariff(
-      tariff([{ consumption: { constant_cost: 10 }, fixed: { period: 'P3M', constant_cost: 30 } }]),
+      tariff([{ consumption: { constant_cost: 10 }, fixed: { period: iso, constant_cost: 30 } }]),
+      options(),
+    );
+    expect(result.status).toBe('LOSSLESS');
+    expect(
+      planOf(result).versions[0]!.componentGroups.flatMap((g) =>
+        g.elements.flatMap((e) => e.priceComponents),
+      ),
+    ).toContainEqual({ dimension: 'SUBSCRIPTION', price: '30', period });
+  });
+
+  test('a periodic charge of another length is reported, not approximated', () => {
+    const result = importEnergieIdTariff(
+      tariff([{ consumption: { constant_cost: 10 }, fixed: { period: 'P2M', constant_cost: 30 } }]),
       options(),
     );
     expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([

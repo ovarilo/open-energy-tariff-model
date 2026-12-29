@@ -27,5 +27,6 @@
     }
   ],
   "versionIds": ["FR-ETP-RT-ORDER-SHADOWED@2027-01-01"],
+  "subscriptions": [],
   "gaps": []
 }

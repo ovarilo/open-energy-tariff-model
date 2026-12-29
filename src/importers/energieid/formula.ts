@@ -119,6 +119,8 @@ export function amount(value: Decimal): DecimalString {
 const PERIODS: Readonly<Record<string, SubscriptionPeriod>> = {
   P1D: 'DAY',
   P1M: 'MONTH',
+  P3M: 'QUARTER',
+  P6M: 'HALF_YEAR',
   P1Y: 'YEAR',
 };
 
