@@ -66,11 +66,11 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals }));
-    // Measured at the pinned revision 2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7
+    // Measured at the pinned revision 3d2dafd202e3285ffa4f2dc8ffda46b38aa9d84d
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals }).toEqual({
-      entries: 10_951,
-      statuses: { LOSSLESS: 1_321, PARTIAL: 9_593, UNSUPPORTED: 37 },
+      entries: 11_407,
+      statuses: { LOSSLESS: 1_343, PARTIAL: 10_027, UNSUPPORTED: 37 },
       refusals: { TIME_ZONE_NOT_STATED: 35, SEASONAL_RATES: 2 },
     });
   }, 120_000);

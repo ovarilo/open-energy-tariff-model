@@ -26,6 +26,7 @@ import {
 } from '../../domain/pivot-common.ts';
 import {
   DAYS_OF_WEEK,
+  type CalendarReference,
   type ComponentGroup,
   type DayOfWeek,
   type TariffElement,
@@ -43,8 +44,8 @@ export const OPEN_ENERGY_TARIFFS_V1_FORMAT = 'open-energy-tariffs/v1';
 
 /**
  * Namespace of the plan extension that carries the entry's fields the pivot
- * has no member for (band labels and roles, region, coverage, verification
- * dates). Never required: no price depends on it.
+ * has no member for (band labels and roles, calendar names and links, region,
+ * coverage, verification dates). Never required: no price depends on it.
  */
 export const OPEN_ENERGY_TARIFFS_EXTENSION =
   'https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1';
@@ -107,14 +108,32 @@ const TARIFF_FIELDS = [
   'export',
   'controlledLoad',
   'seasons',
+  'calendars',
   'demand',
 ];
 const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule'];
 const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers'];
-const INTERVAL_FIELDS = ['days', 'from', 'to', 'band'];
+const INTERVAL_FIELDS = ['days', 'from', 'to', 'band', 'dayType'];
+const DAY_TYPE_FIELDS = ['calendar', 'values'];
+const CALENDAR_FIELDS = ['id', 'name', 'values', 'dayStartsAt', 'sourceUrl'];
 const SEASON_FIELDS = ['id', 'name', 'from', 'to'];
 const SOURCES = ['manual', 'cdr', 'urdb', 'provider', 'other'];
 const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'other'];
+/** Upstream slugs: `meta.id`, calendar ids and calendar values. */
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * The French Tempo calendar as the catalogue declares it, and as this
+ * repository's calendar providers and Gladys importer name it.
+ */
+const TEMPO = {
+  country: 'FR',
+  timeZone: 'Europe/Paris',
+  id: 'tempo',
+  dayStartsAt: '06:00',
+  values: ['blue', 'white', 'red'],
+  calendarId: 'FR_TEMPO',
+} as const;
 
 /** Upstream day names, Monday first like {@link DAYS_OF_WEEK}. */
 const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -232,7 +251,7 @@ function importOrFail(
     );
   }
   const id = text(meta, 'id', '/meta');
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) {
+  if (!SLUG.test(id)) {
     fail(MALFORMED, '/meta/id', `meta.id ${JSON.stringify(id)} is not a lowercase slug.`);
   }
   const provider = text(meta, 'provider', '/meta');
@@ -271,9 +290,20 @@ function importOrFail(
   checkCallerMetadata(options);
 
   const kind = tariff.kind;
-  if (kind !== 'flat' && kind !== 'tou') {
+  if (kind !== 'flat' && kind !== 'tou' && kind !== 'daytype') {
     fail(MALFORMED, '/tariff/kind', `Unknown tariff.kind ${JSON.stringify(kind)}.`);
   }
+  if (kind !== 'daytype' && tariff.calendars !== undefined) {
+    fail(
+      ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+      '/tariff/calendars',
+      `A ${kind} entry also declares day calendars.`,
+    );
+  }
+  const calendars =
+    kind === 'daytype'
+      ? parseCalendars(tariff.calendars, meta.country, timeZone)
+      : new Map<string, Calendar>();
   const from =
     tariff.validFrom === undefined ? ALWAYS_FROM : localDate(tariff.validFrom, '/tariff/validFrom');
 
@@ -297,7 +327,18 @@ function importOrFail(
     });
   }
 
-  const energy = energyGroup(kind, tariff.import, warnings);
+  const { group: energy, calendar } = energyGroup(kind, tariff.import, calendars, warnings);
+  if (calendar !== undefined && calendar.reference.calendarId !== calendar.id) {
+    warnings.push({
+      code: 'CALENDAR_IDENTIFIED',
+      category: 'ASSUMPTION',
+      path: calendar.path,
+      detail:
+        `Calendar "${calendar.id}" of this French entry, with its values and day start, is ` +
+        `read as ${calendar.reference.calendarId}, whose values are written ` +
+        `${calendar.reference.values.join(', ')}.`,
+    });
+  }
   const groups: ComponentGroup[] = [energy];
   if (tariff.supply !== undefined) {
     const supply = record(tariff.supply, '/tariff/supply');
@@ -333,7 +374,7 @@ function importOrFail(
     currency,
     timeZone,
     priceBasis,
-    calendarReferences: [],
+    calendarReferences: calendar === undefined ? [] : [calendar.reference],
     versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
@@ -348,11 +389,92 @@ function importOrFail(
   );
 }
 
-function energyGroup(
-  kind: 'flat' | 'tou',
+/** A declared day calendar and the pivot name of each of its values. */
+interface Calendar {
+  readonly id: string;
+  readonly path: string;
+  readonly reference: CalendarReference;
+  readonly values: ReadonlyMap<string, string>;
+}
+
+/**
+ * The calendars a daytype entry declares. An observation matches a plan by
+ * exact calendar id and value (§4.2), so the Tempo calendar takes the
+ * `FR_TEMPO` names, only when its whole declaration is that of Tempo; any
+ * other calendar keeps the entry's own id and values.
+ */
+function parseCalendars(
   value: unknown,
+  country: unknown,
+  timeZone: string,
+): ReadonlyMap<string, Calendar> {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(MALFORMED, '/tariff/calendars', 'A daytype entry needs a non-empty calendars array.');
+  }
+  const calendars = new Map<string, Calendar>();
+  value.forEach((item: unknown, index) => {
+    const path = `/tariff/calendars/${index}`;
+    const calendar = record(item, path);
+    closed(calendar, CALENDAR_FIELDS, path);
+    const id = text(calendar, 'id', path);
+    if (!SLUG.test(id)) {
+      fail(MALFORMED, `${path}/id`, `Calendar id ${JSON.stringify(id)} is not a lowercase slug.`);
+    }
+    if (calendars.has(id)) fail(MALFORMED, `${path}/id`, `Calendar id ${id} is repeated.`);
+    text(calendar, 'name', path);
+    if (calendar.sourceUrl !== undefined) text(calendar, 'sourceUrl', path);
+    const values = slugs(calendar.values, `${path}/values`);
+    if (values.length < 2) {
+      fail(MALFORMED, `${path}/values`, `Calendar ${id} declares fewer than two values.`);
+    }
+    const dayStartsAt = clock(minutes(calendar.dayStartsAt, `${path}/dayStartsAt`, false));
+    const isTempo =
+      country === TEMPO.country &&
+      timeZone === TEMPO.timeZone &&
+      id === TEMPO.id &&
+      dayStartsAt === TEMPO.dayStartsAt &&
+      values.length === TEMPO.values.length &&
+      TEMPO.values.every((v) => values.includes(v));
+    const names = new Map(values.map((v) => [v, isTempo ? v.toUpperCase() : v]));
+    calendars.set(id, {
+      id,
+      path,
+      reference: {
+        calendarId: isTempo ? TEMPO.calendarId : id,
+        dayStartsAt,
+        values: [...names.values()],
+      },
+      values: names,
+    });
+  });
+  return calendars;
+}
+
+/** A non-empty array of distinct slugs. */
+function slugs(value: unknown, path: string): string[] {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    !value.every((v): v is string => typeof v === 'string' && SLUG.test(v)) ||
+    new Set(value).size !== value.length
+  ) {
+    fail(MALFORMED, path, 'The value is not a non-empty list of distinct lowercase slugs.');
+  }
+  return value;
+}
+
+/** The energy group, and the calendar its elements read, if any. */
+interface ImportStructure {
+  readonly group: ComponentGroup;
+  readonly calendar?: Calendar;
+}
+
+function energyGroup(
+  kind: 'flat' | 'tou' | 'daytype',
+  value: unknown,
+  calendars: ReadonlyMap<string, Calendar>,
   warnings: ConversionFinding[],
-): ComponentGroup {
+): ImportStructure {
   const structure = record(value, '/tariff/import');
   closed(structure, RATE_STRUCTURE_FIELDS, '/tariff/import');
   if (kind === 'flat') {
@@ -363,37 +485,86 @@ function energyGroup(
         'A flat entry also carries bands or a schedule.',
       );
     }
+    const price = rate(structure.flatRate, '/tariff/import/flatRate');
     return {
-      id: 'energy-group',
-      composition: 'EXCLUSIVE',
-      elements: [
-        {
-          id: 'import-flat',
-          priceComponents: [
-            { dimension: 'ENERGY', price: rate(structure.flatRate, '/tariff/import/flatRate') },
-          ],
-        },
-      ],
+      group: {
+        id: 'energy-group',
+        composition: 'EXCLUSIVE',
+        elements: [{ id: 'import-flat', priceComponents: [{ dimension: 'ENERGY', price }] }],
+      },
     };
   }
   if (structure.flatRate !== undefined) {
     fail(
       ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
       '/tariff/import/flatRate',
-      'A tou entry also carries a flat rate.',
+      `A ${kind} entry also carries a flat rate.`,
     );
   }
   const bands = parseBands(structure.bands);
+  const calendar =
+    kind === 'daytype' ? calendarOfSchedule(structure.schedule, calendars) : undefined;
   return {
-    id: 'energy-group',
-    composition: 'EXCLUSIVE',
-    elements: scheduleElements(structure.schedule, bands, warnings),
+    group: {
+      id: 'energy-group',
+      composition: 'EXCLUSIVE',
+      elements: scheduleElements(structure.schedule, bands, calendar, warnings),
+    },
+    ...(calendar === undefined ? {} : { calendar }),
   };
+}
+
+/**
+ * The one calendar the intervals of a daytype schedule read. Upstream
+ * supports one per plan (packages/sdk-js/daytype.mjs, `dayTypeIssues`), and
+ * so does a 0.1 resolver (ETP-SEM-026).
+ */
+function calendarOfSchedule(schedule: unknown, calendars: ReadonlyMap<string, Calendar>): Calendar {
+  let used: Calendar | undefined;
+  (Array.isArray(schedule) ? schedule : []).forEach((interval: unknown, index) => {
+    if (!isRecord(interval) || interval.dayType === undefined) return;
+    const path = `/tariff/import/schedule/${index}/dayType`;
+    const dayType = record(interval.dayType, path);
+    closed(dayType, DAY_TYPE_FIELDS, path);
+    const id = text(dayType, 'calendar', path);
+    const calendar = calendars.get(id);
+    if (calendar === undefined) {
+      fail(
+        ['UNKNOWN_CALENDAR', 'MISSING_DATA'],
+        `${path}/calendar`,
+        `No calendar has the id ${id}.`,
+      );
+    }
+    slugs(dayType.values, `${path}/values`).forEach((value, position) => {
+      if (calendar.values.has(value)) return;
+      fail(
+        ['UNKNOWN_CALENDAR_VALUE', 'MISSING_DATA'],
+        `${path}/values/${position}`,
+        `Calendar ${id} does not declare the value ${value}.`,
+      );
+    });
+    if (used !== undefined && used !== calendar) {
+      fail(
+        ['MULTIPLE_CALENDARS', 'UNSUPPORTED_FEATURE'],
+        '/tariff/import/schedule',
+        `The schedule reads the calendars ${used.id} and ${id}; OETM 0.1 resolves one per plan.`,
+      );
+    }
+    used = calendar;
+  });
+  if (used === undefined) {
+    fail(
+      ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+      '/tariff/import/schedule',
+      'No interval of a daytype entry has a dayType.',
+    );
+  }
+  return used;
 }
 
 function parseBands(value: unknown): ReadonlyMap<string, Band> {
   if (!Array.isArray(value) || value.length === 0) {
-    fail(MALFORMED, '/tariff/import/bands', 'A tou entry needs a non-empty bands array.');
+    fail(MALFORMED, '/tariff/import/bands', 'A banded entry needs a non-empty bands array.');
   }
   const bands = new Map<string, Band>();
   value.forEach((item: unknown, index) => {
@@ -428,31 +599,40 @@ function parseBands(value: unknown): ReadonlyMap<string, Band> {
 
 interface PaintedElement {
   readonly band: Band;
+  /** Upstream calendar value the element is restricted to; absent for every day. */
+  readonly value: string | undefined;
   readonly days: readonly number[];
   readonly windows: [number, number][];
 }
 
-/** The windows one band paints on each day, with the first interval that paints it. */
+/**
+ * The windows one band paints on each day, for one calendar value or for all,
+ * with the first interval that paints it.
+ */
 interface PaintedBand {
   readonly band: Band;
+  readonly value: string | undefined;
   readonly days: Map<number, { readonly first: number; readonly windows: [number, number][] }>;
 }
 
 /**
- * One element per (band, window set): a band's windows are merged day by
+ * One element per (band, calendar value, window set): a band's windows are merged day by
  * day, so one band listed under day sets that intersect is one price over
  * the union of its windows (#144), then the days whose merged windows are
  * identical share an element. Elements follow the first schedule interval
  * that paints them, then their first day. Windows crossing midnight are
- * split (ETP-SEM-012); uncovered minutes are reported, never filled.
+ * split (ETP-SEM-012); uncovered minutes are reported, never filled. An
+ * interval listing several calendar values gives one element per value; one
+ * without `dayType` gives an element without a calendar condition.
  */
 function scheduleElements(
   value: unknown,
   bands: ReadonlyMap<string, Band>,
+  calendar: Calendar | undefined,
   warnings: ConversionFinding[],
 ): TariffElement[] {
   if (!Array.isArray(value) || value.length === 0) {
-    fail(MALFORMED, '/tariff/import/schedule', 'A tou entry needs a non-empty schedule.');
+    fail(MALFORMED, '/tariff/import/schedule', 'A banded entry needs a non-empty schedule.');
   }
   const painted = new Map<string, PaintedBand>();
   value.forEach((item: unknown, index) => {
@@ -464,6 +644,18 @@ function scheduleElements(
     if (band === undefined) {
       fail(['UNKNOWN_BAND', 'MISSING_DATA'], `${path}/band`, `No band has the id ${bandId}.`);
     }
+    if (calendar === undefined && interval.dayType !== undefined) {
+      fail(
+        ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+        `${path}/dayType`,
+        'Only an interval of a daytype entry may depend on a day calendar.',
+      );
+    }
+    // Checked by calendarOfSchedule.
+    const values =
+      interval.dayType === undefined
+        ? [undefined]
+        : (interval.dayType as { values: readonly string[] }).values;
     const days = daysOf(interval.days, `${path}/days`);
     const start = minutes(interval.from, `${path}/from`, false);
     const end = minutes(interval.to, `${path}/to`, true);
@@ -485,27 +677,40 @@ function scheduleElements(
       windows.push([start, MINUTES_PER_DAY]);
       if (end > 0) windows.push([0, end]);
     }
-    const byDay = painted.get(bandId) ?? { band, days: new Map() };
-    for (const day of days) {
-      const painting = byDay.days.get(day) ?? { first: index, windows: [] };
-      painting.windows.push(...windows);
-      byDay.days.set(day, painting);
+    for (const value of values) {
+      const key = JSON.stringify([bandId, value]);
+      const byDay = painted.get(key) ?? { band, value, days: new Map() };
+      for (const day of days) {
+        const painting = byDay.days.get(day) ?? { first: index, windows: [] };
+        painting.windows.push(...windows);
+        byDay.days.set(day, painting);
+      }
+      painted.set(key, byDay);
     }
-    painted.set(bandId, byDay);
   });
 
   const elements = regroup(painted.values());
-  checkCoverage(elements, warnings);
+  checkCoverage(elements, calendar, warnings);
   const ids = new Set<string>();
-  return elements.map(({ band, days, windows }) => {
-    const id = `import-${band.id}-${dayKey(days)}`;
+  return elements.map(({ band, value: calendarValue, days, windows }) => {
+    const id = ['import', band.id, calendarValue, dayKey(days)]
+      .filter((part) => part !== undefined)
+      .join('-');
     if (ids.has(id)) {
-      fail(MALFORMED, '/tariff/import/bands', `Two band and day pairs give the element id ${id}.`);
+      fail(MALFORMED, '/tariff/import/bands', `Two sets of intervals give the element id ${id}.`);
     }
     ids.add(id);
     return {
       id,
       conditions: {
+        ...(calendar === undefined || calendarValue === undefined
+          ? {}
+          : {
+              calendarValue: {
+                calendarId: calendar.reference.calendarId,
+                value: calendar.values.get(calendarValue)!,
+              },
+            }),
         ...(days.length === 7
           ? {}
           : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
@@ -518,7 +723,7 @@ function scheduleElements(
 
 function regroup(bands: Iterable<PaintedBand>): PaintedElement[] {
   const groups: (PaintedElement & { first: number; days: number[] })[] = [];
-  for (const { band, days } of bands) {
+  for (const { band, value, days } of bands) {
     const byWindows = new Map<string, PaintedElement & { first: number; days: number[] }>();
     for (const day of [...days.keys()].sort((a, b) => a - b)) {
       const { first, windows } = days.get(day)!;
@@ -526,7 +731,7 @@ function regroup(bands: Iterable<PaintedBand>): PaintedElement[] {
       const key = merged.join(';');
       const group = byWindows.get(key);
       if (group === undefined) {
-        const created = { band, days: [day], windows: merged, first };
+        const created = { band, value, days: [day], windows: merged, first };
         byWindows.set(key, created);
         groups.push(created);
       } else {
@@ -537,7 +742,7 @@ function regroup(bands: Iterable<PaintedBand>): PaintedElement[] {
   }
   return groups
     .sort((a, b) => a.first - b.first || a.days[0]! - b.days[0]!)
-    .map(({ band, days, windows }) => ({ band, days, windows }));
+    .map(({ band, value, days, windows }) => ({ band, value, days, windows }));
 }
 
 function mergeWindows(windows: readonly [number, number][]): [number, number][] {
@@ -550,12 +755,54 @@ function mergeWindows(windows: readonly [number, number][]): [number, number][] 
   return merged;
 }
 
+interface Coverage {
+  /** First minute two elements claim. */
+  readonly overlap?: string;
+  /** Minutes no element claims, `mon,tue: 06:00-22:00`. */
+  readonly holes: readonly string[];
+}
+
 /**
- * Paints every minute of the week with its element: a minute two elements
- * claim is an overlap (an `AMBIGUOUS_COMPONENTS` gap once resolved), a
- * minute none claims a hole (a `NO_APPLICABLE_COMPONENT` gap).
+ * Checks the week of every value of the calendar, or the one week of an
+ * entry without calendar: a minute two elements claim is an overlap (an
+ * `AMBIGUOUS_COMPONENTS` gap once resolved), a minute none claims a hole (a
+ * `NO_APPLICABLE_COMPONENT` gap).
  */
-function checkCoverage(elements: readonly PaintedElement[], warnings: ConversionFinding[]): void {
+function checkCoverage(
+  elements: readonly PaintedElement[],
+  calendar: Calendar | undefined,
+  warnings: ConversionFinding[],
+): void {
+  const holes: string[] = [];
+  let overlap: string | undefined;
+  for (const value of calendar === undefined ? [undefined] : calendar.values.keys()) {
+    const week = coverageOf(elements.filter((e) => e.value === undefined || e.value === value));
+    const label = value === undefined ? '' : `${calendar!.id}=${value} `;
+    holes.push(...week.holes.map((hole) => label + hole));
+    if (week.overlap !== undefined) overlap ??= label + week.overlap;
+  }
+  if (overlap !== undefined) {
+    warnings.push({
+      code: 'OVERLAPPING_INTERVALS',
+      category: 'UNSUPPORTED_FEATURE',
+      path: '/tariff/import/schedule',
+      detail:
+        `Intervals of different bands overlap (first at ${overlap}); the upstream SDK lets the ` +
+        'last one win, an order the EXCLUSIVE group does not carry.',
+    });
+  }
+  if (holes.length > 0) {
+    warnings.push({
+      code: 'SCHEDULE_NOT_COVERED',
+      category: 'MISSING_DATA',
+      path: '/tariff/import/schedule',
+      detail: `The schedule prices no band over ${holes.join('; ')}; these spans stay unpriced.`,
+    });
+  }
+}
+
+/** Paints every minute of one week with the element that claims it. */
+function coverageOf(elements: readonly PaintedElement[]): Coverage {
   const week = Array.from({ length: 7 }, () => new Int32Array(MINUTES_PER_DAY).fill(-1));
   let overlap: string | undefined;
   elements.forEach((element, index) => {
@@ -571,31 +818,16 @@ function checkCoverage(elements: readonly PaintedElement[], warnings: Conversion
       }
     }
   });
-  if (overlap !== undefined) {
-    warnings.push({
-      code: 'OVERLAPPING_INTERVALS',
-      category: 'UNSUPPORTED_FEATURE',
-      path: '/tariff/import/schedule',
-      detail:
-        `Intervals of different bands overlap (first at ${overlap}); the upstream SDK lets the ` +
-        'last one win, an order the EXCLUSIVE group does not carry.',
-    });
-  }
-  const holes = week.map((minutesOfDay) => uncovered(minutesOfDay));
   const byHoles = new Map<string, string[]>();
-  holes.forEach((ranges, day) => {
+  week.forEach((minutesOfDay, day) => {
+    const ranges = uncovered(minutesOfDay);
     if (ranges === '') return;
     byHoles.set(ranges, [...(byHoles.get(ranges) ?? []), DAY_NAMES[day]!]);
   });
-  if (byHoles.size > 0) {
-    const listed = [...byHoles].map(([ranges, days]) => `${days.join(',')}: ${ranges}`);
-    warnings.push({
-      code: 'SCHEDULE_NOT_COVERED',
-      category: 'MISSING_DATA',
-      path: '/tariff/import/schedule',
-      detail: `The schedule prices no band over ${listed.join('; ')}; these spans stay unpriced.`,
-    });
-  }
+  return {
+    ...(overlap === undefined ? {} : { overlap }),
+    holes: [...byHoles].map(([ranges, days]) => `${days.join(',')}: ${ranges}`),
+  };
 }
 
 function uncovered(minutesOfDay: Int32Array): string {
@@ -849,6 +1081,7 @@ function extension(
     meta: Object.fromEntries(Object.entries(meta).filter(([key]) => !MAPPED_META.has(key))),
     ...(structure.bands === undefined ? {} : { importBands: structure.bands }),
     ...(seasons === undefined ? {} : { seasons }),
+    ...(tariff.calendars === undefined ? {} : { calendars: tariff.calendars }),
   };
 }
 

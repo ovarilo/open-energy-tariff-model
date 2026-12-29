@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "id": "conf-oet-tempo",
+    "schemaVersion": "1",
+    "country": "FR",
+    "provider": "Conformance Energy",
+    "plan": "Conformance Tempo",
+    "currency": "EUR",
+    "timezone": "Europe/Paris",
+    "source": "manual",
+    "license": "CC0-1.0",
+    "updated": "2026-12-29",
+    "verified": true
+  },
+  "tariff": {
+    "kind": "daytype",
+    "validFrom": "2026-09-01",
+    "calendars": [
+      {
+        "id": "tempo",
+        "name": "Tempo",
+        "values": ["blue", "white", "red"],
+        "dayStartsAt": "06:00"
+      }
+    ],
+    "import": {
+      "bands": [
+        {
+          "id": "night",
+          "name": "Night",
+          "rate": 0.12
+        },
+        {
+          "id": "day",
+          "name": "Day",
+          "rate": 0.16
+        },
+        {
+          "id": "red-day",
+          "name": "Red day",
+          "rate": 0.6
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "night"
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "day",
+          "dayType": {
+            "calendar": "tempo",
+            "values": ["blue", "white"]
+          }
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "red-day",
+          "dayType": {
+            "calendar": "tempo",
+            "values": ["red"]
+          }
+        }
+      ]
+    }
+  }
+}

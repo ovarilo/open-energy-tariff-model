@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
+  calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
+  observations resolve it ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#day-calendars)).
+
 ## [0.1.0-alpha.2] - 2026-12-21
 
 _First public revision, under the name Open Energy Tariff Model (OETM). The schemas move to the

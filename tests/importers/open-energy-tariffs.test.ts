@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import {
   OPEN_ENERGY_TARIFFS_EXTENSION,
   OPEN_ENERGY_TARIFFS_V1_FORMAT,
@@ -14,7 +16,7 @@ import {
   type TariffPlan,
   type TariffPlanVersion,
 } from '../../src/index.ts';
-import { readFixture } from '../support/fixtures.ts';
+import { exampleDir, readFixture, readJson } from '../support/fixtures.ts';
 import { consumer, edited, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 /** Upstream commit the fixtures mirror. */
@@ -492,6 +494,267 @@ describe('an AU CDR entry (synthetic) whose intervals leave one-minute holes', (
       (e) => e.id === 'import-shoulder-all',
     );
     expect(shoulder?.priceComponents).toEqual([{ dimension: 'ENERGY', price: '0.39656364' }]);
+  });
+});
+
+describe('a daytype entry: French Tempo (synthetic, mirrors the EDF Tarif Bleu Tempo entries)', () => {
+  type DayType = { calendar: string; values: string[] };
+  type Interval = { days: unknown; from: string; to: string; band: string; dayType?: DayType };
+  type DayTypeTariff = {
+    kind: string;
+    seasons?: unknown;
+    calendars?: Record<string, unknown>[];
+    import: { bands: Record<string, unknown>[]; schedule: Interval[] };
+  };
+  const tempo = () => synthetic('fr-tempo-6-kva');
+  const importTempo = (edit: (tariff: DayTypeTariff, meta: Entry['meta']) => void) => {
+    const entry = edited(tempo() as Entry, (e) => {
+      edit(e.tariff as unknown as DayTypeTariff, e.meta);
+    });
+    const result = importEntry(entry);
+    checked(entry, result);
+    return result;
+  };
+  const result = importEntry(tempo());
+  const plan = planOf(result);
+
+  test('is LOSSLESS, with its calendar read as FR_TEMPO', () => {
+    expect(result.status).toBe('LOSSLESS');
+    expect(codes(result)).toEqual([
+      'ASSUMPTION:PRICE_BASIS_FROM_CALLER',
+      'ASSUMPTION:DECIMAL_FROM_JSON_NUMBER',
+      'ASSUMPTION:CALENDAR_IDENTIFIED',
+    ]);
+    expect(plan.calendarReferences).toEqual([
+      { calendarId: 'FR_TEMPO', dayStartsAt: '06:00', values: ['BLUE', 'WHITE', 'RED'] },
+    ]);
+    const elements = version(plan).componentGroups[0]!.elements;
+    expect(elements.map((e) => e.id)).toEqual([
+      'import-blue-hc-blue-all',
+      'import-blue-hp-blue-all',
+      'import-white-hc-white-all',
+      'import-white-hp-white-all',
+      'import-red-hc-red-all',
+      'import-red-hp-red-all',
+    ]);
+    expect(elements[4]).toEqual({
+      id: 'import-red-hc-red-all',
+      conditions: {
+        calendarValue: { calendarId: 'FR_TEMPO', value: 'RED' },
+        timeWindows: [
+          { start: '00:00', end: '06:00' },
+          { start: '22:00', end: '24:00' },
+        ],
+      },
+      priceComponents: [{ dimension: 'ENERGY', price: '0.156' }],
+    });
+    checked(tempo(), result);
+  });
+
+  test('keeps the calendar declaration, with its source URL, in the extension', () => {
+    const { tariff } = tempo() as { tariff: DayTypeTariff };
+    expect(plan.extensions?.[OPEN_ENERGY_TARIFFS_EXTENSION]).toMatchObject({
+      calendars: tariff.calendars,
+    });
+  });
+
+  // The Gladys example holds the same tariff until 2026-08-01, read by another importer.
+  test.each([
+    ['fr-tempo-2026-03-22_2026-04-05', '2026-03-23', '2026-04-04'],
+    ['synthetic/fr-tempo-missing-day-2026-03-25', '2026-03-23', '2026-03-28'],
+  ])('resolves like the Gladys Tempo plan over %s', (calendar, from, to) => {
+    const snapshot = readFixture('calendars', `${calendar}.json`);
+    const observations = [
+      calendarFixtureSnapshot(snapshot as CalendarFixture, {
+        retrievedAt: '2026-01-01T00:00:00+01:00',
+      }),
+    ];
+    const prices = (p: TariffPlan) => {
+      const { data } = resolvePlan({
+        plan: p,
+        observations,
+        period: { fromTariffDay: from, toTariffDay: to },
+      });
+      return {
+        intervals: data!.intervals.map((i) => [i.start, i.end, Number(i.pricePerKwh)]),
+        gaps: data!.gaps.map((g) => [g.start, g.end, g.reason]),
+      };
+    };
+    const gladys = readJson(
+      join(exampleDir, 'tariff-plan.gladys-synthetic-tempo-6kva.json'),
+    ) as TariffPlan;
+    const actual = prices(plan);
+    expect(actual).toEqual(prices(gladys));
+    expect(actual.intervals.length).toBeGreaterThan(0);
+    expect(actual.gaps.length > 0).toBe(calendar.includes('missing'));
+  });
+
+  test('a calendar that is not the Tempo one keeps its own id and values', () => {
+    for (const edit of [
+      (c: Record<string, unknown>) => (c.dayStartsAt = '00:00'),
+      (c: Record<string, unknown>) => (c.values = ['blue', 'white', 'red', 'green']),
+    ]) {
+      const result = importTempo((t) => {
+        edit(t.calendars![0]!);
+      });
+      const [reference] = planOf(result).calendarReferences;
+      expect(reference).toMatchObject({ calendarId: 'tempo' });
+      expect(reference!.values).toContain('blue');
+      expect(codes(result)).not.toContain('ASSUMPTION:CALENDAR_IDENTIFIED');
+    }
+    const abroad = importTempo((_, meta) => {
+      meta.country = 'BE';
+    });
+    expect(planOf(abroad).calendarReferences[0]!.calendarId).toBe('tempo');
+  });
+
+  test('an interval may list several values, or none', () => {
+    const result = importTempo((t) => {
+      t.import.schedule = [
+        { days: 'all', from: '22:00', to: '06:00', band: 'blue-hc' },
+        {
+          days: 'all',
+          from: '06:00',
+          to: '22:00',
+          band: 'blue-hp',
+          dayType: { calendar: 'tempo', values: ['blue', 'white'] },
+        },
+        {
+          days: 'all',
+          from: '06:00',
+          to: '22:00',
+          band: 'red-hp',
+          dayType: { calendar: 'tempo', values: ['red'] },
+        },
+      ];
+    });
+    expect(result.status).toBe('LOSSLESS');
+    const elements = version(planOf(result)).componentGroups[0]!.elements;
+    expect(elements.map((e) => [e.id, e.conditions?.calendarValue?.value])).toEqual([
+      ['import-blue-hc-all', undefined],
+      ['import-blue-hp-blue-all', 'BLUE'],
+      ['import-blue-hp-white-all', 'WHITE'],
+      ['import-red-hp-red-all', 'RED'],
+    ]);
+    // A missing value makes the whole span a gap (§7.2), the nights included: never a blue day.
+    const { intervals, gaps } = resolvedData(planOf(result), '2026-03-23', '2026-03-24');
+    expect(intervals).toEqual([]);
+    expect(new Set(gaps.map((g) => g.reason))).toEqual(new Set(['MISSING_CALENDAR_VALUE']));
+  });
+
+  test('a value the schedule leaves unpriced is a hole, named with its value', () => {
+    const result = importTempo((t) => {
+      t.import.schedule = t.import.schedule.filter((i) => i.band !== 'red-hp');
+    });
+    expect(result.status).toBe('PARTIAL');
+    const hole = result.classifiedWarnings?.find((f) => f.code === 'SCHEDULE_NOT_COVERED');
+    expect(hole?.detail).toContain('tempo=red mon,tue,wed,thu,fri,sat,sun: 06:00-22:00');
+    expect(hole?.detail).not.toContain('tempo=blue');
+  });
+
+  test('two bands claiming a minute of the same value overlap', () => {
+    const result = importTempo((t) => {
+      t.import.schedule[0]!.to = '07:00';
+    });
+    expect(result.status).toBe('PARTIAL');
+    const overlap = result.classifiedWarnings?.find((f) => f.code === 'OVERLAPPING_INTERVALS');
+    expect(overlap?.detail).toContain('tempo=blue mon 06:00');
+  });
+
+  const second = { id: 'ejp', name: 'EJP', values: ['normal', 'peak'], dayStartsAt: '01:00' };
+
+  test('a calendar no interval reads is not referenced', () => {
+    const result = importTempo((t) => {
+      t.calendars!.push(second);
+    });
+    expect(result.status).toBe('LOSSLESS');
+    expect(planOf(result).calendarReferences.map((r) => r.calendarId)).toEqual(['FR_TEMPO']);
+  });
+
+  test.each<[string, (t: DayTypeTariff) => void, string, string]>([
+    [
+      'intervals reading two calendars',
+      (t) => {
+        t.calendars!.push(second);
+        t.import.schedule[0]!.dayType = { calendar: 'ejp', values: ['peak'] };
+      },
+      'UNSUPPORTED_FEATURE:MULTIPLE_CALENDARS',
+      '/tariff/import/schedule',
+    ],
+    [
+      'an undeclared calendar',
+      (t) => (t.import.schedule[0]!.dayType!.calendar = '__proto__'),
+      'MISSING_DATA:UNKNOWN_CALENDAR',
+      '/tariff/import/schedule/0/dayType/calendar',
+    ],
+    [
+      'an undeclared value',
+      (t) => (t.import.schedule[0]!.dayType!.values = ['green']),
+      'MISSING_DATA:UNKNOWN_CALENDAR_VALUE',
+      '/tariff/import/schedule/0/dayType/values/0',
+    ],
+    [
+      'an empty value list',
+      (t) => (t.import.schedule[0]!.dayType!.values = []),
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+      '/tariff/import/schedule/0/dayType/values',
+    ],
+    [
+      'no calendar',
+      (t) => delete t.calendars,
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+      '/tariff/calendars',
+    ],
+    [
+      'a repeated calendar id',
+      (t) => t.calendars!.push(t.calendars![0]!),
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+      '/tariff/calendars/1/id',
+    ],
+    [
+      'repeated calendar values',
+      (t) => (t.calendars![0]!.values = ['blue', 'blue']),
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+      '/tariff/calendars/0/values',
+    ],
+    [
+      'a day start past midnight',
+      (t) => (t.calendars![0]!.dayStartsAt = '24:00'),
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+      '/tariff/calendars/0/dayStartsAt',
+    ],
+    [
+      'an unknown calendar member',
+      (t) => (t.calendars![0]!.observed = {}),
+      'UNSUPPORTED_FEATURE:UNKNOWN_MEMBER',
+      '/tariff/calendars/0/observed',
+    ],
+    [
+      'no interval that reads a calendar',
+      (t) => t.import.schedule.forEach((i) => delete i.dayType),
+      'UNSUPPORTED_FEATURE:INCONSISTENT_KIND',
+      '/tariff/import/schedule',
+    ],
+    [
+      'calendars on a tou entry',
+      (t) => (t.kind = 'tou'),
+      'UNSUPPORTED_FEATURE:INCONSISTENT_KIND',
+      '/tariff/calendars',
+    ],
+    [
+      'a dayType on a tou entry',
+      (t) => {
+        t.kind = 'tou';
+        delete t.calendars;
+      },
+      'UNSUPPORTED_FEATURE:INCONSISTENT_KIND',
+      '/tariff/import/schedule/0/dayType',
+    ],
+  ])('%s: UNSUPPORTED', (_, edit, code, path) => {
+    const result = importTempo((t) => void edit(t));
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(codes(result)).toEqual([code]);
+    expect(result.classifiedWarnings?.[0]?.path).toBe(path);
   });
 });
 
