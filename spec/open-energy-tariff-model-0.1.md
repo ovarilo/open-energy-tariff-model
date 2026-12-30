@@ -855,7 +855,11 @@ A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
 at all. An exporter whose format has no recurring charge reports each entry of
 `subscriptions` (`FIXED_SUBSCRIPTION_CHARGE`); it MUST NOT drop them silently
-nor write them as another kind of fee.
+nor write them as another kind of fee on its own. When the caller asks for it, it
+MAY add an annualized allocation estimate of them, spread over a quantity the
+caller states, such as hours of charging per month. It MUST then say that this is
+an estimate, which follows neither the actual period nor its proration, and MUST
+still report each entry.
 
 ## 8. Temporal semantics
 

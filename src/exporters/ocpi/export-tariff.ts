@@ -12,12 +12,18 @@ import type { ConversionFinding } from '../../domain/conversion-report.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
 import type { DecimalString, LocalDate } from '../../domain/pivot-common.ts';
 import { DAYS_OF_WEEK, type DayOfWeek } from '../../domain/tariff-plan.ts';
-import type { Tariff221, TariffElement, TariffRestrictions } from '../../ocpi/v221/types.ts';
+import type {
+  Tariff221,
+  TariffDimensionType,
+  TariffElement,
+  TariffRestrictions,
+} from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221 } from '../../validation/ocpi/validate-tariff.ts';
 
 /**
  * Projects a resolved schedule onto one OCPI 2.2.1 tariff bounded by the
- * schedule period. Each element carries one ENERGY component restricted by
+ * schedule period. Each element carries one ENERGY component, and hourly
+ * ones when the caller spreads the subscriptions over hours, restricted by
  * `start_date`/`end_date`, by `day_of_week` when its dates repeat every week
  * and, unless it spans the whole day, by `start_time`/`end_time`. The output is validated (exact ENERGY coverage)
  * before it is returned. Identifiers and `last_updated` come from the options:
@@ -32,6 +38,37 @@ export interface OcpiTariffExportOptions {
   readonly lastUpdated: string;
   /** VAT percentage, for example `"20"`. Used to extract VAT from tax-included prices. */
   readonly vatRatePercent: DecimalString;
+  /**
+   * Adds an estimate of the subscriptions to every element, as a price per
+   * hour. It is a choice of the caller, not a price of the supplier: leave it
+   * out to export energy prices only.
+   */
+  readonly subscriptionSpread?: SubscriptionSpread;
+}
+
+/** The time that bills the subscriptions, and the OCPI dimensions that measure it. */
+const SPREAD_DIMENSIONS = {
+  /** The session draws energy. */
+  CHARGING_TIME: ['TIME'],
+  /** The vehicle is plugged in, drawing energy or not. */
+  CONNECTED_TIME: ['TIME', 'PARKING_TIME'],
+} as const satisfies Record<string, readonly TariffDimensionType[]>;
+
+/**
+ * An annualized allocation estimate of the subscriptions: their amount over a
+ * year of 365 days and 12 months, divided by the hours expected in a year. It
+ * models neither the length of a month, a leap day, the proration, nor the
+ * dates at which a period starts or a price changes, so what sessions bill in
+ * a month is not what the supplier bills for it. For an exact reimbursement,
+ * allocate the charge billed for the period over the actual usage instead.
+ */
+export interface SubscriptionSpread {
+  readonly basis: keyof typeof SPREAD_DIMENSIONS;
+  /**
+   * Hours of that time expected in an average month, a twelfth of a year,
+   * above 0 and at most 744.
+   */
+  readonly hoursPerMonth: DecimalString;
 }
 
 /** Private decimal context: the configuration of the shared `Decimal` stays untouched. */
@@ -84,6 +121,30 @@ export function exportOcpiTariff221(
     );
   }
 
+  const spread = options.subscriptionSpread;
+  const hours = spread === undefined ? undefined : hoursPerMonth(spread);
+  if (hours === null) {
+    return refused([
+      missing(
+        'SUBSCRIPTION_SPREAD_INVALID',
+        `subscriptionSpread ${JSON.stringify(spread)} needs a basis among ` +
+          `${Object.keys(SPREAD_DIMENSIONS).join(', ')} and hoursPerMonth, a decimal string above ` +
+          `0 and at most ${MAX_HOURS_PER_MONTH}`,
+      ),
+    ]);
+  }
+  if (hours !== undefined && divisor?.isZero()) {
+    return refused([missing('VAT_RATE_INVALID', 'A VAT rate of -100 % has no price before VAT')]);
+  }
+  const hourly = hourlySubscriptions(schedule, hours, divisor);
+  if (hourly.invalid.length > 0) {
+    return refused(
+      hourly.invalid.map((price) =>
+        missing('PRICE_INVALID', `Subscription price "${price}" is not a decimal number`),
+      ),
+    );
+  }
+
   const tariff: Tariff221 = {
     country_code: options.countryCode,
     party_id: options.partyId,
@@ -95,10 +156,19 @@ export function exportOcpiTariff221(
         text:
           `Projection of tariff ${schedule.tariffId} (versions ${schedule.versionIds.join(', ')}) ` +
           `from ${schedule.period.start} to ${schedule.period.end}: ` +
-          'energy prices only, subscription excluded.',
+          (hours === undefined || hourly.byVersion.size === 0
+            ? 'energy prices only, subscription excluded.'
+            : `energy prices, and an estimate of the subscription spread over ${hours.toFixed()} ` +
+              `hours of ${spreadTime(spread)} per month.`),
       },
     ],
-    elements: elementsOf(schedule.intervals, prices.byPrice, Number(options.vatRatePercent)),
+    elements: elementsOf(
+      schedule.intervals,
+      prices.byPrice,
+      hourly.byVersion,
+      spread === undefined ? [] : SPREAD_DIMENSIONS[spread.basis],
+      Number(options.vatRatePercent),
+    ),
     start_date_time: startDateTime,
     end_date_time: endDateTime,
     last_updated: options.lastUpdated,
@@ -119,7 +189,7 @@ export function exportOcpiTariff221(
     });
   }
   unmapped.push(...calendarDependencies(schedule.intervals));
-  unmapped.push(...subscriptionCharges(schedule));
+  unmapped.push(...hourly.roundings, ...subscriptionCharges(schedule, spread));
 
   const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
   if (!validation.valid) {
@@ -134,11 +204,14 @@ export function exportOcpiTariff221(
 }
 
 /**
- * One finding per subscription of the schedule. OCPI 2.2.1 has no recurring
- * charge: its `FLAT` component is a fee per session, so writing the
- * subscription there would charge it at every session.
+ * One finding per subscription of the schedule, spread over hours or not.
+ * OCPI 2.2.1 has no recurring charge: its `FLAT` component is a fee per
+ * session, so writing the subscription there would charge it at every session.
  */
-const subscriptionCharges = ({ subscriptions, currency }: ResolvedSchedule): UnmappedFeature[] =>
+const subscriptionCharges = (
+  { subscriptions, currency }: ResolvedSchedule,
+  spread: SubscriptionSpread | undefined,
+): UnmappedFeature[] =>
   subscriptions.map(({ versionId, elementId, price, period }, i) => ({
     code: 'FIXED_SUBSCRIPTION_CHARGE',
     category: 'UNSUPPORTED_FEATURE',
@@ -147,8 +220,78 @@ const subscriptionCharges = ({ subscriptions, currency }: ResolvedSchedule): Unm
     detail:
       `Version ${versionId} charges ` +
       (price === null ? 'an unknown amount' : `${price} ${currency}`) +
-      ` per ${period}; an OCPI tariff has no recurring charge.`,
+      ` per ${period}; an OCPI tariff has no recurring charge.` +
+      (spread === undefined || price === null
+        ? ''
+        : ` The hourly price is an annualized allocation estimate, over ${spread.hoursPerMonth} ` +
+          `hours of ${spreadTime(spread)} per month in a year of 365 days: it ignores the actual ` +
+          'period, its proration and a price change within it.'),
   }));
+
+const MAX_HOURS_PER_MONTH = 744;
+
+const spreadTime = (spread: SubscriptionSpread | undefined) =>
+  spread?.basis === 'CONNECTED_TIME' ? 'connection' : 'charging';
+
+/** The hours, or `null` when the basis is unknown or no month can hold that many. */
+function hoursPerMonth(spread: unknown): Decimal | null {
+  const { basis, hoursPerMonth: value } = (spread ?? {}) as Record<string, unknown>;
+  if (typeof basis !== 'string' || !Object.hasOwn(SPREAD_DIMENSIONS, basis)) return null;
+  const hours = typeof value === 'string' ? parseDecimal(value) : undefined;
+  return hours !== undefined && hours.gt(0) && hours.lte(MAX_HOURS_PER_MONTH)
+    ? new Unrounded(value as string)
+    : null;
+}
+
+/** The convention of the estimate: a year of 365 days and 12 equal months. */
+const PERIODS_PER_YEAR = { DAY: 365, MONTH: 12, QUARTER: 4, HALF_YEAR: 2, YEAR: 1 } as const;
+
+interface HourlySubscriptions {
+  /** 4-decimal OCPI price per hour of each version with a known subscription. */
+  readonly byVersion: ReadonlyMap<string, number>;
+  readonly roundings: readonly UnmappedFeature[];
+  readonly invalid: readonly string[];
+}
+
+/** The subscriptions of each version, added up over a year and spread over `hours` per month. */
+function hourlySubscriptions(
+  { subscriptions }: ResolvedSchedule,
+  hours: Decimal | undefined,
+  vat: Decimal | undefined,
+): HourlySubscriptions {
+  const byVersion = new Map<string, number>();
+  const roundings: UnmappedFeature[] = [];
+  const invalid: string[] = [];
+  if (hours === undefined) return { byVersion, roundings, invalid };
+  const yearly = new Map<string, Decimal>();
+  for (const { versionId, price, period } of subscriptions) {
+    if (price === null) continue;
+    if (parseDecimal(price) === undefined) {
+      invalid.push(price);
+      continue;
+    }
+    const amount = new Unrounded(price).times(PERIODS_PER_YEAR[period]);
+    yearly.set(versionId, amount.plus(yearly.get(versionId) ?? 0));
+  }
+  const divisor = hours.times(12).times(vat ?? 1);
+  for (const [versionId, amount] of yearly) {
+    const rounded = vatExtractedPrice(amount, divisor);
+    byVersion.set(versionId, rounded.toNumber());
+    const delta = new Unrounded(rounded).times(divisor).minus(amount);
+    if (!delta.isZero()) {
+      roundings.push({
+        code: 'PRICE_PRECISION',
+        category: 'PRECISION_LOSS',
+        source: versionId,
+        detail:
+          `The subscriptions of version ${versionId} are exported as ` +
+          `${rounded.toFixed(OCPI_DECIMALS)} per hour (delta ${delta.toFixed()} on the ` +
+          `${amount.toFixed()} of a year)`,
+      });
+    }
+  }
+  return { byVersion, roundings, invalid };
+}
 
 /** A refusal for an input value that is absent or unusable. */
 function missing(code: string, detail: string): ConversionFinding {
@@ -311,6 +454,7 @@ interface ElementRun {
   readonly startTime: string;
   readonly endTime: string;
   readonly price: number;
+  readonly hourlyPrice: number | undefined;
   readonly startDate: LocalDate;
   readonly endDate: LocalDate;
   /** Set only when the range holds other weekdays than these. */
@@ -318,8 +462,8 @@ interface ElementRun {
 }
 
 /**
- * The fewest elements that carry each start time, end time and price on
- * exactly its dates: a date range, limited to some weekdays when the dates
+ * The fewest elements that carry each start time, end time and prices on
+ * exactly their dates: a date range, limited to some weekdays when the dates
  * repeat every week. No two elements apply at the same time, so their order
  * does not matter. A price that follows announced days keeps plain ranges:
  * days that happen to repeat are no rule, and the next announcement would
@@ -328,6 +472,8 @@ interface ElementRun {
 function elementsOf(
   intervals: readonly ResolvedInterval[],
   prices: ReadonlyMap<DecimalString, number>,
+  hourlyPrices: ReadonlyMap<string, number>,
+  hourlyDimensions: readonly TariffDimensionType[],
   vat: number,
 ): TariffElement[] {
   const datesByKey = new Map<string, { interval: ResolvedInterval; dates: Set<LocalDate> }>();
@@ -337,6 +483,7 @@ function elementsOf(
       interval.endTime,
       interval.pricePerKwh,
       interval.calendarValue !== undefined,
+      hourlyPrices.get(interval.versionId),
     ]);
     const entry = datesByKey.get(key) ?? { interval, dates: new Set<LocalDate>() };
     entry.dates.add(interval.date);
@@ -350,6 +497,7 @@ function elementsOf(
         startTime: interval.startTime,
         endTime: interval.endTime,
         price: prices.get(interval.pricePerKwh) ?? Number.NaN,
+        hourlyPrice: hourlyPrices.get(interval.versionId),
         ...range,
       });
     }
@@ -363,7 +511,14 @@ function elementsOf(
       a.price - b.price,
   );
   return runs.map((run) => ({
-    price_components: [{ type: 'ENERGY', price: run.price, vat, step_size: 1 }],
+    // The hourly prices sit in the ENERGY element: a reader that stops at the first element
+    // that applies, instead of one per dimension, finds them all.
+    price_components: [
+      { type: 'ENERGY', price: run.price, vat, step_size: 1 },
+      ...(run.hourlyPrice === undefined
+        ? []
+        : hourlyDimensions.map((type) => ({ type, price: run.hourlyPrice!, vat, step_size: 1 }))),
+    ],
     restrictions: restrictionsOf(run),
   }));
 }

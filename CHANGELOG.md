@@ -22,6 +22,11 @@
 
 ### Added
 
+- Add an estimate of the subscriptions to the OCPI export, when the caller gives the hours expected
+  per month and whether they are hours of charging or of connection (`subscriptionSpread`): every
+  element then has an hourly price. It is annualized and does not recover the exact amount of a
+  month, so each subscription is still reported (RFC §7.5,
+  [docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md#subscription-per-hour)).
 - Price public holidays: the optional condition `publicHoliday` (`HOLIDAY` or `NOT_HOLIDAY`) reads
   the calendar named by the plan's new `publicHolidayCalendarId`. The dates come in a new document,
   the public holiday calendar, given to `resolvePlan` as `publicHolidayCalendars`; a date it does
