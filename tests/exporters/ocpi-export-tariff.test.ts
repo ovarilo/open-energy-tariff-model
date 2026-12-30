@@ -5,7 +5,10 @@ import {
   exportOcpiTariff221,
   exportedOcpiEnergyPrice,
 } from '../../src/exporters/ocpi/export-tariff.ts';
-import { validateOcpiTariff221 } from '../../src/validation/ocpi/validate-tariff.ts';
+import {
+  energyElementAt,
+  validateOcpiTariff221,
+} from '../../src/validation/ocpi/validate-tariff.ts';
 
 const timeZone = 'Europe/Paris';
 
@@ -232,6 +235,71 @@ describe('exportOcpiTariff221', () => {
 
     const again = exportOcpiTariff221(tempo, options);
     expect(JSON.stringify(again)).toBe(JSON.stringify(result));
+  });
+
+  describe('weekday restrictions', () => {
+    const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+    const WEEKDAYS = DAYS.slice(0, 5);
+    /** Whole days from `from` over `count` days, priced by `price`. */
+    const days = (from: string, count: number, price: (day: Temporal.PlainDate) => string) =>
+      Array.from({ length: count }, (_, i) =>
+        Temporal.PlainDate.from(from).add({ days: i }),
+      ).flatMap((date) => day(date.toString(), ['00:00', '24:00', price(date)]));
+    const weekend = (date: Temporal.PlainDate) => (date.dayOfWeek > 5 ? '0.1000' : '0.2000');
+    const exported = (intervals: ResolvedInterval[]) =>
+      exportOcpiTariff221(schedule(intervals), options).data!.elements.map((e) => [
+        e.price_components[0]!.price,
+        e.restrictions,
+      ]);
+
+    test('states a weekend price once for the whole period', () => {
+      // Thursday 1 October 2026 to Wednesday 30 December.
+      expect(exported(days('2026-10-01', 91, weekend))).toEqual([
+        [0.2, { start_date: '2026-10-01', end_date: '2026-12-31', day_of_week: WEEKDAYS }],
+        [
+          0.1,
+          { start_date: '2026-10-03', end_date: '2026-12-28', day_of_week: ['SATURDAY', 'SUNDAY'] },
+        ],
+      ]);
+    });
+
+    test('splits the weekdays at a holiday priced as a weekend', () => {
+      // Wednesday 11 November 2026.
+      const price = (d: Temporal.PlainDate) =>
+        d.toString() === '2026-11-11' ? '0.1000' : weekend(d);
+      const intervals = days('2026-11-02', 21, price);
+      const tariff = exportOcpiTariff221(schedule(intervals), options).data!;
+      // The holiday joins one of the weekend ranges: that Wednesday is the only one in it.
+      expect(tariff.elements).toHaveLength(4);
+      // Every day has one price, whatever the order of the elements.
+      const reversed = { ...tariff, elements: tariff.elements.toReversed() };
+      for (const { elements } of [tariff, reversed]) {
+        const at = energyElementAt({ ...tariff, elements });
+        for (const { date, pricePerKwh } of intervals) {
+          const index = at(Temporal.PlainDate.from(date), 0)!;
+          expect(elements[index]!.price_components[0]!.price).toBe(Number(pricePerKwh));
+        }
+      }
+    });
+
+    test('keeps plain dates when they do not skip a day', () => {
+      expect(exported(days('2026-10-05', 5, weekend))).toEqual([
+        [0.2, { start_date: '2026-10-05', end_date: '2026-10-10' }],
+      ]);
+    });
+
+    test('keeps plain dates for announced days, even when they repeat every week', () => {
+      const intervals = Array.from({ length: 14 }, (_, i) => {
+        const date = Temporal.PlainDate.from('2026-10-05').add({ days: i });
+        const red = date.dayOfWeek === 1;
+        const slot = ['00:00', '24:00', red ? '0.7000' : '0.1000', red ? 'RED' : 'BLUE'] as const;
+        return day(date.toString(), slot);
+      }).flat();
+      const elements = exported(intervals);
+      expect(elements).toHaveLength(4);
+      for (const [, restrictions] of elements)
+        expect(restrictions).not.toHaveProperty('day_of_week');
+    });
   });
 
   test('converts the period across the spring DST change to UTC', () => {

@@ -270,7 +270,9 @@ shape. A rating engine built on `ocpi-tariffs` behaves as follows:
    request time zone.
 
 So the exporter emits one OCPI 2.2.1 tariff per requested period, with ENERGY elements restricted
-by `start_date`/`end_date` (inclusive/exclusive) and `start_time`/`end_time`, and the validator
+by `start_date`/`end_date` (inclusive/exclusive), `start_time`/`end_time` and, when a price returns
+on the same weekdays, `day_of_week`: a year of weekend prices is two elements, and a public holiday
+splits them. Prices that follow announced days, such as Tempo, keep date ranges. The validator
 checks that for every local date of the period the ENERGY elements cover the 24 hours exactly
 once. Consequences:
 
