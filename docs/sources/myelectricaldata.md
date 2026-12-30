@@ -224,12 +224,12 @@ follow MyElectricalData, whose simulator applies the peak price from midnight to
 ## Offer types
 
 Offers of the public catalogue on 2026-12-30, history included (4,203 rows, 2,540 offers at one
-power), run through the mapping above:
+power), imported without options by `tests/integration/myelectricaldata-release.test.ts`:
 
 | `offer_type`            | Offers | `LOSSLESS` | `PARTIAL` | `UNSUPPORTED`                     |
 | ----------------------- | ------ | ---------- | --------- | --------------------------------- |
 | `BASE`                  | 1,087  | 1,058      | 20        | 9 (no whole day)                  |
-| `HC_HP`                 | 1,127  | 1,091      | 19        | 17 (no whole day)                 |
+| `HC_HP`                 | 1,127  | 1,060      | 50        | 17 (no whole day)                 |
 | `TEMPO`                 | 15     | 15         | 0         | 0                                 |
 | `SEASONAL`              | 186    | 36         | 97        | 36 (peak days), 17 (no whole day) |
 | `SEASONAL`, Option Flex | 8      | 0          | 8         | 0                                 |
@@ -238,8 +238,8 @@ power), run through the mapping above:
 | `HC_WEEKEND`            | 16     | 0          | 16        | 0                                 |
 | `EJP`                   | 5      | 0          | 0         | 5 (no whole day)                  |
 
-This run came before `offPeakHours` and `KNOWN_MISSING_PRICE`. The `HC_NUIT_WEEKEND` line is what the
-importer gives now without the option; the Charge'Heures offers are still counted as `LOSSLESS`.
+The 70 `HC_NUIT_WEEKEND` offers are `PARTIAL` once the caller gives `offPeakHours`. The `HC_HP` line
+counts 31 Charge'Heures offers as `PARTIAL` (`KNOWN_MISSING_PRICE`).
 
 The five EJP rows end when they start, so the catalogue holds no EJP price that ever applied. A type
 unknown to the importer is refused with `UNSUPPORTED_OFFER_TYPE`.
@@ -253,6 +253,6 @@ supplier's price list, nor that they hold every condition of the offer (GAP-001,
   synthetic answer with invented prices.
 - `tests/integration/myelectricaldata-release.test.ts`, gated by `MYELECTRICALDATA_OFFERS_JSON`:
   every offer of a downloaded answer gives a valid plan, contract and report or a documented refusal,
-  and `conventions` removes only the assumptions it states. The counts above
-  come from the importer's mapping code run on the public answer in a browser; that run did not
-  validate the plans against the schemas, and came before `conventions` and the source fields.
+  and `conventions` removes only the assumptions it states. It passed on
+  the public answer of 2026-12-30, which held `conventions` but no `source_*` field yet: run it again
+  when they appear.
