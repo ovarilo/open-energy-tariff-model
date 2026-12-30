@@ -45,6 +45,9 @@ written by hand from the mapping in `docs/sources/<source>.md`, under
   which the catalogue does not state.
 - `sources/bo4e/`: BO4E `Tarifpreisblatt` documents and a mako product;
   options `timeZone` and `priceBasis`, which standard BO4E does not state.
+- `sources/boncourant/`: the Boncourant household CSV; options `network`,
+  `subscribedPowerKva`, `option`, `supplier` and `offer`, which select one
+  offer. The converter reads the raw text.
 
 `sources/ocpi-2.2.1/` imports OCPI 2.2.1 Tariff objects written for these
 cases: one file per case under `tariffs/` (the time-zone cases and the replay

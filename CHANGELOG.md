@@ -22,6 +22,10 @@
 
 ### Added
 
+- Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
+  `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
+  tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed
+  weekly reading have no price and every import is `PARTIAL` ([docs/sources/boncourant.md](docs/sources/boncourant.md)).
 - Add an estimate of the subscriptions to the OCPI export, when the caller gives the hours expected
   per month and whether they are hours of charging or of connection (`subscriptionSpread`): every
   element then has an hourly price. It is annualized and does not recover the exact amount of a

@@ -195,6 +195,15 @@ export {
   type EnergieIdTariffImportOptions,
 } from './importers/energieid/index.ts';
 export {
+  BONCOURANT_HOUSEHOLD_FORMAT,
+  BONCOURANT_LICENCE,
+  boncourantReportSource,
+  importBoncourantOffer,
+  listBoncourantOffers,
+  type BoncourantImportOptions,
+  type BoncourantOfferSelection,
+} from './importers/boncourant/index.ts';
+export {
   MYELECTRICALDATA_EXTENSION,
   MYELECTRICALDATA_OFFERS_FORMAT,
   importMyElectricalDataOffer,

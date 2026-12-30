@@ -15,8 +15,9 @@ quotes no price: the documents carry no reuse licence.
   extracted text, some from a copy up to one month old, so table layouts were
   not checked and no file hash is recorded.
 - **Boncourant** (derived): dataset page, data package and household schema of
-  2026-12-27. The rows were not downloaded, so no price was compared with a
-  supplier document.
+  2026-12-27, and since 2026-12-29 the household rows, pinned by a hash and read
+  by an [importer](../sources/boncourant.md). No price was compared with a
+  supplier document, and the professional rows were not downloaded.
 - **MyElectricalData** (derived): documentation and scraper code at commit
   `b911dbf`. Its public offers answer was read later, on 2026-12-29, for the
   [importer](../sources/myelectricaldata.md); no price was compared.
@@ -26,8 +27,8 @@ quotes no price: the documents carry no reuse licence.
 
 This is not a verified survey of the market. It establishes which mechanisms the
 suppliers describe, not that a grid was captured faithfully: no supplier file is
-pinned, no price was compared between two sources, and only the
-single-price, peak/off-peak and Tempo offers of MyElectricalData have an importer.
+pinned, no price was compared between two sources, and only the MyElectricalData and
+Boncourant datasets have an importer; no importer reads a supplier document.
 
 ## Semantic coverage
 
@@ -63,8 +64,8 @@ No family is `GO`. Four questions are answered apart:
 | Question                          | Answer today                                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Can OETM carry the offer?         | Yes for the regulated tariffs and the three-band offer. Every other family has at least one material mechanism that OETM does not carry.   |
-| Was the source read completely?   | No. The regulated tariffs come closest. Supplier grids were read as text without a file hash; derived sources were not checked at all.     |
-| Is there a tested import?         | No, for none of these sources.                                                                                                            |
+| Was the source read completely?   | No. The regulated tariffs come closest. Supplier grids were read as text without a file hash; derived prices were not compared.            |
+| Is there a tested import?         | Only for the two derived sources. The Boncourant import always has losses: the file gives no validity, price type or conditions.          |
 | May a catalogue republish it?     | Not established. The CRE allows reproduction of its data unmodified only; no supplier document gives a right; the Boncourant agreement was not seen. |
 
 Before a family can move to `GO`, its documents must be kept with their hash, the
@@ -79,9 +80,9 @@ replace the supplier documents:
 | ------------------------------- | ------------------------------------------- | ----------------------------------------------------- |
 | Off-peak hours                  | no column                                   | a field that no scraper fills                         |
 | Validity                        | reading date only                           | first day, no last day                                |
-| Index formula, term, conditions | a price-type label only                     | not read                                              |
+| Index formula, term, conditions | a price-type label, empty in every row      | not read                                              |
 | Address of the source document  | no column                                   | present                                               |
-| Offers with other time bands    | excluded                                    | third price of the three-band offer left out          |
+| Offers with other time bands    | listed without a price                      | third price of the three-band offer left out          |
 | Suppliers                       | those that list offers with the Médiateur   | five                                                  |
 | Licence                         | Licence Ouverte 2.0, upstream scope unknown | none for prices; code licence in one metadata file    |
 

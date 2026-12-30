@@ -66,7 +66,8 @@ src/validation/    pivot/ (OETM schema and semantic rules), ocpi/ (OCPI 2.2.1 sc
 src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and exporter
 src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1),
                    bo4e/ (BO4E Tarif, Tarifpreisblatt, mako product), tariff-core/
-                   (tariff-core plan and contract), myelectricaldata/ (MyElectricalData offers)
+                   (tariff-core plan and contract), myelectricaldata/ (MyElectricalData offers),
+                   boncourant/ (Boncourant household CSV)
 src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthrough)
 src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider

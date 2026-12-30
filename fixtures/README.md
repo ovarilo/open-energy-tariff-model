@@ -11,7 +11,7 @@ MIT licence, and two open-energy-tariffs catalogue entries copied
 verbatim under their own entry licence (CC0-1.0). [LICENSE.md](LICENSE.md) states the licence of every file.
 
 Real third-party data whose licence does not allow redistribution (CRE tariff
-CSVs, the Gladys energy-contracts release, open-energy-tariffs entries under
+CSVs, the Gladys energy-contracts release, the Boncourant survey, open-energy-tariffs entries under
 `license: "other"`) is never stored here. Gated tests read it from files downloaded outside the
 repository and transform it in memory; see
 [Real sources used by gated tests](#real-sources-used-by-gated-tests).
@@ -21,6 +21,7 @@ repository and transform it in memory; see
 | File                                                              | Kind                    | Licence    | Version                                                             |
 | ----------------------------------------------------------------- | ----------------------- | ---------- | ------------------------------------------------------------------- |
 | `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`                 | synthetic               | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes                               |
+| `sources/boncourant/offres-particuliers.synthetic.csv`            | synthetic               | CC0-1.0    | Boncourant household columns, October 2026                          |
 | `sources/energieid/tariff.upstream-scheduled-example.json`        | upstream example        | MIT        | energy-cost `860a497`, from 2025-01-01                              |
 | `sources/energieid/tariff.upstream-fixed-example.json`            | upstream example        | MIT        | energy-cost `860a497`, 2024 to 2026                                 |
 | `sources/energieid/tariff.synthetic-distributor.json`             | synthetic               | CC0-1.0    | from 2026-01-01, open                                               |
@@ -264,6 +265,28 @@ files; they check the SHA-256 first and transform the data in memory only.
   one, prices included. It prints the status and finding counts of the run
   and asserts those measured at the pin: 11,407 entries, 1,343 `LOSSLESS`,
   10,027 `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2 `SEASONAL_RATES`).
+
+### Boncourant household file (`bun run test:boncourant-release`)
+
+- **Source:** https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.csv,
+  replaced every week. Last run on the copy whose last reading is 2026-12-27,
+  retrieved on 2026-12-29, SHA-256
+  `a804b948d097a04dea302e70d692b3c1b011af325a57c75c5968a059ee74c518`.
+- **Licence:** Licence Ouverte 2.0 as stated by the publisher; the right of a
+  third party to republish the prices is not established
+  ([docs/sources/boncourant.md](../docs/sources/boncourant.md#licence)), so no
+  row is stored here.
+- **Run:**
+
+  ```sh
+  curl -fL -o /tmp/offres-particuliers.csv https://boncourant.fr/data/offres-fourniture-electricite/offres-particuliers.csv
+  BONCOURANT_HOUSEHOLD_CSV=/tmp/offres-particuliers.csv mise exec -- bun run test:boncourant-release
+  ```
+
+- **What it checks:** every offer gives a schema- and semantically valid plan
+  and report, or a `NO_ENERGY_PRICE` refusal, and every row is in exactly one
+  version with its own prices. On the copy above it also checks the counts:
+  35,719 rows, 5,322 offers, 4,120 `PARTIAL`, 1,202 refused.
 
 ### MyElectricalData offers (`bun run test:myelectricaldata-release`)
 
