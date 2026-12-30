@@ -44,7 +44,7 @@
     "expectedSemantics": "The row states the dates, days and hours each price applies to.",
     "currentOetm": "Season dates and weekend days are taken from the code of MyElectricalData, EJP hours from the regulated tariff. PARTIAL when public holidays (WEEKEND_SCOPE_NOT_STATED, unless the caller states them) or the hours of a seasonal offer (SEASONAL_HOURS_NOT_STATED) are unknown; UNSUPPORTED for announced peak days (PEAK_DAYS_NOT_STATED) and for night offers whose off-peak hours the caller does not state (OFFER_HOURS_NOT_STATED).",
     "proposedSpecChange": "None: seasons are carried by yearlyPeriods (#131) and public holidays by publicHoliday (#135)",
-    "impact": "On 2026-12-30, 209 of 2,540 offers are PARTIAL and 36 are refused for this reason.",
+    "impact": "On 2026-12-30, 139 of 2,540 offers are PARTIAL and 106 are refused for this reason.",
     "severity": "major"
   },
   {
