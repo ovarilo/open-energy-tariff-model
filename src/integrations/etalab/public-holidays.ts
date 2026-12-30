@@ -12,6 +12,7 @@ import { parseLocalDate } from '../../domain/tariff-day-range.ts';
 import {
   expectedHolidays,
   FIRST_YEAR,
+  goodFridayOf,
   LAST_YEAR,
   type LocalHolidays,
 } from './expected-holidays.ts';
@@ -27,7 +28,6 @@ export const ETALAB_PUBLIC_HOLIDAYS_FORMAT = 'etalab/jours-feries-france-data';
 
 const HEADER = 'date,annee,zone,nom_jour_ferie';
 const ALSACE_MOSELLE = 'Alsace-Moselle';
-const GOOD_FRIDAY = 'Vendredi saint';
 
 type Zone = readonly [id: string, name: string, local: LocalHolidays];
 
@@ -89,6 +89,14 @@ export function readEtalabPublicHolidays(
 
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) return fail(violation.code, violation.category, violation.detail);
+  const { goodFriday } = options;
+  if (goodFriday !== undefined && typeof goodFriday !== 'boolean') {
+    return fail(
+      'INVALID_GOOD_FRIDAY_OPTION',
+      'MISSING_DATA',
+      `goodFriday ${JSON.stringify(goodFriday)} is neither true nor false.`,
+    );
+  }
   const lines = csv.split(/\r?\n/);
   if (lines.at(-1) === '') lines.pop();
   if (lines[0] !== HEADER) return malformed(`The header is not "${HEADER}".`);
@@ -158,7 +166,6 @@ export function readEtalabPublicHolidays(
   }
 
   const isAlsaceMoselle = zone === ALSACE_MOSELLE;
-  const { goodFriday } = options;
   if (isAlsaceMoselle !== (goodFriday !== undefined)) {
     return fail(
       'GOOD_FRIDAY_NOT_STATED',
@@ -178,7 +185,10 @@ export function readEtalabPublicHolidays(
           id: omitted ? `${id}-WITHOUT-GOOD-FRIDAY` : id,
           name: omitted ? `${name}, without Good Friday` : name,
           coverage: { from: `${first}-01-01`, to: `${last + 1}-01-01` },
-          holidays: omitted ? holidays.filter((h) => h.name !== GOOD_FRIDAY) : holidays,
+          // By date: the check above says nothing of the names.
+          holidays: omitted
+            ? holidays.filter(({ date }) => date !== goodFridayOf(Number(date.slice(0, 4))))
+            : holidays,
           ...(options.sourceRevision === undefined
             ? {}
             : { sourceRevision: options.sourceRevision }),

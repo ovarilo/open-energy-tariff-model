@@ -17,7 +17,10 @@ export interface LocalHolidays {
   readonly afterEaster?: readonly number[];
 }
 
-/** Years {@link easter} holds for. */
+/**
+ * Years {@link easter} holds for. This bounds the computation only: the lists
+ * above are those of the law in force, which was not the same all along.
+ */
 export const FIRST_YEAR = 1900;
 export const LAST_YEAR = 2099;
 
@@ -30,6 +33,11 @@ export function expectedHolidays(
     ...[...NATIONAL, ...fixed].map((monthDay) => `${year}-${monthDay}`),
     ...[...NATIONAL_AFTER_EASTER, ...afterEaster].map((days) => sunday.add({ days }).toString()),
   ]);
+}
+
+/** Good Friday, which Alsace-Moselle has in some communes only. */
+export function goodFridayOf(year: number): string {
+  return easter(year).subtract({ days: 2 }).toString();
 }
 
 /** Easter Sunday from 1900 to 2099 (Gauss, with its two exceptions). */
