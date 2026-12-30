@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import {
   importOpenEnergyTariffsEntry,
+  lintTariffPlan,
   openEnergyTariffsReportSource,
   toConversionReport,
   validatePivotSemantics,
@@ -67,6 +68,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     const statuses: Record<string, number> = {};
     const codes: Record<string, number> = {};
     const refusals: Record<string, number> = {};
+    const lint: Record<string, number> = {};
     for (const file of files) {
       const entry: unknown = JSON.parse(readFileSync(file, 'utf8'));
       const result = importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_INCLUDED' });
@@ -87,14 +89,19 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       }
       schemaValid('tariff-plan', result.data);
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
+      for (const code of new Set(lintTariffPlan(result.data).map((f) => f.code))) {
+        lint[code] = (lint[code] ?? 0) + 1;
+      }
     }
-    console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals }));
+    console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint }));
     // Measured at the pinned revision 3d2dafd202e3285ffa4f2dc8ffda46b38aa9d84d
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
-    expect({ entries: files.length, statuses, refusals }).toEqual({
+    expect({ entries: files.length, statuses, refusals, lint }).toEqual({
       entries: 11_407,
       statuses: { LOSSLESS: 1_343, PARTIAL: 10_027, UNSUPPORTED: 37 },
       refusals: { TIME_ZONE_NOT_STATED: 35, SEASONAL_RATES: 2 },
+      // Plans per linter rule (docs/lint.md).
+      lint: { NEAR_ZERO_PRICE: 76, UNPRICED_TIME: 3 },
     });
   }, 120_000);
 

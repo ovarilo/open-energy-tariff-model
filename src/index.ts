@@ -152,6 +152,13 @@ export {
   type SemanticFinding,
 } from './validation/pivot/semantic.ts';
 export {
+  LINT_RULE_CODES,
+  lintTariffPlan,
+  type LintFinding,
+  type LintMoment,
+  type LintRuleCode,
+} from './lint/lint-tariff-plan.ts';
+export {
   detectGladysFormat,
   GLADYS_V1_FORMAT,
   GLADYS_V2_FORMAT,

@@ -1,0 +1,322 @@
+import { Decimal } from 'decimal.js';
+import { jsonPointer } from '../domain/json-pointer.ts';
+import {
+  DAYS_OF_WEEK,
+  PRICE_DIMENSIONS,
+  type ComponentGroup,
+  type PriceDimension,
+  type TariffElement,
+  type TariffPlan,
+  type TariffPlanVersion,
+} from '../domain/tariff-plan.ts';
+import { heldSpans, holdsElement, type HeldSpan, type LintMoment } from './condition-space.ts';
+
+export type { LintMoment } from './condition-space.ts';
+
+/** Rules of the tariff plan linter (docs/lint.md), in the order they are checked. */
+export const LINT_RULE_CODES = [
+  'VERSION_GAP',
+  'UNUSED_DECLARATION',
+  'OVERLAPPING_ELEMENTS',
+  'UNPRICED_TIME',
+  'UNREACHABLE_ELEMENT',
+  'NEAR_ZERO_PRICE',
+] as const;
+export type LintRuleCode = (typeof LINT_RULE_CODES)[number];
+
+/** Advice on a plan. It never makes the plan invalid. */
+export interface LintFinding {
+  readonly code: LintRuleCode;
+  readonly severity: 'WARNING';
+  /** JSON Pointer (RFC 6901) to the value of the plan it speaks of. */
+  readonly path: string;
+  /** Human-readable explanation; never parsed. */
+  readonly detail: string;
+  /**
+   * First moment that shows the finding, for the rules about time. It may
+   * never happen: the plan does not say which calendar values, holidays and
+   * days of the week come together.
+   */
+  readonly example?: LintMoment;
+}
+
+/** A non-zero ENERGY price closer to zero than this looks like a placeholder. */
+const NEAR_ZERO = new Decimal('0.0001');
+
+type Tokens = readonly (string | number)[];
+
+const warning = (
+  code: LintRuleCode,
+  path: Tokens,
+  detail: string,
+  example?: LintMoment,
+): LintFinding => ({
+  code,
+  severity: 'WARNING',
+  path: jsonPointer(...path),
+  detail,
+  ...(example === undefined ? {} : { example }),
+});
+
+/**
+ * Looks for likely mistakes in a tariff plan alone: two prices for one
+ * moment, a moment without a price, an element that never applies. It needs
+ * no period, contract, calendar observation or holiday, unlike `resolvePlan`,
+ * which meets such a defect only when its period does.
+ *
+ * The plan must pass `validatePivotDocument` and `validatePivotSemantics`;
+ * the findings on another plan mean nothing. Every finding is a warning: a
+ * plan with findings stays valid, and some are intended.
+ *
+ * Deterministic: findings come rule by rule for the plan, then version by
+ * version in document order.
+ */
+export function lintTariffPlan(plan: TariffPlan): LintFinding[] {
+  return [
+    ...versionGaps(plan),
+    ...unusedDeclarations(plan),
+    ...plan.versions.flatMap((version, v) => lintVersion(plan, version, ['versions', v])),
+  ];
+}
+
+/** VERSION_GAP: dates between two versions that none covers, reported at the later one. */
+function versionGaps({ versions }: TariffPlan): LintFinding[] {
+  const ordered = versions
+    .map((version, v) => ({ version, v }))
+    .sort((a, b) => Temporal.PlainDate.compare(a.version.effective.from, b.version.effective.from));
+  return ordered.slice(1).flatMap(({ version, v }, i) => {
+    const previous = ordered[i]!.version;
+    const { to } = previous.effective;
+    const { from } = version.effective;
+    if (to === undefined || Temporal.PlainDate.compare(to, from) >= 0) return [];
+    return [
+      warning(
+        'VERSION_GAP',
+        ['versions', v, 'effective', 'from'],
+        `no version covers [${to}, ${from}), between ${quoted(previous.id)} and ${quoted(version.id)}`,
+      ),
+    ];
+  });
+}
+
+/** UNUSED_DECLARATION: a calendar, one of its values or a holiday calendar no condition reads. */
+function unusedDeclarations(plan: TariffPlan): LintFinding[] {
+  const conditions = plan.versions.flatMap(({ componentGroups }) =>
+    componentGroups.flatMap(({ elements }) => elements.map((element) => element.conditions ?? {})),
+  );
+  const read = conditions.flatMap(({ calendarValue }) => calendarValue ?? []);
+  const calendars = plan.calendarReferences.flatMap(({ calendarId, values }, c) => {
+    const used = new Set(read.filter((r) => r.calendarId === calendarId).map((r) => r.value));
+    const at = ['calendarReferences', c];
+    if (used.size === 0) {
+      return [warning('UNUSED_DECLARATION', at, `no element reads calendar ${quoted(calendarId)}`)];
+    }
+    return values.flatMap((value, i) =>
+      used.has(value)
+        ? []
+        : [
+            warning(
+              'UNUSED_DECLARATION',
+              [...at, 'values', i],
+              `no element reads value ${quoted(value)} of calendar ${quoted(calendarId)}`,
+            ),
+          ],
+    );
+  });
+  const holidays = plan.publicHolidayCalendarId;
+  return holidays === undefined || conditions.some((c) => c.publicHoliday !== undefined)
+    ? calendars
+    : [
+        ...calendars,
+        warning(
+          'UNUSED_DECLARATION',
+          ['publicHolidayCalendarId'],
+          `no element reads public holiday calendar ${quoted(holidays)}`,
+        ),
+      ];
+}
+
+const prices = (element: TariffElement, dimension: PriceDimension): boolean =>
+  element.priceComponents.some((component) => component.dimension === dimension);
+
+function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): LintFinding[] {
+  // No date, no price: ETP-SEM-005 reports the empty range.
+  const { from, to } = version.effective;
+  if (to !== undefined && Temporal.PlainDate.compare(from, to) >= 0) return [];
+
+  const groups = version.componentGroups.map((group, g) => {
+    const elements = group.elements
+      .map((element, e) => ({ element, e }))
+      .filter(({ element }) => prices(element, 'ENERGY'));
+    return {
+      group,
+      at: [...at, 'componentGroups', g],
+      elements,
+      spans: heldSpans(
+        elements.map(({ element }) => element),
+        version,
+        plan.calendarReferences,
+      ),
+    };
+  });
+  const findings = groups.flatMap((scope) =>
+    scope.elements.length === 0 ? [] : [...overlaps(scope), ...unpricedInGroup(scope)],
+  );
+  // Only an EXCLUSIVE or FIRST_MATCH group promises a price for every moment (§7.2).
+  if (!groups.some(({ group, elements }) => group.composition !== 'SUM' && elements.length > 0)) {
+    const spans = heldSpans(
+      groups.flatMap(({ elements }) => elements.map(({ element }) => element)),
+      version,
+      plan.calendarReferences,
+    );
+    findings.push(
+      ...unpriced(spans, [...at, 'componentGroups'], `no group of version ${quoted(version.id)}`),
+    );
+  }
+  return [...findings, ...groups.flatMap(unreachable), ...nearZeroPrices(version, at)];
+}
+
+interface GroupScope {
+  readonly group: ComponentGroup;
+  readonly at: Tokens;
+  /** The elements with an ENERGY price, each with its index in the group. */
+  readonly elements: readonly { readonly element: TariffElement; readonly e: number }[];
+  readonly spans: readonly HeldSpan[];
+}
+
+/**
+ * OVERLAPPING_ELEMENTS: elements of an EXCLUSIVE group that can hold
+ * together, whatever their prices. Reported once, at each element that meets
+ * an earlier one. The other compositions allow it.
+ */
+function overlaps({ group, at, elements, spans }: GroupScope): LintFinding[] {
+  if (group.composition !== 'EXCLUSIVE') return [];
+  return elements.flatMap(({ element, e }, later) => {
+    const met = spans.filter(({ held }) => holdsElement(held, later));
+    const shared = elements
+      .slice(0, later)
+      .map((earlier, i) => ({ earlier, i }))
+      .filter(({ i }) => met.some(({ held }) => holdsElement(held, i)));
+    if (shared.length === 0) return [];
+    const moments = met.filter(({ held }) => shared.some(({ i }) => holdsElement(held, i)));
+    const others = shared.map(({ earlier }) => quoted(earlier.element.id)).join(', ');
+    return [
+      warning(
+        'OVERLAPPING_ELEMENTS',
+        [...at, 'elements', e],
+        `element ${quoted(element.id)} applies together with ${others} in EXCLUSIVE group ` +
+          `${quoted(group.id)}, ${described(moments)}`,
+        moments[0]!.moment,
+      ),
+    ];
+  });
+}
+
+/** UNPRICED_TIME in a group that must price every moment. */
+function unpricedInGroup({ group, at, spans }: GroupScope): LintFinding[] {
+  if (group.composition === 'SUM') return [];
+  return unpriced(spans, at, `no element of ${group.composition} group ${quoted(group.id)}`);
+}
+
+function unpriced(spans: readonly HeldSpan[], at: Tokens, subject: string): LintFinding[] {
+  const empty = spans.filter(({ held }) => held === 0n);
+  if (empty.length === 0) return [];
+  const minute = empty.every(({ moment }) => lastsOneMinute(moment))
+    ? '; the bounds may have been written as inclusive ends, while a window excludes its end'
+    : '';
+  return [
+    warning(
+      'UNPRICED_TIME',
+      at,
+      `${subject} gives an ENERGY price, ${described(empty)}${minute}`,
+      empty[0]!.moment,
+    ),
+  ];
+}
+
+/**
+ * UNREACHABLE_ELEMENT: an element whose conditions never hold together on a
+ * date of the version, or that an earlier one of a FIRST_MATCH group always
+ * masks, for every dimension it prices.
+ */
+function unreachable({ group, at, elements, spans }: GroupScope): LintFinding[] {
+  const firstMatch = group.composition === 'FIRST_MATCH';
+  const applied = new Set<number>();
+  const held = new Set<number>();
+  for (const { held: set } of spans) {
+    const indexes = elements.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
+    for (const e of indexes) held.add(e);
+    for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied.add(e);
+  }
+  // A subscription has no condition (ETP-SEM-013): it always holds.
+  group.elements.forEach((element, e) => {
+    if (!prices(element, 'SUBSCRIPTION')) return;
+    held.add(e);
+    const earlier = group.elements.slice(0, e).some((other) => prices(other, 'SUBSCRIPTION'));
+    if (!firstMatch || !earlier) applied.add(e);
+  });
+  return group.elements.flatMap((element, e) =>
+    applied.has(e) || !PRICE_DIMENSIONS.some((dimension) => prices(element, dimension))
+      ? []
+      : [
+          warning(
+            'UNREACHABLE_ELEMENT',
+            [...at, 'elements', e],
+            held.has(e)
+              ? `element ${quoted(element.id)} never applies: earlier elements of FIRST_MATCH ` +
+                  `group ${quoted(group.id)} apply whenever its conditions hold`
+              : `element ${quoted(element.id)} never applies: its conditions hold together at ` +
+                  'no moment of the version',
+          ),
+        ],
+  );
+}
+
+/** NEAR_ZERO_PRICE: a non-zero ENERGY price too small to be one. */
+function nearZeroPrices({ componentGroups }: TariffPlanVersion, at: Tokens): LintFinding[] {
+  return componentGroups.flatMap(({ elements }, g) =>
+    elements.flatMap(({ priceComponents }, e) =>
+      priceComponents.flatMap(({ dimension, price }, c) => {
+        if (dimension !== 'ENERGY' || price === null) return [];
+        const value = new Decimal(price);
+        return value.isZero() || value.abs().gte(NEAR_ZERO)
+          ? []
+          : [
+              warning(
+                'NEAR_ZERO_PRICE',
+                [...at, 'componentGroups', g, 'elements', e, 'priceComponents', c, 'price'],
+                `price ${price} per kWh is not zero but looks like a placeholder for it`,
+              ),
+            ];
+      }),
+    ),
+  );
+}
+
+const quoted = (id: string) => JSON.stringify(id);
+
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+const lastsOneMinute = ({ startTime, endTime }: LintMoment) =>
+  minutes(endTime) - minutes(startTime) === 1;
+
+/** The hours of the spans, adjacent ones joined, and the other inputs of the first. */
+function described(spans: readonly HeldSpan[]): string {
+  const hours: { start: string; end: string }[] = [];
+  for (const { moment } of spans) {
+    const last = hours.at(-1);
+    if (last !== undefined && moment.startTime <= last.end) last.end = moment.endTime;
+    else hours.push({ start: moment.startTime, end: moment.endTime });
+  }
+  const { date, calendarValues = {}, publicHoliday, contractTimeBand } = spans[0]!.moment;
+  const inputs = [
+    `on ${DAYS_OF_WEEK[Temporal.PlainDate.from(date).dayOfWeek - 1]} ${date}`,
+    ...Object.entries(calendarValues).map(([calendar, value]) => `with ${calendar} ${value}`),
+    ...(publicHoliday === undefined ? [] : [`as ${publicHoliday}`]),
+    ...(contractTimeBand === undefined ? [] : [`in contract band ${contractTimeBand}`]),
+  ];
+  return (
+    `at ${hours.map(({ start, end }) => `${start}-${end}`).join(', ')}; ` +
+    `first example ${inputs.join(' ')}`
+  );
+}

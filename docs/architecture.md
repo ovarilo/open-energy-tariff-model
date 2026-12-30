@@ -51,6 +51,7 @@ import only what its row allows; `tests/architecture/boundaries.test.ts` resolve
 | Core        | `domain`                                                                                     | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                                                                                                             |
 | Core        | `resolution`                                                                                 | `domain`, `decimal.js`                                                                                                                                                                                                 |
 | Core        | `validation/pivot`                                                                           | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                                                                                                         |
+| Advice      | `lint`                                                                                       | `domain`, `decimal.js`; no other module imports it                                                                                                                                                                     |
 | Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`           | The core and their own format; an importer never imports another importer, an exporter never imports an importer                                                                                                       |
 | Composition | `calendar-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table (`scripts/` composes freely and is not checked by the boundary test, which scans only `src/`); network code lives only in `integrations` (`http`, `jourtempo`, `rte`) |
 
@@ -63,6 +64,7 @@ src/domain/        OETM 0.1 types, calendar observations, provider port, convers
                    reports, content identity (no I/O)
 src/resolution/    TariffPlan + Contract + observation snapshots -> resolved schedule
 src/validation/    pivot/ (OETM schema and semantic rules), ocpi/ (OCPI 2.2.1 schema and coverage)
+src/lint/          advice on a TariffPlan alone, outside the specification (docs/lint.md)
 src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and exporter
 src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1),
                    bo4e/ (BO4E Tarif, Tarifpreisblatt, mako product), tariff-core/
@@ -194,7 +196,7 @@ In outline:
   and `toConversionReport`;
 - content identity: `versionContentHash`, `planContentHash`;
 - validation: `validatePivotDocument`, `validatePivotSemantics`, `jsonPointer`,
-  `validateOcpiTariff221`;
+  `validateOcpiTariff221`; advice on a plan: `lintTariffPlan` ([linter](lint.md));
 - importers, resolver and exporters: `importGladysContract`, `importNativeOcpiTariff221`,
   `nativeOcpiToTariffPlan`, `importBo4e`, `importTariffCorePlan`, `importTariffCoreContract`,
   `importEnergieIdTariff`, `importEnergieIdContract`, `resolvePlan`, `exportOcpiTariff221`,

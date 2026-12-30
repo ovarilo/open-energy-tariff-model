@@ -49,6 +49,8 @@ Layout: core `src/domain` (OETM 0.1 types, no I/O), `resolution` and
 `validation/pivot` → `importers` → `exporters` and `validation/ocpi` (OCPI
 2.2.1, types in `ocpi/v221`) → `pipeline`; module edges are enforced by
 `tests/architecture/boundaries.test.ts` (ADR 0002);
+`lint` gives advice on a plan, outside the RFC ([docs/lint.md](docs/lint.md)): a new
+condition of a tariff element does not compile until `src/lint/condition-space.ts` handles it;
 `calendar-sync` caches calendar observations; `refresh` turns calendar changes
 into events and new projection revisions; network code lives only in
 `integrations` (`http`, `jourtempo`, `rte`).

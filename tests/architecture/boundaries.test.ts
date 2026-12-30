@@ -32,6 +32,8 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: ['domain', 'spec/schemas'],
     packages: ['ajv', 'ajv-formats'],
   },
+  // Advice on a plan, outside the normative rules; no other module reads it.
+  lint: { modules: ['domain'], packages: ['decimal.js'] },
   // Formats: core plus their own format, never another importer or exporter.
   'ocpi/v221': { modules: [], packages: [] },
   'validation/ocpi': {
