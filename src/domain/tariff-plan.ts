@@ -7,6 +7,7 @@ import type {
   SpecVersion,
   TariffPlanProvenance,
   TimeWindow,
+  YearlyPeriod,
 } from './pivot-common.ts';
 
 /**
@@ -111,6 +112,8 @@ export interface TariffElement {
 /** Conditions that must all hold for an element to apply (§4.6). */
 export interface TariffConditions {
   readonly calendarValue?: { readonly calendarId: string; readonly value: string };
+  /** Seasons that recur every year, on the civil local date. */
+  readonly yearlyPeriods?: readonly YearlyPeriod[];
   /** Non-empty, duplicate-free weekdays of the civil local date. */
   readonly daysOfWeek?: readonly DayOfWeek[];
   /** Local half-open windows; `end` may be `"24:00"`. */

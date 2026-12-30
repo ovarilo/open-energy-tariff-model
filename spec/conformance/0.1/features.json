@@ -485,6 +485,14 @@
       "issues": []
     },
     {
+      "id": "yearly-period-conditions",
+      "title": "Conditions on yearly periods (seasons)",
+      "category": "temporal-resolution",
+      "specSections": ["3.3", "4.6", "7.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "zero-price",
       "title": "Explicit zero prices",
       "category": "monetary-semantics",

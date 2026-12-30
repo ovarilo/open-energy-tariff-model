@@ -1,0 +1,42 @@
+{
+  "specVersion": "0.1",
+  "id": "empty-yearly-periods",
+  "name": "empty-yearly-periods",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "empty-yearly-periods@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "x",
+              "conditions": {
+                "yearlyPeriods": []
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "empty-yearly-periods",
+    "licence": "CC0-1.0"
+  }
+}

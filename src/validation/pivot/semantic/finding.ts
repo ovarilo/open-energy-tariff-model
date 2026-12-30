@@ -32,6 +32,7 @@ export const SEMANTIC_RULE_NAMES = {
   'ETP-SEM-026': 'SEVERAL_CALENDAR_REFERENCES',
   'ETP-SEM-027': 'SEVERAL_EXCLUSIVE_SUBSCRIPTIONS',
   'ETP-SEM-028': 'SCHEDULE_SUBSCRIPTIONS',
+  'ETP-SEM-029': 'EMPTY_YEARLY_PERIOD',
 } as const satisfies Readonly<Record<SemanticRuleCode, string>>;
 
 /**

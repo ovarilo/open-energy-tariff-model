@@ -653,8 +653,8 @@ function mapComponents(
         'SEASONAL_COMPONENT',
         'UNSUPPORTED_FEATURE',
         `${path}/season`,
-        `Component ${index} applies in season "${String(component['season'])}" only: OETM 0.1 has ` +
-          'no recurring date-range condition, and dropping it would price that season wrongly.',
+        `Component ${index} applies in season "${String(component['season'])}" only: this ` +
+          'importer does not map seasons yet, and dropping it would price that season wrongly.',
       );
     }
     switch (kind) {

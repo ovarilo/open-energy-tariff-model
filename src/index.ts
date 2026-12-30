@@ -67,12 +67,14 @@ export {
   type DecimalString,
   type LocalDate,
   type LocalTime,
+  type MonthDay,
   type PriceBasis,
   type PriceValue,
   type Provenance,
   type SpecVersion,
   type TariffPlanProvenance,
   type TimeWindow,
+  type YearlyPeriod,
 } from './domain/pivot-common.ts';
 export {
   COMPOSITIONS,

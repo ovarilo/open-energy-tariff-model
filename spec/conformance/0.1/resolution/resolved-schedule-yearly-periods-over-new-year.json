@@ -1,0 +1,48 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "yearly-periods-two-seasons",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-12-31T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-01-02T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.2200",
+      "versionId": "yearly-periods-two-seasons@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "winter",
+          "price": "0.2200"
+        }
+      ],
+      "date": "2026-12-31",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-12-31T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-01T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2200",
+      "versionId": "yearly-periods-two-seasons@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "winter",
+          "price": "0.2200"
+        }
+      ],
+      "date": "2027-01-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2027-01-01T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-01-02T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["yearly-periods-two-seasons@2026-01-01"],
+  "subscriptions": [],
+  "gaps": []
+}

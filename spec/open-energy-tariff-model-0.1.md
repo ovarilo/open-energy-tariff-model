@@ -5,7 +5,7 @@
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
 | Revision | `0.1.0-alpha.3`, in preparation, not tagged (Section 10.3)                         |
-| Date     | 2026-12-29                                                                         |
+| Date     | 2026-12-30                                                                         |
 | Tracking | [#23](https://github.com/ovarilo/open-energy-tariff-model/issues/23)               |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
 | Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
@@ -141,6 +141,12 @@ defined by the owner of each namespace, and they may hold numbers.
   `[start, end)` within one local date. Its start MUST precede its end
   (ETP-SEM-012). A window that crosses midnight is written as two windows, for
   example `22:00–24:00` and `00:00–06:00`.
+- A **month-day** is `MM-DD`, from `01-01` to `12-31`, `02-29` included.
+- A **yearly period** `{ from, to }` is the half-open range of local dates
+  `[from, to)` that recurs every year. Its bounds are month-days, and MUST
+  differ (ETP-SEM-029). A period whose `from` is later in the year than its
+  `to` runs over the end of the year: `11-01` to `04-01` holds every date from
+  1 November to 31 March.
 - An **instant** is an RFC 3339 date-time with an offset.
 - A **zoned date-time** is an RFC 3339 date-time with its offset followed by
   the IANA zone name in brackets, for example
@@ -301,6 +307,7 @@ separate elements.
 | Condition          | Holds for a span when                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------- |
 | `calendarValue`    | The CONFIRMED observation of `calendarId` for the span's tariff day equals `value` (Section 6.3). |
+| `yearlyPeriods`    | The span lies on a local date inside one of the listed yearly periods (at least one).             |
 | `daysOfWeek`       | The span lies on a local date whose day of the week is one of the listed days.                    |
 | `timeWindows`      | The span lies inside one of the listed windows (at least one window).                             |
 | `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.   |
@@ -308,6 +315,30 @@ separate elements.
 `calendarValue.calendarId` MUST name a declared calendar reference
 (ETP-SEM-010) and `calendarValue.value` MUST be one of its `values`
 (ETP-SEM-011).
+
+`yearlyPeriods` selects the dates of a season that recurs every year. A
+yearly period (Section 3.3) holds a local date when the date's month-day _d_,
+compared as text, satisfies `from` ≤ _d_ < `to`, or, when `from` > `to`,
+_d_ ≥ `from` or _d_ < `to`. A bound of `02-29` therefore needs no special
+rule in a common year: a period from `02-29` starts on 1 March, and a period
+to `02-29` ends after 28 February in every year. The local date is that of the
+instant being priced, in the plan's `timeZone`, as for `daysOfWeek` below, and
+never the tariff day (Section 8.3); it is never missing. A version's
+`effective` dates still bound the condition: a season is priced only on the
+dates its version covers. Two seasons that share the year are written as two
+elements whose periods meet, for example `11-01` to `04-01` and `04-01` to
+`11-01`; OETM gives them no name, so a plan says nothing of which one is a
+winter.
+
+> **Note (non-normative).** The seasons of tariff-core are the same half-open
+> `MM-DD` ranges, which may wrap the year
+> ([tariff-core.md](../docs/research/tariff-core.md), line 62); those of
+> open-energy-tariffs are whole months
+> ([open-energy-tariffs.md](../docs/research/open-energy-tariffs.md),
+> line 54), which such a range expresses. A price that holds from one given
+> date to another, once, is not a yearly period but a version (Section 8.1).
+> A rule that picks one season for a whole billing period is a billing rule,
+> outside OETM.
 
 `daysOfWeek` lists ISO 8601 days of the week by their upper-case English
 names: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY` and
@@ -553,12 +584,12 @@ _d_. A group with no candidate for _d_ contributes nothing to _d_ and is not an
 error.
 
 Each candidate is evaluated in document order. Its conditions are tested in
-the order `calendarValue`, `daysOfWeek`, `timeWindows`, `contractTimeBand`;
-evaluation of the element stops at the first condition that does not hold.
-`daysOfWeek` and `timeWindows` have no input that can be missing. Testing
-`daysOfWeek` after `calendarValue` keeps a missing calendar value a gap even on
-a day the element does not select; testing it before `contractTimeBand` lets a
-day the element does not select stop the evaluation before a missing contract
+the order `calendarValue`, `yearlyPeriods`, `daysOfWeek`, `timeWindows`,
+`contractTimeBand`; evaluation of the element stops at the first condition that
+does not hold. `yearlyPeriods`, `daysOfWeek` and `timeWindows` have no input
+that can be missing. Testing them after `calendarValue` keeps a missing
+calendar value a gap even on a day the element does not select; testing them
+before `contractTimeBand` lets a day the element does not select stop the evaluation before a missing contract
 off-peak window is reached. A condition whose
 input is missing does not evaluate to false: it makes the whole span a gap,
 `MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3) or
@@ -911,7 +942,8 @@ non-finite number.
 
 The canonical form keeps the order of every array, as RFC 8785 does. Two
 `daysOfWeek` conditions that list the same days in another order, like two
-`timeWindows` conditions that list the same windows in another order, select
+`timeWindows` or `yearlyPeriods` conditions that list the same ranges in
+another order, select
 the same spans but give versions of different content identities.
 
 `id` fields are producer labels; two versions with equal content identity are
@@ -1122,6 +1154,7 @@ marked withdrawn.
 | ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES     | resolution               | use      |
 | ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS | tariff plan              | document |
 | ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS          | resolved schedule        | document |
+| ETP-SEM-029 | EMPTY_YEARLY_PERIOD             | tariff plan              | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1161,8 +1194,8 @@ marked withdrawn.
   `start` MUST be earlier than `end`, with `24:00` read as the end of the date.
   Reported at the window.
 - **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
-  dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `daysOfWeek`,
-  `timeWindows` or `contractTimeBand` condition. Reported at the element's
+  dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `yearlyPeriods`,
+  `daysOfWeek`, `timeWindows` or `contractTimeBand` condition. Reported at the element's
   `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
   element have the same `dimension`. Reported at the second component.
@@ -1236,6 +1269,10 @@ marked withdrawn.
   entries are sorted by `start`; and no two of them have the same `versionId`
   and `elementId`, whatever their `groupId`, since an element id is unique
   within a version (ETP-SEM-008). Reported at each offending entry.
+- **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
+  `conditions.yearlyPeriods`, `from` MUST differ from `to`. Equal bounds could
+  mean no date or every date; an element that applies all year has no
+  `yearlyPeriods`. Reported at the entry.
 
 ## 14. Security and privacy considerations
 
@@ -1289,7 +1326,7 @@ Facts about OCPI are taken from
 | Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month, quarter, half-year or year | OETM only         |
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
 | Day-of-week restriction                     | Days of the week in the location's zone              | `daysOfWeek` on the local date in the plan's zone         | Retained          |
-| Date restrictions                           | Present                                              | Absent in 0.1, tracked in #87                             | Not supported     |
+| Date restrictions                           | Present                                              | Versions; `yearlyPeriods` for a yearly season; see #87    | Generalized       |
 | Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |

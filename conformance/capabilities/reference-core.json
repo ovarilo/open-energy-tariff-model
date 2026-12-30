@@ -298,6 +298,24 @@
         "resolution/corrected-observation"
       ]
     },
+    "yearly-period-conditions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-yearly-periods",
+        "schema/invalid/empty-yearly-periods",
+        "schema/invalid/impossible-month-day",
+        "semantic/etp-sem-029-empty-yearly-period",
+        "semantic/etp-sem-013-subscription-with-yearly-periods",
+        "semantic/valid-yearly-periods",
+        "resolution/yearly-periods-into-winter",
+        "resolution/yearly-periods-over-new-year",
+        "resolution/yearly-periods-next-year",
+        "resolution/yearly-periods-leap-day-common-year",
+        "resolution/yearly-periods-leap-day-leap-year",
+        "resolution/yearly-periods-local-date-not-tariff-day",
+        "resolution/yearly-periods-before-contract-time-band"
+      ]
+    },
     "zero-price": {
       "status": "SUPPORTED",
       "evidence": ["resolution/first-match-missing-input-before-match"]

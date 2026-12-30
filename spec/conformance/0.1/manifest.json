@@ -3008,6 +3008,236 @@
       "expect": {
         "schedule": "resolution/resolved-schedule-supply-network-and-levy-groups.json"
       }
+    },
+    {
+      "id": "schema/valid/tariff-plan-yearly-periods",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-yearly-periods.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/empty-yearly-periods",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/empty-yearly-periods.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/yearlyPeriods",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/impossible-month-day",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/impossible-month-day.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/yearlyPeriods/0/from",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-029-empty-yearly-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-yearly-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-029"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-with-yearly-periods",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component", "yearly-period-conditions"],
+      "specSections": ["4.6", "4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-with-yearly-periods.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/valid-yearly-periods",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["4.6", "13"],
+      "documents": {
+        "tariff-plan": "resolution/tariff-plan-yearly-periods-two-seasons.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-into-winter",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions", "exclusive-composition"],
+      "specSections": ["4.6", "7.1"],
+      "description": "A summer and a winter element of one version: 31 October is priced as summer, 1 November as winter, whose first day is included.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-two-seasons.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-into-winter.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-over-new-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "description": "The winter runs over the end of the year: 31 December and 1 January are both winter days.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-two-seasons.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-12-31",
+          "toTariffDay": "2027-01-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-over-new-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-next-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions", "effective-dates"],
+      "specSections": ["3.3", "4.6"],
+      "description": "The seasons recur in later years without another version, and the end of a period is excluded: 1 April 2028 is a summer day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-two-seasons.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2028-03-31",
+          "toTariffDay": "2028-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-next-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-leap-day-common-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "description": "A period from 02-29 to 03-02 holds only 1 March in a common year.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-leap-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2027-02-28",
+          "toTariffDay": "2027-03-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-leap-day-common-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-leap-day-leap-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "description": "The same period holds 29 February and 1 March in a leap year.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-leap-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2028-02-28",
+          "toTariffDay": "2028-03-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-leap-day-leap-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-local-date-not-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "yearly-period-conditions",
+        "tariff-day-start",
+        "calendar-value-conditions",
+        "missing-observation"
+      ],
+      "specSections": ["4.6", "7.1", "7.2", "8.3"],
+      "description": "The RED tariff day of 31 October runs to 1 November 06:00: from midnight the winter element prices it, by the local date. The next tariff day is not observed, so it is a gap whatever the season.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-tempo.json",
+        "observations": ["resolution/calendar-observation-snapshot-yearly-periods-tempo.json"],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-local-date-not-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-before-contract-time-band",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "yearly-period-conditions",
+        "day-of-week-conditions",
+        "first-match-composition",
+        "contract-time-bands"
+      ],
+      "specSections": ["7.2"],
+      "description": "On a summer Friday without a contract, the first candidate needs a winter weekday and the contract's off-peak windows. The season is tested first and does not hold, so the missing windows are never reached: no gap, the later candidate prices the day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-with-hours.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-30",
+          "toTariffDay": "2026-10-31"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-before-contract-time-band.json"
+      }
     }
   ]
 }
