@@ -1,0 +1,124 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-provider/Synthetic%20Night%20Weekend/HC_NUIT_WEEKEND/6kVA",
+  "provider": {
+    "id": "synthetic-provider",
+    "name": "Synthetic Supplier"
+  },
+  "name": "Synthetic Night Weekend",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-provider/Synthetic%20Night%20Weekend/HC_NUIT_WEEKEND/6kVA@2026-08-01",
+      "effective": {
+        "from": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-weekday-off-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "23:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15500"
+                }
+              ]
+            },
+            {
+              "id": "energy-weekday-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.22500"
+                }
+              ]
+            },
+            {
+              "id": "energy-weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "16.30000",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "myelectricaldata/energy-offers",
+    "sourceId": "synthetic-provider/Synthetic%20Night%20Weekend/HC_NUIT_WEEKEND/6kVA",
+    "licence": "No licence stated by the source; no reuse right is implied",
+    "notes": [
+      "MyElectricalData copies the prices from the price lists the suppliers publish; offer_url, when set, names the supplier page or document of a version.",
+      "The catalogue states no licence for its data (the Apache-2.0 licence covers code)."
+    ]
+  },
+  "extensions": {
+    "https://github.com/ovarilo/open-energy-tariff-model/extensions/myelectricaldata/v1": {
+      "versions": [
+        {
+          "versionId": "synthetic-provider/Synthetic%20Night%20Weekend/HC_NUIT_WEEKEND/6kVA@2026-08-01",
+          "id": "synthetic-offer-10",
+          "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+          "price_updated_at": "2026-08-02T09:30:00+00:00",
+          "created_at": "2026-08-02T09:30:00+00:00",
+          "is_active": true,
+          "name": "Synthetic Night Weekend"
+        }
+      ]
+    }
+  }
+}

@@ -20,7 +20,11 @@ import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts'
 const file = process.env.MYELECTRICALDATA_OFFERS_JSON;
 
 /** Refusals docs/sources/myelectricaldata.md documents for real rows, and nothing else. */
-const DOCUMENTED_REFUSALS = ['PEAK_DAYS_NOT_STATED', 'NO_EFFECTIVE_VERSION'];
+const DOCUMENTED_REFUSALS = [
+  'PEAK_DAYS_NOT_STATED',
+  'OFFER_HOURS_NOT_STATED',
+  'NO_EFFECTIVE_VERSION',
+];
 
 interface OfferRow {
   readonly provider_id: string;
