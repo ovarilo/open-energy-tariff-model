@@ -287,6 +287,24 @@ describe('UNPRICED_TIME', () => {
     expect(finding!.detail).toContain('inclusive ends');
   });
 
+  test('a gap of two minutes cut at the calendar day start gives no such hint', () => {
+    const tempo = TEMPO.values.map((value) =>
+      element(value, {
+        timeWindows: [
+          { start: '00:00', end: '05:59' },
+          { start: '06:01', end: '24:00' },
+        ],
+        calendarValue: { calendarId: 'FR_TEMPO', value },
+      }),
+    );
+    const [finding, ...others] = lintTariffPlan(
+      planOf('EXCLUSIVE', tempo, { calendarReferences: [TEMPO] }),
+    );
+    expect(others).toEqual([]);
+    expect(finding!.code).toBe('UNPRICED_TIME');
+    expect(finding!.detail).not.toContain('inclusive ends');
+  });
+
   test('a day of the week, in FIRST_MATCH too', () => {
     const findings = lintTariffPlan(
       planOf('FIRST_MATCH', [element('weekdays', { daysOfWeek: WEEKDAYS })]),
