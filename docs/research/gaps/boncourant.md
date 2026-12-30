@@ -21,7 +21,7 @@ are not part of it.
 
 The offer had each price on the day it was read. It changed on an unknown day in between; it may have started earlier and may still apply later.
 
-Today: A version needs a first day and is either closed or open-ended (§4.3). The importer covers the readings only, leaves the days between two different readings without a version, and reports EFFECTIVE_DATES_FROM_READINGS, so every import is PARTIAL.
+Today: A version needs a first day and is either closed or open-ended (§4.3). The importer covers the readings only, spans two equal readings only when they are at most 10 days apart, leaves the other days without a version, and reports EFFECTIVE_DATES_FROM_READINGS, so every import is PARTIAL.
 
 Impact: A comparison or survey source cannot give a LOSSLESS plan. A day after the last reading has no price.
 

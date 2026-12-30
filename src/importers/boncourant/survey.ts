@@ -136,7 +136,8 @@ export function readSurvey(csv: unknown): Survey {
  * professional file, and a column added later, may change what a price means.
  */
 function columnPositions(header: readonly string[]): ReadonlyMap<string, number> {
-  if ([...header].sort().join() !== [...COLUMNS].sort().join()) {
+  const names = new Set(header);
+  if (header.length !== COLUMNS.length || !COLUMNS.every((column) => names.has(column))) {
     refuse(
       'NOT_A_BONCOURANT_HOUSEHOLD_FILE',
       'UNSUPPORTED_FEATURE',

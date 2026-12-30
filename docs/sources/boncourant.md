@@ -52,10 +52,15 @@ header.
 
 A reading date is not an effective date. Consecutive readings of a network that
 show the same terms make one version, from the first reading to the last one
-included. It assumes that the price did not change and come back between two
-readings. When two consecutive readings differ, or a reading lacks the offer,
+included, as long as they are at most 10 days apart: the weekly cadence the
+publisher documents, plus three days for a late reading. Between two such
+readings the price is assumed to have held; the provenance notes of the plan say
+so, since a plan may be used without its conversion report.
+
+When two consecutive readings differ, lie further apart, or one lacks the offer,
 the days in between belong to no version and resolve as `NO_EFFECTIVE_VERSION`
-gaps. The days after the last reading have no version either: use a newer file.
+gaps. A week without any reading of the network is such a gap, as between
+2026-11-20 and 2026-12-04 in the copy read. The days after the last reading have no version either: use a newer file.
 
 For this reason a usable import is always `PARTIAL`.
 
@@ -86,7 +91,7 @@ attribution the publisher asks for, with the date of the last reading used.
 On the copy of 2026-12-27, with 9 readings from 2026-11-06:
 
 - 35,719 rows name 5,322 offers (a power and an option each count apart);
-- 4,120 import as valid `PARTIAL` plans, with 8,794 versions, and every row is
+- 4,120 import as valid `PARTIAL` plans, with 10,555 versions, and every row is
   found again in one version with its prices;
 - 1,202 are refused with `NO_ENERGY_PRICE`;
 - `type_prix` is empty in every row, so no plan says whether its price is fixed.

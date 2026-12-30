@@ -50,6 +50,13 @@ export interface BoncourantImportOptions {
   readonly uri?: string;
 }
 
+/**
+ * The longest step between two readings that a version may span: the weekly
+ * cadence the publisher documents, plus three days for a late reading. After a
+ * longer silence nothing shows that the price held.
+ */
+const MAX_DAYS_BETWEEN_READINGS = 10;
+
 /** Bounded so that hostile input cannot carry an endless price. */
 const PRICE = /^\d{1,9}(\.\d{1,12})?$/;
 const POWER = /^[1-9]\d{0,3}(\.\d{1,3})?$/;
@@ -258,8 +265,9 @@ const sameTerms = (a: Reading, b: Reading): boolean =>
 /**
  * One version per run of consecutive readings with the same terms, from the
  * first reading to the last one included. The days between two readings that
- * differ, or around a reading without the offer, belong to no version: the
- * file does not say when the change happened.
+ * differ, that lie more than {@link MAX_DAYS_BETWEEN_READINGS} apart, or that
+ * surround a reading without the offer, belong to no version: the file does not
+ * say what the price was.
  */
 function versionsOf(
   readings: readonly Reading[],
@@ -272,7 +280,9 @@ function versionsOf(
   for (const reading of readings) {
     const run = runs.at(-1);
     const follows =
-      run !== undefined && position.get(reading.date) === position.get(run.last.date)! + 1;
+      run !== undefined &&
+      position.get(reading.date) === position.get(run.last.date)! + 1 &&
+      daysBetween(run.last.date, reading.date) <= MAX_DAYS_BETWEEN_READINGS;
     if (follows && sameTerms(run.last, reading)) run.last = reading;
     else runs.push({ first: reading, last: reading });
   }
@@ -306,6 +316,9 @@ function versionsOf(
   }));
 }
 
+const daysBetween = (from: LocalDate, to: LocalDate): number =>
+  Temporal.PlainDate.from(from).until(to).days;
+
 const nextDay = (date: LocalDate): LocalDate =>
   Temporal.PlainDate.from(date).add({ days: 1 }).toString();
 
@@ -321,7 +334,8 @@ function findingsOf(
       path: at('date_releve'),
       detail:
         'The file dates its readings, not the prices: each version covers the readings that ' +
-        'show it, and the days between two different readings are left without a price.',
+        'show it, and assumes the price held between two equal readings at most ' +
+        `${MAX_DAYS_BETWEEN_READINGS} days apart. The other days are left without a price.`,
     },
     contextFromFormat(
       'timeZone',
@@ -439,6 +453,10 @@ function provenanceOf(
       `relevé du ${lastReading}`,
     notes: [
       `Distribution network: ${selection.network}.`,
+      // Kept in the plan, which may be used without its conversion report.
+      'The dates of the versions are the dates the prices were read on the comparator, not ' +
+        'effective dates stated by the supplier; between two equal readings at most ' +
+        `${MAX_DAYS_BETWEEN_READINGS} days apart, the price is assumed to have held.`,
       'The file has no column for discounts, eligibility, contract term or fees.',
     ],
   };

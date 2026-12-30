@@ -25,7 +25,7 @@ const MEASURED = {
   counts: {
     rows: 35719,
     offers: 5322,
-    versions: 8794,
+    versions: 10555,
     PARTIAL: 4120,
     NO_ENERGY_PRICE: 1202,
     EFFECTIVE_DATES_FROM_READINGS: 4120,

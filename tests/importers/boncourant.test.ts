@@ -24,6 +24,14 @@ const csv = readFileSync(
 );
 const [header] = csv.split('\n') as [string];
 
+/** Neighbours once sorted: joined with a comma, this header reads as the valid one. */
+const combinedHeader = [
+  '"abonnement_mensuel_ttc_eur,date_releve"',
+  ...header
+    .split(',')
+    .filter((name) => name !== 'abonnement_mensuel_ttc_eur' && name !== 'date_releve'),
+].join(',');
+
 const fixed: BoncourantOfferSelection = {
   network: 'enedis',
   subscribedPowerKva: '6',
@@ -112,6 +120,35 @@ describe('versions', () => {
     ]);
   });
 
+  test('leave the days of a missed weekly reading of the whole network without a price', () => {
+    const rows = file(
+      { date_releve: '2026-10-04' },
+      // Late by three days, still the reading of the week.
+      { date_releve: '2026-10-14' },
+      // No reading of the network for eleven days.
+      { date_releve: '2026-10-25' },
+      { date_releve: '2026-12-01' },
+    );
+    const plan = planOf(importBoncourantOffer(rows, fixed));
+    expect(effective(plan)).toEqual([
+      { from: '2026-10-04', to: '2026-10-15' },
+      { from: '2026-10-25', to: '2026-10-26' },
+      { from: '2026-12-01', to: '2026-12-02' },
+    ]);
+    const schedule = resolvePlan({
+      plan,
+      observations: [],
+      period: { fromTariffDay: '2026-11-01', toTariffDay: '2026-11-02' },
+    }).data!;
+    expect(schedule.intervals).toEqual([]);
+    expect(schedule.gaps.map((g) => g.reason)).toEqual(['NO_EFFECTIVE_VERSION']);
+  });
+
+  test('say in the plan itself that their dates are readings', () => {
+    const { notes } = planOf(importBoncourantOffer(csv, fixed)).provenance;
+    expect(notes!.join(' ')).toContain('not effective dates stated by the supplier');
+  });
+
   test('ignore the readings of another network', () => {
     const rows = file(
       { date_releve: '2026-10-04' },
@@ -192,6 +229,11 @@ describe('refusals', () => {
     ['a short row', `${header}\n2026-10-04,enedis\n`, 'MALFORMED_ROW'],
     ['an empty text', '', 'NOT_A_BONCOURANT_HOUSEHOLD_FILE'],
     ['a repeated column', file({}).replace('reseau', 'option'), 'NOT_A_BONCOURANT_HOUSEHOLD_FILE'],
+    [
+      'two column names in one quoted cell',
+      `${combinedHeader}\n${'x,'.repeat(20)}x\n`,
+      'NOT_A_BONCOURANT_HOUSEHOLD_FILE',
+    ],
     ['a lone surrogate', `${header}\uD800`, 'NOT_A_BONCOURANT_FILE'],
     ['a parsed document', [] as unknown as string, 'NOT_A_BONCOURANT_FILE'],
   ])('%s', (_name, text, code) => {

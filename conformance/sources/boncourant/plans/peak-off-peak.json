@@ -76,6 +76,7 @@
     "attribution": "Source : comparateur d'offres du Médiateur national de l'énergie (energie-info.fr), relevé du 2026-10-25",
     "notes": [
       "Distribution network: enedis.",
+      "The dates of the versions are the dates the prices were read on the comparator, not effective dates stated by the supplier; between two equal readings at most 10 days apart, the price is assumed to have held.",
       "The file has no column for discounts, eligibility, contract term or fees."
     ]
   }

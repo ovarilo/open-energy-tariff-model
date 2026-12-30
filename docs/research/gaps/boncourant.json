@@ -6,7 +6,7 @@
     "evidence": "household file, column date_releve; offres-particuliers.schema.json: « Jour du relevé sur le comparateur (heure de Paris) »",
     "minimalExample": "date_releve 2026-10-04 at 0.1910, then 2026-10-18 at 0.1850 (synthetic)",
     "expectedSemantics": "The offer had each price on the day it was read. It changed on an unknown day in between; it may have started earlier and may still apply later.",
-    "currentOetm": "A version needs a first day and is either closed or open-ended (§4.3). The importer covers the readings only, leaves the days between two different readings without a version, and reports EFFECTIVE_DATES_FROM_READINGS, so every import is PARTIAL.",
+    "currentOetm": "A version needs a first day and is either closed or open-ended (§4.3). The importer covers the readings only, spans two equal readings only when they are at most 10 days apart, leaves the other days without a version, and reports EFFECTIVE_DATES_FROM_READINGS, so every import is PARTIAL.",
     "proposedSpecChange": "Consider a way to state that a version's bounds are observed, not published (§4.3, related to #94 and #95).",
     "impact": "A comparison or survey source cannot give a LOSSLESS plan. A day after the last reading has no price.",
     "severity": "major"
