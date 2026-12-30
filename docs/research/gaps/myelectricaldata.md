@@ -21,4 +21,5 @@ no change to the specification. The refused offers need both the missing rules u
 seasons and public holidays, #131 and #135 here.
 
 GAP-001 is the one to know before using the plans: a row that leaves a price out looks complete, so
-its import is `LOSSLESS` with respect to the row while the offer has one more price.
+its import is `LOSSLESS` with respect to the row while the offer has one more price. The
+importer reports it (`KNOWN_MISSING_PRICE`) for Charge'Heures only, the one known case.

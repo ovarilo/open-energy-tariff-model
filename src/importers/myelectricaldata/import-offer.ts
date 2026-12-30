@@ -46,7 +46,8 @@ export const MYELECTRICALDATA_OFFERS_FORMAT = 'myelectricaldata/energy-offers';
 
 /**
  * Namespace of the plan extension that carries, per version, the row fields
- * OETM has no member for (ids, description, offer page, update dates). Never
+ * OETM has no member for (ids, the name of the row, description, offer page,
+ * update dates). Never
  * required: no price depends on it.
  */
 export const MYELECTRICALDATA_EXTENSION =
@@ -59,6 +60,13 @@ export interface MyElectricalDataOfferKey {
   /** `offer_type` of the rows: `BASE`, `HC_HP` and `TEMPO` are supported. */
   readonly offerType: string;
   readonly powerKva: number;
+  /**
+   * Names the same offer had in earlier rows, when the catalogue renamed it:
+   * the current EDF Tempo rows are named `Tempo`, the past ones `Tarif Bleu`.
+   * Only the caller can say that two names are one offer. The plan id uses
+   * `name` alone.
+   */
+  readonly formerNames?: readonly string[];
 }
 
 export interface MyElectricalDataImportOptions {
@@ -120,6 +128,7 @@ const MAPPED_FIELDS: ReadonlySet<string> = new Set([
 /** Fields carried verbatim by the extension. */
 const EXTENSION_FIELDS = [
   'id',
+  'name',
   'description',
   'offer_url',
   'price_updated_at',
@@ -132,6 +141,13 @@ const EXTENSION_FIELDS = [
  * leaves room and keeps a hostile value away from later arithmetic.
  */
 const PRICE = /^\d{1,10}(?:\.\d{1,10})?$/;
+
+/**
+ * Offers known to have a price the catalogue leaves out, by their name: the
+ * rows look complete, so nothing else can tell. TotalEnergies' Charge'Heures
+ * has a third, super off-peak price.
+ */
+const INCOMPLETE_OFFER = /charge['’]?\s*heures/i;
 
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
@@ -209,7 +225,10 @@ function importOrFail(
   }
 
   const id = offerId(key);
-  const warnings: ConversionFinding[] = formatContext(key, options);
+  const warnings: ConversionFinding[] = [
+    ...formatContext(key, options),
+    ...nameFindings(answer, rows, key),
+  ];
   const unmapped: UnmappedFeature[] = [];
   const versions: TariffPlanVersion[] = [];
   const carried: Record<string, unknown>[] = [];
@@ -363,8 +382,62 @@ function formatContext(
   ];
 }
 
+/** What the names of the rows leave open: renamed offers, and offers known to be incomplete. */
+function nameFindings(
+  answer: unknown,
+  rows: readonly Row[],
+  key: MyElectricalDataOfferKey,
+): ConversionFinding[] {
+  const path = '/data';
+  const findings: ConversionFinding[] = (key.formerNames ?? []).map((name) =>
+    rows.some(({ value }) => value.name === name)
+      ? {
+          code: 'FORMER_NAME_FROM_CALLER',
+          category: 'ASSUMPTION',
+          path,
+          detail: `The caller states that the rows named ${JSON.stringify(name)} are the same offer.`,
+        }
+      : {
+          code: 'FORMER_NAME_NOT_FOUND',
+          category: 'ASSUMPTION',
+          path,
+          detail: `The answer has no row of this offer named ${JSON.stringify(name)}.`,
+        },
+  );
+  if (key.offerType === 'TEMPO') {
+    const read = namesOf(key);
+    const others = new Set(
+      dataOf(answer)
+        .filter((value) => isRecord(value) && isOfferOf(value, key) && !read.has(value.name))
+        .map((value) => JSON.stringify((value as Record<string, unknown>).name)),
+    );
+    if (others.size > 0) {
+      findings.push({
+        code: 'OTHER_TEMPO_NAMES',
+        category: 'ASSUMPTION',
+        path,
+        detail:
+          `The supplier has Tempo rows at this power under other names (${[...others].join(', ')}), ` +
+          'read as other offers. If the tariff was renamed, pass them as formerNames to get its ' +
+          'whole history.',
+      });
+    }
+  }
+  if ([...namesOf(key)].some((name) => INCOMPLETE_OFFER.test(String(name)))) {
+    findings.push({
+      code: 'KNOWN_MISSING_PRICE',
+      category: 'MISSING_DATA',
+      path,
+      detail:
+        "TotalEnergies' Charge'Heures has a super off-peak price that the catalogue leaves out; " +
+        'the plan prices those hours at the off-peak price. Do not bill with it.',
+    });
+  }
+  return findings;
+}
+
 function checkKey(key: unknown): MyElectricalDataOfferKey {
-  const { providerId, name, offerType, powerKva } = isRecord(key) ? key : {};
+  const { providerId, name, offerType, powerKva, formerNames } = isRecord(key) ? key : {};
   const texts = [providerId, name, offerType];
   if (
     !texts.every((value) => typeof value === 'string' && value !== '') ||
@@ -377,7 +450,19 @@ function checkKey(key: unknown): MyElectricalDataOfferKey {
         'integer.',
     );
   }
-  return key as MyElectricalDataOfferKey;
+  if (
+    formerNames !== undefined &&
+    !(
+      Array.isArray(formerNames) &&
+      formerNames.every((former) => typeof former === 'string' && former !== '')
+    )
+  ) {
+    fail(
+      ['INVALID_OFFER_KEY', 'MISSING_DATA'],
+      'The formerNames of an offer key are not a list of non-empty strings.',
+    );
+  }
+  return key as unknown as MyElectricalDataOfferKey;
 }
 
 function checkOptions(options: MyElectricalDataImportOptions): void {
@@ -392,8 +477,11 @@ function checkOptions(options: MyElectricalDataImportOptions): void {
   }
 }
 
-function offerId(key: MyElectricalDataOfferKey): string {
-  return `${key.providerId}/${key.name}/${key.offerType}/${key.powerKva}kVA`;
+/** The key as one identifier; each part is escaped, so two offers never share one. */
+function offerId({ providerId, name, offerType, powerKva }: MyElectricalDataOfferKey): string {
+  return [providerId, name, offerType, `${powerKva}kVA`]
+    .map((part) => encodeURIComponent(String(part).toWellFormed()))
+    .join('/');
 }
 
 function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
@@ -404,14 +492,9 @@ function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
     );
   }
   const rows: Row[] = [];
-  answer.data.forEach((value: unknown, index) => {
-    if (
-      isRecord(value) &&
-      value.provider_id === key.providerId &&
-      value.name === key.name &&
-      value.offer_type === key.offerType &&
-      value.power_kva === key.powerKva
-    ) {
+  const names = namesOf(key);
+  dataOf(answer).forEach((value, index) => {
+    if (isRecord(value) && isOfferOf(value, key) && names.has(value.name)) {
       rows.push({ value, path: jsonPointer('data', String(index)) });
     }
   });
@@ -419,6 +502,23 @@ function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
     fail(['MISSING_OFFER', 'MISSING_DATA'], `The answer has no row for ${offerId(key)}.`, '/data');
   }
   return rows;
+}
+
+function dataOf(answer: unknown): readonly unknown[] {
+  return (answer as { readonly data: readonly unknown[] }).data;
+}
+
+function namesOf(key: MyElectricalDataOfferKey): ReadonlySet<unknown> {
+  return new Set([key.name, ...(key.formerNames ?? [])]);
+}
+
+/** Whether a row has the supplier, type and power of `key`, whatever its name. */
+function isOfferOf(row: Record<string, unknown>, key: MyElectricalDataOfferKey): boolean {
+  return (
+    row.provider_id === key.providerId &&
+    row.offer_type === key.offerType &&
+    row.power_kva === key.powerKva
+  );
 }
 
 /**
@@ -470,13 +570,18 @@ function effectiveOf(
     return { from: from.toString() };
   }
   const end = parisTime(value.valid_to, `${path}/valid_to`);
-  if (Temporal.ZonedDateTime.compare(end, start) <= 0) {
+  const order = Temporal.ZonedDateTime.compare(end, start);
+  if (order < 0) {
+    fail(MALFORMED, 'The row ends before it starts.', `${path}/valid_to`);
+  }
+  if (order === 0) {
     // A correction upstream closes the replaced row at its own start.
     warnings.push({
       code: 'ROW_NEVER_EFFECTIVE',
       category: 'ASSUMPTION',
       path,
-      detail: 'The row ends no later than it starts; it never applied and gives no version.',
+      detail:
+        'The row ends when it starts: a correction replaced it. It never applied and gives no version.',
     });
     return undefined;
   }

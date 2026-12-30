@@ -3,6 +3,7 @@ import {
   type CalendarObservationSnapshot,
   type ConversionResult,
   importMyElectricalDataOffer,
+  MYELECTRICALDATA_EXTENSION,
   type MyElectricalDataImport,
   type MyElectricalDataImportOptions,
   type MyElectricalDataOfferKey,
@@ -174,6 +175,77 @@ describe('importMyElectricalDataOffer', () => {
     expect(codes(never)).toEqual(['NO_EFFECTIVE_VERSION']);
   });
 
+  test('refuses a row that ends before it starts, next to a valid one', () => {
+    const document = answer();
+    document.data[2]!.valid_to = '2026-07-30T22:00:00+00:00';
+    const result = imported(document, BASE);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings).toMatchObject([
+      { code: 'MALFORMED_FIELD', path: '/data/2/valid_to' },
+    ]);
+  });
+
+  describe('renamed offer', () => {
+    /** The Tempo rows, the past one under another name. */
+    const renamed = () => {
+      const document = answer();
+      document.data.find((r) => r.offer_type === 'TEMPO' && r.valid_to !== null)!.name =
+        'Synthetic Blue';
+      return document;
+    };
+    const RENAMED = { ...TEMPO, formerNames: ['Synthetic Blue'] };
+
+    test('reads the history under the names the caller gives', () => {
+      const result = imported(renamed(), RENAMED);
+      expect(result.status).toBe('LOSSLESS');
+      expect(codes(result)).toContain('FORMER_NAME_FROM_CALLER');
+      expect(effective(result)).toEqual([
+        { from: '2026-02-01', to: '2026-08-01' },
+        { from: '2026-08-01' },
+      ]);
+      const { plan } = result.data!;
+      expect(plan.id).toBe(imported(answer(), TEMPO).data!.plan.id);
+      expect(plan.extensions![MYELECTRICALDATA_EXTENSION]).toMatchObject({
+        versions: [{ name: 'Synthetic Blue' }, { name: 'Synthetic Tempo' }],
+      });
+    });
+
+    test('says that rows under another name are left out', () => {
+      const result = imported(renamed(), TEMPO);
+      expect(effective(result)).toEqual([{ from: '2026-08-01' }]);
+      expect(codes(result)).toContain('OTHER_TEMPO_NAMES');
+      expect(codes(imported(answer(), TEMPO))).not.toContain('OTHER_TEMPO_NAMES');
+    });
+
+    test('never merges a name the caller did not give, nor another power', () => {
+      const document = renamed();
+      document.data.push({ ...document.data.find((r) => r.name === 'Synthetic Blue')! });
+      document.data.at(-1)!.power_kva = 9;
+      expect(imported(document, RENAMED).data!.plan.versions).toHaveLength(2);
+      const absent = imported(answer(), { ...TEMPO, formerNames: ['Absent'] });
+      expect(codes(absent)).toContain('FORMER_NAME_NOT_FOUND');
+    });
+  });
+
+  test('gives two offers whose names hold separators different ids', () => {
+    const row = answer().data[0]!;
+    const id = (providerId: string, name: string) =>
+      imported(
+        { success: true, data: [{ ...row, provider_id: providerId, name }] },
+        { ...BASE, providerId, name },
+      ).data!.plan.id;
+    expect(id('a/b', 'c')).not.toBe(id('a', 'b/c'));
+  });
+
+  test("marks Charge'Heures as missing its super off-peak price", () => {
+    for (const name of ["Charge'Heures", 'Offre Charge’Heures HP/HC']) {
+      const row = { ...answer().data.find((r) => r.name === 'Synthetic Peak')!, name };
+      const result = imported({ success: true, data: [row] }, { ...PEAK, name });
+      expect(result.status).toBe('PARTIAL');
+      expect(codes(result)).toContain('KNOWN_MISSING_PRICE');
+    }
+  });
+
   test('refuses two rows that apply on the same day', () => {
     const document = answer();
     document.data[1]!.valid_to = null;
@@ -220,6 +292,8 @@ describe('importMyElectricalDataOffer', () => {
   test('refuses an invalid key or option', () => {
     const invalid = importMyElectricalDataOffer(answer(), { ...BASE, powerKva: 6.5 });
     expect(codes(invalid)).toEqual(['INVALID_OFFER_KEY']);
+    const names = importMyElectricalDataOffer(answer(), { ...BASE, formerNames: [''] });
+    expect(codes(names)).toEqual(['INVALID_OFFER_KEY']);
     expect(codes(importMyElectricalDataOffer(answer(), null as never))).toEqual([
       'INVALID_OFFER_KEY',
     ]);

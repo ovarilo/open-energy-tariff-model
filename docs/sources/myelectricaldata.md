@@ -25,25 +25,26 @@ already parsed answer. It does no I/O, runs no upstream code, and no catalogue d
 | Input                                                         | Req. | Rule                                                                                                                                                                         |
 | ------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key.providerId`, `key.name`, `key.offerType`, `key.powerKva` | yes  | Select the rows; every row that matches is one version. An incomplete key is `INVALID_OFFER_KEY`, no matching row is `MISSING_OFFER`.                                        |
+| `key.formerNames`                                             | no   | Earlier names of the same offer. See [Renamed offers](#renamed-offers).                                                                                                      |
 | `providerName`                                                | no   | The rows name the supplier only by an id; the name is in `GET /api/energy/providers`. Without it `plan.provider` is unset, with the `ASSUMPTION` `PROVIDER_NAME_NOT_STATED`. |
 | `licence`                                                     | no   | Terms of the data. Without it the plan states that none is known.                                                                                                            |
 | `uri`, `retrievedAt`                                          | no   | Copied to `provenance` once checked.                                                                                                                                         |
 
 ## Field mapping
 
-| Upstream                                                                        | OETM 0.1                                                                                         | Notes                                                                                         |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `provider_id`, `name`, `offer_type`, `power_kva`                                | `plan.id`, `provenance.sourceId`                                                                 | `<provider_id>/<name>/<offer_type>/<power>kVA`.                                               |
-| `name`                                                                          | `plan.name`                                                                                      |                                                                                               |
-| `power_kva`                                                                     | `parameters.subscribedPowerKva` of each version and of the contract                              |                                                                                               |
-| `valid_from`, `valid_to`                                                        | `versions[].effective`                                                                           | See [Validity](#validity).                                                                    |
-| `subscription_price`                                                            | group `subscription-group`, `SUBSCRIPTION`, `period: MONTH`                                      | Proration is not stated.                                                                      |
-| `base_price`                                                                    | group `energy-group`, element `energy`                                                           |                                                                                               |
-| `hc_price`, `hp_price`                                                          | elements `energy-off-peak`, `energy-peak`, by contract time band                                 | The hours come from `Contract.parameters.offPeakWindows`: `ASSUMPTION` `CONTRACT_TIME_BANDS`. |
-| `tempo_<colour>_hc`, `tempo_<colour>_hp`                                        | elements `energy-<colour>-off-peak`, `energy-<colour>-peak`, by value of the `FR_TEMPO` calendar | See [Tempo](#tempo).                                                                          |
-| `hc_schedules`                                                                  | —                                                                                                | Set: refused, `OFFER_HOURS`. No row set it on 2026-12-29.                                     |
-| `id`, `description`, `offer_url`, `price_updated_at`, `created_at`, `is_active` | extension `MYELECTRICALDATA_EXTENSION`, per version                                              | Verbatim, not required. `is_active` is not read: past rows carry `true` too.                  |
-| Any other non-null field                                                        | —                                                                                                | Refused, `UNEXPECTED_FIELD`: a price of another offer type, or a field added since the pin.   |
+| Upstream                                                                                | OETM 0.1                                                                                         | Notes                                                                                         |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `provider_id`, `name`, `offer_type`, `power_kva`                                        | `plan.id`, `provenance.sourceId`                                                                 | `<provider_id>/<name>/<offer_type>/<power>kVA`, each part percent-encoded.                    |
+| `name`                                                                                  | `plan.name`                                                                                      |                                                                                               |
+| `power_kva`                                                                             | `parameters.subscribedPowerKva` of each version and of the contract                              |                                                                                               |
+| `valid_from`, `valid_to`                                                                | `versions[].effective`                                                                           | See [Validity](#validity).                                                                    |
+| `subscription_price`                                                                    | group `subscription-group`, `SUBSCRIPTION`, `period: MONTH`                                      | Proration is not stated.                                                                      |
+| `base_price`                                                                            | group `energy-group`, element `energy`                                                           |                                                                                               |
+| `hc_price`, `hp_price`                                                                  | elements `energy-off-peak`, `energy-peak`, by contract time band                                 | The hours come from `Contract.parameters.offPeakWindows`: `ASSUMPTION` `CONTRACT_TIME_BANDS`. |
+| `tempo_<colour>_hc`, `tempo_<colour>_hp`                                                | elements `energy-<colour>-off-peak`, `energy-<colour>-peak`, by value of the `FR_TEMPO` calendar | See [Tempo](#tempo).                                                                          |
+| `hc_schedules`                                                                          | —                                                                                                | Set: refused, `OFFER_HOURS`. No row set it on 2026-12-29.                                     |
+| `id`, `name`, `description`, `offer_url`, `price_updated_at`, `created_at`, `is_active` | extension `MYELECTRICALDATA_EXTENSION`, per version                                              | Verbatim, not required. `is_active` is not read: past rows carry `true` too.                  |
+| Any other non-null field                                                                | —                                                                                                | Refused, `UNEXPECTED_FIELD`: a price of another offer type, or a field added since the pin.   |
 
 Prices are decimal strings and are kept digit for digit. A JSON number, a sign, an exponent or a
 missing price is refused.
@@ -64,13 +65,31 @@ The rows do not state these; the format does
 A row starts at midnight in Paris and ends at 23:59:59, the last second of its last day, so
 `effective.to` is the next day. Two other cases occur:
 
-- a row that ends when it starts, or before, never applied: it gives no version, with the
-  `ASSUMPTION` `ROW_NEVER_EFFECTIVE`;
+- a row that ends when it starts never applied: it is a correction to ignore, as the maintainer
+  [confirmed](https://github.com/MyElectricalData/myelectricaldata_new/issues/295#issuecomment-8217643504).
+  It gives no version, with the `ASSUMPTION` `ROW_NEVER_EFFECTIVE`. A row that ends before it starts
+  is refused (`MALFORMED_FIELD`);
 - a row closed during a day: OETM versions change at local midnight, so only the whole days are
   kept and the result is `PARTIAL` with `EFFECTIVE_DATES`.
 
 An offer with no whole day left is refused (`NO_EFFECTIVE_VERSION`), and so are rows that overlap
 (`OVERLAPPING_VERSIONS`). A period no row covers stays a gap at resolution.
+
+### Renamed offers
+
+The catalogue has no offer id that survives a new name: the EDF Tempo rows were named "Tarif Bleu"
+until August 2026 and are named "Tempo" since. The importer never merges two names by itself. The
+caller lists the earlier ones in `key.formerNames`: the rows then form one plan, with the
+`ASSUMPTION` `FORMER_NAME_FROM_CALLER`, the id of the current name, and the name of each row in the
+extension. Without it, a Tempo offer whose supplier has rows under another name at the same power
+says so with `OTHER_TEMPO_NAMES`. A former name without a row is `FORMER_NAME_NOT_FOUND`.
+
+### Offers known to be incomplete
+
+TotalEnergies' Charge'Heures has a super off-peak price that the catalogue leaves out, so its rows
+look like complete `HC_HP` rows. The importer knows the offer by its name and reports `MISSING_DATA`
+`KNOWN_MISSING_PRICE`: the plan is `PARTIAL` and must not be used for billing. Another offer with
+the same defect would not be recognised (GAP-001).
 
 ### Tempo
 

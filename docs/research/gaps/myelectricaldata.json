@@ -6,7 +6,7 @@
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/totalenergies.md (the super off-peak price is left out)",
     "minimalExample": "A HC_HP row of an offer that has a third, super off-peak price",
     "expectedSemantics": "The row states every price of the offer, or says that one is missing.",
-    "currentOetm": "The importer cannot see the omission: the row is a valid HC_HP row and imports as one.",
+    "currentOetm": "The importer cannot see the omission in the row, which is a valid HC_HP one. It knows Charge'Heures by its name: PARTIAL, KNOWN_MISSING_PRICE. Another offer with the same defect would import as LOSSLESS.",
     "proposedSpecChange": null,
     "impact": "The plan prices the super off-peak hours at the off-peak price. A consumer should not use such an offer until the source marks it.",
     "severity": "major"
@@ -54,9 +54,9 @@
     "evidence": "Public answer read on 2026-12-29: the current Tempo rows are named \"Tempo\", the past ones \"Tarif Bleu\", both with offer_type TEMPO",
     "minimalExample": "Two rows of one tariff whose name changes at a new price list",
     "expectedSemantics": "A stable offer id that survives a new name.",
-    "currentOetm": "The name is part of the offer key, so each name is its own plan and the history is split.",
+    "currentOetm": "The caller lists the earlier names (key.formerNames) and gets one plan. Without them each name is its own plan, and a Tempo import says that other names exist (OTHER_TEMPO_NAMES).",
     "proposedSpecChange": null,
-    "impact": "The Tempo history of a customer is two plans.",
+    "impact": "The Tempo history of a customer is two plans unless the caller names both.",
     "severity": "minor"
   },
   {
