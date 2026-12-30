@@ -155,6 +155,35 @@
       }
     },
     {
+      "id": "conversion/stated-conventions",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "time-windows",
+        "currency",
+        "time-zones",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "9.1", "12.3"],
+      "description": "A Tempo offer whose answer states its currency, taxes, time zone and Tempo hours: no context is assumed. The row names the document it was read from, which the plan extension carries.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers-with-conventions.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Tempo",
+          "offerType": "TEMPO",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/tempo-stated-conventions-6kva.json"
+      }
+    },
+    {
       "id": "conversion/closed-within-a-day",
       "kind": "conversion",
       "category": "source-import",

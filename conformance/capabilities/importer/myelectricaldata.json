@@ -10,7 +10,12 @@
   "claims": {
     "calendar-references": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
+      "evidence": [
+        "conversion/tempo",
+        "conversion/option-flex",
+        "conversion/ejp",
+        "conversion/stated-conventions"
+      ]
     },
     "calendar-value-conditions": {
       "status": "SUPPORTED",
@@ -26,7 +31,7 @@
     },
     "currency": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/base-versions"]
+      "evidence": ["conversion/base-versions", "conversion/stated-conventions"]
     },
     "day-of-week-conditions": {
       "status": "SUPPORTED_WITH_LOSS",
@@ -69,7 +74,8 @@
         "conversion/peak-off-peak",
         "conversion/tempo",
         "conversion/flat-seasons",
-        "conversion/ejp"
+        "conversion/ejp",
+        "conversion/stated-conventions"
       ]
     },
     "plan-versions": {
@@ -107,12 +113,13 @@
         "conversion/tempo",
         "conversion/option-flex",
         "conversion/ejp",
+        "conversion/stated-conventions",
         "conversion/night-hours-of-the-offer"
       ]
     },
     "time-zones": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/base-versions"]
+      "evidence": ["conversion/base-versions", "conversion/stated-conventions"]
     },
     "yearly-period-conditions": {
       "status": "SUPPORTED",

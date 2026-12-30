@@ -44,7 +44,7 @@
     "expectedSemantics": "The row states the dates, days and hours each price applies to.",
     "currentOetm": "Season dates and weekend days are taken from the code of MyElectricalData, EJP hours from the regulated tariff. PARTIAL when public holidays (WEEKEND_SCOPE_NOT_STATED, unless the caller states them) or the hours of a seasonal offer (SEASONAL_HOURS_NOT_STATED) are unknown; UNSUPPORTED for announced peak days (PEAK_DAYS_NOT_STATED) and for night offers whose off-peak hours the caller does not state (OFFER_HOURS_NOT_STATED).",
     "proposedSpecChange": "None: seasons are carried by yearlyPeriods (#131) and public holidays by publicHoliday (#135)",
-    "impact": "On 2026-12-30, 209 of 2,540 offers are PARTIAL and 36 are refused for this reason.",
+    "impact": "On 2026-12-30, 139 of 2,540 offers are PARTIAL and 106 are refused for this reason.",
     "severity": "major"
   },
   {
@@ -63,7 +63,7 @@
     "id": "MYELECTRICALDATA-GAP-006",
     "title": "Rows closed at their own start or within a day",
     "category": "upstream-ambiguity",
-    "evidence": "Public answer read on 2026-12-29: 109 rows with valid_to equal to valid_from, about 50 closed at another time than midnight",
+    "evidence": "Public answer read on 2026-12-29: 109 rows with valid_to equal to valid_from, which the maintainer confirmed to be corrections to ignore (upstream issue 295), about 50 closed at another time than midnight",
     "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, rows 3 and 9",
     "expectedSemantics": "A replaced row is removed or marked, and a row ends with a day.",
     "currentOetm": "A row that never applied gives no version (ROW_NEVER_EFFECTIVE); a partial day is left out and reported (EFFECTIVE_DATES, PARTIAL).",
@@ -75,12 +75,12 @@
     "id": "MYELECTRICALDATA-GAP-007",
     "title": "Off-peak and Tempo hours are not in the rows",
     "category": "missing-source-data-or-licence",
-    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py (Tempo hours in code); hc_schedules is null in every row read",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py (Tempo hours in code); hc_schedules is null in every row read. Since commit a9dad2f1a21c992695d9dce86b7bbbaa2238dfd1 the answer states the Tempo hours in conventions",
     "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, rows \"Synthetic Peak\" and \"Synthetic Tempo\"",
-    "expectedSemantics": "The row states the Tempo hours, and that off-peak hours depend on the delivery point.",
-    "currentOetm": "Off-peak hours come from the contract (CONTRACT_TIME_BANDS); the Tempo hours are those of the upstream code (TEMPO_HOURS_FROM_FORMAT).",
+    "expectedSemantics": "The answer states the Tempo hours, and that off-peak hours depend on the delivery point.",
+    "currentOetm": "Off-peak hours come from the contract (CONTRACT_TIME_BANDS); the Tempo hours are those the answer states, or those of the upstream code for an older answer (TEMPO_HOURS_FROM_FORMAT).",
     "proposedSpecChange": null,
-    "impact": "None on the prices; a change of the Tempo hours would not show in the data.",
+    "impact": "None on the prices; a change of the Tempo hours stated by the answer is refused.",
     "severity": "minor"
   },
   {

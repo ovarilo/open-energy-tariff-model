@@ -196,6 +196,88 @@ describe('importMyElectricalDataOffer', () => {
     ]);
   });
 
+  describe('conventions', () => {
+    const stated = () =>
+      readFixture(
+        'sources',
+        'myelectricaldata',
+        'offers-with-conventions.synthetic.json',
+      ) as Answer & { conventions: Record<string, unknown> };
+    const withConventions = (offer: MyElectricalDataOfferKey, conventions: unknown) =>
+      imported({ ...stated(), conventions }, offer, { providerName: 'Synthetic Supplier' });
+
+    test('assumes only what the answer leaves unsaid', () => {
+      const { tempo: _, ...common } = stated().conventions;
+      expect(codes(withConventions(TEMPO, stated().conventions))).toEqual([]);
+      expect(codes(withConventions(TEMPO, common))).toEqual(['TEMPO_HOURS_FROM_FORMAT']);
+      expect(
+        codes(withConventions(TEMPO, { ...common, tempo: { day_starts_at: '06:00' } })),
+      ).toEqual(['TEMPO_HOURS_FROM_FORMAT']);
+      expect(codes(withConventions(BASE, { ...common, currency: null }))).toEqual([
+        'CURRENCY_FROM_FORMAT',
+      ]);
+      expect(codes(withConventions(BASE, null))).toEqual([
+        'TIME_ZONE_FROM_FORMAT',
+        'CURRENCY_FROM_FORMAT',
+        'PRICE_BASIS_FROM_FORMAT',
+      ]);
+    });
+
+    test.each([
+      [{ currency: 'CHF' }, '/conventions/currency'],
+      [{ price_basis: 'TAX_EXCLUDED' }, '/conventions/price_basis'],
+      [{ subscription_price_period: 'YEAR' }, '/conventions/subscription_price_period'],
+      [{ energy_price_unit: 'MWh' }, '/conventions/energy_price_unit'],
+      [{ time_zone: 'UTC' }, '/conventions/time_zone'],
+      [{ public_holidays: 'FR' }, '/conventions/public_holidays'],
+      [{ tempo: { off_peak_hours: '23:00-07:00' } }, '/conventions/tempo/off_peak_hours'],
+    ])('refuses a convention it does not apply: %j', (edit, path) => {
+      const result = withConventions(TEMPO, { ...stated().conventions, ...edit });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.classifiedWarnings).toMatchObject([{ code: 'UNSUPPORTED_CONVENTION', path }]);
+    });
+
+    test.each([
+      ['EUR', '/conventions'],
+      [{ tempo: '22:00-06:00' }, '/conventions/tempo'],
+    ])('refuses malformed conventions: %j', (conventions, path) => {
+      const result = withConventions(TEMPO, conventions);
+      expect(result.classifiedWarnings).toMatchObject([{ code: 'MALFORMED_FIELD', path }]);
+    });
+
+    test('leaves the Tempo hours out of other offers', () => {
+      const conventions = { ...stated().conventions, tempo: { day_starts_at: '00:00' } };
+      expect(withConventions(BASE, conventions).status).toBe('LOSSLESS');
+    });
+  });
+
+  test('carries the source document of a row, and null as nothing', () => {
+    const source = {
+      source_url: 'https://supplier.example/list.pdf',
+      source_read_on: '2026-12-30',
+      source_sha256: 'ab'.repeat(32),
+    };
+    const extension = (edit: Row) =>
+      withRow(BASE, edit).data!.plan.extensions![MYELECTRICALDATA_EXTENSION];
+    expect(extension(source)).toMatchObject({ versions: [source] });
+    const unknown = { source_url: null, source_read_on: null, source_sha256: null };
+    expect(extension(unknown)).toEqual(extension({}));
+  });
+
+  test.each([
+    ['source_url', 'list.pdf'],
+    ['source_read_on', '2026-02-30'],
+    ['source_read_on', '2026-12-30T10:00:00Z'],
+    ['source_sha256', 'AB'.repeat(32)],
+    ['source_sha256', 'ab'.repeat(20)],
+  ])('refuses a malformed %s: %s', (field, value) => {
+    const result = withRow(BASE, { [field]: value });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.classifiedWarnings).toMatchObject([
+      { code: 'MALFORMED_FIELD', path: `/data/0/${field}` },
+    ]);
+  });
+
   describe('weekendScope', () => {
     const WEEKEND = key('Synthetic Weekend', 'BASE_WEEKEND');
     // Wednesday 11 November 2026.
