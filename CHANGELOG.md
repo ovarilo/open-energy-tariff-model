@@ -22,6 +22,10 @@
 
 ### Added
 
+- Spread the subscriptions over hours of charging in the OCPI export, when the caller gives their
+  number per month (`subscriptionHoursPerMonth`): every element then has a `TIME` price. Each
+  subscription is still reported, because the amount billed depends on that number (RFC §7.5,
+  [docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md#subscription-per-hour)).
 - Price public holidays: the optional condition `publicHoliday` (`HOLIDAY` or `NOT_HOLIDAY`) reads
   the calendar named by the plan's new `publicHolidayCalendarId`. The dates come in a new document,
   the public holiday calendar, given to `resolvePlan` as `publicHolidayCalendars`; a date it does

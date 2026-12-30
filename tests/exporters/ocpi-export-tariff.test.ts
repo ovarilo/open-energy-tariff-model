@@ -106,6 +106,105 @@ describe('subscriptions (#174)', () => {
     ]);
     expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
   });
+
+  describe('spread over hours of charging', () => {
+    const spread = (
+      subscriptions: ResolvedSchedule['subscriptions'],
+      subscriptionHoursPerMonth: string,
+      overrides: Partial<ResolvedSchedule> = {},
+    ) =>
+      exportOcpiTariff221(
+        { ...charged, ...overrides, subscriptions },
+        { ...options, subscriptionHoursPerMonth },
+      );
+    const time = (price: number) => ({ type: 'TIME', price, vat: 20, step_size: 1 });
+
+    test.each([
+      ['DAY', '1.20', 0.9125],
+      ['MONTH', '15.00', 0.375],
+      ['QUARTER', '45.00', 0.375],
+      ['HALF_YEAR', '90.00', 0.375],
+      ['YEAR', '180.00', 0.375],
+    ] as const)('converts a price per %s', (period, price, hourly) => {
+      const result = spread([{ ...entry, period, price }], '40');
+      expect(result.data!.elements).toEqual([
+        {
+          ...exportOcpiTariff221(charged, options).data!.elements[0],
+          price_components: [...energy(0.2), time(hourly)],
+        },
+      ]);
+      expect(result.status).toBe('PARTIAL');
+      expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
+        ['FIXED_SUBSCRIPTION_CHARGE', '/subscriptions/0'],
+      ]);
+      expect(result.unmappedFeatures[0]!.detail).toContain('40 hours of charging per month');
+    });
+
+    test('adds up the known subscriptions, extracts VAT once and reports the rounding', () => {
+      const monthly = { ...entry, period: 'MONTH' } as const;
+      const result = spread(
+        [
+          { ...monthly, price: '10.00' },
+          { ...monthly, price: '8.00' },
+          { ...monthly, price: null },
+        ],
+        '730',
+        { priceBasis: 'TAX_INCLUDED' },
+      );
+      // 18 / 1.2 / 730 = 0.020547…
+      expect(result.data!.elements[0]!.price_components[1]).toEqual(time(0.0205));
+      expect(
+        result.unmappedFeatures.filter((f) => f.path === undefined).map((f) => f.code),
+      ).toEqual(expect.arrayContaining(['PRICE_PRECISION', 'TAXES']));
+      expect(result.unmappedFeatures.filter((f) => f.path !== undefined)).toHaveLength(3);
+    });
+
+    test('changes the hourly price with the version, at the same energy price', () => {
+      const [first, second] = [
+        day('2026-03-02', ['00:00', '24:00', '0.2000']),
+        day('2026-03-03', ['00:00', '24:00', '0.2000']).map((i) => ({ ...i, versionId: 'v2' })),
+      ];
+      const intervals = [...first!, ...second!];
+      const result = spread(
+        [
+          { ...entry, period: 'MONTH', price: '15.00' },
+          { ...entry, period: 'MONTH', price: '16.00', versionId: 'v2' },
+        ],
+        '40',
+        { intervals, period: schedule(intervals).period },
+      );
+      expect(
+        result.data!.elements.map((e) => [e.restrictions?.start_date, e.price_components[1]]),
+      ).toEqual([
+        ['2026-03-02', time(0.375)],
+        ['2026-03-03', time(0.4)],
+      ]);
+    });
+
+    test('adds no hourly price without a known subscription', () => {
+      const result = spread([{ ...entry, price: null }], '40');
+      expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
+    });
+
+    test.each(['0', '-1', '745', 'many', 'NaN', ''])('refuses %j hours', (hours) => {
+      const result = spread([entry], hours);
+      expect(result.data).toBeUndefined();
+      expect(result.classifiedWarnings).toMatchObject([
+        { code: 'SUBSCRIPTION_HOURS_INVALID', category: 'MISSING_DATA' },
+      ]);
+    });
+
+    test('refuses a price that is not a number, and a VAT rate without a price before VAT', () => {
+      expect(spread([{ ...entry, price: 'free' }], '40').classifiedWarnings).toMatchObject([
+        { code: 'PRICE_INVALID' },
+      ]);
+      const result = exportOcpiTariff221(
+        { ...charged, priceBasis: 'TAX_INCLUDED', subscriptions: [entry] },
+        { ...options, vatRatePercent: '-100', subscriptionHoursPerMonth: '40' },
+      );
+      expect(result.classifiedWarnings).toMatchObject([{ code: 'VAT_RATE_INVALID' }]);
+    });
+  });
 });
 
 describe('exportOcpiTariff221', () => {

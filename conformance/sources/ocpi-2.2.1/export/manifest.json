@@ -65,6 +65,41 @@
       }
     },
     {
+      "id": "export/subscription-per-hour",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["resolved-subscriptions", "conversion-report", "finding-categories"],
+      "specSections": ["7.5", "12.3", "3.5"],
+      "description": "The caller spreads the subscriptions over 40 hours of charging per month: 12.00 per month is a TIME price of 0.3000. Each one is still a loss, and the unknown one is left out of the price.",
+      "input": {
+        "document": "schedules/subscription.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "subscriptionHoursPerMonth": "40"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/0"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/1"
+          }
+        ],
+        "output": "expected/subscription-per-hour.json"
+      }
+    },
+    {
       "id": "export/two-windows",
       "kind": "conversion",
       "category": "format-conversion",

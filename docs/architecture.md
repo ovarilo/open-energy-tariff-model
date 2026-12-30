@@ -284,7 +284,8 @@ once. Consequences:
   This is not CRE's HT price, which also excludes excise and CTA.
 - The schedule lists `SUBSCRIPTION` charges in `subscriptions`, apart from the energy intervals, as
   prices with the span they apply to. OCPI has no recurring charge: the exporter reports each one
-  as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are never allocated to sessions without an explicit business allocation policy.
+  as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are spread over sessions only when the caller gives the hours of charging per month
+  (`subscriptionHoursPerMonth`), as a `TIME` price, and are still reported.
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
 - **Callers must export a period that covers the whole session.** A rating engine checks

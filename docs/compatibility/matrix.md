@@ -11,7 +11,7 @@ statuses and how to register a source.
 
 | Component | Scope | Manifest | Cases passed |
 | --- | --- | --- | --- |
-| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 34/34 |
+| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 35/35 |
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 21/21 |
 | `importer/bo4e` | import bo4e | `conformance/sources/bo4e/manifest.json` | 8/8 |
 | `importer/energieid` | import energieid | `conformance/sources/energieid/manifest.json` | 7/7 |

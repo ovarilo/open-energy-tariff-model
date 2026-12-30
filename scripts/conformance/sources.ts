@@ -217,7 +217,7 @@ const ocpi221Native =
 /**
  * Resolved schedule to an OCPI 2.2.1 Tariff. Options: those of
  * `exportOcpiTariff221` (`countryCode`, `partyId`, `tariffId`, `lastUpdated`,
- * `vatRatePercent`), all strings. A schedule with gaps is refused first, as
+ * `vatRatePercent`, `subscriptionHoursPerMonth`), all strings. A schedule with gaps is refused first, as
  * the Gladys pipeline does. The output is validated in the schedule's zone.
  */
 const ocpi221Export: ScheduleExporter = {
