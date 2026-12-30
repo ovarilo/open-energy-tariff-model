@@ -1,0 +1,86 @@
+[
+  {
+    "id": "MYELECTRICALDATA-GAP-001",
+    "title": "A price band the catalogue has no field for",
+    "category": "missing-source-data-or-licence",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/totalenergies.md (the super off-peak price is left out)",
+    "minimalExample": "A HC_HP row of an offer that has a third, super off-peak price",
+    "expectedSemantics": "The row states every price of the offer, or says that one is missing.",
+    "currentOetm": "The importer cannot see the omission in the row, which is a valid HC_HP one. It knows Charge'Heures by its name: PARTIAL, KNOWN_MISSING_PRICE. Another offer with the same defect would import as LOSSLESS.",
+    "proposedSpecChange": null,
+    "impact": "The plan prices the super off-peak hours at the off-peak price. A consumer should not use such an offer until the source marks it.",
+    "severity": "major"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-002",
+    "title": "Indexation, fixed term and credits are not in the rows",
+    "category": "missing-source-data-or-licence",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/README.md (no field for them)",
+    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, any row",
+    "expectedSemantics": "The row says whether its prices are fixed, indexed, or valid for a term.",
+    "currentOetm": "Free text of description is carried in the extension and not read. OETM has no member for these terms either (#21, #140, #208).",
+    "proposedSpecChange": null,
+    "impact": "The next price change of an offer cannot be anticipated from the plan.",
+    "severity": "major"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-003",
+    "title": "No licence stated for the data",
+    "category": "missing-source-data-or-licence",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/issues/295",
+    "minimalExample": "The answer has no licence member",
+    "expectedSemantics": "The catalogue states the terms its rows can be reused under.",
+    "currentOetm": "provenance.licence states that none is known, unless the caller gives one.",
+    "proposedSpecChange": null,
+    "impact": "The rows cannot be redistributed, nor stored here as fixtures.",
+    "severity": "major"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-004",
+    "title": "Seasonal, weekend and EJP rows state no season, day or hour",
+    "category": "missing-source-data-or-licence",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/models/energy_provider.py (price columns only)",
+    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, row \"Synthetic Weekend\"",
+    "expectedSemantics": "The row states the dates, days and hours each price applies to.",
+    "currentOetm": "UNSUPPORTED with UNSUPPORTED_OFFER_TYPE. OETM can carry weekend days and hours, not yearly seasons (#131) or public holidays (#135).",
+    "proposedSpecChange": "Yearly seasons (#131) and public holidays (#135)",
+    "impact": "311 of 2,540 offers are refused.",
+    "severity": "major"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-005",
+    "title": "One tariff under two names",
+    "category": "upstream-ambiguity",
+    "evidence": "Public answer read on 2026-12-29: the current Tempo rows are named \"Tempo\", the past ones \"Tarif Bleu\", both with offer_type TEMPO",
+    "minimalExample": "Two rows of one tariff whose name changes at a new price list",
+    "expectedSemantics": "A stable offer id that survives a new name.",
+    "currentOetm": "The caller lists the earlier names (key.formerNames) and gets one plan. Without them each name is its own plan, and a Tempo import says that other names exist (OTHER_TEMPO_NAMES).",
+    "proposedSpecChange": null,
+    "impact": "The Tempo history of a customer is two plans unless the caller names both.",
+    "severity": "minor"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-006",
+    "title": "Rows closed at their own start or within a day",
+    "category": "upstream-ambiguity",
+    "evidence": "Public answer read on 2026-12-29: 109 rows with valid_to equal to valid_from, about 50 closed at another time than midnight",
+    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, rows 3 and 9",
+    "expectedSemantics": "A replaced row is removed or marked, and a row ends with a day.",
+    "currentOetm": "A row that never applied gives no version (ROW_NEVER_EFFECTIVE); a partial day is left out and reported (EFFECTIVE_DATES, PARTIAL).",
+    "proposedSpecChange": null,
+    "impact": "39 offers are PARTIAL and 26 are refused.",
+    "severity": "minor"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-007",
+    "title": "Off-peak and Tempo hours are not in the rows",
+    "category": "missing-source-data-or-licence",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py (Tempo hours in code); hc_schedules is null in every row read",
+    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, rows \"Synthetic Peak\" and \"Synthetic Tempo\"",
+    "expectedSemantics": "The row states the Tempo hours, and that off-peak hours depend on the delivery point.",
+    "currentOetm": "Off-peak hours come from the contract (CONTRACT_TIME_BANDS); the Tempo hours are those of the upstream code (TEMPO_HOURS_FROM_FORMAT).",
+    "proposedSpecChange": null,
+    "impact": "None on the prices; a change of the Tempo hours would not show in the data.",
+    "severity": "minor"
+  }
+]

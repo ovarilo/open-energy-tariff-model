@@ -26,6 +26,7 @@ repository and transform it in memory; see
 | `sources/energieid/tariff.synthetic-distributor.json`      | synthetic               | CC0-1.0    | from 2026-01-01, open                      |
 | `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic               | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
 | `sources/gladys/contracts-v2.synthetic-6kva.json`          | synthetic               | CC0-1.0    | the same prices, in the v2 template format |
+| `sources/myelectricaldata/offers.synthetic.json`           | synthetic               | CC0-1.0    | MyElectricalData offers answer, `79eeddf`  |
 | `sources/open-energy-tariffs/upstream/*.json`              | real, verbatim          | CC0-1.0    | open-energy-tariffs `2c18d5b`              |
 | `sources/open-energy-tariffs/synthetic/*.json`             | synthetic               | CC0-1.0    | open-energy-tariffs v1 shape               |
 | `sources/open-energy-tariffs/gaps/*.json`                  | synthetic, experimental | CC0-1.0    | not a valid v1 entry                       |
@@ -102,6 +103,12 @@ Tariffs in the JSON form of the `Tariff` model of
   Prices are decimal EUR numbers (`0.18`, `15.5`), as `rowPrice` divides the
   v1 integers. `tests/importers/gladys-v2.test.ts` checks that both fixtures
   resolve to the same prices.
+
+## MyElectricalData offers
+
+`sources/myelectricaldata/offers.synthetic.json` has the shape of the answer of
+`GET /api/energy/offers` of MyElectricalData, with invented offers, ids and prices. Mapping:
+[docs/sources/myelectricaldata.md](../docs/sources/myelectricaldata.md).
 
 ## open-energy-tariffs entries
 
@@ -255,6 +262,16 @@ files; they check the SHA-256 first and transform the data in memory only.
   one, prices included. It prints the status and finding counts of the run
   and asserts those measured at the pin: 11,407 entries, 1,343 `LOSSLESS`,
   10,027 `PARTIAL`, 37 `UNSUPPORTED` (35 `TIME_ZONE_NOT_STATED`, 2 `SEASONAL_RATES`).
+
+### MyElectricalData offers (`bun run test:myelectricaldata-release`)
+
+- **Source:** the answer of
+  `https://www.v2.myelectricaldata.fr/api/energy/offers?include_history=true`, saved to a file.
+- **Licence:** none stated for the data, so no row is stored here.
+- **Run:** `MYELECTRICALDATA_OFFERS_JSON=<file> mise exec -- bun run test:myelectricaldata-release`
+- **What it checks:** every offer gives a schema-valid report, every plan is schema- and
+  semantically valid, and every refusal is a documented one. The catalogue changes daily, so it
+  prints the counts and pins none.
 
 ## History of this directory
 

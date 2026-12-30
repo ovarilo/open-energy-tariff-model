@@ -11,18 +11,18 @@
     "uri": "https://github.com/MyElectricalData/myelectricaldata_new",
     "revision": "commit b911dbf of 2026-12-28",
     "retrievedOn": "2026-12-29",
-    "format": "Python scrapers that read supplier PDF documents into a database; no published export",
-    "access": "Public source code. The catalogue of a running server was not read.",
+    "format": "JSON answer of the offers route; Python scrapers read supplier PDF documents into its database",
+    "access": "Public source code, and a public JSON answer (GET /api/energy/offers) read on 2026-12-29 to count offers and test the importer.",
     "provenance": "Prices read in the public documents of five suppliers. A document whose date or layout is unexpected is refused, not guessed. Other suppliers are kept by user contributions."
   },
   "rights": {
     "dataLicence": "No licence stated for the prices; no reuse right is implied",
-    "codeLicence": "Apache-2.0 declared in apps/api/pyproject.toml only; the repository has no licence file",
+    "codeLicence": "Apache-2.0; LICENSE file added on 2026-12-29",
     "redistribution": {
       "unmodified": "UNVERIFIED",
       "adapted": "UNVERIFIED"
     },
-    "detail": "The supplier documents state no reuse right, and the project was asked about both licences without an answer yet. No code or data was copied."
+    "detail": "The supplier documents state no reuse right. The maintainer confirmed the code licence in issue 295 of the project; the licence of the data is still to be settled. No code or data was copied."
   },
   "evidence": [
     {
@@ -85,20 +85,11 @@
           "description": "One energy price for all hours",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceGaps": [
-            "not compared with a supplier document",
-            "only the code and its documentation were read, not a catalogue"
-          ],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -111,20 +102,11 @@
           "description": "Two energy prices, peak and off-peak",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceGaps": [
-            "not compared with a supplier document",
-            "only the code and its documentation were read, not a catalogue"
-          ],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "contract-time-bands",
           "mapping": "ENERGY components conditioned by contract time band",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -160,10 +142,7 @@
           "description": "Monthly fixed charge, one amount per subscribed power",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceGaps": [
-            "not compared with a supplier document",
-            "only the code and its documentation were read, not a catalogue"
-          ],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period MONTH, proration unstated",
           "outcome": "LOSSLESS",
@@ -171,11 +150,6 @@
             {
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
-              "issues": []
-            },
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
               "issues": []
             }
           ],
@@ -191,20 +165,11 @@
           "description": "Subscription and, for some offers, energy price depend on the subscribed power",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceGaps": [
-            "not compared with a supplier document",
-            "only the code and its documentation were read, not a catalogue"
-          ],
+          "evidenceGaps": ["not compared with a supplier document"],
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -217,19 +182,10 @@
           "description": "Prices including tax only",
           "material": true,
           "evidence": ["offer-guide"],
-          "evidenceGaps": [
-            "not compared with a supplier document",
-            "only the code and its documentation were read, not a catalogue"
-          ],
+          "evidenceGaps": ["not compared with a supplier document"],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -246,13 +202,7 @@
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -302,7 +252,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -373,7 +323,7 @@
             },
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -399,7 +349,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -424,7 +374,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -447,7 +397,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -500,7 +450,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -531,7 +481,7 @@
             },
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -557,7 +507,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -582,7 +532,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -605,7 +555,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
               "issues": []
             }
           ],
@@ -709,7 +659,7 @@
             },
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer cannot tell that the row leaves a price out.",
               "issues": []
             }
           ],
@@ -735,7 +685,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer cannot tell that the row leaves a price out.",
               "issues": []
             }
           ],
@@ -760,7 +710,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer cannot tell that the row leaves a price out.",
               "issues": []
             }
           ],
@@ -783,7 +733,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads this catalogue.",
+              "detail": "The importer cannot tell that the row leaves a price out.",
               "issues": []
             }
           ],
