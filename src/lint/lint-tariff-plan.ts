@@ -226,7 +226,9 @@ function unpricedInGroup({ group, at, spans }: GroupScope): LintFinding[] {
 function unpriced(spans: readonly HeldSpan[], at: Tokens, subject: string): LintFinding[] {
   const empty = spans.filter(({ held }) => held === 0n);
   if (empty.length === 0) return [];
-  const minute = empty.every(({ moment }) => lastsOneMinute(moment))
+  // A longer gap can be cut in one-minute spans, at a day start or at midnight.
+  const ends = new Set(empty.map(({ moment }) => moment.endTime.replace('24:00', '00:00')));
+  const minute = empty.every(({ moment }) => lastsOneMinute(moment) && !ends.has(moment.startTime))
     ? '; the bounds may have been written as inclusive ends, while a window excludes its end'
     : '';
   return [
