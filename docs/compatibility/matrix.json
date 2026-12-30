@@ -95,8 +95,8 @@
       },
       "manifest": "conformance/sources/myelectricaldata/manifest.json",
       "cases": {
-        "total": 14,
-        "passed": 14
+        "total": 15,
+        "passed": 15
       }
     },
     {
@@ -321,6 +321,7 @@
           "evidence": [
             "conversion/ejp",
             "conversion/option-flex",
+            "conversion/stated-conventions",
             "conversion/tempo"
           ]
         },
@@ -1028,7 +1029,8 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/base-versions"
+            "conversion/base-versions",
+            "conversion/stated-conventions"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -2116,6 +2118,7 @@
             "conversion/ejp",
             "conversion/flat-seasons",
             "conversion/peak-off-peak",
+            "conversion/stated-conventions",
             "conversion/tempo"
           ]
         },
@@ -3995,6 +3998,7 @@
           "evidence": [
             "conversion/ejp",
             "conversion/option-flex",
+            "conversion/stated-conventions",
             "conversion/tempo"
           ]
         },
@@ -4072,7 +4076,8 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/base-versions"
+            "conversion/base-versions",
+            "conversion/stated-conventions"
           ]
         },
         "importer/ocpi-2.2.1": {

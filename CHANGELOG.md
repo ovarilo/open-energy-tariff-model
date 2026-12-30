@@ -59,8 +59,9 @@
 - Import the offers of the MyElectricalData catalogue, with their price history, as a tariff plan
   and contract (`importMyElectricalDataOffer`): single price, peak/off-peak, Tempo, weekend,
   seasonal, Option Flex and EJP. What the rows leave unsaid is reported; the caller can state how a
-  weekend offer prices public holidays (`weekendScope`);
-  offers with a price for announced peak days are refused
+  weekend offer prices public holidays (`weekendScope`). The `conventions` an answer
+  states replace the assumptions, and the document a row was read from is kept when it is named.
+  Offers with a price for announced peak days are refused
   ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour

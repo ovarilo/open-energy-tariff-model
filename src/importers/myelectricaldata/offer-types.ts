@@ -29,10 +29,12 @@ export interface OfferFamily {
   readonly findings: (needsContractHours: boolean, options: RuleOptions) => readonly RuleFinding[];
 }
 
-/** What the caller knows of the offer and the rows do not say. */
+/** What the caller or the rest of the answer says of the offer and the rows do not. */
 export interface RuleOptions {
   /** Whether the weekend prices apply on public holidays; undefined when unknown. */
   readonly weekendPricesOnHolidays?: boolean;
+  /** Whether the answer states the Tempo hours, equal to those applied here. */
+  readonly tempoHoursStated?: boolean;
 }
 
 type RuleFinding = Pick<ConversionFinding, 'code' | 'category' | 'detail'>;
@@ -205,15 +207,18 @@ const FAMILIES: ReadonlyMap<string, OfferFamily> = new Map<string, OfferFamily>(
             }),
           ];
         }),
-      findings: () => [
-        {
-          code: 'TEMPO_HOURS_FROM_FORMAT',
-          category: 'ASSUMPTION',
-          detail:
-            'The rows state no Tempo hours; MyElectricalData prices off-peak from 22:00 to ' +
-            '06:00 and starts the Tempo day at 06:00.',
-        },
-      ],
+      findings: (_, { tempoHoursStated }) =>
+        tempoHoursStated
+          ? []
+          : [
+              {
+                code: 'TEMPO_HOURS_FROM_FORMAT',
+                category: 'ASSUMPTION',
+                detail:
+                  'The answer states no Tempo hours; MyElectricalData prices off-peak from 22:00 to ' +
+                  '06:00 and starts the Tempo day at 06:00.',
+              },
+            ],
     },
   ],
   [

@@ -21,19 +21,21 @@ import {
   type LocalDate,
 } from '../../domain/pivot-common.ts';
 import {
+  isAbsoluteUri,
   isInstant,
   isUsableLicence,
   provenanceOptionViolation,
 } from '../../domain/provenance-options.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
 import type { TariffElement, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
+import { readConventions, type StatedConventions } from './conventions.ts';
 import { offerFamily, type OfferFamily, type RuleOptions } from './offer-types.ts';
 
 /**
  * Importer for the public offer catalogue of MyElectricalData
  * (https://github.com/MyElectricalData/myelectricaldata_new), the JSON answer
- * of `GET /api/energy/offers`: `{ success, data: [offer, …] }`, one row per
- * offer, option, subscribed power and validity period. See
+ * of `GET /api/energy/offers`: `{ success, conventions, data: [offer, …] }`,
+ * one row per offer, option, subscribed power and validity period. See
  * docs/sources/myelectricaldata.md for the mapping.
  */
 
@@ -41,8 +43,8 @@ export const MYELECTRICALDATA_OFFERS_FORMAT = 'myelectricaldata/energy-offers';
 
 /**
  * Namespace of the plan extension that carries, per version, the row fields
- * OETM has no member for (ids, description, offer page, update dates). Never
- * required: no price depends on it.
+ * OETM has no member for (ids, description, offer page, update dates, source
+ * document). Never required: no price depends on it.
  */
 export const MYELECTRICALDATA_EXTENSION =
   'https://github.com/ovarilo/open-energy-tariff-model/extensions/myelectricaldata/v1';
@@ -105,7 +107,20 @@ const EXTENSION_FIELDS = [
   'price_updated_at',
   'created_at',
   'is_active',
+  'source_url',
+  'source_read_on',
+  'source_sha256',
 ] as const;
+
+/** Extension fields that identify the document a row was read from, with what each must be. */
+const SOURCE_FIELDS: Readonly<Record<string, readonly [(value: unknown) => boolean, string]>> = {
+  source_url: [isAbsoluteUri, 'an absolute URI'],
+  source_read_on: [isLocalDate, 'a YYYY-MM-DD date'],
+  source_sha256: [
+    (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value),
+    'a SHA-256 in 64 lowercase hexadecimal digits',
+  ],
+};
 
 /**
  * Longest price accepted. The upstream column is `Numeric(10, 5)`; the bound
@@ -189,11 +204,19 @@ function importOrFail(
     );
   }
 
+  const conventions = readConventions(
+    (answer as Record<string, unknown>).conventions,
+    key.offerType === 'TEMPO',
+  );
+  if ('code' in conventions) throw new UnsupportedInput(conventions);
+
   const publicHolidayCalendarId = options.weekendScope?.publicHolidayCalendarId;
-  const ruleOptions: RuleOptions =
-    options.weekendScope === undefined
+  const ruleOptions: RuleOptions = {
+    tempoHoursStated: conventions.tempoHours,
+    ...(options.weekendScope === undefined
       ? {}
-      : { weekendPricesOnHolidays: publicHolidayCalendarId !== undefined };
+      : { weekendPricesOnHolidays: publicHolidayCalendarId !== undefined }),
+  };
   if (options.weekendScope !== undefined && family.hasWeekend === undefined) {
     fail(
       INVALID_WEEKEND_SCOPE,
@@ -294,7 +317,7 @@ function importOrFail(
     ),
   );
   warnings.unshift(
-    ...formatContext(key, options),
+    ...formatContext(key, options, conventions),
     ...family
       .findings(needsContractHours, ruleOptions)
       .map((finding) => ({ ...finding, path: '/data' })),
@@ -306,30 +329,43 @@ function importOrFail(
   );
 }
 
-/** What the format fixes and the rows leave unsaid (ADR 0004); none is a loss. */
+/** What the format fixes and the answer leaves unsaid (ADR 0004); none is a loss. */
 function formatContext(
   key: MyElectricalDataOfferKey,
   options: MyElectricalDataImportOptions,
+  stated: StatedConventions,
 ): ConversionFinding[] {
   const path = '/data';
   return [
-    contextFromFormat(
-      'timeZone',
-      'The rows state no time zone; MyElectricalData dates its price lists at midnight in ' +
-        'Europe/Paris.',
-      path,
-    ),
-    contextFromFormat(
-      'currency',
-      'The rows state no currency; MyElectricalData documents every price in euros.',
-      path,
-    ),
-    contextFromFormat(
-      'priceBasis',
-      'The rows state no price basis; MyElectricalData documents every price as tax-included ' +
-        '(TTC).',
-      path,
-    ),
+    ...(stated.timeZone
+      ? []
+      : [
+          contextFromFormat(
+            'timeZone',
+            'The answer states no time zone; MyElectricalData dates its price lists at midnight in ' +
+              'Europe/Paris.',
+            path,
+          ),
+        ]),
+    ...(stated.currency
+      ? []
+      : [
+          contextFromFormat(
+            'currency',
+            'The answer states no currency; MyElectricalData documents every price in euros.',
+            path,
+          ),
+        ]),
+    ...(stated.priceBasis
+      ? []
+      : [
+          contextFromFormat(
+            'priceBasis',
+            'The answer states no price basis; MyElectricalData documents every price as tax-included ' +
+              '(TTC).',
+            path,
+          ),
+        ]),
     ...(options.providerName === undefined
       ? [
           {
@@ -420,7 +456,17 @@ function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
 function checkFields({ value, path }: Row, priceFields: readonly string[]): void {
   for (const [field, content] of Object.entries(value)) {
     if (content === null || MAPPED_FIELDS.has(field) || priceFields.includes(field)) continue;
-    if ((EXTENSION_FIELDS as readonly string[]).includes(field)) continue;
+    if ((EXTENSION_FIELDS as readonly string[]).includes(field)) {
+      const [isValid, expected] = SOURCE_FIELDS[field] ?? [];
+      if (isValid?.(content) === false) {
+        fail(
+          MALFORMED,
+          `${field} ${JSON.stringify(content)} is not ${expected}.`,
+          `${path}/${field}`,
+        );
+      }
+      continue;
+    }
     if (field === 'peak_day_price') {
       fail(
         ['PEAK_DAYS_NOT_STATED', 'MISSING_DATA'],
@@ -506,6 +552,16 @@ function parisTime(value: unknown, path: string): Temporal.ZonedDateTime {
     fail(MALFORMED, `${JSON.stringify(value)} is not an RFC 3339 date-time with an offset.`, path);
   }
   return Temporal.Instant.from(value).toZonedDateTimeISO(TIME_ZONE);
+}
+
+function isLocalDate(value: unknown): boolean {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  try {
+    Temporal.PlainDate.from(value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function isMidnight(time: Temporal.ZonedDateTime): boolean {
