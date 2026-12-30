@@ -16,6 +16,10 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
+  one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
+  do not change, and those that follow announced days, such as Tempo, keep their date ranges.
+
 ### Added
 
 - Price public holidays: the optional condition `publicHoliday` (`HOLIDAY` or `NOT_HOLIDAY`) reads

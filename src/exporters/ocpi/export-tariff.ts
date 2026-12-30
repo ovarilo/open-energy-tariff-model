@@ -11,14 +11,15 @@ import {
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
 import type { DecimalString, LocalDate } from '../../domain/pivot-common.ts';
+import { DAYS_OF_WEEK, type DayOfWeek } from '../../domain/tariff-plan.ts';
 import type { Tariff221, TariffElement, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221 } from '../../validation/ocpi/validate-tariff.ts';
 
 /**
  * Projects a resolved schedule onto one OCPI 2.2.1 tariff bounded by the
  * schedule period. Each element carries one ENERGY component restricted by
- * `start_date`/`end_date` and, unless it spans the whole day, by
- * `start_time`/`end_time`. The output is validated (exact ENERGY coverage)
+ * `start_date`/`end_date`, by `day_of_week` when its dates repeat every week
+ * and, unless it spans the whole day, by `start_time`/`end_time`. The output is validated (exact ENERGY coverage)
  * before it is returned. Identifiers and `last_updated` come from the options:
  * the same inputs give byte-identical JSON.
  */
@@ -312,11 +313,17 @@ interface ElementRun {
   readonly price: number;
   readonly startDate: LocalDate;
   readonly endDate: LocalDate;
+  /** Set only when the range holds other weekdays than these. */
+  readonly daysOfWeek?: readonly DayOfWeek[];
 }
 
 /**
- * One element per maximal run of consecutive local dates carrying an interval
- * with the same start time, end time and price.
+ * The fewest elements that carry each start time, end time and price on
+ * exactly its dates: a date range, limited to some weekdays when the dates
+ * repeat every week. No two elements apply at the same time, so their order
+ * does not matter. A price that follows announced days keeps plain ranges:
+ * days that happen to repeat are no rule, and the next announcement would
+ * rewrite the elements already sent.
  */
 function elementsOf(
   intervals: readonly ResolvedInterval[],
@@ -325,7 +332,12 @@ function elementsOf(
 ): TariffElement[] {
   const datesByKey = new Map<string, { interval: ResolvedInterval; dates: Set<LocalDate> }>();
   for (const interval of intervals) {
-    const key = JSON.stringify([interval.startTime, interval.endTime, interval.pricePerKwh]);
+    const key = JSON.stringify([
+      interval.startTime,
+      interval.endTime,
+      interval.pricePerKwh,
+      interval.calendarValue !== undefined,
+    ]);
     const entry = datesByKey.get(key) ?? { interval, dates: new Set<LocalDate>() };
     entry.dates.add(interval.date);
     datesByKey.set(key, entry);
@@ -333,26 +345,14 @@ function elementsOf(
 
   const runs: ElementRun[] = [];
   for (const { interval, dates } of datesByKey.values()) {
-    const [first, ...rest] = [...dates].sort(Temporal.PlainDate.compare);
-    if (first === undefined) continue;
-    const pushRun = (startDate: LocalDate, lastDate: LocalDate) =>
+    for (const range of dateRanges(dates, interval.calendarValue === undefined)) {
       runs.push({
         startTime: interval.startTime,
         endTime: interval.endTime,
         price: prices.get(interval.pricePerKwh) ?? Number.NaN,
-        startDate,
-        endDate: nextDate(lastDate),
+        ...range,
       });
-    let runStart = first;
-    let previous = first;
-    for (const date of rest) {
-      if (date !== nextDate(previous)) {
-        pushRun(runStart, previous);
-        runStart = date;
-      }
-      previous = date;
     }
-    pushRun(runStart, previous);
   }
 
   runs.sort(
@@ -368,6 +368,45 @@ function elementsOf(
   }));
 }
 
+/**
+ * Splits dates into ranges in which every weekday is either always or never
+ * one of them, or of consecutive dates only without `mayRepeatWeekly`. Each
+ * range starts on the first date left and runs as far as it can, which gives
+ * the fewest ranges.
+ */
+function dateRanges(
+  dates: ReadonlySet<LocalDate>,
+  mayRepeatWeekly: boolean,
+): Pick<ElementRun, 'startDate' | 'endDate' | 'daysOfWeek'>[] {
+  const sorted = [...dates].sort(compareStrings);
+  const ranges: Pick<ElementRun, 'startDate' | 'endDate' | 'daysOfWeek'>[] = [];
+  for (let next = 0; next < sorted.length;) {
+    const startDate = sorted[next]!;
+    let last = startDate;
+    const included = new Map<number, boolean>();
+    let date = Temporal.PlainDate.from(startDate);
+    while (next < sorted.length) {
+      const text = date.toString();
+      const isIncluded = dates.has(text);
+      if (!isIncluded && !mayRepeatWeekly) break;
+      if ((included.get(date.dayOfWeek) ?? isIncluded) !== isIncluded) break;
+      included.set(date.dayOfWeek, isIncluded);
+      if (isIncluded) {
+        last = text;
+        next += 1;
+      }
+      date = date.add({ days: 1 });
+    }
+    const days = DAYS_OF_WEEK.filter((_, i) => included.get(i + 1) === true);
+    const endDate = nextDate(last);
+    const length = Temporal.PlainDate.from(startDate).until(endDate).days;
+    // Without a skipped day, the date range says it all.
+    const isWhole = length <= days.length || days.length === DAYS_OF_WEEK.length;
+    ranges.push({ startDate, endDate, ...(isWhole ? {} : { daysOfWeek: days }) });
+  }
+  return ranges;
+}
+
 function restrictionsOf(run: ElementRun): TariffRestrictions {
   const wholeDay = run.startTime === '00:00' && run.endTime === '24:00';
   return {
@@ -376,6 +415,7 @@ function restrictionsOf(run: ElementRun): TariffRestrictions {
       : { start_time: run.startTime, end_time: run.endTime === '24:00' ? '00:00' : run.endTime }),
     start_date: run.startDate,
     end_date: run.endDate,
+    ...(run.daysOfWeek === undefined ? {} : { day_of_week: [...run.daysOfWeek] }),
   };
 }
 
