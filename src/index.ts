@@ -154,6 +154,7 @@ export {
 export {
   LINT_RULE_CODES,
   lintTariffPlan,
+  type LintCalendarValue,
   type LintFinding,
   type LintMoment,
   type LintRuleCode,

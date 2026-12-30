@@ -50,6 +50,7 @@ export type {
   IntervalContribution,
   JourTempoProviderOptions,
   LastEventIds,
+  LintCalendarValue,
   LintFinding,
   LintMoment,
   LintRuleCode,

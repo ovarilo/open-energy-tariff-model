@@ -31,10 +31,20 @@ export interface LintMoment {
   readonly startTime: LocalTime;
   /** Exclusive; `24:00` is the end of the date. */
   readonly endTime: LocalTime;
-  /** Assumed value of each calendar, by `calendarId`. */
-  readonly calendarValues?: Readonly<Record<string, string>>;
+  /** Value assumed for each calendar, by `calendarId`. */
+  readonly calendarValues?: Readonly<Record<string, LintCalendarValue>>;
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+}
+
+/** An assumed calendar value and the day whose observation would carry it. */
+export interface LintCalendarValue {
+  /**
+   * Tariff day of the span: the day before `date` when the span lies before
+   * the calendar's `dayStartsAt` (§8.3). A span never crosses that time.
+   */
+  readonly tariffDay: LocalDate;
+  readonly value: string;
 }
 
 /** Elements that hold together, as bits in the order they were given. */
@@ -50,7 +60,9 @@ export const holdsElement = (set: ElementSet, index: number): boolean =>
   ((set >> BigInt(index)) & 1n) === 1n;
 
 /** The other inputs than the time of day, all chosen. */
-type Context = Omit<LintMoment, 'startTime' | 'endTime'>;
+interface Context extends Pick<LintMoment, 'date' | 'publicHoliday' | 'contractTimeBand'> {
+  readonly calendarValues?: Readonly<Record<string, string>>;
+}
 
 interface TimeSpan {
   readonly startTime: LocalTime;
@@ -85,57 +97,79 @@ function distinct<T>(points: Iterable<Point<T>>): Point<T>[] {
   return [...bySet.values()];
 }
 
-/**
- * Years after which the days of the week and the days of the year, 29
- * February included, have met in every way, even across a century year that
- * is not a leap year.
- */
-const CALENDAR_CYCLE_YEARS = 40;
+const monthDay = (date: Temporal.PlainDate): MonthDay => date.toString().slice(-5);
+
+/** The 366 days a yearly period may hold. */
+const daysOfLeapYear = (): Temporal.PlainDate[] => {
+  const first = Temporal.PlainDate.from('2000-01-01');
+  return Array.from({ length: first.daysInYear }, (_, days) => first.add({ days }));
+};
 
 /**
  * The dates of the version that its conditions tell apart. Only dates it
  * covers count: a season outside a version that lasts a month never holds.
+ *
+ * The walk stops as soon as every set that some season and some day of the
+ * week can give has been met, since no later date gives another one. It ends
+ * for an open version too: the Gregorian calendar repeats every 400 years, a
+ * whole number of weeks, and in that time every day of the year, 29 February
+ * included, falls on every day of the week. In practice that takes at most
+ * some decades, for 29 February.
  */
 function datePoints(
   elements: readonly TariffElement[],
   { effective }: TariffPlanVersion,
 ): Point<LocalDate>[] {
-  const from = Temporal.PlainDate.from(effective.from);
-  const seasonal = elements.some((e) => conditionsOf(e).yearlyPeriods !== undefined);
-  const cycleEnd = from.add(seasonal ? { years: CALENDAR_CYCLE_YEARS } : { days: 7 });
-  const to = effective.to === undefined ? cycleEnd : Temporal.PlainDate.from(effective.to);
-  const end = Temporal.PlainDate.compare(to, cycleEnd) < 0 ? to : cycleEnd;
-
   const weekdays = DAYS_OF_WEEK.map((day) =>
     holding(elements, 'daysOfWeek', (days) => days.includes(day)),
   );
-  // A season depends on the month and day alone, so each is worked out once.
-  const seasons = new Map<MonthDay, ElementSet>();
-  const seasonOf = (date: Temporal.PlainDate): ElementSet => {
-    const key = `${date.monthCode}-${date.day}`;
-    let season = seasons.get(key);
-    if (season === undefined) {
-      season = holding(elements, 'yearlyPeriods', (periods) =>
-        periods.some((period) => yearlyPeriodHolds(period, date)),
-      );
-      seasons.set(key, season);
-    }
-    return season;
-  };
+  // A season depends on the month and day alone, so each day of the year is worked out once.
+  const seasonal = elements.some((e) => conditionsOf(e).yearlyPeriods !== undefined);
+  const seasons = new Map(
+    (seasonal ? daysOfLeapYear() : []).map((day) => [
+      monthDay(day),
+      holding(elements, 'yearlyPeriods', (periods) =>
+        periods.some((period) => yearlyPeriodHolds(period, day)),
+      ),
+    ]),
+  );
+  const everyDay = holding(elements, 'yearlyPeriods', () => true);
+  const possible = new Set(
+    [...new Set(seasonal ? seasons.values() : [everyDay])].flatMap((season) =>
+      weekdays.map((weekday) => season & weekday),
+    ),
+  );
 
+  const end = effective.to === undefined ? undefined : Temporal.PlainDate.from(effective.to);
   const points = new Map<ElementSet, Point<LocalDate>>();
-  for (let date = from; Temporal.PlainDate.compare(date, end) < 0; date = date.add({ days: 1 })) {
-    const held = weekdays[date.dayOfWeek - 1]! & seasonOf(date);
+  for (
+    let date = Temporal.PlainDate.from(effective.from);
+    points.size < possible.size && (end === undefined || Temporal.PlainDate.compare(date, end) < 0);
+    date = date.add({ days: 1 })
+  ) {
+    const held =
+      weekdays[date.dayOfWeek - 1]! & (seasonal ? seasons.get(monthDay(date))! : everyDay);
     if (!points.has(held)) points.set(held, { value: date.toString(), held });
   }
   return [...points.values()];
 }
 
-/** The spans of a local date between two bounds of the time windows, in order. */
-function timePoints(elements: readonly TariffElement[]): Point<TimeSpan>[] {
+/**
+ * The spans of a local date between two bounds of the time windows, or the
+ * time a calendar's day starts, in order.
+ */
+function timePoints(
+  elements: readonly TariffElement[],
+  calendars: readonly CalendarReference[],
+): Point<TimeSpan>[] {
   const windows = elements.flatMap((e) => conditionsOf(e).timeWindows ?? []);
   const bounds = [
-    ...new Set(['00:00', '24:00', ...windows.flatMap(({ start, end }) => [start, end])]),
+    ...new Set([
+      '00:00',
+      '24:00',
+      ...windows.flatMap(({ start, end }) => [start, end]),
+      ...calendars.map(({ dayStartsAt }) => dayStartsAt),
+    ]),
   ].sort();
   // `HH:MM` times compare as text, `24:00` after every other.
   return bounds.slice(1).map((endTime, i) => {
@@ -182,8 +216,6 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
   timeWindows: 'TIME',
   calendarValue: (contexts, elements, calendars) =>
     calendars.reduce<readonly Point<Context>[]>((combined, { calendarId, values }) => {
-      const read = elements.some((e) => conditionsOf(e).calendarValue?.calendarId === calendarId);
-      if (!read) return combined;
       const points = values.map((value) => ({
         value,
         held: holding(
@@ -231,15 +263,36 @@ export function heldSpans(
   version: TariffPlanVersion,
   calendars: readonly CalendarReference[],
 ): HeldSpan[] {
+  const read = calendars.filter(({ calendarId }) =>
+    elements.some((e) => conditionsOf(e).calendarValue?.calendarId === calendarId),
+  );
   let contexts: readonly Point<Context>[] = datePoints(elements, version).map(
     ({ value: date, held }) => ({ value: { date }, held }),
   );
   for (const input of Object.values(INPUTS)) {
-    if (typeof input === 'function') contexts = input(contexts, elements, calendars);
+    if (typeof input === 'function') contexts = input(contexts, elements, read);
   }
-  return timePoints(elements).flatMap(({ value: time, held }) =>
+  return timePoints(elements, read).flatMap(({ value: time, held }) =>
     distinct(contexts.map((context) => ({ ...context, held: context.held & held }))).map(
-      (point) => ({ held: point.held, moment: { ...point.value, ...time } }),
+      (point) => ({ held: point.held, moment: momentOf(point.value, time, read) }),
     ),
   );
+}
+
+/** The moment of a context at some hours, each calendar value with its tariff day. */
+function momentOf(
+  { calendarValues, ...context }: Context,
+  time: TimeSpan,
+  calendars: readonly CalendarReference[],
+): LintMoment {
+  if (calendarValues === undefined) return { ...context, ...time };
+  const date = Temporal.PlainDate.from(context.date);
+  const dated = calendars.map(({ calendarId, dayStartsAt }) => {
+    const tariffDay = time.startTime < dayStartsAt ? date.subtract({ days: 1 }) : date;
+    return [
+      calendarId,
+      { tariffDay: tariffDay.toString(), value: calendarValues[calendarId]! },
+    ] as const;
+  });
+  return { ...context, ...time, calendarValues: Object.fromEntries(dated) };
 }

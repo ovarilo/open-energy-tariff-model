@@ -2,7 +2,6 @@ import { Decimal } from 'decimal.js';
 import { jsonPointer } from '../domain/json-pointer.ts';
 import {
   DAYS_OF_WEEK,
-  PRICE_DIMENSIONS,
   type ComponentGroup,
   type PriceDimension,
   type TariffElement,
@@ -11,7 +10,7 @@ import {
 } from '../domain/tariff-plan.ts';
 import { heldSpans, holdsElement, type HeldSpan, type LintMoment } from './condition-space.ts';
 
-export type { LintMoment } from './condition-space.ts';
+export type { LintCalendarValue, LintMoment } from './condition-space.ts';
 
 /** Rules of the tariff plan linter (docs/lint.md), in the order they are checked. */
 export const LINT_RULE_CODES = [
@@ -67,6 +66,12 @@ const warning = (
  * The plan must pass `validatePivotDocument` and `validatePivotSemantics`;
  * the findings on another plan mean nothing. Every finding is a warning: a
  * plan with findings stays valid, and some are intended.
+ *
+ * As in the resolver (§7.2), an EXCLUSIVE or FIRST_MATCH group with an ENERGY
+ * price promises one for every moment, whatever the other groups give: a
+ * surcharge that applies only at times belongs in a SUM group. Written as an
+ * EXCLUSIVE group beside a base price, it is reported as UNPRICED_TIME, and
+ * `resolvePlan` leaves a gap where it does not apply.
  *
  * Deterministic: findings come rule by rule for the plan, then version by
  * version in document order.
@@ -237,39 +242,53 @@ function unpriced(spans: readonly HeldSpan[], at: Tokens, subject: string): Lint
 /**
  * UNREACHABLE_ELEMENT: an element whose conditions never hold together on a
  * date of the version, or that an earlier one of a FIRST_MATCH group always
- * masks, for every dimension it prices.
+ * masks. The resolver selects per dimension (§7.2), so an element with two
+ * prices can lose only one of them: that price is reported instead.
  */
 function unreachable({ group, at, elements, spans }: GroupScope): LintFinding[] {
   const firstMatch = group.composition === 'FIRST_MATCH';
-  const applied = new Set<number>();
   const held = new Set<number>();
+  const applied: Record<PriceDimension, Set<number>> = {
+    ENERGY: new Set(),
+    SUBSCRIPTION: new Set(),
+  };
   for (const { held: set } of spans) {
     const indexes = elements.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
     for (const e of indexes) held.add(e);
-    for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied.add(e);
+    for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied.ENERGY.add(e);
   }
   // A subscription has no condition (ETP-SEM-013): it always holds.
-  group.elements.forEach((element, e) => {
-    if (!prices(element, 'SUBSCRIPTION')) return;
-    held.add(e);
-    const earlier = group.elements.slice(0, e).some((other) => prices(other, 'SUBSCRIPTION'));
-    if (!firstMatch || !earlier) applied.add(e);
-  });
-  return group.elements.flatMap((element, e) =>
-    applied.has(e) || !PRICE_DIMENSIONS.some((dimension) => prices(element, dimension))
-      ? []
-      : [
-          warning(
-            'UNREACHABLE_ELEMENT',
-            [...at, 'elements', e],
-            held.has(e)
-              ? `element ${quoted(element.id)} never applies: earlier elements of FIRST_MATCH ` +
-                  `group ${quoted(group.id)} apply whenever its conditions hold`
-              : `element ${quoted(element.id)} never applies: its conditions hold together at ` +
-                  'no moment of the version',
-          ),
-        ],
+  const subscribed = group.elements.flatMap((element, e) =>
+    prices(element, 'SUBSCRIPTION') ? [e] : [],
   );
+  for (const e of subscribed) held.add(e);
+  for (const e of firstMatch ? subscribed.slice(0, 1) : subscribed) applied.SUBSCRIPTION.add(e);
+
+  return group.elements.flatMap((element, e) => {
+    const never = element.priceComponents.flatMap(({ dimension }, c) =>
+      applied[dimension].has(e) ? [] : [{ dimension, c }],
+    );
+    const masked =
+      `earlier elements of FIRST_MATCH group ${quoted(group.id)} ` +
+      'apply whenever its conditions hold';
+    if (never.length < element.priceComponents.length) {
+      return never.map(({ dimension, c }) =>
+        warning(
+          'UNREACHABLE_ELEMENT',
+          [...at, 'elements', e, 'priceComponents', c],
+          `the ${dimension} price of element ${quoted(element.id)} never applies: ${masked}`,
+        ),
+      );
+    }
+    return [
+      warning(
+        'UNREACHABLE_ELEMENT',
+        [...at, 'elements', e],
+        `element ${quoted(element.id)} never applies: ` +
+          (held.has(e) ? masked : 'its conditions hold together at no moment of the version'),
+      ),
+    ];
+  });
 }
 
 /** NEAR_ZERO_PRICE: a non-zero ENERGY price too small to be one. */
@@ -311,7 +330,11 @@ function described(spans: readonly HeldSpan[]): string {
   const { date, calendarValues = {}, publicHoliday, contractTimeBand } = spans[0]!.moment;
   const inputs = [
     `on ${DAYS_OF_WEEK[Temporal.PlainDate.from(date).dayOfWeek - 1]} ${date}`,
-    ...Object.entries(calendarValues).map(([calendar, value]) => `with ${calendar} ${value}`),
+    ...Object.entries(calendarValues).map(([calendar, { tariffDay, value }]) =>
+      tariffDay === date
+        ? `with ${calendar} ${value}`
+        : `with ${calendar} ${value} for tariff day ${tariffDay}`,
+    ),
     ...(publicHoliday === undefined ? [] : [`as ${publicHoliday}`]),
     ...(contractTimeBand === undefined ? [] : [`in contract band ${contractTimeBand}`]),
   ];
