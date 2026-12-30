@@ -306,20 +306,24 @@
           "material": true,
           "evidence": ["reference-sheet"],
           "evidenceGaps": ["the only sheet found dates from May 2023"],
-          "feature": "version-change",
-          "mapping": "One dated version per season",
-          "outcome": "PARTIAL",
+          "feature": "yearly-period-conditions",
+          "mapping": "One element per season, with a yearly period",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No yearly recurring date condition.",
-              "issues": [131]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/seasons-as-dated-versions"
+              "case": "resolution/yearly-periods-into-winter"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
             }
           ]
         },

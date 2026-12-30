@@ -37,14 +37,14 @@
   },
   {
     "id": "MYELECTRICALDATA-GAP-004",
-    "title": "Seasonal, weekend and EJP rows state no season, day or hour",
+    "title": "Weekend, seasonal and day-type rows do not state when their prices apply",
     "category": "missing-source-data-or-licence",
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/models/energy_provider.py (price columns only)",
-    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, row \"Synthetic Weekend\"",
+    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, rows \"Synthetic Weekend\", \"Synthetic Seasons\" and \"Synthetic Peak Days\"",
     "expectedSemantics": "The row states the dates, days and hours each price applies to.",
-    "currentOetm": "UNSUPPORTED with UNSUPPORTED_OFFER_TYPE. OETM can carry weekend days and hours, not yearly seasons (#131) or public holidays (#135).",
-    "proposedSpecChange": "Yearly seasons (#131) and public holidays (#135)",
-    "impact": "311 of 2,540 offers are refused.",
+    "currentOetm": "Season dates and weekend days are taken from the code of MyElectricalData, EJP hours from the regulated tariff. PARTIAL when public holidays (WEEKEND_SCOPE_NOT_STATED) or the hours of a seasonal offer (SEASONAL_HOURS_NOT_STATED) are unknown; UNSUPPORTED for announced peak days (PEAK_DAYS_NOT_STATED) and for night offers whose off-peak hours the caller does not state (OFFER_HOURS_NOT_STATED).",
+    "proposedSpecChange": "None for the seasons, carried by yearlyPeriods (#131). Public holidays (#135)",
+    "impact": "On 2026-12-30, 209 of 2,540 offers are PARTIAL and 36 are refused for this reason.",
     "severity": "major"
   },
   {
@@ -81,6 +81,18 @@
     "currentOetm": "Off-peak hours come from the contract (CONTRACT_TIME_BANDS); the Tempo hours are those of the upstream code (TEMPO_HOURS_FROM_FORMAT).",
     "proposedSpecChange": null,
     "impact": "None on the prices; a change of the Tempo hours would not show in the data.",
+    "severity": "minor"
+  },
+  {
+    "id": "MYELECTRICALDATA-GAP-008",
+    "title": "Day-type prices filed under season names",
+    "category": "upstream-ambiguity",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py (_zen_flex_price_seasons)",
+    "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, row \"Synthetic Weekend - Option Flex\"",
+    "expectedSemantics": "The row names the day type of each price, and what a Bonus day gives.",
+    "currentOetm": "PARTIAL. The dearer set is read as that of the Sobriété days (ZEN_FLEX_DAYS_FROM_FORMAT); the reward of a Bonus day is not carried (BONUS_DAY_REWARD_NOT_STATED).",
+    "proposedSpecChange": "None",
+    "impact": "8 offers. A reader that trusts the season names prices them wrongly.",
     "severity": "minor"
   }
 ]

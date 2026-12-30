@@ -24,7 +24,7 @@ import type {
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
-import type { DecimalString, LocalDate, TimeWindow } from '../domain/pivot-common.ts';
+import type { DecimalString, LocalDate, TimeWindow, YearlyPeriod } from '../domain/pivot-common.ts';
 import { gapWarning } from './gap-warning.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
@@ -340,6 +340,20 @@ function resolve(
           const span = readWindow(window);
           if (typeof span === 'string') return refuse(windowRefusal(span, window, 'time', where));
         }
+        for (const { from: first, to: end } of conditions.yearlyPeriods ?? []) {
+          if (!isMonthDay(first) || !isMonthDay(end)) {
+            return refuse(
+              `Yearly period ${first} to ${end} ${where} does not hold MM-DD days ` +
+                '(specification §3.3).',
+            );
+          }
+          if (first === end) {
+            return refuse(
+              `ETP-SEM-029 EMPTY_YEARLY_PERIOD: yearly period ${first} to ${end} ${where} is ` +
+                'empty: its bounds are the same day.',
+            );
+          }
+        }
       }
     }
   }
@@ -635,17 +649,18 @@ function select(
 }
 
 /**
- * Tests an element's conditions in the order calendar value, days of the
- * week, time windows, contract time band (§7.2), stopping at the first that
+ * Tests an element's conditions in the order calendar value, yearly
+ * periods, days of the week, time windows, contract time band (§7.2), stopping at the first that
  * does not hold (undefined). A missing input is a gap, never a false
- * condition. The day of the week is that of the span's local date, never of
- * its tariff day (§4.6).
+ * condition. The season and the day of the week are those of the span's local
+ * date, never of its tariff day (§4.6).
  */
 function evaluate(
   element: TariffElement,
   scope: SelectionScope,
 ): { readonly calendarValue?: CalendarValue } | Gap | undefined {
-  const { calendarValue, daysOfWeek, timeWindows, contractTimeBand } = element.conditions ?? {};
+  const { calendarValue, yearlyPeriods, daysOfWeek, timeWindows, contractTimeBand } =
+    element.conditions ?? {};
   let observed: CalendarValue | undefined;
   if (calendarValue !== undefined) {
     const day = scope.tariffDay;
@@ -675,6 +690,9 @@ function evaluate(
     }
     if (value !== calendarValue.value) return undefined;
     observed = { calendar: calendarValue.calendarId, calendarDay: day, value };
+  }
+  if (yearlyPeriods !== undefined && !yearlyPeriods.some((p) => holdsDate(p, scope.date))) {
+    return undefined;
   }
   if (daysOfWeek !== undefined && !daysOfWeek.includes(DAYS_OF_WEEK[scope.date.dayOfWeek - 1]!)) {
     return undefined;
@@ -730,6 +748,20 @@ function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
     a.calendarValue?.calendarDay === b.calendarValue?.calendarDay &&
     a.calendarValue?.value === b.calendarValue?.value
   );
+}
+
+/** Whether `value` is a `MM-DD` day of some year; 2000, a leap year, has them all. */
+function isMonthDay(value: string): boolean {
+  return /^\d{2}-\d{2}$/.test(value) && parseLocalDate(`2000-${value}`) !== undefined;
+}
+
+/**
+ * Whether a yearly period holds `date`, comparing month-days as text (§4.6);
+ * it runs over the end of the year when `from` is later than `to`.
+ */
+function holdsDate({ from, to }: YearlyPeriod, date: Temporal.PlainDate): boolean {
+  const day = date.toString().slice(-5);
+  return from < to ? from <= day && day < to : from <= day || day < to;
 }
 
 /** Whether `span` lies inside one of `spans`. */

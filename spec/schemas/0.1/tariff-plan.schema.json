@@ -152,6 +152,12 @@
           "required": ["calendarId", "value"],
           "additionalProperties": false
         },
+        "yearlyPeriods": {
+          "description": "Yearly periods, one of which holds the civil local date of the priced instant, not the tariff day.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "common.schema.json#/$defs/yearlyPeriod" }
+        },
         "daysOfWeek": {
           "description": "ISO weekdays of the civil local date of the priced instant, not of the tariff day.",
           "type": "array",

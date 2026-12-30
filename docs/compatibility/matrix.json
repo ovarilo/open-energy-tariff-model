@@ -95,8 +95,8 @@
       },
       "manifest": "conformance/sources/myelectricaldata/manifest.json",
       "cases": {
-        "total": 6,
-        "passed": 6
+        "total": 15,
+        "passed": 15
       }
     },
     {
@@ -145,8 +145,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 177,
-        "passed": 177
+        "total": 190,
+        "passed": 190
       }
     }
   ],
@@ -319,6 +319,8 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
+            "conversion/ejp",
+            "conversion/option-flex",
             "conversion/tempo"
           ]
         },
@@ -387,6 +389,8 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
+            "conversion/ejp",
+            "conversion/option-flex",
             "conversion/tempo"
           ]
         },
@@ -820,7 +824,9 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/peak-off-peak"
+            "conversion/night-and-weekend",
+            "conversion/peak-off-peak",
+            "conversion/seasons-and-off-peak"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -1152,8 +1158,12 @@
           ]
         },
         "importer/myelectricaldata": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/night-and-weekend",
+            "conversion/night-hours-of-the-offer",
+            "conversion/weekend"
+          ]
         },
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
@@ -1826,6 +1836,11 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/closed-within-a-day",
+            "conversion/option-flex",
+            "conversion/seasons-and-off-peak",
+            "conversion/weekend",
+            "refusal/offer-hours-not-stated",
+            "refusal/peak-days-not-stated",
             "refusal/unsupported-offer-type"
           ]
         },
@@ -2098,6 +2113,8 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/base-versions",
+            "conversion/ejp",
+            "conversion/flat-seasons",
             "conversion/peak-off-peak",
             "conversion/tempo"
           ]
@@ -3049,6 +3066,8 @@
           "status": "SUPPORTED",
           "evidence": [
             "refusal/missing-offer",
+            "refusal/offer-hours-not-stated",
+            "refusal/peak-days-not-stated",
             "refusal/unsupported-offer-type"
           ]
         },
@@ -3512,8 +3531,10 @@
           "evidence": []
         },
         "importer/myelectricaldata": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/ejp"
+          ]
         },
         "importer/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -3823,6 +3844,9 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
+            "conversion/ejp",
+            "conversion/night-hours-of-the-offer",
+            "conversion/option-flex",
             "conversion/tempo"
           ]
         },
@@ -4059,6 +4083,81 @@
           "evidence": [
             "resolution/corrected-observation",
             "resolution/tempo-day-start-and-version-change"
+          ]
+        }
+      }
+    },
+    {
+      "id": "yearly-period-conditions",
+      "title": "Conditions on yearly periods (seasons)",
+      "category": "temporal-resolution",
+      "specSections": [
+        "3.3",
+        "4.6",
+        "7.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/flat-seasons",
+            "conversion/seasons-and-off-peak"
+          ]
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/yearly-periods-before-contract-time-band",
+            "resolution/yearly-periods-into-winter",
+            "resolution/yearly-periods-leap-day-common-year",
+            "resolution/yearly-periods-leap-day-leap-year",
+            "resolution/yearly-periods-local-date-not-tariff-day",
+            "resolution/yearly-periods-next-year",
+            "resolution/yearly-periods-over-new-year",
+            "schema/invalid/empty-yearly-periods",
+            "schema/invalid/impossible-month-day",
+            "schema/valid/tariff-plan-yearly-periods",
+            "semantic/etp-sem-013-subscription-with-yearly-periods",
+            "semantic/etp-sem-029-empty-yearly-period",
+            "semantic/valid-yearly-periods"
           ]
         }
       }

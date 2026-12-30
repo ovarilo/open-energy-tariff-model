@@ -1,0 +1,48 @@
+{
+  "specVersion": "0.1",
+  "id": "subscription-with-yearly-periods",
+  "name": "subscription-with-yearly-periods",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "subscription-with-yearly-periods@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "s",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "subscription-with-yearly-periods",
+    "licence": "CC0-1.0"
+  }
+}

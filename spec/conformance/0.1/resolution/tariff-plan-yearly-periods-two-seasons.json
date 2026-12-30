@@ -1,0 +1,64 @@
+{
+  "specVersion": "0.1",
+  "id": "yearly-periods-two-seasons",
+  "name": "yearly-periods-two-seasons",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "yearly-periods-two-seasons@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "winter",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            },
+            {
+              "id": "summer",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1700"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "yearly-periods-two-seasons",
+    "licence": "CC0-1.0"
+  }
+}

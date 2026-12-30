@@ -148,7 +148,7 @@ Blockers:
 | `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
 | `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No credit, and no condition on the customer or the contract. (#208, #138) | - | - | - | - |
 | `offer-identity`: Stable identity of an offer and address of the document that states its price | no | incomplete (household-schema) | Supplier and offer names only, so an offer renamed or revised cannot be told apart | UNSUPPORTED | One provenance instant and source per plan. (#95) | - | - | - | - |
-| `other-bands`: Weekend, day-type, seasonal and super off-peak prices | no | incomplete (dataset-page) | Outside the survey, which covers single price and peak or off-peak only | UNSUPPORTED | Yearly seasons and holidays are not carried. (#131, #135) | - | - | - | - |
+| `other-bands`: Weekend, day-type, seasonal and super off-peak prices | no | incomplete (dataset-page) | Outside the survey, which covers single price and peak or off-peak only | UNSUPPORTED | Public holidays are not carried. (#135) | - | - | - | - |
 
 ### Professionals up to 36 kVA
 
@@ -471,7 +471,6 @@ Suppliers: ENGIE. Decision: **NO_GO**. The only sheet found dates from May 2023,
 Blockers:
 
 - semantics: price-owner is UNSUPPORTED
-- semantics: seasonal-network-price is PARTIAL
 - semantics: price-term is UNSUPPORTED
 - evidence: price-components: the only sheet found dates from May 2023
 - evidence: price-owner: the only sheet found dates from May 2023
@@ -489,7 +488,7 @@ Blockers:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `price-components`: Supply price fixed for the term, network price set by the regulator, obligation price revised once a year up to a maximum | yes | incomplete (reference-sheet) | One component group per part, added per kWh, with a version for each change (`component-groups`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/supply-network-and-levy-groups` |
 | `price-owner`: Which party sets each part and which plan covers the whole price | yes | incomplete (reference-sheet) | Not carried: groups have an id but no scope, and plans of two parties do not compose | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
-| `seasonal-network-price`: Network options with four prices, by season and peak or off-peak | yes | incomplete (reference-sheet) | One dated version per season (`version-change`) | PARTIAL | No yearly recurring date condition. (#131) | - | - | - | `resolution/seasons-as-dated-versions` |
+| `seasonal-network-price`: Network options with four prices, by season and peak or off-peak | yes | incomplete (reference-sheet) | One element per season, with a yearly period (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
 | `subscription`: Two annual fixed charges, supply and network | yes | incomplete (reference-sheet) | SUBSCRIPTION components, period YEAR, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/supply-network-and-levy-groups` |
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (reference-sheet) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `price-term`: Supply price fixed for the term of the contract, new prices announced 30 days before renewal | yes | incomplete (reference-sheet) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
@@ -679,13 +678,13 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `weekend-prices`: Weekday and weekend prices, with or without off-peak hours | yes | incomplete (edf-rules) | daysOfWeek and contractTimeBand conditions (`day-of-week-conditions`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/weekend-and-off-peak-prices` |
+| `weekend-prices`: Weekday and weekend prices, with or without off-peak hours | yes | incomplete (edf-rules) | daysOfWeek and contractTimeBand conditions (`day-of-week-conditions`) | LOSSLESS | - | - | The rows state no days; the importer applies the weekend prices on Saturday and Sunday and reports it. | - | `resolution/weekend-and-off-peak-prices` |
 | `public-holidays`: National holidays priced as weekends | yes | incomplete (edf-rules) | Neither in the catalogue nor in OETM | UNSUPPORTED | No public-holiday condition. (#135) | - | - | - | - |
 | `chosen-weekday`: The weekday picked by the customer | yes | incomplete (edf-rules) | The catalogue has one reduced price and no field for the day; one OETM plan per choice (`day-of-week-conditions`) | PARTIAL | No choice in the contract document. (#21) | - | - | - | `resolution/days-of-week-weekday-weekend` |
-| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (edf-rules) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
-| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/subscription-at-another-power` |
-| `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/base` |
-| `validity`: First day of each grid, read in the document; no last day | yes | incomplete (edf-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/seasons-as-dated-versions` |
+| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (edf-rules) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | - | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
+| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
+| `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
+| `validity`: First day of each grid, read in the document; no last day | yes | incomplete (edf-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
 | `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (edf-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No relative price, credit or contract-relative term. (#140, #208, #21) | - | - | - | - |
 
 ### Two day types announced the day before
@@ -721,11 +720,11 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `day-types`: Four prices, by day type and peak or off-peak | yes | incomplete (edf-rules) | Calendar observations and time windows. The catalogue stores the prices in its summer and winter fields, to be read by convention (`calendar-value-conditions`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/two-day-types-two-peak-windows` |
-| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (edf-rules) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
-| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/subscription-at-another-power` |
-| `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/base` |
-| `validity`: First day of each grid, read in the document; no last day | yes | incomplete (edf-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | The importer refuses these offers: the rows do not state when each price applies. | - | `resolution/seasons-as-dated-versions` |
+| `day-types`: Four prices, by day type and peak or off-peak | yes | incomplete (edf-rules) | Calendar observations and time windows. The catalogue stores the prices in its summer and winter fields, to be read by convention (`calendar-value-conditions`) | LOSSLESS | - | - | The importer reads the dearer set of prices as that of the announced days, by convention; a Bonus day has no reward. | - | `resolution/two-day-types-two-peak-windows` |
+| `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (edf-rules) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | - | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
+| `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
+| `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
+| `validity`: First day of each grid, read in the document; no last day | yes | incomplete (edf-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
 | `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (edf-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No relative price, credit or contract-relative term. (#140, #208, #21) | - | - | - | - |
 
 ### Three time bands
@@ -790,7 +789,7 @@ Assessed on 2026-12-29 (#195, #198).
 
 ### Winter and summer prices, single price or off-peak hours, fixed for two years
 
-Suppliers: Octopus Energy France. Decision: **NO_GO**. The seasons recur every year, which OETM cannot state, and the fixed term runs from each contract.
+Suppliers: Octopus Energy France. Decision: **NO_GO**. The seasons resolve every year. The fixed term runs from each contract, taxes can change during it, and the off-peak hours are not in the document.
 
 - What OETM can carry: **UNSUPPORTED**
 - Mechanisms with complete primary evidence: 2 of 8
@@ -798,7 +797,6 @@ Suppliers: Octopus Energy France. Decision: **NO_GO**. The seasons recur every y
 
 Blockers:
 
-- semantics: recurring-seasons is PARTIAL
 - semantics: price-term is UNSUPPORTED
 - semantics: tax-pass-through is UNSUPPORTED
 - evidence: recurring-seasons: read as extracted text, so the layout of the price table is not checked
@@ -813,8 +811,8 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `recurring-seasons`: Winter prices from November to March and summer prices from April to October, every year | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | One dated version per season: every season written resolves, the yearly rule does not (`version-change`) | PARTIAL | No yearly recurring date condition. (#131) | - | - | - | `resolution/seasons-as-dated-versions` |
-| `season-and-off-peak`: Peak and off-peak prices in each season | yes | incomplete (eco-peak, cocon-peak) | Contract time bands in each dated version (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
+| `recurring-seasons`: Winter prices from November to March and summer prices from April to October, every year | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | One element per season, with a yearly period (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
+| `season-and-off-peak`: Peak and off-peak prices in each season | yes | incomplete (eco-peak, cocon-peak) | Contract time bands in the element of each season (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
 | `off-peak-hours`: Off-peak hours set by the network operator for each delivery point | yes | incomplete (eco-peak, cocon-peak) | Off-peak windows of the contract document; the offer documents do not list them (`contract-time-bands`) | LOSSLESS | - | - | The hours must come from the contract or the meter. (#20) | - | `resolution/peak-off-peak` |
 | `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |

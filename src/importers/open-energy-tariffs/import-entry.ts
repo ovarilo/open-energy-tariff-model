@@ -615,7 +615,7 @@ function parseBands(value: unknown): ReadonlyMap<string, Band> {
       fail(
         ['SEASONAL_RATES', 'UNSUPPORTED_FEATURE'],
         `${path}/seasonRates`,
-        `Band ${id} has month-based season rates; OETM 0.1 has no month condition, and its ` +
+        `Band ${id} has month-based season rates, which this importer does not map yet, and its ` +
           'default rate would misprice the season.',
       );
     }

@@ -79,20 +79,24 @@
           "evidenceGaps": [
             "read as extracted text, so the layout of the price table is not checked"
           ],
-          "feature": "version-change",
-          "mapping": "One dated version per season: every season written resolves, the yearly rule does not",
-          "outcome": "PARTIAL",
+          "feature": "yearly-period-conditions",
+          "mapping": "One element per season, with a yearly period",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No yearly recurring date condition.",
-              "issues": [131]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/seasons-as-dated-versions"
+              "case": "resolution/yearly-periods-into-winter"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
             }
           ]
         },
@@ -105,7 +109,7 @@
             "read as extracted text, so the layout of the price table is not checked"
           ],
           "feature": "contract-time-bands",
-          "mapping": "Contract time bands in each dated version",
+          "mapping": "Contract time bands in the element of each season",
           "outcome": "LOSSLESS",
           "limitations": [
             {
@@ -279,7 +283,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The seasons recur every year, which OETM cannot state, and the fixed term runs from each contract."
+      "rationale": "The seasons resolve every year. The fixed term runs from each contract, taxes can change during it, and the off-peak hours are not in the document."
     },
     {
       "id": "peak-off-peak-fixed",

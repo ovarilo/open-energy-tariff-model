@@ -252,7 +252,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
+              "detail": "The rows state no days; the importer applies the weekend prices on Saturday and Sunday and reports it.",
               "issues": []
             }
           ],
@@ -320,11 +320,6 @@
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
               "issues": []
-            },
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
             }
           ],
           "cases": [
@@ -346,13 +341,7 @@
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -371,13 +360,7 @@
           ],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -394,13 +377,7 @@
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -450,7 +427,7 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
+              "detail": "The importer reads the dearer set of prices as that of the announced days, by convention; a Bonus day has no reward.",
               "issues": []
             }
           ],
@@ -478,11 +455,6 @@
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
               "issues": []
-            },
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
             }
           ],
           "cases": [
@@ -504,13 +476,7 @@
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -529,13 +495,7 @@
           ],
           "mapping": "priceBasis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -552,13 +512,7 @@
           "feature": "effective-dates",
           "mapping": "Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The importer refuses these offers: the rows do not state when each price applies.",
-              "issues": []
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",

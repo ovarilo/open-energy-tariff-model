@@ -27,12 +27,9 @@ import {
   provenanceOptionViolation,
 } from '../../domain/provenance-options.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
-import type {
-  CalendarReference,
-  TariffElement,
-  TariffPlan,
-  TariffPlanVersion,
-} from '../../domain/tariff-plan.ts';
+import type { TariffElement, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
+import { offerHours } from './off-peak-hours.ts';
+import { offerFamily, type OfferFamily, type RuleOptions } from './offer-types.ts';
 
 /**
  * Importer for the public offer catalogue of MyElectricalData
@@ -57,7 +54,7 @@ export const MYELECTRICALDATA_EXTENSION =
 export interface MyElectricalDataOfferKey {
   readonly providerId: string;
   readonly name: string;
-  /** `offer_type` of the rows: `BASE`, `HC_HP` and `TEMPO` are supported. */
+  /** `offer_type` of the rows: `BASE`, `TEMPO`, `SEASONAL`… */
   readonly offerType: string;
   readonly powerKva: number;
   /**
@@ -75,6 +72,13 @@ export interface MyElectricalDataImportOptions {
    * the plan names no supplier.
    */
   readonly providerName?: string;
+  /**
+   * Weekday off-peak hours of an `HC_NUIT_WEEKEND` offer, which its rows do
+   * not state and which differ from one supplier to another: `'CONTRACT'` for
+   * those of the meter, or the windows the supplier sets, such as
+   * `[{ start: '23:00', end: '06:00' }]`. Such an offer is refused without it.
+   */
+  readonly offPeakHours?: 'CONTRACT' | readonly TimeWindow[];
   /** Terms of the data; the catalogue states none. */
   readonly licence?: string;
   /** Where the answer was retrieved from. */
@@ -91,29 +95,6 @@ export interface MyElectricalDataImport {
 }
 
 const TIME_ZONE = 'Europe/Paris';
-const TEMPO_CALENDAR = 'FR_TEMPO';
-const TEMPO_COLOURS = ['BLUE', 'WHITE', 'RED'] as const;
-const TEMPO_OFF_PEAK: readonly TimeWindow[] = [
-  { start: '00:00', end: '06:00' },
-  { start: '22:00', end: '24:00' },
-];
-const TEMPO_PEAK: readonly TimeWindow[] = [{ start: '06:00', end: '22:00' }];
-
-const TEMPO_PRICES = TEMPO_COLOURS.flatMap((colour) =>
-  (['hc', 'hp'] as const).map((band) => ({
-    field: `tempo_${colour.toLowerCase()}_${band}`,
-    colour,
-    band,
-  })),
-);
-
-/** The price fields each supported `offer_type` carries, all of them required. */
-const PRICES_OF_TYPE: ReadonlyMap<string, readonly string[]> = new Map([
-  ['BASE', ['base_price']],
-  ['HC_HP', ['hc_price', 'hp_price']],
-  ['TEMPO', TEMPO_PRICES.map(({ field }) => field)],
-]);
-
 /** Fields mapped to members of the plan. */
 const MAPPED_FIELDS: ReadonlySet<string> = new Set([
   'provider_id',
@@ -149,6 +130,7 @@ const PRICE = /^\d{1,10}(?:\.\d{1,10})?$/;
  */
 const INCOMPLETE_OFFER = /charge['’]?\s*heures/i;
 
+const INVALID_OFF_PEAK_HOURS = ['INVALID_OFF_PEAK_HOURS_OPTION', 'MISSING_DATA'] as const;
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
 /** Input the importer cannot represent; caught and reported, never thrown to the caller. */
@@ -214,26 +196,31 @@ function importOrFail(
 ): ConversionResult<MyElectricalDataImport> {
   checkOptions(options);
   const rows = rowsOf(answer, key);
-  const priceFields = PRICES_OF_TYPE.get(key.offerType);
-  if (priceFields === undefined) {
+  const family = offerFamily(key.offerType, key.name);
+  if (family === undefined) {
     fail(
       ['UNSUPPORTED_OFFER_TYPE', 'UNSUPPORTED_FEATURE'],
-      `Offers of type ${JSON.stringify(key.offerType)} are not imported: the rows do not state ` +
-        'the hours, seasons or days their prices apply to.',
+      `Offers of type ${JSON.stringify(key.offerType)} are not imported: this importer ` +
+        'does not know when their prices apply.',
       `${rows[0]!.path}/offer_type`,
     );
   }
 
+  const ruleOptions = ruleOptionsOf(options);
+  if (options.offPeakHours !== undefined && family.hoursOfOffer === undefined) {
+    fail(
+      INVALID_OFF_PEAK_HOURS,
+      `The import option "offPeakHours" is given, and it does not apply to offers of type ${key.offerType}.`,
+    );
+  }
+
   const id = offerId(key);
-  const warnings: ConversionFinding[] = [
-    ...formatContext(key, options),
-    ...nameFindings(answer, rows, key),
-  ];
+  const warnings: ConversionFinding[] = [];
   const unmapped: UnmappedFeature[] = [];
   const versions: TariffPlanVersion[] = [];
   const carried: Record<string, unknown>[] = [];
   for (const row of rows) {
-    checkFields(row, priceFields);
+    checkFields(row, family.prices);
     const effective = effectiveOf(row, warnings, unmapped);
     if (effective === undefined) continue;
     const version: TariffPlanVersion = {
@@ -244,7 +231,7 @@ function importOrFail(
         {
           id: 'energy-group',
           composition: 'EXCLUSIVE',
-          elements: energyElements(row, key.offerType),
+          elements: energyElements(row, family, ruleOptions),
         },
         {
           id: 'subscription-group',
@@ -288,7 +275,7 @@ function importOrFail(
     currency: 'EUR',
     timeZone: TIME_ZONE,
     priceBasis: 'TAX_INCLUDED',
-    calendarReferences: key.offerType === 'TEMPO' ? [tempoReference()] : [],
+    calendarReferences: family.calendar === undefined ? [] : [family.calendar],
     versions,
     provenance: {
       format: MYELECTRICALDATA_OFFERS_FORMAT,
@@ -312,6 +299,18 @@ function importOrFail(
     parameters: { subscribedPowerKva: String(key.powerKva) },
   };
   const data = { plan, contract };
+  const needsContractHours = versions.some((version) =>
+    version.componentGroups.some((group) =>
+      group.elements.some((e) => e.conditions?.contractTimeBand !== undefined),
+    ),
+  );
+  warnings.unshift(
+    ...formatContext(key, options),
+    ...nameFindings(answer, rows, key),
+    ...family
+      .findings(needsContractHours, ruleOptions)
+      .map((finding) => ({ ...finding, path: '/data' })),
+  );
   const isPartial = unmapped.length > 0 || warnings.some(marksLoss);
   return withClassifiedWarnings(
     (details) => (isPartial ? partial(data, unmapped, details) : lossless(data, details)),
@@ -352,30 +351,6 @@ function formatContext(
             detail:
               `The rows name the supplier only by its id ${key.providerId}; the plan leaves it ` +
               'unset unless the caller passes providerName.',
-          },
-        ]
-      : []),
-    ...(key.offerType === 'HC_HP'
-      ? [
-          {
-            code: 'CONTRACT_TIME_BANDS',
-            category: 'ASSUMPTION' as const,
-            path,
-            detail:
-              'Peak and off-peak hours depend on the delivery point; supply them with ' +
-              'Contract.parameters.offPeakWindows.',
-          },
-        ]
-      : []),
-    ...(key.offerType === 'TEMPO'
-      ? [
-          {
-            code: 'TEMPO_HOURS_FROM_FORMAT',
-            category: 'ASSUMPTION' as const,
-            path,
-            detail:
-              'The rows state no Tempo hours; MyElectricalData prices off-peak from 22:00 to ' +
-              '06:00 and starts the Tempo day at 06:00.',
           },
         ]
       : []),
@@ -465,6 +440,12 @@ function checkKey(key: unknown): MyElectricalDataOfferKey {
   return key as unknown as MyElectricalDataOfferKey;
 }
 
+/** The options that change when a price applies, read once {@link checkOptions} passed them. */
+function ruleOptionsOf({ offPeakHours }: MyElectricalDataImportOptions): RuleOptions {
+  if (offPeakHours === undefined || offPeakHours === 'CONTRACT') return { offPeakHours };
+  return { offPeakHours: offerHours(offPeakHours) };
+}
+
 function checkOptions(options: MyElectricalDataImportOptions): void {
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
@@ -473,6 +454,18 @@ function checkOptions(options: MyElectricalDataImportOptions): void {
     fail(
       ['INVALID_PROVIDER_NAME_OPTION', 'MISSING_DATA'],
       'The import option "providerName" is not a non-empty string.',
+    );
+  }
+  const { offPeakHours } = options as Record<string, unknown>;
+  if (
+    offPeakHours !== undefined &&
+    offPeakHours !== 'CONTRACT' &&
+    offerHours(offPeakHours) === undefined
+  ) {
+    fail(
+      INVALID_OFF_PEAK_HOURS,
+      'The import option "offPeakHours" is neither "CONTRACT" nor a list of { start, end } ' +
+        'windows in HH:MM that do not overlap and leave some peak hours.',
     );
   }
 }
@@ -530,6 +523,14 @@ function checkFields({ value, path }: Row, priceFields: readonly string[]): void
   for (const [field, content] of Object.entries(value)) {
     if (content === null || MAPPED_FIELDS.has(field) || priceFields.includes(field)) continue;
     if ((EXTENSION_FIELDS as readonly string[]).includes(field)) continue;
+    if (field === 'peak_day_price') {
+      fail(
+        ['PEAK_DAYS_NOT_STATED', 'MISSING_DATA'],
+        'The offer has a price for announced peak days, and the rows state neither the days nor ' +
+          'their hours.',
+        `${path}/peak_day_price`,
+      );
+    }
     fail(
       ['UNEXPECTED_FIELD', 'UNSUPPORTED_FEATURE'],
       `Field ${field} is set on a ${String(value.offer_type)} row, where it has no known meaning.`,
@@ -618,29 +619,16 @@ function isMidnight(time: Temporal.ZonedDateTime): boolean {
   return Temporal.ZonedDateTime.compare(time, time.startOfDay()) === 0;
 }
 
-function energyElements(row: Row, offerType: string): TariffElement[] {
-  const element = (
-    id: string,
-    field: string,
-    conditions?: TariffElement['conditions'],
-  ): TariffElement => ({
-    id,
-    ...(conditions === undefined ? {} : { conditions }),
-    priceComponents: [{ dimension: 'ENERGY', price: price(row, field) }],
-  });
-  if (offerType === 'BASE') return [element('energy', 'base_price')];
-  if (offerType === 'HC_HP') {
-    return [
-      element('energy-off-peak', 'hc_price', { contractTimeBand: 'OFF_PEAK' }),
-      element('energy-peak', 'hp_price', { contractTimeBand: 'PEAK' }),
-    ];
+function energyElements(
+  row: Row,
+  family: OfferFamily,
+  options: RuleOptions,
+): readonly TariffElement[] {
+  const elements = family.elements((field) => price(row, field), options);
+  if ('refusal' in elements) {
+    fail([elements.refusal, 'MISSING_DATA'], elements.detail, `${row.path}/${elements.field}`);
   }
-  return TEMPO_PRICES.map(({ field, colour, band }) =>
-    element(`energy-${colour.toLowerCase()}-${band === 'hc' ? 'off-peak' : 'peak'}`, field, {
-      calendarValue: { calendarId: TEMPO_CALENDAR, value: colour },
-      timeWindows: band === 'hc' ? TEMPO_OFF_PEAK : TEMPO_PEAK,
-    }),
-  );
+  return elements;
 }
 
 /** A price as the API writes it, a decimal string kept digit for digit. */
@@ -684,10 +672,6 @@ function assertNoOverlap(versions: readonly TariffPlanVersion[]): void {
       );
     }
   });
-}
-
-function tempoReference(): CalendarReference {
-  return { calendarId: TEMPO_CALENDAR, dayStartsAt: '06:00', values: [...TEMPO_COLOURS] };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -53,6 +53,18 @@ export interface TimeWindow {
   readonly end: LocalTime;
 }
 
+/** Day of the year without a year, `MM-DD`; `02-29` is allowed. */
+export type MonthDay = string;
+
+/**
+ * Half-open range of local dates `[from, to)` that recurs every year; it runs
+ * over the end of the year when `from` is later than `to`.
+ */
+export interface YearlyPeriod {
+  readonly from: MonthDay;
+  readonly to: MonthDay;
+}
+
 /**
  * The `licence` this project's importers write when the source states no
  * licence (§3.6): it grants nothing, and no right to reuse or redistribute

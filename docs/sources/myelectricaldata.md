@@ -1,7 +1,7 @@
 # MyElectricalData offers → OETM 0.1 mapping
 
-Status: a first integration, implemented by `src/importers/myelectricaldata/`. It reads the
-single-price (`BASE`), peak/off-peak (`HC_HP`) and Tempo (`TEMPO`) offers and refuses the others.
+Status: implemented by `src/importers/myelectricaldata/`. It reads every offer type of the public
+catalogue, and refuses only the offers with a price for announced peak days, and the night offers whose hours the caller does not state.
 Gaps: [docs/research/gaps/myelectricaldata.md](../research/gaps/myelectricaldata.md).
 Qualification of the source:
 [qualification.json](../../conformance/qualifications/myelectricaldata/qualification.json).
@@ -22,13 +22,14 @@ already parsed answer. It does no I/O, runs no upstream code, and no catalogue d
 
 ## Inputs besides the answer
 
-| Input                                                         | Req. | Rule                                                                                                                                                                         |
-| ------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key.providerId`, `key.name`, `key.offerType`, `key.powerKva` | yes  | Select the rows; every row that matches is one version. An incomplete key is `INVALID_OFFER_KEY`, no matching row is `MISSING_OFFER`.                                        |
-| `key.formerNames`                                             | no   | Earlier names of the same offer. See [Renamed offers](#renamed-offers).                                                                                                      |
-| `providerName`                                                | no   | The rows name the supplier only by an id; the name is in `GET /api/energy/providers`. Without it `plan.provider` is unset, with the `ASSUMPTION` `PROVIDER_NAME_NOT_STATED`. |
-| `licence`                                                     | no   | Terms of the data. Without it the plan states that none is known.                                                                                                            |
-| `uri`, `retrievedAt`                                          | no   | Copied to `provenance` once checked.                                                                                                                                         |
+| Input                                                         | Req. | Rule                                                                                                                                                                                          |
+| ------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key.providerId`, `key.name`, `key.offerType`, `key.powerKva` | yes  | Select the rows; every row that matches is one version. An incomplete key is `INVALID_OFFER_KEY`, no matching row is `MISSING_OFFER`.                                                         |
+| `key.formerNames`                                             | no   | Earlier names of the same offer. See [Renamed offers](#renamed-offers).                                                                                                                       |
+| `providerName`                                                | no   | The rows name the supplier only by an id; the name is in `GET /api/energy/providers`. Without it `plan.provider` is unset, with the `ASSUMPTION` `PROVIDER_NAME_NOT_STATED`.                  |
+| `offPeakHours`                                                | no   | `HC_NUIT_WEEKEND` only, and required there: `'CONTRACT'`, or the off-peak windows the supplier sets. See [Weekend prices](#weekend-prices). Anything else is `INVALID_OFF_PEAK_HOURS_OPTION`. |
+| `licence`                                                     | no   | Terms of the data. Without it the plan states that none is known.                                                                                                                             |
+| `uri`, `retrievedAt`                                          | no   | Copied to `provenance` once checked.                                                                                                                                                          |
 
 ## Field mapping
 
@@ -42,6 +43,10 @@ already parsed answer. It does no I/O, runs no upstream code, and no catalogue d
 | `base_price`                                                                            | group `energy-group`, element `energy`                                                           |                                                                                               |
 | `hc_price`, `hp_price`                                                                  | elements `energy-off-peak`, `energy-peak`, by contract time band                                 | The hours come from `Contract.parameters.offPeakWindows`: `ASSUMPTION` `CONTRACT_TIME_BANDS`. |
 | `tempo_<colour>_hc`, `tempo_<colour>_hp`                                                | elements `energy-<colour>-off-peak`, `energy-<colour>-peak`, by value of the `FR_TEMPO` calendar | See [Tempo](#tempo).                                                                          |
+| `base_price`, `base_price_weekend`; `hc_price_weekend`, `hp_price_weekend`              | elements `energy-weekday…`, `energy-weekend…`, by `daysOfWeek`                                   | See [Weekend prices](#weekend-prices).                                                        |
+| `hc_price_<season>`, `hp_price_<season>`                                                | elements `energy-<season>…`, by `yearlyPeriods`; for Option Flex, by day type                    | See [Seasons](#seasons) and [Option Flex](#option-flex).                                      |
+| `ejp_normal`, `ejp_peak`                                                                | elements by value of the `FR_EJP` calendar                                                       | See [EJP](#ejp).                                                                              |
+| `peak_day_price`                                                                        | —                                                                                                | Set: refused, `PEAK_DAYS_NOT_STATED`; the rows state neither the days nor their hours.        |
 | `hc_schedules`                                                                          | —                                                                                                | Set: refused, `OFFER_HOURS`. No row set it on 2026-12-29.                                     |
 | `id`, `name`, `description`, `offer_url`, `price_updated_at`, `created_at`, `is_active` | extension `MYELECTRICALDATA_EXTENSION`, per version                                              | Verbatim, not required. `is_active` is not read: past rows carry `true` too.                  |
 | Any other non-null field                                                                | —                                                                                                | Refused, `UNEXPECTED_FIELD`: a price of another offer type, or a field added since the pin.   |
@@ -99,24 +104,91 @@ and starts the Tempo day at 06:00
 the same and says so with `TEMPO_HOURS_FROM_FORMAT`. Resolving the plan needs the day colours as
 calendar observations; a missing colour is a gap, never a blue day.
 
+### Weekend prices
+
+`BASE_WEEKEND`, `HC_WEEKEND` and `HC_NUIT_WEEKEND` rows state no days. MyElectricalData applies the
+weekend prices on Saturday and Sunday
+([`home_assistant.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py)):
+`ASSUMPTION` `WEEKEND_DAYS_FROM_FORMAT`. Several suppliers also apply them on public holidays, or on
+a weekday the customer chooses, and nothing in a row says so. The plan is therefore `PARTIAL`, with
+`MISSING_DATA` `WEEKEND_SCOPE_NOT_STATED`: a holiday that falls on a weekday is priced as a weekday
+(#135, #21).
+
+When both weekend prices are the same, one element covers the whole weekend and needs no hours.
+Otherwise, and on weekdays, the peak and off-peak hours depend on the type:
+
+- `HC_WEEKEND`: those of the meter, from the contract, as the maintainer
+  [says](https://github.com/MyElectricalData/myelectricaldata_new/issues/295#issuecomment-8217643504)
+  of EDF's Zen Week-End.
+- `HC_NUIT_WEEKEND`: the type covers offers with different rules, and nothing in a row tells them
+  apart. Enercoop's FlexiWatt Nuit & Week-end is off-peak from 23:00 to 06:00 whatever the meter
+  says; OHM's offer follows the meter by default. The caller states the rule of the offer with
+  `offPeakHours`, and the plan says so with the `ASSUMPTION` `OFF_PEAK_HOURS_FROM_CALLER`:
+  `[{ start: '23:00', end: '06:00' }]` puts these hours in the plan, whatever the contract holds;
+  `'CONTRACT'` leaves them to the contract. Without it the import is refused, `MISSING_DATA`
+  `OFFER_HOURS_NOT_STATED`: hours of the meter would give wrong prices.
+
+### Seasons
+
+`SEASONAL` rows have winter and summer prices and no dates. MyElectricalData takes November to March
+as winter and April to October as summer
+([`seasonal.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/offers/seasonal.py)), which
+become `yearlyPeriods`: `ASSUMPTION` `SEASON_DATES_FROM_FORMAT`. No new row is needed for the next
+year.
+
+When peak and off-peak prices differ, the hours come from the contract, the same every day. Some
+offers set their own hours, by season, or make weekends off-peak, and the rows do not say which: the
+plan is `PARTIAL` with `MISSING_DATA` `SEASONAL_HOURS_NOT_STATED`.
+
+### Option Flex
+
+EDF's Option Flex has announced day types, not seasons, but the catalogue files its prices under the
+season names of a `SEASONAL` row. The importer follows MyElectricalData, which knows the option by
+its name and reads the set with the dearer peak price as that of the "Sobriété" days, with peak hours
+from 08:00 to 13:00 and from 18:00 to 20:00 every day
+([`home_assistant.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py),
+[`tariff.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/tariff.py)):
+`ASSUMPTION` `ZEN_FLEX_DAYS_FROM_FORMAT`. Two sets with the same peak price are refused
+(`AMBIGUOUS_DAY_TYPES`).
+
+The day types are the values `ECO`, `SOBRIETE` and `BONUS` of a calendar `FR_ZEN_FLEX`. A `BONUS`
+day has the "Éco" prices, and what else it gives is not in the rows: `PARTIAL`, `MISSING_DATA`
+`BONUS_DAY_REWARD_NOT_STATED`. This reading is provisional: the maintainer also confirmed that some
+past rows link to the wrong document, with prices still to check. No provider of these days exists here; the caller supplies them as
+calendar observations.
+
+### EJP
+
+`EJP` rows give a normal and a peak price, without hours. The regulated tariff that the type names
+sets them: the peak price holds on 22 days, from 07:00 to 01:00 the next day
+([CRE, deliberation 2026-147, annex B](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf)).
+The plan uses the calendar `FR_EJP`, whose day starts at 07:00, with the values `NORMAL` and `PEAK`:
+`ASSUMPTION` `EJP_HOURS_FROM_REGULATED_TARIFF`. This is the one place where the importer does not
+follow MyElectricalData, whose simulator applies the peak price from midnight to midnight
+([`ejp.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/offers/ejp.py)).
+
 ## Offer types
 
-Offers of the public catalogue on 2026-12-29, history included (4,203 rows, 2,540 offers at one
+Offers of the public catalogue on 2026-12-30, history included (4,203 rows, 2,540 offers at one
 power), run through the mapping above:
 
-| `offer_type`      | Offers | `LOSSLESS` | `PARTIAL` | `UNSUPPORTED`     |
-| ----------------- | ------ | ---------- | --------- | ----------------- |
-| `BASE`            | 1,087  | 1,058      | 20        | 9 (no whole day)  |
-| `HC_HP`           | 1,127  | 1,091      | 19        | 17 (no whole day) |
-| `TEMPO`           | 15     | 15         | 0         | 0                 |
-| `SEASONAL`        | 194    | 0          | 0         | 194               |
-| `HC_NUIT_WEEKEND` | 70     | 0          | 0         | 70                |
-| `BASE_WEEKEND`    | 26     | 0          | 0         | 26                |
-| `HC_WEEKEND`      | 16     | 0          | 0         | 16                |
-| `EJP`             | 5      | 0          | 0         | 5                 |
+| `offer_type`            | Offers | `LOSSLESS` | `PARTIAL` | `UNSUPPORTED`                     |
+| ----------------------- | ------ | ---------- | --------- | --------------------------------- |
+| `BASE`                  | 1,087  | 1,058      | 20        | 9 (no whole day)                  |
+| `HC_HP`                 | 1,127  | 1,091      | 19        | 17 (no whole day)                 |
+| `TEMPO`                 | 15     | 15         | 0         | 0                                 |
+| `SEASONAL`              | 186    | 36         | 97        | 36 (peak days), 17 (no whole day) |
+| `SEASONAL`, Option Flex | 8      | 0          | 8         | 0                                 |
+| `HC_NUIT_WEEKEND`       | 70     | 0          | 0         | 70 (hours of the offer)           |
+| `BASE_WEEKEND`          | 26     | 0          | 26        | 0                                 |
+| `HC_WEEKEND`            | 16     | 0          | 16        | 0                                 |
+| `EJP`                   | 5      | 0          | 0         | 5 (no whole day)                  |
 
-The refused types (`UNSUPPORTED_OFFER_TYPE`) have prices but no season dates, weekend rule, hours or
-event days in the rows. The importer does not guess them.
+This run came before `offPeakHours` and `KNOWN_MISSING_PRICE`. The `HC_NUIT_WEEKEND` line is what the
+importer gives now without the option; the Charge'Heures offers are still counted as `LOSSLESS`.
+
+The five EJP rows end when they start, so the catalogue holds no EJP price that ever applied. A type
+unknown to the importer is refused with `UNSUPPORTED_OFFER_TYPE`.
 
 `LOSSLESS` means the plan says what the rows say. It does not show that the rows match the
 supplier's price list, nor that they hold every condition of the offer (GAP-001, GAP-002).

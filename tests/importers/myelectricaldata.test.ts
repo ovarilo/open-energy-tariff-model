@@ -66,6 +66,47 @@ function withRow(offer: MyElectricalDataOfferKey, edit: Row) {
   return imported({ success: true, data: [{ ...row, ...edit }] }, offer);
 }
 
+/** The prices of a plan over tariff days, `[start, price]` with the local start. */
+function prices(
+  { plan, contract }: MyElectricalDataImport,
+  fromTariffDay: string,
+  toTariffDay: string,
+  dayValues: Readonly<Record<string, string>> = {},
+  offPeakWindows?: readonly { start: string; end: string }[],
+) {
+  const calendar = plan.calendarReferences[0]?.calendarId;
+  const resolved = resolvePlan({
+    plan,
+    contract: {
+      ...contract,
+      parameters: { ...contract.parameters, ...(offPeakWindows ? { offPeakWindows } : {}) },
+    },
+    observations:
+      calendar === undefined
+        ? []
+        : [
+            {
+              calendar,
+              timeZone: 'Europe/Paris',
+              source: SOURCE,
+              retrievedAt: RETRIEVED_AT,
+              days: Object.entries(dayValues).map(([tariffDay, value]) => ({
+                calendar,
+                tariffDay,
+                status: 'CONFIRMED' as const,
+                value,
+                source: SOURCE,
+                retrievedAt: RETRIEVED_AT,
+              })),
+              findings: [],
+            },
+          ],
+    period: { fromTariffDay, toTariffDay },
+  });
+  expect(resolved.data?.gaps).toEqual([]);
+  return resolved.data!.intervals.map((i) => [i.start.slice(5, 16), i.pricePerKwh]);
+}
+
 const effective = (result: ConversionResult<MyElectricalDataImport>) =>
   result.data?.plan.versions.map((v) => v.effective);
 
@@ -126,6 +167,153 @@ describe('importMyElectricalDataOffer', () => {
     // The second day has no colour: no price, never a default blue day.
     const { gaps } = resolve(day('2026-09-01', 'RED'));
     expect(gaps[0]).toMatchObject({ start: '2026-09-02T06:00:00+02:00[Europe/Paris]' });
+  });
+
+  test('applies the weekend price from Saturday 00:00 to Sunday 24:00', () => {
+    const { data } = imported(answer(), key('Synthetic Weekend', 'BASE_WEEKEND'));
+    expect(prices(data!, '2026-09-04', '2026-09-08')).toEqual([
+      ['09-04T00:00', '0.21000'],
+      ['09-05T00:00', '0.15000'],
+      ['09-06T00:00', '0.15000'],
+      ['09-07T00:00', '0.21000'],
+    ]);
+  });
+
+  test.each(['HC_WEEKEND', 'HC_NUIT_WEEKEND'])('keeps weekend bands that differ (%s)', (type) => {
+    const row = { ...answer().data[9]!, offer_type: type, hp_price_weekend: '0.19500' };
+    const night = key('Synthetic Night Weekend', type);
+    const options = type === 'HC_WEEKEND' ? {} : { offPeakHours: 'CONTRACT' as const };
+    const { data } = imported({ success: true, data: [row] }, night, options);
+    const offPeak = [{ start: '00:00', end: '07:00' }];
+    expect(prices(data!, '2026-09-04', '2026-09-06', {}, offPeak)).toEqual([
+      ['09-04T00:00', '0.15500'],
+      ['09-04T07:00', '0.22500'],
+      ['09-05T00:00', '0.15500'],
+      ['09-05T07:00', '0.19500'],
+    ]);
+  });
+
+  describe('offPeakHours', () => {
+    const NIGHT = key('Synthetic Night Weekend', 'HC_NUIT_WEEKEND');
+    /** Meter hours that contradict those of the offer. */
+    const METER = [{ start: '12:00', end: '15:00' }];
+
+    test('prices the hours the supplier sets, whatever the meter hours', () => {
+      const offPeakHours = [{ start: '23:00', end: '06:00' }];
+      const result = imported(answer(), NIGHT, { offPeakHours });
+      expect(codes(result)).toContain('OFF_PEAK_HOURS_FROM_CALLER');
+      expect(codes(result)).not.toContain('CONTRACT_TIME_BANDS');
+      const expected = [
+        ['09-04T00:00', '0.15500'],
+        ['09-04T06:00', '0.22500'],
+        ['09-04T23:00', '0.15500'],
+        ['09-05T00:00', '0.15500'],
+      ];
+      for (const meter of [METER, undefined]) {
+        expect(prices(result.data!, '2026-09-04', '2026-09-06', {}, meter)).toEqual(expected);
+      }
+      const { data } = imported(answer(), NIGHT, { offPeakHours: 'CONTRACT' });
+      expect(prices(data!, '2026-09-04', '2026-09-05', {}, METER)).toEqual([
+        ['09-04T00:00', '0.22500'],
+        ['09-04T12:00', '0.15500'],
+        ['09-04T15:00', '0.22500'],
+      ]);
+    });
+
+    test('refuses a night offer whose hours nobody states', () => {
+      const result = imported(answer(), NIGHT);
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(codes(result)).toEqual(['OFFER_HOURS_NOT_STATED']);
+    });
+
+    test.each([
+      ['METER'],
+      [[]],
+      [[{ start: '23:00' }]],
+      [[{ start: '6:00', end: '07:00' }]],
+      [[{ start: '24:00', end: '06:00' }]],
+      [[{ start: '06:00', end: '06:00' }]],
+      [
+        [
+          { start: '22:00', end: '06:00' },
+          { start: '05:00', end: '07:00' },
+        ],
+      ],
+      [
+        [
+          { start: '00:00', end: '12:00' },
+          { start: '12:00', end: '24:00' },
+        ],
+      ],
+    ])('refuses the hours %j', (offPeakHours) => {
+      const result = imported(answer(), NIGHT, { offPeakHours: offPeakHours as never });
+      expect(codes(result)).toEqual(['INVALID_OFF_PEAK_HOURS_OPTION']);
+    });
+
+    test('refuses the option for a type whose hours it does not set', () => {
+      const result = imported(answer(), PEAK, { offPeakHours: 'CONTRACT' });
+      expect(codes(result)).toEqual(['INVALID_OFF_PEAK_HOURS_OPTION']);
+    });
+  });
+
+  test('repeats the seasons every year without a new row', () => {
+    const { data } = imported(answer(), key('Synthetic Flat Seasons', 'SEASONAL'));
+    for (const year of [2026, 2029]) {
+      expect(prices(data!, `${year}-10-31`, `${year}-11-02`)).toEqual([
+        ['10-31T00:00', '0.16500'],
+        ['11-01T00:00', '0.23500'],
+      ]);
+    }
+  });
+
+  test('ends an EJP peak at 01:00 the next day', () => {
+    const { data } = imported(answer(), key('Synthetic EJP', 'EJP', 9));
+    const days = { '2026-12-01': 'PEAK', '2026-12-02': 'NORMAL' };
+    expect(prices(data!, '2026-12-01', '2026-12-03', days)).toEqual([
+      ['12-01T07:00', '0.90000'],
+      ['12-02T00:00', '0.90000'],
+      ['12-02T01:00', '0.16500'],
+      ['12-02T07:00', '0.16500'],
+      ['12-03T00:00', '0.16500'],
+    ]);
+  });
+
+  test('reads the dearer Option Flex prices as the Sobriété ones, whatever their season name', () => {
+    const flex = key('Synthetic Weekend - Option Flex', 'SEASONAL');
+    const day = { '2026-12-01': 'SOBRIETE' };
+    const expected = [
+      ['12-01T00:00', '0.25500'],
+      ['12-01T08:00', '0.80000'],
+      ['12-01T13:00', '0.25500'],
+      ['12-01T18:00', '0.80000'],
+      ['12-01T20:00', '0.25500'],
+    ];
+    const swapped = {
+      hc_price_winter: '0.25500',
+      hp_price_winter: '0.80000',
+      hc_price_summer: '0.14500',
+      hp_price_summer: '0.20500',
+    };
+    for (const edit of [{}, swapped]) {
+      const result = withRow(flex, edit);
+      expect(prices(result.data!, '2026-12-01', '2026-12-02', day)).toEqual(expected);
+      // Announced days, not seasons, and a "Bonus" day whose reward is unknown.
+      expect(result.status).toBe('PARTIAL');
+      expect(codes(result)).toContain('BONUS_DAY_REWARD_NOT_STATED');
+      const { calendarReferences, versions } = result.data!.plan;
+      expect(calendarReferences.map(({ calendarId }) => calendarId)).toEqual(['FR_ZEN_FLEX']);
+      for (const { conditions } of versions[0]!.componentGroups[0]!.elements) {
+        expect(conditions?.calendarValue?.calendarId).toBe('FR_ZEN_FLEX');
+        expect(conditions?.yearlyPeriods).toBeUndefined();
+      }
+    }
+    const same = withRow(flex, { hp_price_winter: '0.8' });
+    expect(codes(same)).toEqual(['AMBIGUOUS_DAY_TYPES']);
+  });
+
+  test('refuses a seasonal offer with a price for announced days', () => {
+    const result = imported(answer(), key('Synthetic Peak Days', 'SEASONAL'));
+    expect(codes(result)).toEqual(['PEAK_DAYS_NOT_STATED']);
   });
 
   test('leaves the supplier unset until the caller names it', () => {
@@ -272,7 +460,7 @@ describe('importMyElectricalDataOffer', () => {
     expect(withRow(BASE, { night_price: null }).status).toBe('LOSSLESS');
   });
 
-  test.each(['constructor', '__proto__', 'EJP', 'SEASONAL'])(
+  test.each(['constructor', '__proto__', 'NIGHT_ONLY'])(
     'refuses the offer type %s',
     (offerType) => {
       const row = { ...answer().data[0]!, offer_type: offerType };
