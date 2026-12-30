@@ -1,0 +1,129 @@
+{
+  "component": "importer/myelectricaldata",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "myelectricaldata",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/myelectricaldata/manifest.json",
+  "claims": {
+    "calendar-references": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/tempo",
+        "conversion/option-flex",
+        "conversion/ejp",
+        "conversion/stated-conventions"
+      ]
+    },
+    "calendar-value-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
+    },
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/peak-off-peak",
+        "conversion/night-and-weekend",
+        "conversion/seasons-and-off-peak"
+      ]
+    },
+    "currency": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions", "conversion/stated-conventions"]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": [
+        "conversion/weekend",
+        "conversion/night-and-weekend",
+        "conversion/weekend-and-public-holidays",
+        "conversion/night-hours-of-the-offer"
+      ]
+    },
+    "decimal-scale": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-versions", "conversion/closed-within-a-day"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/closed-within-a-day",
+        "conversion/weekend",
+        "conversion/seasons-and-off-peak",
+        "conversion/option-flex",
+        "refusal/unsupported-offer-type",
+        "refusal/peak-days-not-stated",
+        "conversion/weekend-and-public-holidays",
+        "refusal/offer-hours-not-stated"
+      ]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/base-versions",
+        "conversion/peak-off-peak",
+        "conversion/tempo",
+        "conversion/flat-seasons",
+        "conversion/ejp",
+        "conversion/stated-conventions"
+      ]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "public-holiday-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekend-and-public-holidays"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "refusal/unsupported-offer-type",
+        "refusal/peak-days-not-stated",
+        "refusal/missing-offer",
+        "refusal/offer-hours-not-stated"
+      ]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions", "refusal/missing-offer"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions"]
+    },
+    "tariff-day-start": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/ejp"]
+    },
+    "time-windows": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/tempo",
+        "conversion/option-flex",
+        "conversion/ejp",
+        "conversion/stated-conventions",
+        "conversion/night-hours-of-the-offer"
+      ]
+    },
+    "time-zones": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-versions", "conversion/stated-conventions"]
+    },
+    "yearly-period-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/seasons-and-off-peak", "conversion/flat-seasons"]
+    }
+  }
+}

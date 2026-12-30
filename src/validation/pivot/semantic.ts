@@ -1,6 +1,7 @@
 import type { CalendarObservationSnapshotDocument } from '../../domain/calendar-observation-snapshot.ts';
 import type { Contract } from '../../domain/contract.ts';
 import type { ConversionReport } from '../../domain/conversion-report.ts';
+import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
@@ -24,6 +25,8 @@ import {
   exclusiveSubscriptionRule,
   groupIdRule,
   planTimeWindowRule,
+  planYearlyPeriodRule,
+  publicHolidayConditionRule,
   requiredExtensionsRule,
   subscriptionConditionRule,
   versionIdRule,
@@ -42,6 +45,7 @@ import {
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
 } from './semantic/report-schedule-rules.ts';
+import { publicHolidayCoverageRule } from './semantic/public-holiday-rules.ts';
 import { conflictingDayRule, observationCalendarRule } from './semantic/snapshot-rules.ts';
 import type { PivotDocumentKind, PivotDocuments } from './validate-document.ts';
 
@@ -64,6 +68,7 @@ export interface PivotSemanticInput {
   readonly plan?: TariffPlan;
   readonly contract?: Contract;
   readonly snapshot?: CalendarObservationSnapshotDocument;
+  readonly publicHolidayCalendar?: PublicHolidayCalendar;
   readonly schedule?: ResolvedScheduleDocument;
   readonly report?: ConversionReport;
 }
@@ -90,9 +95,11 @@ const DOCUMENT_RULES: {
     calendarReferenceIdRule,
     calendarValueRule,
     planTimeWindowRule,
+    planYearlyPeriodRule,
     subscriptionConditionRule,
     componentDimensionRule,
     exclusiveSubscriptionRule,
+    publicHolidayConditionRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [
@@ -101,6 +108,7 @@ const DOCUMENT_RULES: {
     observationCalendarRule,
     conflictingDayRule,
   ],
+  'public-holiday-calendar': [specVersionRule, publicHolidayCoverageRule],
   'resolved-schedule': [
     specVersionRule,
     timeZoneRule,
@@ -146,8 +154,8 @@ const checkDocument = <K extends PivotDocumentKind>(
 
 /**
  * Checks the given documents against the semantic rules. Returns every
- * violation, documents in the order plan, contract, snapshot, schedule,
- * report, then the cross-document rules; an empty list means none.
+ * violation, documents in the order plan, contract, snapshot, public
+ * holiday calendar, schedule, report, then the cross-document rules; an empty list means none.
  *
  * No usage period is given, so a rule about the versions effective during a period checks every
  * version of the plan: ETP-SEM-016 may report a version that `resolvePlan`,
@@ -162,6 +170,7 @@ export function validatePivotSemantics(
     ...checkDocument('tariff-plan', input.plan, options),
     ...checkDocument('contract', input.contract, options),
     ...checkDocument('calendar-observation-snapshot', input.snapshot, options),
+    ...checkDocument('public-holiday-calendar', input.publicHolidayCalendar, options),
     ...checkDocument('resolved-schedule', input.schedule, options),
     ...checkDocument('conversion-report', input.report, options),
     ...CROSS_DOCUMENT_RULES.flatMap(({ document, run }) =>

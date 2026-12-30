@@ -54,7 +54,11 @@
     },
     "resolved-subscriptions": {
       "status": "UNSUPPORTED",
-      "evidence": ["export/subscription"]
+      "evidence": [
+        "export/subscription",
+        "export/subscription-per-hour",
+        "export/subscription-per-connected-hour"
+      ]
     },
     "schedule-gaps": {
       "status": "UNSUPPORTED",

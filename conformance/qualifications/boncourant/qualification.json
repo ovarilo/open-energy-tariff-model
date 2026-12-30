@@ -398,16 +398,33 @@
           "material": false,
           "evidence": ["dataset-page", "household-file"],
           "evidenceGaps": ["not compared with a supplier document"],
-          "mapping": "The file lists such offers without an energy price; the importer refuses them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "OETM carries these prices; the file lists such offers without an energy price, and the importer refuses them",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "Yearly seasons and holidays are not carried.",
-              "issues": [131, 135]
+              "layer": "IMPORTER",
+              "detail": "The files hold no such prices, so nothing is imported.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-weekday-holiday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/fixed-window-before-contract-bands"
+            }
+          ]
         }
       ],
       "importCases": [],

@@ -1,0 +1,88 @@
+{
+  "specVersion": "0.1",
+  "id": "subscription-with-public-holiday",
+  "name": "subscription-with-public-holiday",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "publicHolidayCalendarId": "FR",
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "weekday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2100"
+                }
+              ]
+            },
+            {
+              "id": "weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            },
+            {
+              "id": "weekday-holiday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "conditions": {
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "subscription-with-public-holiday",
+    "licence": "CC0-1.0"
+  }
+}

@@ -16,12 +16,35 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
+  one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
+  do not change, and those that follow announced days, such as Tempo, keep their date ranges.
+
 ### Added
 
 - Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
   `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
   tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed
   weekly reading have no price and every import is `PARTIAL` ([docs/sources/boncourant.md](docs/sources/boncourant.md)).
+- Add an estimate of the subscriptions to the OCPI export, when the caller gives the hours expected
+  per month and whether they are hours of charging or of connection (`subscriptionSpread`): every
+  element then has an hourly price. It is annualized and does not recover the exact amount of a
+  month, so each subscription is still reported (RFC §7.5,
+  [docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md#subscription-per-hour)).
+- Price public holidays: the optional condition `publicHoliday` (`HOLIDAY` or `NOT_HOLIDAY`) reads
+  the calendar named by the plan's new `publicHolidayCalendarId`. The dates come in a new document,
+  the public holiday calendar, given to `resolvePlan` as `publicHolidayCalendars`; a date it does
+  not cover is a `MISSING_PUBLIC_HOLIDAY_CALENDAR` gap, never an ordinary day (RFC §4.6, §6.4,
+  ETP-SEM-030 and 031). A consumer of an earlier revision refuses a plan that uses it; plans
+  without it are unchanged ([#135](https://github.com/ovarilo/open-energy-tariff-model/issues/135)).
+- Read the French public holidays published by Etalab, Alsace-Moselle included, as public holiday
+  calendars (`readEtalabPublicHolidays`,
+  [docs/sources/public-holidays.md](docs/sources/public-holidays.md)).
+- Price a season that recurs every year: the optional condition `yearlyPeriods` lists half-open
+  `MM-DD` ranges, which may run over the end of the year and are read on the local date (RFC §3.3,
+  §4.6, §7.2). A period whose bounds are the same day is refused (ETP-SEM-029). A consumer of an
+  earlier revision refuses a plan that uses it; plans without it are unchanged
+  ([#131](https://github.com/ovarilo/open-energy-tariff-model/issues/131)).
 - Carry quarterly and half-yearly subscriptions (`QUARTER`, `HALF_YEAR`) and an optional
   `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
   §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys
@@ -37,6 +60,14 @@
   documents and the right to republish adapted data; the report is generated with the
   compatibility matrix. The French regulated tariffs published by the CRE are the first record
   ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
+- Import the offers of the MyElectricalData catalogue, with their price history, as a tariff plan
+  and contract (`importMyElectricalDataOffer`): single price, peak/off-peak, Tempo, weekend,
+  seasonal, Option Flex and EJP. What the rows leave unsaid is reported; the caller can state how a
+  weekend offer prices public holidays (`weekendScope`). Offers with a price for announced peak days
+  are refused, and so are night offers when the caller does not state whose off-peak hours they
+  follow (`offPeakHours`). The `conventions` an answer states replace the assumptions, and the
+  document a row was read from is kept when it is named
+  ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
   observations resolve it ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#day-calendars)).

@@ -1,0 +1,258 @@
+# MyElectricalData offers → OETM 0.1 mapping
+
+Status: implemented by `src/importers/myelectricaldata/`. It reads every offer type of the public
+catalogue. It refuses only the offers with a price for announced peak days, and the night offers
+whose hours the caller does not state.
+Gaps: [docs/research/gaps/myelectricaldata.md](../research/gaps/myelectricaldata.md).
+Qualification of the source:
+[qualification.json](../../conformance/qualifications/myelectricaldata/qualification.json).
+
+## Source
+
+|                         |                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Project                 | https://github.com/MyElectricalData/myelectricaldata_new                                                                              |
+| Rows pinned at          | `79eeddfab30b2e38928af9718ffa6d99f64cddaa` (2026-12-29): the fields of a row and what they mean                                       |
+| `conventions` pinned at | `a9dad2f1a21c992695d9dce86b7bbbaa2238dfd1` (2026-12-30): the member added beside `data`                                               |
+| Input format            | The JSON answer of `GET /api/energy/offers`, `{ success, conventions, data: [offer, …] }`; `?include_history=true` adds the past rows |
+| Code licence            | Apache-2.0 (`LICENSE`)                                                                                                                |
+| Data licence            | Not stated; asked upstream in [#295](https://github.com/MyElectricalData/myelectricaldata_new/issues/295)                             |
+| Format id               | `myelectricaldata/energy-offers` (`MYELECTRICALDATA_OFFERS_FORMAT`)                                                                   |
+
+`importMyElectricalDataOffer(answer, key, options)` reads one offer at one subscribed power from the
+already parsed answer. It does no I/O, runs no upstream code, and no catalogue data is copied here.
+
+## Inputs besides the answer
+
+| Input                                                         | Req. | Rule                                                                                                                                                                                          |
+| ------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key.providerId`, `key.name`, `key.offerType`, `key.powerKva` | yes  | Select the rows; every row that matches is one version. An incomplete key is `INVALID_OFFER_KEY`, no matching row is `MISSING_OFFER`.                                                         |
+| `key.formerNames`                                             | no   | Earlier names of the same offer. See [Renamed offers](#renamed-offers).                                                                                                                       |
+| `providerName`                                                | no   | The rows name the supplier only by an id; the name is in `GET /api/energy/providers`. Without it `plan.provider` is unset, with the `ASSUMPTION` `PROVIDER_NAME_NOT_STATED`.                  |
+| `weekendScope`                                                | no   | Weekend offers only: on which days the weekend prices apply. See [Weekend prices](#weekend-prices). Anything else is `INVALID_WEEKEND_SCOPE_OPTION`.                                          |
+| `offPeakHours`                                                | no   | `HC_NUIT_WEEKEND` only, and required there: `'CONTRACT'`, or the off-peak windows the supplier sets. See [Weekend prices](#weekend-prices). Anything else is `INVALID_OFF_PEAK_HOURS_OPTION`. |
+| `licence`                                                     | no   | Terms of the data. Without it the plan states that none is known.                                                                                                                             |
+| `uri`, `retrievedAt`                                          | no   | Copied to `provenance` once checked.                                                                                                                                                          |
+
+## Field mapping
+
+| Upstream                                                                                                                                 | OETM 0.1                                                                                         | Notes                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `provider_id`, `name`, `offer_type`, `power_kva`                                                                                         | `plan.id`, `provenance.sourceId`                                                                 | `<provider_id>/<name>/<offer_type>/<power>kVA`, each part percent-encoded.                                            |
+| `name`                                                                                                                                   | `plan.name`                                                                                      |                                                                                                                       |
+| `power_kva`                                                                                                                              | `parameters.subscribedPowerKva` of each version and of the contract                              |                                                                                                                       |
+| `valid_from`, `valid_to`                                                                                                                 | `versions[].effective`                                                                           | See [Validity](#validity).                                                                                            |
+| `subscription_price`                                                                                                                     | group `subscription-group`, `SUBSCRIPTION`, `period: MONTH`                                      | Proration is not stated.                                                                                              |
+| `base_price`                                                                                                                             | group `energy-group`, element `energy`                                                           |                                                                                                                       |
+| `hc_price`, `hp_price`                                                                                                                   | elements `energy-off-peak`, `energy-peak`, by contract time band                                 | The hours come from `Contract.parameters.offPeakWindows`: `ASSUMPTION` `CONTRACT_TIME_BANDS`.                         |
+| `tempo_<colour>_hc`, `tempo_<colour>_hp`                                                                                                 | elements `energy-<colour>-off-peak`, `energy-<colour>-peak`, by value of the `FR_TEMPO` calendar | See [Tempo](#tempo).                                                                                                  |
+| `base_price`, `base_price_weekend`; `hc_price_weekend`, `hp_price_weekend`                                                               | elements `energy-weekday…`, `energy-weekend…`, by `daysOfWeek`                                   | See [Weekend prices](#weekend-prices).                                                                                |
+| `hc_price_<season>`, `hp_price_<season>`                                                                                                 | elements `energy-<season>…`, by `yearlyPeriods`; for Option Flex, by day type                    | See [Seasons](#seasons) and [Option Flex](#option-flex).                                                              |
+| `ejp_normal`, `ejp_peak`                                                                                                                 | elements by value of the `FR_EJP` calendar                                                       | See [EJP](#ejp).                                                                                                      |
+| `peak_day_price`                                                                                                                         | —                                                                                                | Set: refused, `PEAK_DAYS_NOT_STATED`; the rows state neither the days nor their hours.                                |
+| `hc_schedules`                                                                                                                           | —                                                                                                | Set: refused, `OFFER_HOURS`. No row set it on 2026-12-29.                                                             |
+| `id`, `name`, `description`, `offer_url`, `price_updated_at`, `created_at`, `is_active`, `source_url`, `source_read_on`, `source_sha256` | extension `MYELECTRICALDATA_EXTENSION`, per version                                              | Verbatim, not required. `is_active` is not read: past rows carry `true` too. See [Source document](#source-document). |
+| Any other non-null field                                                                                                                 | —                                                                                                | Refused, `UNEXPECTED_FIELD`: a price of another offer type, or a field added since the pin.                           |
+
+Prices are decimal strings and are kept digit for digit. A JSON number, a sign, an exponent or a
+missing price is refused.
+
+### Source document
+
+`source_url`, `source_read_on` and `source_sha256` name the document a row was read from, the day it
+was read (Paris date, no time) and its SHA-256. The maintainer announced them on 2026-12-30 in
+[#295](https://github.com/MyElectricalData/myelectricaldata_new/issues/295); they are not in the
+pinned revision, and are `null` when unknown. A set value must be an absolute URI, a real
+`YYYY-MM-DD` date and 64 lowercase hexadecimal digits, or the import is refused
+(`MALFORMED_FIELD`). The hash is what the source asserts: the importer does not fetch the document, so
+it proves nothing until someone downloads it and compares. They stay in the extension, one set per version: `plan.provenance` describes
+the answer, has no hash, and is one for the whole plan (#95).
+
+### Stated conventions
+
+Since [`a9dad2f`](https://github.com/MyElectricalData/myelectricaldata_new/commit/a9dad2f1a21c992695d9dce86b7bbbaa2238dfd1)
+the answer has a `conventions` member beside `data`, which this mapping reads at that revision and not
+at the one of the rows. The importer compares it with what it applies:
+
+| `conventions`                                 | Applied                |
+| --------------------------------------------- | ---------------------- |
+| `currency`                                    | `EUR`                  |
+| `price_basis`                                 | `TAX_INCLUDED`         |
+| `subscription_price_period`                   | `MONTH`                |
+| `energy_price_unit`                           | `kWh`                  |
+| `time_zone`                                   | `Europe/Paris`         |
+| `tempo.day_starts_at`, `tempo.off_peak_hours` | `06:00`, `22:00-06:00` |
+
+These are declarations of the catalogue about all its rows. `price_basis: TAX_INCLUDED` says how the
+maintainer means the prices, not that each offer was checked against its supplier's price list.
+
+What the answer states is no longer reported as an assumption. Another value, or a convention the
+importer does not know, is refused with `UNSUPPORTED_CONVENTION`, since it may change what a price
+means. `tempo` is read for a Tempo offer only. An answer without `conventions`, or a `null` one, is
+read as below.
+
+### Context the format fixes
+
+An answer without `conventions` does not state these; the format does
+([ADR 0004](../adr/0004-importer-policy-for-unstated-context.md)). Each is an `ASSUMPTION`.
+
+| Context     | Value          | Upstream                                                                                                                                                                                                |
+| ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time zone   | `Europe/Paris` | [`offer_grids.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/offer_grids.py) dates a price list at midnight in Paris |
+| Currency    | `EUR`          | [`energy_provider.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/models/energy_provider.py): €/month and €/kWh                |
+| Price basis | `TAX_INCLUDED` | [offers guide](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/README.md): every price is TTC                            |
+
+### Validity
+
+A row starts at midnight in Paris and ends at 23:59:59, the last second of its last day, so
+`effective.to` is the next day. Two other cases occur:
+
+- a row that ends when it starts never applied: it is a correction to ignore, as the maintainer
+  [confirmed](https://github.com/MyElectricalData/myelectricaldata_new/issues/295#issuecomment-8217643504).
+  It gives no version, with the `ASSUMPTION` `ROW_NEVER_EFFECTIVE`. A row that ends before it starts
+  is refused (`MALFORMED_FIELD`);
+- a row closed during a day: OETM versions change at local midnight, so only the whole days are
+  kept and the result is `PARTIAL` with `EFFECTIVE_DATES`.
+
+An offer with no whole day left is refused (`NO_EFFECTIVE_VERSION`), and so are rows that overlap
+(`OVERLAPPING_VERSIONS`). A period no row covers stays a gap at resolution.
+
+### Renamed offers
+
+The catalogue has no offer id that survives a new name: the EDF Tempo rows were named "Tarif Bleu"
+until August 2026 and are named "Tempo" since. The importer never merges two names by itself. The
+caller lists the earlier ones in `key.formerNames`: the rows then form one plan, with the
+`ASSUMPTION` `FORMER_NAME_FROM_CALLER`, the id of the current name, and the name of each row in the
+extension. Without it, a Tempo offer whose supplier has rows under another name at the same power
+says so with `OTHER_TEMPO_NAMES`. A former name without a row is `FORMER_NAME_NOT_FOUND`.
+
+### Offers known to be incomplete
+
+TotalEnergies' Charge'Heures has a super off-peak price that the catalogue leaves out, so its rows
+look like complete `HC_HP` rows. The importer knows the offer by its name and reports `MISSING_DATA`
+`KNOWN_MISSING_PRICE`: the plan is `PARTIAL` and must not be used for billing. Another offer with
+the same defect would not be recognised (GAP-001).
+
+### Tempo
+
+The rows give six prices and no hours. MyElectricalData itself prices off-peak from 22:00 to 06:00
+and starts the Tempo day at 06:00
+([`home_assistant.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py)); the importer does
+the same, and says so with `TEMPO_HOURS_FROM_FORMAT` unless `conventions` states these hours. Resolving the plan needs the day colours as
+calendar observations; a missing colour is a gap, never a blue day.
+
+### Weekend prices
+
+`BASE_WEEKEND`, `HC_WEEKEND` and `HC_NUIT_WEEKEND` rows state no days. MyElectricalData applies the
+weekend prices on Saturday and Sunday
+([`home_assistant.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py)):
+`ASSUMPTION` `WEEKEND_DAYS_FROM_FORMAT`. Several suppliers also apply them on public holidays, or on
+a weekday the customer chooses, and nothing in a row says so. The plan is therefore `PARTIAL`, with
+`MISSING_DATA` `WEEKEND_SCOPE_NOT_STATED`: a holiday that falls on a weekday is priced as a weekday.
+
+A caller who has read the terms of the offer states them with `weekendScope`, and the loss becomes
+the `ASSUMPTION` `WEEKEND_SCOPE_FROM_CALLER`:
+
+| `weekendScope`                                                        | Weekend prices apply on                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `{ days: 'SATURDAY_SUNDAY_HOLIDAYS', publicHolidayCalendarId: 'FR' }` | Saturday, Sunday and the holidays of that calendar; elements `energy-holiday…` |
+| `{ days: 'SATURDAY_SUNDAY' }`                                         | Saturday and Sunday; a public holiday is priced like any other day             |
+| absent                                                                | Saturday and Sunday, with the loss above                                       |
+
+Another shape, an unknown member included, is refused: a misspelt calendar must not read as "no
+holiday". The option holds for every version of the plan, so the terms have to be the same over its
+whole history.
+
+Resolving a plan that names a calendar needs its dates: see
+[public-holidays.md](public-holidays.md), which also says which calendar French suppliers mean.
+A weekday chosen by the customer is not carried (#21). Never use the option for such an offer, EDF's
+Zen Week-End Plus for one: it would hide that the chosen day is missing.
+
+When both weekend prices are the same, one element covers the whole weekend and needs no hours.
+Otherwise, and on weekdays, the peak and off-peak hours depend on the type:
+
+- `HC_WEEKEND`: those of the meter, from the contract, as the maintainer
+  [says](https://github.com/MyElectricalData/myelectricaldata_new/issues/295#issuecomment-8217643504)
+  of EDF's Zen Week-End.
+- `HC_NUIT_WEEKEND`: the type covers offers with different rules, and nothing in a row tells them
+  apart. Enercoop's FlexiWatt Nuit & Week-end is off-peak from 23:00 to 06:00 whatever the meter
+  says; OHM's offer follows the meter by default. The caller states the rule of the offer with
+  `offPeakHours`, and the plan says so with the `ASSUMPTION` `OFF_PEAK_HOURS_FROM_CALLER`:
+  `[{ start: '23:00', end: '06:00' }]` puts these hours in the plan, whatever the contract holds;
+  `'CONTRACT'` leaves them to the contract. Without it the import is refused, `MISSING_DATA`
+  `OFFER_HOURS_NOT_STATED`: hours of the meter would give wrong prices.
+
+### Seasons
+
+`SEASONAL` rows have winter and summer prices and no dates. MyElectricalData takes November to March
+as winter and April to October as summer
+([`seasonal.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/offers/seasonal.py)), which
+become `yearlyPeriods`: `ASSUMPTION` `SEASON_DATES_FROM_FORMAT`. No new row is needed for the next
+year.
+
+When peak and off-peak prices differ, the hours come from the contract, the same every day. Some
+offers set their own hours, by season, or make weekends off-peak, and the rows do not say which: the
+plan is `PARTIAL` with `MISSING_DATA` `SEASONAL_HOURS_NOT_STATED`.
+
+### Option Flex
+
+EDF's Option Flex has announced day types, not seasons, but the catalogue files its prices under the
+season names of a `SEASONAL` row. The importer follows MyElectricalData, which knows the option by
+its name and reads the set with the dearer peak price as that of the "Sobriété" days, with peak hours
+from 08:00 to 13:00 and from 18:00 to 20:00 every day
+([`home_assistant.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py),
+[`tariff.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/tariff.py)):
+`ASSUMPTION` `ZEN_FLEX_DAYS_FROM_FORMAT`. Two sets with the same peak price are refused
+(`AMBIGUOUS_DAY_TYPES`).
+
+The day types are the values `ECO`, `SOBRIETE` and `BONUS` of a calendar `FR_ZEN_FLEX`. A `BONUS`
+day has the "Éco" prices, and what else it gives is not in the rows: `PARTIAL`, `MISSING_DATA`
+`BONUS_DAY_REWARD_NOT_STATED`. This reading is provisional: the maintainer also confirmed that some
+past rows link to the wrong document, with prices still to check. No provider of these days exists here; the caller supplies them as
+calendar observations.
+
+### EJP
+
+`EJP` rows give a normal and a peak price, without hours. The regulated tariff that the type names
+sets them: the peak price holds on 22 days, from 07:00 to 01:00 the next day
+([CRE, deliberation 2026-147, annex B](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf)).
+The plan uses the calendar `FR_EJP`, whose day starts at 07:00, with the values `NORMAL` and `PEAK`:
+`ASSUMPTION` `EJP_HOURS_FROM_REGULATED_TARIFF`. This is the one place where the importer does not
+follow MyElectricalData, whose simulator applies the peak price from midnight to midnight
+([`ejp.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/offers/ejp.py)).
+
+## Offer types
+
+Offers of the public catalogue on 2026-12-30, history included (4,203 rows, 2,540 offers at one
+power), imported without options by `tests/integration/myelectricaldata-release.test.ts`:
+
+| `offer_type`            | Offers | `LOSSLESS` | `PARTIAL` | `UNSUPPORTED`                     |
+| ----------------------- | ------ | ---------- | --------- | --------------------------------- |
+| `BASE`                  | 1,087  | 1,058      | 20        | 9 (no whole day)                  |
+| `HC_HP`                 | 1,127  | 1,060      | 50        | 17 (no whole day)                 |
+| `TEMPO`                 | 15     | 15         | 0         | 0                                 |
+| `SEASONAL`              | 186    | 36         | 97        | 36 (peak days), 17 (no whole day) |
+| `SEASONAL`, Option Flex | 8      | 0          | 8         | 0                                 |
+| `HC_NUIT_WEEKEND`       | 70     | 0          | 0         | 70 (hours of the offer)           |
+| `BASE_WEEKEND`          | 26     | 0          | 26        | 0                                 |
+| `HC_WEEKEND`            | 16     | 0          | 16        | 0                                 |
+| `EJP`                   | 5      | 0          | 0         | 5 (no whole day)                  |
+
+The 70 `HC_NUIT_WEEKEND` offers are `PARTIAL` once the caller gives `offPeakHours`. The `HC_HP` line
+counts 31 Charge'Heures offers as `PARTIAL` (`KNOWN_MISSING_PRICE`).
+
+The five EJP rows end when they start, so the catalogue holds no EJP price that ever applied. A type
+unknown to the importer is refused with `UNSUPPORTED_OFFER_TYPE`.
+
+`LOSSLESS` means the plan says what the rows say. It does not show that the rows match the
+supplier's price list, nor that they hold every condition of the offer (GAP-001, GAP-002).
+
+## Tests
+
+- `tests/importers/myelectricaldata.test.ts` and `conformance/sources/myelectricaldata/`, on a
+  synthetic answer with invented prices.
+- `tests/integration/myelectricaldata-release.test.ts`, gated by `MYELECTRICALDATA_OFFERS_JSON`:
+  every offer of a downloaded answer gives a valid plan, contract and report or a documented refusal,
+  and `conventions` removes only the assumptions it states. It passed on
+  the public answer of 2026-12-30, which held `conventions` but no `source_*` field yet: run it again
+  when they appear.

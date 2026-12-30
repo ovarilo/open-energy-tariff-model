@@ -51,10 +51,12 @@
     "test:bo4e-release": "BO4E_SCHEMAS_DIR=${BO4E_SCHEMAS_DIR:?set BO4E_SCHEMAS_DIR to src/bo4e_schemas of BO4E-Schemas v202607.1.0} MAKO_DIR=${MAKO_DIR:?set MAKO_DIR to a hupe1980/mako v0.53.0 checkout} vp test run tests/integration/bo4e-release.test.ts",
     "test:cre-source": "CRE_DATA_DIR=${CRE_DATA_DIR:?set CRE_DATA_DIR to a directory holding the downloaded CRE Option_*.csv files} vp test run tests/integration/cre-source.test.ts",
     "test:boncourant-release": "BONCOURANT_HOUSEHOLD_CSV=${BONCOURANT_HOUSEHOLD_CSV:?set BONCOURANT_HOUSEHOLD_CSV to a downloaded offres-particuliers.csv} vp test run tests/integration/boncourant-release.test.ts",
+    "test:etalab-holidays": "ETALAB_HOLIDAYS_DIR=${ETALAB_HOLIDAYS_DIR:?set ETALAB_HOLIDAYS_DIR to data/csv of a clone of etalab/jours-feries-france-data} vp test run tests/integration/etalab-public-holidays.test.ts",
     "test:gladys-release": "GLADYS_CONTRACTS_JSON=${GLADYS_CONTRACTS_JSON:?set GLADYS_CONTRACTS_JSON to a downloaded contracts.json} vp test run tests/integration/gladys-release.test.ts",
     "tempo:live": "bun scripts/tempo-live.ts",
     "tempo:refresh": "bun scripts/tempo-refresh.ts",
     "test:jourtempo": "JOURTEMPO_LIVE=1 vp test run tests/integration/jourtempo.test.ts",
+    "test:myelectricaldata-release": "MYELECTRICALDATA_OFFERS_JSON=${MYELECTRICALDATA_OFFERS_JSON:?set MYELECTRICALDATA_OFFERS_JSON to a downloaded answer of /api/energy/offers?include_history=true} vp test run tests/integration/myelectricaldata-release.test.ts",
     "test:open-energy-tariffs-release": "OPEN_ENERGY_TARIFFS_DIR=${OPEN_ENERGY_TARIFFS_DIR:?set OPEN_ENERGY_TARIFFS_DIR to a clone of botts7/open-energy-tariffs} vp test run tests/integration/open-energy-tariffs-release.test.ts",
     "test:rte": "RTE_LIVE=1 RTE_CLIENT_ID=${RTE_CLIENT_ID:?set RTE_CLIENT_ID and RTE_CLIENT_SECRET of an application subscribed to the RTE Tempo API} RTE_CLIENT_SECRET=${RTE_CLIENT_SECRET:?set RTE_CLIENT_SECRET} vp test run tests/integration/rte-tempo.test.ts",
     "test:tariff-core-release": "TARIFF_CORE_PLAN_JSON=${TARIFF_CORE_PLAN_JSON:?set TARIFF_CORE_PLAN_JSON to a downloaded tariff-core src/tariff_core/data/origin_ergon.json} vp test run tests/integration/tariff-core-release.test.ts"
@@ -67,7 +69,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "typescript": "7.1.2",
-    "vite-plus": "1.11.1"
+    "vite-plus": "1.12.0"
   },
   "engines": {
     "node": ">=26"

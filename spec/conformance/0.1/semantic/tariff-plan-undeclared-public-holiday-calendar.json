@@ -1,0 +1,43 @@
+{
+  "specVersion": "0.1",
+  "id": "undeclared-public-holiday-calendar",
+  "name": "undeclared-public-holiday-calendar",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "weekday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2100"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "undeclared-public-holiday-calendar",
+    "licence": "CC0-1.0"
+  }
+}

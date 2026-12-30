@@ -784,6 +784,37 @@ describe('resolved schedule document', () => {
     expect(result.data?.gaps).toHaveLength(1);
   });
 
+  test.each([
+    ['11-01', '11-01', /^ETP-SEM-029 EMPTY_YEARLY_PERIOD: .*element season/],
+    ['02-30', '04-01', /^Yearly period 02-30 to 04-01 of element season .*MM-DD/],
+    ['04-01', '1-11', /^Yearly period 04-01 to 1-11 of element season .*MM-DD/],
+  ])('refuses the yearly period %s to %s', (from, to, warning) => {
+    const season = element('season', '0.1000', { yearlyPeriods: [{ from, to }] });
+    const result = resolvePlan({
+      plan: local(group('g', 'FIRST_MATCH', season, element('all', '0.3000'))),
+      observations: [],
+      period: DAY,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([expect.stringMatching(warning)]);
+  });
+
+  test.each([
+    ['HOLIDAY', /^ETP-SEM-030 UNDECLARED_PUBLIC_HOLIDAY_CALENDAR: .*holiday/],
+    ['SUNDAY', /^Public holiday condition "SUNDAY" .*not one of HOLIDAY, NOT_HOLIDAY/],
+  ])('refuses the public holiday condition %s of a plan without a calendar', (status, warning) => {
+    const holiday = element('holiday', '0.1000', { publicHoliday: status as 'HOLIDAY' });
+    const result = resolvePlan({
+      plan: local(group('g', 'FIRST_MATCH', holiday, element('all', '0.3000'))),
+      observations: [],
+      period: DAY,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+    expect(result.warnings).toEqual([expect.stringMatching(warning)]);
+  });
+
   describe('subscriptions (§7.5)', () => {
     const fee = (
       id: string,

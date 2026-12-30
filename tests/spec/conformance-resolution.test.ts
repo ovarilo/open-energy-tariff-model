@@ -23,6 +23,7 @@ interface ResolutionCase {
     readonly tariffPlan: string;
     readonly contract?: string;
     readonly observations: readonly string[];
+    readonly publicHolidayCalendars?: readonly string[];
     readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
   };
   readonly consumer?: { readonly implementedExtensions?: readonly string[] };
@@ -48,6 +49,7 @@ const documentsOf = (c: ResolutionCase) => [
   c.input.tariffPlan,
   ...(c.input.contract === undefined ? [] : [c.input.contract]),
   ...c.input.observations,
+  ...(c.input.publicHolidayCalendars ?? []),
   ...('schedule' in c.expect ? [c.expect.schedule] : []),
 ];
 

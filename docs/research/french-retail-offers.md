@@ -19,15 +19,16 @@ quotes no price: the documents carry no reuse licence.
   by an [importer](../sources/boncourant.md). No price was compared with a
   supplier document, and the professional rows were not downloaded.
 - **MyElectricalData** (derived): documentation and scraper code at commit
-  `b911dbf`. No running server was queried.
+  `b911dbf`. Its public offers answer was read later, on 2026-12-29, for the
+  [importer](../sources/myelectricaldata.md); no price was compared.
 - **CRE** (primary): the regulated tariffs of the
   [first record](../../conformance/qualifications/cre-trve/qualification.json),
   not read again.
 
 This is not a verified survey of the market. It establishes which mechanisms the
 suppliers describe, not that a grid was captured faithfully: no supplier file is
-pinned, no price was compared between two sources, and no importer reads a
-supplier document.
+pinned, no price was compared between two sources, and only the MyElectricalData and
+Boncourant datasets have an importer; no importer reads a supplier document.
 
 ## Semantic coverage
 
@@ -47,9 +48,9 @@ grid can be written as a version, without the rule that gives the next one.
 | Super off-peak window and contract hours | TotalEnergies                     | yes        | `resolution/fixed-window-before-contract-bands`                                                                   |
 | Supply, network and levies added        | ENGIE                              | yes        | `resolution/supply-network-and-levy-groups`; plans of two parties do not compose, #133                            |
 | Price indexed on the regulated tariff   | TotalEnergies, Mint, ENGIE         | dated only | no relative price, #140                                                                                           |
-| Winter and summer prices every year     | Octopus, ENGIE network options     | dated only | `resolution/seasons-as-dated-versions`; no yearly rule, #131                                                      |
+| Winter and summer prices every year     | Octopus, ENGIE network options     | yes | `resolution/yearly-periods-next-year`                                                      |
 | Weekday chosen by the customer          | EDF                                | partly     | one plan per choice; no choice in the contract, #21                                                               |
-| Public holidays priced as weekends      | EDF                                | no         | #135                                                                                                              |
+| Public holidays priced as weekends      | EDF                                | yes        | `resolution/public-holidays-weekday-holiday`                                                                                                              |
 | Term counted from the start of contract | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | versions have calendar dates only, #21                                                                            |
 | Tax changes during a guaranteed price   | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | no tax rates, #84                                                                                                 |
 | Conditional bill credits                | Mint                               | no         | #208                                                                                                      |
@@ -64,7 +65,7 @@ No family is `GO`. Four questions are answered apart:
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Can OETM carry the offer?         | Yes for the regulated tariffs and the three-band offer. Every other family has at least one material mechanism that OETM does not carry.   |
 | Was the source read completely?   | No. The regulated tariffs come closest. Supplier grids were read as text without a file hash; derived prices were not compared.            |
-| Is there a tested import?         | Only for the Boncourant household file, and always with losses: it gives no validity, price type or conditions.                            |
+| Is there a tested import?         | Only for the two derived sources. The Boncourant import always has losses: the file gives no validity, price type or conditions.          |
 | May a catalogue republish it?     | Not established. The CRE allows reproduction of its data unmodified only; no supplier document gives a right; the Boncourant agreement was not seen. |
 
 Before a family can move to `GO`, its documents must be kept with their hash, the

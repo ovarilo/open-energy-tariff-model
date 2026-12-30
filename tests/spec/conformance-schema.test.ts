@@ -15,6 +15,7 @@ const documentSchemas = [
   'tariff-plan',
   'contract',
   'calendar-observation-snapshot',
+  'public-holiday-calendar',
   'resolved-schedule',
   'conversion-report',
 ] as const;

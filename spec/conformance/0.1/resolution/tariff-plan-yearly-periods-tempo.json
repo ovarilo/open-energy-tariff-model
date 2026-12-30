@@ -1,0 +1,78 @@
+{
+  "specVersion": "0.1",
+  "id": "yearly-periods-tempo",
+  "name": "yearly-periods-tempo",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "FR_TEMPO",
+      "dayStartsAt": "06:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "yearly-periods-tempo@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "red-winter",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.7000"
+                }
+              ]
+            },
+            {
+              "id": "red-summer",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "yearly-periods-tempo",
+    "licence": "CC0-1.0"
+  }
+}

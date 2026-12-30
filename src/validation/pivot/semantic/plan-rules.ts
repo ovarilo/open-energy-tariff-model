@@ -6,7 +6,7 @@ import { duplicateViolations, violation } from './helpers.ts';
 /**
  * Semantic rules checked on a tariff plan alone (§13): required extensions,
  * identifiers, effective ranges, calendar references and values, time
- * windows, subscription conditions and dimensions within an element.
+ * windows, yearly periods, public holidays, subscription conditions and dimensions within an element.
  */
 
 /** ETP-SEM-002: every required namespace is one the consumer implements (§11). */
@@ -169,10 +169,42 @@ export const planTimeWindowRule: DocumentRule<TariffPlan> = (plan) =>
     emptyTimeWindows(element.conditions?.timeWindows ?? [], [...at, 'conditions', 'timeWindows']),
   );
 
+/** ETP-SEM-029: the bounds of a yearly period differ. */
+export const planYearlyPeriodRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element, at }) =>
+    (element.conditions?.yearlyPeriods ?? []).flatMap(({ from, to }, p) =>
+      from !== to
+        ? []
+        : [
+            violation(
+              'ETP-SEM-029',
+              [...at, 'conditions', 'yearlyPeriods', p],
+              `yearly period ${from} to ${to} is empty: its bounds are the same day`,
+            ),
+          ],
+    ),
+  );
+
+/** ETP-SEM-030: a plan with a `publicHoliday` condition names its public holiday calendar. */
+export const publicHolidayConditionRule: DocumentRule<TariffPlan> = (plan) =>
+  plan.publicHolidayCalendarId !== undefined
+    ? []
+    : elementsOf(plan).flatMap(({ element, at }) =>
+        element.conditions?.publicHoliday === undefined
+          ? []
+          : [
+              violation(
+                'ETP-SEM-030',
+                [...at, 'conditions', 'publicHoliday'],
+                'the plan names no publicHolidayCalendarId',
+              ),
+            ],
+      );
+
 /**
  * ETP-SEM-013: an element holding a SUBSCRIPTION component has no
- * condition at all (`calendarValue`, `daysOfWeek`, `timeWindows`,
- * `contractTimeBand`). Any present member counts, so a condition added to
+ * condition at all (`calendarValue`, `yearlyPeriods`, `daysOfWeek`,
+ * `timeWindows`, `publicHoliday`, `contractTimeBand`). Any present member counts, so a condition added to
  * §4.6 later is covered without listing it here; `{}` is no condition.
  */
 export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>

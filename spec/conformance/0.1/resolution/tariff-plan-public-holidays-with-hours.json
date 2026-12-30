@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "id": "public-holidays-with-hours",
+  "name": "public-holidays-with-hours",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "publicHolidayCalendarId": "FR",
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "weekday-holiday-off-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "HOLIDAY",
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1000"
+                }
+              ]
+            },
+            {
+              "id": "other",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "public-holidays-with-hours",
+    "licence": "CC0-1.0"
+  }
+}

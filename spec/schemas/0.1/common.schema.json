@@ -29,6 +29,11 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
       "format": "date"
     },
+    "monthDay": {
+      "description": "Day of the year without a year, MM-DD, from 01-01 to 12-31; 02-29 is allowed.",
+      "type": "string",
+      "pattern": "^((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|[12][0-9]))$"
+    },
     "localTime": {
       "description": "Local wall-clock time HH:MM, from 00:00 to 23:59.",
       "type": "string",
@@ -47,6 +52,16 @@
         "end": { "$ref": "#/$defs/localEndTime" }
       },
       "required": ["start", "end"],
+      "additionalProperties": false
+    },
+    "yearlyPeriod": {
+      "description": "Half-open range of local dates [from, to) that recurs every year; it runs over the end of the year when from is later than to.",
+      "type": "object",
+      "properties": {
+        "from": { "$ref": "#/$defs/monthDay" },
+        "to": { "$ref": "#/$defs/monthDay" }
+      },
+      "required": ["from", "to"],
       "additionalProperties": false
     },
     "timeZone": {

@@ -31,7 +31,8 @@ Run the matching real-source suite when touching an importer:
 `test:tariff-core-release` (`TARIFF_CORE_PLAN_JSON`), `test:bo4e-release`
 (`BO4E_SCHEMAS_DIR`, `MAKO_DIR`), `test:open-energy-tariffs-release`
 (`OPEN_ENERGY_TARIFFS_DIR`, a clone at the revision pinned in
-`docs/sources/open-energy-tariffs.md`), see `docs/sources/<source>.md`.
+`docs/sources/open-energy-tariffs.md`), `test:myelectricaldata-release`
+(`MYELECTRICALDATA_OFFERS_JSON`), see `docs/sources/<source>.md`.
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
 `integrations/jourtempo` or `integrations/http`, see
 [docs/tempo-live.md](docs/tempo-live.md).

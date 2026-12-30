@@ -18,6 +18,7 @@ import type { ProrationPolicy, SubscriptionPeriod } from './tariff-plan.ts';
 /** Why a span could not be resolved. */
 export const GAP_REASONS = [
   'MISSING_CALENDAR_VALUE',
+  'MISSING_PUBLIC_HOLIDAY_CALENDAR',
   'NO_EFFECTIVE_VERSION',
   'NO_APPLICABLE_COMPONENT',
   'AMBIGUOUS_COMPONENTS',

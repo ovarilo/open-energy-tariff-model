@@ -20,6 +20,10 @@ import {
   importEnergieIdTariff,
   importBo4e,
   importGladysContract,
+  importMyElectricalDataOffer,
+  type MyElectricalDataImportOptions,
+  type MyElectricalDataOfferKey,
+  myElectricalDataReportSource,
   importOpenEnergyTariffsEntry,
   type OpenEnergyTariffsImportOptions,
   openEnergyTariffsReportSource,
@@ -125,6 +129,21 @@ const openEnergyTariffs: Converter = (document, options) => {
 };
 
 /**
+ * MyElectricalData offers answer to a tariff plan. Options: the offer key
+ * (`providerId`, `name`, `offerType`, `powerKva`) and those of
+ * `importMyElectricalDataOffer`.
+ */
+const myElectricalData: Converter = (document, options) => {
+  const typed = options as unknown as MyElectricalDataOfferKey & MyElectricalDataImportOptions;
+  const result = importMyElectricalDataOffer(document, typed, typed);
+  const { status, findings } = toConversionReport(
+    result,
+    myElectricalDataReportSource(typed, typed),
+  );
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data.plan }) };
+};
+
+/**
  * BO4E `Tarif` or `Tarifpreisblatt`, or a mako productd product, to a tariff
  * plan (`importBo4e` tells them apart). Options: those of `importBo4e`
  * (`planId`, `timeZone`, `priceBasis`, and the optional provenance). The
@@ -218,7 +237,7 @@ const ocpi221Native =
 /**
  * Resolved schedule to an OCPI 2.2.1 Tariff. Options: those of
  * `exportOcpiTariff221` (`countryCode`, `partyId`, `tariffId`, `lastUpdated`,
- * `vatRatePercent`), all strings. A schedule with gaps is refused first, as
+ * `vatRatePercent`, `subscriptionSpread`). A schedule with gaps is refused first, as
  * the Gladys pipeline does. The output is validated in the schedule's zone.
  */
 const ocpi221Export: ScheduleExporter = {
@@ -299,6 +318,7 @@ export const referenceConverters: Readonly<Record<string, Converter>> = {
   'tariff-core': tariffCore,
   energieid: energieId,
   'open-energy-tariffs': openEnergyTariffs,
+  myelectricaldata: myElectricalData,
   bo4e,
   boncourant,
   'ocpi-2.2.1': ocpi221,

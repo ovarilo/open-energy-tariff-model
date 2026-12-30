@@ -653,8 +653,8 @@ function mapComponents(
         'SEASONAL_COMPONENT',
         'UNSUPPORTED_FEATURE',
         `${path}/season`,
-        `Component ${index} applies in season "${String(component['season'])}" only: OETM 0.1 has ` +
-          'no recurring date-range condition, and dropping it would price that season wrongly.',
+        `Component ${index} applies in season "${String(component['season'])}" only: this ` +
+          'importer does not map seasons yet, and dropping it would price that season wrongly.',
       );
     }
     switch (kind) {
@@ -867,8 +867,9 @@ function usagePrice(
 
 /**
  * `holidays.treatment` other than `none` prices public holidays as weekend
- * days (or by an own schedule). OETM 0.1 has no holiday condition, so the
- * import is refused when any energy element selects days.
+ * days (or by an own schedule). This importer does not map them to the
+ * `publicHoliday` condition yet, so the import is refused when any energy
+ * element selects days.
  */
 function checkHolidays(
   obj: Record<string, unknown>,
@@ -890,7 +891,7 @@ function checkHolidays(
       'UNSUPPORTED_FEATURE',
       at('holidays', 'treatment'),
       `Public holidays of ${String(holidays['calendar'])} are priced "${treatment}", and the ` +
-        'version selects prices by weekday: OETM 0.1 has no holiday condition.',
+        'version selects prices by weekday: this importer does not map public holidays yet.',
     );
   }
 }

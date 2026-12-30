@@ -67,12 +67,14 @@ export {
   type DecimalString,
   type LocalDate,
   type LocalTime,
+  type MonthDay,
   type PriceBasis,
   type PriceValue,
   type Provenance,
   type SpecVersion,
   type TariffPlanProvenance,
   type TimeWindow,
+  type YearlyPeriod,
 } from './domain/pivot-common.ts';
 export {
   COMPOSITIONS,
@@ -98,6 +100,12 @@ export {
   type TariffPlanProvider,
   type TariffPlanVersion,
 } from './domain/tariff-plan.ts';
+export {
+  PUBLIC_HOLIDAY_STATUSES,
+  type PublicHoliday,
+  type PublicHolidayCalendar,
+  type PublicHolidayStatus,
+} from './domain/public-holiday-calendar.ts';
 export type { Contract, ContractTerms } from './domain/contract.ts';
 export {
   OBSERVATION_FINDING_CODES,
@@ -196,6 +204,15 @@ export {
   type BoncourantOfferSelection,
 } from './importers/boncourant/index.ts';
 export {
+  MYELECTRICALDATA_EXTENSION,
+  MYELECTRICALDATA_OFFERS_FORMAT,
+  importMyElectricalDataOffer,
+  myElectricalDataReportSource,
+  type MyElectricalDataImport,
+  type MyElectricalDataImportOptions,
+  type MyElectricalDataOfferKey,
+} from './importers/myelectricaldata/index.ts';
+export {
   OPEN_ENERGY_TARIFFS_EXTENSION,
   OPEN_ENERGY_TARIFFS_V1_FORMAT,
   importOpenEnergyTariffsEntry,
@@ -223,6 +240,7 @@ export {
   exportedOcpiEnergyPrice,
   exportOcpiTariff221,
   type OcpiTariffExportOptions,
+  type SubscriptionSpread,
 } from './exporters/ocpi/export-tariff.ts';
 export {
   exportNativeOcpiTariff221,
@@ -249,6 +267,11 @@ export {
   type FetchWithRetryResult,
   type RetryPolicy,
 } from './integrations/http/fetch-with-retry.ts';
+export {
+  ETALAB_PUBLIC_HOLIDAYS_FORMAT,
+  readEtalabPublicHolidays,
+  type EtalabPublicHolidaysOptions,
+} from './integrations/etalab/public-holidays.ts';
 export {
   JOUR_TEMPO_BASE_URL,
   JOUR_TEMPO_SOURCE,

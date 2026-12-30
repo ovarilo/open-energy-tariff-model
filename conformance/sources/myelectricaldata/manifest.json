@@ -1,0 +1,767 @@
+{
+  "manifestVersion": "1.0.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "myelectricaldata",
+    "direction": "import"
+  },
+  "cases": [
+    {
+      "id": "conversion/base-versions",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "plan-versions",
+        "effective-dates",
+        "subscription-component",
+        "subscribed-power",
+        "decimal-values",
+        "decimal-scale",
+        "lossless-rule",
+        "currency",
+        "time-zones"
+      ],
+      "specSections": ["4.3", "4.7", "5", "9.1", "12.3"],
+      "description": "A Base offer with two dated rows and a row closed at its own start, which never applied and gives no version.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Base",
+          "offerType": "BASE",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "ROW_NEVER_EFFECTIVE",
+            "category": "ASSUMPTION",
+            "path": "/data/2"
+          }
+        ],
+        "output": "plans/base-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/peak-off-peak",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["contract-time-bands", "lossless-rule"],
+      "specSections": ["4.6", "5", "7.4", "12.3"],
+      "description": "A peak/off-peak offer whose windows come from the contract.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Peak",
+          "offerType": "HC_HP",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/peak-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/tempo",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "time-windows",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "12.3"],
+      "description": "A Tempo offer: six prices bound to the colour of the tariff day and to the hours the source documents.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Tempo",
+          "offerType": "TEMPO",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "TEMPO_HOURS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/tempo-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/stated-conventions",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "time-windows",
+        "currency",
+        "time-zones",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "9.1", "12.3"],
+      "description": "A Tempo offer whose answer states its currency, taxes, time zone and Tempo hours: no context is assumed. The row names the document it was read from, which the plan extension carries.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers-with-conventions.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Tempo",
+          "offerType": "TEMPO",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/tempo-stated-conventions-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/closed-within-a-day",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-dates", "finding-categories"],
+      "specSections": ["4.3", "12.2", "12.3"],
+      "description": "A row closed at 12:12 local time: the version keeps its whole days and the partial one is reported.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Withdrawn",
+          "offerType": "BASE",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "EFFECTIVE_DATES",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/data/8"
+          }
+        ],
+        "output": "plans/withdrawn-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/weekend",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "finding-categories"],
+      "specSections": ["4.6", "12.2", "12.3"],
+      "description": "A single-price offer with a weekend price; whether it covers public holidays is not stated, which is reported as a loss.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Weekend",
+          "offerType": "BASE_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_SCOPE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/weekend-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/weekend-and-public-holidays",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "public-holiday-conditions", "finding-categories"],
+      "specSections": ["4.6", "12.2", "12.3"],
+      "description": "The same offer when the caller states that its weekend price also applies on the public holidays of a named calendar: nothing is lost.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Weekend",
+          "offerType": "BASE_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier",
+          "weekendScope": {
+            "days": "SATURDAY_SUNDAY_HOLIDAYS",
+            "publicHolidayCalendarId": "FR"
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_SCOPE_FROM_CALLER",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/weekend-and-public-holidays-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/night-and-weekend",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "contract-time-bands"],
+      "specSections": ["4.6", "7.4", "12.3"],
+      "description": "A night and weekend offer that the caller says follows the meter: only the weekdays need the contract hours.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Night Weekend",
+          "offerType": "HC_NUIT_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier",
+          "offPeakHours": "CONTRACT"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_SCOPE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          },
+          {
+            "code": "OFF_PEAK_HOURS_FROM_CALLER",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/night-weekend-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/night-hours-of-the-offer",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "time-windows"],
+      "specSections": ["4.6", "7.4", "12.3"],
+      "description": "The same offer when its supplier sets the off-peak hours, 23:00 to 06:00: the plan holds them and reads none from the contract.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Night Weekend",
+          "offerType": "HC_NUIT_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier",
+          "offPeakHours": [
+            {
+              "start": "23:00",
+              "end": "06:00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_SCOPE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          },
+          {
+            "code": "OFF_PEAK_HOURS_FROM_CALLER",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/night-hours-of-the-offer-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/seasons-and-off-peak",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["yearly-period-conditions", "contract-time-bands", "finding-categories"],
+      "specSections": ["4.6", "7.4", "12.2", "12.3"],
+      "description": "Winter and summer prices that recur every year, by contract hours; hours the offer may set itself are reported as a loss.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Seasons",
+          "offerType": "SEASONAL",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "SEASON_DATES_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "SEASONAL_HOURS_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/seasons-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/flat-seasons",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["yearly-period-conditions", "lossless-rule"],
+      "specSections": ["4.6", "12.3"],
+      "description": "A seasonal offer whose peak and off-peak prices are equal: one price per season, and no contract hours.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Flat Seasons",
+          "offerType": "SEASONAL",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "SEASON_DATES_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/flat-seasons-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/option-flex",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "time-windows",
+        "finding-categories"
+      ],
+      "specSections": ["4.2", "4.6", "12.2", "12.3"],
+      "description": "A day-type offer filed under season names: the dearer set gives the prices of the announced days.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Weekend - Option Flex",
+          "offerType": "SEASONAL",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "ZEN_FLEX_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "BONUS_DAY_REWARD_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/option-flex-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/ejp",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "time-windows",
+        "tariff-day-start",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "8.3", "12.3"],
+      "description": "An EJP offer: the peak price holds from 07:00 to 01:00 on the peak days of the calendar.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic EJP",
+          "offerType": "EJP",
+          "powerKva": 9,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "EJP_HOURS_FROM_REGULATED_TARIFF",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/ejp-9kva.json"
+      }
+    },
+    {
+      "id": "refusal/unsupported-offer-type",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.2", "12.3"],
+      "description": "An offer type unknown to the importer is refused.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Two Hours",
+          "offerType": "SYNTHETIC_TYPE",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "UNSUPPORTED_OFFER_TYPE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/data/15/offer_type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/peak-days-not-stated",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.2", "12.3"],
+      "description": "A price for announced days whose dates and hours are nowhere in the rows is refused.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Peak Days",
+          "offerType": "SEASONAL",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "PEAK_DAYS_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data/14/peak_day_price"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/offer-hours-not-stated",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.2", "12.3"],
+      "description": "A night and weekend offer whose off-peak hours nobody states: refused, since the meter hours may not be those of the offer.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Night Weekend",
+          "offerType": "HC_NUIT_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "OFFER_HOURS_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data/9/offer_type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/missing-offer",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "subscribed-power"],
+      "specSections": ["12.2", "12.3"],
+      "description": "No row of the answer has the requested subscribed power.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Base",
+          "offerType": "BASE",
+          "powerKva": 12,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "MISSING_OFFER",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -349,12 +349,56 @@ Case: `ocpi:conversion/lossless-time-of-day`.
   recurring charge.
 - **`TIME` is not a billing period.** OCPI time is a price per hour of
   charging within a session; a pivot `period` is the recurrence of a
-  subscription charge.
+  subscription charge. The exporter turns one into the other only when the
+  caller says how: see [Subscription per hour](#subscription-per-hour).
 - **`PARKING_TIME` is not energy.** It prices time connected without
   charging; it is never converted to a price per kWh.
 - **`step_size` is not decimal precision.** It rounds the billed quantity up
   to whole steps; it says nothing about the digits of a price, so it never
   gives a `PRICE_PRECISION` finding, and the price scale never stands for it.
+
+## Subscription per hour
+
+By default `exportOcpiTariff221` leaves subscriptions out and reports each one.
+With `subscriptionSpread: { basis, hoursPerMonth }`, it adds an hourly price to
+every element. This price is an **annualized allocation estimate**, a choice of
+the caller and not a price of the supplier:
+
+```text
+price per hour = yearly subscription / (12 × hoursPerMonth), before VAT, rounded to 4 decimals
+```
+
+| `basis`          | Billed while                               | OCPI components                      |
+| ---------------- | ------------------------------------------ | ------------------------------------ |
+| `CHARGING_TIME`  | the session draws energy                   | `TIME`                               |
+| `CONNECTED_TIME` | the vehicle is plugged in, charging or not | `TIME` and `PARKING_TIME`, one price |
+
+The yearly subscription counts 365 days, 12 months, 4 quarters or 2 half-years.
+
+`hoursPerMonth` counts the hours of that basis. A subscription of 15 per month,
+tax excluded, bills:
+
+| `hoursPerMonth`              | Price per hour | In a month with 40 h | With 80 h |
+| ---------------------------- | -------------- | -------------------- | --------- |
+| `730`, every hour of a month | 0.0205         | 0.82                 | 1.64      |
+| `40`, the hours expected     | 0.3750         | 15.00                | 30.00     |
+
+- The estimate does not recover the amount due for a given month, even with
+  exactly the expected hours. It ignores the length of the month, a leap day,
+  the proration, a period billed as soon as it starts and a price that changes
+  within it. A subscription of 1 per day spread over 40 hours bills 30.42 for 40
+  hours in February, when 28 or 29 are due.
+- For an exact reimbursement, take the charge billed for the period and allocate
+  it over the actual usage. That is outside a tariff.
+- The hours are the caller's choice, and no value is right for every month:
+  each subscription stays reported as `FIXED_SUBSCRIPTION_CHARGE`, and the
+  export stays `PARTIAL`.
+- With `CHARGING_TIME`, a car that stays plugged in after its charge pays
+  nothing for it. With `CONNECTED_TIME`, the CDR must record the time without
+  charging as `PARKING_TIME`, or it is not billed.
+- A subscription with an unknown price is reported and left out of the price.
+- When a new version changes the subscription, the hourly price changes on
+  the same date.
 
 ## Round-trips and limitations
 

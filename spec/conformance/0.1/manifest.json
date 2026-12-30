@@ -3008,6 +3008,557 @@
       "expect": {
         "schedule": "resolution/resolved-schedule-supply-network-and-levy-groups.json"
       }
+    },
+    {
+      "id": "schema/valid/tariff-plan-yearly-periods",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-yearly-periods.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/empty-yearly-periods",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/empty-yearly-periods.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/yearlyPeriods",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/impossible-month-day",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/impossible-month-day.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/yearlyPeriods/0/from",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-029-empty-yearly-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-yearly-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-029"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-with-yearly-periods",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component", "yearly-period-conditions"],
+      "specSections": ["4.6", "4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-with-yearly-periods.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/valid-yearly-periods",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["4.6", "13"],
+      "documents": {
+        "tariff-plan": "resolution/tariff-plan-yearly-periods-two-seasons.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-into-winter",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions", "exclusive-composition"],
+      "specSections": ["4.6", "7.1"],
+      "description": "A summer and a winter element of one version: 31 October is priced as summer, 1 November as winter, whose first day is included.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-two-seasons.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-into-winter.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-over-new-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "description": "The winter runs over the end of the year: 31 December and 1 January are both winter days.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-two-seasons.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-12-31",
+          "toTariffDay": "2027-01-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-over-new-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-next-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions", "effective-dates"],
+      "specSections": ["3.3", "4.6"],
+      "description": "The seasons recur in later years without another version, and the end of a period is excluded: 1 April 2028 is a summer day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-two-seasons.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2028-03-31",
+          "toTariffDay": "2028-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-next-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-leap-day-common-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "description": "A period from 02-29 to 03-02 holds only 1 March in a common year.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-leap-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2027-02-28",
+          "toTariffDay": "2027-03-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-leap-day-common-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-leap-day-leap-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["yearly-period-conditions"],
+      "specSections": ["3.3", "4.6"],
+      "description": "The same period holds 29 February and 1 March in a leap year.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-leap-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2028-02-28",
+          "toTariffDay": "2028-03-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-leap-day-leap-year.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-local-date-not-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "yearly-period-conditions",
+        "tariff-day-start",
+        "calendar-value-conditions",
+        "missing-observation"
+      ],
+      "specSections": ["4.6", "7.1", "7.2", "8.3"],
+      "description": "The RED tariff day of 31 October runs to 1 November 06:00: from midnight the winter element prices it, by the local date. The next tariff day is not observed, so it is a gap whatever the season.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-tempo.json",
+        "observations": ["resolution/calendar-observation-snapshot-yearly-periods-tempo.json"],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-local-date-not-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/yearly-periods-before-contract-time-band",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "yearly-period-conditions",
+        "day-of-week-conditions",
+        "first-match-composition",
+        "contract-time-bands"
+      ],
+      "specSections": ["7.2"],
+      "description": "On a summer Friday without a contract, the first candidate needs a winter weekday and the contract's off-peak windows. The season is tested first and does not hold, so the missing windows are never reached: no gap, the later candidate prices the day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-yearly-periods-with-hours.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-30",
+          "toTariffDay": "2026-10-31"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-yearly-periods-before-contract-time-band.json"
+      }
+    },
+    {
+      "id": "schema/valid/public-holiday-calendar",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["public-holiday-calendar"],
+      "specSections": ["6.4"],
+      "schema": "public-holiday-calendar",
+      "document": "schema/valid/public-holiday-calendar.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-public-holidays",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["public-holiday-conditions"],
+      "specSections": ["4.1", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-public-holidays.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/public-holiday-calendar-without-coverage",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["public-holiday-calendar"],
+      "specSections": ["6.4"],
+      "schema": "public-holiday-calendar",
+      "document": "schema/invalid/public-holiday-calendar-without-coverage.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/unknown-public-holiday-status",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["public-holiday-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/unknown-public-holiday-status.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/publicHoliday",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-030-undeclared-public-holiday-calendar",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["public-holiday-conditions"],
+      "specSections": ["4.6", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-public-holiday-calendar.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-030"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-031-holiday-outside-coverage",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["public-holiday-calendar"],
+      "specSections": ["6.4", "13"],
+      "documents": {
+        "public-holiday-calendar": "semantic/public-holiday-calendar-outside-coverage.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-031"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-031-duplicate-holiday",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["public-holiday-calendar"],
+      "specSections": ["6.4", "13"],
+      "documents": {
+        "public-holiday-calendar": "semantic/public-holiday-calendar-duplicate-date.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-031"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-with-public-holiday",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["subscription-component", "public-holiday-conditions"],
+      "specSections": ["4.6", "4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-with-public-holiday.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/valid-public-holidays",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["public-holiday-conditions", "public-holiday-calendar"],
+      "specSections": ["4.6", "6.4", "13"],
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-public-holidays.json",
+        "public-holiday-calendar": "schema/valid/public-holiday-calendar.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "resolution/public-holidays-weekday-holiday",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "public-holiday-conditions",
+        "public-holiday-calendar",
+        "day-of-week-conditions",
+        "exclusive-composition"
+      ],
+      "specSections": ["4.6", "6.4"],
+      "description": "Armistice Day falls on a Wednesday: the holiday element prices it, and the weekday element the days around it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-national.json",
+        "observations": [],
+        "publicHolidayCalendars": ["resolution/public-holiday-calendar-fr.json"],
+        "period": {
+          "fromTariffDay": "2026-11-10",
+          "toTariffDay": "2026-11-13"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-weekday-holiday.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-on-a-weekend",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "day-of-week-conditions"],
+      "specSections": ["4.6"],
+      "description": "Assumption falls on a Saturday: only the weekend element applies, so the day is not ambiguous.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-national.json",
+        "observations": [],
+        "publicHolidayCalendars": ["resolution/public-holiday-calendar-fr.json"],
+        "period": {
+          "fromTariffDay": "2026-08-14",
+          "toTariffDay": "2026-08-17"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-on-a-weekend.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-good-friday-national",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "public-holiday-calendar"],
+      "specSections": ["4.6", "6.4"],
+      "description": "Good Friday is no holiday of the national list the plan names. The Alsace-Moselle calendar is given too and is not read.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-national.json",
+        "observations": [],
+        "publicHolidayCalendars": [
+          "resolution/public-holiday-calendar-fr.json",
+          "resolution/public-holiday-calendar-fr-alsace-moselle.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-04-03",
+          "toTariffDay": "2026-04-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-good-friday-national.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-good-friday-local",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "public-holiday-calendar"],
+      "specSections": ["4.6", "6.4"],
+      "description": "The same day under a plan that names the Alsace-Moselle list, which holds Good Friday.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-local.json",
+        "observations": [],
+        "publicHolidayCalendars": [
+          "resolution/public-holiday-calendar-fr.json",
+          "resolution/public-holiday-calendar-fr-alsace-moselle.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-04-03",
+          "toTariffDay": "2026-04-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-good-friday-local.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-outside-coverage",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "public-holiday-calendar"],
+      "specSections": ["6.4", "7.2"],
+      "description": "The calendar ends with 2027. The weekend of 1 January 2028 needs no holiday, since the day of the week is tested first; Monday 3 January is a gap, never an ordinary day.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-national.json",
+        "observations": [],
+        "publicHolidayCalendars": ["resolution/public-holiday-calendar-fr.json"],
+        "period": {
+          "fromTariffDay": "2027-12-31",
+          "toTariffDay": "2028-01-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-outside-coverage.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-sources-disagree",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "public-holiday-calendar"],
+      "specSections": ["6.4"],
+      "description": "Two calendars of the same id, one of which does not list 8 May: that day is a gap, and the day on which they agree is priced.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-national.json",
+        "observations": [],
+        "publicHolidayCalendars": [
+          "resolution/public-holiday-calendar-fr.json",
+          "resolution/public-holiday-calendar-fr-other-source.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-05-07",
+          "toTariffDay": "2026-05-09"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-sources-disagree.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-local-date-not-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "tariff-day-start", "calendar-value-conditions"],
+      "specSections": ["4.6", "7.1", "8.3"],
+      "description": "The RED tariff day of 10 November runs to 11 November 06:00: from midnight the holiday element prices it, by the local date.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-tempo.json",
+        "observations": ["resolution/calendar-observation-snapshot-public-holidays-tempo.json"],
+        "publicHolidayCalendars": ["resolution/public-holiday-calendar-fr.json"],
+        "period": {
+          "fromTariffDay": "2026-11-10",
+          "toTariffDay": "2026-11-11"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-local-date-not-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-before-contract-time-band",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["public-holiday-conditions", "contract-time-bands", "first-match-composition"],
+      "specSections": ["7.2"],
+      "description": "On an ordinary Tuesday without a contract, the first candidate needs a holiday and the contract's off-peak windows. The holiday is tested first and does not hold, so there is no gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-with-hours.json",
+        "observations": [],
+        "publicHolidayCalendars": ["resolution/public-holiday-calendar-fr.json"],
+        "period": {
+          "fromTariffDay": "2026-11-10",
+          "toTariffDay": "2026-11-11"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-public-holidays-before-contract-time-band.json"
+      }
+    },
+    {
+      "id": "resolution/public-holidays-invalid-calendar",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["public-holiday-conditions", "public-holiday-calendar"],
+      "specSections": ["6.4", "7.1", "13"],
+      "description": "A calendar that lists a date twice is refused.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-public-holidays-national.json",
+        "observations": [],
+        "publicHolidayCalendars": ["resolution/public-holiday-calendar-duplicate-date.json"],
+        "period": {
+          "fromTariffDay": "2026-11-10",
+          "toTariffDay": "2026-11-11"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-031"
+      }
     }
   ]
 }

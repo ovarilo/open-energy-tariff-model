@@ -42,6 +42,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
   'importers/boncourant': { modules: [...CORE], packages: [] },
   'importers/energieid': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/gladys': { modules: [...CORE], packages: ['decimal.js'] },
+  'importers/myelectricaldata': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/ocpi': {
     modules: [...CORE, 'ocpi/v221', 'validation/ocpi'],
     packages: ['decimal.js'],
@@ -62,6 +63,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: [...CORE, 'pipeline', 'calendar-sync', 'ocpi/v221'],
     packages: ['node:crypto', 'node:fs/promises'],
   },
+  'integrations/etalab': { modules: ['domain'], packages: [] },
   'integrations/http': { modules: ['domain'], packages: [] },
   'integrations/jourtempo': { modules: ['domain', 'integrations/http'], packages: [] },
   'integrations/rte': {

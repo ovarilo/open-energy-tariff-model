@@ -7,7 +7,9 @@ import type {
   SpecVersion,
   TariffPlanProvenance,
   TimeWindow,
+  YearlyPeriod,
 } from './pivot-common.ts';
+import type { PublicHolidayStatus } from './public-holiday-calendar.ts';
 
 /**
  * Tariff plan of the Open Energy Tariff Model 0.1
@@ -67,6 +69,8 @@ export interface TariffPlan {
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
   readonly calendarReferences: readonly CalendarReference[];
+  /** The public holiday calendar its `publicHoliday` conditions read (§4.1). */
+  readonly publicHolidayCalendarId?: string;
   readonly versions: readonly TariffPlanVersion[];
   readonly provenance: TariffPlanProvenance;
   /** Extension data keyed by namespace URI (§11). Opaque to this model. */
@@ -111,10 +115,14 @@ export interface TariffElement {
 /** Conditions that must all hold for an element to apply (§4.6). */
 export interface TariffConditions {
   readonly calendarValue?: { readonly calendarId: string; readonly value: string };
+  /** Seasons that recur every year, on the civil local date. */
+  readonly yearlyPeriods?: readonly YearlyPeriod[];
   /** Non-empty, duplicate-free weekdays of the civil local date. */
   readonly daysOfWeek?: readonly DayOfWeek[];
   /** Local half-open windows; `end` may be `"24:00"`. */
   readonly timeWindows?: readonly TimeWindow[];
+  /** Status of the civil local date in the plan's public holiday calendar. */
+  readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
 }
 

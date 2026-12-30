@@ -18,26 +18,28 @@ repository and transform it in memory; see
 
 ## Inventory
 
-| File                                                       | Kind                    | Licence    | Version                                    |
-| ---------------------------------------------------------- | ----------------------- | ---------- | ------------------------------------------ |
-| `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`          | synthetic               | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes      |
-| `sources/boncourant/offres-particuliers.synthetic.csv`     | synthetic               | CC0-1.0    | Boncourant household columns, October 2026 |
-| `sources/energieid/tariff.upstream-scheduled-example.json` | upstream example        | MIT        | energy-cost `860a497`, from 2025-01-01     |
-| `sources/energieid/tariff.upstream-fixed-example.json`     | upstream example        | MIT        | energy-cost `860a497`, 2024 to 2026        |
-| `sources/energieid/tariff.synthetic-distributor.json`      | synthetic               | CC0-1.0    | from 2026-01-01, open                      |
-| `sources/gladys/contracts-v1.synthetic-6kva.json`          | synthetic               | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open |
-| `sources/gladys/contracts-v2.synthetic-6kva.json`          | synthetic               | CC0-1.0    | the same prices, in the v2 template format |
-| `sources/open-energy-tariffs/upstream/*.json`              | real, verbatim          | CC0-1.0    | open-energy-tariffs `2c18d5b`              |
-| `sources/open-energy-tariffs/synthetic/*.json`             | synthetic               | CC0-1.0    | open-energy-tariffs v1 shape               |
-| `sources/open-energy-tariffs/gaps/*.json`                  | synthetic, experimental | CC0-1.0    | not a valid v1 entry                       |
-| `calendars/fr-tempo-2026-03-22_2026-04-05.json`            | real                    | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30   |
-| `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json` | real, one removed       | etalab-2.0 | derived from the sample above              |
-| `calendars/synthetic/fr-tempo-spring-dst-2026.json`        | synthetic               | CC0-1.0    | 2026-03-28 to 2026-03-30                   |
-| `calendars/synthetic/fr-tempo-autumn-dst-2026.json`        | synthetic               | CC0-1.0    | 2026-10-24 to 2026-10-26                   |
-| `calendars/synthetic/fr-tempo-version-change-2026-08.json` | synthetic               | CC0-1.0    | 2026-07-30 to 2026-08-02                   |
-| `ocpi/native-charging-tariff.v221.json`                    | synthetic               | CC0-1.0    | OCPI 2.2.1                                 |
-| `research/*.json`                                          | synthetic               | CC0-1.0    | n/a                                        |
-| `refresh/tempo-subscriptions.synthetic.json`               | synthetic               | CC0-1.0    | `tempo:refresh` example subscriptions      |
+| File                                                              | Kind                    | Licence    | Version                                                             |
+| ----------------------------------------------------------------- | ----------------------- | ---------- | ------------------------------------------------------------------- |
+| `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`                 | synthetic               | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes                               |
+| `sources/boncourant/offres-particuliers.synthetic.csv`            | synthetic               | CC0-1.0    | Boncourant household columns, October 2026                          |
+| `sources/energieid/tariff.upstream-scheduled-example.json`        | upstream example        | MIT        | energy-cost `860a497`, from 2025-01-01                              |
+| `sources/energieid/tariff.upstream-fixed-example.json`            | upstream example        | MIT        | energy-cost `860a497`, 2024 to 2026                                 |
+| `sources/energieid/tariff.synthetic-distributor.json`             | synthetic               | CC0-1.0    | from 2026-01-01, open                                               |
+| `sources/gladys/contracts-v1.synthetic-6kva.json`                 | synthetic               | CC0-1.0    | 2026-02-01 to 2026-07-31; 2026-08-01, open                          |
+| `sources/gladys/contracts-v2.synthetic-6kva.json`                 | synthetic               | CC0-1.0    | the same prices, in the v2 template format                          |
+| `sources/myelectricaldata/offers.synthetic.json`                  | synthetic               | CC0-1.0    | MyElectricalData offers answer, `79eeddf`                           |
+| `sources/myelectricaldata/offers-with-conventions.synthetic.json` | synthetic               | CC0-1.0    | MyElectricalData offers answer with `conventions` and source fields |
+| `sources/open-energy-tariffs/upstream/*.json`                     | real, verbatim          | CC0-1.0    | open-energy-tariffs `2c18d5b`                                       |
+| `sources/open-energy-tariffs/synthetic/*.json`                    | synthetic               | CC0-1.0    | open-energy-tariffs v1 shape                                        |
+| `sources/open-energy-tariffs/gaps/*.json`                         | synthetic, experimental | CC0-1.0    | not a valid v1 entry                                                |
+| `calendars/fr-tempo-2026-03-22_2026-04-05.json`                   | real                    | etalab-2.0 | Jour Tempo history, retrieved 2026-11-30                            |
+| `calendars/synthetic/fr-tempo-missing-day-2026-03-25.json`        | real, one removed       | etalab-2.0 | derived from the sample above                                       |
+| `calendars/synthetic/fr-tempo-spring-dst-2026.json`               | synthetic               | CC0-1.0    | 2026-03-28 to 2026-03-30                                            |
+| `calendars/synthetic/fr-tempo-autumn-dst-2026.json`               | synthetic               | CC0-1.0    | 2026-10-24 to 2026-10-26                                            |
+| `calendars/synthetic/fr-tempo-version-change-2026-08.json`        | synthetic               | CC0-1.0    | 2026-07-30 to 2026-08-02                                            |
+| `ocpi/native-charging-tariff.v221.json`                           | synthetic               | CC0-1.0    | OCPI 2.2.1                                                          |
+| `research/*.json`                                                 | synthetic               | CC0-1.0    | n/a                                                                 |
+| `refresh/tempo-subscriptions.synthetic.json`                      | synthetic               | CC0-1.0    | `tempo:refresh` example subscriptions                               |
 
 `sources/bo4e/gaps/*.json` are experimental: each demonstrates an OETM 0.1 gap
 listed in [docs/research/gaps/bo4e.md](../docs/research/gaps/bo4e.md), and
@@ -103,6 +105,13 @@ Tariffs in the JSON form of the `Tariff` model of
   Prices are decimal EUR numbers (`0.18`, `15.5`), as `rowPrice` divides the
   v1 integers. `tests/importers/gladys-v2.test.ts` checks that both fixtures
   resolve to the same prices.
+
+## MyElectricalData offers
+
+`sources/myelectricaldata/offers.synthetic.json` has the shape of the answer of
+`GET /api/energy/offers` of MyElectricalData, with invented offers, ids and prices. `offers-with-conventions.synthetic.json` adds
+the `conventions` member and the announced `source_*` fields, with an invented hash. Mapping:
+[docs/sources/myelectricaldata.md](../docs/sources/myelectricaldata.md).
 
 ## open-energy-tariffs entries
 
@@ -278,6 +287,16 @@ files; they check the SHA-256 first and transform the data in memory only.
   and report, or a `NO_ENERGY_PRICE` refusal, and every row is in exactly one
   version with its own prices. On the copy above it also checks the counts:
   35,719 rows, 5,322 offers, 4,120 `PARTIAL`, 1,202 refused.
+
+### MyElectricalData offers (`bun run test:myelectricaldata-release`)
+
+- **Source:** the answer of
+  `https://www.v2.myelectricaldata.fr/api/energy/offers?include_history=true`, saved to a file.
+- **Licence:** none stated for the data, so no row is stored here.
+- **Run:** `MYELECTRICALDATA_OFFERS_JSON=<file> mise exec -- bun run test:myelectricaldata-release`
+- **What it checks:** every offer gives a schema-valid report, every plan is schema- and
+  semantically valid, and every refusal is a documented one. The catalogue changes daily, so it
+  prints the counts and pins none.
 
 ## History of this directory
 

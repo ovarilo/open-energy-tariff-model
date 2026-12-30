@@ -66,12 +66,14 @@ src/validation/    pivot/ (OETM schema and semantic rules), ocpi/ (OCPI 2.2.1 sc
 src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and exporter
 src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1),
                    bo4e/ (BO4E Tarif, Tarifpreisblatt, mako product), tariff-core/
-                   (tariff-core plan and contract), boncourant/ (Boncourant household CSV)
+                   (tariff-core plan and contract), myelectricaldata/ (MyElectricalData offers),
+                   boncourant/ (Boncourant household CSV)
 src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthrough)
 src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
-src/integrations/  network code only: http/, jourtempo/, rte/
+src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
+                   downloaded public holiday file
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
                    reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components
@@ -116,7 +118,8 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   refuses a time zone that is not an IANA zone name (`src/importers/ocpi/mapping.ts`,
   [docs/sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md)). `importNativeOcpiTariff221`
   keeps a native tariff verbatim (`LOSSLESS`) for the passthrough export. The BO4E and
-  tariff-core importers each return a `TariffPlan` with a conversion report; their mappings
+  tariff-core importers each return a `TariffPlan` with a conversion report, and the
+  MyElectricalData importer a `TariffPlan` and a `Contract` with one; their mappings
   and losses are in [docs/sources/](sources/).
 - **Resolution.** `resolvePlan` (`src/resolution/resolve-tariff.ts`) applies RFC Section 7: spans
   cut at midnight, calendar day starts and window boundaries; per group, `EXCLUSIVE` (exactly
@@ -268,7 +271,9 @@ shape. A rating engine built on `ocpi-tariffs` behaves as follows:
    request time zone.
 
 So the exporter emits one OCPI 2.2.1 tariff per requested period, with ENERGY elements restricted
-by `start_date`/`end_date` (inclusive/exclusive) and `start_time`/`end_time`, and the validator
+by `start_date`/`end_date` (inclusive/exclusive), `start_time`/`end_time` and, when a price returns
+on the same weekdays, `day_of_week`: a year of weekend prices is two elements, and a public holiday
+splits them. Prices that follow announced days, such as Tempo, keep date ranges. The validator
 checks that for every local date of the period the ENERGY elements cover the 24 hours exactly
 once. Consequences:
 
@@ -280,7 +285,9 @@ once. Consequences:
   This is not CRE's HT price, which also excludes excise and CTA.
 - The schedule lists `SUBSCRIPTION` charges in `subscriptions`, apart from the energy intervals, as
   prices with the span they apply to. OCPI has no recurring charge: the exporter reports each one
-  as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are never allocated to sessions without an explicit business allocation policy.
+  as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are spread over sessions only when the caller gives the hours per month, of
+  charging or of connection (`subscriptionSpread`), as a price per hour that is an annualized
+  estimate, and are still reported.
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
 - **Callers must export a period that covers the whole session.** A rating engine checks

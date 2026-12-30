@@ -4,8 +4,12 @@ import type { ResolvedInterval, ResolvedSchedule } from '../../src/domain/schedu
 import {
   exportOcpiTariff221,
   exportedOcpiEnergyPrice,
+  type SubscriptionSpread,
 } from '../../src/exporters/ocpi/export-tariff.ts';
-import { validateOcpiTariff221 } from '../../src/validation/ocpi/validate-tariff.ts';
+import {
+  energyElementAt,
+  validateOcpiTariff221,
+} from '../../src/validation/ocpi/validate-tariff.ts';
 
 const timeZone = 'Europe/Paris';
 
@@ -102,6 +106,137 @@ describe('subscriptions (#174)', () => {
       ],
     ]);
     expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
+  });
+
+  describe('spread over hours', () => {
+    const spread = (
+      subscriptions: ResolvedSchedule['subscriptions'],
+      hoursPerMonth: string,
+      overrides: Partial<ResolvedSchedule> = {},
+      basis: SubscriptionSpread['basis'] = 'CHARGING_TIME',
+    ) =>
+      exportOcpiTariff221(
+        { ...charged, ...overrides, subscriptions },
+        { ...options, subscriptionSpread: { basis, hoursPerMonth } },
+      );
+    const time = (price: number) => ({ type: 'TIME', price, vat: 20, step_size: 1 });
+
+    test.each([
+      ['DAY', '1.20', 0.9125],
+      ['MONTH', '15.00', 0.375],
+      ['QUARTER', '45.00', 0.375],
+      ['HALF_YEAR', '90.00', 0.375],
+      ['YEAR', '180.00', 0.375],
+    ] as const)('converts a price per %s', (period, price, hourly) => {
+      const result = spread([{ ...entry, period, price }], '40');
+      expect(result.data!.elements).toEqual([
+        {
+          ...exportOcpiTariff221(charged, options).data!.elements[0],
+          price_components: [...energy(0.2), time(hourly)],
+        },
+      ]);
+      expect(result.status).toBe('PARTIAL');
+      expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
+        ['FIXED_SUBSCRIPTION_CHARGE', '/subscriptions/0'],
+      ]);
+      expect(result.unmappedFeatures[0]!.detail).toContain(
+        'annualized allocation estimate, over 40 hours of charging',
+      );
+    });
+
+    test('adds up the known subscriptions, extracts VAT once and reports the rounding', () => {
+      const monthly = { ...entry, period: 'MONTH' } as const;
+      const result = spread(
+        [
+          { ...monthly, price: '10.00' },
+          { ...monthly, price: '8.00' },
+          { ...monthly, price: null },
+        ],
+        '730',
+        { priceBasis: 'TAX_INCLUDED' },
+      );
+      // 18 / 1.2 / 730 = 0.020547…
+      expect(result.data!.elements[0]!.price_components[1]).toEqual(time(0.0205));
+      expect(
+        result.unmappedFeatures.filter((f) => f.path === undefined).map((f) => f.code),
+      ).toEqual(expect.arrayContaining(['PRICE_PRECISION', 'TAXES']));
+      expect(result.unmappedFeatures.filter((f) => f.path !== undefined)).toHaveLength(3);
+    });
+
+    test('changes the hourly price with the version, at the same energy price', () => {
+      const [first, second] = [
+        day('2026-03-02', ['00:00', '24:00', '0.2000']),
+        day('2026-03-03', ['00:00', '24:00', '0.2000']).map((i) => ({ ...i, versionId: 'v2' })),
+      ];
+      const intervals = [...first!, ...second!];
+      const result = spread(
+        [
+          { ...entry, period: 'MONTH', price: '15.00' },
+          { ...entry, period: 'MONTH', price: '16.00', versionId: 'v2' },
+        ],
+        '40',
+        { intervals, period: schedule(intervals).period },
+      );
+      expect(
+        result.data!.elements.map((e) => [e.restrictions?.start_date, e.price_components[1]]),
+      ).toEqual([
+        ['2026-03-02', time(0.375)],
+        ['2026-03-03', time(0.4)],
+      ]);
+    });
+
+    test('bills the time without charging at the same price when the basis is the connection', () => {
+      const result = spread(
+        [{ ...entry, period: 'MONTH', price: '15.00' }],
+        '40',
+        {},
+        'CONNECTED_TIME',
+      );
+      expect(result.data!.elements[0]!.price_components).toEqual([
+        ...energy(0.2),
+        time(0.375),
+        { ...time(0.375), type: 'PARKING_TIME' },
+      ]);
+      expect(result.data!.tariff_alt_text![0]!.text).toContain('40 hours of connection per month');
+      expect(result.unmappedFeatures[0]!.detail).toContain('40 hours of connection per month');
+    });
+
+    test.each([undefined, 'PARKING', 'toString'])('refuses the basis %s', (basis) => {
+      const refusal = [{ code: 'SUBSCRIPTION_SPREAD_INVALID', category: 'MISSING_DATA' }];
+      const result = exportOcpiTariff221(charged, {
+        ...options,
+        subscriptionSpread: { basis, hoursPerMonth: '40' } as unknown as SubscriptionSpread,
+      });
+      expect(result.classifiedWarnings).toMatchObject(refusal);
+    });
+
+    test('adds no hourly price without a known subscription', () => {
+      const result = spread([{ ...entry, price: null }], '40');
+      expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
+    });
+
+    test.each(['0', '-1', '745', 'many', 'NaN', ''])('refuses %j hours', (hours) => {
+      const result = spread([entry], hours);
+      expect(result.data).toBeUndefined();
+      expect(result.classifiedWarnings).toMatchObject([
+        { code: 'SUBSCRIPTION_SPREAD_INVALID', category: 'MISSING_DATA' },
+      ]);
+    });
+
+    test('refuses a price that is not a number, and a VAT rate without a price before VAT', () => {
+      expect(spread([{ ...entry, price: 'free' }], '40').classifiedWarnings).toMatchObject([
+        { code: 'PRICE_INVALID' },
+      ]);
+      const result = exportOcpiTariff221(
+        { ...charged, priceBasis: 'TAX_INCLUDED', subscriptions: [entry] },
+        {
+          ...options,
+          vatRatePercent: '-100',
+          subscriptionSpread: { basis: 'CHARGING_TIME', hoursPerMonth: '40' },
+        },
+      );
+      expect(result.classifiedWarnings).toMatchObject([{ code: 'VAT_RATE_INVALID' }]);
+    });
   });
 });
 
@@ -232,6 +367,71 @@ describe('exportOcpiTariff221', () => {
 
     const again = exportOcpiTariff221(tempo, options);
     expect(JSON.stringify(again)).toBe(JSON.stringify(result));
+  });
+
+  describe('weekday restrictions', () => {
+    const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+    const WEEKDAYS = DAYS.slice(0, 5);
+    /** Whole days from `from` over `count` days, priced by `price`. */
+    const days = (from: string, count: number, price: (day: Temporal.PlainDate) => string) =>
+      Array.from({ length: count }, (_, i) =>
+        Temporal.PlainDate.from(from).add({ days: i }),
+      ).flatMap((date) => day(date.toString(), ['00:00', '24:00', price(date)]));
+    const weekend = (date: Temporal.PlainDate) => (date.dayOfWeek > 5 ? '0.1000' : '0.2000');
+    const exported = (intervals: ResolvedInterval[]) =>
+      exportOcpiTariff221(schedule(intervals), options).data!.elements.map((e) => [
+        e.price_components[0]!.price,
+        e.restrictions,
+      ]);
+
+    test('states a weekend price once for the whole period', () => {
+      // Thursday 1 October 2026 to Wednesday 30 December.
+      expect(exported(days('2026-10-01', 91, weekend))).toEqual([
+        [0.2, { start_date: '2026-10-01', end_date: '2026-12-31', day_of_week: WEEKDAYS }],
+        [
+          0.1,
+          { start_date: '2026-10-03', end_date: '2026-12-28', day_of_week: ['SATURDAY', 'SUNDAY'] },
+        ],
+      ]);
+    });
+
+    test('splits the weekdays at a holiday priced as a weekend', () => {
+      // Wednesday 11 November 2026.
+      const price = (d: Temporal.PlainDate) =>
+        d.toString() === '2026-11-11' ? '0.1000' : weekend(d);
+      const intervals = days('2026-11-02', 21, price);
+      const tariff = exportOcpiTariff221(schedule(intervals), options).data!;
+      // The holiday joins one of the weekend ranges: that Wednesday is the only one in it.
+      expect(tariff.elements).toHaveLength(4);
+      // Every day has one price, whatever the order of the elements.
+      const reversed = { ...tariff, elements: tariff.elements.toReversed() };
+      for (const { elements } of [tariff, reversed]) {
+        const at = energyElementAt({ ...tariff, elements });
+        for (const { date, pricePerKwh } of intervals) {
+          const index = at(Temporal.PlainDate.from(date), 0)!;
+          expect(elements[index]!.price_components[0]!.price).toBe(Number(pricePerKwh));
+        }
+      }
+    });
+
+    test('keeps plain dates when they do not skip a day', () => {
+      expect(exported(days('2026-10-05', 5, weekend))).toEqual([
+        [0.2, { start_date: '2026-10-05', end_date: '2026-10-10' }],
+      ]);
+    });
+
+    test('keeps plain dates for announced days, even when they repeat every week', () => {
+      const intervals = Array.from({ length: 14 }, (_, i) => {
+        const date = Temporal.PlainDate.from('2026-10-05').add({ days: i });
+        const red = date.dayOfWeek === 1;
+        const slot = ['00:00', '24:00', red ? '0.7000' : '0.1000', red ? 'RED' : 'BLUE'] as const;
+        return day(date.toString(), slot);
+      }).flat();
+      const elements = exported(intervals);
+      expect(elements).toHaveLength(4);
+      for (const [, restrictions] of elements)
+        expect(restrictions).not.toHaveProperty('day_of_week');
+    });
   });
 
   test('converts the period across the spring DST change to UTC', () => {
