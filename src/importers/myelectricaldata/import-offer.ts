@@ -19,6 +19,7 @@ import {
   SPEC_VERSION,
   type DecimalString,
   type LocalDate,
+  type TimeWindow,
 } from '../../domain/pivot-common.ts';
 import {
   isInstant,
@@ -27,7 +28,8 @@ import {
 } from '../../domain/provenance-options.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
 import type { TariffElement, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
-import { offerFamily, type OfferFamily } from './offer-types.ts';
+import { offerHours } from './off-peak-hours.ts';
+import { offerFamily, type OfferFamily, type RuleOptions } from './offer-types.ts';
 
 /**
  * Importer for the public offer catalogue of MyElectricalData
@@ -41,7 +43,8 @@ export const MYELECTRICALDATA_OFFERS_FORMAT = 'myelectricaldata/energy-offers';
 
 /**
  * Namespace of the plan extension that carries, per version, the row fields
- * OETM has no member for (ids, description, offer page, update dates). Never
+ * OETM has no member for (ids, the name of the row, description, offer page,
+ * update dates). Never
  * required: no price depends on it.
  */
 export const MYELECTRICALDATA_EXTENSION =
@@ -54,6 +57,13 @@ export interface MyElectricalDataOfferKey {
   /** `offer_type` of the rows: `BASE`, `TEMPO`, `SEASONAL`… */
   readonly offerType: string;
   readonly powerKva: number;
+  /**
+   * Names the same offer had in earlier rows, when the catalogue renamed it:
+   * the current EDF Tempo rows are named `Tempo`, the past ones `Tarif Bleu`.
+   * Only the caller can say that two names are one offer. The plan id uses
+   * `name` alone.
+   */
+  readonly formerNames?: readonly string[];
 }
 
 export interface MyElectricalDataImportOptions {
@@ -62,6 +72,13 @@ export interface MyElectricalDataImportOptions {
    * the plan names no supplier.
    */
   readonly providerName?: string;
+  /**
+   * Weekday off-peak hours of an `HC_NUIT_WEEKEND` offer, which its rows do
+   * not state and which differ from one supplier to another: `'CONTRACT'` for
+   * those of the meter, or the windows the supplier sets, such as
+   * `[{ start: '23:00', end: '06:00' }]`. Such an offer is refused without it.
+   */
+  readonly offPeakHours?: 'CONTRACT' | readonly TimeWindow[];
   /** Terms of the data; the catalogue states none. */
   readonly licence?: string;
   /** Where the answer was retrieved from. */
@@ -92,6 +109,7 @@ const MAPPED_FIELDS: ReadonlySet<string> = new Set([
 /** Fields carried verbatim by the extension. */
 const EXTENSION_FIELDS = [
   'id',
+  'name',
   'description',
   'offer_url',
   'price_updated_at',
@@ -105,6 +123,14 @@ const EXTENSION_FIELDS = [
  */
 const PRICE = /^\d{1,10}(?:\.\d{1,10})?$/;
 
+/**
+ * Offers known to have a price the catalogue leaves out, by their name: the
+ * rows look complete, so nothing else can tell. TotalEnergies' Charge'Heures
+ * has a third, super off-peak price.
+ */
+const INCOMPLETE_OFFER = /charge['’]?\s*heures/i;
+
+const INVALID_OFF_PEAK_HOURS = ['INVALID_OFF_PEAK_HOURS_OPTION', 'MISSING_DATA'] as const;
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
 /** Input the importer cannot represent; caught and reported, never thrown to the caller. */
@@ -180,6 +206,14 @@ function importOrFail(
     );
   }
 
+  const ruleOptions = ruleOptionsOf(options);
+  if (options.offPeakHours !== undefined && family.hoursOfOffer === undefined) {
+    fail(
+      INVALID_OFF_PEAK_HOURS,
+      `The import option "offPeakHours" is given, and it does not apply to offers of type ${key.offerType}.`,
+    );
+  }
+
   const id = offerId(key);
   const warnings: ConversionFinding[] = [];
   const unmapped: UnmappedFeature[] = [];
@@ -197,7 +231,7 @@ function importOrFail(
         {
           id: 'energy-group',
           composition: 'EXCLUSIVE',
-          elements: energyElements(row, family),
+          elements: energyElements(row, family, ruleOptions),
         },
         {
           id: 'subscription-group',
@@ -272,7 +306,10 @@ function importOrFail(
   );
   warnings.unshift(
     ...formatContext(key, options),
-    ...family.findings(needsContractHours).map((finding) => ({ ...finding, path: '/data' })),
+    ...nameFindings(answer, rows, key),
+    ...family
+      .findings(needsContractHours, ruleOptions)
+      .map((finding) => ({ ...finding, path: '/data' })),
   );
   const isPartial = unmapped.length > 0 || warnings.some(marksLoss);
   return withClassifiedWarnings(
@@ -320,8 +357,62 @@ function formatContext(
   ];
 }
 
+/** What the names of the rows leave open: renamed offers, and offers known to be incomplete. */
+function nameFindings(
+  answer: unknown,
+  rows: readonly Row[],
+  key: MyElectricalDataOfferKey,
+): ConversionFinding[] {
+  const path = '/data';
+  const findings: ConversionFinding[] = (key.formerNames ?? []).map((name) =>
+    rows.some(({ value }) => value.name === name)
+      ? {
+          code: 'FORMER_NAME_FROM_CALLER',
+          category: 'ASSUMPTION',
+          path,
+          detail: `The caller states that the rows named ${JSON.stringify(name)} are the same offer.`,
+        }
+      : {
+          code: 'FORMER_NAME_NOT_FOUND',
+          category: 'ASSUMPTION',
+          path,
+          detail: `The answer has no row of this offer named ${JSON.stringify(name)}.`,
+        },
+  );
+  if (key.offerType === 'TEMPO') {
+    const read = namesOf(key);
+    const others = new Set(
+      dataOf(answer)
+        .filter((value) => isRecord(value) && isOfferOf(value, key) && !read.has(value.name))
+        .map((value) => JSON.stringify((value as Record<string, unknown>).name)),
+    );
+    if (others.size > 0) {
+      findings.push({
+        code: 'OTHER_TEMPO_NAMES',
+        category: 'ASSUMPTION',
+        path,
+        detail:
+          `The supplier has Tempo rows at this power under other names (${[...others].join(', ')}), ` +
+          'read as other offers. If the tariff was renamed, pass them as formerNames to get its ' +
+          'whole history.',
+      });
+    }
+  }
+  if ([...namesOf(key)].some((name) => INCOMPLETE_OFFER.test(String(name)))) {
+    findings.push({
+      code: 'KNOWN_MISSING_PRICE',
+      category: 'MISSING_DATA',
+      path,
+      detail:
+        "TotalEnergies' Charge'Heures has a super off-peak price that the catalogue leaves out; " +
+        'the plan prices those hours at the off-peak price. Do not bill with it.',
+    });
+  }
+  return findings;
+}
+
 function checkKey(key: unknown): MyElectricalDataOfferKey {
-  const { providerId, name, offerType, powerKva } = isRecord(key) ? key : {};
+  const { providerId, name, offerType, powerKva, formerNames } = isRecord(key) ? key : {};
   const texts = [providerId, name, offerType];
   if (
     !texts.every((value) => typeof value === 'string' && value !== '') ||
@@ -334,7 +425,25 @@ function checkKey(key: unknown): MyElectricalDataOfferKey {
         'integer.',
     );
   }
-  return key as MyElectricalDataOfferKey;
+  if (
+    formerNames !== undefined &&
+    !(
+      Array.isArray(formerNames) &&
+      formerNames.every((former) => typeof former === 'string' && former !== '')
+    )
+  ) {
+    fail(
+      ['INVALID_OFFER_KEY', 'MISSING_DATA'],
+      'The formerNames of an offer key are not a list of non-empty strings.',
+    );
+  }
+  return key as unknown as MyElectricalDataOfferKey;
+}
+
+/** The options that change when a price applies, read once {@link checkOptions} passed them. */
+function ruleOptionsOf({ offPeakHours }: MyElectricalDataImportOptions): RuleOptions {
+  if (offPeakHours === undefined || offPeakHours === 'CONTRACT') return { offPeakHours };
+  return { offPeakHours: offerHours(offPeakHours) };
 }
 
 function checkOptions(options: MyElectricalDataImportOptions): void {
@@ -347,10 +456,25 @@ function checkOptions(options: MyElectricalDataImportOptions): void {
       'The import option "providerName" is not a non-empty string.',
     );
   }
+  const { offPeakHours } = options as Record<string, unknown>;
+  if (
+    offPeakHours !== undefined &&
+    offPeakHours !== 'CONTRACT' &&
+    offerHours(offPeakHours) === undefined
+  ) {
+    fail(
+      INVALID_OFF_PEAK_HOURS,
+      'The import option "offPeakHours" is neither "CONTRACT" nor a list of { start, end } ' +
+        'windows in HH:MM that do not overlap and leave some peak hours.',
+    );
+  }
 }
 
-function offerId(key: MyElectricalDataOfferKey): string {
-  return `${key.providerId}/${key.name}/${key.offerType}/${key.powerKva}kVA`;
+/** The key as one identifier; each part is escaped, so two offers never share one. */
+function offerId({ providerId, name, offerType, powerKva }: MyElectricalDataOfferKey): string {
+  return [providerId, name, offerType, `${powerKva}kVA`]
+    .map((part) => encodeURIComponent(String(part).toWellFormed()))
+    .join('/');
 }
 
 function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
@@ -361,14 +485,9 @@ function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
     );
   }
   const rows: Row[] = [];
-  answer.data.forEach((value: unknown, index) => {
-    if (
-      isRecord(value) &&
-      value.provider_id === key.providerId &&
-      value.name === key.name &&
-      value.offer_type === key.offerType &&
-      value.power_kva === key.powerKva
-    ) {
+  const names = namesOf(key);
+  dataOf(answer).forEach((value, index) => {
+    if (isRecord(value) && isOfferOf(value, key) && names.has(value.name)) {
       rows.push({ value, path: jsonPointer('data', String(index)) });
     }
   });
@@ -376,6 +495,23 @@ function rowsOf(answer: unknown, key: MyElectricalDataOfferKey): Row[] {
     fail(['MISSING_OFFER', 'MISSING_DATA'], `The answer has no row for ${offerId(key)}.`, '/data');
   }
   return rows;
+}
+
+function dataOf(answer: unknown): readonly unknown[] {
+  return (answer as { readonly data: readonly unknown[] }).data;
+}
+
+function namesOf(key: MyElectricalDataOfferKey): ReadonlySet<unknown> {
+  return new Set([key.name, ...(key.formerNames ?? [])]);
+}
+
+/** Whether a row has the supplier, type and power of `key`, whatever its name. */
+function isOfferOf(row: Record<string, unknown>, key: MyElectricalDataOfferKey): boolean {
+  return (
+    row.provider_id === key.providerId &&
+    row.offer_type === key.offerType &&
+    row.power_kva === key.powerKva
+  );
 }
 
 /**
@@ -435,13 +571,18 @@ function effectiveOf(
     return { from: from.toString() };
   }
   const end = parisTime(value.valid_to, `${path}/valid_to`);
-  if (Temporal.ZonedDateTime.compare(end, start) <= 0) {
+  const order = Temporal.ZonedDateTime.compare(end, start);
+  if (order < 0) {
+    fail(MALFORMED, 'The row ends before it starts.', `${path}/valid_to`);
+  }
+  if (order === 0) {
     // A correction upstream closes the replaced row at its own start.
     warnings.push({
       code: 'ROW_NEVER_EFFECTIVE',
       category: 'ASSUMPTION',
       path,
-      detail: 'The row ends no later than it starts; it never applied and gives no version.',
+      detail:
+        'The row ends when it starts: a correction replaced it. It never applied and gives no version.',
     });
     return undefined;
   }
@@ -478,10 +619,14 @@ function isMidnight(time: Temporal.ZonedDateTime): boolean {
   return Temporal.ZonedDateTime.compare(time, time.startOfDay()) === 0;
 }
 
-function energyElements(row: Row, family: OfferFamily): readonly TariffElement[] {
-  const elements = family.elements((field) => price(row, field));
-  if (typeof elements === 'string') {
-    fail(['AMBIGUOUS_DAY_TYPES', 'MISSING_DATA'], elements, `${row.path}/hp_price_winter`);
+function energyElements(
+  row: Row,
+  family: OfferFamily,
+  options: RuleOptions,
+): readonly TariffElement[] {
+  const elements = family.elements((field) => price(row, field), options);
+  if ('refusal' in elements) {
+    fail([elements.refusal, 'MISSING_DATA'], elements.detail, `${row.path}/${elements.field}`);
   }
   return elements;
 }

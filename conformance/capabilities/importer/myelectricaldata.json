@@ -30,7 +30,11 @@
     },
     "day-of-week-conditions": {
       "status": "SUPPORTED_WITH_LOSS",
-      "evidence": ["conversion/weekend", "conversion/night-and-weekend"]
+      "evidence": [
+        "conversion/weekend",
+        "conversion/night-and-weekend",
+        "conversion/night-hours-of-the-offer"
+      ]
     },
     "decimal-scale": {
       "status": "SUPPORTED",
@@ -52,7 +56,8 @@
         "conversion/seasons-and-off-peak",
         "conversion/option-flex",
         "refusal/unsupported-offer-type",
-        "refusal/peak-days-not-stated"
+        "refusal/peak-days-not-stated",
+        "refusal/offer-hours-not-stated"
       ]
     },
     "lossless-rule": {
@@ -74,7 +79,8 @@
       "evidence": [
         "refusal/unsupported-offer-type",
         "refusal/peak-days-not-stated",
-        "refusal/missing-offer"
+        "refusal/missing-offer",
+        "refusal/offer-hours-not-stated"
       ]
     },
     "subscribed-power": {
@@ -91,7 +97,12 @@
     },
     "time-windows": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
+      "evidence": [
+        "conversion/tempo",
+        "conversion/option-flex",
+        "conversion/ejp",
+        "conversion/night-hours-of-the-offer"
+      ]
     },
     "time-zones": {
       "status": "SUPPORTED",

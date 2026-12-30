@@ -22,4 +22,5 @@ no change to the specification. Seasonal offers needed yearly periods (#131), wh
 Weekend offers need the missing rules upstream and, for public holidays, #135 here.
 
 GAP-001 is the one to know before using the plans: a row that leaves a price out looks complete, so
-its import is `LOSSLESS` with respect to the row while the offer has one more price.
+its import is `LOSSLESS` with respect to the row while the offer has one more price. The
+importer reports it (`KNOWN_MISSING_PRICE`) for Charge'Heures only, the one known case.
