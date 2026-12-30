@@ -63,3 +63,7 @@ On the 11,370 plans imported from open-energy-tariffs at `3d2dafd`
 price (`0.000001` or `0.00000001`), and three have one-minute holes. The first version leaves
 out rules that report normal plans there: a zero price, no subscription, or two elements with the
 same price.
+
+On the 2,386 plans imported from the MyElectricalData catalogue on 2026-12-30
+(`bun run test:myelectricaldata-release`), only `VERSION_GAP` reports something: 107 plans, from
+four series of offers whose rows leave out one day to three months.

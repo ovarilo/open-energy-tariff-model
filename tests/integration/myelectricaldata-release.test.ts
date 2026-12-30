@@ -105,5 +105,5 @@ describe.skipIf(!file)('MyElectricalData catalogue', () => {
       }
     }
     console.log({ offers: keys.size, statuses, codes, lint });
-  });
+  }, 120_000);
 });
