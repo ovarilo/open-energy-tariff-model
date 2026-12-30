@@ -22,6 +22,11 @@
 
 ### Added
 
+- Look for likely mistakes in a tariff plan without resolving it: `lintTariffPlan` warns of two
+  prices for one moment, a moment without a price, an element that never applies, a placeholder
+  price, dates between two versions and unused calendars. The findings are advice: they are not
+  part of the specification and never make a plan invalid ([docs/lint.md](docs/lint.md),
+  [#217](https://github.com/ovarilo/open-energy-tariff-model/issues/217)).
 - Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
   `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
   tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed

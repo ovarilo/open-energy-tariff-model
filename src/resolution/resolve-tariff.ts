@@ -30,7 +30,8 @@ import type {
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
-import type { DecimalString, LocalDate, TimeWindow, YearlyPeriod } from '../domain/pivot-common.ts';
+import type { DecimalString, LocalDate, TimeWindow } from '../domain/pivot-common.ts';
+import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 import { gapWarning } from './gap-warning.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
@@ -732,7 +733,7 @@ function evaluate(
     if (value !== calendarValue.value) return undefined;
     observed = { calendar: calendarValue.calendarId, calendarDay: day, value };
   }
-  if (yearlyPeriods !== undefined && !yearlyPeriods.some((p) => holdsDate(p, scope.date))) {
+  if (yearlyPeriods !== undefined && !yearlyPeriods.some((p) => yearlyPeriodHolds(p, scope.date))) {
     return undefined;
   }
   if (daysOfWeek !== undefined && !daysOfWeek.includes(DAYS_OF_WEEK[scope.date.dayOfWeek - 1]!)) {
@@ -800,15 +801,6 @@ function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
 /** Whether `value` is a `MM-DD` day of some year; 2000, a leap year, has them all. */
 function isMonthDay(value: string): boolean {
   return /^\d{2}-\d{2}$/.test(value) && parseLocalDate(`2000-${value}`) !== undefined;
-}
-
-/**
- * Whether a yearly period holds `date`, comparing month-days as text (§4.6);
- * it runs over the end of the year when `from` is later than `to`.
- */
-function holdsDate({ from, to }: YearlyPeriod, date: Temporal.PlainDate): boolean {
-  const day = date.toString().slice(-5);
-  return from < to ? from <= day && day < to : from <= day || day < to;
 }
 
 /** Whether `span` lies inside one of `spans`. */

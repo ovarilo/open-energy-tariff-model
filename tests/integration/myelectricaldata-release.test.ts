@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vite-plus/test';
 import {
   importMyElectricalDataOffer,
+  lintTariffPlan,
   type MyElectricalDataOfferKey,
   myElectricalDataReportSource,
   toConversionReport,
@@ -60,6 +61,7 @@ describe.skipIf(!file)('MyElectricalData catalogue', () => {
     expect(keys.size).toBeGreaterThan(0);
     const statuses: Record<string, number> = {};
     const codes: Record<string, number> = {};
+    const lint: Record<string, number> = {};
     // Night offers are refused without their hours: read them with those of the contract as well.
     const imports = [...keys.values()].flatMap((key) => [
       { key, options: {} },
@@ -83,6 +85,10 @@ describe.skipIf(!file)('MyElectricalData catalogue', () => {
       schemaValid('tariff-plan', plan);
       schemaValid('contract', contract);
       expect(validatePivotSemantics({ plan, contract, report }, consumer)).toEqual([]);
+      // Shown, not pinned: the catalogue changes daily.
+      for (const code of new Set(lintTariffPlan(plan).map((f) => f.code))) {
+        lint[code] = (lint[code] ?? 0) + 1;
+      }
     }
     if (answer.conventions !== undefined) {
       const { conventions: _, ...unstated } = answer;
@@ -98,6 +104,6 @@ describe.skipIf(!file)('MyElectricalData catalogue', () => {
         expect(stated?.classifiedWarnings ?? []).toEqual(settled);
       }
     }
-    console.log({ offers: keys.size, statuses, codes });
-  });
+    console.log({ offers: keys.size, statuses, codes, lint });
+  }, 120_000);
 });
