@@ -39,8 +39,9 @@ export interface OcpiTariffExportOptions {
   /** VAT percentage, for example `"20"`. Used to extract VAT from tax-included prices. */
   readonly vatRatePercent: DecimalString;
   /**
-   * Spreads the subscriptions over hours, as a price per hour in every
-   * element. Leave it out to export energy prices only.
+   * Adds an estimate of the subscriptions to every element, as a price per
+   * hour. It is a choice of the caller, not a price of the supplier: leave it
+   * out to export energy prices only.
    */
   readonly subscriptionSpread?: SubscriptionSpread;
 }
@@ -53,12 +54,19 @@ const SPREAD_DIMENSIONS = {
   CONNECTED_TIME: ['TIME', 'PARKING_TIME'],
 } as const satisfies Record<string, readonly TariffDimensionType[]>;
 
+/**
+ * An annualized allocation estimate of the subscriptions: their amount over a
+ * year of 365 days and 12 months, divided by the hours expected in a year. It
+ * models neither the length of a month, a leap day, the proration, nor the
+ * dates at which a period starts or a price changes, so what sessions bill in
+ * a month is not what the supplier bills for it. For an exact reimbursement,
+ * allocate the charge billed for the period over the actual usage instead.
+ */
 export interface SubscriptionSpread {
   readonly basis: keyof typeof SPREAD_DIMENSIONS;
   /**
-   * Hours of that time expected per month, above 0 and at most 744. Sessions
-   * bill the whole subscription in a month with exactly this many hours, less
-   * or more in any other.
+   * Hours of that time expected in an average month, a twelfth of a year,
+   * above 0 and at most 744.
    */
   readonly hoursPerMonth: DecimalString;
 }
@@ -150,8 +158,8 @@ export function exportOcpiTariff221(
           `from ${schedule.period.start} to ${schedule.period.end}: ` +
           (hours === undefined || hourly.byVersion.size === 0
             ? 'energy prices only, subscription excluded.'
-            : `energy prices, and the subscription spread over ${hours.toFixed()} hours of ` +
-              `${spreadTime(spread)} per month.`),
+            : `energy prices, and an estimate of the subscription spread over ${hours.toFixed()} ` +
+              `hours of ${spreadTime(spread)} per month.`),
       },
     ],
     elements: elementsOf(
@@ -215,9 +223,9 @@ const subscriptionCharges = (
       ` per ${period}; an OCPI tariff has no recurring charge.` +
       (spread === undefined || price === null
         ? ''
-        : ` The caller spreads it over ${spread.hoursPerMonth} hours of ` +
-          `${spreadTime(spread)} per month: sessions ` +
-          'bill all of it only in a month with exactly that many.'),
+        : ` The hourly price is an annualized allocation estimate, over ${spread.hoursPerMonth} ` +
+          `hours of ${spreadTime(spread)} per month in a year of 365 days: it ignores the actual ` +
+          'period, its proration and a price change within it.'),
   }));
 
 const MAX_HOURS_PER_MONTH = 744;
@@ -235,6 +243,7 @@ function hoursPerMonth(spread: unknown): Decimal | null {
     : null;
 }
 
+/** The convention of the estimate: a year of 365 days and 12 equal months. */
 const PERIODS_PER_YEAR = { DAY: 365, MONTH: 12, QUARTER: 4, HALF_YEAR: 2, YEAR: 1 } as const;
 
 interface HourlySubscriptions {
@@ -244,7 +253,7 @@ interface HourlySubscriptions {
   readonly invalid: readonly string[];
 }
 
-/** The subscriptions of each version, added up and spread over `hours` per month. */
+/** The subscriptions of each version, added up over a year and spread over `hours` per month. */
 function hourlySubscriptions(
   { subscriptions }: ResolvedSchedule,
   hours: Decimal | undefined,

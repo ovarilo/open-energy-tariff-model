@@ -6,7 +6,7 @@
   "tariff_alt_text": [
     {
       "language": "en",
-      "text": "Projection of tariff synthetic-flat (versions synthetic-flat@2026-08-01) from 2026-08-01T00:00:00+02:00[Europe/Paris] to 2026-08-03T00:00:00+02:00[Europe/Paris]: energy prices, and the subscription spread over 40 hours of connection per month."
+      "text": "Projection of tariff synthetic-flat (versions synthetic-flat@2026-08-01) from 2026-08-01T00:00:00+02:00[Europe/Paris] to 2026-08-03T00:00:00+02:00[Europe/Paris]: energy prices, and an estimate of the subscription spread over 40 hours of connection per month."
     }
   ],
   "elements": [
