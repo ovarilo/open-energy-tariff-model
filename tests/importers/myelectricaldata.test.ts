@@ -8,6 +8,7 @@ import {
   type MyElectricalDataImportOptions,
   type MyElectricalDataOfferKey,
   myElectricalDataReportSource,
+  type PublicHolidayCalendar,
   resolvePlan,
   toConversionReport,
   validatePivotSemantics,
@@ -73,6 +74,7 @@ function prices(
   toTariffDay: string,
   dayValues: Readonly<Record<string, string>> = {},
   offPeakWindows?: readonly { start: string; end: string }[],
+  publicHolidayCalendars: readonly PublicHolidayCalendar[] = [],
 ) {
   const calendar = plan.calendarReferences[0]?.calendarId;
   const resolved = resolvePlan({
@@ -101,6 +103,7 @@ function prices(
               findings: [],
             },
           ],
+    publicHolidayCalendars,
     period: { fromTariffDay, toTariffDay },
   });
   expect(resolved.data?.gaps).toEqual([]);
@@ -191,6 +194,84 @@ describe('importMyElectricalDataOffer', () => {
       ['09-05T00:00', '0.15500'],
       ['09-05T07:00', '0.19500'],
     ]);
+  });
+
+  describe('weekendScope', () => {
+    const WEEKEND = key('Synthetic Weekend', 'BASE_WEEKEND');
+    // Wednesday 11 November 2026.
+    const holidays = [
+      readFixture(
+        '..',
+        'spec',
+        'examples',
+        '0.1',
+        'public-holiday-calendar.fr-national-2026-2027.json',
+      ),
+    ] as PublicHolidayCalendar[];
+
+    test('applies the weekend price on the holidays of the calendar the caller names', () => {
+      const result = imported(answer(), WEEKEND, {
+        weekendScope: { days: 'SATURDAY_SUNDAY_HOLIDAYS', publicHolidayCalendarId: 'FR' },
+      });
+      expect(result.status).toBe('LOSSLESS');
+      expect(codes(result)).toContain('WEEKEND_SCOPE_FROM_CALLER');
+      expect(codes(result)).not.toContain('WEEKEND_SCOPE_NOT_STATED');
+      expect(prices(result.data!, '2026-11-10', '2026-11-13', {}, undefined, holidays)).toEqual([
+        ['11-10T00:00', '0.21000'],
+        ['11-11T00:00', '0.15000'],
+        ['11-12T00:00', '0.21000'],
+      ]);
+      const { plan, contract } = result.data!;
+      const period = { fromTariffDay: '2026-11-11', toTariffDay: '2026-11-12' };
+      expect(resolvePlan({ plan, contract, observations: [], period }).data?.gaps).toMatchObject([
+        { reason: 'MISSING_PUBLIC_HOLIDAY_CALENDAR' },
+      ]);
+    });
+
+    test('keeps peak and off-peak prices on a holiday', () => {
+      const row = { ...answer().data[9]!, hp_price_weekend: '0.19500' };
+      const night = key('Synthetic Night Weekend', 'HC_NUIT_WEEKEND');
+      const { data } = imported({ success: true, data: [row] }, night, {
+        offPeakHours: 'CONTRACT',
+        weekendScope: { days: 'SATURDAY_SUNDAY_HOLIDAYS', publicHolidayCalendarId: 'FR' },
+      });
+      const offPeak = [{ start: '00:00', end: '07:00' }];
+      expect(prices(data!, '2026-11-11', '2026-11-13', {}, offPeak, holidays)).toEqual([
+        ['11-11T00:00', '0.15500'],
+        ['11-11T07:00', '0.19500'],
+        ['11-12T00:00', '0.15500'],
+        ['11-12T07:00', '0.22500'],
+      ]);
+    });
+
+    test('prices holidays like any day when the caller names no calendar', () => {
+      const result = imported(answer(), WEEKEND, {
+        weekendScope: { days: 'SATURDAY_SUNDAY' },
+      });
+      expect(result.status).toBe('LOSSLESS');
+      expect(result.data!.plan).not.toHaveProperty('publicHolidayCalendarId');
+      expect(result.data!.plan.versions).toEqual(imported(answer(), WEEKEND).data!.plan.versions);
+    });
+
+    test.each([
+      ['no days', WEEKEND, {}],
+      ['a calendar without days', WEEKEND, { publicHolidayCalendarId: 'FR' }],
+      ['holidays without a calendar', WEEKEND, { days: 'SATURDAY_SUNDAY_HOLIDAYS' }],
+      ['an empty id', WEEKEND, { days: 'SATURDAY_SUNDAY_HOLIDAYS', publicHolidayCalendarId: '' }],
+      [
+        'a calendar the days leave out',
+        WEEKEND,
+        { days: 'SATURDAY_SUNDAY', publicHolidayCalendarId: 'FR' },
+      ],
+      ['a misspelt member', WEEKEND, { days: 'SATURDAY_SUNDAY', publicHolidaysCalendarId: 'FR' }],
+      ['another type', WEEKEND, 'FR'],
+      ['an offer without weekend prices', BASE, { days: 'SATURDAY_SUNDAY' }],
+    ])('refuses %s', (_, offer, weekendScope) => {
+      const options = { weekendScope } as MyElectricalDataImportOptions;
+      const result = importMyElectricalDataOffer(answer(), offer, options);
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(codes(result)).toEqual(['INVALID_WEEKEND_SCOPE_OPTION']);
+    });
   });
 
   describe('offPeakHours', () => {

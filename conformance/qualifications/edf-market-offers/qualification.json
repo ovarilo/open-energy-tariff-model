@@ -135,16 +135,26 @@
           "material": true,
           "evidence": ["week-end-sheet", "week-end-plus-sheet"],
           "evidenceGaps": [],
-          "mapping": "Not carried: holidays would be priced as ordinary weekdays",
-          "outcome": "UNSUPPORTED",
+          "mapping": "publicHoliday conditions with the national calendar FR, which leaves out the two holidays of Alsace-Moselle",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No public-holiday condition.",
-              "issues": [135]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-weekday-holiday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-good-friday-national"
+            }
+          ],
+          "feature": "public-holiday-conditions"
         },
         {
           "id": "chosen-weekday",
@@ -297,7 +307,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "National public holidays are priced as weekends, and OETM has no holiday condition: a plan would overcharge those days."
+      "rationale": "The weekend and national public holiday prices resolve. The weekday chosen by the customer, and its changes, are not carried."
     },
     {
       "id": "flex",

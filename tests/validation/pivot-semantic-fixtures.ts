@@ -17,6 +17,7 @@ export const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInpu
   'tariff-plan': 'plan',
   contract: 'contract',
   'calendar-observation-snapshot': 'snapshot',
+  'public-holiday-calendar': 'publicHolidayCalendar',
   'resolved-schedule': 'schedule',
   'conversion-report': 'report',
 };

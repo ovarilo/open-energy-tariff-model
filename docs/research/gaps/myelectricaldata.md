@@ -19,7 +19,8 @@ offers answer of the same day, history included. Mapping and importer:
 
 Most of these are about the data, not about OETM: single-price, peak/off-peak and Tempo offers need
 no change to the specification. Seasonal offers needed yearly periods (#131), which OETM now has.
-Weekend offers need the missing rules upstream and, for public holidays, #135 here.
+Weekend offers needed a public-holiday condition (#135), which OETM now has too; the rows still do
+not say which offers use it.
 
 GAP-001 is the one to know before using the plans: a row that leaves a price out looks complete, so
 its import is `LOSSLESS` with respect to the row while the offer has one more price. The

@@ -332,8 +332,8 @@ function timeOfUse(
     if (tagtyp === 'FEIERTAGS') {
       fail(
         ['PUBLIC_HOLIDAY_DAY_TYPE', 'UNSUPPORTED_FEATURE'],
-        `${where} switches on public holidays (FEIERTAGS); 0.1 has no holiday condition and ` +
-          'the feiertagskalender is a free-text name.',
+        `${where} switches on public holidays (FEIERTAGS), which this importer does not map ` +
+          'yet: the feiertagskalender is a free-text name.',
         where,
       );
     }

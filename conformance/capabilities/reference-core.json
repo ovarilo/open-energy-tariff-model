@@ -189,6 +189,41 @@
       "status": "SUPPORTED",
       "evidence": ["resolution/provisional-observation"]
     },
+    "public-holiday-calendar": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/public-holiday-calendar",
+        "schema/invalid/public-holiday-calendar-without-coverage",
+        "semantic/etp-sem-031-holiday-outside-coverage",
+        "semantic/etp-sem-031-duplicate-holiday",
+        "semantic/valid-public-holidays",
+        "resolution/public-holidays-weekday-holiday",
+        "resolution/public-holidays-good-friday-national",
+        "resolution/public-holidays-good-friday-local",
+        "resolution/public-holidays-outside-coverage",
+        "resolution/public-holidays-sources-disagree",
+        "resolution/public-holidays-invalid-calendar"
+      ]
+    },
+    "public-holiday-conditions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-public-holidays",
+        "schema/invalid/unknown-public-holiday-status",
+        "semantic/etp-sem-030-undeclared-public-holiday-calendar",
+        "semantic/etp-sem-013-subscription-with-public-holiday",
+        "semantic/valid-public-holidays",
+        "resolution/public-holidays-weekday-holiday",
+        "resolution/public-holidays-on-a-weekend",
+        "resolution/public-holidays-good-friday-national",
+        "resolution/public-holidays-good-friday-local",
+        "resolution/public-holidays-outside-coverage",
+        "resolution/public-holidays-sources-disagree",
+        "resolution/public-holidays-local-date-not-tariff-day",
+        "resolution/public-holidays-before-contract-time-band",
+        "resolution/public-holidays-invalid-calendar"
+      ]
+    },
     "required-extensions": {
       "status": "SUPPORTED",
       "evidence": [

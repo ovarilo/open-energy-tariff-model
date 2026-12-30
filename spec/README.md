@@ -11,7 +11,7 @@ incompatibly.
 | Path                                                                 | Content                                                                     |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [`open-energy-tariff-model-0.1.md`](open-energy-tariff-model-0.1.md) | The RFC: normative prose of OETM 0.1, with the semantic rules (Section 13). |
-| [`schemas/0.1/`](schemas/0.1/)                                       | JSON Schemas (draft 2020-12) of the five document types and shared values.  |
+| [`schemas/0.1/`](schemas/0.1/)                                       | JSON Schemas (draft 2020-12) of the six document types and shared values.   |
 | [`examples/0.1/`](examples/0.1/)                                     | Synthetic worked examples, named `<schema>.<name>.json`.                    |
 | [`conformance/0.1/`](conformance/0.1/)                               | Language-independent conformance cases and their manifest.                  |
 | [`conformance/README.md`](conformance/README.md)                     | Manifest format and how a case is judged.                                   |

@@ -55,6 +55,7 @@ const SLOT_OF: Readonly<Record<PivotDocumentKind, keyof PivotSemanticInput>> = {
   'tariff-plan': 'plan',
   contract: 'contract',
   'calendar-observation-snapshot': 'snapshot',
+  'public-holiday-calendar': 'publicHolidayCalendar',
   'resolved-schedule': 'schedule',
   'conversion-report': 'report',
 };
@@ -88,11 +89,14 @@ export function referenceImplementation(
       });
       return [...new Set(findings.map((f) => f.code))];
     },
-    resolve({ tariffPlan, contract, observations, period, consumer }) {
+    resolve({ tariffPlan, contract, observations, publicHolidayCalendars, period, consumer }) {
       const result = resolvePlan({
         plan: typed('tariff-plan', tariffPlan),
         ...(contract === undefined ? {} : { contract: typed('contract', contract) }),
         observations: observations.map((o) => typed('calendar-observation-snapshot', o)),
+        publicHolidayCalendars: publicHolidayCalendars.map((c) =>
+          typed('public-holiday-calendar', c),
+        ),
         period,
         implementedExtensions: consumer.implementedExtensions,
       });

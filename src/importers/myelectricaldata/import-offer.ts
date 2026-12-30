@@ -73,6 +73,16 @@ export interface MyElectricalDataImportOptions {
    */
   readonly providerName?: string;
   /**
+   * For a weekend offer, what its terms say and the rows do not: the days the
+   * weekend prices apply on, and no other. With `SATURDAY_SUNDAY` a public
+   * holiday is priced like any other day. It holds for every version. Leave
+   * it out for an offer whose customer also chooses a weekday, such as EDF's
+   * Zen Week-End Plus: the plan cannot carry that day, and the loss must show.
+   */
+  readonly weekendScope?:
+    | { readonly days: 'SATURDAY_SUNDAY' }
+    | { readonly days: 'SATURDAY_SUNDAY_HOLIDAYS'; readonly publicHolidayCalendarId: string };
+  /**
    * Weekday off-peak hours of an `HC_NUIT_WEEKEND` offer, which its rows do
    * not state and which differ from one supplier to another: `'CONTRACT'` for
    * those of the meter, or the windows the supplier sets, such as
@@ -130,6 +140,7 @@ const PRICE = /^\d{1,10}(?:\.\d{1,10})?$/;
  */
 const INCOMPLETE_OFFER = /charge['’]?\s*heures/i;
 
+const INVALID_WEEKEND_SCOPE = ['INVALID_WEEKEND_SCOPE_OPTION', 'MISSING_DATA'] as const;
 const INVALID_OFF_PEAK_HOURS = ['INVALID_OFF_PEAK_HOURS_OPTION', 'MISSING_DATA'] as const;
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
@@ -206,7 +217,15 @@ function importOrFail(
     );
   }
 
+  const publicHolidayCalendarId = publicHolidayCalendarOf(options);
   const ruleOptions = ruleOptionsOf(options);
+  if (options.weekendScope !== undefined && family.hasWeekend === undefined) {
+    fail(
+      INVALID_WEEKEND_SCOPE,
+      `The import option "weekendScope" is given, and offers of type ${key.offerType} have no ` +
+        'weekend price.',
+    );
+  }
   if (options.offPeakHours !== undefined && family.hoursOfOffer === undefined) {
     fail(
       INVALID_OFF_PEAK_HOURS,
@@ -276,6 +295,7 @@ function importOrFail(
     timeZone: TIME_ZONE,
     priceBasis: 'TAX_INCLUDED',
     calendarReferences: family.calendar === undefined ? [] : [family.calendar],
+    ...(publicHolidayCalendarId === undefined ? {} : { publicHolidayCalendarId }),
     versions,
     provenance: {
       format: MYELECTRICALDATA_OFFERS_FORMAT,
@@ -441,22 +461,56 @@ function checkKey(key: unknown): MyElectricalDataOfferKey {
 }
 
 /** The options that change when a price applies, read once {@link checkOptions} passed them. */
-function ruleOptionsOf({ offPeakHours }: MyElectricalDataImportOptions): RuleOptions {
-  if (offPeakHours === undefined || offPeakHours === 'CONTRACT') return { offPeakHours };
-  return { offPeakHours: offerHours(offPeakHours) };
+function ruleOptionsOf(options: MyElectricalDataImportOptions): RuleOptions {
+  const { offPeakHours, weekendScope } = options;
+  return {
+    offPeakHours:
+      offPeakHours === undefined || offPeakHours === 'CONTRACT'
+        ? offPeakHours
+        : offerHours(offPeakHours),
+    ...(weekendScope === undefined
+      ? {}
+      : { weekendPricesOnHolidays: publicHolidayCalendarOf(options) !== undefined }),
+  };
+}
+
+function publicHolidayCalendarOf({
+  weekendScope,
+}: MyElectricalDataImportOptions): string | undefined {
+  return weekendScope?.days === 'SATURDAY_SUNDAY_HOLIDAYS'
+    ? weekendScope.publicHolidayCalendarId
+    : undefined;
+}
+
+/** Whether a value is one of the two shapes of `weekendScope`, with no other member. */
+function isWeekendScope(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { days, publicHolidayCalendarId, ...unknown } = value;
+  if (Object.keys(unknown).length > 0) return false;
+  return days === 'SATURDAY_SUNDAY'
+    ? !Object.hasOwn(value, 'publicHolidayCalendarId')
+    : days === 'SATURDAY_SUNDAY_HOLIDAYS' &&
+        typeof publicHolidayCalendarId === 'string' &&
+        publicHolidayCalendarId !== '';
 }
 
 function checkOptions(options: MyElectricalDataImportOptions): void {
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
-  const { providerName } = options as Record<string, unknown>;
+  const { providerName, weekendScope, offPeakHours } = options as Record<string, unknown>;
   if (providerName !== undefined && (typeof providerName !== 'string' || providerName === '')) {
     fail(
       ['INVALID_PROVIDER_NAME_OPTION', 'MISSING_DATA'],
       'The import option "providerName" is not a non-empty string.',
     );
   }
-  const { offPeakHours } = options as Record<string, unknown>;
+  if (weekendScope !== undefined && !isWeekendScope(weekendScope)) {
+    fail(
+      INVALID_WEEKEND_SCOPE,
+      'The import option "weekendScope" is neither { days: "SATURDAY_SUNDAY" } nor ' +
+        '{ days: "SATURDAY_SUNDAY_HOLIDAYS", publicHolidayCalendarId }.',
+    );
+  }
   if (
     offPeakHours !== undefined &&
     offPeakHours !== 'CONTRACT' &&

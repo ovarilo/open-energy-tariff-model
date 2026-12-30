@@ -33,6 +33,7 @@
       "evidence": [
         "conversion/weekend",
         "conversion/night-and-weekend",
+        "conversion/weekend-and-public-holidays",
         "conversion/night-hours-of-the-offer"
       ]
     },
@@ -57,6 +58,7 @@
         "conversion/option-flex",
         "refusal/unsupported-offer-type",
         "refusal/peak-days-not-stated",
+        "conversion/weekend-and-public-holidays",
         "refusal/offer-hours-not-stated"
       ]
     },
@@ -73,6 +75,10 @@
     "plan-versions": {
       "status": "SUPPORTED",
       "evidence": ["conversion/base-versions"]
+    },
+    "public-holiday-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekend-and-public-holidays"]
     },
     "source-refusal": {
       "status": "SUPPORTED",

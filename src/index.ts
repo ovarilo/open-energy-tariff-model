@@ -100,6 +100,12 @@ export {
   type TariffPlanProvider,
   type TariffPlanVersion,
 } from './domain/tariff-plan.ts';
+export {
+  PUBLIC_HOLIDAY_STATUSES,
+  type PublicHoliday,
+  type PublicHolidayCalendar,
+  type PublicHolidayStatus,
+} from './domain/public-holiday-calendar.ts';
 export type { Contract, ContractTerms } from './domain/contract.ts';
 export {
   OBSERVATION_FINDING_CODES,
@@ -251,6 +257,11 @@ export {
   type FetchWithRetryResult,
   type RetryPolicy,
 } from './integrations/http/fetch-with-retry.ts';
+export {
+  ETALAB_PUBLIC_HOLIDAYS_FORMAT,
+  readEtalabPublicHolidays,
+  type EtalabPublicHolidaysOptions,
+} from './integrations/etalab/public-holidays.ts';
 export {
   JOUR_TEMPO_BASE_URL,
   JOUR_TEMPO_SOURCE,

@@ -1,0 +1,58 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "public-holidays-tempo",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-11-10T06:00:00+01:00[Europe/Paris]",
+    "end": "2026-11-11T06:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.7000",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "red",
+          "price": "0.7000"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-11-10",
+        "value": "RED"
+      },
+      "date": "2026-11-10",
+      "startTime": "06:00",
+      "endTime": "24:00",
+      "start": "2026-11-10T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-11-11T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1500",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "red-holiday",
+          "price": "0.1500"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-11-10",
+        "value": "RED"
+      },
+      "date": "2026-11-11",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-11-11T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-11-11T06:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}

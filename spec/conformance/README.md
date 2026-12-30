@@ -182,11 +182,11 @@ or validator.
 
 A schema case validates one document against one schema of `../schemas/0.1/`.
 
-| Member     | Meaning                                                                                                                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
-| `document` | Path of the case document.                                                                                                                                                                |
-| `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }`, each error an `instancePath` (a JSON Pointer into the document) with an optional `keyword` hint.                           |
+| Member     | Meaning                                                                                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `public-holiday-calendar`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
+| `document` | Path of the case document.                                                                                                                                                                                           |
+| `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }`, each error an `instancePath` (a JSON Pointer into the document) with an optional `keyword` hint.                                                      |
 
 ### How a schema case is judged
 
@@ -290,15 +290,16 @@ resolver must refuse the request.
 }
 ```
 
-| Field                | Meaning                                                                                                                                                                                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | Unique, stable identifier: `resolution/<what the case shows>`.                                                                                                                                                                                                                |
-| `input.tariffPlan`   | Path of the plan to resolve, relative to `0.1/`.                                                                                                                                                                                                                              |
-| `input.contract`     | Optional. Path of the contract to resolve the plan with.                                                                                                                                                                                                                      |
-| `input.observations` | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
-| `input.period`       | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
-| `consumer`           | Optional. What the resolver under test implements: `implementedExtensions`, the extension namespace URIs (default: none), as for a semantic case.                                                                                                                             |
-| `expect`             | `{ "schedule": "<path>" }`, the resolved schedule the resolver must produce, gaps included; or `{ "refused": true, "rule": "<code>" }` when the resolver must refuse the request and produce no schedule, `rule` naming the section 13 rule (`ETP-SEM-...`) the inputs break. |
+| Field                          | Meaning                                                                                                                                                                                                                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                           | Unique, stable identifier: `resolution/<what the case shows>`.                                                                                                                                                                                                                |
+| `input.tariffPlan`             | Path of the plan to resolve, relative to `0.1/`.                                                                                                                                                                                                                              |
+| `input.contract`               | Optional. Path of the contract to resolve the plan with.                                                                                                                                                                                                                      |
+| `input.observations`           | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
+| `input.publicHolidayCalendars` | Optional. Paths of the public holiday calendars given to the resolver (section 6.4); absent when none is given.                                                                                                                                                               |
+| `input.period`                 | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
+| `consumer`                     | Optional. What the resolver under test implements: `implementedExtensions`, the extension namespace URIs (default: none), as for a semantic case.                                                                                                                             |
+| `expect`                       | `{ "schedule": "<path>" }`, the resolved schedule the resolver must produce, gaps included; or `{ "refused": true, "rule": "<code>" }` when the resolver must refuse the request and produce no schedule, `rule` naming the section 13 rule (`ETP-SEM-...`) the inputs break. |
 
 Paths may point anywhere under `spec/`: a case reuses the worked examples
 (`../../examples/0.1/...`) and the documents of other cases.

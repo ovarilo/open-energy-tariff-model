@@ -27,6 +27,7 @@ already parsed answer. It does no I/O, runs no upstream code, and no catalogue d
 | `key.providerId`, `key.name`, `key.offerType`, `key.powerKva` | yes  | Select the rows; every row that matches is one version. An incomplete key is `INVALID_OFFER_KEY`, no matching row is `MISSING_OFFER`.                                                         |
 | `key.formerNames`                                             | no   | Earlier names of the same offer. See [Renamed offers](#renamed-offers).                                                                                                                       |
 | `providerName`                                                | no   | The rows name the supplier only by an id; the name is in `GET /api/energy/providers`. Without it `plan.provider` is unset, with the `ASSUMPTION` `PROVIDER_NAME_NOT_STATED`.                  |
+| `weekendScope`                                                | no   | Weekend offers only: on which days the weekend prices apply. See [Weekend prices](#weekend-prices). Anything else is `INVALID_WEEKEND_SCOPE_OPTION`.                                          |
 | `offPeakHours`                                                | no   | `HC_NUIT_WEEKEND` only, and required there: `'CONTRACT'`, or the off-peak windows the supplier sets. See [Weekend prices](#weekend-prices). Anything else is `INVALID_OFF_PEAK_HOURS_OPTION`. |
 | `licence`                                                     | no   | Terms of the data. Without it the plan states that none is known.                                                                                                                             |
 | `uri`, `retrievedAt`                                          | no   | Copied to `provenance` once checked.                                                                                                                                                          |
@@ -111,8 +112,25 @@ weekend prices on Saturday and Sunday
 ([`home_assistant.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py)):
 `ASSUMPTION` `WEEKEND_DAYS_FROM_FORMAT`. Several suppliers also apply them on public holidays, or on
 a weekday the customer chooses, and nothing in a row says so. The plan is therefore `PARTIAL`, with
-`MISSING_DATA` `WEEKEND_SCOPE_NOT_STATED`: a holiday that falls on a weekday is priced as a weekday
-(#135, #21).
+`MISSING_DATA` `WEEKEND_SCOPE_NOT_STATED`: a holiday that falls on a weekday is priced as a weekday.
+
+A caller who has read the terms of the offer states them with `weekendScope`, and the loss becomes
+the `ASSUMPTION` `WEEKEND_SCOPE_FROM_CALLER`:
+
+| `weekendScope`                                                        | Weekend prices apply on                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `{ days: 'SATURDAY_SUNDAY_HOLIDAYS', publicHolidayCalendarId: 'FR' }` | Saturday, Sunday and the holidays of that calendar; elements `energy-holiday…` |
+| `{ days: 'SATURDAY_SUNDAY' }`                                         | Saturday and Sunday; a public holiday is priced like any other day             |
+| absent                                                                | Saturday and Sunday, with the loss above                                       |
+
+Another shape, an unknown member included, is refused: a misspelt calendar must not read as "no
+holiday". The option holds for every version of the plan, so the terms have to be the same over its
+whole history.
+
+Resolving a plan that names a calendar needs its dates: see
+[public-holidays.md](public-holidays.md), which also says which calendar French suppliers mean.
+A weekday chosen by the customer is not carried (#21). Never use the option for such an offer, EDF's
+Zen Week-End Plus for one: it would hide that the chosen day is missing.
 
 When both weekend prices are the same, one element covers the whole weekend and needs no hours.
 Otherwise, and on weekdays, the peak and off-peak hours depend on the type:

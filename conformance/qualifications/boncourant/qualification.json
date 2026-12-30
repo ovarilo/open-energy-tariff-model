@@ -435,16 +435,33 @@
           "material": false,
           "evidence": ["dataset-page"],
           "evidenceGaps": ["not compared with a supplier document", "the rows were not downloaded"],
-          "mapping": "Outside the survey, which covers single price and peak or off-peak only",
-          "outcome": "UNSUPPORTED",
+          "mapping": "OETM carries these prices; they are outside the survey, which covers single price and peak or off-peak only",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "Public holidays are not carried.",
-              "issues": [135]
+              "layer": "IMPORTER",
+              "detail": "The files hold no such prices, so nothing is imported.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-weekday-holiday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/fixed-window-before-contract-bands"
+            }
+          ]
         }
       ],
       "importCases": [],
