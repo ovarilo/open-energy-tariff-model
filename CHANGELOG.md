@@ -18,6 +18,15 @@
 
 ### Added
 
+- Price public holidays: the optional condition `publicHoliday` (`HOLIDAY` or `NOT_HOLIDAY`) reads
+  the calendar named by the plan's new `publicHolidayCalendarId`. The dates come in a new document,
+  the public holiday calendar, given to `resolvePlan` as `publicHolidayCalendars`; a date it does
+  not cover is a `MISSING_PUBLIC_HOLIDAY_CALENDAR` gap, never an ordinary day (RFC §4.6, §6.4,
+  ETP-SEM-030 and 031). A consumer of an earlier revision refuses a plan that uses it; plans
+  without it are unchanged ([#135](https://github.com/ovarilo/open-energy-tariff-model/issues/135)).
+- Read the French public holidays published by Etalab, Alsace-Moselle included, as public holiday
+  calendars (`readEtalabPublicHolidays`,
+  [docs/sources/public-holidays.md](docs/sources/public-holidays.md)).
 - Price a season that recurs every year: the optional condition `yearlyPeriods` lists half-open
   `MM-DD` ranges, which may run over the end of the year and are read on the local date (RFC §3.3,
   §4.6, §7.2). A period whose bounds are the same day is refused (ETP-SEM-029). A consumer of an
@@ -40,7 +49,8 @@
   ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
 - Import the offers of the MyElectricalData catalogue, with their price history, as a tariff plan
   and contract (`importMyElectricalDataOffer`): single price, peak/off-peak, Tempo, weekend,
-  seasonal, Option Flex and EJP. What the rows leave unsaid, such as public holidays, is reported;
+  seasonal, Option Flex and EJP. What the rows leave unsaid is reported; the caller can state how a
+  weekend offer prices public holidays (`weekendScope`);
   offers with a price for announced peak days are refused
   ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day

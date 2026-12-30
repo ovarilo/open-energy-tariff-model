@@ -33,17 +33,18 @@ schema `$id`s moved to the new name, in revision `0.1.0-alpha.2` (Section 10.4).
 
 ### 1.1 Scope
 
-OETM 0.1 defines five document types:
+OETM 0.1 defines six document types:
 
 | Document                      | Schema                                      | Purpose                                                           |
 | ----------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
 | Tariff plan                   | `tariff-plan.schema.json`                   | A public offer with its immutable versions.                       |
 | Contract                      | `contract.schema.json`                      | Private parameters of one subscription to a plan.                 |
 | Calendar observation snapshot | `calendar-observation-snapshot.schema.json` | Observed per-day values of an external calendar, from one source. |
+| Public holiday calendar       | `public-holiday-calendar.schema.json`       | The public holidays of one named set, over the dates it covers.   |
 | Resolved schedule             | `resolved-schedule.schema.json`             | Energy prices of a plan over a bounded period, with gaps.         |
 | Conversion report             | `conversion-report.schema.json`             | Outcome of an import or export, with every loss or assumption.    |
 
-`common.schema.json` holds value shapes shared by the five schemas; it is not a
+`common.schema.json` holds value shapes shared by the six schemas; it is not a
 document schema.
 
 ### 1.2 Non-goals
@@ -90,6 +91,9 @@ Sections and annexes marked "non-normative" contain no requirement.
   Section 4. A **dimension** is what a component charges for (Section 4.7).
 - **Calendar**: an external categorical calendar that assigns one value to each
   tariff day, such as `FR_TEMPO` with `BLUE`, `WHITE`, `RED`.
+- **Public holiday calendar**: the dates that one named set of public holidays
+  holds, such as the national holidays of France. It is reference data about
+  local dates, not a calendar in the sense above.
 - **Tariff day**: the calendar day to which a calendar value applies. It starts
   at the calendar's `dayStartsAt` local time and lasts until the same local time
   on the next date.
@@ -217,20 +221,21 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 
 ### 4.1 Plan
 
-| Field                | Req. | Meaning                                                                |
-| -------------------- | ---- | ---------------------------------------------------------------------- |
-| `specVersion`        | yes  | `"0.1"`.                                                               |
-| `id`                 | yes  | Identifier of the plan, stable across its revisions.                   |
-| `provider`           | no   | `{ id?, name }` of the supplier that offers the plan.                  |
-| `name`               | yes  | Name of the offer.                                                     |
-| `currency`           | yes  | Currency of every price of the plan.                                   |
-| `timeZone`           | yes  | Zone of every local date and local time of the plan.                   |
-| `priceBasis`         | yes  | `TAX_INCLUDED` or `TAX_EXCLUDED` (Section 9.3).                        |
-| `calendarReferences` | yes  | Calendars the plan's conditions may read; may be empty.                |
-| `versions`           | yes  | At least one version (Section 4.3).                                    |
-| `provenance`         | yes  | Section 3.6.                                                           |
-| `extensions`         | no   | Extension data keyed by namespace URI (Section 11).                    |
-| `requiredExtensions` | no   | Namespace URIs a consumer must implement to use the plan (Section 11). |
+| Field                     | Req. | Meaning                                                                    |
+| ------------------------- | ---- | -------------------------------------------------------------------------- |
+| `specVersion`             | yes  | `"0.1"`.                                                                   |
+| `id`                      | yes  | Identifier of the plan, stable across its revisions.                       |
+| `provider`                | no   | `{ id?, name }` of the supplier that offers the plan.                      |
+| `name`                    | yes  | Name of the offer.                                                         |
+| `currency`                | yes  | Currency of every price of the plan.                                       |
+| `timeZone`                | yes  | Zone of every local date and local time of the plan.                       |
+| `priceBasis`              | yes  | `TAX_INCLUDED` or `TAX_EXCLUDED` (Section 9.3).                            |
+| `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
+| `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
+| `versions`                | yes  | At least one version (Section 4.3).                                        |
+| `provenance`              | yes  | Section 3.6.                                                               |
+| `extensions`              | no   | Extension data keyed by namespace URI (Section 11).                        |
+| `requiredExtensions`      | no   | Namespace URIs a consumer must implement to use the plan (Section 11).     |
 
 A plan is public data. It MUST NOT carry anything that identifies a customer or
 a delivery point; such data belongs to a contract (Section 5).
@@ -304,13 +309,14 @@ All conditions present on an element MUST hold for the element to apply
 (logical AND). OETM 0.1 has no OR and no negation: alternatives are written as
 separate elements.
 
-| Condition          | Holds for a span when                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| `calendarValue`    | The CONFIRMED observation of `calendarId` for the span's tariff day equals `value` (Section 6.3). |
-| `yearlyPeriods`    | The span lies on a local date inside one of the listed yearly periods (at least one).             |
-| `daysOfWeek`       | The span lies on a local date whose day of the week is one of the listed days.                    |
-| `timeWindows`      | The span lies inside one of the listed windows (at least one window).                             |
-| `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.   |
+| Condition          | Holds for a span when                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `calendarValue`    | The CONFIRMED observation of `calendarId` for the span's tariff day equals `value` (Section 6.3).                                    |
+| `yearlyPeriods`    | The span lies on a local date inside one of the listed yearly periods (at least one).                                                |
+| `daysOfWeek`       | The span lies on a local date whose day of the week is one of the listed days.                                                       |
+| `timeWindows`      | The span lies inside one of the listed windows (at least one window).                                                                |
+| `publicHoliday`    | `HOLIDAY`: the span lies on a holiday of the plan's public holiday calendar; `NOT_HOLIDAY`: on another date it covers (Section 6.4). |
+| `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.                                      |
 
 `calendarValue.calendarId` MUST name a declared calendar reference
 (ETP-SEM-010) and `calendarValue.value` MUST be one of its `values`
@@ -374,6 +380,40 @@ missing.
 > name the day would require a snapshot of observations for a value that is
 > computed from the date, and would make a weekday a gap whenever that
 > snapshot is incomplete.
+
+`publicHoliday` separates the public holidays from the other days. The holidays
+are those of the calendar the plan names in `publicHolidayCalendarId`, which a
+plan with such a condition MUST have (ETP-SEM-030). The status is that of the
+civil local date of the instant being priced, as for `daysOfWeek`, never of the
+tariff day. Unlike the day of the week it can be unknown: a date that no given
+calendar covers is a gap (Section 6.4), never an ordinary day.
+
+The condition gives holidays no precedence over weekdays: elements state it. A
+supplier that applies its weekend price on public holidays is written as three
+elements of an `EXCLUSIVE` group, of which exactly one holds on any day: the
+weekend days; Monday to Friday with `NOT_HOLIDAY`; Monday to Friday with
+`HOLIDAY`, at the weekend price. A holiday that falls on a weekend is priced
+once, by the first. A `FIRST_MATCH` group that starts with the holiday element
+says the same thing by its order.
+
+The plan names the set of holidays because offers differ on it. In
+Alsace-Moselle, 26 December is a public holiday, and so is Good Friday in some
+communes, while an offer sold there may follow the national list only. A
+producer MUST NOT infer the set from the address of a customer or from the
+country of the supplier; when a source says "public holidays" and no more, the
+set is not stated.
+
+> **Note (non-normative).** `daysOfWeek`, `yearlyPeriods`, `timeWindows` and
+> `publicHoliday` cover the recurrences the surveyed tariffs use. In terms of
+> iCalendar ([RFC 5545](https://www.rfc-editor.org/rfc/rfc5545), Section
+> 3.3.10), `daysOfWeek` is a weekly rule with `BYDAY`, `yearlyPeriods` a yearly
+> range of dates, and a public holiday calendar plays the part of `RDATE` and
+> `EXDATE`, the dates added to or taken from a rule. The `RRULE` syntax itself
+> was not adopted. It has several spellings for one recurrence, which would give
+> equal prices different content identities (Section 10.1); it needs a start
+> date that a season does not have; and it does not remove the need for a list
+> of holidays, since it has no rule for Easter. A tariff with a rule such as
+> "the first Monday of the month" would reopen the question.
 
 `contractTimeBand` lets a plan price peak and off-peak hours whose windows are
 set per delivery point rather than by the offer: the plan says which band an
@@ -534,12 +574,45 @@ changing data silently:
 - A `CONFIRMED` value that is not among the calendar reference's `values` is
   not used (ETP-SEM-020).
 
+### 6.4 Public holiday calendar
+
+A public holiday calendar lists the holidays of one named set. It is reference
+data, kept apart from plans as observations are, but it is not an observation:
+its dates are fixed by law long before they come, and it has no status per day.
+
+| Field            | Req. | Meaning                                                                    |
+| ---------------- | ---- | -------------------------------------------------------------------------- |
+| `specVersion`    | yes  | `"0.1"`.                                                                   |
+| `id`             | yes  | Identifier of the set, matched against a plan's `publicHolidayCalendarId`. |
+| `name`           | yes  | Name of the set, for humans.                                               |
+| `coverage`       | yes  | `{ from, to }`: half-open range of local dates the list is complete for.   |
+| `holidays`       | yes  | `{ date, name }` entries in date order, each date once; may be empty.      |
+| `sourceRevision` | no   | Opaque revision label given by the source.                                 |
+| `provenance`     | yes  | Section 3.6.                                                               |
+
+Every holiday lies inside `coverage` (ETP-SEM-031). A date inside `coverage`
+that is not listed is not a holiday; nothing is known of a date outside it.
+
+`id` SHOULD be an ISO 3166-1 alpha-2 country code for a national set (`FR`) and
+an ISO 3166-2 code for that of a subdivision (`FR-974`). A set that is neither,
+such as `FR-ALSACE-MOSELLE`, extends the country code with words. Identifiers
+are compared as exact strings, and no set is derived from another: the national
+set is not read in place of a missing local one.
+
+- A consumer MUST resolve a `publicHoliday` condition from the calendars whose
+  `id` is the plan's `publicHolidayCalendarId`, and ignores the others.
+- When none of them covers the date, or when two that cover it disagree on it,
+  the span is a `MISSING_PUBLIC_HOLIDAY_CALENDAR` gap. Giving the same set from
+  two sources is therefore a check of one by the other.
+- A consumer MUST NOT read an uncovered date as an ordinary day, nor extend a
+  calendar to another year by a rule of its own.
+
 ## 7. Composition and resolution
 
 ### 7.1 Resolution model
 
-Resolution turns a plan, an optional contract and calendar observations into
-prices over a bounded period. OETM 0.1 resolves a plan against at most one
+Resolution turns a plan, an optional contract, calendar observations and public
+holiday calendars into prices over a bounded period. OETM 0.1 resolves a plan against at most one
 calendar: a resolver MUST refuse to resolve a plan that declares more than one
 calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
@@ -585,14 +658,17 @@ error.
 
 Each candidate is evaluated in document order. Its conditions are tested in
 the order `calendarValue`, `yearlyPeriods`, `daysOfWeek`, `timeWindows`,
-`contractTimeBand`; evaluation of the element stops at the first condition that
+`publicHoliday`, `contractTimeBand`; evaluation of the element stops at the first condition that
 does not hold. `yearlyPeriods`, `daysOfWeek` and `timeWindows` have no input
 that can be missing. Testing them after `calendarValue` keeps a missing
 calendar value a gap even on a day the element does not select; testing them
-before `contractTimeBand` lets a day the element does not select stop the evaluation before a missing contract
-off-peak window is reached. A condition whose
+before `publicHoliday` and `contractTimeBand` lets a day the element does not
+select stop the evaluation before a missing holiday calendar or a missing
+contract off-peak window is reached: a weekday element needs no holiday calendar
+on a Saturday. A condition whose
 input is missing does not evaluate to false: it makes the whole span a gap,
-`MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3) or
+`MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3),
+`MISSING_PUBLIC_HOLIDAY_CALENDAR` for a public holiday (Section 6.4) or
 `MISSING_CONTRACT_PARAMETER` for a contract time band without contract
 off-peak windows.
 
@@ -632,8 +708,8 @@ A missing input only matters for the candidates that are evaluated:
   them makes the span a gap.
 - `FIRST_MATCH` evaluates the candidates in document order and stops at the
   first matching one. A missing input on a candidate evaluated before that
-  match makes the span a gap (`MISSING_CALENDAR_VALUE` or
-  `MISSING_CONTRACT_PARAMETER`); the candidates after the first match are not
+  match makes the span a gap (`MISSING_CALENDAR_VALUE`,
+  `MISSING_PUBLIC_HOLIDAY_CALENDAR` or `MISSING_CONTRACT_PARAMETER`); the candidates after the first match are not
   evaluated, so a value missing for them does not matter.
 
 The resolution conformance cases (Section 15) show these rules.
@@ -652,10 +728,11 @@ has a `null` price, the span is an `UNKNOWN_PRICE` gap (Section 9.4).
 When several gap reasons apply to one span, the resolver reports the first one
 met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
-`MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
+`MISSING_PUBLIC_HOLIDAY_CALENDAR`, `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
 `AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
 contributed, then `UNKNOWN_PRICE`. Within one group, a missing input
-(`MISSING_CALENDAR_VALUE` or `MISSING_CONTRACT_PARAMETER`) on any candidate the
+(`MISSING_CALENDAR_VALUE`, `MISSING_PUBLIC_HOLIDAY_CALENDAR` or
+`MISSING_CONTRACT_PARAMETER`) on any candidate the
 group evaluates (Section 7.2) wins over `NO_APPLICABLE_COMPONENT` and
 `AMBIGUOUS_COMPONENTS`, whatever the candidates' order: an `EXCLUSIVE` group in
 which two candidates match and a later one misses its calendar value is a
@@ -763,15 +840,16 @@ and reports an `UNKNOWN_SUBSCRIPTION_PRICE` finding of category `MISSING_DATA`.
 
 Gap reasons:
 
-| Reason                       | Meaning                                                                                                                                |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `MISSING_CALENDAR_VALUE`     | No CONFIRMED observation for a tariff day a condition needs.                                                                           |
-| `NO_EFFECTIVE_VERSION`       | No version of the plan covers the local date.                                                                                          |
-| `NO_APPLICABLE_COMPONENT`    | An `EXCLUSIVE` or `FIRST_MATCH` group prices the dimension but none of its elements applies, or no group contributes to the dimension. |
-| `AMBIGUOUS_COMPONENTS`       | Several elements of an `EXCLUSIVE` group apply.                                                                                        |
-| `MISSING_CONTRACT_PARAMETER` | An element needs a contract parameter that is not given.                                                                               |
-| `AMBIGUOUS_LOCAL_TIME`       | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
-| `UNKNOWN_PRICE`              | The selected price is `null` (Section 9.4).                                                                                            |
+| Reason                            | Meaning                                                                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `MISSING_CALENDAR_VALUE`          | No CONFIRMED observation for a tariff day a condition needs.                                                                           |
+| `MISSING_PUBLIC_HOLIDAY_CALENDAR` | No public holiday calendar covers a date a condition needs, or two disagree on it (Section 6.4).                                       |
+| `NO_EFFECTIVE_VERSION`            | No version of the plan covers the local date.                                                                                          |
+| `NO_APPLICABLE_COMPONENT`         | An `EXCLUSIVE` or `FIRST_MATCH` group prices the dimension but none of its elements applies, or no group contributes to the dimension. |
+| `AMBIGUOUS_COMPONENTS`            | Several elements of an `EXCLUSIVE` group apply.                                                                                        |
+| `MISSING_CONTRACT_PARAMETER`      | An element needs a contract parameter that is not given.                                                                               |
+| `AMBIGUOUS_LOCAL_TIME`            | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
+| `UNKNOWN_PRICE`                   | The selected price is `null` (Section 9.4).                                                                                            |
 
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
@@ -807,7 +885,8 @@ hash detect the correction by comparing hashes.
 Calendar observations are not part of a plan. A new, provisional, confirmed or
 corrected observation changes the resolved schedule, never the plan and never a
 version. Tariff definitions and calendar observations are stored, versioned and
-transported separately.
+transported separately. The same holds for public holiday calendars: a plan names
+one and never carries its dates.
 
 ### 8.3 Calendar references and tariff days
 
@@ -1124,37 +1203,39 @@ during a period (Section 7.1).
 Codes are never reused. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
 
-| Code        | Name                            | Applies to               | Kind     |
-| ----------- | ------------------------------- | ------------------------ | -------- |
-| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION        | every document           | use      |
-| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION  | tariff plan              | use      |
-| ETP-SEM-003 | UNKNOWN_TIME_ZONE               | plan, snapshot, schedule | document |
-| ETP-SEM-004 | DUPLICATE_VERSION_ID            | tariff plan              | document |
-| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE           | tariff plan              | document |
-| ETP-SEM-006 | VERSION_OVERLAP                 | tariff plan              | document |
-| ETP-SEM-007 | DUPLICATE_GROUP_ID              | tariff plan              | document |
-| ETP-SEM-008 | DUPLICATE_ELEMENT_ID            | tariff plan              | document |
-| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE    | tariff plan              | document |
-| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE      | tariff plan              | document |
-| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE          | tariff plan              | document |
-| ETP-SEM-012 | EMPTY_TIME_WINDOW               | tariff plan, contract    | document |
-| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION     | tariff plan              | document |
-| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT  | tariff plan              | document |
-| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH          | contract with plan       | use      |
-| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH       | contract with plan       | use      |
-| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH   | snapshot                 | document |
-| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS    | snapshot                 | use      |
-| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH  | snapshot with plan       | use      |
-| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE       | snapshot with plan       | use      |
-| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED  | resolution               | use      |
-| ETP-SEM-022 | LOSSLESS_WITH_LOSS              | conversion report        | document |
-| ETP-SEM-023 | STATUS_WITHOUT_FINDING          | conversion report        | document |
-| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER         | resolved schedule        | document |
-| ETP-SEM-025 | SCHEDULE_COVERAGE               | resolved schedule        | document |
-| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES     | resolution               | use      |
-| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS | tariff plan              | document |
-| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS          | resolved schedule        | document |
-| ETP-SEM-029 | EMPTY_YEARLY_PERIOD             | tariff plan              | document |
+| Code        | Name                               | Applies to               | Kind     |
+| ----------- | ---------------------------------- | ------------------------ | -------- |
+| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION           | every document           | use      |
+| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION     | tariff plan              | use      |
+| ETP-SEM-003 | UNKNOWN_TIME_ZONE                  | plan, snapshot, schedule | document |
+| ETP-SEM-004 | DUPLICATE_VERSION_ID               | tariff plan              | document |
+| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE              | tariff plan              | document |
+| ETP-SEM-006 | VERSION_OVERLAP                    | tariff plan              | document |
+| ETP-SEM-007 | DUPLICATE_GROUP_ID                 | tariff plan              | document |
+| ETP-SEM-008 | DUPLICATE_ELEMENT_ID               | tariff plan              | document |
+| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE       | tariff plan              | document |
+| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE         | tariff plan              | document |
+| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE             | tariff plan              | document |
+| ETP-SEM-012 | EMPTY_TIME_WINDOW                  | tariff plan, contract    | document |
+| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION        | tariff plan              | document |
+| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT     | tariff plan              | document |
+| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH             | contract with plan       | use      |
+| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH          | contract with plan       | use      |
+| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH      | snapshot                 | document |
+| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS       | snapshot                 | use      |
+| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH     | snapshot with plan       | use      |
+| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE          | snapshot with plan       | use      |
+| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED     | resolution               | use      |
+| ETP-SEM-022 | LOSSLESS_WITH_LOSS                 | conversion report        | document |
+| ETP-SEM-023 | STATUS_WITHOUT_FINDING             | conversion report        | document |
+| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER            | resolved schedule        | document |
+| ETP-SEM-025 | SCHEDULE_COVERAGE                  | resolved schedule        | document |
+| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES        | resolution               | use      |
+| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS    | tariff plan              | document |
+| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS             | resolved schedule        | document |
+| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan              | document |
+| ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
+| ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1195,7 +1276,7 @@ marked withdrawn.
   Reported at the window.
 - **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
   dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `yearlyPeriods`,
-  `daysOfWeek`, `timeWindows` or `contractTimeBand` condition. Reported at the element's
+  `daysOfWeek`, `timeWindows`, `publicHoliday` or `contractTimeBand` condition. Reported at the element's
   `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
   element have the same `dimension`. Reported at the second component.
@@ -1273,11 +1354,17 @@ marked withdrawn.
   `conditions.yearlyPeriods`, `from` MUST differ from `to`. Equal bounds could
   mean no date or every date; an element that applies all year has no
   `yearlyPeriods`. Reported at the entry.
+- **ETP-SEM-030 UNDECLARED_PUBLIC_HOLIDAY_CALENDAR.** A plan with a
+  `publicHoliday` condition MUST have a `publicHolidayCalendarId`. Reported at
+  the condition.
+- **ETP-SEM-031 PUBLIC_HOLIDAY_COVERAGE.** `coverage.from` MUST precede
+  `coverage.to`, every `holidays` date MUST lie in `[from, to)`, and each date
+  MUST follow the one before it. Reported at `coverage` or at the date.
 
 ## 14. Security and privacy considerations
 
 A contract, combined with a delivery point, is personal data (Section 5);
-plans and snapshots are public. A consumer MUST validate a document against
+plans, snapshots and public holiday calendars are public. A consumer MUST validate a document against
 its schema and Section 13 before use, and SHOULD bound the periods it resolves.
 
 ## 15. Conformance
@@ -1285,7 +1372,7 @@ its schema and Section 13 before use, and SHOULD bound the periods it resolves.
 A **conforming document** validates against its schema and violates no
 **document** rule of Section 13. A **conforming consumer** refuses
 non-conforming documents, applies the **use** rules and, when it resolves
-plans, follows Sections 6.3, 7 and 8.
+plans, follows Sections 6.3, 6.4, 7 and 8.
 
 Language-independent cases are described in
 [`conformance/README.md`](conformance/README.md). OETM 0.1 ships schema,
@@ -1329,6 +1416,7 @@ Facts about OCPI are taken from
 | Date restrictions                           | Present                                              | Versions; `yearlyPeriods` for a yearly season; see #87    | Generalized       |
 | Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
+| Public holidays                             | Absent                                               | `publicHoliday` on a named public holiday calendar        | OETM only         |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |
 | Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | OETM only         |
 | Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, no rate                           | Generalized       |

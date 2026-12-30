@@ -6,13 +6,21 @@
   "description": "A public energy supply offer: its immutable versions, the price components of each and the calendars that select them. Independent of any customer.",
   "type": "object",
   "properties": {
-    "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
-    "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+    "specVersion": {
+      "$ref": "common.schema.json#/$defs/specVersion"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
+    },
     "provider": {
       "type": "object",
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
-        "name": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+        "id": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        }
       },
       "required": ["name"],
       "additionalProperties": false
@@ -21,32 +29,51 @@
       "description": "Name of the offer.",
       "$ref": "common.schema.json#/$defs/nonEmptyString"
     },
-    "currency": { "$ref": "common.schema.json#/$defs/currency" },
+    "currency": {
+      "$ref": "common.schema.json#/$defs/currency"
+    },
     "timeZone": {
       "description": "Zone in which every local date and time of the plan is expressed.",
       "$ref": "common.schema.json#/$defs/timeZone"
     },
-    "priceBasis": { "$ref": "common.schema.json#/$defs/priceBasis" },
+    "priceBasis": {
+      "$ref": "common.schema.json#/$defs/priceBasis"
+    },
     "calendarReferences": {
       "type": "array",
-      "items": { "$ref": "#/$defs/calendarReference" }
+      "items": {
+        "$ref": "#/$defs/calendarReference"
+      }
+    },
+    "publicHolidayCalendarId": {
+      "description": "Identifier of the public holiday calendar the publicHoliday conditions read: the id of a public holiday calendar.",
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
     },
     "versions": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/version" }
+      "items": {
+        "$ref": "#/$defs/version"
+      }
     },
-    "provenance": { "$ref": "common.schema.json#/$defs/provenance" },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
     "extensions": {
       "description": "Extension data keyed by namespace URI. Ignorable unless listed in requiredExtensions.",
       "type": "object",
-      "propertyNames": { "format": "uri" }
+      "propertyNames": {
+        "format": "uri"
+      }
     },
     "requiredExtensions": {
       "description": "Namespace URIs a consumer must implement to use the plan.",
       "type": "array",
       "uniqueItems": true,
-      "items": { "type": "string", "format": "uri" }
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
     }
   },
   "required": [
@@ -66,7 +93,9 @@
       "description": "An external categorical calendar whose observed values select prices.",
       "type": "object",
       "properties": {
-        "calendarId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "calendarId": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
         "dayStartsAt": {
           "description": "Local time at which a calendar day starts.",
           "$ref": "common.schema.json#/$defs/localTime"
@@ -75,7 +104,9 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+          "items": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          }
         }
       },
       "required": ["calendarId", "dayStartsAt", "values"],
@@ -85,12 +116,18 @@
       "description": "An immutable version of the plan, effective over a half-open range of local dates.",
       "type": "object",
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "id": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
         "effective": {
           "type": "object",
           "properties": {
-            "from": { "$ref": "common.schema.json#/$defs/localDate" },
-            "to": { "$ref": "common.schema.json#/$defs/localDate" }
+            "from": {
+              "$ref": "common.schema.json#/$defs/localDate"
+            },
+            "to": {
+              "$ref": "common.schema.json#/$defs/localDate"
+            }
           },
           "required": ["from"],
           "additionalProperties": false
@@ -98,14 +135,18 @@
         "parameters": {
           "type": "object",
           "properties": {
-            "subscribedPowerKva": { "$ref": "common.schema.json#/$defs/positiveDecimal" }
+            "subscribedPowerKva": {
+              "$ref": "common.schema.json#/$defs/positiveDecimal"
+            }
           },
           "additionalProperties": false
         },
         "componentGroups": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/componentGroup" }
+          "items": {
+            "$ref": "#/$defs/componentGroup"
+          }
         }
       },
       "required": ["id", "effective", "componentGroups"],
@@ -114,12 +155,18 @@
     "componentGroup": {
       "type": "object",
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
-        "composition": { "enum": ["EXCLUSIVE", "FIRST_MATCH", "SUM"] },
+        "id": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "composition": {
+          "enum": ["EXCLUSIVE", "FIRST_MATCH", "SUM"]
+        },
         "elements": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/element" }
+          "items": {
+            "$ref": "#/$defs/element"
+          }
         }
       },
       "required": ["id", "composition", "elements"],
@@ -128,12 +175,18 @@
     "element": {
       "type": "object",
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
-        "conditions": { "$ref": "#/$defs/conditions" },
+        "id": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
         "priceComponents": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/priceComponent" }
+          "items": {
+            "$ref": "#/$defs/priceComponent"
+          }
         }
       },
       "required": ["id", "priceComponents"],
@@ -146,8 +199,12 @@
         "calendarValue": {
           "type": "object",
           "properties": {
-            "calendarId": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
-            "value": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+            "calendarId": {
+              "$ref": "common.schema.json#/$defs/nonEmptyString"
+            },
+            "value": {
+              "$ref": "common.schema.json#/$defs/nonEmptyString"
+            }
           },
           "required": ["calendarId", "value"],
           "additionalProperties": false
@@ -156,7 +213,9 @@
           "description": "Yearly periods, one of which holds the civil local date of the priced instant, not the tariff day.",
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "common.schema.json#/$defs/yearlyPeriod" }
+          "items": {
+            "$ref": "common.schema.json#/$defs/yearlyPeriod"
+          }
         },
         "daysOfWeek": {
           "description": "ISO weekdays of the civil local date of the priced instant, not of the tariff day.",
@@ -170,7 +229,13 @@
         "timeWindows": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "common.schema.json#/$defs/timeWindow" }
+          "items": {
+            "$ref": "common.schema.json#/$defs/timeWindow"
+          }
+        },
+        "publicHoliday": {
+          "description": "Whether the civil local date of the priced instant is a holiday of the plan's public holiday calendar.",
+          "enum": ["HOLIDAY", "NOT_HOLIDAY"]
         },
         "contractTimeBand": {
           "description": "Band whose windows the contract defines, not the plan.",
@@ -182,20 +247,43 @@
     "priceComponent": {
       "type": "object",
       "properties": {
-        "dimension": { "enum": ["ENERGY", "SUBSCRIPTION"] },
-        "price": { "$ref": "common.schema.json#/$defs/price" },
-        "period": { "$ref": "common.schema.json#/$defs/subscriptionPeriod" },
-        "proration": { "$ref": "common.schema.json#/$defs/prorationPolicy" }
+        "dimension": {
+          "enum": ["ENERGY", "SUBSCRIPTION"]
+        },
+        "price": {
+          "$ref": "common.schema.json#/$defs/price"
+        },
+        "period": {
+          "$ref": "common.schema.json#/$defs/subscriptionPeriod"
+        },
+        "proration": {
+          "$ref": "common.schema.json#/$defs/prorationPolicy"
+        }
       },
       "required": ["dimension", "price"],
       "additionalProperties": false,
       "if": {
         "type": "object",
-        "properties": { "dimension": { "const": "SUBSCRIPTION" } },
+        "properties": {
+          "dimension": {
+            "const": "SUBSCRIPTION"
+          }
+        },
         "required": ["dimension"]
       },
-      "then": { "type": "object", "properties": { "period": true }, "required": ["period"] },
-      "else": { "properties": { "period": false, "proration": false } }
+      "then": {
+        "type": "object",
+        "properties": {
+          "period": true
+        },
+        "required": ["period"]
+      },
+      "else": {
+        "properties": {
+          "period": false,
+          "proration": false
+        }
+      }
     }
   }
 }

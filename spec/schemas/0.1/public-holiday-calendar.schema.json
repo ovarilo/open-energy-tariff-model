@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/public-holiday-calendar.schema.json",
+  "$comment": "OETM revision 0.1.0-alpha.3. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "title": "Open Energy Tariff Model 0.1 public holiday calendar",
+  "description": "The public holidays of one named set over the dates the document covers. Reference data: kept separate from tariff plans, and never an observation of an external calendar.",
+  "type": "object",
+  "properties": {
+    "specVersion": {
+      "$ref": "common.schema.json#/$defs/specVersion"
+    },
+    "id": {
+      "description": "Identifier of the set of holidays: the publicHolidayCalendarId of a tariff plan.",
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
+    },
+    "coverage": {
+      "description": "Half-open range of local dates [from, to) for which the list of holidays is complete.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "common.schema.json#/$defs/localDate"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/localDate"
+        }
+      },
+      "required": ["from", "to"],
+      "additionalProperties": false
+    },
+    "holidays": {
+      "description": "Holidays in date order, each date once.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "$ref": "common.schema.json#/$defs/localDate"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          }
+        },
+        "required": ["date", "name"],
+        "additionalProperties": false
+      }
+    },
+    "sourceRevision": {
+      "description": "Opaque revision label given by the source.",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": ["specVersion", "id", "name", "coverage", "holidays", "provenance"],
+  "additionalProperties": false
+}

@@ -62,6 +62,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: [...CORE, 'pipeline', 'calendar-sync', 'ocpi/v221'],
     packages: ['node:crypto', 'node:fs/promises'],
   },
+  'integrations/etalab': { modules: ['domain'], packages: [] },
   'integrations/http': { modules: ['domain'], packages: [] },
   'integrations/jourtempo': { modules: ['domain', 'integrations/http'], packages: [] },
   'integrations/rte': {

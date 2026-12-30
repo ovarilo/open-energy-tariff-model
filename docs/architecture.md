@@ -71,7 +71,8 @@ src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthr
 src/pipeline/      Gladys -> resolution -> OCPI composition
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
-src/integrations/  network code only: http/, jourtempo/, rte/
+src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
+                   downloaded public holiday file
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
                    reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components

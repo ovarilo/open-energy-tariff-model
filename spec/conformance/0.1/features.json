@@ -316,6 +316,22 @@
       "issues": []
     },
     {
+      "id": "public-holiday-calendar",
+      "title": "Public holiday calendar",
+      "category": "structural-validation",
+      "specSections": ["6.4"],
+      "specStatus": "SPECIFIED",
+      "issues": [135]
+    },
+    {
+      "id": "public-holiday-conditions",
+      "title": "Conditions on public holidays",
+      "category": "temporal-resolution",
+      "specSections": ["4.1", "4.6", "6.4", "7.2"],
+      "specStatus": "SPECIFIED",
+      "issues": [135]
+    },
+    {
       "id": "required-extensions",
       "title": "Required extensions",
       "category": "extension-handling",

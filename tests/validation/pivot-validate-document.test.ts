@@ -31,11 +31,12 @@ const schemaCases = manifest.cases.filter((c) => c.kind === 'schema');
 const examples = jsonFilesIn(exampleDir).map((path) => basename(path));
 
 describe('validatePivotDocument', () => {
-  test('knows the five document kinds of the specification', () => {
+  test('knows the six document kinds of the specification', () => {
     expect(PIVOT_DOCUMENT_KINDS).toEqual([
       'tariff-plan',
       'contract',
       'calendar-observation-snapshot',
+      'public-holiday-calendar',
       'resolved-schedule',
       'conversion-report',
     ]);

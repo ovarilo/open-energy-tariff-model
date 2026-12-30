@@ -16,6 +16,12 @@ import type {
   ScheduleInterval,
   ScheduleSubscription,
 } from '../domain/resolved-schedule.ts';
+import {
+  PUBLIC_HOLIDAY_STATUSES,
+  publicHolidayCalendarRefusal,
+  publicHolidayStatus,
+  type PublicHolidayCalendar,
+} from '../domain/public-holiday-calendar.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
 import { DAYS_OF_WEEK } from '../domain/tariff-plan.ts';
 import type {
@@ -44,6 +50,13 @@ export interface PlanResolutionRequest {
    * `MISSING_CALENDAR_VALUE` gap.
    */
   readonly observations: readonly CalendarObservationSnapshot[];
+  /**
+   * Public holiday calendars, matched by `id` with the plan's
+   * `publicHolidayCalendarId` (specification §6.4). A date that none covers,
+   * or on which two of them disagree, is a `MISSING_PUBLIC_HOLIDAY_CALENDAR`
+   * gap where a condition needs it.
+   */
+  readonly publicHolidayCalendars?: readonly PublicHolidayCalendar[];
   /**
    * Half-open range of tariff days `[from, to)`; a tariff day starts at the
    * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
@@ -186,6 +199,11 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
         `${otherZone.timeZone}, the plan ${plan.id} in ${plan.timeZone}.`,
     ]);
   }
+  const publicHolidayCalendars = (request.publicHolidayCalendars ?? []).filter(
+    ({ id }) => id === plan.publicHolidayCalendarId,
+  );
+  const holidayRefusal = publicHolidayCalendarRefusal(publicHolidayCalendars);
+  if (holidayRefusal !== undefined) return unsupported([holidayRefusal]);
   let lookup: ConfirmedValue;
   try {
     lookup = confirmedValues(request.observations, plan);
@@ -204,7 +222,7 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     }
     return value;
   };
-  const resolution = resolve(plan, contract, confirmed, request.period);
+  const resolution = resolve(plan, contract, confirmed, publicHolidayCalendars, request.period);
   if (resolution.kind === 'refused') return unsupported([resolution.warning]);
   const { schedule, unknownSubscriptions } = resolution;
   const first = schedule.gaps[0];
@@ -270,6 +288,7 @@ function resolve(
   plan: TariffPlan,
   contract: Contract | undefined,
   confirmed: ConfirmedValue,
+  publicHolidayCalendars: readonly PublicHolidayCalendar[],
   period: TariffDayPeriod,
 ): Resolution {
   const refuse = (warning: string): Resolution => ({ kind: 'refused', warning });
@@ -339,6 +358,19 @@ function resolve(
         for (const window of element.conditions?.timeWindows ?? []) {
           const span = readWindow(window);
           if (typeof span === 'string') return refuse(windowRefusal(span, window, 'time', where));
+        }
+        const { publicHoliday } = conditions;
+        if (publicHoliday !== undefined && !PUBLIC_HOLIDAY_STATUSES.includes(publicHoliday)) {
+          return refuse(
+            `Public holiday condition ${JSON.stringify(publicHoliday)} ${where} is not one of ` +
+              `${PUBLIC_HOLIDAY_STATUSES.join(', ')} (specification §4.6).`,
+          );
+        }
+        if (publicHoliday !== undefined && plan.publicHolidayCalendarId === undefined) {
+          return refuse(
+            `ETP-SEM-030 UNDECLARED_PUBLIC_HOLIDAY_CALENDAR: the public holiday condition ` +
+              `${where} needs the plan's publicHolidayCalendarId, and the plan has none.`,
+          );
         }
         for (const { from: first, to: end } of conditions.yearlyPeriods ?? []) {
           if (!isMonthDay(first) || !isMonthDay(end)) {
@@ -415,6 +447,11 @@ function resolve(
       continue;
     }
 
+    const publicHoliday = publicHolidayStatus(
+      publicHolidayCalendars,
+      plan.publicHolidayCalendarId ?? '',
+      date.toString(),
+    );
     let previous: Outcome | undefined;
     for (let k = 0; k + 1 < points.length; k++) {
       const span: Span = { start: points[k]!, end: points[k + 1]! };
@@ -424,6 +461,7 @@ function resolve(
         span,
         tariffDay: tariffDay.toString(),
         confirmed,
+        publicHoliday,
         contract,
         offPeakSpans,
       };
@@ -570,6 +608,8 @@ interface SelectionScope {
   readonly span: Span;
   readonly tariffDay: LocalDate;
   readonly confirmed: ConfirmedValue;
+  /** Status of `date` in the plan's public holiday calendar, or why it is unknown. */
+  readonly publicHoliday: ReturnType<typeof publicHolidayStatus>;
   readonly contract: Contract | undefined;
   readonly offPeakSpans: readonly Span[] | undefined;
 }
@@ -650,16 +690,17 @@ function select(
 
 /**
  * Tests an element's conditions in the order calendar value, yearly
- * periods, days of the week, time windows, contract time band (§7.2), stopping at the first that
+ * periods, days of the week, time windows, public holiday, contract time band
+ * (§7.2), stopping at the first that
  * does not hold (undefined). A missing input is a gap, never a false
- * condition. The season and the day of the week are those of the span's local
+ * condition. The season, the day of the week and the public holiday are those of the span's local
  * date, never of its tariff day (§4.6).
  */
 function evaluate(
   element: TariffElement,
   scope: SelectionScope,
 ): { readonly calendarValue?: CalendarValue } | Gap | undefined {
-  const { calendarValue, yearlyPeriods, daysOfWeek, timeWindows, contractTimeBand } =
+  const { calendarValue, yearlyPeriods, daysOfWeek, timeWindows, publicHoliday, contractTimeBand } =
     element.conditions ?? {};
   let observed: CalendarValue | undefined;
   if (calendarValue !== undefined) {
@@ -699,6 +740,12 @@ function evaluate(
   }
   if (timeWindows !== undefined && !timeWindows.some((w) => covers([spanOf(w)], scope.span))) {
     return undefined;
+  }
+  if (publicHoliday !== undefined) {
+    if (typeof scope.publicHoliday === 'object') {
+      return gap('MISSING_PUBLIC_HOLIDAY_CALENDAR', scope.publicHoliday.unknown);
+    }
+    if (publicHoliday !== scope.publicHoliday) return undefined;
   }
   if (contractTimeBand !== undefined) {
     if (scope.offPeakSpans === undefined) {
