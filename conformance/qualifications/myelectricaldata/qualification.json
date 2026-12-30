@@ -269,16 +269,26 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["no field for them"],
-          "mapping": "Neither in the catalogue nor in OETM",
-          "outcome": "UNSUPPORTED",
+          "mapping": "publicHoliday conditions when the caller names the holiday calendar (option weekendScope); the catalogue has no field for it",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No public-holiday condition.",
-              "issues": [135]
+              "layer": "IMPORTER",
+              "detail": "The rows do not say whether the weekend prices apply on public holidays; without the option the import is PARTIAL.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-weekday-holiday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-good-friday-national"
+            }
+          ],
+          "feature": "public-holiday-conditions"
         },
         {
           "id": "chosen-weekday",
@@ -405,7 +415,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Public holidays are lost by both the catalogue and OETM."
+      "rationale": "The catalogue says neither that public holidays are priced as weekends nor which weekday the customer chose."
     },
     {
       "id": "flex",

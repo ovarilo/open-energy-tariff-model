@@ -27,7 +27,7 @@ import {
 } from '../../domain/provenance-options.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
 import type { TariffElement, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
-import { offerFamily, type OfferFamily } from './offer-types.ts';
+import { offerFamily, type OfferFamily, type RuleOptions } from './offer-types.ts';
 
 /**
  * Importer for the public offer catalogue of MyElectricalData
@@ -62,6 +62,14 @@ export interface MyElectricalDataImportOptions {
    * the plan names no supplier.
    */
   readonly providerName?: string;
+  /**
+   * For a weekend offer, what its terms say and the rows do not: the weekend
+   * prices apply on Saturday, on Sunday, on the holidays of this public
+   * holiday calendar when one is named, and on no other day. `{}` states that
+   * public holidays are priced like any other day. Leave it out for an offer
+   * whose customer also chooses a weekday.
+   */
+  readonly weekendScope?: { readonly publicHolidayCalendarId?: string };
   /** Terms of the data; the catalogue states none. */
   readonly licence?: string;
   /** Where the answer was retrieved from. */
@@ -105,6 +113,7 @@ const EXTENSION_FIELDS = [
  */
 const PRICE = /^\d{1,10}(?:\.\d{1,10})?$/;
 
+const INVALID_WEEKEND_SCOPE = ['INVALID_WEEKEND_SCOPE_OPTION', 'MISSING_DATA'] as const;
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
 /** Input the importer cannot represent; caught and reported, never thrown to the caller. */
@@ -180,6 +189,19 @@ function importOrFail(
     );
   }
 
+  const publicHolidayCalendarId = options.weekendScope?.publicHolidayCalendarId;
+  const ruleOptions: RuleOptions =
+    options.weekendScope === undefined
+      ? {}
+      : { weekendPricesOnHolidays: publicHolidayCalendarId !== undefined };
+  if (options.weekendScope !== undefined && family.hasWeekend === undefined) {
+    fail(
+      INVALID_WEEKEND_SCOPE,
+      `The import option "weekendScope" is given, and offers of type ${key.offerType} have no ` +
+        'weekend price.',
+    );
+  }
+
   const id = offerId(key);
   const warnings: ConversionFinding[] = [];
   const unmapped: UnmappedFeature[] = [];
@@ -197,7 +219,7 @@ function importOrFail(
         {
           id: 'energy-group',
           composition: 'EXCLUSIVE',
-          elements: energyElements(row, family),
+          elements: energyElements(row, family, ruleOptions),
         },
         {
           id: 'subscription-group',
@@ -242,6 +264,7 @@ function importOrFail(
     timeZone: TIME_ZONE,
     priceBasis: 'TAX_INCLUDED',
     calendarReferences: family.calendar === undefined ? [] : [family.calendar],
+    ...(publicHolidayCalendarId === undefined ? {} : { publicHolidayCalendarId }),
     versions,
     provenance: {
       format: MYELECTRICALDATA_OFFERS_FORMAT,
@@ -272,7 +295,9 @@ function importOrFail(
   );
   warnings.unshift(
     ...formatContext(key, options),
-    ...family.findings(needsContractHours).map((finding) => ({ ...finding, path: '/data' })),
+    ...family
+      .findings(needsContractHours, ruleOptions)
+      .map((finding) => ({ ...finding, path: '/data' })),
   );
   const isPartial = unmapped.length > 0 || warnings.some(marksLoss);
   return withClassifiedWarnings(
@@ -340,11 +365,20 @@ function checkKey(key: unknown): MyElectricalDataOfferKey {
 function checkOptions(options: MyElectricalDataImportOptions): void {
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
-  const { providerName } = options as Record<string, unknown>;
+  const { providerName, weekendScope } = options as Record<string, unknown>;
   if (providerName !== undefined && (typeof providerName !== 'string' || providerName === '')) {
     fail(
       ['INVALID_PROVIDER_NAME_OPTION', 'MISSING_DATA'],
       'The import option "providerName" is not a non-empty string.',
+    );
+  }
+  if (weekendScope === undefined) return;
+  const calendarId = isRecord(weekendScope) ? weekendScope.publicHolidayCalendarId : null;
+  if (calendarId !== undefined && (typeof calendarId !== 'string' || calendarId === '')) {
+    fail(
+      INVALID_WEEKEND_SCOPE,
+      'The import option "weekendScope" is not an object whose publicHolidayCalendarId, when ' +
+        'given, is a non-empty string.',
     );
   }
 }
@@ -478,8 +512,12 @@ function isMidnight(time: Temporal.ZonedDateTime): boolean {
   return Temporal.ZonedDateTime.compare(time, time.startOfDay()) === 0;
 }
 
-function energyElements(row: Row, family: OfferFamily): readonly TariffElement[] {
-  const elements = family.elements((field) => price(row, field));
+function energyElements(
+  row: Row,
+  family: OfferFamily,
+  options: RuleOptions,
+): readonly TariffElement[] {
+  const elements = family.elements((field) => price(row, field), options);
   if (typeof elements === 'string') {
     fail(['AMBIGUOUS_DAY_TYPES', 'MISSING_DATA'], elements, `${row.path}/hp_price_winter`);
   }

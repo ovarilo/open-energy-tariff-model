@@ -30,7 +30,11 @@
     },
     "day-of-week-conditions": {
       "status": "SUPPORTED_WITH_LOSS",
-      "evidence": ["conversion/weekend", "conversion/night-and-weekend"]
+      "evidence": [
+        "conversion/weekend",
+        "conversion/night-and-weekend",
+        "conversion/weekend-and-public-holidays"
+      ]
     },
     "decimal-scale": {
       "status": "SUPPORTED",
@@ -52,7 +56,8 @@
         "conversion/seasons-and-off-peak",
         "conversion/option-flex",
         "refusal/unsupported-offer-type",
-        "refusal/peak-days-not-stated"
+        "refusal/peak-days-not-stated",
+        "conversion/weekend-and-public-holidays"
       ]
     },
     "lossless-rule": {
@@ -68,6 +73,10 @@
     "plan-versions": {
       "status": "SUPPORTED",
       "evidence": ["conversion/base-versions"]
+    },
+    "public-holiday-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/weekend-and-public-holidays"]
     },
     "source-refusal": {
       "status": "SUPPORTED",

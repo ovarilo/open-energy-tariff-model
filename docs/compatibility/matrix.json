@@ -95,8 +95,8 @@
       },
       "manifest": "conformance/sources/myelectricaldata/manifest.json",
       "cases": {
-        "total": 13,
-        "passed": 13
+        "total": 14,
+        "passed": 14
       }
     },
     {
@@ -145,8 +145,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 190,
-        "passed": 190
+        "total": 208,
+        "passed": 208
       }
     }
   ],
@@ -1161,7 +1161,8 @@
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/night-and-weekend",
-            "conversion/weekend"
+            "conversion/weekend",
+            "conversion/weekend-and-public-holidays"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -1838,6 +1839,7 @@
             "conversion/option-flex",
             "conversion/seasons-and-off-peak",
             "conversion/weekend",
+            "conversion/weekend-and-public-holidays",
             "refusal/peak-days-not-stated",
             "refusal/unsupported-offer-type"
           ]
@@ -2701,6 +2703,154 @@
           "status": "SUPPORTED",
           "evidence": [
             "resolution/provisional-observation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "public-holiday-calendar",
+      "title": "Public holiday calendar",
+      "category": "structural-validation",
+      "specSections": [
+        "6.4"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        135
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/public-holidays-good-friday-local",
+            "resolution/public-holidays-good-friday-national",
+            "resolution/public-holidays-invalid-calendar",
+            "resolution/public-holidays-outside-coverage",
+            "resolution/public-holidays-sources-disagree",
+            "resolution/public-holidays-weekday-holiday",
+            "schema/invalid/public-holiday-calendar-without-coverage",
+            "schema/valid/public-holiday-calendar",
+            "semantic/etp-sem-031-duplicate-holiday",
+            "semantic/etp-sem-031-holiday-outside-coverage",
+            "semantic/valid-public-holidays"
+          ]
+        }
+      }
+    },
+    {
+      "id": "public-holiday-conditions",
+      "title": "Conditions on public holidays",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.1",
+        "4.6",
+        "6.4",
+        "7.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        135
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/weekend-and-public-holidays"
+          ]
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/public-holidays-before-contract-time-band",
+            "resolution/public-holidays-good-friday-local",
+            "resolution/public-holidays-good-friday-national",
+            "resolution/public-holidays-invalid-calendar",
+            "resolution/public-holidays-local-date-not-tariff-day",
+            "resolution/public-holidays-on-a-weekend",
+            "resolution/public-holidays-outside-coverage",
+            "resolution/public-holidays-sources-disagree",
+            "resolution/public-holidays-weekday-holiday",
+            "schema/invalid/unknown-public-holiday-status",
+            "schema/valid/tariff-plan-public-holidays",
+            "semantic/etp-sem-013-subscription-with-public-holiday",
+            "semantic/etp-sem-030-undeclared-public-holiday-calendar",
+            "semantic/valid-public-holidays"
           ]
         }
       }

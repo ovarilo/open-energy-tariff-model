@@ -248,6 +248,58 @@
       }
     },
     {
+      "id": "conversion/weekend-and-public-holidays",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "public-holiday-conditions", "finding-categories"],
+      "specSections": ["4.6", "12.2", "12.3"],
+      "description": "The same offer when the caller states that its weekend price also applies on the public holidays of a named calendar: nothing is lost.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Weekend",
+          "offerType": "BASE_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier",
+          "weekendScope": {
+            "publicHolidayCalendarId": "FR"
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_SCOPE_FROM_CALLER",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/weekend-and-public-holidays-6kva.json"
+      }
+    },
+    {
       "id": "conversion/night-and-weekend",
       "kind": "conversion",
       "category": "source-import",

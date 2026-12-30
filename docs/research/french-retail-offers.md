@@ -49,7 +49,7 @@ grid can be written as a version, without the rule that gives the next one.
 | Price indexed on the regulated tariff   | TotalEnergies, Mint, ENGIE         | dated only | no relative price, #140                                                                                           |
 | Winter and summer prices every year     | Octopus, ENGIE network options     | yes | `resolution/yearly-periods-next-year`                                                      |
 | Weekday chosen by the customer          | EDF                                | partly     | one plan per choice; no choice in the contract, #21                                                               |
-| Public holidays priced as weekends      | EDF                                | no         | #135                                                                                                              |
+| Public holidays priced as weekends      | EDF                                | yes        | `resolution/public-holidays-weekday-holiday`                                                                                                              |
 | Term counted from the start of contract | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | versions have calendar dates only, #21                                                                            |
 | Tax changes during a guaranteed price   | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | no tax rates, #84                                                                                                 |
 | Conditional bill credits                | Mint                               | no         | #208                                                                                                      |

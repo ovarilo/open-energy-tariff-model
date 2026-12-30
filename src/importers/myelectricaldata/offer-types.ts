@@ -18,10 +18,21 @@ export interface OfferFamily {
   /** The price fields a row carries, all of them required. */
   readonly prices: readonly string[];
   readonly calendar?: CalendarReference;
+  /** Whether some of its prices are weekend prices, which may apply on public holidays. */
+  readonly hasWeekend?: true;
   /** The energy elements of one row, or why its prices cannot be told apart. */
-  readonly elements: (price: (field: string) => DecimalString) => readonly TariffElement[] | string;
+  readonly elements: (
+    price: (field: string) => DecimalString,
+    options: RuleOptions,
+  ) => readonly TariffElement[] | string;
   /** What the rows leave unsaid, given whether the elements need contract hours. */
-  readonly findings: (needsContractHours: boolean) => readonly RuleFinding[];
+  readonly findings: (needsContractHours: boolean, options: RuleOptions) => readonly RuleFinding[];
+}
+
+/** What the caller knows of the offer and the rows do not say. */
+export interface RuleOptions {
+  /** Whether the weekend prices apply on public holidays; undefined when unknown. */
+  readonly weekendPricesOnHolidays?: boolean;
 }
 
 type RuleFinding = Pick<ConversionFinding, 'code' | 'category' | 'detail'>;
@@ -64,21 +75,49 @@ const CONTRACT_HOURS: RuleFinding = {
 };
 const contractHours = (needed: boolean) => (needed ? [CONTRACT_HOURS] : []);
 
-/** A loss: the plan prices a public holiday as an ordinary day, which many offers do not. */
-const WEEKEND_FINDINGS: readonly RuleFinding[] = [
+/** Without the caller's word, a loss: many offers do not price a public holiday as a weekday. */
+const weekendFindings = ({ weekendPricesOnHolidays }: RuleOptions): readonly RuleFinding[] => [
   {
     code: 'WEEKEND_DAYS_FROM_FORMAT',
     category: 'ASSUMPTION',
     detail:
       'The rows state no days; MyElectricalData applies the weekend prices on Saturday and Sunday.',
   },
-  {
-    code: 'WEEKEND_SCOPE_NOT_STATED',
-    category: 'MISSING_DATA',
-    detail:
-      'The rows do not say whether the weekend prices also apply on public holidays or on a ' +
-      'weekday the customer chooses; the plan applies them on Saturday and Sunday only.',
-  },
+  weekendPricesOnHolidays === undefined
+    ? {
+        code: 'WEEKEND_SCOPE_NOT_STATED',
+        category: 'MISSING_DATA',
+        detail:
+          'The rows do not say whether the weekend prices also apply on public holidays or on a ' +
+          'weekday the customer chooses; the plan applies them on Saturday and Sunday only.',
+      }
+    : {
+        code: 'WEEKEND_SCOPE_FROM_CALLER',
+        category: 'ASSUMPTION',
+        detail:
+          'The caller, not the rows, states that the weekend prices apply on Saturday and Sunday' +
+          `${weekendPricesOnHolidays ? ', on public holidays' : ''} and on no other day.`,
+      },
+];
+
+/**
+ * Weekday and weekend elements. When the weekend prices also apply on public
+ * holidays, a third set prices the holidays that fall on a weekday, and the
+ * weekday set leaves them out: the elements stay exclusive.
+ */
+const weekdayAndWeekend = (
+  { weekendPricesOnHolidays }: RuleOptions,
+  weekday: (id: string, conditions: TariffConditions) => readonly TariffElement[],
+  weekend: (id: string, conditions: TariffConditions) => readonly TariffElement[],
+): TariffElement[] => [
+  ...weekday('energy-weekday', {
+    daysOfWeek: WEEKDAYS,
+    ...(weekendPricesOnHolidays ? { publicHoliday: 'NOT_HOLIDAY' } : {}),
+  }),
+  ...weekend('energy-weekend', { daysOfWeek: WEEKEND }),
+  ...(weekendPricesOnHolidays
+    ? weekend('energy-holiday', { daysOfWeek: WEEKDAYS, publicHoliday: 'HOLIDAY' })
+    : []),
 ];
 
 function element(id: string, price: DecimalString, conditions?: TariffConditions): TariffElement {
@@ -106,15 +145,14 @@ function byContractHours(
 
 const HOURLY_WEEKEND: OfferFamily = {
   prices: ['hc_price', 'hp_price', 'hc_price_weekend', 'hp_price_weekend'],
-  elements: (price) => [
-    ...byContractHours('energy-weekday', price('hc_price'), price('hp_price'), {
-      daysOfWeek: WEEKDAYS,
-    }),
-    ...byContractHours('energy-weekend', price('hc_price_weekend'), price('hp_price_weekend'), {
-      daysOfWeek: WEEKEND,
-    }),
-  ],
-  findings: (needed) => [...WEEKEND_FINDINGS, ...contractHours(needed)],
+  hasWeekend: true,
+  elements: (price, options) =>
+    weekdayAndWeekend(
+      options,
+      (id, on) => byContractHours(id, price('hc_price'), price('hp_price'), on),
+      (id, on) => byContractHours(id, price('hc_price_weekend'), price('hp_price_weekend'), on),
+    ),
+  findings: (needed, options) => [...weekendFindings(options), ...contractHours(needed)],
 };
 
 const SEASON_PRICES = [
@@ -182,11 +220,14 @@ const FAMILIES: ReadonlyMap<string, OfferFamily> = new Map<string, OfferFamily>(
     'BASE_WEEKEND',
     {
       prices: ['base_price', 'base_price_weekend'],
-      elements: (price) => [
-        element('energy-weekday', price('base_price'), { daysOfWeek: WEEKDAYS }),
-        element('energy-weekend', price('base_price_weekend'), { daysOfWeek: WEEKEND }),
-      ],
-      findings: () => WEEKEND_FINDINGS,
+      hasWeekend: true,
+      elements: (price, options) =>
+        weekdayAndWeekend(
+          options,
+          (id, on) => [element(id, price('base_price'), on)],
+          (id, on) => [element(id, price('base_price_weekend'), on)],
+        ),
+      findings: (_, options) => weekendFindings(options),
     },
   ],
   ['HC_WEEKEND', HOURLY_WEEKEND],
