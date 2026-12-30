@@ -29,7 +29,7 @@ which walks through the Gladys importer as a worked example.
 with the options `key` and `kva`, and compares the plans with the worked
 examples of [`spec/examples/0.1/`](../spec/examples/0.1/).
 
-The six other source importers have one directory each, with the source
+The seven other source importers have one directory each, with the source
 documents written for their cases under `documents/` and the expected plans,
 written by hand from the mapping in `docs/sources/<source>.md`, under
 `plans/`; a case may also read a fixture of `fixtures/sources/`:
