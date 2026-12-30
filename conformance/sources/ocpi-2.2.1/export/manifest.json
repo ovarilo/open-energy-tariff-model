@@ -79,7 +79,10 @@
           "tariffId": "export-case",
           "lastUpdated": "2026-07-01T00:00:00Z",
           "vatRatePercent": "20",
-          "subscriptionHoursPerMonth": "40"
+          "subscriptionSpread": {
+            "basis": "CHARGING_TIME",
+            "hoursPerMonth": "40"
+          }
         }
       },
       "expect": {
@@ -97,6 +100,44 @@
           }
         ],
         "output": "expected/subscription-per-hour.json"
+      }
+    },
+    {
+      "id": "export/subscription-per-connected-hour",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["resolved-subscriptions", "conversion-report", "finding-categories"],
+      "specSections": ["7.5", "12.3", "3.5"],
+      "description": "The same spread over 40 hours of connection: TIME and PARKING_TIME carry the same price, so the time plugged in without charging is billed too.",
+      "input": {
+        "document": "schedules/subscription.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "subscriptionSpread": {
+            "basis": "CONNECTED_TIME",
+            "hoursPerMonth": "40"
+          }
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/0"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/1"
+          }
+        ],
+        "output": "expected/subscription-per-connected-hour.json"
       }
     },
     {

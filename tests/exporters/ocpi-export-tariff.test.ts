@@ -4,6 +4,7 @@ import type { ResolvedInterval, ResolvedSchedule } from '../../src/domain/schedu
 import {
   exportOcpiTariff221,
   exportedOcpiEnergyPrice,
+  type SubscriptionSpread,
 } from '../../src/exporters/ocpi/export-tariff.ts';
 import {
   energyElementAt,
@@ -107,15 +108,16 @@ describe('subscriptions (#174)', () => {
     expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
   });
 
-  describe('spread over hours of charging', () => {
+  describe('spread over hours', () => {
     const spread = (
       subscriptions: ResolvedSchedule['subscriptions'],
-      subscriptionHoursPerMonth: string,
+      hoursPerMonth: string,
       overrides: Partial<ResolvedSchedule> = {},
+      basis: SubscriptionSpread['basis'] = 'CHARGING_TIME',
     ) =>
       exportOcpiTariff221(
         { ...charged, ...overrides, subscriptions },
-        { ...options, subscriptionHoursPerMonth },
+        { ...options, subscriptionSpread: { basis, hoursPerMonth } },
       );
     const time = (price: number) => ({ type: 'TIME', price, vat: 20, step_size: 1 });
 
@@ -181,6 +183,31 @@ describe('subscriptions (#174)', () => {
       ]);
     });
 
+    test('bills the time without charging at the same price when the basis is the connection', () => {
+      const result = spread(
+        [{ ...entry, period: 'MONTH', price: '15.00' }],
+        '40',
+        {},
+        'CONNECTED_TIME',
+      );
+      expect(result.data!.elements[0]!.price_components).toEqual([
+        ...energy(0.2),
+        time(0.375),
+        { ...time(0.375), type: 'PARKING_TIME' },
+      ]);
+      expect(result.data!.tariff_alt_text![0]!.text).toContain('40 hours of connection per month');
+      expect(result.unmappedFeatures[0]!.detail).toContain('40 hours of connection per month');
+    });
+
+    test.each([undefined, 'PARKING', 'toString'])('refuses the basis %s', (basis) => {
+      const refusal = [{ code: 'SUBSCRIPTION_SPREAD_INVALID', category: 'MISSING_DATA' }];
+      const result = exportOcpiTariff221(charged, {
+        ...options,
+        subscriptionSpread: { basis, hoursPerMonth: '40' } as unknown as SubscriptionSpread,
+      });
+      expect(result.classifiedWarnings).toMatchObject(refusal);
+    });
+
     test('adds no hourly price without a known subscription', () => {
       const result = spread([{ ...entry, price: null }], '40');
       expect(result.data).toEqual(exportOcpiTariff221(charged, options).data);
@@ -190,7 +217,7 @@ describe('subscriptions (#174)', () => {
       const result = spread([entry], hours);
       expect(result.data).toBeUndefined();
       expect(result.classifiedWarnings).toMatchObject([
-        { code: 'SUBSCRIPTION_HOURS_INVALID', category: 'MISSING_DATA' },
+        { code: 'SUBSCRIPTION_SPREAD_INVALID', category: 'MISSING_DATA' },
       ]);
     });
 
@@ -200,7 +227,11 @@ describe('subscriptions (#174)', () => {
       ]);
       const result = exportOcpiTariff221(
         { ...charged, priceBasis: 'TAX_INCLUDED', subscriptions: [entry] },
-        { ...options, vatRatePercent: '-100', subscriptionHoursPerMonth: '40' },
+        {
+          ...options,
+          vatRatePercent: '-100',
+          subscriptionSpread: { basis: 'CHARGING_TIME', hoursPerMonth: '40' },
+        },
       );
       expect(result.classifiedWarnings).toMatchObject([{ code: 'VAT_RATE_INVALID' }]);
     });

@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 35,
-        "passed": 35
+        "total": 36,
+        "passed": 36
       }
     },
     {
@@ -2990,6 +2990,7 @@
           "status": "UNSUPPORTED",
           "evidence": [
             "export/subscription",
+            "export/subscription-per-connected-hour",
             "export/subscription-per-hour"
           ]
         },

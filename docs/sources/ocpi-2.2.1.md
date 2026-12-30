@@ -360,27 +360,35 @@ Case: `ocpi:conversion/lossless-time-of-day`.
 ## Subscription per hour
 
 By default `exportOcpiTariff221` leaves subscriptions out and reports each one.
-With `subscriptionHoursPerMonth`, it adds a `TIME` component to every element:
+With `subscriptionSpread: { basis, hoursPerMonth }`, it adds an hourly price to
+every element:
 
 ```text
-price per hour = yearly subscription / (12 × hours per month), before VAT, rounded to 4 decimals
+price per hour = yearly subscription / (12 × hoursPerMonth), before VAT, rounded to 4 decimals
 ```
 
-A subscription of 15 per month, tax excluded:
+| `basis`          | Billed while                               | OCPI components                      |
+| ---------------- | ------------------------------------------ | ------------------------------------ |
+| `CHARGING_TIME`  | the session draws energy                   | `TIME`                               |
+| `CONNECTED_TIME` | the vehicle is plugged in, charging or not | `TIME` and `PARKING_TIME`, one price |
 
-| `subscriptionHoursPerMonth`  | `TIME` price | Billed by 40 h of charging | Billed by 80 h |
-| ---------------------------- | ------------ | -------------------------- | -------------- |
-| `730`, every hour of a month | 0.0205       | 0.82                       | 1.64           |
-| `40`, the hours expected     | 0.3750       | 15.00                      | 30.00          |
+`hoursPerMonth` counts the hours of that basis. A subscription of 15 per month,
+tax excluded, bills:
+
+| `hoursPerMonth`              | Price per hour | In a month with 40 h | With 80 h |
+| ---------------------------- | -------------- | -------------------- | --------- |
+| `730`, every hour of a month | 0.0205         | 0.82                 | 1.64      |
+| `40`, the hours expected     | 0.3750         | 15.00                | 30.00     |
 
 - The hours are the caller's choice, and no value is right for every month:
   each subscription stays reported as `FIXED_SUBSCRIPTION_CHARGE`, and the
   export stays `PARTIAL`.
-- `TIME` bills the time spent charging. A car that stays connected after its
-  charge pays nothing for it, and a slow charge pays more than a fast one.
+- With `CHARGING_TIME`, a car that stays plugged in after its charge pays
+  nothing for it. With `CONNECTED_TIME`, the CDR must record the time without
+  charging as `PARKING_TIME`, or it is not billed.
 - A subscription with an unknown price is reported and left out of the price.
-- When a new version changes the subscription, the `TIME` price changes on the
-  same date.
+- When a new version changes the subscription, the hourly price changes on
+  the same date.
 
 ## Round-trips and limitations
 

@@ -127,6 +127,7 @@ export type {
   StoredSourceSnapshot,
   StoredSourceState,
   SubscriptionPeriod,
+  SubscriptionSpread,
   SubscriptionPriceComponent,
   Tariff221,
   TariffConditions,

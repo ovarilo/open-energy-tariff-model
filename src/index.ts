@@ -231,6 +231,7 @@ export {
   exportedOcpiEnergyPrice,
   exportOcpiTariff221,
   type OcpiTariffExportOptions,
+  type SubscriptionSpread,
 } from './exporters/ocpi/export-tariff.ts';
 export {
   exportNativeOcpiTariff221,
