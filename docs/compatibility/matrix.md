@@ -17,11 +17,11 @@ statuses and how to register a source.
 | `importer/energieid` | import energieid | `conformance/sources/energieid/manifest.json` | 7/7 |
 | `importer/gladys-contracts-v1` | import gladys-contracts-v1 | `conformance/sources/gladys-contracts-v1/manifest.json` | 6/6 |
 | `importer/gladys-contracts-v2` | import gladys-contracts-v2 | `conformance/sources/gladys-contracts-v2/manifest.json` | 8/8 |
-| `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 6/6 |
+| `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 13/13 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 40/40 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 8/8 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 7/7 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 177/177 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 190/190 |
 
 ## component-composition
 
@@ -117,7 +117,7 @@ statuses and how to register a source.
 | `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `dst-transitions` | Daylight saving time transitions | SPECIFIED | 8.7 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
@@ -126,6 +126,7 @@ statuses and how to register a source.
 | `provisional-observation` | Provisional calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `resolved-schedule` | Resolved schedule | SPECIFIED | 7.5 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `schedule-gaps` | Gaps of a resolved schedule | SPECIFIED | 7.5 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `tariff-day-start` | Tariff day start | SPECIFIED | 4.2, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `tariff-day-start` | Tariff day start | SPECIFIED | 4.2, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `time-windows` | Time windows | SPECIFIED | 4.6 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `version-change` | Change of plan version | SPECIFIED | 8.1, 8.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `yearly-period-conditions` | Conditions on yearly periods (seasons) | SPECIFIED | 3.3, 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

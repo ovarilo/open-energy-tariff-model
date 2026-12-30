@@ -1,0 +1,319 @@
+import { Decimal } from 'decimal.js';
+import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import type { DecimalString, TimeWindow, YearlyPeriod } from '../../domain/pivot-common.ts';
+import type {
+  CalendarReference,
+  DayOfWeek,
+  TariffConditions,
+  TariffElement,
+} from '../../domain/tariff-plan.ts';
+
+/**
+ * When each price of a MyElectricalData row applies. The rows hold prices
+ * only: the days, seasons and hours below come from the code and documents
+ * of MyElectricalData or from the regulated tariff the offer type names, and
+ * every one of them is reported. See docs/sources/myelectricaldata.md.
+ */
+export interface OfferFamily {
+  /** The price fields a row carries, all of them required. */
+  readonly prices: readonly string[];
+  readonly calendar?: CalendarReference;
+  /** The energy elements of one row, or why its prices cannot be told apart. */
+  readonly elements: (price: (field: string) => DecimalString) => readonly TariffElement[] | string;
+  /** What the rows leave unsaid, given whether the elements need contract hours. */
+  readonly findings: (needsContractHours: boolean) => readonly RuleFinding[];
+}
+
+type RuleFinding = Pick<ConversionFinding, 'code' | 'category' | 'detail'>;
+
+const NIGHT_AND_EVENING = (morning: string, evening: string): readonly TimeWindow[] => [
+  { start: '00:00', end: morning },
+  { start: evening, end: '24:00' },
+];
+
+const WEEKDAYS: readonly DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
+const WEEKEND: readonly DayOfWeek[] = ['SATURDAY', 'SUNDAY'];
+
+const SEASONS: Readonly<Record<'winter' | 'summer', YearlyPeriod>> = {
+  winter: { from: '11-01', to: '04-01' },
+  summer: { from: '04-01', to: '11-01' },
+};
+
+const TEMPO: CalendarReference = {
+  calendarId: 'FR_TEMPO',
+  dayStartsAt: '06:00',
+  values: ['BLUE', 'WHITE', 'RED'],
+};
+const EJP: CalendarReference = {
+  calendarId: 'FR_EJP',
+  dayStartsAt: '07:00',
+  values: ['NORMAL', 'PEAK'],
+};
+const ZEN_FLEX: CalendarReference = {
+  calendarId: 'FR_ZEN_FLEX',
+  dayStartsAt: '00:00',
+  values: ['ECO', 'SOBRIETE', 'BONUS'],
+};
+
+const CONTRACT_HOURS: RuleFinding = {
+  code: 'CONTRACT_TIME_BANDS',
+  category: 'ASSUMPTION',
+  detail:
+    'Peak and off-peak hours depend on the delivery point; supply them with ' +
+    'Contract.parameters.offPeakWindows.',
+};
+const contractHours = (needed: boolean) => (needed ? [CONTRACT_HOURS] : []);
+
+/** A loss: the plan prices a public holiday as an ordinary day, which many offers do not. */
+const WEEKEND_FINDINGS: readonly RuleFinding[] = [
+  {
+    code: 'WEEKEND_DAYS_FROM_FORMAT',
+    category: 'ASSUMPTION',
+    detail:
+      'The rows state no days; MyElectricalData applies the weekend prices on Saturday and Sunday.',
+  },
+  {
+    code: 'WEEKEND_SCOPE_NOT_STATED',
+    category: 'MISSING_DATA',
+    detail:
+      'The rows do not say whether the weekend prices also apply on public holidays or on a ' +
+      'weekday the customer chooses; the plan applies them on Saturday and Sunday only.',
+  },
+];
+
+function element(id: string, price: DecimalString, conditions?: TariffConditions): TariffElement {
+  return {
+    id,
+    ...(conditions === undefined ? {} : { conditions }),
+    priceComponents: [{ dimension: 'ENERGY', price }],
+  };
+}
+
+/** Off-peak and peak elements by contract hours; a single one when both prices are the same. */
+function byContractHours(
+  id: string,
+  offPeak: DecimalString,
+  peak: DecimalString,
+  conditions: TariffConditions,
+): TariffElement[] {
+  return offPeak === peak
+    ? [element(id, peak, conditions)]
+    : [
+        element(`${id}-off-peak`, offPeak, { ...conditions, contractTimeBand: 'OFF_PEAK' }),
+        element(`${id}-peak`, peak, { ...conditions, contractTimeBand: 'PEAK' }),
+      ];
+}
+
+const HOURLY_WEEKEND: OfferFamily = {
+  prices: ['hc_price', 'hp_price', 'hc_price_weekend', 'hp_price_weekend'],
+  elements: (price) => [
+    ...byContractHours('energy-weekday', price('hc_price'), price('hp_price'), {
+      daysOfWeek: WEEKDAYS,
+    }),
+    ...byContractHours('energy-weekend', price('hc_price_weekend'), price('hp_price_weekend'), {
+      daysOfWeek: WEEKEND,
+    }),
+  ],
+  findings: (needed) => [...WEEKEND_FINDINGS, ...contractHours(needed)],
+};
+
+const SEASON_PRICES = [
+  'hc_price_winter',
+  'hp_price_winter',
+  'hc_price_summer',
+  'hp_price_summer',
+] as const;
+
+/** The families of the catalogue, by `offer_type`. */
+const FAMILIES: ReadonlyMap<string, OfferFamily> = new Map<string, OfferFamily>([
+  [
+    'BASE',
+    {
+      prices: ['base_price'],
+      elements: (price) => [element('energy', price('base_price'))],
+      findings: () => [],
+    },
+  ],
+  [
+    'HC_HP',
+    {
+      prices: ['hc_price', 'hp_price'],
+      elements: (price) => [
+        element('energy-off-peak', price('hc_price'), { contractTimeBand: 'OFF_PEAK' }),
+        element('energy-peak', price('hp_price'), { contractTimeBand: 'PEAK' }),
+      ],
+      findings: contractHours,
+    },
+  ],
+  [
+    'TEMPO',
+    {
+      prices: TEMPO.values.flatMap((colour) =>
+        ['hc', 'hp'].map((band) => `tempo_${colour.toLowerCase()}_${band}`),
+      ),
+      calendar: TEMPO,
+      elements: (price) =>
+        TEMPO.values.flatMap((value) => {
+          const colour = value.toLowerCase();
+          const calendarValue = { calendarId: TEMPO.calendarId, value };
+          return [
+            element(`energy-${colour}-off-peak`, price(`tempo_${colour}_hc`), {
+              calendarValue,
+              timeWindows: NIGHT_AND_EVENING('06:00', '22:00'),
+            }),
+            element(`energy-${colour}-peak`, price(`tempo_${colour}_hp`), {
+              calendarValue,
+              timeWindows: [{ start: '06:00', end: '22:00' }],
+            }),
+          ];
+        }),
+      findings: () => [
+        {
+          code: 'TEMPO_HOURS_FROM_FORMAT',
+          category: 'ASSUMPTION',
+          detail:
+            'The rows state no Tempo hours; MyElectricalData prices off-peak from 22:00 to ' +
+            '06:00 and starts the Tempo day at 06:00.',
+        },
+      ],
+    },
+  ],
+  [
+    'BASE_WEEKEND',
+    {
+      prices: ['base_price', 'base_price_weekend'],
+      elements: (price) => [
+        element('energy-weekday', price('base_price'), { daysOfWeek: WEEKDAYS }),
+        element('energy-weekend', price('base_price_weekend'), { daysOfWeek: WEEKEND }),
+      ],
+      findings: () => WEEKEND_FINDINGS,
+    },
+  ],
+  ['HC_WEEKEND', HOURLY_WEEKEND],
+  ['HC_NUIT_WEEKEND', HOURLY_WEEKEND],
+  [
+    'SEASONAL',
+    {
+      prices: SEASON_PRICES,
+      elements: (price) =>
+        (['winter', 'summer'] as const).flatMap((season) =>
+          byContractHours(
+            `energy-${season}`,
+            price(`hc_price_${season}`),
+            price(`hp_price_${season}`),
+            { yearlyPeriods: [SEASONS[season]] },
+          ),
+        ),
+      findings: (needed) => [
+        {
+          code: 'SEASON_DATES_FROM_FORMAT',
+          category: 'ASSUMPTION',
+          detail:
+            'The rows state no season dates; MyElectricalData applies the winter prices from ' +
+            'November to March and the summer prices from April to October.',
+        },
+        ...contractHours(needed),
+        ...(needed
+          ? [
+              {
+                code: 'SEASONAL_HOURS_NOT_STATED',
+                category: 'MISSING_DATA' as const,
+                detail:
+                  'The rows do not say whether the offer sets its own off-peak hours, which may ' +
+                  'differ by season, on weekends or on public holidays; the plan applies the ' +
+                  'same contract hours every day.',
+              },
+            ]
+          : []),
+      ],
+    },
+  ],
+  [
+    'EJP',
+    {
+      prices: ['ejp_normal', 'ejp_peak'],
+      calendar: EJP,
+      elements: (price) => {
+        const day = (value: string) => ({ calendarId: EJP.calendarId, value });
+        return [
+          element('energy-normal-day', price('ejp_normal'), { calendarValue: day('NORMAL') }),
+          element('energy-peak-day-off-peak', price('ejp_normal'), {
+            calendarValue: day('PEAK'),
+            timeWindows: [{ start: '01:00', end: '07:00' }],
+          }),
+          element('energy-peak-day-peak', price('ejp_peak'), {
+            calendarValue: day('PEAK'),
+            timeWindows: NIGHT_AND_EVENING('01:00', '07:00'),
+          }),
+        ];
+      },
+      findings: () => [
+        {
+          code: 'EJP_HOURS_FROM_REGULATED_TARIFF',
+          category: 'ASSUMPTION',
+          detail:
+            'The rows state no EJP hours; the regulated tariff this offer type names applies ' +
+            'the peak price from 07:00 to 01:00 the next day.',
+        },
+      ],
+    },
+  ],
+]);
+
+/** EDF's day-type option, whose two sets of prices the catalogue files under season names. */
+const ZEN_FLEX_FAMILY: OfferFamily = {
+  prices: SEASON_PRICES,
+  calendar: ZEN_FLEX,
+  elements: (price) => {
+    // Which season name holds which set depends on where the row comes from;
+    // the dearer peak price is that of the "Sobriété" days, as upstream reads it.
+    const order = new Decimal(price('hp_price_winter')).comparedTo(price('hp_price_summer'));
+    if (order === 0) {
+      return 'Both sets of prices have the same peak price, so nothing tells the "Sobriété" days.';
+    }
+    const [sobriety, eco] = order > 0 ? ['winter', 'summer'] : ['summer', 'winter'];
+    return ZEN_FLEX.values.flatMap((value) => {
+      const season = value === 'SOBRIETE' ? sobriety : eco;
+      const calendarValue = { calendarId: ZEN_FLEX.calendarId, value };
+      return [
+        element(`energy-${value.toLowerCase()}-off-peak`, price(`hc_price_${season}`), {
+          calendarValue,
+          timeWindows: [...NIGHT_AND_EVENING('08:00', '20:00'), { start: '13:00', end: '18:00' }],
+        }),
+        element(`energy-${value.toLowerCase()}-peak`, price(`hp_price_${season}`), {
+          calendarValue,
+          timeWindows: [
+            { start: '08:00', end: '13:00' },
+            { start: '18:00', end: '20:00' },
+          ],
+        }),
+      ];
+    });
+  },
+  findings: () => [
+    {
+      code: 'ZEN_FLEX_DAYS_FROM_FORMAT',
+      category: 'ASSUMPTION',
+      detail:
+        'The rows file the prices of the day types under season names; like MyElectricalData, ' +
+        'the dearer set is read as that of the "Sobriété" days, with peak hours from 08:00 to ' +
+        '13:00 and from 18:00 to 20:00 every day.',
+    },
+    {
+      code: 'BONUS_DAY_REWARD_NOT_STATED',
+      category: 'MISSING_DATA',
+      detail:
+        'The rows do not state what a "Bonus" day gives; like MyElectricalData, the plan prices ' +
+        'it as an "Éco" day.',
+    },
+  ],
+};
+
+/** The family of an offer, or undefined for an `offer_type` this importer does not know. */
+export function offerFamily(offerType: string, name: string): OfferFamily | undefined {
+  // The catalogue files this option under SEASONAL; upstream knows it by its name.
+  const isZenFlex =
+    offerType === 'ZEN_FLEX' ||
+    (offerType === 'SEASONAL' && name.toUpperCase().includes('OPTION FLEX'));
+  return isZenFlex ? ZEN_FLEX_FAMILY : FAMILIES.get(offerType);
+}

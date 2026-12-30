@@ -47,7 +47,7 @@ grid can be written as a version, without the rule that gives the next one.
 | Super off-peak window and contract hours | TotalEnergies                     | yes        | `resolution/fixed-window-before-contract-bands`                                                                   |
 | Supply, network and levies added        | ENGIE                              | yes        | `resolution/supply-network-and-levy-groups`; plans of two parties do not compose, #133                            |
 | Price indexed on the regulated tariff   | TotalEnergies, Mint, ENGIE         | dated only | no relative price, #140                                                                                           |
-| Winter and summer prices every year     | Octopus, ENGIE network options     | dated only | `resolution/seasons-as-dated-versions`; no yearly rule, #131                                                      |
+| Winter and summer prices every year     | Octopus, ENGIE network options     | yes | `resolution/yearly-periods-next-year`                                                      |
 | Weekday chosen by the customer          | EDF                                | partly     | one plan per choice; no choice in the contract, #21                                                               |
 | Public holidays priced as weekends      | EDF                                | no         | #135                                                                                                              |
 | Term counted from the start of contract | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | versions have calendar dates only, #21                                                                            |

@@ -11,14 +11,15 @@ offers answer of the same day, history included. Mapping and importer:
 | MYELECTRICALDATA-GAP-001 | A price band the catalogue has no field for | missing-source-data-or-licence | major |
 | MYELECTRICALDATA-GAP-002 | Indexation, fixed term and credits are not in the rows | missing-source-data-or-licence | major |
 | MYELECTRICALDATA-GAP-003 | No licence stated for the data | missing-source-data-or-licence | major |
-| MYELECTRICALDATA-GAP-004 | Seasonal, weekend and EJP rows state no season, day or hour | missing-source-data-or-licence | major |
+| MYELECTRICALDATA-GAP-004 | Weekend, seasonal and day-type rows do not state when their prices apply | missing-source-data-or-licence | major |
 | MYELECTRICALDATA-GAP-005 | One tariff under two names | upstream-ambiguity | minor |
 | MYELECTRICALDATA-GAP-006 | Rows closed at their own start or within a day | upstream-ambiguity | minor |
 | MYELECTRICALDATA-GAP-007 | Off-peak and Tempo hours are not in the rows | missing-source-data-or-licence | minor |
+| MYELECTRICALDATA-GAP-008 | Day-type prices filed under season names | upstream-ambiguity | minor |
 
 Most of these are about the data, not about OETM: single-price, peak/off-peak and Tempo offers need
-no change to the specification. The refused offers need both the missing rules upstream and, for
-seasons and public holidays, #131 and #135 here.
+no change to the specification. Seasonal offers needed yearly periods (#131), which OETM now has.
+Weekend offers need the missing rules upstream and, for public holidays, #135 here.
 
 GAP-001 is the one to know before using the plans: a row that leaves a price out looks complete, so
 its import is `LOSSLESS` with respect to the row while the offer has one more price.

@@ -133,6 +133,8 @@ declarative sentence without MUST or SHOULD is marked as such.
 
 #### ETP-NEXT-001 Recurring seasons (#131)
 
+- **Status:** specified in `0.1.0-alpha.3` as the `yearlyPeriods` condition
+  (§4.6). The importers of the sources below do not map their seasons yet.
 - **Gaps:** TC-001 (major), OET-003 (major), BO4E-004 (major), GL-008 (minor,
   `months`/`season` conditions unused in the catalogue), OET-016 (minor, an
   Ontario winter schedule published as a year-round entry with no summer

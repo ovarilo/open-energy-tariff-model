@@ -10,19 +10,27 @@
   "claims": {
     "calendar-references": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/tempo"]
+      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
     },
     "calendar-value-conditions": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/tempo"]
+      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
     },
     "contract-time-bands": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/peak-off-peak"]
+      "evidence": [
+        "conversion/peak-off-peak",
+        "conversion/night-and-weekend",
+        "conversion/seasons-and-off-peak"
+      ]
     },
     "currency": {
       "status": "SUPPORTED",
       "evidence": ["conversion/base-versions"]
+    },
+    "day-of-week-conditions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/weekend", "conversion/night-and-weekend"]
     },
     "decimal-scale": {
       "status": "SUPPORTED",
@@ -38,11 +46,24 @@
     },
     "finding-categories": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/closed-within-a-day", "refusal/unsupported-offer-type"]
+      "evidence": [
+        "conversion/closed-within-a-day",
+        "conversion/weekend",
+        "conversion/seasons-and-off-peak",
+        "conversion/option-flex",
+        "refusal/unsupported-offer-type",
+        "refusal/peak-days-not-stated"
+      ]
     },
     "lossless-rule": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/base-versions", "conversion/peak-off-peak", "conversion/tempo"]
+      "evidence": [
+        "conversion/base-versions",
+        "conversion/peak-off-peak",
+        "conversion/tempo",
+        "conversion/flat-seasons",
+        "conversion/ejp"
+      ]
     },
     "plan-versions": {
       "status": "SUPPORTED",
@@ -50,7 +71,11 @@
     },
     "source-refusal": {
       "status": "SUPPORTED",
-      "evidence": ["refusal/unsupported-offer-type", "refusal/missing-offer"]
+      "evidence": [
+        "refusal/unsupported-offer-type",
+        "refusal/peak-days-not-stated",
+        "refusal/missing-offer"
+      ]
     },
     "subscribed-power": {
       "status": "SUPPORTED",
@@ -60,13 +85,21 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/base-versions"]
     },
+    "tariff-day-start": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/ejp"]
+    },
     "time-windows": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/tempo"]
+      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
     },
     "time-zones": {
       "status": "SUPPORTED",
       "evidence": ["conversion/base-versions"]
+    },
+    "yearly-period-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/seasons-and-off-peak", "conversion/flat-seasons"]
     }
   }
 }

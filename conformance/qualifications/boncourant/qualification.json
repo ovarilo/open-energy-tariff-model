@@ -440,8 +440,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "Yearly seasons and holidays are not carried.",
-              "issues": [131, 135]
+              "detail": "Public holidays are not carried.",
+              "issues": [135]
             }
           ],
           "cases": []

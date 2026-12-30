@@ -18,6 +18,11 @@
 
 ### Added
 
+- Price a season that recurs every year: the optional condition `yearlyPeriods` lists half-open
+  `MM-DD` ranges, which may run over the end of the year and are read on the local date (RFC §3.3,
+  §4.6, §7.2). A period whose bounds are the same day is refused (ETP-SEM-029). A consumer of an
+  earlier revision refuses a plan that uses it; plans without it are unchanged
+  ([#131](https://github.com/ovarilo/open-energy-tariff-model/issues/131)).
 - Carry quarterly and half-yearly subscriptions (`QUARTER`, `HALF_YEAR`) and an optional
   `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
   §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys
@@ -33,9 +38,10 @@
   documents and the right to republish adapted data; the report is generated with the
   compatibility matrix. The French regulated tariffs published by the CRE are the first record
   ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
-- Import the single-price, peak/off-peak and Tempo offers of the MyElectricalData catalogue, with
-  their price history, as a tariff plan and contract (`importMyElectricalDataOffer`); weekend,
-  seasonal and EJP offers are refused because the rows do not state when their prices apply
+- Import the offers of the MyElectricalData catalogue, with their price history, as a tariff plan
+  and contract (`importMyElectricalDataOffer`): single price, peak/off-peak, Tempo, weekend,
+  seasonal, Option Flex and EJP. What the rows leave unsaid, such as public holidays, is reported;
+  offers with a price for announced peak days are refused
   ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
