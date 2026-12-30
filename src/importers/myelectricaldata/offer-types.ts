@@ -8,6 +8,8 @@ import type {
   TariffElement,
 } from '../../domain/tariff-plan.ts';
 
+import type { OfferHours } from './off-peak-hours.ts';
+
 /**
  * When each price of a MyElectricalData row applies. The rows hold prices
  * only: the days, seasons and hours below come from the code and documents
@@ -20,17 +22,28 @@ export interface OfferFamily {
   readonly calendar?: CalendarReference;
   /** Whether some of its prices are weekend prices, which may apply on public holidays. */
   readonly hasWeekend?: true;
-  /** The energy elements of one row, or why its prices cannot be told apart. */
+  /** Whether its off-peak hours are a rule of the offer that the caller has to state. */
+  readonly hoursOfOffer?: true;
+  /** The energy elements of one row, or why it does not say when its prices apply. */
   readonly elements: (
     price: (field: string) => DecimalString,
     options: RuleOptions,
-  ) => readonly TariffElement[] | string;
+  ) => readonly TariffElement[] | Refusal;
   /** What the rows leave unsaid, given whether the elements need contract hours. */
   readonly findings: (needsContractHours: boolean, options: RuleOptions) => readonly RuleFinding[];
 }
 
+/** A row whose prices have no known period, with the `MISSING_DATA` code and field to report. */
+interface Refusal {
+  readonly refusal: string;
+  readonly field: string;
+  readonly detail: string;
+}
+
 /** What the caller knows of the offer and the rows do not say. */
 export interface RuleOptions {
+  /** Whose hours an offer with hours of its own follows; undefined when unknown. */
+  readonly offPeakHours?: 'CONTRACT' | OfferHours | undefined;
   /** Whether the weekend prices apply on public holidays; undefined when unknown. */
   readonly weekendPricesOnHolidays?: boolean;
 }
@@ -128,31 +141,73 @@ function element(id: string, price: DecimalString, conditions?: TariffConditions
   };
 }
 
-/** Off-peak and peak elements by contract hours; a single one when both prices are the same. */
-function byContractHours(
+/** Off-peak and peak elements; a single one when both prices are the same. */
+function byHours(
   id: string,
   offPeak: DecimalString,
   peak: DecimalString,
   conditions: TariffConditions,
+  hours: 'CONTRACT' | OfferHours = 'CONTRACT',
 ): TariffElement[] {
+  const during = (band: 'OFF_PEAK' | 'PEAK'): TariffConditions => ({
+    ...conditions,
+    ...(hours === 'CONTRACT'
+      ? { contractTimeBand: band }
+      : { timeWindows: band === 'PEAK' ? hours.peak : hours.offPeak }),
+  });
   return offPeak === peak
     ? [element(id, peak, conditions)]
     : [
-        element(`${id}-off-peak`, offPeak, { ...conditions, contractTimeBand: 'OFF_PEAK' }),
-        element(`${id}-peak`, peak, { ...conditions, contractTimeBand: 'PEAK' }),
+        element(`${id}-off-peak`, offPeak, during('OFF_PEAK')),
+        element(`${id}-peak`, peak, during('PEAK')),
       ];
 }
 
+const HOURLY_WEEKEND_PRICES = ['hc_price', 'hp_price', 'hc_price_weekend', 'hp_price_weekend'];
+
+function hourlyWeekend(
+  price: (field: string) => DecimalString,
+  hours: 'CONTRACT' | OfferHours,
+  options: RuleOptions,
+): TariffElement[] {
+  return weekdayAndWeekend(
+    options,
+    (id, on) => byHours(id, price('hc_price'), price('hp_price'), on, hours),
+    (id, on) => byHours(id, price('hc_price_weekend'), price('hp_price_weekend'), on, hours),
+  );
+}
+
 const HOURLY_WEEKEND: OfferFamily = {
-  prices: ['hc_price', 'hp_price', 'hc_price_weekend', 'hp_price_weekend'],
+  prices: HOURLY_WEEKEND_PRICES,
   hasWeekend: true,
-  elements: (price, options) =>
-    weekdayAndWeekend(
-      options,
-      (id, on) => byContractHours(id, price('hc_price'), price('hp_price'), on),
-      (id, on) => byContractHours(id, price('hc_price_weekend'), price('hp_price_weekend'), on),
-    ),
+  elements: (price, options) => hourlyWeekend(price, 'CONTRACT', options),
   findings: (needed, options) => [...weekendFindings(options), ...contractHours(needed)],
+};
+
+/** One type for offers off-peak at hours of their own and for offers that follow the meter. */
+const NIGHT_WEEKEND: OfferFamily = {
+  prices: HOURLY_WEEKEND_PRICES,
+  hasWeekend: true,
+  hoursOfOffer: true,
+  elements: (price, options) =>
+    options.offPeakHours === undefined
+      ? {
+          refusal: 'OFFER_HOURS_NOT_STATED',
+          field: 'offer_type',
+          detail:
+            'Some offers of this type have off-peak hours of their own and others follow the ' +
+            'meter, and the row does not say which; state it with the import option offPeakHours.',
+        }
+      : hourlyWeekend(price, options.offPeakHours, options),
+  findings: (needed, options) => [
+    ...weekendFindings(options),
+    {
+      code: 'OFF_PEAK_HOURS_FROM_CALLER',
+      category: 'ASSUMPTION',
+      detail: 'The caller, not the rows, states which off-peak hours the offer follows.',
+    },
+    ...contractHours(needed),
+  ],
 };
 
 const SEASON_PRICES = [
@@ -231,19 +286,16 @@ const FAMILIES: ReadonlyMap<string, OfferFamily> = new Map<string, OfferFamily>(
     },
   ],
   ['HC_WEEKEND', HOURLY_WEEKEND],
-  ['HC_NUIT_WEEKEND', HOURLY_WEEKEND],
+  ['HC_NUIT_WEEKEND', NIGHT_WEEKEND],
   [
     'SEASONAL',
     {
       prices: SEASON_PRICES,
       elements: (price) =>
         (['winter', 'summer'] as const).flatMap((season) =>
-          byContractHours(
-            `energy-${season}`,
-            price(`hc_price_${season}`),
-            price(`hp_price_${season}`),
-            { yearlyPeriods: [SEASONS[season]] },
-          ),
+          byHours(`energy-${season}`, price(`hc_price_${season}`), price(`hp_price_${season}`), {
+            yearlyPeriods: [SEASONS[season]],
+          }),
         ),
       findings: (needed) => [
         {
@@ -310,7 +362,12 @@ const ZEN_FLEX_FAMILY: OfferFamily = {
     // the dearer peak price is that of the "Sobriété" days, as upstream reads it.
     const order = new Decimal(price('hp_price_winter')).comparedTo(price('hp_price_summer'));
     if (order === 0) {
-      return 'Both sets of prices have the same peak price, so nothing tells the "Sobriété" days.';
+      return {
+        refusal: 'AMBIGUOUS_DAY_TYPES',
+        field: 'hp_price_winter',
+        detail:
+          'Both sets of prices have the same peak price, so nothing tells the "Sobriété" days.',
+      };
     }
     const [sobriety, eco] = order > 0 ? ['winter', 'summer'] : ['summer', 'winter'];
     return ZEN_FLEX.values.flatMap((value) => {

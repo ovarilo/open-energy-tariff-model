@@ -263,6 +263,7 @@
           "powerKva": 6,
           "providerName": "Synthetic Supplier",
           "weekendScope": {
+            "days": "SATURDAY_SUNDAY_HOLIDAYS",
             "publicHolidayCalendarId": "FR"
           }
         }
@@ -305,7 +306,7 @@
       "category": "source-import",
       "features": ["day-of-week-conditions", "contract-time-bands"],
       "specSections": ["4.6", "7.4", "12.3"],
-      "description": "A peak/off-peak offer whose weekend has one price all day: only the weekdays need the contract hours.",
+      "description": "A night and weekend offer that the caller says follows the meter: only the weekdays need the contract hours.",
       "input": {
         "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
         "options": {
@@ -313,7 +314,8 @@
           "name": "Synthetic Night Weekend",
           "offerType": "HC_NUIT_WEEKEND",
           "powerKva": 6,
-          "providerName": "Synthetic Supplier"
+          "providerName": "Synthetic Supplier",
+          "offPeakHours": "CONTRACT"
         }
       },
       "expect": {
@@ -345,12 +347,77 @@
             "path": "/data"
           },
           {
+            "code": "OFF_PEAK_HOURS_FROM_CALLER",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
             "code": "CONTRACT_TIME_BANDS",
             "category": "ASSUMPTION",
             "path": "/data"
           }
         ],
         "output": "plans/night-weekend-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/night-hours-of-the-offer",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["day-of-week-conditions", "time-windows"],
+      "specSections": ["4.6", "7.4", "12.3"],
+      "description": "The same offer when its supplier sets the off-peak hours, 23:00 to 06:00: the plan holds them and reads none from the contract.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Night Weekend",
+          "offerType": "HC_NUIT_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier",
+          "offPeakHours": [
+            {
+              "start": "23:00",
+              "end": "06:00"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_DAYS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          },
+          {
+            "code": "WEEKEND_SCOPE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data"
+          },
+          {
+            "code": "OFF_PEAK_HOURS_FROM_CALLER",
+            "category": "ASSUMPTION",
+            "path": "/data"
+          }
+        ],
+        "output": "plans/night-hours-of-the-offer-6kva.json"
       }
     },
     {
@@ -607,6 +674,34 @@
             "code": "PEAK_DAYS_NOT_STATED",
             "category": "MISSING_DATA",
             "path": "/data/14/peak_day_price"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/offer-hours-not-stated",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "finding-categories"],
+      "specSections": ["12.2", "12.3"],
+      "description": "A night and weekend offer whose off-peak hours nobody states: refused, since the meter hours may not be those of the offer.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Night Weekend",
+          "offerType": "HC_NUIT_WEEKEND",
+          "powerKva": 6,
+          "providerName": "Synthetic Supplier"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "OFFER_HOURS_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/data/9/offer_type"
           }
         ]
       }

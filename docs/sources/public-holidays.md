@@ -42,6 +42,13 @@ The file lists Good Friday for the whole zone, and no list of the communes comes
 reader therefore asks for `goodFriday: true` or `false`, refuses without it
 (`GOOD_FRIDAY_NOT_STATED`), and gives the two answers different ids.
 
+### Completeness
+
+The calendar states that no other day of its coverage is a holiday, so a file with a lost row would
+turn a holiday into an ordinary day. Each year must therefore hold exactly the holidays the articles
+above and the date of Easter give the zone: a missing one is `INCOMPLETE_YEAR`, one the reader does
+not know is `UNEXPECTED_HOLIDAY`. A change of the law needs a change of the reader.
+
 ## Which calendar a supplier means
 
 The calendar belongs to the offer, not to the address of the customer:
@@ -59,7 +66,7 @@ So a customer of Strasbourg with the EDF offer pays the weekday price on Good Fr
 - `tests/integrations/etalab/public-holidays.test.ts`: the reader, on synthetic files.
 - `tests/integration/etalab-public-holidays.test.ts`, gated by `ETALAB_HOLIDAYS_DIR`
   (`bun run test:etalab-holidays`): each calendar against dates computed apart from the files,
-  with the date of Easter and the articles above. On the revision read, the nine zones hold no
+  with the date of Easter and the articles above, by code that shares nothing with the reader. On the revision read, the nine zones hold no
   difference over the 26 years.
 - service-public.gouv.fr lists the same dates for 2027, Saint-Martin aside.
 
