@@ -78,6 +78,23 @@ describe('readEtalabPublicHolidays', () => {
     ]);
   });
 
+  test('leaves Good Friday out by its date, whatever the file calls it', () => {
+    const rows = ALSACE_MOSELLE.map(
+      ([date, name]) => [date, name === 'Vendredi saint' ? 'Vendredi Saint' : name] as const,
+    );
+    const { data } = readEtalabPublicHolidays(csv('Alsace-Moselle', rows), { goodFriday: false });
+    expect(data!.holidays.map(({ date }) => date)).toEqual(
+      ALSACE_MOSELLE.map(([date]) => date).filter((date) => date !== '2026-04-03'),
+    );
+  });
+
+  test.each(['false', 'true', 0, null])('refuses %j for Good Friday', (goodFriday) => {
+    const options = { goodFriday } as unknown as EtalabPublicHolidaysOptions;
+    expect(code(csv('Alsace-Moselle', ALSACE_MOSELLE), options)).toEqual([
+      'INVALID_GOOD_FRIDAY_OPTION',
+    ]);
+  });
+
   test('keeps one entry with both names when two holidays share a date', () => {
     // In 2008 Easter fell on 23 March.
     const rows = [

@@ -40,7 +40,8 @@ Haut-Rhin, Bas-Rhin and Moselle have two more holidays (Code du travail, art. L3
 
 The file lists Good Friday for the whole zone, and no list of the communes comes with it. The
 reader therefore asks for `goodFriday: true` or `false`, refuses without it
-(`GOOD_FRIDAY_NOT_STATED`), and gives the two answers different ids.
+(`GOOD_FRIDAY_NOT_STATED`) or with anything else (`INVALID_GOOD_FRIDAY_OPTION`), and gives the two
+answers different ids. With `false`, Good Friday is left out by its date, two days before Easter.
 
 ### Completeness
 
@@ -48,6 +49,10 @@ The calendar states that no other day of its coverage is a holiday, so a file wi
 turn a holiday into an ordinary day. Each year must therefore hold exactly the holidays the articles
 above and the date of Easter give the zone: a missing one is `INCOMPLETE_YEAR`, one the reader does
 not know is `UNEXPECTED_HOLIDAY`. A change of the law needs a change of the reader.
+
+The reader accepts the years 1900 to 2099, for which it can compute Easter. It applies the articles as
+they stood on 2026-12-30 to all of them: this is no evidence that the law gave the same holidays in
+each of these years. The files read start in 2006.
 
 ## Which calendar a supplier means
 
