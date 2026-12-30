@@ -17,7 +17,7 @@ statuses and how to register a source.
 | `importer/energieid` | import energieid | `conformance/sources/energieid/manifest.json` | 7/7 |
 | `importer/gladys-contracts-v1` | import gladys-contracts-v1 | `conformance/sources/gladys-contracts-v1/manifest.json` | 6/6 |
 | `importer/gladys-contracts-v2` | import gladys-contracts-v2 | `conformance/sources/gladys-contracts-v2/manifest.json` | 8/8 |
-| `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 15/15 |
+| `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 17/17 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 40/40 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 8/8 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 7/7 |

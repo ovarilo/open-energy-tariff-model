@@ -4,19 +4,27 @@ import {
   readEtalabPublicHolidays,
   validatePivotSemantics,
 } from '../../../src/index.ts';
+import { expectedHolidays } from '../../../src/integrations/etalab/expected-holidays.ts';
 import { consumer, schemaValid } from '../../validation/pivot-semantic-fixtures.ts';
 
 const HEADER = 'date,annee,zone,nom_jour_ferie';
 const YEAR = [
   ['2026-01-01', '1er janvier'],
   ['2026-04-06', 'Lundi de Pâques'],
+  ['2026-05-01', '1er mai'],
+  ['2026-05-08', '8 mai'],
+  ['2026-05-14', 'Ascension'],
+  ['2026-05-25', 'Lundi de Pentecôte'],
+  ['2026-07-14', '14 juillet'],
+  ['2026-08-15', 'Assomption'],
+  ['2026-11-01', 'Toussaint'],
+  ['2026-11-11', '11 novembre'],
   ['2026-12-25', 'Jour de Noël'],
 ] as const;
 const ALSACE_MOSELLE = [
   YEAR[0],
   ['2026-04-03', 'Vendredi saint'],
-  YEAR[1],
-  YEAR[2],
+  ...YEAR.slice(1),
   ['2026-12-26', '2ème jour de Noël'],
 ] as const;
 
@@ -71,16 +79,25 @@ describe('readEtalabPublicHolidays', () => {
   });
 
   test('keeps one entry with both names when two holidays share a date', () => {
+    // In 2008 Easter fell on 23 March.
     const rows = [
-      YEAR[0],
-      ['2026-05-01', '1er mai'],
-      ['2026-05-01', 'Ascension'],
-      YEAR[2],
+      ['2008-01-01', '1er janvier'],
+      ['2008-03-24', 'Lundi de Pâques'],
+      ['2008-05-01', '1er mai'],
+      ['2008-05-01', 'Ascension'],
+      ['2008-05-08', '8 mai'],
+      ['2008-05-12', 'Lundi de Pentecôte'],
+      ...YEAR.slice(6).map(([date, name]) => [date.replace('2026', '2008'), name] as const),
     ] as const;
-    expect(readEtalabPublicHolidays(csv('Métropole', rows)).data!.holidays[1]).toEqual({
-      date: '2026-05-01',
-      name: '1er mai, Ascension',
-    });
+    const { data } = readEtalabPublicHolidays(csv('Métropole', rows));
+    expect(data!.holidays).toHaveLength(10);
+    expect(data!.holidays[2]).toEqual({ date: '2008-05-01', name: '1er mai, Ascension' });
+  });
+
+  test('dates Easter in the years where the short formula fails', () => {
+    // Easter was on 18 April 1954 and 19 April 1981.
+    expect(expectedHolidays(1954, {})).toContain('1954-04-19');
+    expect(expectedHolidays(1981, {})).toContain('1981-04-20');
   });
 
   test('refuses to choose for Good Friday, and the option elsewhere', () => {
@@ -95,10 +112,25 @@ describe('readEtalabPublicHolidays', () => {
 
   test.each([
     ['cut at its end', YEAR.slice(0, 2)],
+    ['with only 1 January and 25 December', [YEAR[0], YEAR[10]]],
+    ['without 1 May', YEAR.filter(([date]) => date !== '2026-05-01')],
     ['cut at its start', YEAR.slice(1)],
     ['without a year', [...YEAR, ['2028-01-01', '1er janvier'], ['2028-12-25', 'Jour de Noël']]],
   ] as [string, [string, string][]][])('refuses a file %s', (_, rows) => {
     expect(code(csv('Métropole', rows))).toEqual(['INCOMPLETE_YEAR']);
+  });
+
+  test('refuses the file of a zone without its own holiday', () => {
+    expect(code(csv('Guadeloupe'))).toEqual(['INCOMPLETE_YEAR']);
+    const goodFridayOnly = ALSACE_MOSELLE.slice(0, -1);
+    expect(code(csv('Alsace-Moselle', goodFridayOnly), { goodFriday: true })).toEqual([
+      'INCOMPLETE_YEAR',
+    ]);
+  });
+
+  test('refuses a day that is no holiday of the zone', () => {
+    const rows = [...YEAR, ['2026-12-26', '2ème jour de Noël']] as const;
+    expect(code(csv('Métropole', rows))).toEqual(['UNEXPECTED_HOLIDAY']);
   });
 
   test.each([

@@ -139,7 +139,9 @@ describe('subscriptions (#174)', () => {
       expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
         ['FIXED_SUBSCRIPTION_CHARGE', '/subscriptions/0'],
       ]);
-      expect(result.unmappedFeatures[0]!.detail).toContain('40 hours of charging per month');
+      expect(result.unmappedFeatures[0]!.detail).toContain(
+        'annualized allocation estimate, over 40 hours of charging',
+      );
     });
 
     test('adds up the known subscriptions, extracts VAT once and reports the rounding', () => {

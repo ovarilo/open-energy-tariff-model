@@ -1,6 +1,6 @@
 {
   "specVersion": "0.1",
-  "id": "synthetic-provider/Synthetic Tempo/TEMPO/6kVA",
+  "id": "synthetic-provider/Synthetic%20Tempo/TEMPO/6kVA",
   "provider": {
     "id": "synthetic-provider",
     "name": "Synthetic Supplier"
@@ -18,7 +18,7 @@
   ],
   "versions": [
     {
-      "id": "synthetic-provider/Synthetic Tempo/TEMPO/6kVA@2026-02-01",
+      "id": "synthetic-provider/Synthetic%20Tempo/TEMPO/6kVA@2026-02-01",
       "effective": {
         "from": "2026-02-01",
         "to": "2026-08-01"
@@ -190,7 +190,7 @@
       ]
     },
     {
-      "id": "synthetic-provider/Synthetic Tempo/TEMPO/6kVA@2026-08-01",
+      "id": "synthetic-provider/Synthetic%20Tempo/TEMPO/6kVA@2026-08-01",
       "effective": {
         "from": "2026-08-01"
       },
@@ -363,7 +363,7 @@
   ],
   "provenance": {
     "format": "myelectricaldata/energy-offers",
-    "sourceId": "synthetic-provider/Synthetic Tempo/TEMPO/6kVA",
+    "sourceId": "synthetic-provider/Synthetic%20Tempo/TEMPO/6kVA",
     "licence": "No licence stated by the source; no reuse right is implied",
     "notes": [
       "MyElectricalData copies the prices from the price lists the suppliers publish; offer_url, when set, names the supplier page or document of a version.",
@@ -374,18 +374,20 @@
     "https://github.com/ovarilo/open-energy-tariff-model/extensions/myelectricaldata/v1": {
       "versions": [
         {
-          "versionId": "synthetic-provider/Synthetic Tempo/TEMPO/6kVA@2026-02-01",
+          "versionId": "synthetic-provider/Synthetic%20Tempo/TEMPO/6kVA@2026-02-01",
           "id": "synthetic-offer-7",
           "price_updated_at": "2026-08-02T09:30:00+00:00",
           "created_at": "2026-08-02T09:30:00+00:00",
-          "is_active": false
+          "is_active": false,
+          "name": "Synthetic Tempo"
         },
         {
-          "versionId": "synthetic-provider/Synthetic Tempo/TEMPO/6kVA@2026-08-01",
+          "versionId": "synthetic-provider/Synthetic%20Tempo/TEMPO/6kVA@2026-08-01",
           "id": "synthetic-offer-6",
           "price_updated_at": "2026-08-02T09:30:00+00:00",
           "created_at": "2026-08-02T09:30:00+00:00",
-          "is_active": true
+          "is_active": true,
+          "name": "Synthetic Tempo"
         }
       ]
     }

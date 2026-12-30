@@ -9,6 +9,12 @@ import { SPEC_VERSION } from '../../domain/pivot-common.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import type { PublicHoliday, PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import { parseLocalDate } from '../../domain/tariff-day-range.ts';
+import {
+  expectedHolidays,
+  FIRST_YEAR,
+  LAST_YEAR,
+  type LocalHolidays,
+} from './expected-holidays.ts';
 
 /**
  * Reader of the French public holidays published by Etalab
@@ -23,22 +29,32 @@ const HEADER = 'date,annee,zone,nom_jour_ferie';
 const ALSACE_MOSELLE = 'Alsace-Moselle';
 const GOOD_FRIDAY = 'Vendredi saint';
 
+type Zone = readonly [id: string, name: string, local: LocalHolidays];
+
 /**
- * Calendar ids by zone. Four zones are left out: for New Caledonia, French
+ * Calendar ids by zone, with the holidays of the zone (Code du travail, art.
+ * L3134-13 and L3422-2). Four zones are left out: for New Caledonia, French
  * Polynesia and Wallis and Futuna the files repeat the list of metropolitan
  * France, though these territories set their own holidays; for Saint Martin
  * they date the abolition of slavery otherwise than service-public.gouv.fr.
  */
-const ZONES: ReadonlyMap<string, readonly [id: string, name: string]> = new Map([
-  ['Métropole', ['FR', 'Public holidays of France (national list)']],
-  [ALSACE_MOSELLE, ['FR-ALSACE-MOSELLE', 'Public holidays of Alsace-Moselle']],
-  ['Guadeloupe', ['FR-971', 'Public holidays of Guadeloupe']],
-  ['Martinique', ['FR-972', 'Public holidays of Martinique']],
-  ['Guyane', ['FR-973', 'Public holidays of French Guiana']],
-  ['La Réunion', ['FR-974', 'Public holidays of Réunion']],
-  ['Mayotte', ['FR-976', 'Public holidays of Mayotte']],
-  ['Saint-Barthélémy', ['FR-BL', 'Public holidays of Saint Barthélemy']],
-  ['Saint-Pierre-et-Miquelon', ['FR-PM', 'Public holidays of Saint Pierre and Miquelon']],
+const ZONES: ReadonlyMap<string, Zone> = new Map<string, Zone>([
+  ['Métropole', ['FR', 'Public holidays of France (national list)', {}]],
+  [
+    ALSACE_MOSELLE,
+    [
+      'FR-ALSACE-MOSELLE',
+      'Public holidays of Alsace-Moselle',
+      { fixed: ['12-26'], afterEaster: [-2] },
+    ],
+  ],
+  ['Guadeloupe', ['FR-971', 'Public holidays of Guadeloupe', { fixed: ['05-27'] }]],
+  ['Martinique', ['FR-972', 'Public holidays of Martinique', { fixed: ['05-22'] }]],
+  ['Guyane', ['FR-973', 'Public holidays of French Guiana', { fixed: ['06-10'] }]],
+  ['La Réunion', ['FR-974', 'Public holidays of Réunion', { fixed: ['12-20'] }]],
+  ['Mayotte', ['FR-976', 'Public holidays of Mayotte', { fixed: ['04-27'] }]],
+  ['Saint-Barthélémy', ['FR-BL', 'Public holidays of Saint Barthélemy', { fixed: ['10-09'] }]],
+  ['Saint-Pierre-et-Miquelon', ['FR-PM', 'Public holidays of Saint Pierre and Miquelon', {}]],
 ]);
 
 export interface EtalabPublicHolidaysOptions {
@@ -59,8 +75,9 @@ export interface EtalabPublicHolidaysOptions {
 
 /**
  * Reads one zone's file as a public holiday calendar that covers the whole
- * years the file lists. Never throws: a malformed file, a year that is
- * missing or cut short, or a zone whose list is unreliable is `UNSUPPORTED`.
+ * years the file lists. Never throws: a malformed file, a year that does not
+ * hold exactly the holidays the law gives the zone, or a zone whose list is
+ * unreliable is `UNSUPPORTED`.
  */
 export function readEtalabPublicHolidays(
   csv: string,
@@ -112,18 +129,32 @@ export function readEtalabPublicHolidays(
       `Zone ${zone} is not read: its list in these files is not reliable or not known.`,
     );
   }
-  // A year is whole when it opens and closes on the two holidays every zone has.
+  const [id, name, local] = known;
   const first = Number(holidays[0]!.date.slice(0, 4));
   const last = Number(holidays.at(-1)!.date.slice(0, 4));
+  if (first < FIRST_YEAR || last > LAST_YEAR) {
+    return malformed(`The years go from ${first} to ${last}, beyond ${FIRST_YEAR}-${LAST_YEAR}.`);
+  }
+  // The coverage claims that no other day is a holiday, so every year must be whole.
   const dates = new Set(holidays.map(({ date }) => date));
   for (let year = first; year <= last; year++) {
-    if (!dates.has(`${year}-01-01`) || !dates.has(`${year}-12-25`)) {
+    const expected = expectedHolidays(year, local);
+    const missing = [...expected].filter((date) => !dates.has(date));
+    if (missing.length > 0) {
       return fail(
         'INCOMPLETE_YEAR',
         'MISSING_DATA',
-        `Year ${year} lacks 1 January or 25 December: the file is not complete.`,
+        `Year ${year} lacks ${missing.sort().join(', ')}: the file is not complete.`,
       );
     }
+    for (const date of expected) dates.delete(date);
+  }
+  if (dates.size > 0) {
+    return fail(
+      'UNEXPECTED_HOLIDAY',
+      'UNSUPPORTED_FEATURE',
+      `The file lists ${[...dates].join(', ')}, which the law as this reader knows it does not.`,
+    );
   }
 
   const isAlsaceMoselle = zone === ALSACE_MOSELLE;
@@ -139,7 +170,6 @@ export function readEtalabPublicHolidays(
     );
   }
   const omitted = goodFriday === false;
-  const [id, name] = known;
   return withClassifiedWarnings(
     (warnings) =>
       lossless(

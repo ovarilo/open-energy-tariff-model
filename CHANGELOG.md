@@ -22,10 +22,10 @@
 
 ### Added
 
-- Spread the subscriptions over hours in the OCPI export, when the caller gives their number per
-  month and whether they are hours of charging or of connection (`subscriptionSpread`): every
-  element then has an hourly price. Each subscription is still reported, because the amount billed
-  depends on that number (RFC §7.5,
+- Add an estimate of the subscriptions to the OCPI export, when the caller gives the hours expected
+  per month and whether they are hours of charging or of connection (`subscriptionSpread`): every
+  element then has an hourly price. It is annualized and does not recover the exact amount of a
+  month, so each subscription is still reported (RFC §7.5,
   [docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md#subscription-per-hour)).
 - Price public holidays: the optional condition `publicHoliday` (`HOLIDAY` or `NOT_HOLIDAY`) reads
   the calendar named by the plan's new `publicHolidayCalendarId`. The dates come in a new document,
@@ -59,9 +59,10 @@
 - Import the offers of the MyElectricalData catalogue, with their price history, as a tariff plan
   and contract (`importMyElectricalDataOffer`): single price, peak/off-peak, Tempo, weekend,
   seasonal, Option Flex and EJP. What the rows leave unsaid is reported; the caller can state how a
-  weekend offer prices public holidays (`weekendScope`). The `conventions` an answer
-  states replace the assumptions, and the document a row was read from is kept when it is named.
-  Offers with a price for announced peak days are refused
+  weekend offer prices public holidays (`weekendScope`). Offers with a price for announced peak days
+  are refused, and so are night offers when the caller does not state whose off-peak hours they
+  follow (`offPeakHours`). The `conventions` an answer states replace the assumptions, and the
+  document a row was read from is kept when it is named
   ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour

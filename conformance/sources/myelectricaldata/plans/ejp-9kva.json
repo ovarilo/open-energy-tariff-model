@@ -1,6 +1,6 @@
 {
   "specVersion": "0.1",
-  "id": "synthetic-provider/Synthetic EJP/EJP/9kVA",
+  "id": "synthetic-provider/Synthetic%20EJP/EJP/9kVA",
   "provider": {
     "id": "synthetic-provider",
     "name": "Synthetic Supplier"
@@ -18,7 +18,7 @@
   ],
   "versions": [
     {
-      "id": "synthetic-provider/Synthetic EJP/EJP/9kVA@2026-08-01",
+      "id": "synthetic-provider/Synthetic%20EJP/EJP/9kVA@2026-08-01",
       "effective": {
         "from": "2026-08-01"
       },
@@ -114,7 +114,7 @@
   ],
   "provenance": {
     "format": "myelectricaldata/energy-offers",
-    "sourceId": "synthetic-provider/Synthetic EJP/EJP/9kVA",
+    "sourceId": "synthetic-provider/Synthetic%20EJP/EJP/9kVA",
     "licence": "No licence stated by the source; no reuse right is implied",
     "notes": [
       "MyElectricalData copies the prices from the price lists the suppliers publish; offer_url, when set, names the supplier page or document of a version.",
@@ -125,12 +125,13 @@
     "https://github.com/ovarilo/open-energy-tariff-model/extensions/myelectricaldata/v1": {
       "versions": [
         {
-          "versionId": "synthetic-provider/Synthetic EJP/EJP/9kVA@2026-08-01",
+          "versionId": "synthetic-provider/Synthetic%20EJP/EJP/9kVA@2026-08-01",
           "id": "synthetic-offer-14",
           "offer_url": "https://supplier.example/synthetic-price-list.pdf",
           "price_updated_at": "2026-08-02T09:30:00+00:00",
           "created_at": "2026-08-02T09:30:00+00:00",
-          "is_active": true
+          "is_active": true,
+          "name": "Synthetic EJP"
         }
       ]
     }

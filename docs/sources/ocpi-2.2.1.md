@@ -361,7 +361,8 @@ Case: `ocpi:conversion/lossless-time-of-day`.
 
 By default `exportOcpiTariff221` leaves subscriptions out and reports each one.
 With `subscriptionSpread: { basis, hoursPerMonth }`, it adds an hourly price to
-every element:
+every element. This price is an **annualized allocation estimate**, a choice of
+the caller and not a price of the supplier:
 
 ```text
 price per hour = yearly subscription / (12 × hoursPerMonth), before VAT, rounded to 4 decimals
@@ -372,6 +373,8 @@ price per hour = yearly subscription / (12 × hoursPerMonth), before VAT, rounde
 | `CHARGING_TIME`  | the session draws energy                   | `TIME`                               |
 | `CONNECTED_TIME` | the vehicle is plugged in, charging or not | `TIME` and `PARKING_TIME`, one price |
 
+The yearly subscription counts 365 days, 12 months, 4 quarters or 2 half-years.
+
 `hoursPerMonth` counts the hours of that basis. A subscription of 15 per month,
 tax excluded, bills:
 
@@ -380,6 +383,13 @@ tax excluded, bills:
 | `730`, every hour of a month | 0.0205         | 0.82                 | 1.64      |
 | `40`, the hours expected     | 0.3750         | 15.00                | 30.00     |
 
+- The estimate does not recover the amount due for a given month, even with
+  exactly the expected hours. It ignores the length of the month, a leap day,
+  the proration, a period billed as soon as it starts and a price that changes
+  within it. A subscription of 1 per day spread over 40 hours bills 30.42 for 40
+  hours in February, when 28 or 29 are due.
+- For an exact reimbursement, take the charge billed for the period and allocate
+  it over the actual usage. That is outside a tariff.
 - The hours are the caller's choice, and no value is right for every month:
   each subscription stays reported as `FIXED_SUBSCRIPTION_CHARGE`, and the
   export stays `PARTIAL`.

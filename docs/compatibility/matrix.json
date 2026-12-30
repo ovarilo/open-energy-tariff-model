@@ -95,8 +95,8 @@
       },
       "manifest": "conformance/sources/myelectricaldata/manifest.json",
       "cases": {
-        "total": 15,
-        "passed": 15
+        "total": 17,
+        "passed": 17
       }
     },
     {
@@ -1163,6 +1163,7 @@
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/night-and-weekend",
+            "conversion/night-hours-of-the-offer",
             "conversion/weekend",
             "conversion/weekend-and-public-holidays"
           ]
@@ -1842,6 +1843,7 @@
             "conversion/seasons-and-off-peak",
             "conversion/weekend",
             "conversion/weekend-and-public-holidays",
+            "refusal/offer-hours-not-stated",
             "refusal/peak-days-not-stated",
             "refusal/unsupported-offer-type"
           ]
@@ -3219,6 +3221,7 @@
           "status": "SUPPORTED",
           "evidence": [
             "refusal/missing-offer",
+            "refusal/offer-hours-not-stated",
             "refusal/peak-days-not-stated",
             "refusal/unsupported-offer-type"
           ]
@@ -3997,6 +4000,7 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/ejp",
+            "conversion/night-hours-of-the-offer",
             "conversion/option-flex",
             "conversion/stated-conventions",
             "conversion/tempo"
