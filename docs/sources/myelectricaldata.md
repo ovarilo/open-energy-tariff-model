@@ -9,18 +9,32 @@ Qualification of the source:
 
 ## Source
 
-|                         |                                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Project                 | https://github.com/MyElectricalData/myelectricaldata_new                                                                              |
-| Rows pinned at          | `79eeddfab30b2e38928af9718ffa6d99f64cddaa` (2026-12-29): the fields of a row and what they mean                                       |
-| `conventions` pinned at | `a9dad2f1a21c992695d9dce86b7bbbaa2238dfd1` (2026-12-30): the member added beside `data`                                               |
-| Input format            | The JSON answer of `GET /api/energy/offers`, `{ success, conventions, data: [offer, …] }`; `?include_history=true` adds the past rows |
-| Code licence            | Apache-2.0 (`LICENSE`)                                                                                                                |
-| Data licence            | Not stated; asked upstream in [#295](https://github.com/MyElectricalData/myelectricaldata_new/issues/295)                             |
-| Format id               | `myelectricaldata/energy-offers` (`MYELECTRICALDATA_OFFERS_FORMAT`)                                                                   |
+|                         |                                                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project                 | https://github.com/MyElectricalData/myelectricaldata_new                                                                                                                                                                  |
+| Rows pinned at          | `79eeddfab30b2e38928af9718ffa6d99f64cddaa` (2026-12-29): the fields of a row and what they mean                                                                                                                           |
+| `conventions` pinned at | `a9dad2f1a21c992695d9dce86b7bbbaa2238dfd1` (2026-12-30): the member added beside `data`                                                                                                                                   |
+| Input format            | The JSON answer of `GET /api/energy/offers`, `{ success, conventions, data: [offer, …] }`; `?include_history=true` adds the past rows                                                                                     |
+| Code licence            | Apache-2.0 (`LICENSE`)                                                                                                                                                                                                    |
+| Data licence            | CC BY 4.0 since 2026-12-31 ([`LICENSE-DATA.md`](https://github.com/MyElectricalData/myelectricaldata_new/blob/eef8678a194de3dc2562aaf1a0811f5af97c7ed7/LICENSE-DATA.md)). See [Licence of the data](#licence-of-the-data) |
+| Format id               | `myelectricaldata/energy-offers` (`MYELECTRICALDATA_OFFERS_FORMAT`)                                                                                                                                                       |
 
 `importMyElectricalDataOffer(answer, key, options)` reads one offer at one subscribed power from the
 already parsed answer. It does no I/O, runs no upstream code, and no catalogue data is copied here.
+
+### Licence of the data
+
+Since 2026-12-31 the prices, subscriptions, validity dates and offer descriptions of the public
+catalogue, past rows included, are under CC BY 4.0. A reuse names MyElectricalData with a link to
+https://www.myelectricaldata.fr, names the licence and says when the data was changed. An imported
+plan is such a change.
+
+The licence covers only the rights MyElectricalData holds. It gives no guarantee for the rights of the
+suppliers, and says that EDF declares no licence for the price lists of the regulated tariffs. It
+excludes the documents, marketing texts, brands and logos of the suppliers.
+
+The answer itself does not state the licence, so the importer does not assume it: pass
+`licence: 'CC-BY-4.0'` for an answer of the public catalogue.
 
 ## Inputs besides the answer
 
@@ -31,7 +45,7 @@ already parsed answer. It does no I/O, runs no upstream code, and no catalogue d
 | `provider`                                                    | no   | The supplier (RFC §4.1) without its `id`, which is the key's `providerId`. The rows give only that id; `GET /api/energy/providers` gives `name`, `website` and `logo_url` (`logo` here, left out when null), and nothing of the company behind the brand. Without it `plan.provider` is unset, with the `ASSUMPTION` `PROVIDER_NAME_NOT_STATED`. Anything else is `INVALID_PROVIDER_OPTION`. |
 | `weekendScope`                                                | no   | Weekend offers only: on which days the weekend prices apply. See [Weekend prices](#weekend-prices). Anything else is `INVALID_WEEKEND_SCOPE_OPTION`.                                                                                                                                                                                                                                         |
 | `offPeakHours`                                                | no   | `HC_NUIT_WEEKEND` only, and required there: `'CONTRACT'`, or the off-peak windows the supplier sets. See [Weekend prices](#weekend-prices). Anything else is `INVALID_OFF_PEAK_HOURS_OPTION`.                                                                                                                                                                                                |
-| `licence`                                                     | no   | Terms of the data. Without it the plan states that none is known.                                                                                                                                                                                                                                                                                                                            |
+| `licence`                                                     | no   | Terms of the data, `'CC-BY-4.0'` for the public catalogue. Without it the plan states that none is known.                                                                                                                                                                                                                                                                                    |
 | `uri`, `retrievedAt`                                          | no   | Copied to `provenance` once checked.                                                                                                                                                                                                                                                                                                                                                         |
 
 ## Field mapping
@@ -60,9 +74,9 @@ missing price is refused.
 ### Source document
 
 `source_url`, `source_read_on` and `source_sha256` name the document a row was read from, the day it
-was read (Paris date, no time) and its SHA-256. The maintainer announced them on 2026-12-30 in
-[#295](https://github.com/MyElectricalData/myelectricaldata_new/issues/295); they are not in the
-pinned revision, and are `null` when unknown. A set value must be an absolute URI, a real
+was read (Paris date, no time) and its SHA-256. They are in the public answer since 2026-12-31, but
+not in the pinned revision, and are `null` when unknown: 187 of 4,622 rows had them that day, mostly
+Tarif Bleu and Tempo. A set value must be an absolute URI, a real
 `YYYY-MM-DD` date and 64 lowercase hexadecimal digits, or the import is refused
 (`MALFORMED_FIELD`). The hash is what the source asserts: the importer does not fetch the document, so
 it proves nothing until someone downloads it and compares. They stay in the extension, one set per version: `plan.provenance` describes
@@ -254,5 +268,4 @@ supplier's price list, nor that they hold every condition of the offer (GAP-001,
 - `tests/integration/myelectricaldata-release.test.ts`, gated by `MYELECTRICALDATA_OFFERS_JSON`:
   every offer of a downloaded answer gives a valid plan, contract and report or a documented refusal,
   and `conventions` removes only the assumptions it states. It passed on
-  the public answer of 2026-12-30, which held `conventions` but no `source_*` field yet: run it again
-  when they appear.
+  the public answer of 2026-12-31, which held `conventions` and the `source_*` fields.

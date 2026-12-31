@@ -25,15 +25,15 @@
   },
   {
     "id": "MYELECTRICALDATA-GAP-003",
-    "title": "No licence stated for the data",
+    "title": "The answer does not state the licence of its data",
     "category": "missing-source-data-or-licence",
-    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/issues/295",
+    "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/eef8678a194de3dc2562aaf1a0811f5af97c7ed7/LICENSE-DATA.md",
     "minimalExample": "The answer has no licence member",
-    "expectedSemantics": "The catalogue states the terms its rows can be reused under.",
+    "expectedSemantics": "The answer names the terms its rows can be reused under.",
     "currentOetm": "provenance.licence states that none is known, unless the caller gives one.",
     "proposedSpecChange": null,
-    "impact": "The rows cannot be redistributed, nor stored here as fixtures.",
-    "severity": "major"
+    "impact": "The rows are under CC BY 4.0 since 2026-12-31, but the caller has to know it. The licence does not cover the rights of the suppliers, so no row is stored here as a fixture.",
+    "severity": "minor"
   },
   {
     "id": "MYELECTRICALDATA-GAP-004",

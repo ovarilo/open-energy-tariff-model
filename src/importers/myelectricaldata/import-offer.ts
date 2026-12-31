@@ -334,7 +334,9 @@ function importOrFail(
         'MyElectricalData copies the prices from the price lists the suppliers publish; ' +
           'offer_url, when set, names the supplier page or document of a version.',
         ...(options.licence === undefined
-          ? ['The catalogue states no licence for its data (the Apache-2.0 licence covers code).']
+          ? [
+              'The answer does not state its licence. MyElectricalData puts its catalogue under CC-BY-4.0, without covering the rights of the suppliers.',
+            ]
           : []),
       ],
     },

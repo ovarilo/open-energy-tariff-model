@@ -3,7 +3,7 @@
 // https://www.v2.myelectricaldata.fr/api/energy/offers?include_history=true;
 // run it with `bun run test:myelectricaldata-release`.
 //
-// The catalogue states no licence for its data and changes daily, so it is
+// The catalogue is under CC BY 4.0, which does not cover the rights of the suppliers, and changes daily, so it is
 // neither vendored nor pinned by a hash. Only the importer's outcome is
 // checked: valid reports and plans, and refusals the mapping documents.
 import { readFileSync } from 'node:fs';
