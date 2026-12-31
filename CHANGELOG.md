@@ -22,6 +22,11 @@
 
 ### Added
 
+- Describe the supplier of a plan: `provider` takes an optional `legalName`, `country`, `website`,
+  `logo` and `identifiers`, a list of `{ scheme, value }` pairs such as `FR-SIREN`, `LEI` or `EIC`.
+  The brand and the company behind it stay apart, since one company may sell under several brands
+  (RFC §4.1). The EnergieID and MyElectricalData importers take them from the caller. A consumer of
+  an earlier revision refuses a plan that uses them; plans without them are unchanged.
 - Look for likely mistakes in a tariff plan without resolving it: `lintTariffPlan` warns of two
   prices for one moment, a moment without a price, an element that never applies, a placeholder
   price, dates between two versions and unused calendars. The findings are advice: they are not

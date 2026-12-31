@@ -13,17 +13,7 @@
       "$ref": "common.schema.json#/$defs/nonEmptyString"
     },
     "provider": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "$ref": "common.schema.json#/$defs/nonEmptyString"
-        },
-        "name": {
-          "$ref": "common.schema.json#/$defs/nonEmptyString"
-        }
-      },
-      "required": ["name"],
-      "additionalProperties": false
+      "$ref": "common.schema.json#/$defs/provider"
     },
     "name": {
       "description": "Name of the offer.",

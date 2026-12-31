@@ -13,6 +13,7 @@ import {
   toConversionReport,
   validatePivotSemantics,
 } from '../../src/index.ts';
+import { validatePivotDocument } from '../../src/validation/pivot/validate-document.ts';
 import { readFixture } from '../support/fixtures.ts';
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
@@ -204,7 +205,7 @@ describe('importMyElectricalDataOffer', () => {
         'offers-with-conventions.synthetic.json',
       ) as Answer & { conventions: Record<string, unknown> };
     const withConventions = (offer: MyElectricalDataOfferKey, conventions: unknown) =>
-      imported({ ...stated(), conventions }, offer, { providerName: 'Synthetic Supplier' });
+      imported({ ...stated(), conventions }, offer, { provider: { name: 'Synthetic Supplier' } });
 
     test('assumes only what the answer leaves unsaid', () => {
       const { tempo: _, ...common } = stated().conventions;
@@ -483,12 +484,26 @@ describe('importMyElectricalDataOffer', () => {
     const unnamed = imported(answer(), BASE);
     expect(unnamed.data?.plan.provider).toBeUndefined();
     expect(codes(unnamed)).toContain('PROVIDER_NAME_NOT_STATED');
-    const named = imported(answer(), BASE, { providerName: 'Synthetic Supplier' });
+    const named = imported(answer(), BASE, { provider: { name: 'Synthetic Supplier' } });
     expect(named.data?.plan.provider).toEqual({
       id: 'synthetic-provider',
       name: 'Synthetic Supplier',
     });
     expect(codes(named)).not.toContain('PROVIDER_NAME_NOT_STATED');
+  });
+
+  test('carries the whole description of the supplier', () => {
+    const provider = {
+      name: 'Synthetic Supplier',
+      legalName: 'SYNTHETIC ENERGY SA',
+      country: 'FR',
+      website: 'https://supplier.example/',
+      logo: 'https://supplier.example/logo.svg',
+      identifiers: [{ scheme: 'FR-SIREN', value: '000000000' }],
+    };
+    const plan = imported(answer(), BASE, { provider }).data!.plan;
+    expect(plan.provider).toEqual({ id: 'synthetic-provider', ...provider });
+    expect(validatePivotDocument('tariff-plan', plan).ok).toBe(true);
   });
 
   test('copies the caller licence and retrieval into the provenance', () => {
@@ -648,9 +663,9 @@ describe('importMyElectricalDataOffer', () => {
     expect(codes(importMyElectricalDataOffer(answer(), null as never))).toEqual([
       'INVALID_OFFER_KEY',
     ]);
-    expect(codes(imported(answer(), BASE, { providerName: '' }))).toEqual([
-      'INVALID_PROVIDER_NAME_OPTION',
-    ]);
+    for (const provider of [{ name: '' }, { id: 'other', name: 'Synthetic Supplier' }]) {
+      expect(codes(imported(answer(), BASE, { provider }))).toEqual(['INVALID_PROVIDER_OPTION']);
+    }
     expect(codes(imported(answer(), BASE, { licence: 'NONE' }))).toEqual([
       'INVALID_LICENCE_OPTION',
     ]);

@@ -89,6 +89,7 @@ export {
   type ContractTimeBand,
   type DayOfWeek,
   type EnergyPriceComponent,
+  type OrganizationIdentifier,
   type PriceComponent,
   type PriceDimension,
   type ProrationPolicy,

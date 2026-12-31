@@ -12,6 +12,7 @@ import { decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { contextFromCaller } from '../../domain/stated-context.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
+import { isProvider, PROVIDER_RULE } from '../../domain/provider-options.ts';
 import { LICENCE_NOT_STATED, SPEC_VERSION, type PriceValue } from '../../domain/pivot-common.ts';
 import type {
   ComponentGroup,
@@ -213,7 +214,7 @@ export function guarded<T>(run: () => ConversionResult<T>): ConversionResult<T> 
 
 /**
  * Refuses caller provenance and provider options the schema rejects
- * (common.schema.json#/$defs/provenance, tariff-plan.schema.json provider),
+ * (common.schema.json#/$defs/provenance and provider),
  * so an import never reports success with a plan that fails validation.
  */
 function checkProvenanceOptions(options: EnergieIdTariffImportOptions): void {
@@ -236,20 +237,8 @@ function checkProvenanceOptions(options: EnergieIdTariffImportOptions): void {
   if (attribution !== undefined && typeof attribution !== 'string') {
     invalid('INVALID_ATTRIBUTION_OPTION', 'attribution', 'a string');
   }
-  if (provider !== undefined) {
-    const nonEmpty = (v: unknown) => typeof v === 'string' && v !== '';
-    if (
-      !isObject(provider) ||
-      !nonEmpty(provider['name']) ||
-      (provider['id'] !== undefined && !nonEmpty(provider['id'])) ||
-      Object.keys(provider).some((k) => k !== 'id' && k !== 'name')
-    ) {
-      invalid(
-        'INVALID_PROVIDER_OPTION',
-        'provider',
-        'an object with a non-empty name and, if given, a non-empty id',
-      );
-    }
+  if (provider !== undefined && !isProvider(provider)) {
+    invalid('INVALID_PROVIDER_OPTION', 'provider', PROVIDER_RULE);
   }
 }
 

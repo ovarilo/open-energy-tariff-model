@@ -225,7 +225,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | ------------------------- | ---- | -------------------------------------------------------------------------- |
 | `specVersion`             | yes  | `"0.1"`.                                                                   |
 | `id`                      | yes  | Identifier of the plan, stable across its revisions.                       |
-| `provider`                | no   | `{ id?, name }` of the supplier that offers the plan.                      |
+| `provider`                | no   | The supplier that offers the plan, described below.                        |
 | `name`                    | yes  | Name of the offer.                                                         |
 | `currency`                | yes  | Currency of every price of the plan.                                       |
 | `timeZone`                | yes  | Zone of every local date and local time of the plan.                       |
@@ -236,6 +236,37 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `provenance`              | yes  | Section 3.6.                                                               |
 | `extensions`              | no   | Extension data keyed by namespace URI (Section 11).                        |
 | `requiredExtensions`      | no   | Namespace URIs a consumer must implement to use the plan (Section 11).     |
+
+`provider` describes the supplier:
+
+| Field         | Req. | Meaning                                                                       |
+| ------------- | ---- | ----------------------------------------------------------------------------- |
+| `id`          | no   | Identifier of the supplier in the source.                                     |
+| `name`        | yes  | Commercial name: the brand customers see.                                     |
+| `legalName`   | no   | Registered name of the company behind the brand.                              |
+| `country`     | no   | Country where that company is registered: an ISO 3166-1 alpha-2 code (`FR`).  |
+| `website`     | no   | Public website of the brand: an absolute `http` or `https` URI.               |
+| `logo`        | no   | Where the logo of the brand is served: an absolute `http` or `https` URI.     |
+| `identifiers` | no   | Official identifiers of the company: `{ scheme, value }` pairs, at least one. |
+
+`name`, `website` and `logo` describe a brand; `legalName`, `country` and
+`identifiers` describe the company that sells under it. One company MAY sell
+under several brands, whose plans then carry the same `identifiers`: a consumer
+MUST NOT take two providers for one brand because their `identifiers` match.
+
+`scheme` says what issued the identifier, in capitals. For a national register
+it SHOULD be the ISO 3166-1 alpha-2 code of the country, a hyphen and the name
+of the identifier: `FR-SIREN` is the nine-digit number of a French company. An
+international scheme stands alone: `LEI` [ISO 17442], or `EIC`, the ENTSO-E code
+of an energy market participant. `value` is written without spaces. An
+identifier SHOULD designate the company rather than one of its sites, so
+`FR-SIREN` is preferred to `FR-SIRET`, which changes when a site moves.
+
+These members help a consumer recognise and present a supplier. They never
+affect a price, and a producer leaves out what its source does not state. A
+producer SHOULD give the identifiers rather than copy what a register says
+under them, such as an address, which goes out of date. `logo` is a link, and
+gives no right to reuse the image.
 
 A plan is public data. It MUST NOT carry anything that identifies a customer or
 a delivery point; such data belongs to a contract (Section 5).
@@ -1479,12 +1510,16 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 - [RFC8785] RFC 8785, JSON Canonicalization Scheme (JCS).
 - [FIPS 180-4] NIST, "Secure Hash Standard (SHS)", FIPS PUB 180-4, August 2015.
 - [ISO 4217] ISO, "Codes for the representation of currencies".
+- [ISO 3166-1] ISO, "Codes for the representation of names of countries and
+  their subdivisions, Part 1: Country code".
 - [IANA TZ] IANA Time Zone Database, <https://www.iana.org/time-zones>.
 - [JSON Schema] JSON Schema draft 2020-12, <https://json-schema.org/draft/2020-12>.
 - [SPDX] SPDX Specification 2.3, Annex D (license expressions), and the SPDX
   License List, <https://spdx.org/licenses/>.
 
 ### Informative
+
+- [ISO 17442] ISO, "Legal entity identifier (LEI)".
 
 Research notes of this repository, each recording the upstream revision it
 inspected:
