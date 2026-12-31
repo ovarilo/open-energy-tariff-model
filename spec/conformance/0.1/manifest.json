@@ -680,6 +680,126 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-provider",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-provider.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/provider-country-lowercase",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-country-lowercase.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/country",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-website-not-http",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-website-not-http.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/website",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-logo-not-a-uri",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-logo-not-a-uri.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/logo",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-identifier-without-scheme",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-identifier-without-scheme.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/identifiers/0",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-identifier-with-spaces",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-identifier-with-spaces.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/identifiers/0/value",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-empty-identifiers",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tariff-plan"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-empty-identifiers.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/identifiers",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/calendar-reference-empty-values",
       "kind": "schema",
       "category": "structural-validation",

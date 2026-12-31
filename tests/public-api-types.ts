@@ -82,6 +82,7 @@ export type {
   PivotSchemaError,
   PivotSemanticInput,
   PivotSemanticOptions,
+  OrganizationIdentifier,
   PivotValidationResult,
   PlanResolutionRequest,
   PlanResolutionResult,

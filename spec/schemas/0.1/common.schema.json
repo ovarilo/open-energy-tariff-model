@@ -129,6 +129,72 @@
       },
       "required": ["format", "sourceId", "licence"],
       "additionalProperties": false
+    },
+    "webAddress": {
+      "description": "Absolute http or https URI.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
+    "provider": {
+      "description": "A supplier: the brand its customers see and the company behind it. Descriptive, never read to price anything.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Identifier of the supplier in the source.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "name": {
+          "description": "Commercial name, the brand customers see.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "legalName": {
+          "description": "Registered name of the company behind the brand.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "country": {
+          "description": "ISO 3166-1 alpha-2 code of the country where the company is registered.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "website": {
+          "description": "Public website of the brand.",
+          "$ref": "#/$defs/webAddress"
+        },
+        "logo": {
+          "description": "Where the logo of the brand is served.",
+          "$ref": "#/$defs/webAddress"
+        },
+        "identifiers": {
+          "description": "Official identifiers of the company, not of the brand.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/organizationIdentifier"
+          }
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "organizationIdentifier": {
+      "description": "An identifier given to a company by a register or an issuing organisation.",
+      "type": "object",
+      "properties": {
+        "scheme": {
+          "description": "What issued the identifier, such as FR-SIREN or LEI.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$"
+        },
+        "value": {
+          "description": "The identifier, without spaces.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"
+        }
+      },
+      "required": ["scheme", "value"],
+      "additionalProperties": false
     }
   }
 }

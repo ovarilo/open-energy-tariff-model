@@ -27,8 +27,14 @@ import {
   isUsableLicence,
   provenanceOptionViolation,
 } from '../../domain/provenance-options.ts';
+import { isProvider, PROVIDER_RULE } from '../../domain/provider-options.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
-import type { TariffElement, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
+import type {
+  TariffElement,
+  TariffPlan,
+  TariffPlanProvider,
+  TariffPlanVersion,
+} from '../../domain/tariff-plan.ts';
 import { readConventions, type StatedConventions } from './conventions.ts';
 import { offerHours } from './off-peak-hours.ts';
 import { offerFamily, type OfferFamily, type RuleOptions } from './offer-types.ts';
@@ -69,10 +75,11 @@ export interface MyElectricalDataOfferKey {
 
 export interface MyElectricalDataImportOptions {
   /**
-   * Supplier name, which only `GET /api/energy/providers` gives; without it
-   * the plan names no supplier.
+   * The supplier, which only `GET /api/energy/providers` describes (`name`,
+   * `website`, `logo_url`); without it the plan names no supplier. Its `id` is
+   * the `providerId` of the key.
    */
-  readonly providerName?: string;
+  readonly provider?: Omit<TariffPlanProvider, 'id'>;
   /**
    * For a weekend offer, what its terms say and the rows do not: the days the
    * weekend prices apply on, and no other. With `SATURDAY_SUNDAY` a public
@@ -307,9 +314,9 @@ function importOrFail(
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,
-    ...(options.providerName === undefined
+    ...(options.provider === undefined
       ? {}
-      : { provider: { id: key.providerId, name: options.providerName } }),
+      : { provider: { id: key.providerId, ...options.provider } }),
     name: key.name,
     currency: 'EUR',
     timeZone: TIME_ZONE,
@@ -395,7 +402,7 @@ function formatContext(
             path,
           ),
         ]),
-    ...(options.providerName === undefined
+    ...(options.provider === undefined
       ? [
           {
             code: 'PROVIDER_NAME_NOT_STATED',
@@ -403,7 +410,7 @@ function formatContext(
             path,
             detail:
               `The rows name the supplier only by its id ${key.providerId}; the plan leaves it ` +
-              'unset unless the caller passes providerName.',
+              'unset unless the caller passes provider.',
           },
         ]
       : []),
@@ -534,11 +541,11 @@ function isWeekendScope(value: unknown): boolean {
 function checkOptions(options: MyElectricalDataImportOptions): void {
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
-  const { providerName, weekendScope, offPeakHours } = options as Record<string, unknown>;
-  if (providerName !== undefined && (typeof providerName !== 'string' || providerName === '')) {
+  const { provider, weekendScope, offPeakHours } = options as Record<string, unknown>;
+  if (provider !== undefined && (!isProvider(provider) || Object.hasOwn(provider, 'id'))) {
     fail(
-      ['INVALID_PROVIDER_NAME_OPTION', 'MISSING_DATA'],
-      'The import option "providerName" is not a non-empty string.',
+      ['INVALID_PROVIDER_OPTION', 'MISSING_DATA'],
+      `The import option "provider" carries an id, which the key gives, or is not ${PROVIDER_RULE}.`,
     );
   }
   if (weekendScope !== undefined && !isWeekendScope(weekendScope)) {

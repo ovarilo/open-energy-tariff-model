@@ -79,9 +79,31 @@ export interface TariffPlan {
   readonly requiredExtensions?: readonly string[];
 }
 
+/**
+ * The supplier that offers the plan (§4.1): `name`, `website` and `logo` are
+ * those of the brand, `legalName`, `country` and `identifiers` those of the
+ * company behind it, which several brands may share. Never read to price.
+ */
 export interface TariffPlanProvider {
+  /** Identifier of the supplier in the source. */
   readonly id?: string;
   readonly name: string;
+  readonly legalName?: string;
+  /** ISO 3166-1 alpha-2 code. */
+  readonly country?: string;
+  /** Absolute `http` or `https` URI. */
+  readonly website?: string;
+  /** Absolute `http` or `https` URI: a link, which gives no right to reuse the image. */
+  readonly logo?: string;
+  /** At least one, no duplicates. */
+  readonly identifiers?: readonly OrganizationIdentifier[];
+}
+
+/** An official identifier of a company, such as `FR-SIREN`, `LEI` or `EIC` (§4.1). */
+export interface OrganizationIdentifier {
+  readonly scheme: string;
+  /** Without spaces. */
+  readonly value: string;
 }
 
 /** An external categorical calendar whose observed values select prices (§4.2). */

@@ -40,7 +40,7 @@ written by hand from the mapping in `docs/sources/<source>.md`, under
 - `sources/energieid/`: energy-cost tariffs; options `id`, `name`,
   `timeZone` and `sourceId`, which a tariff file does not carry.
 - `sources/myelectricaldata/`: rows of the MyElectricalData offers answer; options
-  `providerId`, `name`, `offerType` and `powerKva` (the offer key) and `providerName`.
+  `providerId`, `name`, `offerType` and `powerKva` (the offer key) and `provider`.
 - `sources/open-energy-tariffs/`: catalogue entries; option `priceBasis`,
   which the catalogue does not state.
 - `sources/bo4e/`: BO4E `Tarifpreisblatt` documents and a mako product;
