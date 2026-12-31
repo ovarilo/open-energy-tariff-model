@@ -10,7 +10,7 @@ offers answer of the same day, history included. Mapping and importer:
 | -- | ----- | -------- | -------- |
 | MYELECTRICALDATA-GAP-001 | A price band the catalogue has no field for | missing-source-data-or-licence | major |
 | MYELECTRICALDATA-GAP-002 | Indexation, fixed term and credits are not in the rows | missing-source-data-or-licence | major |
-| MYELECTRICALDATA-GAP-003 | No licence stated for the data | missing-source-data-or-licence | major |
+| MYELECTRICALDATA-GAP-003 | The answer does not state the licence of its data | missing-source-data-or-licence | minor |
 | MYELECTRICALDATA-GAP-004 | Weekend, seasonal and day-type rows do not state when their prices apply | missing-source-data-or-licence | major |
 | MYELECTRICALDATA-GAP-005 | One tariff under two names | upstream-ambiguity | minor |
 | MYELECTRICALDATA-GAP-006 | Rows closed at their own start or within a day | upstream-ambiguity | minor |
