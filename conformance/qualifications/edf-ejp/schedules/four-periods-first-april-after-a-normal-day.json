@@ -1,0 +1,117 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-ejp-four-periods/9kVA",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-03-31T07:00:00+02:00[Europe/Paris]",
+    "end": "2026-04-01T07:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-03-31",
+      "startTime": "07:00",
+      "endTime": "22:00",
+      "start": "2026-03-31T07:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-31T22:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1200",
+      "versionId": "synthetic-ejp-four-periods/9kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "other-winter-day",
+          "price": "0.1200"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_EJP",
+        "calendarDay": "2026-03-31",
+        "value": "NORMAL"
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-03-31T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.1200",
+      "versionId": "synthetic-ejp-four-periods/9kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "other-winter-day",
+          "price": "0.1200"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_EJP",
+        "calendarDay": "2026-03-31",
+        "value": "NORMAL"
+      }
+    },
+    {
+      "date": "2026-04-01",
+      "startTime": "00:00",
+      "endTime": "01:00",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T01:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.0700",
+      "versionId": "synthetic-ejp-four-periods/9kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "first-april-first-hour-off-peak",
+          "price": "0.0700"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "startTime": "01:00",
+      "endTime": "06:00",
+      "start": "2026-04-01T01:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T06:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.0700",
+      "versionId": "synthetic-ejp-four-periods/9kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "first-april-after-last-peak-day-off-peak",
+          "price": "0.0700"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "startTime": "06:00",
+      "endTime": "07:00",
+      "start": "2026-04-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T07:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.0800",
+      "versionId": "synthetic-ejp-four-periods/9kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "first-april-after-last-peak-day-peak",
+          "price": "0.0800"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["synthetic-ejp-four-periods/9kVA@2026-02-01"],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-ejp-four-periods/9kVA@2026-02-01",
+      "groupId": "fixed",
+      "elementId": "subscription",
+      "price": "200.00",
+      "period": "YEAR",
+      "subscribedPowerKva": "9",
+      "start": "2026-03-31T07:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T07:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

@@ -2,9 +2,19 @@ import { multiplyDecimalStrings } from '../domain/decimal-string.ts';
 import { priceIndexSnapshotHash } from '../domain/identity.ts';
 import type { DecimalString } from '../domain/pivot-common.ts';
 import { formulaPrice } from '../domain/price-formula.ts';
-import type { PriceIndex, PriceIndexSnapshot, PriceViewChoice } from '../domain/price-index.ts';
-import type { EstimatedPriceStatus, ScheduleIndexValue } from '../domain/resolved-schedule.ts';
+import type {
+  PriceIndex,
+  PriceIndexSnapshot,
+  PriceSourceRanking,
+  PriceViewChoice,
+} from '../domain/price-index.ts';
+import type {
+  EstimatedPriceStatus,
+  SchedulePriceConflict,
+  ScheduleIndexValue,
+} from '../domain/resolved-schedule.ts';
 import type { PriceFormula, TariffPlan } from '../domain/tariff-plan.ts';
+import { combinePriceSources } from './combine-price-sources.ts';
 import { priceView } from './price-view.ts';
 import { selectPriceObservations } from './select-price-observations.ts';
 
@@ -38,6 +48,10 @@ export interface FollowedIndexes {
   readonly usedAt?: string;
   /** The view the values were taken through. Absent when no plan follows an index. */
   readonly view?: PriceViewChoice;
+  /** How several sources of an index were read, when the caller said so. Absent likewise. */
+  readonly sources?: PriceSourceRanking;
+  /** Where the sources of an index confirm different prices, by index then start. */
+  readonly conflicts?: readonly SchedulePriceConflict[];
 }
 
 /** A half-open stretch of time, in epoch milliseconds. */
@@ -99,7 +113,15 @@ export function indexMismatch(
 export function indexSeries(
   plans: readonly TariffPlan[],
   snapshots: readonly PriceIndexSnapshot[],
-  { view, usedAt }: { readonly view: PriceViewChoice; readonly usedAt?: Temporal.Instant },
+  {
+    view,
+    usedAt,
+    sources,
+  }: {
+    readonly view: PriceViewChoice;
+    readonly usedAt?: Temporal.Instant;
+    readonly sources?: PriceSourceRanking;
+  },
 ): FollowedIndexes | { readonly refusal: string } {
   const followed = new Set(
     plans
@@ -119,10 +141,13 @@ export function indexSeries(
   }
   const series = new Map<string, IndexSeries>();
   const snapshotIds = new Set<string>();
+  const conflicts: SchedulePriceConflict[] = [];
   const known = snapshots.filter(
     ({ retrievedAt }) => usedAt === undefined || Temporal.Instant.compare(retrievedAt, usedAt) <= 0,
   );
-  for (const [id, group] of Map.groupBy(known, (s) => s.index.id)) {
+  // By id, not by arrival: the conflicts of a schedule, or the refusal, come in this order.
+  const groups = [...Map.groupBy(known, (s) => s.index.id)].sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [id, group] of groups) {
     if (!followed.has(id)) continue;
     const { index } = group[0]!;
     for (const plan of plans) {
@@ -134,14 +159,31 @@ export function indexSeries(
     for (const snapshot of group) {
       snapshotIds.add(priceIndexSnapshotHash(snapshot));
     }
-    const sources = new Set(group.map((s) => s.source.id));
-    if (sources.size > 1) {
-      return { refusal: `Index ${id} has several sources: ${[...sources].sort().join(', ')}.` };
+    const sourceIds = new Set(group.map((s) => s.source.id));
+    if (sources === undefined && sourceIds.size > 1) {
+      return {
+        refusal:
+          `ETP-SEM-063 UNRANKED_PRICE_SOURCE: index ${id} has several sources, which ` +
+          `priceIndexSources does not rank: ${[...sourceIds].sort().join(', ')}.`,
+      };
     }
-    const selection = selectPriceObservations(group);
+    const combined =
+      sources === undefined
+        ? undefined
+        : combinePriceSources(group, {
+            ...sources,
+            ...(usedAt === undefined ? {} : { asOf: usedAt.toString() }),
+            ...(view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
+              ? { maxForecastAgeSeconds: view.maxForecastAgeSeconds }
+              : {}),
+          });
+    const selection = combined ?? selectPriceObservations(group);
     if (!selection.ok) {
       const { rule, detail } = selection;
       return { refusal: `${rule} ${id}: ${detail}` };
+    }
+    if (combined?.ok) {
+      conflicts.push(...combined.conflicts.map((c) => ({ indexId: id, ...c })));
     }
     const expiring =
       usedAt === undefined
@@ -189,6 +231,9 @@ export function indexSeries(
       view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
         ? { name: view.name, maxForecastAgeSeconds: view.maxForecastAgeSeconds }
         : { name: view.name },
+    ...(sources === undefined
+      ? {}
+      : { sources: { ranking: [...sources.ranking], onConflict: sources.onConflict }, conflicts }),
   };
 }
 
