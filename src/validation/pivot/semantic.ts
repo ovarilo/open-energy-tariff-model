@@ -1,3 +1,4 @@
+import type { TariffDayRange } from '../../domain/calendar-observation-provider.ts';
 import type { CalendarObservationSnapshotDocument } from '../../domain/calendar-observation-snapshot.ts';
 import type { Contract } from '../../domain/contract.ts';
 import type { ConversionReport } from '../../domain/conversion-report.ts';
@@ -5,6 +6,7 @@ import type { PriceIndexSnapshot } from '../../domain/price-index.ts';
 import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import { compositionViolations } from '../../domain/plan-composition.ts';
+import { versionsEffectiveDuring } from '../../domain/effective-versions.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
   contractRepeatedPlanRule,
@@ -92,6 +94,14 @@ export interface PivotSemanticInput {
   readonly priceIndexSnapshot?: PriceIndexSnapshot;
   readonly schedule?: ResolvedScheduleDocument;
   readonly report?: ConversionReport;
+  /**
+   * The tariff days the documents are used for (§7.4). The rules that depend on
+   * the use then check only the versions effective during them (ETP-SEM-016)
+   * and the observations of these days (ETP-SEM-018, ETP-SEM-020), as
+   * `resolvePlan` does for its period. Without it, every version and every day
+   * count. Document rules hold for the whole documents either way.
+   */
+  readonly usagePeriod?: TariffDayRange;
 }
 
 /** Rules that read several documents of the input together; their violations lie in `document`. */
@@ -130,12 +140,7 @@ const DOCUMENT_RULES: {
     priceFormulaRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule, contractRepeatedPlanRule],
-  'calendar-observation-snapshot': [
-    specVersionRule,
-    timeZoneRule,
-    observationCalendarRule,
-    conflictingDayRule,
-  ],
+  'calendar-observation-snapshot': [specVersionRule, timeZoneRule, observationCalendarRule],
   'public-holiday-calendar': [specVersionRule, publicHolidayCoverageRule],
   'price-index-snapshot': [specVersionRule, priceObservationsRule],
   'resolved-schedule': [
@@ -152,45 +157,54 @@ const DOCUMENT_RULES: {
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };
 
-/** Rules over documents combined: contract with plan, snapshot with plan, in code order. */
+/** The versions that count of the plan, then of each complementary one. */
+const versionsUsed = ({ plan, complementaryPlans = [], usagePeriod }: PivotSemanticInput) => {
+  const plans = plan === undefined ? [] : [plan, ...complementaryPlans];
+  return usagePeriod === undefined
+    ? plans.map(({ versions }) => versions)
+    : versionsEffectiveDuring(plans, usagePeriod);
+};
+
+/** Rules over documents combined, or depending on their use: contract with plan, snapshot with plan, in code order. */
 const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
   {
     document: 'contract',
-    run: ({ contract, plan }) =>
-      contract && plan
-        ? [...contractPlanRule(contract, plan), ...subscribedPowerRule(contract, plan)]
+    run: (input) =>
+      input.contract && input.plan
+        ? [
+            ...contractPlanRule(input.contract, input.plan),
+            ...subscribedPowerRule(input.contract, versionsUsed(input)[0]!),
+          ]
         : [],
   },
   {
     document: 'calendar-observation-snapshot',
-    run: ({ snapshot, plan }) =>
+    run: ({ snapshot, plan, usagePeriod }) =>
       snapshot && plan
         ? [
             ...observationTimeZoneRule(snapshot, plan),
-            ...undeclaredObservedValueRule(snapshot, plan),
+            ...undeclaredObservedValueRule(snapshot, plan, usagePeriod),
           ]
         : [],
   },
 ];
 
 /** Rules over plans used together, their violations in the contract or in a plan. */
-const compositionFindings = ({
-  plan,
-  contract,
-  complementaryPlans,
-}: PivotSemanticInput): SemanticFinding[] =>
-  plan === undefined || complementaryPlans === undefined
-    ? []
-    : [
-        ...complementaryPlans.flatMap((other) =>
-          contract === undefined
-            ? []
-            : subscribedPowerRule(contract, other).map((v) => toFinding('contract', v)),
-        ),
-        ...compositionViolations(plan, complementaryPlans, contract).map(
-          ({ document, ...violation }) => toFinding(document, violation),
-        ),
-      ];
+const compositionFindings = (input: PivotSemanticInput): SemanticFinding[] => {
+  const { plan, contract, complementaryPlans } = input;
+  if (plan === undefined || complementaryPlans === undefined) return [];
+  const [, ...complementaryVersions] = versionsUsed(input);
+  return [
+    ...complementaryVersions.flatMap((versions) =>
+      contract === undefined
+        ? []
+        : subscribedPowerRule(contract, versions).map((v) => toFinding('contract', v)),
+    ),
+    ...compositionViolations(plan, complementaryPlans, contract).map(({ document, ...violation }) =>
+      toFinding(document, violation),
+    ),
+  ];
+};
 
 /** The findings of the rules of one kind of document; none when it is not given. */
 const checkDocument = <K extends PivotDocumentKind>(
@@ -209,19 +223,26 @@ const checkDocument = <K extends PivotDocumentKind>(
  * violation, documents in the order plan, contract, snapshot, public
  * holiday calendar, price index snapshot, schedule, report, then the cross-document rules; an empty list means none.
  *
- * No usage period is given, so a rule about the versions effective during a period checks every
- * version of the plan: ETP-SEM-016 may report a version that `resolvePlan`,
- * which checks only the versions effective during the requested period, never meets
- * (specification §7.4). A period-scoped validation is tracked in #82.
+ * Give the `usagePeriod` to know whether the documents can be used together
+ * for some tariff days: without it, a version or an observation that the use
+ * never meets is reported too (specification §7.4).
+ * @throws RangeError when `usagePeriod` is not a range of at least one valid date.
  */
 export function validatePivotSemantics(
   input: PivotSemanticInput,
   options: PivotSemanticOptions,
 ): SemanticFinding[] {
+  // An empty range would leave nothing to check, and report documents as usable.
+  if (input.usagePeriod !== undefined) versionsEffectiveDuring([], input.usagePeriod);
   return [
     ...checkDocument('tariff-plan', input.plan, options),
     ...checkDocument('contract', input.contract, options),
     ...checkDocument('calendar-observation-snapshot', input.snapshot, options),
+    ...(input.snapshot === undefined
+      ? []
+      : conflictingDayRule(input.snapshot, input.usagePeriod).map((v) =>
+          toFinding('calendar-observation-snapshot', v),
+        )),
     ...checkDocument('public-holiday-calendar', input.publicHolidayCalendar, options),
     ...checkDocument('price-index-snapshot', input.priceIndexSnapshot, options),
     ...checkDocument('resolved-schedule', input.schedule, options),

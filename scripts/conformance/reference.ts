@@ -85,8 +85,8 @@ export function referenceImplementation(
   return {
     specVersions: [SPEC_VERSION],
     validateSchema: validateWithAjv,
-    semanticCodes(documents, consumer) {
-      const input: Record<string, unknown> = {};
+    semanticCodes(documents, consumer, usagePeriod) {
+      const input: Record<string, unknown> = usagePeriod === undefined ? {} : { usagePeriod };
       for (const [kind, document] of Object.entries(documents))
         input[SLOT_OF[kind as PivotDocumentKind]] = typed(kind as PivotDocumentKind, document);
       const findings = validatePivotSemantics(input as PivotSemanticInput, {

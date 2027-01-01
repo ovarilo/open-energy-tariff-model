@@ -53,6 +53,11 @@
 
 ### Added
 
+- Validate documents for the days they are used: `validatePivotSemantics` takes a `usagePeriod` and then
+  checks the subscribed power against the versions effective during it only, with the rule of
+  `resolvePlan`, and ignores the conflicting or undeclared observations of other days. Without a period
+  nothing changes. Semantic conformance cases have an optional `usagePeriod` (RFC §7.4,
+  [#82](https://github.com/ovarilo/open-energy-tariff-model/issues/82)).
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).
