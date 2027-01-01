@@ -192,7 +192,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on the customer or the contract.",
+              "detail": "No condition on the customer, and no increase counted from the start of the contract.",
               "issues": [208, 138]
             }
           ],
@@ -369,7 +369,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on the customer or the contract.",
+              "detail": "No condition on the customer, and no increase counted from the start of the contract.",
               "issues": [208, 138]
             }
           ],
@@ -578,7 +578,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on the customer or the contract.",
+              "detail": "No condition on the customer, and no increase counted from the start of the contract.",
               "issues": [208, 138]
             }
           ],

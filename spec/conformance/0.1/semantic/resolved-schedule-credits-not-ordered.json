@@ -1,0 +1,153 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "conditional-credits",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.2000",
+      "versionId": "conditional-credits@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "flat",
+          "price": "0.2000"
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2100",
+      "versionId": "conditional-credits@2026-08-02",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "flat",
+          "price": "0.2100"
+        }
+      ],
+      "date": "2026-08-02",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2200",
+      "versionId": "conditional-credits@2026-08-03",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "flat",
+          "price": "0.2200"
+        }
+      ],
+      "date": "2026-08-03",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": [
+    "conditional-credits@2026-01-01",
+    "conditional-credits@2026-08-02",
+    "conditional-credits@2026-08-03"
+  ],
+  "subscriptions": [
+    {
+      "versionId": "conditional-credits@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "supply",
+      "price": "12.00",
+      "period": "MONTH",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "conditional-credits@2026-08-02",
+      "groupId": "fixed",
+      "elementId": "supply",
+      "price": "12.60",
+      "period": "MONTH",
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "conditional-credits@2026-08-03",
+      "groupId": "fixed",
+      "elementId": "supply",
+      "price": "12.80",
+      "period": "MONTH",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "conditionalCredits": [
+    {
+      "versionId": "conditional-credits@2026-08-02",
+      "credit": {
+        "id": "first-year",
+        "amount": "60.50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P12M"
+      },
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "conditional-credits@2026-01-01",
+      "credit": {
+        "id": "second-year",
+        "amount": "50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P24M",
+        "conditions": [
+          {
+            "type": "MINIMUM_CONSUMPTION",
+            "energyKwh": "1000",
+            "period": "YEAR"
+          },
+          {
+            "type": "OTHER",
+            "description": "No unpaid bill when the credit is due."
+          }
+        ]
+      },
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "conditional-credits@2026-01-01",
+      "credit": {
+        "id": "first-year",
+        "amount": "50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P12M",
+        "conditions": [
+          {
+            "type": "MINIMUM_CONSUMPTION",
+            "energyKwh": "1000",
+            "period": "YEAR"
+          },
+          {
+            "type": "OTHER",
+            "description": "No unpaid bill when the credit is due."
+          }
+        ]
+      },
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

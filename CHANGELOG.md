@@ -25,6 +25,17 @@
 
 ### Added
 
+- Carry conditional bill credits: the optional `conditionalCredits` of a version states the amount of
+  each credit, its tax basis, the contract duration it needs and its other conditions. A resolved
+  schedule lists them as written; they are never granted, computed nor deducted from a price, and the
+  OCPI export reports each one as `CONDITIONAL_CREDIT` (RFC §4.9, §7.5, ETP-SEM-054 and 055). A
+  consumer of an earlier revision refuses a plan that uses them; plans without them are unchanged
+  ([#208](https://github.com/ovarilo/open-energy-tariff-model/issues/208)).
+- Say when a producer may write a percentage discount or surcharge into the prices, and when it
+  reports it instead. OETM has no relative price (RFC §9.5,
+  [#140](https://github.com/ovarilo/open-energy-tariff-model/issues/140)).
+- Leave rewards computed from a customer's past consumption out of scope: a producer reports them
+  (RFC §1.2, §4.9, [#209](https://github.com/ovarilo/open-energy-tariff-model/issues/209)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is

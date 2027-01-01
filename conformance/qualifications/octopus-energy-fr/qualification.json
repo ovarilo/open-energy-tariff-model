@@ -269,16 +269,22 @@
           "material": false,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "mapping": "conditionalCredits of the version, with an OTHER condition saying that it is granted for each customer referred. Not material: a holder who refers nobody pays the same",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No credit outside energy and subscription.",
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
               "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/conditional-credits"
+            }
+          ],
+          "feature": "conditional-credits"
         }
       ],
       "importCases": [],
@@ -459,16 +465,22 @@
           "material": false,
           "evidence": ["go-grid"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "mapping": "conditionalCredits of the version, with an OTHER condition saying that it is granted for each customer referred. Not material: a holder who refers nobody pays the same",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No credit outside energy and subscription.",
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
               "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/conditional-credits"
+            }
+          ],
+          "feature": "conditional-credits"
         }
       ],
       "importCases": [],

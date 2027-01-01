@@ -221,7 +221,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
+              "detail": "No relative price and no contract-relative term.",
               "issues": [140, 208, 21]
             }
           ],
@@ -406,7 +406,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
+              "detail": "No relative price and no contract-relative term.",
               "issues": [140, 208, 21]
             }
           ],
@@ -541,7 +541,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
+              "detail": "No relative price and no contract-relative term.",
               "issues": [140, 208, 21]
             }
           ],
@@ -719,7 +719,7 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
+              "detail": "No relative price and no contract-relative term.",
               "issues": [140, 208, 21]
             }
           ],
