@@ -1,0 +1,7 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "applicability-customer-surcharge",
+  "parameters": {
+    "subscribedPowerKva": "12.0"
+  }
+}

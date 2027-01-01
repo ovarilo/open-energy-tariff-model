@@ -2,6 +2,14 @@
   "specVersion": "0.1",
   "features": [
     {
+      "id": "applicability",
+      "title": "Where, when and to whom a plan is offered",
+      "category": "structural-validation",
+      "specSections": ["4.10"],
+      "specStatus": "SPECIFIED",
+      "issues": [138]
+    },
+    {
       "id": "arbitrary-precision",
       "title": "Exact sums of decimals of any precision",
       "category": "monetary-semantics",

@@ -30,7 +30,9 @@ import {
   planYearlyPeriodRule,
   publicHolidayConditionRule,
   requiredExtensionsRule,
+  subdivisionCountryRule,
   subscriptionConditionRule,
+  subscriptionPeriodRule,
   versionIdRule,
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
@@ -104,6 +106,8 @@ const DOCUMENT_RULES: {
     exclusiveSubscriptionRule,
     publicHolidayConditionRule,
     energyMixYearRule,
+    subscriptionPeriodRule,
+    subdivisionCountryRule,
     creditIdRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],

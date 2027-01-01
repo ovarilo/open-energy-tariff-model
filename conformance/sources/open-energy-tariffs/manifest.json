@@ -287,6 +287,34 @@
           }
         ]
       }
+    },
+    {
+      "id": "conversion/applicability",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["applicability"],
+      "specSections": ["4.6", "4.7", "7.2", "9.1", "11", "12.3"],
+      "input": {
+        "document": "documents/applicability.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/applicability.json"
+      }
     }
   ]
 }

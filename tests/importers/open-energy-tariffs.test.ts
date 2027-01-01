@@ -1416,3 +1416,90 @@ describe('stable identifiers and version changes', () => {
     expect(planContentHash(reverified)).not.toBe(planContentHash(before));
   });
 });
+
+describe('applicability (§4.10)', () => {
+  const importMeta = (meta: Record<string, unknown>) => {
+    const entry = structuredClone(ontario()) as { meta: Record<string, unknown> };
+    Object.assign(entry.meta, { region: undefined, coverage: undefined }, meta);
+    const result = importEntry(entry);
+    return { report: checked(entry, result), applicability: planOf(result).applicability };
+  };
+  const AS_TEXT = 'APPLICABILITY_AS_TEXT';
+
+  test.each<[string, Record<string, unknown>, unknown]>([
+    ['a country', {}, { country: 'CA' }],
+    ['a state code', { region: 'ON' }, { country: 'CA', subdivisions: ['CA-ON'] }],
+    [
+      'every region of a plan that spans several',
+      { region: 'ON', regions: ['ON', 'QC'] },
+      { country: 'CA', subdivisions: ['CA-ON', 'CA-QC'] },
+    ],
+    [
+      'whole postal codes, once each, and a network',
+      {
+        coverage: { postcodes: ['K1A 0B1', 'K1A 0B2', 'K1A 0B1'], exclude: ['K1A 0B2'] },
+        distributor: 'Grid',
+      },
+      {
+        country: 'CA',
+        postalCodes: ['K1A 0B1', 'K1A 0B2'],
+        excludedPostalCodes: ['K1A 0B2'],
+        networkOperators: [{ name: 'Grid' }],
+      },
+    ],
+    [
+      'a grid supply point group',
+      { country: 'GB', coverage: { gsp: '_B' } },
+      { country: 'GB', gridAreas: [{ scheme: 'GB-GSP', value: '_B' }] },
+    ],
+    [
+      'the territory of a utility',
+      { country: 'US', region: 'AL', coverage: { utilityId: '195' } },
+      {
+        country: 'US',
+        subdivisions: ['US-AL'],
+        gridAreas: [{ scheme: 'US-EIA', value: '195' }],
+      },
+    ],
+  ])('maps %s', (_, meta, area) => {
+    const { report, applicability } = importMeta(meta);
+    expect(applicability).toEqual({ areas: [area] });
+    expect(report.findings.map((f) => f.code)).not.toContain(AS_TEXT);
+  });
+
+  // Each would pass for an offer of the whole country if it were left out.
+  test.each<[string, Record<string, unknown>, readonly string[]]>([
+    ['a region that is no ISO 3166-2 code', { region: 'East' }, ['/meta/region']],
+    [
+      'a region of a country whose codes are not known here',
+      { country: 'BR', region: 'SP' },
+      ['/meta/region'],
+    ],
+    [
+      'regions that name a network',
+      { region: 'ON', regions: ['ON', 'Grid East'] },
+      ['/meta/regions', '/meta/region'],
+    ],
+    [
+      'the network of one of several regions',
+      { regions: ['ON', 'QC'], distributor: 'Grid' },
+      ['/meta/distributor'],
+    ],
+    [
+      'postal code prefixes',
+      { coverage: { postcodes: ['K1A', 'K1B'] } },
+      ['/meta/coverage/postcodes'],
+    ],
+    [
+      'a list with one unreadable code',
+      { coverage: { exclude: ['K1A 0B1', 7] } },
+      ['/meta/coverage/exclude'],
+    ],
+    ['a grid area of another country', { coverage: { gsp: '_B' } }, ['/meta/coverage/gsp']],
+    ['a region without a country', { country: undefined, region: 'ON' }, ['/meta/region']],
+  ])('keeps %s as a criterion no program can decide', (_, meta, paths) => {
+    const { report, applicability } = importMeta(meta);
+    expect(applicability?.requires?.map((c) => c.type)).toEqual(paths.map(() => 'OTHER'));
+    expect(report.findings.filter((f) => f.code === AS_TEXT).map((f) => f.path)).toEqual(paths);
+  });
+});

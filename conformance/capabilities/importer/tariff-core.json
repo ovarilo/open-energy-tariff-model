@@ -8,6 +8,10 @@
   },
   "manifest": "conformance/sources/tariff-core/manifest.json",
   "claims": {
+    "applicability": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/applicability"]
+    },
     "arbitrary-precision": {
       "status": "SUPPORTED",
       "evidence": ["conversion/json-number-rate"]

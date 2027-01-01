@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 9,
-        "passed": 9
+        "total": 10,
+        "passed": 10
       }
     },
     {
@@ -147,8 +147,8 @@
       },
       "manifest": "conformance/sources/tariff-core/manifest.json",
       "cases": {
-        "total": 9,
-        "passed": 9
+        "total": 10,
+        "passed": 10
       }
     },
     {
@@ -158,12 +158,91 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 246,
-        "passed": 246
+        "total": 258,
+        "passed": 258
       }
     }
   ],
   "features": [
+    {
+      "id": "applicability",
+      "title": "Where, when and to whom a plan is offered",
+      "category": "structural-validation",
+      "specSections": [
+        "4.10"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        138
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/applicability"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/applicability"
+          ]
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/applicability-customer-surcharge",
+            "schema/invalid/applicability-area-without-country",
+            "schema/invalid/applicability-empty",
+            "schema/invalid/applicability-other-criterion-without-description",
+            "schema/invalid/applicability-postal-code-prefix",
+            "schema/invalid/applicability-subdivision-without-country",
+            "schema/invalid/applicability-unknown-customer-type",
+            "schema/valid/tariff-plan-applicability",
+            "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+            "semantic/etp-sem-051-empty-subscription-period",
+            "semantic/etp-sem-052-subdivision-of-another-country",
+            "semantic/valid-applicability"
+          ]
+        }
+      }
+    },
     {
       "id": "arbitrary-precision",
       "title": "Exact sums of decimals of any precision",

@@ -4,7 +4,7 @@
   "assessedOn": "2027-01-01",
   "id": "turpe-7",
   "title": "French distribution network tariffs (TURPE 7)",
-  "issues": [195, 204],
+  "issues": [138, 195, 204],
   "source": {
     "kind": "PRIMARY",
     "publisher": "CRE",
@@ -187,16 +187,22 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability excludes COMMUNICATING_METER in the plans with the charge and requires it in the one without; the age of the reading is an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No condition on the customer or the meter.",
+              "detail": "The age of the last meter reading is text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
+            }
+          ]
         },
         {
           "id": "price-owner",

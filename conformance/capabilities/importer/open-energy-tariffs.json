@@ -8,6 +8,10 @@
   },
   "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
   "claims": {
+    "applicability": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/applicability"]
+    },
     "calendar-references": {
       "status": "SUPPORTED",
       "evidence": ["conversion/tempo-daytype"]

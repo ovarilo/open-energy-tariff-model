@@ -20,9 +20,9 @@ statuses and how to register a source.
 | `importer/gladys-contracts-v2` | import gladys-contracts-v2 | `conformance/sources/gladys-contracts-v2/manifest.json` | 8/8 |
 | `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 17/17 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
-| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 9/9 |
-| `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 9/9 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 246/246 |
+| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 10/10 |
+| `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 10/10 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 258/258 |
 
 ## component-composition
 
@@ -92,6 +92,7 @@ statuses and how to register a source.
 
 | Feature | Title | Specification | Sections | Issues | exporter/ocpi-2.2.1 | exporter/ocpi-2.2.1-native | importer/bo4e | importer/boncourant | importer/energieid | importer/gladys-contracts-v1 | importer/gladys-contracts-v2 | importer/myelectricaldata | importer/ocpi-2.2.1 | importer/open-energy-tariffs | importer/tariff-core | reference-core |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `applicability` | Where, when and to whom a plan is offered | SPECIFIED | 4.10 | #138 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `calendar-observation-snapshot` | Calendar observation snapshot | SPECIFIED | 6, 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `calendar-references` | Calendar references | SPECIFIED | 4.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `closed-dimension-set` | Closed set of price dimensions | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

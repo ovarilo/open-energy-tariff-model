@@ -237,6 +237,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
 | `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
 | `energyMixes`             | no   | Where the electricity of this offer comes from (Section 4.8).              |
+| `applicability`           | no   | Where, when and to whom the plan is offered (Section 4.10).                |
 | `versions`                | yes  | At least one version (Section 4.3).                                        |
 | `provenance`              | yes  | Section 3.6.                                                               |
 | `extensions`              | no   | Extension data keyed by namespace URI (Section 11).                        |
@@ -640,8 +641,8 @@ depends on the contract and on the consumption, which a plan does not know:
 
 The credit is offered over the effective range of its version. Whether a customer who
 subscribed under an earlier version keeps its credits is a matter of contract
-(#21, Annex E). A condition on who may subscribe to the offer is not a condition
-of a credit, and does not belong here.
+(#21, Annex E). A condition on who may subscribe to the offer is part of its
+applicability (Section 4.10), not a condition of a credit.
 
 Some offers also reward a customer for using less, or more, than usual on days the
 supplier announces. The reward depends on a reference computed from that customer's
@@ -649,6 +650,89 @@ past meter readings, so it is not tariff data and OETM does not carry it. A
 producer that meets one MUST report it (`UNSUPPORTED_FEATURE`) and MUST NOT write
 it as a price, as a calendar value that changes no price, or as a credit of this
 section. The energy prices of those days are carried as usual.
+
+### 4.10 Applicability
+
+`applicability` says where, when and to whom the supplier offers the plan. It
+helps a consumer find the plans open to a delivery point. Resolution (Section 7)
+never reads it: a plan gives the same schedule with and without it.
+
+| Field                | Req. | Meaning                                                                |
+| -------------------- | ---- | ---------------------------------------------------------------------- |
+| `areas`              | no   | Areas where the plan is offered: the delivery point is in one of them. |
+| `customerTypes`      | no   | `RESIDENTIAL`, `BUSINESS` or both.                                     |
+| `subscriptionPeriod` | no   | `{ from?, to? }`: local dates on which a contract can be subscribed.   |
+| `requires`           | no   | Criteria that all hold for a customer of the plan.                     |
+| `excludes`           | no   | Criteria none of which holds for a customer of the plan.               |
+
+At least one member is present, and a customer meets every member present. An
+absent member means that no restriction is stated, not that there is none.
+
+An area is a `country`, an ISO 3166-1 alpha-2 code, narrowed by every other
+member it has:
+
+| Field                 | Req. | Meaning                                                                 |
+| --------------------- | ---- | ----------------------------------------------------------------------- |
+| `country`             | yes  | Country of the delivery point.                                          |
+| `subdivisions`        | no   | ISO 3166-2 codes of that country (ETP-SEM-052).                         |
+| `postalCodes`         | no   | Whole postal codes, in capitals, as the country writes them.            |
+| `excludedPostalCodes` | no   | Postal codes where the plan is not offered.                             |
+| `gridAreas`           | no   | Grid areas or service territories, as `{ scheme, value }` pairs.        |
+| `networkOperators`    | no   | Operators of the local network: `{ name, identifiers? }` (Section 4.1). |
+
+The delivery point matches one value of each list present, and none of
+`excludedPostalCodes`.
+
+A prefix is not a postal code: `K1A`, the first half of a Canadian code, stands
+for many codes such as `K1A 0B1`. The schema cannot tell them apart, so a
+producer MUST check the codes against the format of the country.
+
+The `scheme` of a grid area says what issued its code, and `value` is the code
+as the scheme writes it: `EIC`, `GB-GSP` for a group of grid supply points of
+Great Britain (`_B`), `US-EIA` for the territory of a utility of the United
+States.
+
+`subscriptionPeriod` is half-open and holds at least one date (ETP-SEM-051). It
+is not the effective range of a version, which says when prices apply: a plan
+closed to new customers has a `to` in the past while its versions go on. When
+each price grid stays with the customers who subscribed under it, each grid is a
+plan of its own with its own `subscriptionPeriod`. When a new grid applies to
+existing customers too, it is a new version of the same plan. A period counted
+from the start of a contract is not expressed (open question #21).
+
+A criterion is `{ type, description? }`:
+
+| Type                  | The customer or the delivery point                                     |
+| --------------------- | ---------------------------------------------------------------------- |
+| `ELECTRIC_VEHICLE`    | has an electric or plug-in hybrid vehicle.                             |
+| `COMMUNICATING_METER` | has a meter that is read remotely.                                     |
+| `GRID_INJECTION`      | produces electricity and injects some into the grid.                   |
+| `OTHER`               | meets the criterion that `description` states, which is then required. |
+
+`description` carries what narrows the criterion, in the words of the supplier,
+such as the proof asked for. A consumer SHOULD show it.
+
+When a charge is due by some customers only, the offer is published as one plan
+per case, as for subscribed power (Section 4.3): the plan with the charge
+`requires` the criterion and the plan without it `excludes` it. `applicability`
+restricts who may hold a plan. A condition that triggers a credit or a discount
+within one plan (Section 4.9) MUST NOT be written there.
+
+A producer writes what its source states, and MUST NOT deduce it from the name
+or the identifier of an offer. What was observed is not what is offered: prices
+read for one network or one postal code do not show that the plan is limited to
+it, nor that it is open elsewhere, so they belong to `provenance.notes`.
+
+A restriction that the source states and that no other member can hold, such as
+a region known only by its name or a list of postal code prefixes, MUST NOT be
+left out: the plan would pass for one open to more customers than it is. The
+producer writes it as an `OTHER` criterion of `requires`, or of `excludes`, and a
+converter also reports it with a finding. A program cannot decide an `OTHER`
+criterion, so no such plan matches by itself.
+
+A consumer that selects plans MUST tell apart a plan that matches, one that
+does not, and one it cannot decide because it does not know whether a member
+holds. It MUST NOT present the last as open to the customer.
 
 ## 5. Contract
 
@@ -1461,6 +1545,8 @@ marked withdrawn.
 | ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
 | ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
 | ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
+| ETP-SEM-051 | EMPTY_SUBSCRIPTION_PERIOD          | tariff plan              | document |
+| ETP-SEM-052 | SUBDIVISION_OF_ANOTHER_COUNTRY     | tariff plan              | document |
 | ETP-SEM-054 | DUPLICATE_CREDIT_ID                | tariff plan              | document |
 | ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule        | document |
 
@@ -1591,6 +1677,11 @@ marked withdrawn.
   and in those of its `provider`, no two entries have the same `year`, and at
   most one has none. The two lists are checked apart. Reported at each later
   entry.
+- **ETP-SEM-051 EMPTY_SUBSCRIPTION_PERIOD.** When `subscriptionPeriod` has both
+  `from` and `to`, `to` MUST be a later date than `from`. Reported at
+  `/applicability/subscriptionPeriod`.
+- **ETP-SEM-052 SUBDIVISION_OF_ANOTHER_COUNTRY.** Each of the `subdivisions` of
+  an area MUST start with its `country`. Reported at the subdivision.
 - **ETP-SEM-054 DUPLICATE_CREDIT_ID.** Within one version, no two entries of
   `conditionalCredits` have the same `id`. Reported at the `id` of each later
   entry.

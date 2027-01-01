@@ -3927,6 +3927,197 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-applicability",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-closed-to-new-customers.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-empty",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-empty.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-area-without-country",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-area-without-country.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/areas/0",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-subdivision-without-country",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-subdivision-without-country.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/areas/0/subdivisions/0",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-postal-code-prefix",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-postal-code-prefix.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/areas/0/postalCodes/0",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-unknown-customer-type",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-unknown-customer-type.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/customerTypes/0",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-other-criterion-without-description",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-other-criterion-without-description.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/requires/0",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-051-empty-subscription-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-subscription-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-051"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-052-subdivision-of-another-country",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subdivision-of-another-country.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-052"]
+      }
+    },
+    {
+      "id": "semantic/valid-applicability",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-applicability.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "resolution/applicability-customer-surcharge",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["applicability", "resolved-subscriptions"],
+      "specSections": ["4.10", "7.5"],
+      "description": "One plan per case: this one is for the customers who inject into the grid and pay a surcharge for it. Resolution does not read applicability, so a period after the subscription period has prices.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-applicability-customer-surcharge.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        },
+        "contract": "resolution/contract-applicability-customer-surcharge.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-applicability-customer-surcharge.json"
+      }
+    },
+    {
       "id": "schema/valid/tariff-plan-conditional-credits",
       "kind": "schema",
       "category": "structural-validation",

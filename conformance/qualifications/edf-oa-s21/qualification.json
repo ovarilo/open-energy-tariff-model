@@ -4,7 +4,7 @@
   "assessedOn": "2027-01-01",
   "id": "edf-oa-s21",
   "title": "French solar feed-in contract S21 (EDF OA)",
-  "issues": [195, 137],
+  "issues": [137, 138, 195],
   "source": {
     "kind": "DERIVED",
     "publisher": "EDF Obligation d’Achat",
@@ -112,16 +112,22 @@
           "material": true,
           "evidence": ["booklet"],
           "evidenceGaps": [],
-          "mapping": "One plan per quarter and power range; which one applies to a producer is not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "One plan per quarter and power range, once the price itself can be written; the quarter of the request and the power of the installation as OTHER criteria of applicability, since the request is not the subscription",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No rule for who signed when.",
+              "detail": "The date of the connection request and the installed power are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         },
         {
           "id": "price-term",
@@ -148,16 +154,22 @@
           "material": false,
           "evidence": ["booklet"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: FR, with the building, mainland France and no earlier contract or support as OTHER criteria",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "The type of site and earlier contracts are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],

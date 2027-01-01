@@ -347,6 +347,51 @@ describe('importTariffCorePlan: immutable versions and historical corrections', 
   });
 });
 
+describe('importTariffCorePlan: applicability (§4.10)', () => {
+  const applicabilityOf = (...changes: Record<string, unknown>[]) =>
+    valid(
+      importTariffCorePlan(
+        changes.map((change, i) => ({
+          ...history()[i],
+          region: undefined,
+          customer_type: undefined,
+          ...change,
+        })),
+      ),
+    ).applicability;
+
+  test('takes the country, the network and the customer type', () => {
+    expect(
+      applicabilityOf({ region: { country: 'AU', network: 'ergon' }, customer_type: 'business' }),
+    ).toEqual({
+      areas: [{ country: 'AU', networkOperators: [{ name: 'ergon' }] }],
+      customerTypes: ['BUSINESS'],
+    });
+  });
+
+  test('has none when nothing is stated', () => {
+    expect(applicabilityOf({})).toBeUndefined();
+  });
+
+  test.each([
+    ['an unknown customer type', { customer_type: 'farm' }, undefined],
+    ['a region without a country', { region: { network: 'ergon' } }, undefined],
+    ['a zone', { region: { country: 'AU', zone: 'east' } }, [{ country: 'AU' }]],
+  ])('keeps %s as a criterion no program can decide', (_, change, areas) => {
+    const applicability = applicabilityOf(change);
+    expect(applicability?.areas).toEqual(areas);
+    expect(applicability?.requires?.map((c) => c.type)).toEqual(['OTHER']);
+  });
+
+  test('versions that differ leave the plan undecidable, never open to everyone', () => {
+    const residential = { customer_type: 'residential' };
+    expect(applicabilityOf(residential, residential)).toEqual({ customerTypes: ['RESIDENTIAL'] });
+    const differing = applicabilityOf(residential, { customer_type: 'business' });
+    expect(differing?.customerTypes).toBeUndefined();
+    expect(differing?.requires?.map((c) => c.type)).toEqual(['OTHER']);
+  });
+});
+
 describe('importTariffCorePlan: missing fields are never defaulted', () => {
   const without = (key: string) => {
     const doc: Record<string, unknown> = { ...history()[0] };
@@ -884,9 +929,12 @@ describe('importTariffCorePlan: network tariffs', () => {
     ]);
     expect(codes(result)).toEqual([
       'NETWORK_TARIFF_ADDED:ASSUMPTION:/network_tariff_ref',
+      // The network tariff restricts the plan to its own region (§4.10).
+      'APPLICABILITY_AS_TEXT:DISPLAY_FIELD:/networkTariffs/0',
       'OTHER:MISSING_DATA:/network_tariff_ref',
       'OTHER:MISSING_DATA:/network_tariff_ref',
     ]);
+    expect(plan.applicability?.requires?.map((c) => c.type)).toEqual(['OTHER']);
     const schedule = resolve(plan, '2026-08-03', '2026-08-04');
     expect(schedule.gaps).toEqual([]);
     expect(priceAt(schedule, '2026-08-03', '17:00')).toBe('0.20');

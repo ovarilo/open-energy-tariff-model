@@ -32,6 +32,15 @@
 
 ### Added
 
+- Say where, when and to whom a plan is offered: `applicability` takes areas (country, ISO 3166-2
+  subdivisions, postal codes, grid areas, network operators), customer types, the dates on which a
+  contract can be subscribed, and criteria the customer meets or not, such as an electric vehicle.
+  It never changes a price, an absent member means "not stated", and a restriction that no member
+  holds is an `OTHER` criterion, so that the plan does not pass for open to everyone (ETP-SEM-051,
+  ETP-SEM-052, RFC §4.10). The open-energy-tariffs, tariff-core and Boncourant importers fill it with
+  what their source states, the BO4E importers as text only, and the OCPI export reports it. A
+  consumer of an earlier revision refuses a plan that uses it
+  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
   seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
   the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as

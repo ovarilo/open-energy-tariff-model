@@ -4,7 +4,7 @@
   "assessedOn": "2027-01-01",
   "id": "ontario-rpp",
   "title": "Ontario regulated price plans",
-  "issues": [195, 89],
+  "issues": [89, 138, 195],
   "source": {
     "kind": "PRIMARY",
     "publisher": "Ontario Energy Board",
@@ -255,16 +255,22 @@
           "material": false,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: CA-ON, RESIDENTIAL and BUSINESS; a small business or a farm, and buying from the utility, as an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "Small business, farm and the choice of a retailer are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -439,16 +445,22 @@
           "material": false,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: CA-ON, RESIDENTIAL and BUSINESS; a small business or a farm, and buying from the utility, as an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "Small business, farm and the choice of a retailer are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -489,13 +501,13 @@
           ],
           "feature": "tiered-pricing",
           "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried",
+          "mapping": "Not carried; applicability can say which customers a plan, and so its threshold, is for",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tier threshold, by season or customer.",
-              "issues": [89, 138]
+              "detail": "No tier threshold, nor one that changes with the season.",
+              "issues": [89]
             }
           ],
           "cases": []
@@ -590,16 +602,22 @@
           "material": false,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: CA-ON, RESIDENTIAL and BUSINESS; a small business or a farm, and buying from the utility, as an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "Small business, farm and the choice of a retailer are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],

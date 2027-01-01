@@ -234,8 +234,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract, and no rule for who subscribed when.",
-              "issues": [21, 138]
+              "detail": "No date relative to the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -493,8 +493,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract, and no rule for who subscribed when.",
-              "issues": [21, 138]
+              "detail": "No date relative to the contract.",
+              "issues": [21]
             }
           ],
           "cases": []

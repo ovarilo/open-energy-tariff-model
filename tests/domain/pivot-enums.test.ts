@@ -9,6 +9,8 @@ import { basename, join } from 'node:path';
 import {
   COMPOSITIONS,
   CONTRACT_TIME_BANDS,
+  CRITERION_TYPES,
+  CUSTOMER_TYPES,
   type ContractTimeBand,
   type ConversionStatus,
   CREDIT_CONDITION_TYPES,
@@ -66,6 +68,8 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/conditionalCredit/properties/dueFrom': CREDIT_DELAY_STARTS,
   'common.schema.json#/$defs/creditCondition/properties/type': CREDIT_CONDITION_TYPES,
   'common.schema.json#/$defs/licence/not': REFUSED_LICENCE_KEYWORDS,
+  'tariff-plan.schema.json#/$defs/applicability/properties/customerTypes/items': CUSTOMER_TYPES,
+  'tariff-plan.schema.json#/$defs/criteria/items/properties/type': CRITERION_TYPES,
   'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
   'tariff-plan.schema.json#/$defs/conditions/properties/publicHoliday': PUBLIC_HOLIDAY_STATUSES,

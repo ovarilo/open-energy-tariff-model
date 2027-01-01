@@ -192,6 +192,23 @@
           }
         ]
       }
+    },
+    {
+      "id": "conversion/applicability",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["applicability"],
+      "specSections": ["3.2", "4.6", "4.7", "7.2", "9.2", "12.3"],
+      "input": {
+        "document": "documents/applicability.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          { "code": "APPLICABILITY_AS_TEXT", "category": "DISPLAY_FIELD", "path": "/region" }
+        ],
+        "output": "plans/applicability.json"
+      }
     }
   ]
 }

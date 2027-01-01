@@ -1,0 +1,93 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "example@2026-08-01",
+      "effective": {
+        "from": "2026-08-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  },
+  "applicability": {
+    "areas": [
+      {
+        "country": "FR",
+        "subdivisions": ["FR-75C", "FR-IDF"],
+        "postalCodes": ["75001", "75002"],
+        "excludedPostalCodes": ["75002"],
+        "gridAreas": [
+          {
+            "scheme": "EIC",
+            "value": "00Y-EXAMPLE----0"
+          }
+        ],
+        "networkOperators": [
+          {
+            "name": "Example Network",
+            "identifiers": [
+              {
+                "scheme": "FR-SIREN",
+                "value": "000000000"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "country": "GB",
+        "postalCodes": ["AB1 2CD"]
+      }
+    ],
+    "customerTypes": ["RESIDENTIAL", "BUSINESS"],
+    "subscriptionPeriod": {
+      "from": "2026-08-01",
+      "to": "2027-02-01"
+    },
+    "requires": [
+      {
+        "type": "ELECTRIC_VEHICLE",
+        "description": "Electric or plug-in hybrid vehicle; proof may be asked"
+      },
+      {
+        "type": "OTHER",
+        "description": "Member of the example cooperative"
+      }
+    ],
+    "excludes": [
+      {
+        "type": "GRID_INJECTION"
+      },
+      {
+        "type": "COMMUNICATING_METER"
+      }
+    ]
+  }
+}

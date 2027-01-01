@@ -183,6 +183,9 @@ export function importSurveyedOffer(
     timeZone: 'Europe/Paris',
     priceBasis: 'TAX_INCLUDED',
     calendarReferences: [],
+    // The file surveys household offers. Its network is where a price was read,
+    // not where the offer is limited to, so it stays in the notes (§4.10).
+    applicability: { customerTypes: ['RESIDENTIAL'] },
     versions: versionsOf(readings, survey.readings.get(offer.selection.network)!, offer, prices),
     provenance: provenanceOf(offer.selection, readings.at(-1)!.date, options),
   };
