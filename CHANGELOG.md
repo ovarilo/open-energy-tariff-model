@@ -20,6 +20,12 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- **Breaking:** a resolved schedule whose local fields and zoned bounds disagree is invalid
+  (ETP-SEM-080, RFC §7.5): every zoned date-time has the schedule's `timeZone` and the offset of that
+  zone at that instant, and the `date`, `startTime` and `endTime` of an interval are those of its
+  bounds. The schedules of `resolvePlan` do not change. A producer that wrote a bound in UTC or with
+  another offset writes it in the schedule's zone instead
+  ([#110](https://github.com/ovarilo/open-energy-tariff-model/issues/110)).
 - **Breaking:** `projectGladysTariffToOcpi221` no longer alters the calendar observations it is given.
   It kept the first snapshot of a calendar and ignored the others, and read every snapshot in the
   plan's time zone. Two sources that disagree on a day now leave it without a price, and the export

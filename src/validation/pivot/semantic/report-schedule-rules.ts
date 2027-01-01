@@ -9,6 +9,7 @@ import type {
 } from '../../../domain/resolved-schedule.ts';
 import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
 import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
+import { isKnownTimeZone } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
@@ -377,5 +378,80 @@ export const scheduleSnapshotRule: DocumentRule<ResolvedScheduleDocument> = ({
             : [],
         )
       : []),
+  ];
+};
+
+/** The offset and the zone name that end a zoned date-time (§3.3). */
+const offsetAndZone = (text: string) => text.slice(text.search(/[+-]\d{2}:\d{2}\[/));
+
+/** A bound of the schedule as written, and where it lies. */
+interface WrittenBound {
+  readonly text: string;
+  readonly path: Tokens;
+}
+
+const boundsOf = (
+  { start, end }: { readonly start: string; readonly end: string },
+  path: Tokens,
+): WrittenBound[] => [
+  { text: start, path: [...path, 'start'] },
+  { text: end, path: [...path, 'end'] },
+];
+
+/** Minutes from midnight to the local time that the last minute before `end` leads to (§7.5). */
+const endMinuteOf = (lastMinute: Temporal.ZonedDateTime) =>
+  lastMinute.hour * 60 + lastMinute.minute + 1;
+
+/**
+ * ETP-SEM-080: every zoned date-time of the schedule is written in its
+ * `timeZone`, with the offset of that zone at that instant, and the local
+ * fields of an interval are those of its bounds. Reported at each bound and at
+ * each field that disagrees. A zone unknown to the validator is ETP-SEM-003, and
+ * nothing can be compared with it.
+ */
+export const scheduleLocalTimeRule: DocumentRule<ResolvedScheduleDocument> = ({
+  timeZone,
+  period,
+  intervals,
+  subscriptions,
+  powerCharges = [],
+  conditionalCredits = [],
+  gaps,
+}) => {
+  if (!isKnownTimeZone(timeZone)) return [];
+  const local = (instant: Temporal.Instant) => instant.toZonedDateTimeISO(timeZone);
+  const members = { intervals, subscriptions, powerCharges, conditionalCredits, gaps };
+  const bounds = [
+    ...boundsOf(period, ['period']),
+    ...Object.entries(members).flatMap(([name, entries]) =>
+      entries.flatMap((entry, i) => boundsOf(entry, [name, i])),
+    ),
+  ];
+  return [
+    ...bounds.flatMap(({ text, path }) => {
+      const expected = local(Temporal.Instant.from(text)).toString();
+      return offsetAndZone(text) === offsetAndZone(expected)
+        ? []
+        : [violation('ETP-SEM-080', path, `${text} is ${expected} in the schedule's time zone`)];
+    }),
+    ...intervals.flatMap((interval, i) => {
+      const start = local(Temporal.Instant.from(interval.start));
+      const lastMinute = local(Temporal.Instant.from(interval.end).subtract({ minutes: 1 }));
+      const at = (field: 'date' | 'startTime' | 'endTime', reason: string) =>
+        violation('ETP-SEM-080', ['intervals', i, field], `interval ${i}: ${reason}`);
+      const date = start.toPlainDate().toString();
+      const endDate = lastMinute.toPlainDate().toString();
+      return [
+        ...(interval.date === date
+          ? []
+          : [at('date', `date ${interval.date}, but it starts on ${date}`)]),
+        ...(minutesOf(interval.startTime) === start.hour * 60 + start.minute
+          ? []
+          : [at('startTime', `start time ${interval.startTime}, but start is ${interval.start}`)]),
+        ...(endDate === date && minutesOf(interval.endTime) === endMinuteOf(lastMinute)
+          ? []
+          : [at('endTime', `end time ${interval.endTime} on ${date}, but end is ${interval.end}`)]),
+      ];
+    }),
   ];
 };
