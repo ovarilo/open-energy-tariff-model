@@ -1799,6 +1799,115 @@
       }
     },
     {
+      "id": "semantic/etp-sem-016-power-of-another-version-without-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power"],
+      "specSections": ["7.4", "13"],
+      "description": "The contract has the power of the first version and not of the second. Without a usage period, every version counts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-power-of-another-version-outside-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power"],
+      "specSections": ["7.4", "13"],
+      "description": "The same documents, used until the first version ends: the second one does not count.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-01"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-of-a-version-in-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power"],
+      "specSections": ["7.4", "13"],
+      "description": "The same documents, used for one day more: the second version is effective on the last one.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-02"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-of-a-version-at-the-end-of-a-tariff-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power"],
+      "specSections": ["7.4", "13"],
+      "description": "The last tariff day starts at 06:00 on 31 August and ends at 06:00 on 1 September, when the second version is already effective.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-tempo-power-change.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-01"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-undeclared-observed-value-outside-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["observation-use", "calendar-references"],
+      "specSections": ["6.3", "13"],
+      "description": "The plan does not declare the value observed for 1 August, a day that the usage period does not hold.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-undeclared-value.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-02",
+        "toTariffDay": "2026-08-03"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-conflicting-day-outside-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["observation-use", "conflicting-observations"],
+      "specSections": ["6.3", "13"],
+      "description": "The snapshot holds two values for 1 August, a day that the usage period does not hold.",
+      "documents": {
+        "calendar-observation-snapshot": "semantic/calendar-observation-snapshot-conflicting-days.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-02",
+        "toTariffDay": "2026-08-03"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
       "id": "semantic/etp-sem-017-observation-calendar-mismatch",
       "kind": "semantic",
       "category": "semantic-validation",

@@ -234,12 +234,13 @@ plan, a snapshot with a plan), and the rule codes their validation reports:
 }
 ```
 
-| Field       | Meaning                                                                                                                                                                             |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | Unique, stable identifier: `semantic/etp-sem-<nnn>-<rule name>` for a case showing a rule, `semantic/valid-<what>` for a case expecting no code.                                    |
-| `documents` | At most one document per document schema, keyed by the schema name (`tariff-plan`, `contract`, ...), each a path relative to `0.1/`. A case may reuse any case document.            |
-| `consumer`  | Optional. What the consumer under test implements: `implementedExtensions`, the extension namespace URIs (default: none). The consumer always implements specification version 0.1. |
-| `expect`    | `{ "codes": [...] }`: the rule codes the documents must produce together; `[]` for a valid control.                                                                                 |
+| Field         | Meaning                                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | Unique, stable identifier: `semantic/etp-sem-<nnn>-<rule name>` for a case showing a rule, `semantic/valid-<what>` for a case expecting no code.                                    |
+| `documents`   | At most one document per document schema, keyed by the schema name (`tariff-plan`, `contract`, ...), each a path relative to `0.1/`. A case may reuse any case document.            |
+| `consumer`    | Optional. What the consumer under test implements: `implementedExtensions`, the extension namespace URIs (default: none). The consumer always implements specification version 0.1. |
+| `usagePeriod` | Optional, added by manifest 1.1.0. The half-open range of tariff days `{ fromTariffDay, toTariffDay }` the documents are used for (section 7.4). Absent: no bound.                  |
+| `expect`      | `{ "codes": [...] }`: the rule codes the documents must produce together; `[]` for a valid control.                                                                                 |
 
 ### How a semantic case is judged
 

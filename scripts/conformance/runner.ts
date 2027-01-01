@@ -111,10 +111,14 @@ export interface ConformanceImplementation {
     schema: string,
     document: unknown,
   ): { readonly valid: boolean; readonly errors: readonly { readonly instancePath: string }[] };
-  /** Rule codes that schema-valid documents, keyed by schema name, produce together. */
+  /**
+   * Rule codes that schema-valid documents, keyed by schema name, produce
+   * together, used for the tariff days of `usagePeriod` when the case gives one (§7.4).
+   */
   semanticCodes(
     documents: Readonly<Record<string, unknown>>,
     consumer: Consumer,
+    usagePeriod?: ResolutionInput['period'],
   ): readonly string[];
   /** A resolved schedule, or the rule codes of a refusal. */
   resolve(
@@ -351,7 +355,11 @@ function judgeSemantic(c: CaseMembers, context: RunContext): Judgement {
       load(context, schema, path),
     ]),
   );
-  const codes = context.implementation.semanticCodes(documents, consumerOf(c));
+  const codes = context.implementation.semanticCodes(
+    documents,
+    consumerOf(c),
+    c['usagePeriod'] as ResolutionInput['period'] | undefined,
+  );
   const expected = (c['expect'] as { readonly codes: readonly string[] }).codes;
   return sameSet(codes, expected)
     ? { actual: codes }
