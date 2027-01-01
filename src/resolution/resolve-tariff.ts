@@ -514,7 +514,7 @@ function resolve(
         );
         if (malformed !== undefined) {
           return refuse(
-            `Contract age ${malformed} ${where} is not whole years or months (specification §4.6).`,
+            `Contract age ${malformed} ${where} is not 1 to 9999 whole years or months (specification §4.6).`,
           );
         }
         if (isEmptyAge(ageRange(contractAge))) {
