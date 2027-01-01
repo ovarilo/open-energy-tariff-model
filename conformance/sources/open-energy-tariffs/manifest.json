@@ -344,6 +344,59 @@
         ],
         "output": "plans/applicability.json"
       }
+    },
+    {
+      "id": "conversion/energy-mix",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["energy-mix", "applicability"],
+      "specSections": ["4.1", "4.8", "4.10"],
+      "description": "The mix of the plan and, from the provider record, that of everything the supplier sells. They stay apart, neither is completed to 100, and no green declaration is deduced. The entry states its tax basis, so the caller does not.",
+      "input": {
+        "document": "documents/energy-mix.json",
+        "options": {
+          "providerRecord": {
+            "id": "fr-conformance-energy",
+            "name": "Conformance Energy",
+            "legalName": "Conformance Energy SA",
+            "country": "FR",
+            "identifiers": [
+              {
+                "scheme": "FR-SIREN",
+                "value": "000000000"
+              }
+            ],
+            "energyMixes": [
+              {
+                "year": 2025,
+                "sources": [
+                  {
+                    "source": "nuclear",
+                    "percentage": 70
+                  },
+                  {
+                    "source": "other-fossil",
+                    "percentage": 10
+                  }
+                ],
+                "co2GramsPerKwh": 14.99,
+                "sourceUrl": "https://example.org/mix"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/conf-oet-energy-mix.json"
+      }
     }
   ]
 }

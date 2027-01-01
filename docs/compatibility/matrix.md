@@ -20,7 +20,7 @@ statuses and how to register a source.
 | `importer/gladys-contracts-v2` | import gladys-contracts-v2 | `conformance/sources/gladys-contracts-v2/manifest.json` | 8/8 |
 | `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 17/17 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
-| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 11/11 |
+| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 12/12 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
 | `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 405/405 |
 
@@ -105,7 +105,7 @@ statuses and how to register a source.
 | `conversion-report` | Conversion report | SPECIFIED | 12.1 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `currency` | Currency | SPECIFIED | 3.5 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `data-licence` | Data licence, including a source that states none | SPECIFIED | 3.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `energy-mix` | Energy mix of an offer or a supplier | SPECIFIED | 4.8 |  | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `energy-mix` | Energy mix of an offer or a supplier | SPECIFIED | 4.8 |  | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `finding-categories` | Finding categories | SPECIFIED | 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `local-dates-and-times` | Local dates and times | SPECIFIED | 3.3 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `observation-status` | Status of a day observation | SPECIFIED | 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

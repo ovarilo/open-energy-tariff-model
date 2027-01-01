@@ -29,11 +29,16 @@ import {
   DAYS_OF_WEEK,
   type CalendarReference,
   type ComponentGroup,
+  type CustomerType,
   type DayOfWeek,
   type EnergyDimension,
+  type EnergySource,
+  type OrganizationIdentifier,
+  type SupplierEnergyMix,
   type TariffElement,
   type Applicability,
   type TariffPlan,
+  type TariffPlanProvider,
 } from '../../domain/tariff-plan.ts';
 
 /**
@@ -62,12 +67,18 @@ const ALWAYS_FROM: LocalDate = '0001-01-01';
 
 export interface OpenEnergyTariffsImportOptions {
   /**
-   * Whether the entry's rates include taxes. The catalogue has no tax field,
-   * so the caller states it; without it the import is `UNSUPPORTED`, with it
-   * a `PRICE_BASIS_FROM_CALLER` assumption that does not lower the status
-   * (ADR 0004).
+   * Whether the rates include taxes, for an entry that does not say: its own
+   * `meta.taxBasis` wins. Without either the import is `UNSUPPORTED`; read from
+   * here, it is a `PRICE_BASIS_FROM_CALLER` assumption that does not lower the
+   * status (ADR 0004).
    */
   readonly priceBasis?: PriceBasis;
+  /**
+   * The parsed `providers/<CC>/<slug>.json` that the entry's `meta.providerId`
+   * names: the company behind the retailer and the mix of everything it sells.
+   * The entry holds only its id.
+   */
+  readonly providerRecord?: unknown;
   /** Commit SHA of the catalogue the entry was read from. */
   readonly revision?: string;
   /** Where the entry was retrieved from. */
@@ -76,7 +87,7 @@ export interface OpenEnergyTariffsImportOptions {
   readonly retrievedAt?: string;
 }
 
-const TOP_FIELDS = ['meta', 'tariff'];
+const TOP_FIELDS = ['meta', 'tariff', 'history'];
 const META_FIELDS = [
   'id',
   'schemaVersion',
@@ -85,9 +96,12 @@ const META_FIELDS = [
   'regions',
   'distributor',
   'provider',
+  'providerId',
   'plan',
+  'customerType',
   'currency',
   'unit',
+  'taxBasis',
   'timezone',
   'source',
   'sourceUrl',
@@ -95,14 +109,66 @@ const META_FIELDS = [
   'contributor',
   'sourceId',
   'sourceUpdated',
+  'sourceSha256',
   'updated',
   'verified',
   'verifiedAgainst',
   'notes',
+  'energyMixes',
   'coverage',
 ];
 /** Meta fields mapped to plan members; the others travel in the extension. */
-const MAPPED_META = new Set(['id', 'schemaVersion', 'provider', 'plan', 'currency', 'timezone']);
+const MAPPED_META = new Set([
+  'id',
+  'schemaVersion',
+  'provider',
+  'providerId',
+  'plan',
+  'customerType',
+  'currency',
+  'taxBasis',
+  'timezone',
+  'energyMixes',
+]);
+const PROVIDER_FIELDS = [
+  'id',
+  'name',
+  'legalName',
+  'country',
+  'website',
+  'logo',
+  'identifiers',
+  'energyMixes',
+];
+const ENERGY_MIX_FIELDS = [
+  'year',
+  'sources',
+  'co2GramsPerKwh',
+  'nuclearWasteGramsPerKwh',
+  'sourceUrl',
+];
+/** Maps, not objects: an input such as `constructor` must not reach a prototype member. */
+const ENERGY_SOURCE: ReadonlyMap<unknown, EnergySource> = new Map([
+  ['nuclear', 'NUCLEAR'],
+  ['coal', 'COAL'],
+  ['gas', 'GAS'],
+  ['oil', 'OIL'],
+  ['other-fossil', 'GENERAL_FOSSIL'],
+  ['solar', 'SOLAR'],
+  ['wind', 'WIND'],
+  ['water', 'WATER'],
+  ['biomass', 'BIOMASS'],
+  ['geothermal', 'GEOTHERMAL'],
+  ['other-green', 'GENERAL_GREEN'],
+]);
+const CUSTOMER_TYPE: ReadonlyMap<unknown, CustomerType> = new Map([
+  ['residential', 'RESIDENTIAL'],
+  ['business', 'BUSINESS'],
+]);
+const TAX_BASIS: ReadonlyMap<unknown, PriceBasis> = new Map([
+  ['included', 'TAX_INCLUDED'],
+  ['excluded', 'TAX_EXCLUDED'],
+]);
 const TARIFF_FIELDS = [
   'kind',
   'validFrom',
@@ -114,7 +180,7 @@ const TARIFF_FIELDS = [
   'calendars',
   'demand',
 ];
-const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule'];
+const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule', 'scheduleIsDefault'];
 const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers'];
 const INTERVAL_FIELDS = ['days', 'from', 'to', 'band', 'dayType'];
 const DAY_TYPE_FIELDS = ['calendar', 'values'];
@@ -175,6 +241,7 @@ const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
   'EQUAL_BOUNDS_WHOLE_DAY',
   'SEASON_END_MONTH_INCLUDED',
+  'SCHEDULE_IS_DEFAULT',
 ]);
 
 function fail(
@@ -188,10 +255,9 @@ function fail(
 /**
  * Imports one open-energy-tariffs v1 entry as an OETM 0.1 tariff plan. Never
  * throws: malformed input, or a feature that would misprice (consumption
- * tiers), yields an `UNSUPPORTED` result. A plan is at best
- * `PARTIAL`: the tax basis comes from the caller, an assumption that sets
- * every price (§12.3). Features dropped without changing an import price
- * (controlled load, demand, an export structure it cannot map) are reported as unmapped. Every warning is
+ * tiers), yields an `UNSUPPORTED` result. Features dropped without changing a
+ * current import price (controlled load, demand, earlier prices, an export
+ * structure it cannot map) are reported as unmapped. Every warning is
  * classified.
  */
 export function importOpenEnergyTariffsEntry(
@@ -294,17 +360,11 @@ function importOrFail(
     );
   }
   const timeZone = timeZoneOf(meta.timezone);
-  const priceBasis = options.priceBasis;
-  if (priceBasis === undefined || !PRICE_BASES.includes(priceBasis)) {
-    fail(
-      ['PRICE_BASIS_NOT_STATED', 'MISSING_DATA'],
-      '',
-      'An open-energy-tariffs entry has no tax field; the caller must state whether its ' +
-        'rates include taxes (options.priceBasis).',
-    );
-  }
+  const { priceBasis, fromCaller } = priceBasisOf(meta.taxBasis, options.priceBasis);
 
   checkCallerMetadata(options);
+  const planProvider = providerOf(provider, meta.providerId, options.providerRecord);
+  const energyMixes = energyMixesOf(meta.energyMixes, '/meta/energyMixes', meta.sourceUrl);
 
   const kind = tariff.kind;
   if (kind !== 'flat' && kind !== 'tou' && kind !== 'daytype') {
@@ -325,11 +385,15 @@ function importOrFail(
     tariff.validFrom === undefined ? ALWAYS_FROM : localDate(tariff.validFrom, '/tariff/validFrom');
 
   const warnings: ConversionFinding[] = [
-    {
-      code: 'PRICE_BASIS_FROM_CALLER',
-      category: 'ASSUMPTION',
-      detail: `The entry states no tax basis; ${priceBasis} is the caller's statement.`,
-    },
+    ...(fromCaller
+      ? [
+          {
+            code: 'PRICE_BASIS_FROM_CALLER',
+            category: 'ASSUMPTION' as const,
+            detail: `The entry states no tax basis; ${priceBasis} is the caller's statement.`,
+          },
+        ]
+      : []),
     // Every rate of the schema is a JSON number, and an entry always has an import rate.
     decimalFromJsonNumber('open-energy-tariffs', '/tariff'),
   ];
@@ -379,7 +443,12 @@ function importOrFail(
   const feedIn = feedInGroup(tariff, calendars, seasons ?? [], calendar, warnings);
   if (feedIn.group !== undefined) groups.push(feedIn.group);
 
-  const unmapped = [...feedIn.dropped, ...droppedFeatures(tariff), ...seasonVariant(id)];
+  const unmapped = [
+    ...feedIn.dropped,
+    ...droppedFeatures(tariff),
+    ...earlierPrices(entry.history, tariff.validFrom),
+    ...seasonVariant(id),
+  ];
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
 
@@ -388,25 +457,197 @@ function importOrFail(
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,
-    provider: { name: provider },
+    provider: planProvider,
     name,
     currency,
     timeZone,
     priceBasis,
     calendarReferences: calendar === undefined ? [] : [calendar.reference],
+    ...(energyMixes === undefined ? {} : { energyMixes }),
     ...(applicability === undefined ? {} : { applicability }),
     versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
   };
-  // An assumption that sets a price makes it PARTIAL (§12.3): the caller's tax
-  // basis decides what every rate means, and equal bounds paint a whole day.
+  // An assumption that sets a price makes it PARTIAL (§12.3): equal bounds
+  // paint a whole day, and default hours are not those of the customer.
   const pricedAssumption = warnings.some((w) => PRICE_SETTING_ASSUMPTIONS.has(w.code));
   const isPartial = unmapped.length > 0 || pricedAssumption || warnings.some(marksLoss);
   return withClassifiedWarnings(
     (details) => (isPartial ? partial(plan, unmapped, details) : lossless(plan, details)),
     warnings,
   );
+}
+
+/** The entry's own tax basis, or the caller's when the entry states none. */
+function priceBasisOf(
+  taxBasis: unknown,
+  fallback: PriceBasis | undefined,
+): { readonly priceBasis: PriceBasis; readonly fromCaller: boolean } {
+  if (taxBasis === 'mixed') {
+    fail(
+      ['PRICE_BASIS_MIXED', 'UNSUPPORTED_FEATURE'],
+      '/meta/taxBasis',
+      'Some prices or some taxes only are included, and a plan has one price basis.',
+    );
+  }
+  if (taxBasis !== undefined) {
+    const stated = TAX_BASIS.get(taxBasis);
+    if (stated !== undefined) return { priceBasis: stated, fromCaller: false };
+    fail(MALFORMED, '/meta/taxBasis', `Unknown meta.taxBasis ${JSON.stringify(taxBasis)}.`);
+  }
+  if (fallback === undefined || !PRICE_BASES.includes(fallback)) {
+    fail(
+      ['PRICE_BASIS_NOT_STATED', 'MISSING_DATA'],
+      '',
+      'The entry has no meta.taxBasis; the caller must state whether its rates include taxes ' +
+        '(options.priceBasis).',
+    );
+  }
+  return { priceBasis: fallback, fromCaller: true };
+}
+
+/** Upstream provider ids, `fr-edf` for `providers/FR/edf.json`. */
+const PROVIDER_ID = /^[a-z]{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
+/** The two halves of an official identifier, as common.schema.json has them. */
+const IDENTIFIER_SCHEME = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/;
+const IDENTIFIER_VALUE = /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
+
+/**
+ * The supplier of the entry, completed by its record. `name` stays the one the
+ * entry publishes, so a plan does not change name when the caller adds the
+ * record: the id tells that two names are one retailer.
+ */
+function providerOf(name: string, id: unknown, providerRecord: unknown): TariffPlanProvider {
+  if (id !== undefined && !(typeof id === 'string' && PROVIDER_ID.test(id))) {
+    fail(MALFORMED, '/meta/providerId', `${JSON.stringify(id)} is not a provider id.`);
+  }
+  const provider = { ...(id === undefined ? {} : { id }), name };
+  if (providerRecord === undefined) return provider;
+  const invalid = (path: string, detail: string) =>
+    fail(
+      ['INVALID_IMPORT_OPTION', 'UNMAPPED_FIELD'],
+      '',
+      `options.providerRecord${path} is not a record of this provider: ${detail}`,
+    );
+  try {
+    const source = record(providerRecord, '');
+    closed(source, PROVIDER_FIELDS, '');
+    text(source, 'name', '');
+    if (id === undefined || source.id !== id) {
+      invalid('/id', `the entry names ${JSON.stringify(id) ?? 'none'}.`);
+    }
+    const { country } = source;
+    if (country !== undefined && !(typeof country === 'string' && /^[A-Z]{2}$/.test(country))) {
+      fail(MALFORMED, '/country', `${JSON.stringify(country)} is not a country code.`);
+    }
+    const address = (field: 'website' | 'logo') =>
+      source[field] === undefined ? {} : { [field]: webAddress(source[field], `/${field}`) };
+    const identifiers = identifiersOf(source.identifiers);
+    const energyMixes = energyMixesOf(source.energyMixes, '/energyMixes');
+    return {
+      ...provider,
+      ...(source.legalName === undefined ? {} : { legalName: text(source, 'legalName', '') }),
+      ...(country === undefined ? {} : { country }),
+      ...address('website'),
+      ...address('logo'),
+      ...(identifiers === undefined ? {} : { identifiers }),
+      ...(energyMixes === undefined ? {} : { energyMixes }),
+    };
+  } catch (error) {
+    if (!(error instanceof UnsupportedInput) || error.finding.code === 'INVALID_IMPORT_OPTION') {
+      throw error;
+    }
+    return invalid(error.finding.path ?? '', error.finding.detail);
+  }
+}
+
+function identifiersOf(value: unknown): readonly OrganizationIdentifier[] | undefined {
+  if (value === undefined) return undefined;
+  const seen = new Set<string>();
+  const identifiers = optionalRecords(value, '/identifiers').map((item, index) => {
+    const path = `/identifiers/${index}`;
+    closed(item, ['scheme', 'value'], path);
+    const identifier = { scheme: text(item, 'scheme', path), value: text(item, 'value', path) };
+    const key = `${identifier.scheme} ${identifier.value}`;
+    if (
+      !IDENTIFIER_SCHEME.test(identifier.scheme) ||
+      !IDENTIFIER_VALUE.test(identifier.value) ||
+      seen.has(key)
+    ) {
+      fail(MALFORMED, path, `${key} is repeated, or not a scheme and a value without spaces.`);
+    }
+    seen.add(key);
+    return identifier;
+  });
+  if (identifiers.length === 0) fail(MALFORMED, '/identifiers', 'The list is empty.');
+  return identifiers;
+}
+
+/**
+ * The mixes of a plan, or of a provider record, in the same upstream shape
+ * (§4.8). `source` is the address a mix of a plan is read from when it names
+ * none: upstream leaves it out when it is `meta.sourceUrl`.
+ */
+function energyMixesOf(
+  value: unknown,
+  path: string,
+  source?: unknown,
+): readonly SupplierEnergyMix[] | undefined {
+  if (value === undefined) return undefined;
+  const defaultUri = isWebAddress(source) ? source : undefined;
+  const years = new Set<unknown>();
+  const mixes = optionalRecords(value, path).map((mix, index): SupplierEnergyMix => {
+    const at = `${path}/${index}`;
+    closed(mix, ENERGY_MIX_FIELDS, at);
+    const { year } = mix;
+    if (years.has(year)) {
+      fail(
+        MALFORMED,
+        at,
+        `A mix ${year === undefined ? 'without a year' : `of ${String(year)}`} is repeated.`,
+      );
+    }
+    years.add(year);
+    if (
+      year !== undefined &&
+      !(typeof year === 'number' && Number.isInteger(year) && year >= 1000 && year <= 9999)
+    ) {
+      fail(MALFORMED, `${at}/year`, `${JSON.stringify(year)} is not a year.`);
+    }
+    const uri =
+      mix.sourceUrl === undefined ? defaultUri : webAddress(mix.sourceUrl, `${at}/sourceUrl`);
+    const grams = (field: 'co2GramsPerKwh' | 'nuclearWasteGramsPerKwh') =>
+      mix[field] === undefined ? {} : { [field]: rate(mix[field], `${at}/${field}`) };
+    return {
+      ...(year === undefined ? {} : { year: String(year) }),
+      shares: sharesOf(mix.sources, `${at}/sources`),
+      ...grams('co2GramsPerKwh'),
+      ...grams('nuclearWasteGramsPerKwh'),
+      ...(uri === undefined ? {} : { uri }),
+    };
+  });
+  if (mixes.length === 0) fail(MALFORMED, path, 'The list is empty.');
+  return mixes;
+}
+
+function sharesOf(value: unknown, path: string): NonNullable<SupplierEnergyMix['shares']> {
+  const shares = new Map<EnergySource, DecimalString>();
+  optionalRecords(value, path).forEach((item, index) => {
+    const at = `${path}/${index}`;
+    closed(item, ['source', 'percentage'], at);
+    const source = ENERGY_SOURCE.get(item.source);
+    if (source === undefined || shares.has(source)) {
+      fail(MALFORMED, `${at}/source`, `${JSON.stringify(item.source)} is unknown or repeated.`);
+    }
+    const share = rate(item.percentage, `${at}/percentage`);
+    if (new Decimal(share).gt(100)) {
+      fail(MALFORMED, `${at}/percentage`, `${share} is above 100.`);
+    }
+    shares.set(source, share);
+  });
+  if (shares.size === 0) fail(MALFORMED, path, 'A mix lists at least one source.');
+  return Object.fromEntries(shares);
 }
 
 /** A declared day calendar and the pivot name of each of its values. */
@@ -566,6 +807,17 @@ function energyGroup(
 ): MappedStructure {
   const structure = record(value, side.path);
   closed(structure, RATE_STRUCTURE_FIELDS, side.path);
+  const { scheduleIsDefault } = structure;
+  if (
+    scheduleIsDefault !== undefined &&
+    (typeof scheduleIsDefault !== 'boolean' || structure.schedule === undefined)
+  ) {
+    fail(
+      MALFORMED,
+      `${side.path}/scheduleIsDefault`,
+      'scheduleIsDefault is not a boolean beside a schedule.',
+    );
+  }
   if (kind === 'flat') {
     if (structure.bands !== undefined || structure.schedule !== undefined) {
       fail(
@@ -594,6 +846,16 @@ function energyGroup(
       `${side.path}/flatRate`,
       `A ${kind} entry also carries a flat rate.`,
     );
+  }
+  if (scheduleIsDefault === true) {
+    warnings.push({
+      code: 'SCHEDULE_IS_DEFAULT',
+      category: 'ASSUMPTION',
+      path: `${side.path}/schedule`,
+      detail:
+        'The entry says that its hours are a default: those of a customer depend on the ' +
+        'connection, and may price the same hour otherwise.',
+    });
   }
   const bands = parseBands(side, structure.bands, seasonMonths(seasons));
   const seasonal = [...bands.values()].findIndex((band) => band.seasonRates.length > 0);
@@ -1167,6 +1429,31 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
   return dropped;
 }
 
+/**
+ * The prices that applied before the current ones. They are not carried yet: a
+ * day before `validFrom` has no price in the plan, never the current one.
+ */
+function earlierPrices(history: unknown, validFrom: unknown): UnmappedFeature[] {
+  if (optionalRecords(history, '/history').length === 0) return [];
+  if (validFrom === undefined) {
+    fail(
+      MALFORMED,
+      '/history',
+      'An entry with a history needs tariff.validFrom: without it, the current prices would ' +
+        'apply to the past as well.',
+    );
+  }
+  return [
+    {
+      code: 'OTHER',
+      category: 'UNSUPPORTED_FEATURE',
+      source: 'history',
+      path: '/history',
+      detail: 'Prices of earlier periods are not carried: this importer does not map them yet.',
+    },
+  ];
+}
+
 /** Whole `meta.id` tokens that name a season (not `winterthur`, `summerville`). */
 const SEASON_TOKENS: ReadonlySet<string> = new Set(['winter', 'summer']);
 
@@ -1269,6 +1556,17 @@ function isAbsoluteUri(value: string): boolean {
   return /^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$/.test(value) && URL.canParse(value);
 }
 
+function isWebAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^https?:\/\//.test(value) && isAbsoluteUri(value);
+}
+
+function webAddress(value: unknown, path: string): string {
+  if (!isWebAddress(value)) {
+    fail(MALFORMED, path, `${JSON.stringify(value)} is not an http or https address.`);
+  }
+  return value;
+}
+
 /** An RFC 3339 date-time with an offset that names a real instant. */
 function isInstant(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/.test(value)) {
@@ -1337,7 +1635,7 @@ const GRID_AREAS = [
 ] as const;
 
 /**
- * Where the entry says the plan is offered (§4.10). A restriction that no member
+ * Where and to whom the entry says the plan is offered (§4.10). A restriction that no member
  * of an area can state becomes an `OTHER` criterion, with a finding: left out,
  * the plan would pass for one offered in the whole country.
  */
@@ -1405,6 +1703,15 @@ function applicabilityOf(meta: Record<string, unknown>): {
     return [];
   });
 
+  const customerType = CUSTOMER_TYPE.get(meta.customerType);
+  if (meta.customerType !== undefined && customerType === undefined) {
+    fail(
+      MALFORMED,
+      '/meta/customerType',
+      `Unknown meta.customerType ${JSON.stringify(meta.customerType)}.`,
+    );
+  }
+
   const applicability: Applicability = {
     ...(known === undefined
       ? {}
@@ -1419,6 +1726,7 @@ function applicabilityOf(meta: Record<string, unknown>): {
             },
           ],
         }),
+    ...(customerType === undefined ? {} : { customerTypes: [customerType] }),
     ...(unmapped.length === 0
       ? {}
       : {

@@ -40,6 +40,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
     },
+    "energy-mix": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/energy-mix"]
+    },
     "exclusive-composition": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]

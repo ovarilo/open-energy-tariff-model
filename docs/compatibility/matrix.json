@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 11,
-        "passed": 11
+        "total": 12,
+        "passed": 12
       }
     },
     {
@@ -2173,8 +2173,10 @@
           ]
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/energy-mix"
+          ]
         },
         "importer/tariff-core": {
           "status": "NOT_EVALUATED",

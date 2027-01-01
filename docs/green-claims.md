@@ -20,13 +20,13 @@ Reported means a `DISPLAY_FIELD` finding, which does not lower the status.
 
 ## By source
 
-| Source               | What it states                                                                                                                                      | Import                                                                |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| OCPI 2.2.1           | `is_green_energy`, shares, impacts                                                                                                                  | All carried, see [ocpi-2.2.1.md](sources/ocpi-2.2.1.md)               |
-| Boncourant           | `offre_verte` and `part_verte_pct`, which its dataset page does not define                                                                          | `GREEN_SHARE_NOT_CARRIED`, see [boncourant.md](sources/boncourant.md) |
-| MyElectricalData     | No field; some offers are named "verte"                                                                                                             | Nothing to carry                                                      |
-| open-energy-tariffs  | No field in a tariff entry; shares and impacts of a supplier are [proposed](https://github.com/botts7/open-energy-tariffs/pull/128), without a flag | Nothing to carry yet                                                  |
-| Australian CDR plans | `greenPercentage`, "green power intrinsically included in the plan"                                                                                 | No importer                                                           |
+| Source               | What it states                                                             | Import                                                                                        |
+| -------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| OCPI 2.2.1           | `is_green_energy`, shares, impacts                                         | All carried, see [ocpi-2.2.1.md](sources/ocpi-2.2.1.md)                                       |
+| Boncourant           | `offre_verte` and `part_verte_pct`, which its dataset page does not define | `GREEN_SHARE_NOT_CARRIED`, see [boncourant.md](sources/boncourant.md)                         |
+| MyElectricalData     | No field; some offers are named "verte"                                    | Nothing to carry                                                                              |
+| open-energy-tariffs  | Shares and impacts, of a plan or of a supplier, without a flag             | `shares` and impacts, see [open-energy-tariffs.md](sources/open-energy-tariffs.md#energy-mix) |
+| Australian CDR plans | `greenPercentage`, "green power intrinsically included in the plan"        | No importer; open-energy-tariffs carries it as an `other-green` share                         |
 
 ## Why no member for the other claims
 

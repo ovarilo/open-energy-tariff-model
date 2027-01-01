@@ -46,8 +46,15 @@
   An option that contradicts them, prices with different rates and a rate OCPI cannot hold exactly
   are refused
   ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+- Read the tax basis that an open-energy-tariffs entry now states: it wins over the `priceBasis`
+  option, which is only needed for the entries that state none. A `mixed` basis is refused
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ### Added
+
+- Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
+  sells from the provider record given as `providerRecord`, with the company behind the brand
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).
 
 - Record the prices of an index, such as a day-ahead market price or a regulated tariff, in a new
   document, `price-index-snapshot`: the index with its zone, currency, unit and tax basis, the source,
@@ -238,6 +245,14 @@
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
   observations resolve it ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#day-calendars)).
+
+### Fixed
+
+- Import open-energy-tariffs entries again: the catalogue gained `providerId`, `customerType`,
+  `taxBasis`, `energyMixes`, `sourceSha256`, `scheduleIsDefault` and `history`, and every entry with
+  one of them was refused, 18,336 of 18,395 on 2027-01-01. Default hours and earlier prices, which a
+  plan cannot carry yet, make the import `PARTIAL`
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ## [0.1.0-alpha.2] - 2026-12-21
 
