@@ -36,7 +36,7 @@ The columns answer separate questions, and none stands for another:
 | Octopus Energy France offers for households | Winter and summer prices, single price or off-peak hours, fixed for two years | UNSUPPORTED | 2 of 8 | none | UNVERIFIED | NO_GO |
 | Octopus Energy France offers for households | Peak and off-peak prices fixed for two years (Go) | UNSUPPORTED | 2 of 7 | none | UNVERIFIED | NO_GO |
 | TotalEnergies offers for households | Price fixed for three years, single price or off-peak hours | UNSUPPORTED | 3 of 8 | none | UNVERIFIED | NO_GO |
-| TotalEnergies offers for households | Price indexed on the regulated tariff, with a fixed difference per kWh | UNSUPPORTED | 3 of 8 | none | UNVERIFIED | NO_GO |
+| TotalEnergies offers for households | Price indexed on the regulated tariff, with a fixed difference per kWh | PARTIAL | 3 of 8 | none | UNVERIFIED | NO_GO |
 | TotalEnergies offers for households | Three time bands for night charging | LOSSLESS | 1 of 6 | none | UNVERIFIED | NO_GO |
 
 ## Boncourant weekly survey of French offers
@@ -231,7 +231,7 @@ Blockers:
 | `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | complete (cre-base, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
 | `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-base, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
 | `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-base, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/base` |
-| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan (`tax-rates`) | PARTIAL | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ### Regulated tariff, peak and off-peak option
 
@@ -256,7 +256,7 @@ Blockers:
 | `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | complete (cre-hphc, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
 | `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-hphc, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
 | `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-hphc, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/peak-off-peak` |
-| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan (`tax-rates`) | PARTIAL | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ### Regulated tariff, Tempo option
 
@@ -283,7 +283,7 @@ Blockers:
 | `contracted-power`: One price row per subscribed power from 3 to 36 kVA | yes | complete (cre-tempo, cre-notice) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch`, `conversion/synthetic-base-6kva` |
 | `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-tempo, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
 | `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-tempo, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/tempo-day-start-and-version-change` |
-| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | Not carried: a plan states one basis, not the rates (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan (`tax-rates`) | PARTIAL | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ## EDF market offers for households (Zen)
 
@@ -382,7 +382,7 @@ Suppliers: EDF. Decision: **NO_GO**. The published prices resolve. The fixed ter
 Blockers:
 
 - semantics: price-term is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - semantics: customer-surcharges is UNSUPPORTED
 - evidence: energy-price: read as extracted text, so the layout of the price table is not checked
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
@@ -403,7 +403,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (fixed-grid) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grid amounts include tax | yes | incomplete (fixed-grid) | priceBasis TAX_INCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Energy price excluding tax fixed for three years; the grid is for new subscriptions | yes | complete (fixed-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `tax-pass-through`: The price excluding tax is guaranteed; a tax change reaches the customer at once | yes | complete (fixed-grid) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: The price excluding tax is guaranteed; a tax change reaches the customer at once | yes | complete (fixed-grid) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 | `customer-surcharges`: Annual surcharge for customers who produce and inject, and for some without a communicating meter | yes | complete (fixed-grid) | A fixed charge can be written, but not the condition on the customer | UNSUPPORTED | No condition on the customer or the meter. (#138) | - | - | - | - |
 
 ## ENGIE offers for households
@@ -433,7 +433,7 @@ Blockers:
 
 - semantics: indexed-price is PARTIAL
 - semantics: price-term is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: off-peak-discount: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
 - evidence: contracted-power: read as extracted text, so the layout of the price table is not checked
@@ -452,7 +452,7 @@ Blockers:
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (car-sheet) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `eligibility`: Reserved to owners of an electric or plug-in hybrid vehicle; proof may be asked | no | complete (car-sheet) | Not carried: it does not change the price of a holder, only who may subscribe | UNSUPPORTED | No applicability metadata. (#138) | - | - | - | - |
 | `price-term`: One-year term, prices may be revised at renewal | yes | complete (car-sheet) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `tax-pass-through`: The indexation is on prices before tax | yes | complete (car-sheet) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: The indexation is on prices before tax | yes | complete (car-sheet) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ### Supply, network and obligation prices stated and revised apart
 
@@ -515,7 +515,7 @@ Blockers:
 
 - semantics: price-term is UNSUPPORTED
 - semantics: conditional-credits is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: energy-price: read as extracted text, so the layout of the price table is not checked
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -535,7 +535,7 @@ Blockers:
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (classic-sheet, smart-sheet) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Price excluding tax fixed for one or two years, then increased by a stated amount per month and per kWh at renewal | yes | complete (classic-sheet, smart-sheet) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
 | `conditional-credits`: Bill credits after 12 and 24 months, or 24 and 36, if the contract is still active and at least 1,000 kWh are used per year | yes | complete (classic-sheet, smart-sheet) | Not carried: neither the credit nor its conditions | UNSUPPORTED | No credit, and no condition on contract age or annual consumption. (#208, #21) | - | - | - | - |
-| `tax-pass-through`: Tax, network tariff and levy changes are passed on without notice | yes | complete (classic-sheet, smart-sheet) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: Tax, network tariff and levy changes are passed on without notice | yes | complete (classic-sheet, smart-sheet) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ### Price indexed on the regulated tariff with a percentage discount for one year
 
@@ -549,7 +549,7 @@ Blockers:
 
 - semantics: indexed-price is PARTIAL
 - semantics: price-term is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: energy-price: read as extracted text, so the layout of the price table is not checked
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -569,7 +569,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (online-sheet) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (online-sheet) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: After one year the discount ends and the subscription rises by a stated amount | yes | complete (online-sheet) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `tax-pass-through`: The discount is on prices before tax | yes | complete (online-sheet) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: The discount is on prices before tax | yes | complete (online-sheet) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ## MyElectricalData price scrapers
 
@@ -791,7 +791,7 @@ Suppliers: Octopus Energy France. Decision: **NO_GO**. The seasons resolve every
 Blockers:
 
 - semantics: price-term is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: recurring-seasons: read as extracted text, so the layout of the price table is not checked
 - evidence: season-and-off-peak: read as extracted text, so the layout of the price table is not checked
 - evidence: off-peak-hours: who sets the hours is not stated
@@ -811,7 +811,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 | `referral-credit`: Credit for referring another customer, unlimited | no | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Not carried | UNSUPPORTED | No credit outside energy and subscription. | - | - | - | - |
 
 ### Peak and off-peak prices fixed for two years (Go)
@@ -825,7 +825,7 @@ Suppliers: Octopus Energy France. Decision: **NO_GO**. The published prices reso
 Blockers:
 
 - semantics: price-term is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: off-peak-hours: who sets the hours is not stated
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -843,7 +843,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (go-grid) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (go-grid) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews | yes | complete (go-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (go-grid) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (go-grid) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 | `referral-credit`: Credit for referring another customer, unlimited | no | complete (go-grid) | Not carried | UNSUPPORTED | No credit outside energy and subscription. | - | - | - | - |
 
 ## TotalEnergies offers for households
@@ -875,7 +875,7 @@ Suppliers: TotalEnergies. Decision: **NO_GO**. The published prices resolve. The
 Blockers:
 
 - semantics: price-term is UNSUPPORTED
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: energy-price: read as extracted text, so the layout of the price table is not checked
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -894,20 +894,20 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (fixed-grid) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grid amounts include tax | yes | incomplete (fixed-grid) | priceBasis TAX_INCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Energy price and subscription excluding tax fixed for three years from the start of supply, then renewed at prices announced one month before | yes | complete (fixed-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `tax-pass-through`: The price excluding tax is guaranteed; a tax change reaches the customer at once | yes | complete (fixed-grid) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: The price excluding tax is guaranteed; a tax change reaches the customer at once | yes | complete (fixed-grid) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ### Price indexed on the regulated tariff, with a fixed difference per kWh
 
 Suppliers: TotalEnergies. Decision: **NO_GO**. Each published grid resolves, but the next price follows from the regulated tariff and OETM has no relative price.
 
-- What OETM can carry: **UNSUPPORTED**
+- What OETM can carry: **PARTIAL**
 - Mechanisms with complete primary evidence: 3 of 8
 - Tested import of this source: none
 
 Blockers:
 
 - semantics: indexed-price is PARTIAL
-- semantics: tax-pass-through is UNSUPPORTED
+- semantics: tax-pass-through is PARTIAL
 - evidence: energy-price: read as extracted text, so the layout of the price table is not checked
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -926,7 +926,7 @@ Blockers:
 | `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (online-grid) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (online-grid) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grid amounts include tax | yes | incomplete (online-grid) | priceBasis TAX_INCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
-| `tax-pass-through`: The indexation is on prices before tax; a tax change applies to running contracts at once | yes | complete (verte-sheet, eco-sheet) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+| `tax-pass-through`: The indexation is on prices before tax; a tax change applies to running contracts at once | yes | complete (verte-sheet, eco-sheet) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21) | - | - | - | `resolution/composed-fr-supply-network-levies` |
 
 ### Three time bands for night charging
 

@@ -1,5 +1,5 @@
 import type { ScheduleInterval, ScheduleSubscription } from './resolved-schedule.ts';
-import type { PriceBasis } from './pivot-common.ts';
+import type { PriceBasis, PriceScopePart } from './pivot-common.ts';
 
 /**
  * Energy prices and subscription charges of a tariff resolved over a bounded period: the output of
@@ -13,6 +13,10 @@ export interface ResolvedSchedule {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /** Parts of the bill its plans cover together; absent when the plan states none. */
+  readonly priceScope?: readonly PriceScopePart[];
+  /** Plans added to `tariffId`, in the order they are added. */
+  readonly complementaryPlanIds?: readonly string[];
   /** Requested period as local instants, half-open. */
   readonly period: { readonly start: string; readonly end: string };
   /**

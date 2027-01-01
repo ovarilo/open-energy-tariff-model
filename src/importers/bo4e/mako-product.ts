@@ -263,14 +263,13 @@ export function importMakoProduct(
       'mako bills product prices net and adds VAT when it settles the invoice ' +
         '(crates/energy-billing/README.md:12): the plan is TAX_EXCLUDED.',
     );
-    findings.lose(
-      'OTHER',
-      'MISSING_DATA',
+    findings.warn(
+      'MAKO_SUPPLY_PRICES',
       '',
       'The product holds the supplier’s own prices only: billingd adds grid charges ' +
         '(Netznutzungsentgelt, Konzessionsabgabe) and electricity tax from other inputs ' +
-        '(crates/energy-billing/src/providers.rs:484-505), so a full price needs data the ' +
-        'product does not carry.',
+        '(crates/energy-billing/src/providers.rs:484-505). The plan states it covers SUPPLY; a ' +
+        'full price needs the plans of the other parts (RFC §7.6).',
     );
 
     const version: TariffPlanVersion = {
@@ -280,7 +279,7 @@ export function importMakoProduct(
     };
     const plan = buildPlan(
       header,
-      { timeZone: 'Europe/Berlin', priceBasis: 'TAX_EXCLUDED' },
+      { timeZone: 'Europe/Berlin', priceBasis: 'TAX_EXCLUDED', priceScope: ['SUPPLY'] },
       [version],
       {
         format: MAKO_PRODUCT_FORMAT,

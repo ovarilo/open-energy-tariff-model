@@ -29,6 +29,9 @@
     "priceBasis": {
       "$ref": "common.schema.json#/$defs/priceBasis"
     },
+    "priceScope": {
+      "$ref": "common.schema.json#/$defs/priceScope"
+    },
     "calendarReferences": {
       "type": "array",
       "items": {
@@ -246,6 +249,9 @@
         },
         "price": {
           "$ref": "common.schema.json#/$defs/price"
+        },
+        "vatRatePercent": {
+          "$ref": "common.schema.json#/$defs/vatRatePercent"
         },
         "period": {
           "$ref": "common.schema.json#/$defs/subscriptionPeriod"

@@ -115,8 +115,8 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   [docs/sources/gladys.md](sources/gladys.md). `nativeOcpiToTariffPlan` maps an OCPI 2.2.1
   tariff's ENERGY elements, in document order, to one `FIRST_MATCH` group, so the first matching
   element wins as in OCPI; an element under a restriction the pivot cannot evaluate keeps its
-  place with an unknown price. It reports what it cannot carry (other dimensions, session
-  restrictions, taxes, partial validity days, OCPI's free energy where no element applies) and
+  place with an unknown price. It reports what it cannot carry (other dimensions and their VAT rates, session
+  restrictions, partial validity days, OCPI's free energy where no element applies) and
   refuses a time zone that is not an IANA zone name (`src/importers/ocpi/mapping.ts`,
   [docs/sources/ocpi-2.2.1.md](sources/ocpi-2.2.1.md)). `importNativeOcpiTariff221`
   keeps a native tariff verbatim (`LOSSLESS`) for the passthrough export. The BO4E and
@@ -282,8 +282,8 @@ once. Consequences:
 - A gap makes the export `UNSUPPORTED` and names the first unresolved tariff day. Truncating
   `end_date_time` before the gap was rejected: a rating engine prices a session that starts inside the
   window in full, so the gap would be priced at zero.
-- OCPI prices exclude VAT. Tax-included sources are converted with an explicit VAT rate
-  (`price = TTC / (1 + rate)`); rounding to 4 decimals is reported as `PARTIAL` with the delta.
+- OCPI prices exclude VAT. Tax-included sources are converted with the VAT rate the plan states, or
+  else an explicit one (`price = TTC / (1 + rate)`), never an assumed one; rounding to 4 decimals is reported as `PARTIAL` with the delta.
   This is not CRE's HT price, which also excludes excise and CTA.
 - The schedule lists `SUBSCRIPTION` charges in `subscriptions`, apart from the energy intervals, as
   prices with the span they apply to. OCPI has no recurring charge: the exporter reports each one

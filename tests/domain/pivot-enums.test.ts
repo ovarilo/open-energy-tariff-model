@@ -22,6 +22,7 @@ import {
   type ObservationStatus,
   PRICE_BASES,
   PRICE_DIMENSIONS,
+  PRICE_SCOPE_PARTS,
   PRORATION_POLICIES,
   PUBLIC_HOLIDAY_STATUSES,
   type PriceBasis,
@@ -59,6 +60,7 @@ const schemaEnums = new Map([...schemas].flatMap(([file, schema]) => enumsOf(fil
 
 const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/priceBasis': PRICE_BASES,
+  'common.schema.json#/$defs/priceScope/items': PRICE_SCOPE_PARTS,
   'common.schema.json#/$defs/energyMix/properties/shares/propertyNames': ENERGY_SOURCES,
   'common.schema.json#/$defs/energyMix/properties/greenDeclaration': GREEN_DECLARATIONS,
   'common.schema.json#/$defs/licence/not': REFUSED_LICENCE_KEYWORDS,

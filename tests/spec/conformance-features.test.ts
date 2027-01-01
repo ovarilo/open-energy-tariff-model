@@ -131,7 +131,6 @@ describe('0.1 feature catalog', () => {
   test.each([
     ['dynamic-price-indexes', [26]],
     ['dst-boundary-rule', [71]],
-    ['tax-rates', [84]],
     ['ev-charging-profile', [85]],
     ['demand-charges', [88]],
     ['tiered-pricing', [89]],

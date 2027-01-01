@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-fr-levies",
+  "name": "synthetic-fr-levies",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["LEVIES"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-fr-levies@2025-02-01",
+      "effective": {
+        "from": "2025-02-01"
+      },
+      "componentGroups": [
+        {
+          "id": "excise",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "excise-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.03",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-fr-levies",
+    "licence": "CC0-1.0"
+  }
+}

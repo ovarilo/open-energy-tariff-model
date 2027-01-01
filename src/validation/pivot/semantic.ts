@@ -3,6 +3,7 @@ import type { Contract } from '../../domain/contract.ts';
 import type { ConversionReport } from '../../domain/conversion-report.ts';
 import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
+import { compositionViolations } from '../../domain/plan-composition.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
   contractTimeWindowRule,
@@ -43,6 +44,7 @@ import {
   losslessWithLossRule,
   scheduleCoverageRule,
   scheduleIntervalOrderRule,
+  schedulePlanRule,
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
 } from './semantic/report-schedule-rules.ts';
@@ -67,6 +69,11 @@ export {
 /** The documents to check; any subset may be given. */
 export interface PivotSemanticInput {
   readonly plan?: TariffPlan;
+  /**
+   * Plans used together with `plan` (§7.6). They are checked against it and
+   * the contract, not alone: validate each as a `plan` of its own.
+   */
+  readonly complementaryPlans?: readonly TariffPlan[];
   readonly contract?: Contract;
   readonly snapshot?: CalendarObservationSnapshotDocument;
   readonly publicHolidayCalendar?: PublicHolidayCalendar;
@@ -117,6 +124,7 @@ const DOCUMENT_RULES: {
     scheduleIntervalOrderRule,
     scheduleCoverageRule,
     scheduleSubscriptionRule,
+    schedulePlanRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };
@@ -141,6 +149,25 @@ const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
         : [],
   },
 ];
+
+/** Rules over plans used together, their violations in the contract or in a plan. */
+const compositionFindings = ({
+  plan,
+  contract,
+  complementaryPlans,
+}: PivotSemanticInput): SemanticFinding[] =>
+  plan === undefined || complementaryPlans === undefined
+    ? []
+    : [
+        ...complementaryPlans.flatMap((other) =>
+          contract === undefined
+            ? []
+            : subscribedPowerRule(contract, other).map((v) => toFinding('contract', v)),
+        ),
+        ...compositionViolations(plan, complementaryPlans, contract).map(
+          ({ document, ...violation }) => toFinding(document, violation),
+        ),
+      ];
 
 /** The findings of the rules of one kind of document; none when it is not given. */
 const checkDocument = <K extends PivotDocumentKind>(
@@ -178,5 +205,6 @@ export function validatePivotSemantics(
     ...CROSS_DOCUMENT_RULES.flatMap(({ document, run }) =>
       run(input).map((violation) => toFinding(document, violation)),
     ),
+    ...compositionFindings(input),
   ];
 }

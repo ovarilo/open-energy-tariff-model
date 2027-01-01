@@ -92,6 +92,7 @@ export type {
   PlanResolutionRequest,
   PlanResolutionResult,
   PriceBasis,
+  PriceScopePart,
   PriceComponent,
   PriceDimension,
   PriceIndexObservation,

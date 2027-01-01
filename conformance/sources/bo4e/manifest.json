@@ -164,9 +164,9 @@
       "id": "conversion/mako-product",
       "kind": "conversion",
       "category": "source-import",
-      "features": ["conversion-report"],
-      "specSections": ["12.2"],
-      "description": "A mako productd product holds the supplier's share only: billingd adds grid charges and electricity tax from other inputs, so the import is PARTIAL.",
+      "features": ["conversion-report", "price-scope"],
+      "specSections": ["9.5", "12.2"],
+      "description": "A mako productd product holds the supplier's share only: billingd adds grid charges and electricity tax from other inputs, so the plan states that it prices SUPPLY.",
       "input": {
         "document": "../../../fixtures/sources/bo4e/mako-product-strom.synthetic.json",
         "options": {
@@ -174,7 +174,7 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
           {
             "code": "MAKO_PRICES_IN_CENTS",
@@ -189,8 +189,8 @@
             "category": "ASSUMPTION"
           },
           {
-            "code": "OTHER",
-            "category": "MISSING_DATA"
+            "code": "MAKO_SUPPLY_PRICES",
+            "category": "ASSUMPTION"
           }
         ]
       }

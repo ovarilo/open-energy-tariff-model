@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { addDecimalStrings } from '../../src/domain/decimal-string.ts';
+import { addDecimalStrings, isPercentage } from '../../src/domain/decimal-string.ts';
 
 describe('addDecimalStrings', () => {
   test.each([
@@ -34,4 +34,14 @@ describe('addDecimalStrings', () => {
       expect(() => addDecimalStrings(terms)).toThrow(RangeError);
     },
   );
+});
+
+describe('isPercentage', () => {
+  test.each(['0', '5.5', '20', '99.99', '100', '100.0'])('accepts %s', (value) => {
+    expect(isPercentage(value)).toBe(true);
+  });
+
+  test.each(['', '-5', '100.1', '120', '1e1', '.5'])('refuses %j', (value) => {
+    expect(isPercentage(value)).toBe(false);
+  });
 });

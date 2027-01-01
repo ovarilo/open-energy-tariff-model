@@ -1,0 +1,6 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "synthetic-dk-supply",
+  "complementaryPlanIds": ["synthetic-dk-metering"],
+  "parameters": {}
+}

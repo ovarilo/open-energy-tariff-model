@@ -23,8 +23,33 @@
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 
+- Import the `vat` of an OCPI energy price as `vatRatePercent` instead of reporting it: such a tariff
+  can now be `LOSSLESS`. `TAXES` remains for the rates of components that are not carried
+  ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+- Import a mako product as `LOSSLESS` when nothing else is lost: the plan states that it prices
+  `SUPPLY` only, with a `MAKO_SUPPLY_PRICES` assumption instead of a `MISSING_DATA` finding
+  ([#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)).
+- Make the `vatRatePercent` option of `exportOcpiTariff221` optional when the prices state their rate.
+  An option that contradicts them and prices with different rates are refused
+  ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+
 ### Added
 
+- Add the prices of a supplier, a network operator and the state: a contract names the
+  `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
+  Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
+  Plans that differ in currency, time zone or price basis, or that price the same part twice, are
+  refused (ETP-SEM-033 to ETP-SEM-036, RFC §7.6,
+  [ADR 0008](docs/adr/0008-price-scope-and-plan-composition.md),
+  [#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)). A consumer of an earlier
+  revision refuses documents that use this member or the two below.
+- Say which parts of the bill a plan prices: `priceScope` lists `SUPPLY`, `TRANSMISSION`,
+  `DISTRIBUTION`, `METERING` and `LEVIES`, and an absent one is unknown, not the whole bill. The
+  OCPI export reports the parts that are missing as `PRICE_SCOPE` (RFC §9.5,
+  [#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)).
+- State the VAT rate of a price: `vatRatePercent` on a price component, kept in the schedule for each
+  contribution and subscription. No price is converted, and an absent rate is not zero (RFC §9.3,
+  [#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is

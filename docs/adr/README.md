@@ -31,3 +31,4 @@ rule, a licence, a normative source) and is not obvious from the code.
 | [0005](0005-etp-revision-changelog-and-tag.md)        | One changelog and one version for the package and ETP revisions    | Accepted (experimental phase) |
 | [0006](0006-rename-etp-to-oetm.md)                    | Rename ETP to OETM, identifiers unchanged                          | Accepted (experimental phase) |
 | [0007](0007-serve-schemas-at-their-id.md)             | Serve the JSON Schemas at their `$id` from GitHub Pages            | Accepted (experimental phase) |
+| [0008](0008-price-scope-and-plan-composition.md)      | Price scope, composed plans and stated VAT rates                   | Accepted (experimental phase) |

@@ -1,0 +1,42 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-metering",
+  "name": "synthetic-dk-metering",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["METERING"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-metering@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "meter",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "meter-fee",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "120.00",
+                  "vatRatePercent": "25",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-metering",
+    "licence": "CC0-1.0"
+  }
+}

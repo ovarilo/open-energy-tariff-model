@@ -1,7 +1,9 @@
 import {
   nativeOcpiPrice,
+  nativeOcpiVat,
   OCPI_PRICE_MAX_FRACTION_DIGITS,
   OCPI_PRICE_MAX_INTEGER_DIGITS,
+  type NativeOcpiVat,
 } from './price.ts';
 import {
   marksLoss,
@@ -107,6 +109,8 @@ export function nativeOcpiToTariffPlan(
   const unmapped: UnmappedFeature[] = [];
   const warnings: ConversionFinding[] = [];
   const elements: TariffElement[] = [];
+  /** VAT rates of components the plan does not carry, or that are no percentage. */
+  const droppedVatRates = new Set<string>();
 
   const timeZone = ianaTimeZone(options.timeZone);
   if (timeZone === undefined) {
@@ -164,10 +168,16 @@ export function nativeOcpiToTariffPlan(
       );
     }
 
-    const energy: { readonly j: number; readonly price: string | undefined }[] = [];
+    const energy: {
+      readonly j: number;
+      readonly price: string | undefined;
+      readonly vat: NativeOcpiVat | undefined;
+    }[] = [];
     element.price_components.forEach((component, j) => {
+      const vat = nativeOcpiVat(native, i, j);
       const path = `elements[${i}].price_components[${j}]`;
       if (component.type !== 'ENERGY') {
+        if (vat !== undefined) droppedVatRates.add(vat.lexeme);
         unmapped.push({
           code: 'NON_ENERGY_DIMENSION',
           source: path,
@@ -207,7 +217,7 @@ export function nativeOcpiToTariffPlan(
           decimalFromJsonNumber('OCPI', jsonPointer('elements', i, 'price_components', j, 'price')),
         );
       }
-      energy.push({ j, price });
+      energy.push({ j, price, vat });
     });
     // A FLAT-only (or TIME-only…) element is no ENERGY candidate, in OCPI as in the pivot.
     const [first] = energy;
@@ -222,10 +232,15 @@ export function nativeOcpiToTariffPlan(
         detail: `Element ${i} has ${energy.length} ENERGY price components and OCPI does not say which one applies; the element is mapped with an unknown price`,
       });
     }
+    const vat = energy.length === 1 ? first.vat?.ratePercent : undefined;
+    for (const { vat: stated } of energy) {
+      if (stated !== undefined && vat === undefined) droppedVatRates.add(stated.lexeme);
+    }
     const price: PriceValue = evaluable ? (first.price ?? null) : null;
     const candidates = candidatesOf(
       `elements[${i}].price_components[${first.j}]`,
       price,
+      vat,
       days === 'UNDEFINED' ? undefined : days,
       window === 'UNDEFINED' ? undefined : window,
     );
@@ -257,21 +272,12 @@ export function nativeOcpiToTariffPlan(
     });
   }
 
-  const vatRates = [
-    ...new Set(
-      tariff.elements.flatMap((element) =>
-        element.price_components.flatMap((component) =>
-          component.vat === undefined ? [] : [component.vat],
-        ),
-      ),
-    ),
-  ];
-  if (vatRates.length > 0) {
+  if (droppedVatRates.size > 0) {
     // Spread over every component: a JSON Pointer cannot name them all.
     unmapped.push({
       code: 'TAXES',
       source: 'elements[*].price_components[*].vat',
-      detail: `VAT rates ${vatRates.map((rate) => `${rate} %`).join(', ')} are dropped; prices are mapped excluding VAT`,
+      detail: `VAT rates ${[...droppedVatRates].map((rate) => `${rate} %`).join(', ')} are dropped: they belong to components that are not carried, or are not between 0 and 100 %`,
       category: 'UNMAPPED_FIELD',
     });
   }
@@ -420,6 +426,7 @@ function nextDays(days: readonly DayOfWeek[]): readonly DayOfWeek[] {
 function candidatesOf(
   id: string,
   price: PriceValue,
+  vatRatePercent: string | undefined,
   days: readonly DayOfWeek[] | undefined,
   window: TimeWindow | undefined,
 ): { readonly elements: readonly TariffElement[]; readonly ambiguousAfterMidnight: boolean } {
@@ -436,7 +443,13 @@ function candidatesOf(
     return {
       id: `${id}${suffix}`,
       ...(Object.keys(conditions).length === 0 ? {} : { conditions }),
-      priceComponents: [{ dimension: 'ENERGY', price: elementPrice }],
+      priceComponents: [
+        {
+          dimension: 'ENERGY',
+          price: elementPrice,
+          ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
+        },
+      ],
     };
   };
   if (window === undefined || window.end >= window.start) {

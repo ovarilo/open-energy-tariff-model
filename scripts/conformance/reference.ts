@@ -89,10 +89,19 @@ export function referenceImplementation(
       });
       return [...new Set(findings.map((f) => f.code))];
     },
-    resolve({ tariffPlan, contract, observations, publicHolidayCalendars, period, consumer }) {
+    resolve({
+      tariffPlan,
+      contract,
+      complementaryPlans,
+      observations,
+      publicHolidayCalendars,
+      period,
+      consumer,
+    }) {
       const result = resolvePlan({
         plan: typed('tariff-plan', tariffPlan),
         ...(contract === undefined ? {} : { contract: typed('contract', contract) }),
+        complementaryPlans: complementaryPlans.map((p) => typed('tariff-plan', p)),
         observations: observations.map((o) => typed('calendar-observation-snapshot', o)),
         publicHolidayCalendars: publicHolidayCalendars.map((c) =>
           typed('public-holiday-calendar', c),

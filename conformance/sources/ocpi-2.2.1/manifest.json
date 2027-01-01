@@ -498,8 +498,8 @@
       "kind": "conversion",
       "category": "source-import",
       "features": ["tax-rates", "conversion-report"],
-      "specSections": ["9.3", "12.2"],
-      "description": "One energy component carries a 20 % VAT rate: the price stays excluding VAT and the rate is reported as unmapped, without a path.",
+      "specSections": ["9.3", "12.3"],
+      "description": "One energy component carries a 20 % VAT rate: the price stays excluding VAT and its component states the rate.",
       "input": {
         "document": "tariffs/vat-rate-present.json",
         "options": {
@@ -508,18 +508,15 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "TAXES",
-            "category": "UNMAPPED_FIELD"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
             "path": "/last_updated"
           }
-        ]
+        ],
+        "output": "plans/vat-rate-present.json"
       }
     },
     {
@@ -552,8 +549,8 @@
       "kind": "conversion",
       "category": "source-import",
       "features": ["tax-rates", "conversion-report"],
-      "specSections": ["9.3", "12.2"],
-      "description": "An explicit 0 % VAT rate is a fact the plan cannot carry, unlike an absent rate: it is reported like any other rate.",
+      "specSections": ["9.3", "12.3"],
+      "description": "An explicit 0 % VAT rate is a stated rate, unlike an absent one.",
       "input": {
         "document": "tariffs/vat-rate-zero.json",
         "options": {
@@ -562,18 +559,15 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "TAXES",
-            "category": "UNMAPPED_FIELD"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
             "path": "/last_updated"
           }
-        ]
+        ],
+        "output": "plans/vat-rate-zero.json"
       }
     },
     {
@@ -581,8 +575,8 @@
       "kind": "conversion",
       "category": "source-import",
       "features": ["tax-rates", "conversion-report"],
-      "specSections": ["9.3", "12.2"],
-      "description": "Two energy elements carry different VAT rates: one finding without a path covers every rate.",
+      "specSections": ["9.3", "12.3"],
+      "description": "Two energy elements carry different VAT rates: each component keeps its own.",
       "input": {
         "document": "tariffs/vat-rate-different.json",
         "options": {
@@ -591,18 +585,15 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "TAXES",
-            "category": "UNMAPPED_FIELD"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
             "path": "/last_updated"
           }
-        ]
+        ],
+        "output": "plans/vat-rate-different.json"
       }
     },
     {

@@ -300,6 +300,14 @@
       "issues": []
     },
     {
+      "id": "plan-composition",
+      "title": "Plans of several parties added for one delivery point",
+      "category": "component-composition",
+      "specSections": ["5", "7.6"],
+      "specStatus": "SPECIFIED",
+      "issues": [133]
+    },
+    {
       "id": "plan-versions",
       "title": "Plan versions",
       "category": "structural-validation",
@@ -314,6 +322,14 @@
       "specSections": ["4.7"],
       "specStatus": "SPECIFIED",
       "issues": []
+    },
+    {
+      "id": "price-scope",
+      "title": "Parts of the bill a plan prices",
+      "category": "monetary-semantics",
+      "specSections": ["4.1", "9.5"],
+      "specStatus": "SPECIFIED",
+      "issues": [133]
     },
     {
       "id": "provisional-observation",
@@ -462,10 +478,10 @@
     },
     {
       "id": "tax-rates",
-      "title": "Tax rates and tax components",
+      "title": "VAT rates stated by the source",
       "category": "monetary-semantics",
-      "specSections": ["9.3"],
-      "specStatus": "NOT_SPECIFIED",
+      "specSections": ["4.7", "9.3"],
+      "specStatus": "SPECIFIED",
       "issues": [84]
     },
     {

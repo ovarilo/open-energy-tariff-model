@@ -2,6 +2,7 @@ import type {
   DecimalString,
   LocalDate,
   PriceBasis,
+  PriceScopePart,
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
@@ -35,6 +36,10 @@ export interface ResolvedScheduleDocument {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /** Parts of the bill its plans cover together (§9.5); absent when the plan states none. */
+  readonly priceScope?: readonly PriceScopePart[];
+  /** Plans added to the resolved one, in the order they are added (§7.6). */
+  readonly complementaryPlanIds?: readonly string[];
   /** Requested period as zoned date-times, half-open. */
   readonly period: { readonly start: string; readonly end: string };
   /** Priced intervals, ordered by start, each within one local date. */
@@ -73,6 +78,11 @@ export interface IntervalContribution {
   readonly groupId: string;
   readonly elementId: string;
   readonly price: DecimalString;
+  /** VAT rate the element states for this price, if any. */
+  readonly vatRatePercent?: DecimalString;
+  /** The complementary plan and version of the element; both absent for the resolved plan. */
+  readonly tariffId?: string;
+  readonly versionId?: string;
 }
 
 /**
@@ -80,11 +90,15 @@ export interface IntervalContribution {
  * amount due: how much a bill charges for the span is computed elsewhere.
  */
 export interface ScheduleSubscription {
+  /** The complementary plan that makes the charge; absent for the resolved plan. */
+  readonly tariffId?: string;
   readonly versionId: string;
   readonly groupId: string;
   readonly elementId: string;
   /** Price per `period`, in the schedule's currency and price basis; `null` when unknown. */
   readonly price: PriceValue;
+  /** VAT rate the element states for this price, if any. */
+  readonly vatRatePercent?: DecimalString;
   readonly period: SubscriptionPeriod;
   /** Absent when the plan does not state it. */
   readonly proration?: ProrationPolicy;

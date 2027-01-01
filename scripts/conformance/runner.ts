@@ -38,6 +38,7 @@ export interface Consumer {
 export interface ResolutionInput {
   readonly tariffPlan: unknown;
   readonly contract?: unknown;
+  readonly complementaryPlans: readonly unknown[];
   readonly observations: readonly unknown[];
   readonly publicHolidayCalendars: readonly unknown[];
   readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
@@ -313,6 +314,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
   const input = c['input'] as {
     readonly tariffPlan: string;
     readonly contract?: string;
+    readonly complementaryPlans?: readonly string[];
     readonly observations: readonly string[];
     readonly publicHolidayCalendars?: readonly string[];
     readonly period: ResolutionInput['period'];
@@ -323,6 +325,9 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     ...(input.contract === undefined
       ? {}
       : { contract: load(context, 'contract', input.contract) }),
+    complementaryPlans: (input.complementaryPlans ?? []).map((p) =>
+      load(context, 'tariff-plan', p),
+    ),
     observations: input.observations.map((p) => load(context, 'calendar-observation-snapshot', p)),
     publicHolidayCalendars: (input.publicHolidayCalendars ?? []).map((p) =>
       load(context, 'public-holiday-calendar', p),

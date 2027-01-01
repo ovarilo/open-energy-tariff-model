@@ -1,0 +1,138 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-fr-supply/6kVA",
+  "name": "synthetic-fr-supply/6kVA",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-fr-supply/6kVA@2025-02-01",
+      "effective": {
+        "from": "2025-02-01",
+        "to": "2025-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-peak",
+              "conditions": {
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1000",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "energy-off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0800",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "4.00",
+                  "vatRatePercent": "5.5",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-fr-supply/6kVA@2025-08-01",
+      "effective": {
+        "from": "2025-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-peak",
+              "conditions": {
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1000",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "energy-off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0800",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "4.00",
+                  "vatRatePercent": "20",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-fr-supply/6kVA",
+    "licence": "CC0-1.0"
+  }
+}

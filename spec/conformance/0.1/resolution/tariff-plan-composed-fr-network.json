@@ -1,0 +1,282 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-fr-network/6kVA",
+  "name": "synthetic-fr-network/6kVA",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["TRANSMISSION", "DISTRIBUTION", "METERING"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-fr-network/6kVA@2024-11-01",
+      "effective": {
+        "from": "2024-11-01",
+        "to": "2025-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "withdrawal",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "winter-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.070",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "winter-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.040",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "summer-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.020",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "summer-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.010",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "management",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.00",
+                  "vatRatePercent": "5.5",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "metering",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "20.00",
+                  "vatRatePercent": "5.5",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "power",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "60.00",
+                  "vatRatePercent": "5.5",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-fr-network/6kVA@2025-08-01",
+      "effective": {
+        "from": "2025-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "withdrawal",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "winter-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.072",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "winter-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.042",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "summer-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.021",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "summer-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.011",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "management",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "16.00",
+                  "vatRatePercent": "20",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "metering",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "21.00",
+                  "vatRatePercent": "20",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "power",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "63.00",
+                  "vatRatePercent": "20",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-fr-network/6kVA",
+    "licence": "CC0-1.0"
+  }
+}

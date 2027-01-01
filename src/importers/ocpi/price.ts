@@ -1,4 +1,5 @@
 import { Decimal } from 'decimal.js';
+import { isPercentage } from '../../domain/decimal-string.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 
@@ -64,4 +65,32 @@ export function nativeOcpiPrice(
   const lexeme =
     sourced ?? String(native.tariff.elements[element]!.price_components[component]!.price);
   return { price: ocpiPriceAtDeclaredScale(lexeme), lexeme };
+}
+
+/** A component's `vat`, when it has one. */
+export interface NativeOcpiVat {
+  /** The rate as an OETM percentage; `undefined` when it is not one (RFC §9.3). */
+  readonly ratePercent: string | undefined;
+  /** The text the rate was read from: its source lexeme, or `String(number)`. */
+  readonly lexeme: string;
+}
+
+/** The `vat` of a price component, read as {@link nativeOcpiPrice} reads its price. */
+export function nativeOcpiVat(
+  native: NativeOcpiTariff221,
+  element: number,
+  component: number,
+): NativeOcpiVat | undefined {
+  const { vat } = native.tariff.elements[element]!.price_components[component]!;
+  if (vat === undefined) return undefined;
+  const lexeme =
+    native.source?.numberLexemes.get(
+      jsonPointer('elements', element, 'price_components', component, 'vat'),
+    ) ?? String(vat);
+  const value = new Decimal(lexeme);
+  // Bounded before it is written out, like a price.
+  const isBounded =
+    value.isFinite() && value.lte(100) && value.decimalPlaces() <= OCPI_PRICE_MAX_FRACTION_DIGITS;
+  const text = isBounded && !value.isNegative() ? value.toFixed() : '';
+  return { ratePercent: value.isZero() ? '0' : isPercentage(text) ? text : undefined, lexeme };
 }

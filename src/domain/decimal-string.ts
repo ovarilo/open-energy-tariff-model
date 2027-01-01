@@ -11,6 +11,10 @@ const DECIMAL = /^(-?)(\d+)(?:\.(\d+))?$/;
 /** Whether a price is written in the decimal grammar of the specification (§3.2). */
 export const isDecimalString = (value: string): boolean => DECIMAL.test(value);
 
+/** Whether a value is a percentage from 0 to 100, as the `percentage` of the common schema. */
+export const isPercentage = (value: string): boolean =>
+  /^(?:[0-9]{1,2}(?:\.[0-9]+)?|100(?:\.0+)?)$/.test(value);
+
 /**
  * The exact sum of decimal strings, written with the largest number of
  * fractional digits among its terms and never rounded (specification §9.2):

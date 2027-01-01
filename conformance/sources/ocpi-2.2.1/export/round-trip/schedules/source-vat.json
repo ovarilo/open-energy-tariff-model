@@ -21,7 +21,8 @@
         {
           "groupId": "energy-group",
           "elementId": "elements[0].price_components[0]",
-          "price": "0.2500"
+          "price": "0.2500",
+          "vatRatePercent": "20"
         }
       ]
     }

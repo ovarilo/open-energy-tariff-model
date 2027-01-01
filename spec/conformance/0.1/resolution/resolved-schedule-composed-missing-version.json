@@ -1,0 +1,137 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-dk-supply",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY", "DISTRIBUTION", "METERING"],
+  "complementaryPlanIds": ["synthetic-dk-distribution"],
+  "period": {
+    "start": "2026-03-31T00:00:00+02:00[Europe/Copenhagen]",
+    "end": "2026-04-02T00:00:00+02:00[Europe/Copenhagen]"
+  },
+  "intervals": [
+    {
+      "date": "2026-03-31",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-03-31T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-03-31T06:00:00+02:00[Europe/Copenhagen]",
+      "pricePerKwh": "0.70",
+      "versionId": "synthetic-dk-supply@2026-03-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "supply-energy",
+          "price": "0.60",
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "low",
+          "price": "0.10",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-distribution",
+          "versionId": "synthetic-dk-distribution@2025-10-01"
+        }
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "startTime": "06:00",
+      "endTime": "17:00",
+      "start": "2026-03-31T06:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-03-31T17:00:00+02:00[Europe/Copenhagen]",
+      "pricePerKwh": "0.90",
+      "versionId": "synthetic-dk-supply@2026-03-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "supply-energy",
+          "price": "0.60",
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "high",
+          "price": "0.30",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-distribution",
+          "versionId": "synthetic-dk-distribution@2025-10-01"
+        }
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "startTime": "17:00",
+      "endTime": "21:00",
+      "start": "2026-03-31T17:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-03-31T21:00:00+02:00[Europe/Copenhagen]",
+      "pricePerKwh": "1.50",
+      "versionId": "synthetic-dk-supply@2026-03-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "supply-energy",
+          "price": "0.60",
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "peak",
+          "price": "0.90",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-distribution",
+          "versionId": "synthetic-dk-distribution@2025-10-01"
+        }
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2026-03-31T21:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Copenhagen]",
+      "pricePerKwh": "0.90",
+      "versionId": "synthetic-dk-supply@2026-03-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "supply-energy",
+          "price": "0.60",
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "high",
+          "price": "0.30",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-distribution",
+          "versionId": "synthetic-dk-distribution@2025-10-01"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["synthetic-dk-supply@2026-03-01"],
+  "subscriptions": [
+    {
+      "tariffId": "synthetic-dk-distribution",
+      "versionId": "synthetic-dk-distribution@2025-10-01",
+      "groupId": "grid-subscription",
+      "elementId": "grid-subscription",
+      "price": "50.00",
+      "vatRatePercent": "25",
+      "period": "MONTH",
+      "start": "2026-03-31T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Copenhagen]"
+    }
+  ],
+  "gaps": [
+    {
+      "reason": "NO_EFFECTIVE_VERSION",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Copenhagen]",
+      "detail": "Tariff day 2026-04-01: No version of synthetic-dk-distribution is effective on 2026-04-01."
+    }
+  ]
+}

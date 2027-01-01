@@ -899,8 +899,8 @@
       "kind": "round-trip",
       "category": "round-trip",
       "features": ["tax-rates"],
-      "specSections": ["9.3", "12.2"],
-      "description": "The source vat is not carried by the plan; the vat written on export comes from the export options, so only the price excluding VAT goes round.",
+      "specSections": ["9.3", "12.3"],
+      "description": "The source vat is carried by the plan and written back without any export option.",
       "via": "semantic",
       "input": {
         "document": "round-trip/tariffs/source-vat.json",
@@ -916,17 +916,12 @@
           "countryCode": "FR",
           "partyId": "EXA",
           "tariffId": "export-case",
-          "lastUpdated": "2026-07-01T00:00:00Z",
-          "vatRatePercent": "20"
+          "lastUpdated": "2026-07-01T00:00:00Z"
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "TAXES",
-            "category": "UNMAPPED_FIELD"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION"
@@ -1681,6 +1676,149 @@
           }
         ],
         "output": "expected/energy-mix-year.json"
+      }
+    },
+    {
+      "id": "export/stated-vat-rate",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["tax-rates", "plan-composition"],
+      "specSections": ["7.5", "7.6", "9.3"],
+      "description": "Supply, network and levy prices of three plans, all stating the same VAT rate: the sum is exported with that rate and no option is needed. The fixed charges of both plans are reported.",
+      "input": {
+        "document": "schedules/composed.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/0"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/1"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/2"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/3"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/4"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/5"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/6"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/7"
+          }
+        ],
+        "output": "expected/stated-vat-rate.json"
+      }
+    },
+    {
+      "id": "export/vat-rate-mixed",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["tax-rates", "source-refusal"],
+      "specSections": ["9.3"],
+      "description": "Two prices of one sum taxed at different rates: no single rate is true, so the export is refused.",
+      "input": {
+        "document": "schedules/vat-rate-mixed.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "VAT_RATE_MIXED",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "export/vat-rate-not-stated",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["tax-rates", "source-refusal"],
+      "specSections": ["9.3"],
+      "description": "Neither the schedule nor the caller states a VAT rate: the export is refused, no rate is assumed.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "VAT_RATE_NOT_STATED",
+            "category": "MISSING_DATA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "export/supply-only",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["price-scope"],
+      "specSections": ["9.5"],
+      "description": "A supply-only price is exported with a finding that names the parts it leaves out.",
+      "input": {
+        "document": "schedules/supply-only.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_SCOPE",
+            "category": "MISSING_DATA",
+            "path": "/priceScope"
+          }
+        ],
+        "output": "expected/supply-only.json"
       }
     }
   ]

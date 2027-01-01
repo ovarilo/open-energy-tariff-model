@@ -224,13 +224,13 @@ describe('nativeOcpiToTariffPlan', () => {
                     { start: '00:00', end: '06:00' },
                   ],
                 },
-                priceComponents: [{ dimension: 'ENERGY', price: '0.2500' }],
+                priceComponents: [{ dimension: 'ENERGY', price: '0.2500', vatRatePercent: '20' }],
               },
               {
                 // min_kwh cannot be evaluated: unknown price, never a later element's.
                 id: 'elements[2].price_components[0]',
                 conditions: { daysOfWeek: ['SATURDAY', 'SUNDAY'] },
-                priceComponents: [{ dimension: 'ENERGY', price: null }],
+                priceComponents: [{ dimension: 'ENERGY', price: null, vatRatePercent: '20' }],
               },
               {
                 id: 'elements[3].price_components[0]',
@@ -245,7 +245,7 @@ describe('nativeOcpiToTariffPlan', () => {
                     'SUNDAY',
                   ],
                 },
-                priceComponents: [{ dimension: 'ENERGY', price: null }],
+                priceComponents: [{ dimension: 'ENERGY', price: null, vatRatePercent: '20' }],
               },
             ],
           },
@@ -458,4 +458,59 @@ describe('impossible OCPI DateTime values', () => {
       expect(findingsOf(result)).toEqual([['OCPI_SCHEMA_INVALID', 'UNMAPPED_FIELD', `/${field}`]]);
     },
   );
+});
+
+describe('nativeOcpiToTariffPlan: VAT rates (RFC §9.3)', () => {
+  const converted = (...vats: readonly (number | undefined)[]) =>
+    nativeOcpiToTariffPlan(
+      imported({
+        country_code: 'FR',
+        party_id: 'OVA',
+        id: 'VAT',
+        currency: 'EUR',
+        start_date_time: '2026-03-28T23:00:00Z',
+        elements: [
+          {
+            price_components: vats.map((vat) => ({
+              type: 'ENERGY',
+              price: 0.3,
+              ...(vat === undefined ? {} : { vat }),
+              step_size: 1,
+            })),
+          },
+        ],
+        last_updated: '2026-11-30T00:00:00Z',
+      }),
+      { timeZone: 'Europe/Paris', offer: 'VAT' },
+    );
+  const component = (result: ReturnType<typeof converted>) =>
+    result.data?.versions[0]?.componentGroups[0]?.elements[0]?.priceComponents[0];
+  const taxes = (result: ReturnType<typeof converted>) =>
+    result.unmappedFeatures.find(({ code }) => code === 'TAXES')?.detail;
+
+  test.each([
+    [0, '0'],
+    [5.5, '5.5'],
+    [100, '100'],
+  ])('carries %d %% and reports nothing', (vat, vatRatePercent) => {
+    const result = converted(vat);
+    expect(result.status).toBe('LOSSLESS');
+    expect(component(result)).toMatchObject({ price: '0.3000', vatRatePercent });
+  });
+
+  test('leaves an absent rate out', () => {
+    expect(component(converted(undefined))).not.toHaveProperty('vatRatePercent');
+  });
+
+  test('reports a rate above 100 %, which is no percentage', () => {
+    const result = converted(120);
+    expect(component(result)).not.toHaveProperty('vatRatePercent');
+    expect(taxes(result)).toContain('120 %');
+  });
+
+  test('chooses no rate when OCPI does not say which component applies', () => {
+    const result = converted(5.5, 20);
+    expect(component(result)).toEqual({ dimension: 'ENERGY', price: null });
+    expect(taxes(result)).toContain('5.5 %, 20 %');
+  });
 });

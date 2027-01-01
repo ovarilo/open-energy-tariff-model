@@ -3,6 +3,7 @@ import type {
   LocalDate,
   LocalTime,
   PriceBasis,
+  PriceScopePart,
   PriceValue,
   SpecVersion,
   TariffPlanProvenance,
@@ -68,6 +69,8 @@ export interface TariffPlan {
   /** IANA zone in which every local date and time of the plan is expressed. */
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /** Parts of the bill the plan prices in full, VAT apart; absent when unknown, never all by default (§9.5). */
+  readonly priceScope?: readonly PriceScopePart[];
   readonly calendarReferences: readonly CalendarReference[];
   /** The public holiday calendar its `publicHoliday` conditions read (§4.1). */
   readonly publicHolidayCalendarId?: string;
@@ -206,14 +209,20 @@ export interface TariffConditions {
 
 export type PriceComponent = EnergyPriceComponent | SubscriptionPriceComponent;
 
+/** What every component may state of its VAT (§9.3). */
+interface VatRated {
+  /** Percentage from 0 to 100; absent when the source does not state it, which is not `"0"`. */
+  readonly vatRatePercent?: DecimalString;
+}
+
 /** Price per kWh of measured active energy consumed. */
-export interface EnergyPriceComponent {
+export interface EnergyPriceComponent extends VatRated {
   readonly dimension: 'ENERGY';
   readonly price: PriceValue;
 }
 
 /** Price per subscription period (§4.7). */
-export interface SubscriptionPriceComponent {
+export interface SubscriptionPriceComponent extends VatRated {
   readonly dimension: 'SUBSCRIPTION';
   readonly price: PriceValue;
   readonly period: SubscriptionPeriod;
