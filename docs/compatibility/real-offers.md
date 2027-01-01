@@ -44,7 +44,7 @@ The number of offer families where it changes the price, by answer.
 | Injected energy | 0 | 0 | 1 | [#89], [#137] |
 | Supplier and network parts | 7 | 0 | 0 |  |
 | Taxes | 19 | 8 | 0 | [#21], [#84] |
-| Prices that follow another price | 0 | 5 | 5 | [#21], [#26], [#138] |
+| Prices that follow another price | 0 | 5 | 5 | [#21], [#26], [#138], [#140] |
 | Credits and rewards | 1 | 0 | 1 | [#209] |
 | Conditions and eligibility | 1 | 2 | 10 | [#21], [#26], [#138] |
 | Dates, contract term and choices | 15 | 2 | 9 | [#21], [#138] |
@@ -77,9 +77,9 @@ decision is the one of the qualification record.
 | MyElectricalData price scrapers | Three time bands | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | yes |  |  | no [#21], [#26] | yes |  |
 | Octopus Energy France offers for households | Winter and summer prices, single price or off-peak hours, fixed for two years | NO_GO | no |  | partly [#20] | yes |  | yes |  |  |  |  | partly [#21], [#84] |  | (no) |  | no [#21], [#138] |  |
 | Octopus Energy France offers for households | Peak and off-peak prices fixed for two years (Go) | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] |  | (no) |  | no [#21], [#138] |  |
-| Ontario regulated price plans | Three prices by hour, with hours that change between winter and summer | NO_GO | no | yes |  | yes |  |  |  |  |  | yes | yes | no [#138] |  | (no [#138]) | yes |  |
-| Ontario regulated price plans | Four prices by hour, the lowest one overnight | NO_GO | no | yes |  | yes |  |  |  |  |  | yes | yes | no [#138] |  | (no [#138]) | yes |  |
-| Ontario regulated price plans | Two prices by monthly consumption | NO_GO | no |  |  |  |  |  |  | no [#89], [#138] |  | yes | yes | no [#138] |  | (no [#138]) | yes |  |
+| Ontario regulated price plans | Three prices by hour, with hours that change between winter and summer | NO_GO | no | yes |  | yes |  |  |  |  |  | yes | yes | no [#138], [#140] |  | (no [#138]) | yes |  |
+| Ontario regulated price plans | Four prices by hour, the lowest one overnight | NO_GO | no | yes |  | yes |  |  |  |  |  | yes | yes | no [#138], [#140] |  | (no [#138]) | yes |  |
+| Ontario regulated price plans | Two prices by monthly consumption | NO_GO | no |  |  |  |  |  |  | no [#89], [#138] |  | yes | yes | no [#138], [#140] |  | (no [#138]) | yes |  |
 | TotalEnergies offers for households | Price fixed for three years, single price or off-peak hours | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] |  |  |  | no [#21], [#138] |  |
 | TotalEnergies offers for households | Price indexed on the regulated tariff, with a fixed difference per kWh | NO_GO | partly | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] | partly [#26] |  |  |  |  |
 | TotalEnergies offers for households | Three time bands for night charging | NO_GO | partly | yes | partly [#20] |  |  | yes |  |  |  |  | yes |  |  | yes |  |  |
@@ -101,7 +101,8 @@ With the number of offer families of each source.
 | [#89] | No tier on injected energy. No price that depends on consumption over a period. No tier threshold, by season or customer. | French solar feed-in contract S21 (EDF OA) (1)<br>Ontario regulated price plans (1) |  |
 | [#95] | One provenance instant and source per plan. |  | Boncourant weekly survey of French offers (2) |
 | [#137] | No dimension for injected energy and no sign convention. No tier on injected energy. No dimension for injected energy. | French solar feed-in contract S21 (EDF OA) (1) | French distribution network tariffs (TURPE 7) (2) |
-| [#138] | No condition on the customer, and no increase counted from the start of the contract. No rule for who subscribed when. No date relative to the contract, and no rule for who subscribed when. No condition on the customer or the meter. No rule for who signed when. No applicability metadata. No relative price, and nothing in a plan says that it stands only for the customers who obtain the rebate. No tier threshold, by season or customer. | Boncourant weekly survey of French offers (3)<br>EDF market offers for households (Zen) (3)<br>French solar feed-in contract S21 (EDF OA) (1)<br>ENGIE offers for households (2)<br>Mint Énergie offers for households (2)<br>Octopus Energy France offers for households (2)<br>Ontario regulated price plans (3)<br>TotalEnergies offers for households (1)<br>French distribution network tariffs (TURPE 7) (1) |  |
+| [#138] | No condition on the customer, and no increase counted from the start of the contract. No rule for who subscribed when. No date relative to the contract, and no rule for who subscribed when. No condition on the customer or the meter. No rule for who signed when. No applicability metadata. Nothing in a plan says that it stands only for the customers who obtain the rebate. No tier threshold, by season or customer. | Boncourant weekly survey of French offers (3)<br>EDF market offers for households (Zen) (3)<br>French solar feed-in contract S21 (EDF OA) (1)<br>ENGIE offers for households (2)<br>Mint Énergie offers for households (2)<br>Octopus Energy France offers for households (2)<br>Ontario regulated price plans (3)<br>TotalEnergies offers for households (1)<br>French distribution network tariffs (TURPE 7) (1) |  |
+| [#140] | Out of scope by decision: a plan has no relative price, and a conditional credit is a fixed amount, not a percentage of a bill (RFC §1.2, §4.9). | Ontario regulated price plans (3) |  |
 | [#209] | Out of scope: a reward that depends on past consumption is not tariff data. | EDF market offers for households (Zen) (1) |  |
 | [#230] | No dimension for reactive energy. | French distribution network tariffs (TURPE 7) (1) |  |
 | none | No quota on calendar values. No credit that can be earned repeatedly (RFC §4.9). |  | CRE history of French regulated residential tariffs (1)<br>Octopus Energy France offers for households (2) |
@@ -115,5 +116,6 @@ With the number of offer families of each source.
 [#95]: https://github.com/ovarilo/open-energy-tariff-model/issues/95
 [#137]: https://github.com/ovarilo/open-energy-tariff-model/issues/137
 [#138]: https://github.com/ovarilo/open-energy-tariff-model/issues/138
+[#140]: https://github.com/ovarilo/open-energy-tariff-model/issues/140
 [#209]: https://github.com/ovarilo/open-energy-tariff-model/issues/209
 [#230]: https://github.com/ovarilo/open-energy-tariff-model/issues/230
