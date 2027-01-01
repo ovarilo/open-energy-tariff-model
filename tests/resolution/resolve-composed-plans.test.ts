@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import {
   type Contract,
   type PlanResolutionRequest,
+  type PriceComponent,
   type ResolvedScheduleDocument,
+  type SchedulePowerCharge,
   resolvePlan,
   type TariffPlan,
   validatePivotSemantics,
@@ -125,6 +127,95 @@ describe('resolvePlan with complementary plans', () => {
     expect(findings({ ...data!, conditionalCredits: unlisted })).toEqual([
       ['ETP-SEM-036', '/conditionalCredits/0/tariffId'],
     ]);
+  });
+
+  describe('with power, tiers and injected energy', () => {
+    const combined = (name: string) => read<TariffPlan>(`tariff-plan-combined-${name}`);
+    const network = combined('network');
+    const run = (request: Partial<PlanResolutionRequest>) =>
+      resolve({
+        plan: combined('supply'),
+        contract: read<Contract>('contract-combined'),
+        complementaryPlans: [network, combined('levies')],
+        period: { fromTariffDay: '2026-03-30', toTariffDay: '2026-04-02' },
+        ...request,
+      });
+    const onEnergy = (source: TariffPlan, component: PriceComponent): TariffPlan => ({
+      ...source,
+      versions: source.versions.map((version) => ({
+        ...version,
+        componentGroups: [
+          {
+            id: 'energy',
+            composition: 'SUM',
+            elements: [{ id: 'energy', priceComponents: [component] }],
+          },
+        ],
+      })),
+    });
+
+    test('names the plan whose tiers need a meter, even when two plans share their ids', () => {
+      const levies = onEnergy(combined('levies'), {
+        dimension: 'ENERGY',
+        consumptionTiers: {
+          selection: 'PROGRESSIVE',
+          period: 'MONTH',
+          counts: 'ELEMENT_ENERGY',
+          steps: [{ upToKwh: '100', price: '0.01' }, { price: '0.02' }],
+        },
+      });
+      const { data } = run({ complementaryPlans: [network, levies] });
+      expect(data?.intervals).toEqual([]);
+      expect(new Set(data?.gaps.map(({ reason }) => reason))).toEqual(
+        new Set(['PRICE_DEPENDS_ON_CONSUMPTION']),
+      );
+      expect(data?.gaps[0]?.detail).toContain(`element energy of v1 of ${levies.id}`);
+    });
+
+    test('leaves a gap where a later version of a plan drops its feed-in price', () => {
+      const [v1, v2] = network.versions;
+      const dropped = {
+        ...network,
+        versions: [
+          v1!,
+          { ...v2!, componentGroups: v2!.componentGroups.filter(({ id }) => id !== 'injection') },
+        ],
+      };
+      const complementaryPlans = [dropped, combined('levies')];
+      const feedIn = run({ complementaryPlans, dimension: 'FEED_IN_ENERGY' }).data;
+      expect(feedIn?.gaps.map(({ reason, start }) => [reason, start.slice(0, 10)])).toEqual([
+        ['NO_APPLICABLE_COMPONENT', '2026-04-01'],
+      ]);
+      expect(run({ complementaryPlans }).status).toBe('LOSSLESS');
+    });
+
+    test('leaves out the scope of a plan that prices only the other direction', () => {
+      const injectionOnly = onEnergy(combined('levies'), {
+        dimension: 'FEED_IN_ENERGY',
+        price: '0.01',
+      });
+      const complementaryPlans = [network, injectionOnly];
+      expect(run({ complementaryPlans }).data?.priceScope).not.toContain('LEVIES');
+      expect(run({ complementaryPlans, dimension: 'FEED_IN_ENERGY' }).data?.priceScope).toContain(
+        'LEVIES',
+      );
+    });
+
+    test('checks the plan of a power charge, and tells apart those of two plans', () => {
+      const schedule = run({}).data!;
+      const [capacity] = schedule.powerCharges!;
+      const findings = (powerCharges: readonly SchedulePowerCharge[]) =>
+        validatePivotSemantics(
+          { schedule: { ...schedule, powerCharges } },
+          { implementedSpecVersion: '0.1', implementedExtensions: [] },
+        ).map(({ code, path }) => [code, path]);
+      const { tariffId: _plan, ...own } = capacity!;
+      expect(findings([own, capacity!])).toEqual([]);
+      expect(findings([capacity!, capacity!])).toEqual([['ETP-SEM-028', '/powerCharges/1']]);
+      expect(findings([{ ...own, tariffId: 'unlisted' }])).toEqual([
+        ['ETP-SEM-036', '/powerCharges/0/tariffId'],
+      ]);
+    });
   });
 
   test('reads the public holiday calendar of each plan', () => {

@@ -1,0 +1,23 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "sum-surcharge",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "dimension": "FEED_IN_ENERGY",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "subscriptions": [],
+  "gaps": [
+    {
+      "reason": "NO_APPLICABLE_COMPONENT",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-01: no feed-in energy component of sum-surcharge@2026-01-01 applies."
+    }
+  ]
+}

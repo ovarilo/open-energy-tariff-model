@@ -41,6 +41,8 @@ export interface ResolutionInput {
   readonly complementaryPlans: readonly unknown[];
   readonly observations: readonly unknown[];
   readonly publicHolidayCalendars: readonly unknown[];
+  /** The energy to price; absent for `ENERGY`. */
+  readonly dimension?: 'FEED_IN_ENERGY';
   readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
   readonly consumer: Consumer;
 }
@@ -317,6 +319,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     readonly complementaryPlans?: readonly string[];
     readonly observations: readonly string[];
     readonly publicHolidayCalendars?: readonly string[];
+    readonly dimension?: 'FEED_IN_ENERGY';
     readonly period: ResolutionInput['period'];
   };
   const expected = c['expect'] as { readonly schedule: string } | { readonly rule: string };
@@ -333,6 +336,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
       load(context, 'public-holiday-calendar', p),
     ),
     period: input.period,
+    ...(input.dimension === undefined ? {} : { dimension: input.dimension }),
     consumer: consumerOf(c),
   });
   if ('rule' in expected) {
@@ -635,17 +639,20 @@ const instant = (dateTime: string): string => Temporal.Instant.from(dateTime).to
  * specification orders every array of a schedule (section 7.5).
  */
 export function normaliseSchedule(schedule: unknown): unknown {
+  type Charge = { readonly start: string; readonly end: string };
   const s = schedule as {
     readonly period: { readonly start: string; readonly end: string };
     readonly gaps: readonly Gap[];
     readonly intervals: readonly Interval[];
-    readonly subscriptions: readonly { readonly start: string; readonly end: string }[];
+    readonly subscriptions: readonly Charge[];
+    readonly powerCharges?: readonly Charge[];
   };
-  const subscriptions = s.subscriptions.map((subscription) => ({
-    ...subscription,
-    start: instant(subscription.start),
-    end: instant(subscription.end),
-  }));
+  const normalised = (charge: Charge) => ({
+    ...charge,
+    start: instant(charge.start),
+    end: instant(charge.end),
+  });
+  const subscriptions = s.subscriptions.map(normalised);
   const period = { ...s.period, start: instant(s.period.start), end: instant(s.period.end) };
   const gaps: Gap[] = [];
   for (const g of s.gaps) {
@@ -671,5 +678,12 @@ export function normaliseSchedule(schedule: unknown): unknown {
       intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end: interval.end };
     else intervals.push(interval);
   }
-  return { ...s, period, gaps, intervals, subscriptions };
+  return {
+    ...s,
+    period,
+    gaps,
+    intervals,
+    subscriptions,
+    ...(s.powerCharges === undefined ? {} : { powerCharges: s.powerCharges.map(normalised) }),
+  };
 }

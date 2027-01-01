@@ -75,7 +75,7 @@ manifest.
 `0.1/features.json` lists every feature a case may cite, with its `title`,
 `category`, the `specSections` that define it, and a `specStatus`:
 `SPECIFIED` when OETM 0.1 defines it, `NOT_SPECIFIED` when it does not define
-it yet (dynamic indexes, tiered pricing…), with at least one entry
+it yet (dynamic indexes…), with at least one entry
 in `issues` that tracks it. Its format is [`features.schema.json`](features.schema.json). The
 reference test suite checks that every feature a manifest cites is
 catalogued and that every `SPECIFIED` feature is cited by a case.
@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Six rules have no case:
+Seven rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -268,12 +268,15 @@ Six rules have no case:
   compare several plans, and a semantic case holds one. The resolution cases
   `resolution/refused-complementary-…`, `resolution/refused-overlapping-price-scope`
   and `resolution/refused-composition-without-price-scope` show them.
+- **ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH.** It constrains the consumer of a
+  schedule: a feed-in schedule is a valid document. The OCPI export case
+  `export/feed-in-schedule` shows the refusal.
 
 The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the six above.
+of section 13 but the seven above.
 
 ## Resolution cases
 
@@ -303,6 +306,7 @@ resolver must refuse the request.
 | `input.complementaryPlans`     | Optional. Paths of the plans resolved together with the plan (section 7.6), in any order; absent when there is none.                                                                                                                                                          |
 | `input.observations`           | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
 | `input.publicHolidayCalendars` | Optional. Paths of the public holiday calendars given to the resolver (section 6.4); absent when none is given.                                                                                                                                                               |
+| `input.dimension`              | Optional. `FEED_IN_ENERGY` to resolve the prices of injected energy; absent for consumed energy (section 7.5).                                                                                                                                                                |
 | `input.period`                 | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
 | `consumer`                     | Optional. What the resolver under test implements: `implementedExtensions`, the extension namespace URIs (default: none), as for a semantic case.                                                                                                                             |
 | `expect`                       | `{ "schedule": "<path>" }`, the resolved schedule the resolver must produce, gaps included; or `{ "refused": true, "rule": "<code>" }` when the resolver must refuse the request and produce no schedule, `rule` naming the section 13 rule (`ETP-SEM-...`) the inputs break. |

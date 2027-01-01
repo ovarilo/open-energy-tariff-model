@@ -1,0 +1,228 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-combined-supply",
+  "name": "Synthetic combined supply",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-03-30"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "vatRatePercent": "20",
+                  "consumptionTiers": {
+                    "selection": "DECLARED_ANNUAL",
+                    "steps": [
+                      {
+                        "upToKwh": "5000",
+                        "price": "0.10"
+                      },
+                      {
+                        "price": "0.12"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feed-in",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "02:30"
+                  },
+                  {
+                    "start": "23:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.04"
+                }
+              ]
+            },
+            {
+              "id": "day",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.06"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "5.00",
+                  "vatRatePercent": "20",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "welcome",
+          "amount": "50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START"
+        }
+      ]
+    },
+    {
+      "id": "v2",
+      "effective": {
+        "from": "2026-03-30"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "vatRatePercent": "20",
+                  "consumptionTiers": {
+                    "selection": "DECLARED_ANNUAL",
+                    "steps": [
+                      {
+                        "upToKwh": "5000",
+                        "price": "0.11"
+                      },
+                      {
+                        "price": "0.13"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feed-in",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "02:30"
+                  },
+                  {
+                    "start": "23:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.05"
+                }
+              ]
+            },
+            {
+              "id": "day",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.07"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "6.00",
+                  "vatRatePercent": "20",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "welcome",
+          "amount": "50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START"
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-combined-supply",
+    "licence": "CC0-1.0"
+  }
+}

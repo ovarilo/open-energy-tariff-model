@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 53,
-        "passed": 53
+        "total": 54,
+        "passed": 54
       }
     },
     {
@@ -69,8 +69,8 @@
       },
       "manifest": "conformance/sources/energieid/manifest.json",
       "cases": {
-        "total": 7,
-        "passed": 7
+        "total": 8,
+        "passed": 8
       }
     },
     {
@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 8,
-        "passed": 8
+        "total": 11,
+        "passed": 11
       }
     },
     {
@@ -147,8 +147,8 @@
       },
       "manifest": "conformance/sources/tariff-core/manifest.json",
       "cases": {
-        "total": 7,
-        "passed": 7
+        "total": 11,
+        "passed": 11
       }
     },
     {
@@ -158,12 +158,91 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 271,
-        "passed": 271
+        "total": 327,
+        "passed": 327
       }
     }
   ],
   "features": [
+    {
+      "id": "applicability",
+      "title": "Where, when and to whom a plan is offered",
+      "category": "structural-validation",
+      "specSections": [
+        "4.10"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        138
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/applicability"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/applicability"
+          ]
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/applicability-customer-surcharge",
+            "schema/invalid/applicability-area-without-country",
+            "schema/invalid/applicability-empty",
+            "schema/invalid/applicability-other-criterion-without-description",
+            "schema/invalid/applicability-postal-code-prefix",
+            "schema/invalid/applicability-subdivision-without-country",
+            "schema/invalid/applicability-unknown-customer-type",
+            "schema/valid/tariff-plan-applicability",
+            "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+            "semantic/etp-sem-051-empty-subscription-period",
+            "semantic/etp-sem-052-subdivision-of-another-country",
+            "semantic/valid-applicability"
+          ]
+        }
+      }
+    },
     {
       "id": "arbitrary-precision",
       "title": "Exact sums of decimals of any precision",
@@ -448,6 +527,71 @@
       }
     },
     {
+      "id": "capacity-charges",
+      "title": "Prices per unit of subscribed power",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.7",
+        "7.5"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/power-charges",
+            "resolution/unknown-capacity-price",
+            "semantic/etp-sem-013-capacity-with-condition"
+          ]
+        }
+      }
+    },
+    {
       "id": "closed-dimension-set",
       "title": "Closed set of price dimensions",
       "category": "structural-validation",
@@ -508,8 +652,8 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
-            "schema/invalid/dimension-demand",
-            "schema/invalid/dimension-flat"
+            "schema/invalid/dimension-flat",
+            "schema/invalid/dimension-reactive-energy"
           ]
         }
       }
@@ -1092,7 +1236,7 @@
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/injection-dropped"
+            "conversion/capacity-dropped"
           ]
         },
         "importer/gladys-contracts-v1": {
@@ -1594,15 +1738,14 @@
     },
     {
       "id": "demand-charges",
-      "title": "Demand charges on measured peak power",
+      "title": "Prices per unit of measured peak power",
       "category": "monetary-semantics",
       "specSections": [
-        "C"
+        "4.7",
+        "7.5"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        88
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -1649,8 +1792,12 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/demand-window-in-dst-gap",
+            "resolution/power-charges",
+            "semantic/etp-sem-040-demand-in-exclusive-group"
+          ]
         }
       }
     },
@@ -2157,6 +2304,77 @@
       }
     },
     {
+      "id": "feed-in-energy",
+      "title": "Price of energy injected into the grid",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.7",
+        "7.5",
+        "9.4"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "UNSUPPORTED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/injection"
+          ]
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/feed-in"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/two-way-feed-in"
+          ]
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/feed-in-not-stated",
+            "resolution/feed-in-two-way"
+          ]
+        }
+      }
+    },
+    {
       "id": "finding-categories",
       "title": "Finding categories",
       "category": "structural-validation",
@@ -2193,7 +2411,7 @@
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/injection-dropped"
+            "conversion/capacity-dropped"
           ]
         },
         "importer/gladys-contracts-v1": {
@@ -3411,8 +3629,10 @@
           "evidence": []
         },
         "importer/tariff-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/holidays-as-weekend"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -4619,15 +4839,15 @@
     },
     {
       "id": "tiered-pricing",
-      "title": "Tiered pricing by consumed volume",
+      "title": "Energy prices by tiers of consumption",
       "category": "monetary-semantics",
       "specSections": [
-        "1.2"
+        "4.7",
+        "5",
+        "7.3"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        89
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -4674,8 +4894,14 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/declared-tiers-above-a-bound",
+            "resolution/declared-tiers-at-a-bound",
+            "resolution/metered-tiers",
+            "resolution/seasonal-tiers",
+            "semantic/etp-sem-041-tier-bounds-not-increasing"
+          ]
         }
       }
     },
@@ -5040,12 +5266,16 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/season-rates"
+          ]
         },
         "importer/tariff-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/seasons-over-new-year"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",

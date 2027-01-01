@@ -118,6 +118,18 @@ export function exportOcpiTariff221(
   schedule: ResolvedSchedule,
   options: OcpiTariffExportOptions,
 ): ConversionResult<Tariff221> {
+  if (schedule.dimension !== undefined) {
+    return refused([
+      {
+        code: 'SCHEDULE_DIMENSION_MISMATCH',
+        category: 'UNSUPPORTED_FEATURE',
+        path: '/dimension',
+        detail:
+          `ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH: the schedule of ${schedule.tariffId} prices ` +
+          `${schedule.dimension}, energy injected into the grid; OCPI 2.2.1 prices consumed energy only`,
+      },
+    ]);
+  }
   if (schedule.intervals.length === 0) {
     return refused([
       missing('EMPTY_SCHEDULE', `Schedule of ${schedule.tariffId} has no interval to export`),
@@ -252,6 +264,7 @@ export function exportOcpiTariff221(
   unmapped.push(
     ...hourly.roundings,
     ...subscriptionCharges(schedule, spread),
+    ...powerCharges(schedule),
     ...conditionalCredits(schedule),
   );
 
@@ -362,6 +375,22 @@ const subscriptionCharges = (
           `hours of ${spreadTime(spread)} per month in a year of 365 days: it ignores the actual ` +
           'period, its proration and a price change within it.'),
   }));
+
+/** One finding per price of power: OCPI 2.2.1 has no such dimension. */
+const powerCharges = ({ powerCharges = [], currency }: ResolvedSchedule): UnmappedFeature[] =>
+  powerCharges.map(
+    ({ tariffId, dimension, versionId, elementId, price, powerUnit, period }, i) => ({
+      code: 'POWER_BASED_CHARGE',
+      category: 'UNSUPPORTED_FEATURE',
+      source: elementId,
+      path: `/powerCharges/${i}`,
+      detail:
+        `Version ${versionId} ${tariffId === undefined ? '' : `of ${tariffId} `}charges ` +
+        (price === null ? 'an unknown amount' : `${price} ${currency}`) +
+        ` per ${powerUnit} of ${dimension === 'CAPACITY' ? 'subscribed' : 'peak'} power per ` +
+        `${period}; an OCPI tariff does not price power.`,
+    }),
+  );
 
 const MAX_HOURS_PER_MONTH = 744;
 

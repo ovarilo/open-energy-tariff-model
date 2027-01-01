@@ -4,7 +4,7 @@
   "assessedOn": "2027-01-01",
   "id": "turpe-7",
   "title": "French distribution network tariffs (TURPE 7)",
-  "issues": [195, 204],
+  "issues": [138, 195, 204],
   "source": {
     "kind": "PRIMARY",
     "publisher": "CRE",
@@ -141,20 +141,20 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "subscribed-power",
-          "mapping": "One plan per power, with the price already multiplied; the price per kVA itself is lost",
-          "outcome": "PARTIAL",
+          "feature": "capacity-charges",
+          "mapping": "A CAPACITY component per kVA and per YEAR; the resolved schedule lists it and multiplies nothing",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price per unit of subscribed power.",
-              "issues": [88]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscription-at-another-power"
+              "case": "resolution/power-charges"
             }
           ]
         },
@@ -187,16 +187,22 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability excludes COMMUNICATING_METER in the plans with the charge and requires it in the one without; the age of the reading is an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No condition on the customer or the meter.",
+              "detail": "The age of the last meter reading is text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
+            }
+          ]
         },
         {
           "id": "price-owner",
@@ -292,7 +298,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The energy prices resolve. The price per kVA has to be multiplied beforehand, and nothing says that the plan is the network part of a bill."
+      "rationale": "The energy prices and the price per kVA are carried. Nothing says that the plan is the network part of a bill, and the surcharge for the meter is carried in part."
     },
     {
       "id": "low-voltage-large",
@@ -382,15 +388,15 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a contract has one subscribed power, and no price is per unit of power",
+          "feature": "capacity-charges",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a CAPACITY price applies to one subscribed power, and a contract has one",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price per unit of power and no power per time class.",
-              "issues": [88]
+              "detail": "No subscribed power per time class, and no price on the difference between two.",
+              "issues": [238]
             }
           ],
           "cases": []
@@ -402,14 +408,14 @@
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
           "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: it depends on measured power",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a DEMAND prices a whole peak, not the part above a threshold",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No charge on measured power.",
-              "issues": [88]
+              "detail": "No charge on the power above the subscribed one.",
+              "issues": [239]
             }
           ],
           "cases": []
@@ -466,16 +472,16 @@
           "material": false,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried; nobody pays it today",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "feed-in-energy",
+          "mapping": "A FEED_IN_ENERGY price of \"0\"",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No dimension for injected energy.",
-              "issues": [137]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/feed-in-zero-and-unknown"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "dated-versions",
@@ -659,15 +665,15 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a contract has one subscribed power, and no price is per unit of power",
+          "feature": "capacity-charges",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a CAPACITY price applies to one subscribed power, and a contract has one",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price per unit of power and no power per time class.",
-              "issues": [88]
+              "detail": "No subscribed power per time class, and no price on the difference between two.",
+              "issues": [238]
             }
           ],
           "cases": []
@@ -679,14 +685,14 @@
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
           "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: it depends on measured power",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a DEMAND prices a whole peak, not the part above a threshold",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No charge on measured power.",
-              "issues": [88]
+              "detail": "No charge on the power above the subscribed one.",
+              "issues": [239]
             }
           ],
           "cases": []
@@ -760,16 +766,16 @@
           "material": false,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried; nobody pays it today",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "feed-in-energy",
+          "mapping": "A FEED_IN_ENERGY price of \"0\"",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No dimension for injected energy.",
-              "issues": [137]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/feed-in-zero-and-unknown"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "dated-versions",

@@ -218,7 +218,7 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
     repeated,
   }: {
     readonly code: SemanticRuleCode;
-    readonly member: 'subscriptions' | 'conditionalCredits';
+    readonly member: 'subscriptions' | 'powerCharges' | 'conditionalCredits';
     readonly key: (entry: T) => readonly string[];
     readonly repeated: string;
   },
@@ -244,19 +244,33 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
 }
 
 /**
- * ETP-SEM-028: the subscriptions are ordered spans of the period, one per
- * plan, version and element, whose id is unique across groups (ETP-SEM-008).
+ * ETP-SEM-028: the subscriptions, and the power charges, are ordered spans of
+ * the period, one per plan, version, element and dimension. An element id is unique
+ * across groups (ETP-SEM-008).
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
   period,
   subscriptions,
-}) =>
-  spanEntryViolations(period, subscriptions, {
+  powerCharges = [],
+}) => [
+  ...spanEntryViolations(period, subscriptions, {
     code: 'ETP-SEM-028',
     member: 'subscriptions',
     key: ({ tariffId = '', versionId, elementId }) => [tariffId, versionId, elementId],
     repeated: 'its plan, version and element are already listed',
-  });
+  }),
+  ...spanEntryViolations(period, powerCharges, {
+    code: 'ETP-SEM-028',
+    member: 'powerCharges',
+    key: ({ tariffId = '', versionId, elementId, dimension }) => [
+      tariffId,
+      versionId,
+      elementId,
+      dimension,
+    ],
+    repeated: 'its plan, version, element and dimension are already listed',
+  }),
+];
 
 /** ETP-SEM-055: the conditional credits are ordered spans of the period, one per plan, version and credit. */
 export const scheduleCreditRule: DocumentRule<ResolvedScheduleDocument> = ({
@@ -271,13 +285,14 @@ export const scheduleCreditRule: DocumentRule<ResolvedScheduleDocument> = ({
   });
 
 /**
- * ETP-SEM-036: the plan that a contribution, a subscription or a conditional credit names is one of
+ * ETP-SEM-036: the plan that a contribution, a subscription, a power charge or a conditional credit names is one of
  * the schedule's complementary plans. Reported at the `tariffId`.
  */
 export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
   complementaryPlanIds = [],
   intervals,
   subscriptions,
+  powerCharges = [],
   conditionalCredits = [],
 }) =>
   [
@@ -288,6 +303,7 @@ export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
       })),
     ),
     ...subscriptions.map(({ tariffId }, i) => ({ tariffId, at: ['subscriptions', i, 'tariffId'] })),
+    ...powerCharges.map(({ tariffId }, i) => ({ tariffId, at: ['powerCharges', i, 'tariffId'] })),
     ...conditionalCredits.map(({ tariffId }, i) => ({
       tariffId,
       at: ['conditionalCredits', i, 'tariffId'],

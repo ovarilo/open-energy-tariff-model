@@ -9,6 +9,9 @@
   "timeZone": "Europe/Paris",
   "priceBasis": "TAX_INCLUDED",
   "calendarReferences": [],
+  "applicability": {
+    "customerTypes": ["RESIDENTIAL"]
+  },
   "versions": [
     {
       "id": "boncourant/enedis/%C3%89nergie%20Fictive%2C%20SA/Offre%20%22Verte%22/base/6kVA@2026-10-04",

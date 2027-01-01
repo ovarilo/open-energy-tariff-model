@@ -2,6 +2,14 @@
   "specVersion": "0.1",
   "features": [
     {
+      "id": "applicability",
+      "title": "Where, when and to whom a plan is offered",
+      "category": "structural-validation",
+      "specSections": ["4.10"],
+      "specStatus": "SPECIFIED",
+      "issues": [138]
+    },
+    {
       "id": "arbitrary-precision",
       "title": "Exact sums of decimals of any precision",
       "category": "monetary-semantics",
@@ -30,6 +38,14 @@
       "title": "Conditions on a calendar value",
       "category": "temporal-resolution",
       "specSections": ["4.6", "8.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "capacity-charges",
+      "title": "Prices per unit of subscribed power",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "7.5"],
       "specStatus": "SPECIFIED",
       "issues": []
     },
@@ -164,11 +180,11 @@
     },
     {
       "id": "demand-charges",
-      "title": "Demand charges on measured peak power",
+      "title": "Prices per unit of measured peak power",
       "category": "monetary-semantics",
-      "specSections": ["C"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [88]
+      "specSections": ["4.7", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "dst-boundary-rule",
@@ -223,6 +239,14 @@
       "title": "EXCLUSIVE selection inside a group",
       "category": "component-composition",
       "specSections": ["7.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "feed-in-energy",
+      "title": "Price of energy injected into the grid",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "7.5", "9.4"],
       "specStatus": "SPECIFIED",
       "issues": []
     },
@@ -510,11 +534,11 @@
     },
     {
       "id": "tiered-pricing",
-      "title": "Tiered pricing by consumed volume",
+      "title": "Energy prices by tiers of consumption",
       "category": "monetary-semantics",
-      "specSections": ["1.2"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [89]
+      "specSections": ["4.7", "5", "7.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "time-windows",

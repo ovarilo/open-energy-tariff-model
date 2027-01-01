@@ -517,6 +517,60 @@ describe('UNREACHABLE_ELEMENT', () => {
   });
 });
 
+describe('feed-in prices', () => {
+  const feedIn = (
+    id: string,
+    price: string | null,
+    conditions?: TariffConditions,
+  ): TariffElement => ({
+    id,
+    ...(conditions === undefined ? {} : { conditions }),
+    priceComponents: [{ dimension: 'FEED_IN_ENERGY', price }],
+  });
+  const noon = { timeWindows: [{ start: '12:00', end: '14:00' }] };
+
+  test('are checked apart from the consumption prices', () => {
+    const consumption = element('base');
+    // The same moments, two quantities: no overlap.
+    const fine = planOf('EXCLUSIVE', [consumption, feedIn('paid', '-0.04')]);
+    expect(lintTariffPlan(fine)).toEqual([]);
+    expect(lintTariffPlan(planOf('EXCLUSIVE', [feedIn('only', '-0.04')]))).toEqual([]);
+
+    const overlap = planOf('EXCLUSIVE', [
+      consumption,
+      feedIn('paid', '-0.04'),
+      feedIn('noon', '-0.01', noon),
+    ]);
+    expect(located(lintTariffPlan(overlap))).toEqual([
+      ['OVERLAPPING_ELEMENTS', `${GROUP}/elements/2`],
+    ]);
+    const hole = lintTariffPlan(planOf('EXCLUSIVE', [consumption, feedIn('noon', '-0.01', noon)]));
+    expect(located(hole)).toEqual([['UNPRICED_TIME', GROUP]]);
+    expect(hole[0]!.detail).toContain('a FEED_IN_ENERGY price');
+    expect(
+      located(
+        lintTariffPlan(
+          planOf('FIRST_MATCH', [consumption, feedIn('all', '-0.04'), feedIn('masked', '-0.01')]),
+        ),
+      ),
+    ).toEqual([['UNREACHABLE_ELEMENT', `${GROUP}/elements/2`]]);
+  });
+
+  test('CHARGED_FEED_IN: a charge alone, not zero, unknown, paid or two-way', () => {
+    const codes = (...prices: (string | null)[]) =>
+      located(
+        lintTariffPlan(
+          planOf('SUM', [element('base'), ...prices.map((p, i) => feedIn(`f${i}`, p))]),
+        ),
+      );
+    expect(codes('0', '0.04')).toEqual([
+      ['CHARGED_FEED_IN', `${GROUP}/elements/2/priceComponents/0/price`],
+    ]);
+    for (const prices of [['0'], [null], ['-0.04'], ['0.012', '-0.04']])
+      expect(codes(...prices)).toEqual([]);
+  });
+});
+
 test('NEAR_ZERO_PRICE: a placeholder, not a free, negative, unknown or low price', () => {
   const windows = (price: string | null, hour: number) =>
     element(
@@ -628,3 +682,63 @@ test('overlaps and unpriced time agree with a year of resolvePlan', () => {
     'NO_APPLICABLE_COMPONENT',
   ]);
 }, 60_000);
+
+describe('tiers and prices of power', () => {
+  test('the price of a step is checked like any other price per kWh', () => {
+    const tiered: TariffElement = {
+      id: 'tiered',
+      priceComponents: [
+        {
+          dimension: 'ENERGY',
+          consumptionTiers: {
+            steps: [{ upToKwh: '100', price: '0' }, { price: '0.000001' }],
+          },
+        },
+      ],
+    };
+    const findings = lintTariffPlan(
+      plan([version('2026-01-01', undefined, group('EXCLUSIVE', tiered))]),
+    );
+    expect(findings).toEqual([
+      expect.objectContaining({
+        code: 'NEAR_ZERO_PRICE',
+        path:
+          '/versions/0/componentGroups/0/elements/0/priceComponents/0/consumptionTiers/steps/1' +
+          '/price',
+      }),
+    ]);
+  });
+
+  test('a demand with conditions is not taken for an element that never applies', () => {
+    const peak: TariffElement = {
+      id: 'peak',
+      conditions: { timeWindows: DAY },
+      priceComponents: [{ dimension: 'DEMAND', price: '5', powerUnit: 'KW', period: 'MONTH' }],
+    };
+    const findings = lintTariffPlan(
+      plan([
+        version('2026-01-01', undefined, group('EXCLUSIVE', element('flat')), {
+          ...group('SUM', peak),
+          id: 'power',
+        }),
+      ]),
+    );
+    expect(findings).toEqual([]);
+  });
+
+  test('a second capacity of a FIRST_MATCH group never applies', () => {
+    const capacity = (id: string): TariffElement => ({
+      id,
+      priceComponents: [{ dimension: 'CAPACITY', price: '1', powerUnit: 'KVA', period: 'MONTH' }],
+    });
+    const findings = lintTariffPlan(
+      plan([
+        version('2026-01-01', undefined, group('EXCLUSIVE', element('flat')), {
+          ...group('FIRST_MATCH', capacity('a'), capacity('b')),
+          id: 'power',
+        }),
+      ]),
+    );
+    expect(findings.map((f) => f.code)).toEqual(['UNREACHABLE_ELEMENT']);
+  });
+});

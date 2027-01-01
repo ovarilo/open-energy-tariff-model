@@ -1,0 +1,79 @@
+{
+  "specVersion": "0.1",
+  "id": "feed-in-window-skipped-hour",
+  "name": "feed-in-window-skipped-hour",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "feed-in-window-skipped-hour@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "consumption",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "all-day",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feed-in",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "02:30"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "0"
+                }
+              ]
+            },
+            {
+              "id": "day",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0400"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "feed-in-window-skipped-hour",
+    "licence": "CC0-1.0"
+  }
+}

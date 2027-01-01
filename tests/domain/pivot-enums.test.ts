@@ -9,6 +9,8 @@ import { basename, join } from 'node:path';
 import {
   COMPOSITIONS,
   CONTRACT_TIME_BANDS,
+  CRITERION_TYPES,
+  CUSTOMER_TYPES,
   type ContractTimeBand,
   type ConversionStatus,
   CREDIT_CONDITION_TYPES,
@@ -19,7 +21,9 @@ import {
   FINDING_CATEGORIES,
   GAP_REASONS,
   OBSERVATION_FINDING_CODES,
+  METERING_PERIODS,
   OBSERVATION_STATUSES,
+  POWER_UNITS,
   type ObservationFindingCode,
   type ObservationStatus,
   PRICE_BASES,
@@ -34,6 +38,8 @@ import {
   SPEC_VERSION,
   SUBSCRIPTION_PERIODS,
   type SourceAuthority,
+  TIER_COUNTED_ENERGIES,
+  TIER_SELECTIONS,
 } from '../../src/index.ts';
 import { marksLoss } from '../../src/domain/conversion-report.ts';
 import { REFUSED_LICENCE_KEYWORDS } from '../../src/domain/pivot-common.ts';
@@ -68,11 +74,27 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/conditionalCredit/properties/dueFrom': CREDIT_DELAY_STARTS,
   'common.schema.json#/$defs/creditCondition/properties/type': CREDIT_CONDITION_TYPES,
   'common.schema.json#/$defs/licence/not': REFUSED_LICENCE_KEYWORDS,
+  'tariff-plan.schema.json#/$defs/applicability/properties/customerTypes/items': CUSTOMER_TYPES,
+  'tariff-plan.schema.json#/$defs/criteria/items/properties/type': CRITERION_TYPES,
   'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
   'tariff-plan.schema.json#/$defs/conditions/properties/publicHoliday': PUBLIC_HOLIDAY_STATUSES,
   'tariff-plan.schema.json#/$defs/conditions/properties/daysOfWeek/items': DAYS_OF_WEEK,
   'tariff-plan.schema.json#/$defs/priceComponent/properties/dimension': PRICE_DIMENSIONS,
+  'tariff-plan.schema.json#/$defs/priceComponent/allOf/1/if/properties/dimension': [
+    'SUBSCRIPTION',
+    'CAPACITY',
+    'DEMAND',
+  ],
+  'tariff-plan.schema.json#/$defs/priceComponent/allOf/2/if/properties/dimension': [
+    'CAPACITY',
+    'DEMAND',
+  ],
+  'resolved-schedule.schema.json#/$defs/powerCharge/properties/dimension': ['CAPACITY', 'DEMAND'],
+  'tariff-plan.schema.json#/$defs/consumptionTiers/properties/selection': TIER_SELECTIONS,
+  'tariff-plan.schema.json#/$defs/consumptionTiers/properties/counts': TIER_COUNTED_ENERGIES,
+  'common.schema.json#/$defs/meteringPeriod': METERING_PERIODS,
+  'common.schema.json#/$defs/powerUnit': POWER_UNITS,
   'common.schema.json#/$defs/subscriptionPeriod': SUBSCRIPTION_PERIODS,
   'common.schema.json#/$defs/prorationPolicy': PRORATION_POLICIES,
   'calendar-observation-snapshot.schema.json#/$defs/source/properties/authority':

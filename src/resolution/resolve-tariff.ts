@@ -5,6 +5,7 @@ import type {
 } from '../domain/calendar-observation.ts';
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
 import { addDecimalStrings, isDecimalString, isPercentage } from '../domain/decimal-string.ts';
+import { energyPrices, misplacedTiers, tierOf } from '../domain/consumption-tiers.ts';
 import type { Contract } from '../domain/contract.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
@@ -20,6 +21,7 @@ import type {
   ScheduleGap,
   ScheduleInterval,
   ScheduleConditionalCredit,
+  SchedulePowerCharge,
   ScheduleSubscription,
 } from '../domain/resolved-schedule.ts';
 import {
@@ -29,14 +31,18 @@ import {
   type PublicHolidayCalendar,
 } from '../domain/public-holiday-calendar.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
-import { DAYS_OF_WEEK } from '../domain/tariff-plan.ts';
+import { DAYS_OF_WEEK, ENERGY_DIMENSIONS } from '../domain/tariff-plan.ts';
 import type {
   ComponentGroup,
+  ConsumptionTiers,
+  EnergyDimension,
+  PriceComponent,
+  PriceDimension,
   TariffElement,
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
-import type { DecimalString, LocalDate, TimeWindow } from '../domain/pivot-common.ts';
+import type { DecimalString, LocalDate, PriceValue, TimeWindow } from '../domain/pivot-common.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 import { gapWarning } from './gap-warning.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
@@ -77,6 +83,12 @@ export interface PlanResolutionRequest {
    */
   readonly period: TariffDayPeriod;
   /**
+   * The energy to price: consumed (`ENERGY`, the default) or injected into
+   * the grid (`FEED_IN_ENERGY`). One resolution gives one of them, and says
+   * nothing of the other (§7.5).
+   */
+  readonly dimension?: EnergyDimension;
+  /**
    * Extension namespace URIs the caller implements (default: none). A plan
    * whose `requiredExtensions` lists any other namespace is refused
    * (specification §11, ETP-SEM-002).
@@ -86,8 +98,8 @@ export interface PlanResolutionRequest {
 
 /**
  * A resolved schedule document. Without gaps the status is `LOSSLESS`, or
- * `PARTIAL` when a subscription price is `null` (reported as
- * `UNKNOWN_SUBSCRIPTION_PRICE`, never read as zero). With gaps the status is
+ * `PARTIAL` when the price of a subscription or of power is `null` (reported as
+ * `UNKNOWN_SUBSCRIPTION_PRICE` or `UNKNOWN_POWER_PRICE`, never read as zero). With gaps the status is
  * `UNSUPPORTED` — the schedule must not be billed or exported — but `data`
  * still carries the document, intervals and gaps, so that the gaps can be
  * inspected. A refused request (unimplemented `specVersion` or required
@@ -140,16 +152,18 @@ type Resolution =
   | {
       readonly kind: 'resolved';
       readonly schedule: ResolvedScheduleDocument;
-      readonly unknownSubscriptions: readonly UnmappedFeature[];
+      readonly unknownCharges: readonly UnmappedFeature[];
     };
 
 /**
- * Resolves the `ENERGY` prices of a pivot 0.1 plan over a bounded period of
- * tariff days (specification §7): per span, the component groups of the
+ * Resolves the `ENERGY` prices of a pivot 0.1 plan, or its `FEED_IN_ENERGY`
+ * ones when the request asks for them, over a bounded period of tariff days (specification §7): per span, the component groups of the
  * effective version add up, each selecting its elements by its composition
  * (`EXCLUSIVE`, `FIRST_MATCH`, `SUM`). Sums are exact decimals. The
- * `SUBSCRIPTION` charges of every version effective in the period are listed
- * with the span they apply to; no amount due is computed.
+ * `SUBSCRIPTION`, `CAPACITY` and `DEMAND` charges of every version effective
+ * in the period are listed with the span they apply to; no amount due is
+ * computed. An energy price by tiers of metered consumption is a gap: the
+ * quantity consumed is not an input (§4.7.2).
  *
  * Intrinsic checks (the decimal grammar of every price, and every plan and
  * contract time window under ETP-SEM-012) cover the whole plan, every version
@@ -164,7 +178,12 @@ type Resolution =
  * Deterministic: reads neither the clock nor any random source.
  */
 export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResult {
-  const { contract, implementedExtensions = [] } = request;
+  const { contract, implementedExtensions = [], dimension = 'ENERGY' } = request;
+  if (!ENERGY_DIMENSIONS.includes(dimension)) {
+    return unsupported([
+      `Dimension ${JSON.stringify(dimension)} is not ENERGY or FEED_IN_ENERGY (specification §7.5).`,
+    ]);
+  }
   const named = contract?.complementaryPlanIds ?? [];
   const plans = [
     request.plan,
@@ -262,22 +281,20 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
       ),
     })),
     contract,
-    request.period,
+    { period: request.period, dimension },
   );
   if (resolution.kind === 'refused') return unsupported([resolution.warning]);
-  const { schedule, unknownSubscriptions } = resolution;
+  const { schedule, unknownCharges } = resolution;
   const first = schedule.gaps[0];
   if (first !== undefined) {
     return {
       status: 'UNSUPPORTED',
       data: schedule,
       warnings: [gapWarning(first), ...undeclared.values()],
-      unmappedFeatures: unknownSubscriptions,
+      unmappedFeatures: unknownCharges,
     };
   }
-  return unknownSubscriptions.length > 0
-    ? partial(schedule, unknownSubscriptions)
-    : lossless(schedule);
+  return unknownCharges.length > 0 ? partial(schedule, unknownCharges) : lossless(schedule);
 }
 
 /** A plan to price and the calendars it reads. */
@@ -335,7 +352,7 @@ function confirmedValues(
 function resolve(
   inputs: readonly PlanInput[],
   contract: Contract | undefined,
-  period: TariffDayPeriod,
+  { period, dimension }: { readonly period: TariffDayPeriod; readonly dimension: EnergyDimension },
 ): Resolution {
   const refuse = (warning: string): Resolution => ({ kind: 'refused', warning });
 
@@ -390,32 +407,69 @@ function resolve(
     if (typeof span === 'string') return refuse(windowRefusal(span, window, 'contract off-peak'));
     offPeakSpans?.push(span);
   }
+  const declared = terms?.declaredAnnualConsumptionKwh;
+  if (declared !== undefined && (!isDecimalString(declared) || declared.startsWith('-'))) {
+    return refuse(
+      `Contract declared annual consumption ${declared} is not a decimal string of zero or more ` +
+        '(specification §5).',
+    );
+  }
 
   for (const { plan: owner, version } of plans.flatMap((p) =>
     p.versions.map((v) => ({ plan: p, version: v })),
   )) {
     for (const group of version.componentGroups) {
-      if (group.composition === 'EXCLUSIVE' && group.elements.filter(isSubscribed).length > 1) {
+      const repeated = (['SUBSCRIPTION', 'CAPACITY'] as const).find(
+        (dimension) => group.elements.filter((e) => componentOf(e, dimension)).length > 1,
+      );
+      if (group.composition === 'EXCLUSIVE' && repeated !== undefined) {
         return refuse(
           `ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS: group ${group.id} of version ` +
-            `${version.id} is EXCLUSIVE and holds several subscriptions.`,
+            `${version.id} is EXCLUSIVE and holds several ${repeated} components.`,
         );
       }
       for (const element of group.elements) {
         const where = `of element ${element.id} in group ${group.id} of version ${version.id}`;
         const { conditions = {} } = element;
-        if (isSubscribed(element) && Object.values(conditions).some((c) => c !== undefined)) {
+        const standing = componentOf(element, 'SUBSCRIPTION') ?? componentOf(element, 'CAPACITY');
+        if (standing !== undefined && Object.values(conditions).some((c) => c !== undefined)) {
           return refuse(
-            `ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION: a subscription ${where} has conditions.`,
+            `ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION: the ${standing.dimension} ${where} has ` +
+              'conditions.',
           );
         }
-        const malformed = element.priceComponents.find(
-          (c) => c.price !== null && !isDecimalString(c.price),
-        );
-        if (malformed !== undefined) {
+        if (group.composition !== 'SUM' && componentOf(element, 'DEMAND') !== undefined) {
           return refuse(
-            `Price ${malformed.price} ${where} is not a decimal string (specification §3.2).`,
+            `ETP-SEM-040 DEMAND_OUTSIDE_SUM_GROUP: the DEMAND ${where} sits in a group that is ` +
+              `${group.composition}, not SUM.`,
           );
+        }
+        const stated = element.priceComponents.flatMap((c): PriceValue[] =>
+          c.dimension === 'ENERGY' ? energyPrices(c).map(({ price }) => price) : [c.price],
+        );
+        const malformed = stated.findIndex((price) => price !== null && !isDecimalString(price));
+        if (malformed >= 0) {
+          return refuse(
+            `Price ${stated[malformed]} ${where} is not a decimal string (specification §3.2).`,
+          );
+        }
+        const tiers = componentOf(element, 'ENERGY')?.consumptionTiers;
+        if (tiers !== undefined) {
+          const bound = tiers.steps.find(
+            (s) => s.upToKwh !== undefined && !isDecimalString(s.upToKwh),
+          );
+          if (bound !== undefined) {
+            return refuse(
+              `Tier bound ${bound.upToKwh} ${where} is not a decimal string (specification §3.2).`,
+            );
+          }
+          const [misplaced] = misplacedTiers(tiers);
+          if (misplaced !== undefined) {
+            return refuse(
+              `ETP-SEM-041 CONSUMPTION_TIER_BOUNDS: step ${misplaced.step} ${where}: ` +
+                `${misplaced.reason}.`,
+            );
+          }
         }
         const badRate = element.priceComponents.find(
           ({ vatRatePercent: rate }) => rate !== undefined && !isPercentage(rate),
@@ -491,15 +545,17 @@ function resolve(
     }
 
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
-    for (const element of versions
+    // Only the windows that can select a price of the resolved dimension: a cut
+    // of the other direction at a skipped local time would be a gap in this one (§7.5).
+    const priced = versions
       .flatMap((v) => v?.componentGroups ?? [])
-      .flatMap((g) => g.elements)) {
-      for (const window of element.conditions?.timeWindows ?? []) {
-        const span = spanOf(window);
-        cuts.add(span.start).add(span.end);
-      }
-    }
-    for (const span of offPeakSpans ?? []) cuts.add(span.start).add(span.end);
+      .flatMap((g) => g.elements)
+      .filter((element) => componentOf(element, dimension) !== undefined);
+    const spans = priced.flatMap(({ conditions }) => [
+      ...(conditions?.timeWindows ?? []).map(spanOf),
+      ...(conditions?.contractTimeBand === undefined ? [] : (offPeakSpans ?? [])),
+    ]);
+    for (const span of spans) cuts.add(span.start).add(span.end);
     const points = [...cuts].filter((m) => m >= lower && m <= upper).sort((a, b) => a - b);
 
     const unsafe = points
@@ -544,6 +600,7 @@ function resolve(
             publicHoliday: publicHolidays[p]!,
             contract,
             offPeakSpans,
+            dimension,
           },
         })),
       );
@@ -594,16 +651,17 @@ function resolve(
     end: zonedAt(to, dayStartsAt, timeZone),
   };
   const effective = effectiveSpans(plans, span);
-  const subscriptions = subscriptionsOf(effective);
+  const { subscriptions, powerCharges } = chargesOf(effective);
   const conditionalCredits = creditsOf(effective);
   const complementaryPlanIds = plans.slice(1).map(({ id }) => id);
-  const covered = plans.flatMap((p) => p.priceScope ?? []);
+  const covered = plans.filter((p) => speaksOf(p, dimension)).flatMap((p) => p.priceScope ?? []);
   const schedule: ResolvedScheduleDocument = {
     specVersion: SPEC_VERSION,
     tariffId: plan.id,
     currency: plan.currency,
     timeZone,
     priceBasis: plan.priceBasis,
+    ...(dimension === 'FEED_IN_ENERGY' ? { dimension } : {}),
     ...(covered.length === 0
       ? {}
       : { priceScope: PRICE_SCOPE_PARTS.filter((part) => covered.includes(part)) }),
@@ -612,14 +670,45 @@ function resolve(
     intervals,
     versionIds: versionsUsed.map((v) => v.id),
     subscriptions,
+    ...(powerCharges.length === 0 ? {} : { powerCharges }),
     ...(conditionalCredits.length === 0 ? {} : { conditionalCredits }),
     gaps,
   };
-  return { kind: 'resolved', schedule, unknownSubscriptions: unknownPrices(subscriptions) };
+  return {
+    kind: 'resolved',
+    schedule,
+    unknownCharges: [
+      ...unknownPrices('UNKNOWN_SUBSCRIPTION_PRICE', 'subscriptions', subscriptions),
+      ...unknownPrices('UNKNOWN_POWER_PRICE', 'powerCharges', powerCharges),
+    ],
+  };
 }
 
-const isSubscribed = (element: TariffElement) =>
-  element.priceComponents.some((c) => c.dimension === 'SUBSCRIPTION');
+/** The component of an element for a dimension, at most one (ETP-SEM-014). */
+const componentOf = <D extends PriceDimension>(element: TariffElement, dimension: D) =>
+  element.priceComponents.find(
+    (c): c is Extract<PriceComponent, { dimension: D }> => c.dimension === dimension,
+  );
+
+const versionPrices = ({ componentGroups }: TariffPlanVersion, dimension: EnergyDimension) =>
+  componentGroups.some((g) => g.elements.some((e) => componentOf(e, dimension) !== undefined));
+
+/** Whether some version of the plan prices the dimension. */
+const prices = (plan: TariffPlan, dimension: EnergyDimension) =>
+  plan.versions.some((version) => versionPrices(version, dimension));
+
+/**
+ * Whether the scope of a plan holds for a direction of energy (§7.6): that of a
+ * plan which prices the direction, and, for the energy consumed, that of a
+ * plan of fees alone. A plan says nothing about a direction it leaves out.
+ */
+const speaksOf = (plan: TariffPlan, dimension: EnergyDimension) =>
+  prices(plan, dimension) || (dimension === 'ENERGY' && !prices(plan, 'FEED_IN_ENERGY'));
+
+interface ZonedSpan {
+  readonly start: Temporal.ZonedDateTime;
+  readonly end: Temporal.ZonedDateTime;
+}
 
 /** A version and the part of the resolved period over which it is effective. */
 interface EffectiveSpan {
@@ -637,10 +726,7 @@ interface EffectiveSpan {
  * and counts even when its energy could not be priced. The versions of a
  * complementary plan, after the first, carry its id (§7.6).
  */
-function effectiveSpans(
-  plans: readonly TariffPlan[],
-  { start, end }: { readonly start: Temporal.ZonedDateTime; readonly end: Temporal.ZonedDateTime },
-): EffectiveSpan[] {
+function effectiveSpans(plans: readonly TariffPlan[], { start, end }: ZonedSpan): EffectiveSpan[] {
   const midnight = (date: LocalDate) => zonedAt(Temporal.PlainDate.from(date), 0, start.timeZoneId);
   const versions = plans.flatMap((plan, p) =>
     plan.versions.map((version) => ({
@@ -665,21 +751,27 @@ function effectiveSpans(
 }
 
 /**
- * The subscription charges of the versions, each over its version's span
- * (§7.5). The conditions of §7.2 do not matter: a subscription has none
- * (ETP-SEM-013), so a `FIRST_MATCH` group gives its first one and the others
- * all of theirs.
+ * The SUBSCRIPTION charges of the period, and its CAPACITY and DEMAND prices
+ * (§7.5), in document order within a version. The conditions of §7.2 do not
+ * matter: a subscription or a capacity has none (ETP-SEM-013), and those of a
+ * demand select its measurements (§4.7.1). So a `FIRST_MATCH` group gives its
+ * first component of a dimension and the others all of theirs.
  */
-const subscriptionsOf = (spans: readonly EffectiveSpan[]): ScheduleSubscription[] =>
-  spans.flatMap(({ version, owner, start, end }) =>
-    version.componentGroups.flatMap((group) => {
-      const charges = group.elements.flatMap((element): ScheduleSubscription[] => {
-        const component = element.priceComponents.find((c) => c.dimension === 'SUBSCRIPTION');
-        if (component === undefined) return [];
-        const { price, vatRatePercent, period, proration } = component;
-        const subscribedPowerKva = version.parameters?.subscribedPowerKva;
-        return [
-          {
+function chargesOf(spans: readonly EffectiveSpan[]) {
+  const subscriptions: ScheduleSubscription[] = [];
+  const powerCharges: SchedulePowerCharge[] = [];
+  for (const { version, owner, start, end } of spans) {
+    const subscribedPowerKva = version.parameters?.subscribedPowerKva;
+    for (const group of version.componentGroups) {
+      const selected = new Set<PriceDimension>();
+      for (const element of group.elements) {
+        for (const component of element.priceComponents) {
+          const { dimension } = component;
+          if (dimension === 'ENERGY' || dimension === 'FEED_IN_ENERGY') continue;
+          if (group.composition === 'FIRST_MATCH' && selected.has(dimension)) continue;
+          selected.add(dimension);
+          const { price, vatRatePercent, period, proration } = component;
+          const charge: ScheduleSubscription = {
             ...owner,
             versionId: version.id,
             groupId: group.id,
@@ -691,12 +783,15 @@ const subscriptionsOf = (spans: readonly EffectiveSpan[]): ScheduleSubscription[
             ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
             start,
             end,
-          },
-        ];
-      });
-      return group.composition === 'FIRST_MATCH' ? charges.slice(0, 1) : charges;
-    }),
-  );
+          };
+          if (dimension === 'SUBSCRIPTION') subscriptions.push(charge);
+          else powerCharges.push({ dimension, powerUnit: component.powerUnit, ...charge });
+        }
+      }
+    }
+  }
+  return { subscriptions, powerCharges };
+}
 
 /** The conditional credits of the versions, as written: whether one is granted is not known here (§4.9). */
 const creditsOf = (spans: readonly EffectiveSpan[]): ScheduleConditionalCredit[] =>
@@ -710,21 +805,34 @@ const creditsOf = (spans: readonly EffectiveSpan[]): ScheduleConditionalCredit[]
     })),
   );
 
-/** One finding per subscription whose price the plan does not know (§9.4). */
-const unknownPrices = (subscriptions: readonly ScheduleSubscription[]): UnmappedFeature[] =>
-  subscriptions.flatMap(({ price, elementId, versionId, period }, i) =>
-    price === null
+/** One finding per charge whose price the plan does not know (§9.4). */
+const unknownPrices = (
+  code: 'UNKNOWN_SUBSCRIPTION_PRICE' | 'UNKNOWN_POWER_PRICE',
+  member: 'subscriptions' | 'powerCharges',
+  charges: readonly (ScheduleSubscription | SchedulePowerCharge)[],
+): UnmappedFeature[] =>
+  charges.flatMap((charge, i) =>
+    charge.price === null
       ? [
           {
-            code: 'UNKNOWN_SUBSCRIPTION_PRICE' as const,
+            code,
             category: 'MISSING_DATA' as const,
-            source: elementId,
-            path: `/subscriptions/${i}`,
-            detail: `Version ${versionId} charges an unknown amount per ${period}.`,
+            source: charge.elementId,
+            path: `/${member}/${i}`,
+            detail:
+              `Version ${charge.versionId} ` +
+              `${charge.tariffId === undefined ? '' : `of ${charge.tariffId} `}charges an unknown amount per ` +
+              `${'powerUnit' in charge ? `${charge.powerUnit} per ` : ''}${charge.period}.`,
           },
         ]
       : [],
   );
+
+/** How a gap names each dimension. */
+const ENERGY_NAMES = {
+  ENERGY: 'energy',
+  FEED_IN_ENERGY: 'feed-in energy',
+} as const satisfies Record<EnergyDimension, string>;
 
 /** What the selection of one span reads. */
 interface SelectionScope {
@@ -737,12 +845,13 @@ interface SelectionScope {
   readonly publicHoliday: ReturnType<typeof publicHolidayStatus>;
   readonly contract: Contract | undefined;
   readonly offPeakSpans: readonly Span[] | undefined;
+  readonly dimension: EnergyDimension;
 }
 
-/** An element whose conditions all hold, with its ENERGY price. */
+/** An element whose conditions all hold, with its price for the resolved dimension. */
 interface Match {
   readonly element: TariffElement;
-  readonly price: DecimalString | null;
+  readonly price: PriceValue | ConsumptionTiers;
   readonly vatRatePercent?: DecimalString;
   readonly calendarValue?: CalendarValue;
 }
@@ -756,8 +865,9 @@ interface PricedPlan {
 }
 
 /**
- * The ENERGY price of a span (§7.3, §7.6): the groups of every plan add up in document order; the
- * first gap met wins, then an `UNKNOWN_PRICE`; no contribution at all is a
+ * The price of a span for the resolved dimension (§7.3, §7.6): the groups of every plan add up in document order; the
+ * first gap met wins, then the first selected price that is not known, in
+ * document order; no contribution at all is a
  * `NO_APPLICABLE_COMPONENT` gap, never a zero price.
  * Every plan needs an effective version, or the span is a gap: a charge
  * whose price is not known for the date is never left out of the sum.
@@ -776,24 +886,41 @@ function price(priced: readonly PricedPlan[]): Outcome {
     })[] = [];
   for (const [p, { plan, version, scope }] of effective.entries()) {
     const owner = p === 0 ? {} : { tariffId: plan.id };
+    // A feed-in price the plan drops is unstated, never zero; an energy price may give way to fees (§7.6).
+    if (
+      scope.dimension === 'FEED_IN_ENERGY' &&
+      prices(plan, scope.dimension) &&
+      !versionPrices(version, scope.dimension)
+    ) {
+      return gap(
+        'NO_APPLICABLE_COMPONENT',
+        `no ${ENERGY_NAMES[scope.dimension]} component of ${version.id} applies.`,
+      );
+    }
     for (const group of version.componentGroups) {
       const selected = select(group, version, scope);
       if ('kind' in selected) return selected;
       matches.push(...selected.map((m) => ({ ...m, ...owner, version, groupId: group.id })));
     }
   }
-  const { version: first } = effective[0]!;
+  const { version: first, scope } = effective[0]!;
+  const { contract, dimension } = scope;
   if (matches.length === 0) {
     const ids = effective.map(({ version }) => version.id).join(', ');
-    return gap('NO_APPLICABLE_COMPONENT', `no energy component of ${ids} applies.`);
+    return gap(
+      'NO_APPLICABLE_COMPONENT',
+      `no ${ENERGY_NAMES[dimension]} component of ${ids} applies.`,
+    );
   }
   const contributions: IntervalContribution[] = [];
-  for (const { groupId, element, price, vatRatePercent, tariffId, version } of matches) {
+  for (const { groupId, element, price: stated, vatRatePercent, tariffId, version } of matches) {
+    const where =
+      `element ${element.id} of ${version.id}` + (tariffId === undefined ? '' : ` of ${tariffId}`);
+    const price =
+      stated !== null && typeof stated === 'object' ? tierPrice(stated, contract, where) : stated;
+    if (price !== null && typeof price === 'object') return price;
     if (price === null) {
-      return gap(
-        'UNKNOWN_PRICE',
-        `element ${element.id} of ${version.id} has an unknown energy price.`,
-      );
+      return gap('UNKNOWN_PRICE', `${where} has an unknown ${ENERGY_NAMES[dimension]} price.`);
     }
     contributions.push({
       groupId,
@@ -815,7 +942,31 @@ function price(priced: readonly PricedPlan[]): Outcome {
   };
 }
 
-/** The matching elements of a group for the span's ENERGY price (§7.2), or a gap. */
+/**
+ * The price a contract's declared consumption selects, or the gap of a price
+ * that depends on what is consumed (§4.7.2).
+ */
+function tierPrice(
+  tiers: ConsumptionTiers,
+  contract: Contract | undefined,
+  where: string,
+): PriceValue | Gap {
+  if (tiers.selection !== 'DECLARED_ANNUAL') {
+    return gap(
+      'PRICE_DEPENDS_ON_CONSUMPTION',
+      `${where} is priced by tiers of metered consumption.`,
+    );
+  }
+  const declared = contract?.parameters.declaredAnnualConsumptionKwh;
+  return declared === undefined
+    ? gap(
+        'MISSING_CONTRACT_PARAMETER',
+        `${where} needs the contract's declared annual consumption; none given.`,
+      )
+    : tierOf(tiers, declared).price;
+}
+
+/** The matching elements of a group for the resolved dimension of the span (§7.2), or a gap. */
 function select(
   group: ComponentGroup,
   version: TariffPlanVersion,
@@ -824,23 +975,29 @@ function select(
   const matches: Match[] = [];
   let candidates = 0;
   for (const element of group.elements) {
-    const energy = element.priceComponents.find((c) => c.dimension === 'ENERGY');
+    const energy = element.priceComponents.find(
+      (c): c is Extract<PriceComponent, { dimension: EnergyDimension }> =>
+        c.dimension === scope.dimension,
+    );
     if (energy === undefined) continue;
     candidates++;
     const evaluated = evaluate(element, scope);
     if (evaluated === undefined) continue;
     if ('kind' in evaluated) return evaluated;
-    const { price, vatRatePercent } = energy;
+    const { vatRatePercent } = energy;
     matches.push({
       element,
-      price,
+      price: energy.consumptionTiers ?? energy.price,
       ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
       ...evaluated,
     });
     if (group.composition === 'FIRST_MATCH') break;
   }
   if (matches.length === 0 && candidates > 0 && group.composition !== 'SUM') {
-    return gap('NO_APPLICABLE_COMPONENT', `no energy component of ${version.id} applies.`);
+    return gap(
+      'NO_APPLICABLE_COMPONENT',
+      `no ${ENERGY_NAMES[scope.dimension]} component of ${version.id} applies.`,
+    );
   }
   if (matches.length > 1 && group.composition === 'EXCLUSIVE') {
     return gap(

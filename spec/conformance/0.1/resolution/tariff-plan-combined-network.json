@@ -1,0 +1,247 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-combined-network",
+  "name": "Synthetic combined network",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["TRANSMISSION", "DISTRIBUTION", "METERING"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2025-08-01",
+        "to": "2026-04-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.05",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "07:00"
+                  },
+                  {
+                    "start": "23:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.02",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "injection",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "injection",
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "0.01"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": "12.00",
+                  "vatRatePercent": "20",
+                  "powerUnit": "KVA",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "20:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "3.00",
+                  "vatRatePercent": "20",
+                  "powerUnit": "KW",
+                  "period": "MONTH",
+                  "measurement": {
+                    "averagingMinutes": "15",
+                    "peakPeriod": "MONTH"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "welcome",
+          "amount": "10",
+          "priceBasis": "TAX_EXCLUDED"
+        }
+      ]
+    },
+    {
+      "id": "v2",
+      "effective": {
+        "from": "2026-04-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.06",
+                  "vatRatePercent": "20"
+                }
+              ]
+            },
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "07:00"
+                  },
+                  {
+                    "start": "23:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.03",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "injection",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "injection",
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "0.015"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": "13.00",
+                  "vatRatePercent": "20",
+                  "powerUnit": "KVA",
+                  "period": "YEAR"
+                }
+              ]
+            },
+            {
+              "id": "peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "20:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "3.50",
+                  "vatRatePercent": "20",
+                  "powerUnit": "KW",
+                  "period": "MONTH",
+                  "measurement": {
+                    "averagingMinutes": "15",
+                    "peakPeriod": "MONTH"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-combined-network",
+    "licence": "CC0-1.0"
+  }
+}

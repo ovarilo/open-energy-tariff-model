@@ -1,4 +1,5 @@
-import type { TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
+import type { PriceDimension, TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
+import { misplacedTiers } from '../../../domain/consumption-tiers.ts';
 import { emptyTimeWindows } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { duplicateViolations, violation } from './helpers.ts';
@@ -201,8 +202,12 @@ export const publicHolidayConditionRule: DocumentRule<TariffPlan> = (plan) =>
             ],
       );
 
+const STANDING = ['SUBSCRIPTION', 'CAPACITY'] as const;
+const isStanding = (dimension: PriceDimension) =>
+  (STANDING as readonly PriceDimension[]).includes(dimension);
+
 /**
- * ETP-SEM-013: an element holding a SUBSCRIPTION component has no
+ * ETP-SEM-013: an element holding a SUBSCRIPTION or CAPACITY component has no
  * condition at all (`calendarValue`, `yearlyPeriods`, `daysOfWeek`,
  * `timeWindows`, `publicHoliday`, `contractTimeBand`). Any present member counts, so a condition added to
  * §4.6 later is covered without listing it here; `{}` is no condition.
@@ -211,12 +216,13 @@ export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element: { conditions, priceComponents }, at }) => {
     const conditioned =
       conditions !== undefined && Object.values(conditions).some((value) => value !== undefined);
-    return conditioned && priceComponents.some(({ dimension }) => dimension === 'SUBSCRIPTION')
+    const standing = priceComponents.find(({ dimension }) => isStanding(dimension));
+    return conditioned && standing !== undefined
       ? [
           violation(
             'ETP-SEM-013',
             [...at, 'conditions'],
-            'an element holding a SUBSCRIPTION component must not have conditions',
+            `an element holding a ${standing.dimension} component must not have conditions`,
           ),
         ]
       : [];
@@ -224,26 +230,28 @@ export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
 
 /**
  * ETP-SEM-027: an EXCLUSIVE group holds at most one element with a
- * SUBSCRIPTION component. Subscriptions have no condition, so two of them
- * would always both apply. Reported at each further element.
+ * SUBSCRIPTION component, and one with a CAPACITY component. They have no
+ * condition, so two of them would always both apply. Reported at each further element.
  */
 export const exclusiveSubscriptionRule: DocumentRule<TariffPlan> = ({ versions }) =>
   versions.flatMap((version, v) =>
     version.componentGroups.flatMap((group, g) =>
       group.composition !== 'EXCLUSIVE'
         ? []
-        : group.elements
-            .flatMap(({ priceComponents }, e) =>
-              priceComponents.some(({ dimension }) => dimension === 'SUBSCRIPTION') ? [e] : [],
-            )
-            .slice(1)
-            .map((e) =>
-              violation(
-                'ETP-SEM-027',
-                ['versions', v, 'componentGroups', g, 'elements', e],
-                `EXCLUSIVE group ${JSON.stringify(group.id)} already holds a SUBSCRIPTION component`,
+        : STANDING.flatMap((standing) =>
+            group.elements
+              .flatMap(({ priceComponents }, e) =>
+                priceComponents.some(({ dimension }) => dimension === standing) ? [e] : [],
+              )
+              .slice(1)
+              .map((e) =>
+                violation(
+                  'ETP-SEM-027',
+                  ['versions', v, 'componentGroups', g, 'elements', e],
+                  `EXCLUSIVE group ${JSON.stringify(group.id)} already holds a ${standing} component`,
+                ),
               ),
-            ),
+          ),
     ),
   );
 
@@ -276,6 +284,77 @@ export const energyMixYearRule: DocumentRule<TariffPlan> = ({ provider, energyMi
         year === ''
           ? 'an earlier energy mix already states no year'
           : `an earlier energy mix already describes ${year}`,
+    ),
+  );
+
+/** ETP-SEM-040: a DEMAND component sits in a SUM group. Reported at the component. */
+export const demandGroupRule: DocumentRule<TariffPlan> = ({ versions }) =>
+  versions.flatMap((version, v) =>
+    version.componentGroups.flatMap((group, g) =>
+      group.composition === 'SUM'
+        ? []
+        : group.elements.flatMap(({ priceComponents }, e) =>
+            priceComponents.flatMap(({ dimension }, c) =>
+              dimension === 'DEMAND'
+                ? [
+                    violation(
+                      'ETP-SEM-040',
+                      ['versions', v, 'componentGroups', g, 'elements', e, 'priceComponents', c],
+                      `a DEMAND component needs a SUM group, and ${JSON.stringify(group.id)} is ${group.composition}`,
+                    ),
+                  ]
+                : [],
+            ),
+          ),
+    ),
+  );
+
+/**
+ * ETP-SEM-041: the `upToKwh` of consumption tiers increase strictly, and only
+ * the last step has none. Reported at each offending step.
+ */
+export const consumptionTierRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element, at }) =>
+    element.priceComponents.flatMap((component, c) =>
+      component.dimension !== 'ENERGY' || component.consumptionTiers === undefined
+        ? []
+        : misplacedTiers(component.consumptionTiers).map(({ step, reason }) =>
+            violation(
+              'ETP-SEM-041',
+              [...at, 'priceComponents', c, 'consumptionTiers', 'steps', step],
+              reason,
+            ),
+          ),
+    ),
+  );
+
+/** ETP-SEM-051: a subscription period with both bounds holds at least one date. */
+export const subscriptionPeriodRule: DocumentRule<TariffPlan> = ({ applicability }) => {
+  const { from, to } = applicability?.subscriptionPeriod ?? {};
+  return from !== undefined && to !== undefined && Temporal.PlainDate.compare(from, to) >= 0
+    ? [
+        violation(
+          'ETP-SEM-051',
+          ['applicability', 'subscriptionPeriod'],
+          `subscription period [${from}, ${to}) holds no date`,
+        ),
+      ]
+    : [];
+};
+
+/** ETP-SEM-052: the subdivisions of an area belong to its country. */
+export const subdivisionCountryRule: DocumentRule<TariffPlan> = ({ applicability }) =>
+  (applicability?.areas ?? []).flatMap(({ country, subdivisions = [] }, i) =>
+    subdivisions.flatMap((code, j) =>
+      code.startsWith(`${country}-`)
+        ? []
+        : [
+            violation(
+              'ETP-SEM-052',
+              ['applicability', 'areas', i, 'subdivisions', j],
+              `${code} is not a subdivision of ${country}`,
+            ),
+          ],
     ),
   );
 

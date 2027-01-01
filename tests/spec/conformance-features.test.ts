@@ -132,8 +132,6 @@ describe('0.1 feature catalog', () => {
     ['dynamic-price-indexes', [26]],
     ['dst-boundary-rule', [71]],
     ['ev-charging-profile', [85]],
-    ['demand-charges', [88]],
-    ['tiered-pricing', [89]],
     ['contract-segments', [21]],
   ])('records %s as not specified, tracked by %j', (id, issues) => {
     expect(catalog.features.find((f) => f.id === id)).toMatchObject({

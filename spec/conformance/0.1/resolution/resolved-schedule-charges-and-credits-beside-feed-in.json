@@ -1,0 +1,141 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "charges-and-credits-beside-feed-in",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "dimension": "FEED_IN_ENERGY",
+  "period": {
+    "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "-0.0400",
+      "versionId": "charges-and-credits-beside-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "injection",
+          "elementId": "injected",
+          "price": "-0.0400"
+        }
+      ],
+      "date": "2026-03-28",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.0400",
+      "versionId": "charges-and-credits-beside-feed-in@2026-03-29",
+      "contributions": [
+        {
+          "groupId": "injection",
+          "elementId": "injected",
+          "price": "-0.0400"
+        }
+      ],
+      "date": "2026-03-29",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": [
+    "charges-and-credits-beside-feed-in@2026-01-01",
+    "charges-and-credits-beside-feed-in@2026-03-29"
+  ],
+  "subscriptions": [
+    {
+      "versionId": "charges-and-credits-beside-feed-in@2026-01-01",
+      "groupId": "standing",
+      "elementId": "supply",
+      "price": "10.00",
+      "period": "MONTH",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "versionId": "charges-and-credits-beside-feed-in@2026-03-29",
+      "groupId": "standing",
+      "elementId": "supply",
+      "price": "11.00",
+      "period": "MONTH",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "powerCharges": [
+    {
+      "dimension": "CAPACITY",
+      "powerUnit": "KVA",
+      "versionId": "charges-and-credits-beside-feed-in@2026-01-01",
+      "groupId": "standing",
+      "elementId": "subscribed",
+      "price": "1.00",
+      "period": "MONTH",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KW",
+      "versionId": "charges-and-credits-beside-feed-in@2026-01-01",
+      "groupId": "standing",
+      "elementId": "night-peak",
+      "price": "2.00",
+      "period": "MONTH",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "dimension": "CAPACITY",
+      "powerUnit": "KVA",
+      "versionId": "charges-and-credits-beside-feed-in@2026-03-29",
+      "groupId": "standing",
+      "elementId": "subscribed",
+      "price": "1.00",
+      "period": "MONTH",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KW",
+      "versionId": "charges-and-credits-beside-feed-in@2026-03-29",
+      "groupId": "standing",
+      "elementId": "night-peak",
+      "price": "2.00",
+      "period": "MONTH",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "conditionalCredits": [
+    {
+      "versionId": "charges-and-credits-beside-feed-in@2026-01-01",
+      "credit": {
+        "id": "first-year",
+        "amount": "60.50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P12M"
+      },
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "versionId": "charges-and-credits-beside-feed-in@2026-03-29",
+      "credit": {
+        "id": "first-year",
+        "amount": "60.50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P12M"
+      },
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

@@ -1,0 +1,7 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "declared-tiers",
+  "parameters": {
+    "declaredAnnualConsumptionKwh": "250000"
+  }
+}

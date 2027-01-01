@@ -201,8 +201,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No condition on the customer, and no increase counted from the start of the contract.",
-              "issues": [138, 21]
+              "detail": "No increase counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -384,8 +384,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No condition on the customer, and no increase counted from the start of the contract.",
-              "issues": [138, 21]
+              "detail": "No increase counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -594,8 +594,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No condition on the customer, and no increase counted from the start of the contract.",
-              "issues": [138, 21]
+              "detail": "No increase counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": []

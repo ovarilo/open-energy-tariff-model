@@ -23,7 +23,7 @@
       "$ref": "common.schema.json#/$defs/priceBasis"
     },
     "priceScope": {
-      "description": "Parts of the bill the plans of the schedule cover together; absent when the plan states none.",
+      "description": "Parts of the bill covered together by the plans that price the dimension of the schedule (RFC Section 7.6); absent when none states them.",
       "$ref": "common.schema.json#/$defs/priceScope"
     },
     "complementaryPlanIds": {
@@ -34,6 +34,10 @@
       "items": {
         "$ref": "common.schema.json#/$defs/nonEmptyString"
       }
+    },
+    "dimension": {
+      "description": "FEED_IN_ENERGY when the intervals price energy injected into the grid; absent when they price energy consumed (RFC Section 7.5, ETP-SEM-045).",
+      "const": "FEED_IN_ENERGY"
     },
     "period": {
       "description": "Requested period, half-open.",
@@ -68,6 +72,14 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/subscription"
+      }
+    },
+    "powerCharges": {
+      "description": "CAPACITY and DEMAND prices of every version effective during the period, ordered by start (ETP-SEM-028); absent exactly when there are none. Prices per unit of power, never multiplied by one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/powerCharge"
       }
     },
     "conditionalCredits": {
@@ -126,7 +138,7 @@
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "contributions": {
-          "description": "Every tariff element whose ENERGY price adds up to pricePerKwh, one entry per matching element, groups in document order.",
+          "description": "Every tariff element whose price adds up to pricePerKwh, one entry per matching element, groups in document order.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -176,7 +188,7 @@
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "price": {
-          "description": "ENERGY price per kWh this element adds to the interval.",
+          "description": "Price per kWh this element adds to the interval.",
           "$ref": "common.schema.json#/$defs/decimal"
         },
         "vatRatePercent": {
@@ -241,6 +253,65 @@
       "required": ["versionId", "groupId", "elementId", "price", "period", "start", "end"],
       "additionalProperties": false
     },
+    "powerCharge": {
+      "type": "object",
+      "properties": {
+        "dimension": {
+          "enum": ["CAPACITY", "DEMAND"]
+        },
+        "powerUnit": {
+          "$ref": "common.schema.json#/$defs/powerUnit"
+        },
+        "tariffId": {
+          "description": "The complementary plan that makes the charge; absent for a charge of the resolved plan.",
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "versionId": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "groupId": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "elementId": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "price": {
+          "description": "Price per powerUnit and per period, null when the plan does not know it.",
+          "$ref": "common.schema.json#/$defs/price"
+        },
+        "vatRatePercent": {
+          "$ref": "common.schema.json#/$defs/vatRatePercent"
+        },
+        "period": {
+          "$ref": "common.schema.json#/$defs/subscriptionPeriod"
+        },
+        "proration": {
+          "$ref": "common.schema.json#/$defs/prorationPolicy"
+        },
+        "subscribedPowerKva": {
+          "description": "The version's subscribed power, when it declares one.",
+          "$ref": "common.schema.json#/$defs/positiveDecimal"
+        },
+        "start": {
+          "$ref": "common.schema.json#/$defs/zonedDateTime"
+        },
+        "end": {
+          "$ref": "common.schema.json#/$defs/zonedDateTime"
+        }
+      },
+      "required": [
+        "dimension",
+        "powerUnit",
+        "versionId",
+        "groupId",
+        "elementId",
+        "price",
+        "period",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
     "conditionalCredit": {
       "type": "object",
       "properties": {
@@ -277,7 +348,8 @@
             "AMBIGUOUS_COMPONENTS",
             "MISSING_CONTRACT_PARAMETER",
             "AMBIGUOUS_LOCAL_TIME",
-            "UNKNOWN_PRICE"
+            "UNKNOWN_PRICE",
+            "PRICE_DEPENDS_ON_CONSUMPTION"
           ]
         },
         "start": {

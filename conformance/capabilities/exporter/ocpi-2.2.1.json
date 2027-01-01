@@ -52,6 +52,9 @@
         "export/energy-mix-year"
       ]
     },
+    "feed-in-energy": {
+      "status": "UNSUPPORTED"
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["export/rounded", "export/tax-included"]

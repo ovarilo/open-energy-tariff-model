@@ -8,6 +8,10 @@
   },
   "manifest": "conformance/sources/tariff-core/manifest.json",
   "claims": {
+    "applicability": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/applicability"]
+    },
     "arbitrary-precision": {
       "status": "SUPPORTED",
       "evidence": ["conversion/json-number-rate"]
@@ -28,6 +32,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-peak", "conversion/json-number-rate"]
     },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/two-way-feed-in"]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["refusal/gas"]
@@ -39,6 +47,10 @@
     "lossless-rule": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-peak", "conversion/json-number-rate"]
+    },
+    "public-holiday-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/holidays-as-weekend"]
     },
     "source-refusal": {
       "status": "SUPPORTED",
@@ -71,6 +83,10 @@
     "unknown-price": {
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/consumption-blocks"]
+    },
+    "yearly-period-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/seasons-over-new-year"]
     }
   }
 }

@@ -1,0 +1,80 @@
+{
+  "specVersion": "0.1",
+  "id": "applicability-customer-surcharge",
+  "name": "applicability-customer-surcharge",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "applicability": {
+    "customerTypes": ["RESIDENTIAL"],
+    "subscriptionPeriod": {
+      "from": "2026-01-01",
+      "to": "2026-07-01"
+    },
+    "requires": [
+      {
+        "type": "GRID_INJECTION"
+      }
+    ]
+  },
+  "versions": [
+    {
+      "id": "applicability-customer-surcharge@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "12"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "15.90",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "injection-surcharge",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.00",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "applicability-customer-surcharge",
+    "licence": "CC0-1.0"
+  }
+}

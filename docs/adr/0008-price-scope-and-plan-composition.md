@@ -66,3 +66,5 @@ OETM still computes no amount due and holds no catalogue of network tariffs.
   network plan that reads no calendar, not with one that reads another.
 - Plans and contracts that use the new members are refused by a consumer of an earlier revision;
   documents without them keep their meaning.
+- Plans compose for one direction of energy at a time. A network plan that prices only consumption
+  says nothing about injection, so a feed-in schedule leaves its scope out instead of reading zero.

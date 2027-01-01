@@ -42,7 +42,7 @@
     "evidence": "https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/tariff_version.py#L49-L50; examples/tariffs/fixed.yml; examples/tariffs/injection.yml",
     "minimalExample": "fixtures/sources/energieid/tariff.upstream-fixed-example.json (/0/injection)",
     "expectedSemantics": "A separate price per MWh injected into the grid, applied to the injection meter, often negative.",
-    "currentOetm": "ENERGY is withdrawn energy only; FEED_IN_ENERGY is reserved (Annex C). The importer drops the injection group with NON_ENERGY_DIMENSION findings.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#137): the injection group gives FEED_IN_ENERGY prices with the sign of the source (§4.7, §9.4).",
     "proposedSpecChange": "Register FEED_IN_ENERGY as a 0.x dimension with the same conditions as ENERGY.",
     "impact": "Not needed for EV charging (OCPI exporter, rating engine), but every prosumer tariff converts PARTIAL.",
     "severity": "minor"

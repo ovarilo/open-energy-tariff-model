@@ -158,6 +158,7 @@ describe('importMakoProduct (hupe1980/mako productd product)', () => {
       'ASSUMPTION MAKO_TIME_ZONE',
       'ASSUMPTION MAKO_NET_PRICES',
       'ASSUMPTION MAKO_SUPPLY_PRICES',
+      'DISPLAY_FIELD APPLICABILITY_AS_TEXT',
       'UNSUPPORTED_FEATURE OTHER',
       'UNMAPPED_FIELD PRICING_RESTRICTION',
     ]);
@@ -298,9 +299,39 @@ describe('importBo4eTarifpreisblatt (standard BO4E v202607)', () => {
     const result = importBo4eTarifpreisblatt(withDemand, STANDARD);
     expect(result.status).toBe('PARTIAL');
     expect(findings(result).filter((f) => !f.startsWith('ASSUMPTION'))).toEqual([
+      'DISPLAY_FIELD APPLICABILITY_AS_TEXT',
       'UNSUPPORTED_FEATURE POWER_BASED_CHARGE',
       'UNMAPPED_FIELD PRICING_RESTRICTION',
     ]);
+  });
+
+  test('keeps the value of each restriction, so that two of them stay distinct (§4.10)', () => {
+    const applicabilityOf = (fields: Record<string, unknown>) => {
+      const result = importBo4eTarifpreisblatt(
+        edited(sheet as Record<string, unknown>, (d) => void Object.assign(d, fields)),
+        STANDARD,
+      );
+      expect(findings(result)).toContain('DISPLAY_FIELD APPLICABILITY_AS_TEXT');
+      return planOf(result).applicability;
+    };
+    const other = (description: string) => ({ requires: [{ type: 'OTHER', description }] });
+    expect(applicabilityOf({ kundentypen: ['GEWERBE'] })).toEqual(
+      other('As the source states in /kundentypen: ["GEWERBE"]'),
+    );
+    expect(applicabilityOf({ kundentypen: ['PRIVAT'] })).toEqual(
+      other('As the source states in /kundentypen: ["PRIVAT"]'),
+    );
+    // The order of the members in the source does not change the text.
+    const expected = other(
+      'As the source states in /tarifeinschraenkung: {"einschraenkungleistung":[{"wert":30}],"zusatzprodukte":["Solar"]}',
+    );
+    const zusatzprodukte = ['Solar'];
+    const einschraenkungleistung = [{ wert: 30 }];
+    for (const tarifeinschraenkung of [
+      { zusatzprodukte, einschraenkungleistung },
+      { einschraenkungleistung, zusatzprodukte },
+    ])
+      expect(applicabilityOf({ tarifeinschraenkung })).toEqual(expected);
   });
 
   test('refuses a position without its unit', () => {

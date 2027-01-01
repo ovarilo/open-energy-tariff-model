@@ -96,6 +96,7 @@ export function referenceImplementation(
       observations,
       publicHolidayCalendars,
       period,
+      dimension,
       consumer,
     }) {
       const result = resolvePlan({
@@ -107,6 +108,7 @@ export function referenceImplementation(
           typed('public-holiday-calendar', c),
         ),
         period,
+        ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,
       });
       if (result.data !== undefined) return { schedule: result.data };

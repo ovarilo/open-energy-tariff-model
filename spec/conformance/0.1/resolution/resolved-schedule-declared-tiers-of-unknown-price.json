@@ -1,0 +1,22 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "declared-tiers",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "subscriptions": [],
+  "gaps": [
+    {
+      "reason": "UNKNOWN_PRICE",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-03: element flat of declared-tiers@2026-01-01 has an unknown energy price."
+    }
+  ]
+}

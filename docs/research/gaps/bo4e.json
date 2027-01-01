@@ -234,8 +234,8 @@
     "evidence": "https://github.com/BO4E/BO4E-Schemas/blob/fb4a8ab4b54807e3eba50cac37bd2aaa3e261502/src/bo4e_schemas/enum/Sparte.json#L3-L10 (STROM, GAS, FERNWAERME, NAHWAERME, ...); enum/Energierichtung.json#L3-L5 (AUSSP, EINSP); https://github.com/hupe1980/mako/blob/8ddaf4f1c703b2074b300f0a9815a9dacbe08e04/crates/energy-billing/src/tariff.rs#L648-L651 (EinspeisungProduct, Direktvermarktung feed-in)",
     "minimalExample": "{ \"_typ\": \"TARIF\", \"sparte\": \"GAS\", ... } -> UNSUPPORTED NOT_AN_ELECTRICITY_TARIFF; a mako product with category EINSPEISUNG -> UNSUPPORTED NOT_AN_ELECTRICITY_TARIFF",
     "expectedSemantics": "Prices per kWh of gas or heat, and remuneration per kWh fed into the grid.",
-    "currentOetm": "The 0.1 ENERGY dimension is active electricity withdrawn at the delivery point (§4.7); 0.1 has no commodity other than electricity, and FEED_IN_ENERGY is only a registered future dimension (Annex C) that the 0.1 schema rejects. Every non-STROM Sparte and every mako category other than STROM is refused.",
-    "proposedSpecChange": "None for gas and heat (out of scope for EV charging). Feed-in: define the reserved FEED_IN_ENERGY dimension (Annex C) in a later version.",
+    "currentOetm": "The 0.1 ENERGY dimension is active electricity withdrawn at the delivery point (§4.7); 0.1 has no commodity other than electricity. FEED_IN_ENERGY exists since 0.1.0-alpha.3 (#137), but the importer does not read feed-in products yet. Every non-STROM Sparte and every mako category other than STROM is refused.",
+    "proposedSpecChange": "None for gas and heat (out of scope for EV charging). Feed-in: none, FEED_IN_ENERGY (§4.7) is defined; the importer has to map EINSP and EINSPEISUNG.",
     "impact": "None on gladys, OCPI or a rating engine, which price withdrawn electricity only.",
     "severity": "minor"
   }

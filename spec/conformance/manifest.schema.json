@@ -376,6 +376,9 @@
             },
             "period": {
               "$ref": "#/$defs/period"
+            },
+            "dimension": {
+              "const": "FEED_IN_ENERGY"
             }
           },
           "required": ["tariffPlan", "observations", "period"]

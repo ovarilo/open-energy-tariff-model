@@ -108,7 +108,7 @@ function staffelPrice(
       'UNSUPPORTED_FEATURE',
       staffelnPath,
       `${staffelnPath} prices by consumption tiers (Preisstaffeln); the price that applies ` +
-        'depends on a quantity 0.1 cannot condition on, so it is carried as null.',
+        'depends on a quantity, which this importer does not map yet, so it is carried as null.',
     );
     return null;
   }
@@ -157,7 +157,7 @@ export function mapTarifpreise(
         'POWER_BASED_CHARGE',
         'UNSUPPORTED_FEATURE',
         where,
-        `${where} is a demand charge (Leistungspreis); 0.1 has no power dimension.`,
+        `${where} is a demand charge (Leistungspreis), which this importer does not map yet.`,
       );
       return;
     }

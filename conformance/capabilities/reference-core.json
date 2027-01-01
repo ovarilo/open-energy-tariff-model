@@ -6,6 +6,23 @@
   },
   "manifest": "spec/conformance/0.1/manifest.json",
   "claims": {
+    "applicability": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/applicability-customer-surcharge",
+        "schema/invalid/applicability-area-without-country",
+        "schema/invalid/applicability-empty",
+        "schema/invalid/applicability-other-criterion-without-description",
+        "schema/invalid/applicability-postal-code-prefix",
+        "schema/invalid/applicability-subdivision-without-country",
+        "schema/invalid/applicability-unknown-customer-type",
+        "schema/valid/tariff-plan-applicability",
+        "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+        "semantic/etp-sem-051-empty-subscription-period",
+        "semantic/etp-sem-052-subdivision-of-another-country",
+        "semantic/valid-applicability"
+      ]
+    },
     "arbitrary-precision": {
       "status": "SUPPORTED",
       "evidence": ["resolution/sum-long-decimals"]
@@ -31,9 +48,17 @@
         "semantic/etp-sem-011-unknown-calendar-value"
       ]
     },
+    "capacity-charges": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/power-charges",
+        "resolution/unknown-capacity-price",
+        "semantic/etp-sem-013-capacity-with-condition"
+      ]
+    },
     "closed-dimension-set": {
       "status": "SUPPORTED",
-      "evidence": ["schema/invalid/dimension-flat", "schema/invalid/dimension-demand"]
+      "evidence": ["schema/invalid/dimension-flat", "schema/invalid/dimension-reactive-energy"]
     },
     "component-groups": {
       "status": "SUPPORTED",
@@ -126,6 +151,14 @@
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/price-as-number", "schema/invalid/price-with-decimal-comma"]
     },
+    "demand-charges": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/power-charges",
+        "resolution/demand-window-in-dst-gap",
+        "semantic/etp-sem-040-demand-in-exclusive-group"
+      ]
+    },
     "dst-transitions": {
       "status": "SUPPORTED",
       "evidence": ["resolution/boundary-in-dst-gap", "resolution/tempo-23-hour-tariff-day"]
@@ -159,6 +192,10 @@
     "exclusive-composition": {
       "status": "SUPPORTED",
       "evidence": ["resolution/exclusive-overlap"]
+    },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/feed-in-two-way", "resolution/feed-in-not-stated"]
     },
     "finding-categories": {
       "status": "SUPPORTED",
@@ -371,6 +408,16 @@
       "evidence": [
         "resolution/composed-fr-supply-network-levies",
         "schema/invalid/vat-rate-above-100"
+      ]
+    },
+    "tiered-pricing": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/declared-tiers-at-a-bound",
+        "resolution/declared-tiers-above-a-bound",
+        "resolution/metered-tiers",
+        "resolution/seasonal-tiers",
+        "semantic/etp-sem-041-tier-bounds-not-increasing"
       ]
     },
     "time-windows": {

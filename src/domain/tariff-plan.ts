@@ -43,10 +43,23 @@ export const DAYS_OF_WEEK = [
 export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
 
 /** Dimensions a price component may price in 0.1 (§4.7). */
-export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;
+export const PRICE_DIMENSIONS = [
+  'ENERGY',
+  'FEED_IN_ENERGY',
+  'SUBSCRIPTION',
+  'CAPACITY',
+  'DEMAND',
+] as const;
 export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
 
-/** Periods of a SUBSCRIPTION price (§4.7). */
+/** The dimensions priced per kWh, which a schedule resolves one at a time (§7.5). */
+export const ENERGY_DIMENSIONS = [
+  'ENERGY',
+  'FEED_IN_ENERGY',
+] as const satisfies readonly PriceDimension[];
+export type EnergyDimension = (typeof ENERGY_DIMENSIONS)[number];
+
+/** Periods of a SUBSCRIPTION, CAPACITY or DEMAND price (§4.7). */
 export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'QUARTER', 'HALF_YEAR', 'YEAR'] as const;
 export type SubscriptionPeriod = (typeof SUBSCRIPTION_PERIODS)[number];
 
@@ -57,6 +70,29 @@ export type SubscriptionPeriod = (typeof SUBSCRIPTION_PERIODS)[number];
  */
 export const PRORATION_POLICIES = ['PER_STARTED_PERIOD', 'PRO_RATA'] as const;
 export type ProrationPolicy = (typeof PRORATION_POLICIES)[number];
+
+/** Unit of power a CAPACITY or DEMAND price is stated for: real or apparent power (§4.7.1). */
+export const POWER_UNITS = ['KW', 'KVA'] as const;
+export type PowerUnit = (typeof POWER_UNITS)[number];
+
+/** How consumption tiers select the price of a kWh (§4.7.2). */
+export const TIER_SELECTIONS = ['PROGRESSIVE', 'WHOLE_VOLUME', 'DECLARED_ANNUAL'] as const;
+export type TierSelection = (typeof TIER_SELECTIONS)[number];
+
+/** Period over which consumption is counted for tiers, or that gives one demand peak (§4.7.1, §4.7.2). */
+export const METERING_PERIODS = [
+  'DAY',
+  'MONTH',
+  'QUARTER',
+  'HALF_YEAR',
+  'YEAR',
+  'BILLING_PERIOD',
+] as const;
+export type MeteringPeriod = (typeof METERING_PERIODS)[number];
+
+/** The consumption that fills the tiers of an element: all of it, or what the element prices (§4.7.2). */
+export const TIER_COUNTED_ENERGIES = ['ALL_ENERGY', 'ELEMENT_ENERGY'] as const;
+export type TierCountedEnergy = (typeof TIER_COUNTED_ENERGIES)[number];
 
 export interface TariffPlan {
   readonly specVersion: SpecVersion;
@@ -76,6 +112,8 @@ export interface TariffPlan {
   readonly publicHolidayCalendarId?: string;
   /** Mixes of this offer, one per year (§4.8, ETP-SEM-032). */
   readonly energyMixes?: readonly EnergyMix[];
+  /** Where, when and to whom the plan is offered (§4.10). Never read to price. */
+  readonly applicability?: Applicability;
   readonly versions: readonly TariffPlanVersion[];
   readonly provenance: TariffPlanProvenance;
   /** Extension data keyed by namespace URI (§11). Opaque to this model. */
@@ -166,6 +204,65 @@ export interface EnergyMix {
 
 /** A mix of everything a supplier sells, which names neither itself nor one product. */
 export type SupplierEnergyMix = Omit<EnergyMix, 'supplierName' | 'productName'>;
+
+export const CUSTOMER_TYPES = ['RESIDENTIAL', 'BUSINESS'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+
+export const CRITERION_TYPES = [
+  'ELECTRIC_VEHICLE',
+  'COMMUNICATING_METER',
+  'GRID_INJECTION',
+  'OTHER',
+] as const;
+export type CriterionType = (typeof CRITERION_TYPES)[number];
+
+/** Something that holds or not for a customer or a delivery point (§4.10). */
+export type Criterion =
+  | { readonly type: Exclude<CriterionType, 'OTHER'>; readonly description?: string }
+  | { readonly type: 'OTHER'; readonly description: string };
+
+/** A country, narrowed by every other member given (§4.10). */
+export interface ApplicationArea {
+  /** ISO 3166-1 alpha-2 code. */
+  readonly country: string;
+  /** ISO 3166-2 codes of the same country (ETP-SEM-052). */
+  readonly subdivisions?: readonly string[];
+  /** Whole postal codes, never prefixes. */
+  readonly postalCodes?: readonly string[];
+  readonly excludedPostalCodes?: readonly string[];
+  readonly gridAreas?: readonly GridArea[];
+  readonly networkOperators?: readonly NetworkOperator[];
+}
+
+/** A grid area or a service territory, such as `{ scheme: 'GB-GSP', value: '_B' }` (§4.10). */
+export interface GridArea {
+  readonly scheme: string;
+  /** As the scheme writes it, without spaces. */
+  readonly value: string;
+}
+
+export interface NetworkOperator {
+  readonly name: string;
+  readonly identifiers?: readonly OrganizationIdentifier[];
+}
+
+/**
+ * Who may hold the plan, as the supplier states it (§4.10): a customer meets
+ * every member present. An absent member is a restriction not stated, which
+ * does not mean that there is none; one that no member can hold is an `OTHER`
+ * criterion, which a program cannot decide.
+ */
+export interface Applicability {
+  /** The delivery point is in one of them. */
+  readonly areas?: readonly ApplicationArea[];
+  readonly customerTypes?: readonly CustomerType[];
+  /** Half-open local dates on which a contract can be subscribed (ETP-SEM-051). */
+  readonly subscriptionPeriod?: { readonly from?: LocalDate; readonly to?: LocalDate };
+  /** All of them hold. */
+  readonly requires?: readonly Criterion[];
+  /** None of them holds. */
+  readonly excludes?: readonly Criterion[];
+}
 
 /** An official identifier of a company, such as `FR-SIREN`, `LEI` or `EIC` (§4.1). */
 export interface OrganizationIdentifier {
@@ -258,7 +355,13 @@ export interface TariffConditions {
   readonly contractTimeBand?: ContractTimeBand;
 }
 
-export type PriceComponent = EnergyPriceComponent | SubscriptionPriceComponent;
+export type PriceComponent =
+  | EnergyPriceComponent
+  | TieredEnergyPriceComponent
+  | FeedInEnergyPriceComponent
+  | SubscriptionPriceComponent
+  | CapacityPriceComponent
+  | DemandPriceComponent;
 
 /** What every component may state of its VAT (§9.3). */
 interface VatRated {
@@ -270,6 +373,43 @@ interface VatRated {
 export interface EnergyPriceComponent extends VatRated {
   readonly dimension: 'ENERGY';
   readonly price: PriceValue;
+  readonly consumptionTiers?: never;
+}
+
+/** Price per kWh that depends on the quantity consumed (§4.7.2). */
+export interface TieredEnergyPriceComponent extends VatRated {
+  readonly dimension: 'ENERGY';
+  readonly price?: never;
+  readonly consumptionTiers: ConsumptionTiers;
+}
+
+/** What the source does not state is absent, never to be guessed. */
+export interface ConsumptionTiers {
+  readonly selection?: TierSelection;
+  /** Never with `DECLARED_ANNUAL`, which reads a yearly quantity of the contract. */
+  readonly period?: MeteringPeriod;
+  /** Never with `DECLARED_ANNUAL`. */
+  readonly counts?: TierCountedEnergy;
+  /** At least two, by increasing `upToKwh` (ETP-SEM-041). */
+  readonly steps: readonly ConsumptionTier[];
+}
+
+export interface ConsumptionTier {
+  /** Upper bound, included; absent on the last step only. */
+  readonly upToKwh?: DecimalString;
+  /** Price per kWh. */
+  readonly price: PriceValue;
+}
+
+/**
+ * Price per kWh of active energy injected into the grid at the delivery
+ * point (§4.7). Like every price it is what the customer pays: a
+ * remuneration is negative, a charge for injecting positive (§9.4).
+ */
+export interface FeedInEnergyPriceComponent extends VatRated {
+  readonly dimension: 'FEED_IN_ENERGY';
+  readonly price: PriceValue;
+  readonly consumptionTiers?: never;
 }
 
 /** Price per subscription period (§4.7). */
@@ -279,4 +419,40 @@ export interface SubscriptionPriceComponent extends VatRated {
   readonly period: SubscriptionPeriod;
   /** How a period held in part is charged; absent when the source does not say, never to be guessed. */
   readonly proration?: ProrationPolicy;
+}
+
+/** Price per unit of subscribed power and per period (§4.7.1). */
+export interface CapacityPriceComponent extends VatRated {
+  readonly dimension: 'CAPACITY';
+  readonly price: PriceValue;
+  readonly powerUnit: PowerUnit;
+  readonly period: SubscriptionPeriod;
+  /** As for a subscription. */
+  readonly proration?: ProrationPolicy;
+}
+
+/**
+ * Price per unit of measured peak power and per period (§4.7.1). The
+ * conditions of its element select the measurements that count.
+ */
+export interface DemandPriceComponent extends VatRated {
+  readonly dimension: 'DEMAND';
+  readonly price: PriceValue;
+  readonly powerUnit: PowerUnit;
+  /** Period the price is stated for, which may differ from `measurement.peakPeriod`. */
+  readonly period: SubscriptionPeriod;
+  readonly proration?: ProrationPolicy;
+  readonly measurement?: DemandMeasurement;
+}
+
+/** How the billed peak is measured, at least one member. What the source does not state is absent. */
+export interface DemandMeasurement {
+  /** Minutes over which the power is averaged: a positive integer. */
+  readonly averagingMinutes?: string;
+  /** Period that gives one peak, its highest average power. */
+  readonly peakPeriod?: MeteringPeriod;
+  /** How many successive peaks, the current one included, the billed power averages: `"1"` for none. */
+  readonly averagedPeaks?: string;
+  /** The billed power is never lower, in `powerUnit`. */
+  readonly minimumPower?: DecimalString;
 }

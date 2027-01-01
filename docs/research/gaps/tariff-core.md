@@ -8,23 +8,22 @@ below are relative to that revision.
 
 ## Major
 
-- **TARIFF-CORE-GAP-001, seasons (missing-pivot-concept).** tariff-core
+- **TARIFF-CORE-GAP-001, seasons (closed for energy prices).** tariff-core
   components may apply in a recurring `MM-DD` season that wraps the year
-  (`docs/schema.md` L99-102, `schedule.py` L20-31). OETM 0.1 has no date-of-year
-  condition; splitting versions per season only works for bounded versions.
-  The importer refuses a seasonal component (`SEASONAL_COMPONENT`). Proposal: a
-  recurring `dateRanges` condition evaluated on the civil local date.
+  (`docs/schema.md` L99-102, `schedule.py` L20-31). OETM carries it as a
+  `yearlyPeriods` condition (#131). A seasonal fixed charge is still refused
+  (`SEASONAL_COMPONENT`): a subscription has no condition (ETP-SEM-013).
 - **TARIFF-CORE-GAP-002, separate registers (missing-pivot-concept).** One plan
   prices `general`, `controlled_load_1` and `controlled_load_2`, each metered
   apart (`schema.md` L63-71). OETM prices one consumption per delivery point, so
   the controlled-load usage is dropped and the golden bill's controlled-load
   line (`tests/test_bill.py` L76) cannot be reproduced. Proposal: a register
   qualifier on `ENERGY`.
-- **TARIFF-CORE-GAP-005, public holidays (missing-pivot-concept).**
+- **TARIFF-CORE-GAP-005, public holidays (closed for `as_weekend`).**
   `holidays.treatment: as_weekend` prices holidays like weekends
-  (`schedule.py` L34-65). Modelling holidays as a calendar reference would make
-  every day depend on an observation. The importer refuses the version when
-  any element selects weekdays; without one nothing is lost.
+  (`schedule.py` L34-65). OETM carries it as a `publicHoliday` condition on a
+  named calendar (#135). `own_schedule` is refused when a price selects weekdays:
+  the format has no member for that schedule.
 - **TARIFF-CORE-GAP-007, contract segments (missing-pivot-concept).** A
   tariff-core contract is a list of `[from, to)` segments, each embedding a
   frozen plan version (`schema.md` L275-301, `contract.py` L25-52). An OETM 0.1
@@ -50,8 +49,8 @@ below are relative to that revision.
 
 ## Minor
 
-- **GAP-003, feed-in (missing-pivot-concept):** export usage dropped;
-  `FEED_IN_ENERGY` is only reserved (Annex C).
+- **GAP-003, feed-in (missing-pivot-concept):** closed in `0.1.0-alpha.3`, export
+  usage is a `FEED_IN_ENERGY` price with the same sign (#137).
 - **GAP-004, blocks, dynamic rates, demand, discounts (missing-pivot-concept):**
   blocks and `RateSource` become `price: null`; demand and discounts are dropped
   with findings. Covered by #89, #26, #88, except discounts.

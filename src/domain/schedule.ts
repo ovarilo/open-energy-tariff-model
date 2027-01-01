@@ -1,6 +1,7 @@
 import type {
   ScheduleConditionalCredit,
   ScheduleInterval,
+  SchedulePowerCharge,
   ScheduleSubscription,
 } from './resolved-schedule.ts';
 import type { PriceBasis, PriceScopePart } from './pivot-common.ts';
@@ -17,10 +18,16 @@ export interface ResolvedSchedule {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
-  /** Parts of the bill its plans cover together; absent when the plan states none. */
+  /** Parts of the bill its plans cover together, those that say nothing of its dimension left out; absent when none is stated. */
   readonly priceScope?: readonly PriceScopePart[];
   /** Plans added to `tariffId`, in the order they are added. */
   readonly complementaryPlanIds?: readonly string[];
+  /**
+   * `FEED_IN_ENERGY` when the prices are those of energy injected into the
+   * grid; absent when they are those of energy consumed (§7.5). A consumer
+   * never reads one as the other (ETP-SEM-045).
+   */
+  readonly dimension?: 'FEED_IN_ENERGY';
   /** Requested period as local instants, half-open. */
   readonly period: { readonly start: string; readonly end: string };
   /**
@@ -32,6 +39,8 @@ export interface ResolvedSchedule {
   readonly versionIds: readonly string[];
   /** Subscription charges, ordered by start; an exporter that cannot carry them reports each one. */
   readonly subscriptions: readonly ScheduleSubscription[];
+  /** Prices per unit of power, absent when there are none; reported the same way. */
+  readonly powerCharges?: readonly SchedulePowerCharge[];
   /** Conditional credits, ordered by start, absent when there are none; reported the same way. */
   readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
 }

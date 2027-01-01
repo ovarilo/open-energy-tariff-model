@@ -133,7 +133,9 @@ function withUnknownEnergy(groups: readonly ComponentGroup[]): ComponentGroup[] 
           ...group,
           elements: group.elements.map((element) => ({
             ...element,
-            priceComponents: element.priceComponents.map((c) => ({ ...c, price: null })),
+            priceComponents: element.priceComponents.map((c) =>
+              c.dimension === 'ENERGY' ? { dimension: 'ENERGY', price: null } : c,
+            ),
           })),
         },
   );
@@ -290,6 +292,11 @@ export function importMakoProduct(
         ],
       },
       options,
+      [
+        { path: '', record: product },
+        { path: '/data', record: data },
+      ],
+      findings,
     );
     return findings.result(plan);
   });

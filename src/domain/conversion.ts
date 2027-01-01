@@ -26,6 +26,7 @@ export interface UnmappedFeature {
 export type UnmappedFeatureCode =
   | 'FIXED_SUBSCRIPTION_CHARGE'
   | 'UNKNOWN_SUBSCRIPTION_PRICE'
+  | 'UNKNOWN_POWER_PRICE'
   | 'CONDITIONAL_CREDIT'
   | 'TAXES'
   | 'PRICE_SCOPE'

@@ -1,0 +1,47 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "example@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "group",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "element",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": "12",
+                  "powerUnit": "KVA",
+                  "period": "YEAR",
+                  "measurement": {
+                    "averagingMinutes": "15",
+                    "peakPeriod": "MONTH",
+                    "averagedPeaks": "12",
+                    "minimumPower": "2.5"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

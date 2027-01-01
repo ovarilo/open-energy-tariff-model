@@ -31,22 +31,25 @@ refusal (see the gated run in the source document).
 
 ## Pivot concepts the catalogue needs
 
-**Seasons (GAP-003).** A band may carry `seasonRates` keyed by seasons defined
-as 0-indexed month ranges. OETM 0.1 conditions select by calendar value, day of
-the week, time window and contract band, never by month. Importing the default
-rate would misprice the season, so the importer refuses the entry
-(`SEASONAL_RATES`); that refusal, not the pivot, is what keeps a seasonal
-entry away from the OCPI exporter and a rating engine. Two Taipower entries are affected at this revision, and
-URDB imports already flatten seasons upstream ("used January" in their notes).
-Proposal: a recurring annual condition (months, or month-day ranges) evaluated
-on the civil local date, like `daysOfWeek`.
+**Seasons (GAP-003, closed).** A band may carry `seasonRates` keyed by seasons
+defined as 0-indexed month ranges. OETM carries them as `yearlyPeriods`
+conditions (#131): one element per season, and one with the default rate for the
+other months. The schema does not say whether the last month is included; the
+Taipower entries show that it is, and the importer reports that reading
+(`SEASON_END_MONTH_INCLUDED`). Two Taipower entries are affected at this
+revision; their notes say that the summer hours also differ, which the schema
+cannot state. URDB imports already flatten seasons upstream ("used January" in
+their notes).
 
-**Feed-in, controlled load, tiers and demand (GAP-004 to GAP-006).** Export
-rates (9,300 entries) and controlled-load circuits (5,241) are dropped with an
+**Feed-in (GAP-004).** Closed in `0.1.0-alpha.3` (#137): export rates (9,300
+entries) are `FEED_IN_ENERGY` prices with the sign changed.
+
+**Controlled load, tiers and demand (GAP-005, GAP-006).**
+Controlled-load circuits (5,241) are dropped with an
 unmapped feature, which keeps the import prices exact and makes the result
 `PARTIAL`. Demand charges would be dropped the same way (`POWER_BASED_CHARGE`);
 consumption tiers would misprice and are refused (`CONSUMPTION_TIERS`). Neither
-tiers nor demand occur in the data yet. `FEED_IN_ENERGY` and `DEMAND` are
+tiers nor demand occur in the data yet. `DEMAND` is
 already registered in RFC Annex C; a controlled-load register has no
 counterpart.
 

@@ -19,6 +19,8 @@
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.
+- Cut a date only at the time windows that energy prices read. A contract's off-peak window in the
+  hour a clock change skips no longer makes a gap of a plan that has no off-peak price (RFC §7.1).
 - Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
@@ -46,6 +48,8 @@
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
+  Subscriptions, prices of power and conditional credits name their plan, and a feed-in schedule adds
+  the plans that price injection.
   Plans that differ in currency, time zone or price basis, or that price the same part twice, are
   refused (ETP-SEM-033 to ETP-SEM-037, RFC §7.6,
   [ADR 0008](docs/adr/0008-price-scope-and-plan-composition.md),
@@ -58,6 +62,46 @@
 - State the VAT rate of a price: `vatRatePercent` on a price component, kept in the schedule for each
   contribution and subscription. No price is converted, and an absent rate is not zero (RFC §9.3,
   [#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+- Price the power of a contract: dimension `CAPACITY` for the power subscribed and `DEMAND` for a
+  measured peak, each per kW or kVA and per period, with how the peak is measured when the source
+  says so (RFC §4.7.1, ETP-SEM-040). A schedule lists them in the new optional `powerCharges`, as
+  prices: resolution multiplies nothing. The OCPI export reports each one as `POWER_BASED_CHARGE`. A
+  consumer of an earlier revision refuses a plan or a schedule that uses them
+  ([#88](https://github.com/ovarilo/open-energy-tariff-model/issues/88)).
+- Price energy by consumption tiers: `consumptionTiers` replaces `price` in an `ENERGY` component,
+  with what is counted, over which period, and whether each kWh or the whole volume takes the price
+  of its step (RFC §4.7.2, ETP-SEM-041). Tiers chosen by the contract's new
+  `declaredAnnualConsumptionKwh` resolve to a price; those that need a meter are a gap with the new
+  reason `PRICE_DEPENDS_ON_CONSUMPTION`, never the first step. A consumer of an earlier revision
+  refuses a plan that uses them
+  ([#89](https://github.com/ovarilo/open-energy-tariff-model/issues/89)).
+- Price the energy a customer injects into the grid, with the new `FEED_IN_ENERGY` dimension. Every
+  price is what the customer pays, so a remuneration is negative and an injection charge positive;
+  a plan without such a price says nothing about injection (RFC §4.7, §9.4). `resolvePlan` resolves
+  it with `dimension: 'FEED_IN_ENERGY'`, into a schedule that carries that `dimension` and that a
+  consumer of consumption prices, such as the OCPI export, refuses (ETP-SEM-045, RFC §7.5). A
+  consumer of an earlier revision refuses a plan that uses it
+  ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
+- Import the feed-in prices of tariff-core, EnergieID and open-energy-tariffs instead of dropping
+  them, with their seasons, public holidays and day calendars
+  ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
+- Warn of a feed-in price that charges the customer, likely a wrong sign: `CHARGED_FEED_IN` in
+  `lintTariffPlan` ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
+- Say where, when and to whom a plan is offered: `applicability` takes areas (country, ISO 3166-2
+  subdivisions, postal codes, grid areas, network operators), customer types, the dates on which a
+  contract can be subscribed, and criteria the customer meets or not, such as an electric vehicle.
+  It never changes a price, an absent member means "not stated", and a restriction that no member
+  holds is an `OTHER` criterion, so that the plan does not pass for open to everyone (ETP-SEM-051,
+  ETP-SEM-052, RFC §4.10). The open-energy-tariffs, tariff-core and Boncourant importers fill it with
+  what their source states, the BO4E importers as text only, and the OCPI export reports it. A
+  consumer of an earlier revision refuses a plan that uses it
+  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
+  seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
+  the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as
+  included (`PARTIAL`). A seasonal fixed charge is still refused: a subscription has no condition
+  ([#131](https://github.com/ovarilo/open-energy-tariff-model/issues/131),
+  [#135](https://github.com/ovarilo/open-energy-tariff-model/issues/135)).
 - Carry conditional bill credits: the optional `conditionalCredits` of a version states the amount of
   each credit, granted at most once per contract, its tax basis, the contract duration it needs and
   its other conditions. What the source leaves unclear, such as the start of that duration, stays
