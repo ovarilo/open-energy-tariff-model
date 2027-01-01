@@ -1,0 +1,38 @@
+[
+  {
+    "start": "2026-03-02T17:00:00Z",
+    "end": "2026-03-02T17:15:00Z",
+    "status": "CONFIRMED",
+    "value": "141.30",
+    "retrievedAt": "2026-03-01T13:20:00+01:00",
+    "sourceId": "synthetic-republisher/v1",
+    "snapshotId": "b5d3c65670f705b04617c37dc542c98b81f60c7f0670e97daeb23c80e9ee099b"
+  },
+  {
+    "start": "2026-03-02T17:15:00Z",
+    "end": "2026-03-02T17:30:00Z",
+    "status": "CONFIRMED",
+    "value": "-0.01",
+    "retrievedAt": "2026-03-01T13:20:00+01:00",
+    "sourceId": "synthetic-republisher/v1",
+    "snapshotId": "b5d3c65670f705b04617c37dc542c98b81f60c7f0670e97daeb23c80e9ee099b"
+  },
+  {
+    "start": "2026-03-02T17:30:00Z",
+    "end": "2026-03-02T17:45:00Z",
+    "status": "CONFIRMED",
+    "value": "0.00",
+    "retrievedAt": "2026-03-01T13:20:00+01:00",
+    "sourceId": "synthetic-republisher/v1",
+    "snapshotId": "b5d3c65670f705b04617c37dc542c98b81f60c7f0670e97daeb23c80e9ee099b"
+  },
+  {
+    "start": "2026-03-02T17:45:00Z",
+    "end": "2026-03-02T18:00:00Z",
+    "status": "CONFIRMED",
+    "value": "96.4",
+    "retrievedAt": "2026-03-01T13:20:00+01:00",
+    "sourceId": "synthetic-republisher/v1",
+    "snapshotId": "b5d3c65670f705b04617c37dc542c98b81f60c7f0670e97daeb23c80e9ee099b"
+  }
+]

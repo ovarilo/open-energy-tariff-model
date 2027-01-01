@@ -1,3 +1,5 @@
+import type { TariffDayRange } from '../../../domain/calendar-observation-provider.ts';
+import type { LocalDate } from '../../../domain/pivot-common.ts';
 import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
 import { jsonPointer, type RuleViolation } from './finding.ts';
 
@@ -41,3 +43,8 @@ export const duplicateViolations = (
   detailOf: (key: string) => string,
 ): RuleViolation[] =>
   laterDuplicates(entries).map(({ key, path }) => violation(code, path, detailOf(key)));
+
+/** Whether a tariff day is one the documents are used for: every day without a usage period (§7.4). */
+export const isUsed = (tariffDay: LocalDate, usagePeriod: TariffDayRange | undefined) =>
+  usagePeriod === undefined ||
+  (usagePeriod.fromTariffDay <= tariffDay && tariffDay < usagePeriod.toTariffDay);

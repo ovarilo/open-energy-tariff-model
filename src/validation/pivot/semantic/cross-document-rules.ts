@@ -1,12 +1,17 @@
 import type { CalendarObservationSnapshotDocument } from '../../../domain/calendar-observation-snapshot.ts';
+import type { TariffDayRange } from '../../../domain/calendar-observation-provider.ts';
 import type { Contract } from '../../../domain/contract.ts';
-import { contractDateViolations, datedTerms } from '../../../domain/contract-dates.ts';
+import {
+  contractDateViolations,
+  datedTerms,
+  powerMismatches,
+} from '../../../domain/contract-dates.ts';
 import { undeclaredChoices } from '../../../domain/contract-options.ts';
-import { decimalStringsEqual } from '../../../domain/decimal-string.ts';
-import { overlap, versionRanges, zoneOf } from '../../../domain/effective-range.ts';
+import { zoneOf } from '../../../domain/effective-range.ts';
+import type { UsedVersion } from '../../../domain/effective-versions.ts';
 import type { TariffPlan } from '../../../domain/tariff-plan.ts';
 import type { RuleViolation } from './finding.ts';
-import { violation } from './helpers.ts';
+import { isUsed, violation } from './helpers.ts';
 
 /**
  * A rule over two documents used together; it is checked only when both are
@@ -28,33 +33,21 @@ export const contractPlanRule: PairRule<Contract, TariffPlan> = (contract, plan)
 
 /**
  * ETP-SEM-016: the contract's subscribed power equals, as a decimal, that of
- * every version declaring one that is effective while those parameters hold.
- * The validator is given no usage period, so the versions the contract itself
- * outlives are the only ones left out; each mismatching version gives one
- * finding. `resolvePlan` also leaves out those outside the requested period
- * (specification §7.4); a period-scoped validation is tracked in #82.
+ * each of the versions it is used with that declares one, while both hold; each
+ * mismatching version gives one finding for the parameters or the revision.
  */
-export const subscribedPowerRule: PairRule<Contract, TariffPlan> = (contract, plan) => {
-  const versions = versionRanges(plan);
-  return datedTerms(contract, zoneOf(plan)).flatMap(({ terms, range, at }) => {
-    const power = terms.subscribedPowerKva;
-    if (power === undefined) return [];
-    return plan.versions.flatMap(({ id, parameters }, v) => {
-      const declared = parameters?.subscribedPowerKva;
-      return declared === undefined ||
-        !overlap(range, versions[v]!) ||
-        decimalStringsEqual(declared, power)
-        ? []
-        : [
-            violation(
-              'ETP-SEM-016',
-              [...at, 'subscribedPowerKva'],
-              `contract power ${power} kVA differs from ${declared} kVA in version ${JSON.stringify(id)}`,
-            ),
-          ];
-    });
-  });
-};
+export const subscribedPowerRule = (
+  contract: Contract,
+  plan: TariffPlan,
+  versions: readonly UsedVersion[],
+): readonly RuleViolation[] =>
+  powerMismatches(contract, versions, zoneOf(plan)).map(({ at, power, versionId, declared }) =>
+    violation(
+      'ETP-SEM-016',
+      [...at, 'subscribedPowerKva'],
+      `contract power ${power} kVA differs from ${declared} kVA in version ${JSON.stringify(versionId)}`,
+    ),
+  );
 
 /** ETP-SEM-097: the contract chooses a value that the plan declares, for each option it declares. */
 export const contractChoiceRule: PairRule<Contract, TariffPlan> = (contract, plan) =>
@@ -92,13 +85,16 @@ export const observationTimeZoneRule: PairRule<CalendarObservationSnapshotDocume
 /**
  * ETP-SEM-020: an observed value not among the values of the plan's
  * calendar reference with the day's calendar id selects nothing; it is
- * reported. A day of a calendar the plan does not reference is not checked.
+ * reported. A day of a calendar the plan does not reference, or outside the
+ * usage period, is not checked.
  */
-export const undeclaredObservedValueRule: PairRule<
-  CalendarObservationSnapshotDocument,
-  TariffPlan
-> = (snapshot, plan) =>
+export const undeclaredObservedValueRule = (
+  snapshot: CalendarObservationSnapshotDocument,
+  plan: TariffPlan,
+  usagePeriod?: TariffDayRange,
+): readonly RuleViolation[] =>
   snapshot.days.flatMap(({ calendar, tariffDay, value }, i) => {
+    if (!isUsed(tariffDay, usagePeriod)) return [];
     const reference = plan.calendarReferences.find((r) => r.calendarId === calendar);
     return value === undefined || reference === undefined || reference.values.includes(value)
       ? []
