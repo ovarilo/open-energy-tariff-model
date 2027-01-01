@@ -14,6 +14,7 @@ import { contentHash } from '../domain/identity.ts';
 import { latest } from '../domain/instants.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 import type { LocalDate } from '../domain/pivot-common.ts';
+import type { PriceIndexSnapshot } from '../domain/price-index.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
 import { diffCalendarStates } from './diff.ts';
 import { chained, lastEventIdOf } from './event-chain.ts';
@@ -25,6 +26,13 @@ import {
   tariffVersionPublishedEvent,
 } from './events.ts';
 import { affectedProjections, type RefreshSubscription } from './plan.ts';
+import {
+  type ObservedPriceIndexes,
+  observePriceIndexes,
+  type PriceIndexFailure,
+  type PriceIndexRefresh,
+  validatePriceIndexes,
+} from './price-indexes.ts';
 import type {
   LastEventIds,
   ProjectionRecord,
@@ -69,13 +77,14 @@ export function subscriptionHash(subscription: RefreshSubscription): string {
  * and the freshness mode with its policy (`maxAgeSeconds`, `dayStartsAt`),
  * never `now`. A `historical-replay` hashes its freshness as `null` and a
  * `projection` as its policy alone, the shapes recorded before the mode was
- * explicit, so states written then keep their hash.
+ * explicit, so states written then keep their hash. Without a calendar there
+ * is no freshness, hashed as `null` too.
  */
-export function trustPolicyHash(acceptMirror: boolean, freshness: ProjectionFreshness): string {
+export function trustPolicyHash(acceptMirror: boolean, freshness?: ProjectionFreshness): string {
   return contentHash({
     acceptMirror,
     freshness:
-      freshness.mode === 'historical-replay'
+      freshness === undefined || freshness.mode === 'historical-replay'
         ? null
         : { maxAgeSeconds: freshness.policy.maxAgeSeconds, dayStartsAt: freshness.dayStartsAt },
   });
@@ -89,20 +98,51 @@ export function tariffContentHash(tariff: ProjectedTariff): string {
 /** What a projection is generated from, besides its subscription. */
 export interface ProjectionInputs {
   /**
-   * The days of the subscription's period and no other, all `CONFIRMED` and
+   * One snapshot, or none for a projection that reads no calendar. It holds
+   * the days of the subscription's period and no other, all `CONFIRMED` and
    * accepted as billing input. A correction outside the period does not
    * generate the projection again, so the projector never sees those days.
    * Nor does a change of `publishedAt`, `retrievedAt` or other metadata (see
    * `dayRevision`): the tariff must not depend on them.
    */
-  readonly observations: CalendarObservationSnapshot;
-  /** Latest `publishedAt` of the days of the period, never the clock. */
-  readonly lastUpdated: string;
+  readonly observations: readonly CalendarObservationSnapshot[];
+  /**
+   * Latest `publishedAt` of the days of the period, never the clock; absent
+   * for a projection that reads no calendar.
+   */
+  readonly lastUpdated?: string;
+  /** What is known at `pricesUsedAt` of the price indexes the projection reads. */
+  readonly priceIndexSnapshots: readonly PriceIndexSnapshot[];
+  /** Present when the projection reads price indexes: the instant their prices are used at. */
+  readonly pricesUsedAt?: string;
+  /**
+   * When present, the date to give the tariff whatever the prices used say:
+   * that of the revision in force, to tell whether anything else changed.
+   */
+  readonly recordedLastUpdated?: string;
 }
 
+/** What a projection reads. */
+export interface ProjectionReads {
+  /** Every calendar day of its period. */
+  readonly calendar: boolean;
+  /** Ids of the price indexes. */
+  readonly priceIndexIds: readonly string[];
+}
+
+/** A generated tariff, or why there is none. */
+export type Projected<T extends ProjectedTariff> = ConversionResult<T> & {
+  /** The schedule it was exported from. */
+  readonly schedule?: ResolvedSchedule;
+  /**
+   * Date of the tariff when it is not `ProjectionInputs.lastUpdated`, as with
+   * price indexes, whose prices are dated by those really used.
+   */
+  readonly lastUpdated?: string;
+};
+
 /**
- * Generates the tariff of a subscription; `schedule` is the one it was
- * exported from. Must be a pure function of its arguments: whatever else
+ * Generates the tariff of a subscription. Must be a pure function of its arguments: whatever else
  * changes the tariff belongs in the subscription, whose hash tells when to
  * generate it again. The `id` it gives the tariff (`tariffIdBase` is a valid
  * one) is replaced by the one of the revision policy.
@@ -110,20 +150,13 @@ export interface ProjectionInputs {
 export type Projector<S extends RefreshSubscription, T extends ProjectedTariff> = (
   subscription: S,
   inputs: ProjectionInputs,
-) => ConversionResult<T> & { readonly schedule?: ResolvedSchedule };
+) => Projected<T>;
 
-export interface RefreshProjectionsInput<
-  S extends RefreshSubscription = RefreshSubscription,
-  T extends ProjectedTariff = Tariff221,
-> {
+/** The calendar a refresh keeps current. */
+export interface CalendarRefresh {
   readonly cache: ObservationCache;
-  /** Tariff days to refresh; must contain every subscription period. */
+  /** Tariff days to refresh; must contain the period of every subscription that reads them. */
   readonly range: TariffDayRange;
-  readonly subscriptions: readonly S[];
-  /** Generates each tariff: the importer and exporter are its choice, not the refresh's. */
-  readonly project: Projector<S, T>;
-  /** Let `CONFIRMED` MIRROR days through as billing input. */
-  readonly acceptMirror: boolean;
   /**
    * Required. `projection` for a projection billed from `now` on: the tariff
    * day holding `now` and later ones are billing input only while the
@@ -131,6 +164,23 @@ export interface RefreshProjectionsInput<
    * keeps every day whatever the snapshot's freshness.
    */
   readonly freshness: ProjectionFreshness;
+}
+
+export interface RefreshProjectionsInput<
+  S extends RefreshSubscription = RefreshSubscription,
+  T extends ProjectedTariff = Tariff221,
+> {
+  /** Required when a subscription reads a calendar. */
+  readonly calendar?: CalendarRefresh;
+  /** Required when a subscription reads price indexes. */
+  readonly priceIndexes?: PriceIndexRefresh;
+  readonly subscriptions: readonly S[];
+  /** What a subscription reads; defaults to the calendar and no price index. */
+  readonly reads?: (subscription: S) => ProjectionReads;
+  /** Generates each tariff: the importer and exporter are its choice, not the refresh's. */
+  readonly project: Projector<S, T>;
+  /** Let `CONFIRMED` days and prices of a MIRROR source through as billing input. */
+  readonly acceptMirror: boolean;
   /** Defaults to {@link defaultRevisionPolicy}. */
   readonly revisionPolicy?: RevisionPolicy<S>;
   readonly state: RefreshStateStore;
@@ -141,8 +191,8 @@ export interface RefreshProjectionsInput<
 /**
  * Why a projection could not be published:
  * - an `ExclusionReason` of its first unresolved day, or `MISSING` when the
- *   day is not observed at all;
- * - `NO_OBSERVATION`: no source ever answered;
+ *   day is not observed at all; `MIRROR_NOT_ACCEPTED` also for a price index;
+ * - `NO_OBSERVATION`: no source of the calendar ever answered;
  * - `NO_PUBLISHED_AT`: no day used carries a `publishedAt`, so `last_updated`
  *   could only come from the clock, which is refused;
  * - `CONVERSION`: the projector returned `UNSUPPORTED` (see `conversion`);
@@ -195,10 +245,15 @@ export interface RefreshReport {
   readonly skippedSources: readonly string[];
   /** Days of the range kept out of billing input, with their reason. */
   readonly excluded: readonly ExcludedObservation[];
+  /** Present with price indexes: the answers that were not archived. */
+  readonly priceIndexFailures?: readonly PriceIndexFailure[];
 }
 
 export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221> {
-  /** `calendar.updated` by tariff day, then each projection's events in subscription order. */
+  /**
+   * `calendar.updated` by tariff day, `price-index.updated` by index id, then
+   * each projection's events in subscription order.
+   */
   readonly events: readonly RefreshEvent[];
   /**
    * Saves the refresh state once the caller has handled `events` (an outbox
@@ -223,9 +278,13 @@ export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221>
  * fields (see `subscriptionHash`) or trust policy (`acceptMirror`, freshness
  * policy; see `trustPolicyHash`) changed.
  *
- * Driven by a calendar only: a projection that reads none, such as a flat
- * price, still needs every day of its period confirmed and a `publishedAt` on
- * one of them, or it is not published. Project such a plan directly instead.
+ * With price indexes, it also asks their sources, archives the snapshots
+ * and emits `price-index.updated` for each index whose retained prices changed
+ * (see `observePriceIndexes`). A projection that reads an index is generated
+ * again every time, since prices also expire: its content says whether it
+ * changed. Prices that only got another date, because a source stated them
+ * again, are no new revision. A revision records the snapshots it was
+ * generated from and when they were used.
  *
  * Revisions derive from content: a regenerated tariff is hashed without its
  * `id` (`last_updated` included, which is the latest `publishedAt` of the
@@ -238,12 +297,13 @@ export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221>
  * observations emits nothing. Each event chains to the last one of its type
  * and subject, kept in the state, so a repeat transition gets a new id.
  *
- * Nothing is saved until the caller invokes the result's `commit()`, after
- * handling the events; a refresh where no source ever answered has nothing
- * to commit.
+ * Neither events nor revisions are saved until the caller invokes the result's
+ * `commit()`, after handling the events; a refresh where no source ever
+ * answered has nothing to commit. Price index snapshots are archived at once.
  * @throws RangeError before any call on a duplicate projection id, a
- * `tariffIdBase` longer than 23 characters, an invalid period or a period
- * not contained in `range`.
+ * `tariffIdBase` longer than 23 characters, an invalid period, a period
+ * not contained in `range`, an index with several sources, or a subscription
+ * that reads a calendar or price indexes the input does not give.
  * @throws TypeError or RangeError before any call on a subscription that
  * `subscriptionHash` cannot hash (see `canonicalJson`), such as one
  * holding a Date, a class instance, a function or an array hole.
@@ -251,19 +311,22 @@ export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221>
 export async function refreshProjections<S extends RefreshSubscription, T extends ProjectedTariff>(
   input: RefreshProjectionsInput<S, T>,
 ): Promise<RefreshProjectionsResult<T>> {
-  const { cache, range, subscriptions, acceptMirror, freshness, state: store } = input;
+  const { calendar, priceIndexes, subscriptions, acceptMirror, state: store } = input;
   const revisionPolicy = input.revisionPolicy ?? defaultRevisionPolicy;
-  validate(subscriptions, range);
+  const reads = new Map(
+    subscriptions.map((s) => [s, input.reads?.(s) ?? { calendar: true, priceIndexIds: [] }]),
+  );
+  validate(subscriptions, reads, calendar?.range, priceIndexes);
 
   const loaded = await store.load();
   const state: RefreshState = loaded ?? { version: 1, projections: {} };
-  const refreshed = await cache.refresh(range);
+  const refreshed = await calendar?.cache.refresh(calendar.range);
   const report = {
-    sourceFailures: refreshed.failures,
-    skippedSources: refreshed.skipped,
+    sourceFailures: refreshed?.failures ?? [],
+    skippedSources: refreshed?.skipped ?? [],
   };
-  const snapshot = refreshed.snapshot;
-  if (snapshot === undefined) {
+  const snapshot = refreshed?.snapshot;
+  if (snapshot === undefined && priceIndexes === undefined) {
     return {
       events: [],
       commit: () => Promise.resolve(),
@@ -278,19 +341,28 @@ export async function refreshProjections<S extends RefreshSubscription, T extend
   }
 
   const lastEventIds = state.lastEventIds ?? {};
-  const calendarEvents = diffCalendarStates(
-    state.calendar,
-    snapshot,
-    lastEventIds['calendar.updated'],
-  );
+  const prices =
+    priceIndexes === undefined
+      ? undefined
+      : await observePriceIndexes(
+          priceIndexes,
+          [...reads.values()].flatMap(({ priceIndexIds }) => priceIndexIds),
+          state.priceIndexSnapshotIds ?? {},
+          lastEventIds['price-index.updated'],
+        );
+  const calendarEvents =
+    snapshot === undefined
+      ? []
+      : diffCalendarStates(state.calendar, snapshot, lastEventIds['calendar.updated']);
   const affected = new Set(affectedProjections(subscriptions, calendarEvents));
-  const confirmed = confirmedCalendarObservations(snapshot, {
-    acceptMirror,
-    freshness,
-  });
-  const excludedByDay = new Map(confirmed.excluded.map((e) => [e.tariffDay, e.reason]));
+  const confirmed =
+    snapshot === undefined
+      ? undefined
+      : confirmedCalendarObservations(snapshot, { acceptMirror, freshness: calendar!.freshness });
+  const excluded = confirmed?.excluded ?? [];
+  const excludedByDay = new Map(excluded.map((e) => [e.tariffDay, e.reason]));
   const publishedAtByDay = new Map(
-    snapshot.days.flatMap((d) =>
+    snapshot?.days.flatMap((d) =>
       d.publishedAt === undefined ? [] : [[d.tariffDay, d.publishedAt]],
     ),
   );
@@ -300,15 +372,18 @@ export async function refreshProjections<S extends RefreshSubscription, T extend
     ),
   );
 
-  const events: RefreshEvent[] = [...calendarEvents];
+  const events: RefreshEvent[] = [...calendarEvents, ...(prices?.events ?? [])];
   const projections: ProjectionRefresh<T>[] = [];
   const records: Record<string, ProjectionRecord> = { ...state.projections };
 
   const context: RegenerationContext<S, T> = {
     project: input.project,
+    reads,
     affected,
-    trustPolicyHash: trustPolicyHash(acceptMirror, freshness),
+    acceptMirror,
+    trustPolicyHash: trustPolicyHash(acceptMirror, calendar?.freshness),
     confirmed,
+    prices,
     excludedByDay,
     publishedAtByDay,
     publishedIds,
@@ -327,9 +402,12 @@ export async function refreshProjections<S extends RefreshSubscription, T extend
     projections.push(outcome.projection);
   }
 
+  const diffed = snapshot === undefined ? state.calendar : accumulate(state.calendar, snapshot);
+  const priceIndexSnapshotIds = prices?.snapshotIds ?? state.priceIndexSnapshotIds;
   const next: RefreshState = {
     version: 1,
-    calendar: accumulate(state.calendar, snapshot),
+    ...(diffed === undefined ? {} : { calendar: diffed }),
+    ...(priceIndexSnapshotIds === undefined ? {} : { priceIndexSnapshotIds }),
     projections: records,
     lastEventIds: chainEnds(lastEventIds, events),
   };
@@ -337,7 +415,11 @@ export async function refreshProjections<S extends RefreshSubscription, T extend
     events,
     commit: () => commitState(store, loaded, next),
     projections,
-    report: { ...report, excluded: confirmed.excluded },
+    report: {
+      ...report,
+      excluded,
+      ...(prices === undefined ? {} : { priceIndexFailures: prices.failures }),
+    },
   };
 }
 
@@ -366,11 +448,15 @@ const stateHash = (state: RefreshState | undefined) =>
 /** What every projection of one refresh is regenerated against. */
 interface RegenerationContext<S extends RefreshSubscription, T extends ProjectedTariff> {
   readonly project: Projector<S, T>;
+  readonly reads: ReadonlyMap<S, ProjectionReads>;
+  readonly acceptMirror: boolean;
   /** Subscriptions whose period holds a changed calendar day. */
   readonly affected: ReadonlySet<S>;
   /** `trustPolicyHash` of this refresh's `acceptMirror` and freshness policy. */
   readonly trustPolicyHash: string;
-  readonly confirmed: ConfirmedProjection;
+  /** Absent when no source of the calendar ever answered, or without a calendar. */
+  readonly confirmed: ConfirmedProjection | undefined;
+  readonly prices: ObservedPriceIndexes | undefined;
   readonly excludedByDay: ReadonlyMap<LocalDate, ExclusionReason>;
   readonly publishedAtByDay: ReadonlyMap<LocalDate, string>;
   /** Tariff ids published so far, previous subscriptions of this refresh included. */
@@ -399,15 +485,28 @@ function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
 ): Regeneration<T> {
   const { confirmed, excludedByDay, publishedAtByDay, publishedIds, lastEventIds } = context;
   const { projectionId } = subscription;
+  const reads = context.reads.get(subscription)!;
+  if (reads.calendar && confirmed === undefined) {
+    return {
+      projection: {
+        projectionId,
+        status: 'UNSUPPORTED',
+        reason: 'NO_OBSERVATION',
+        ...currentOf(record),
+      },
+    };
+  }
   const generatedFrom = subscriptionHash(subscription);
-  const days = tariffDaysOf(subscription.period)!;
+  const days = reads.calendar ? tariffDaysOf(subscription.period)! : [];
   const due =
     record === undefined ||
     record.pending === true ||
     record.current.definitionVersion !== subscription.definitionVersion ||
     record.subscriptionHash !== generatedFrom ||
     record.trustPolicyHash !== context.trustPolicyHash ||
-    context.affected.has(subscription) ||
+    (reads.calendar && context.affected.has(subscription)) ||
+    // Prices expire too, and the content tells a change from a restatement.
+    reads.priceIndexIds.length > 0 ||
     // `now` is not in the trust policy hash: a day going STALE changes no
     // input above, yet it is no longer billing input.
     days.some((day) => excludedByDay.get(day) === 'STALE');
@@ -426,22 +525,40 @@ function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
   });
 
   // Every day of the period must be confirmed billing input.
-  const confirmedDays = new Set(confirmed.snapshot.days.map((d) => d.tariffDay));
+  const confirmedDays = new Set(confirmed?.snapshot.days.map((d) => d.tariffDay));
   const firstUnresolvedDay = days.find((day) => !confirmedDays.has(day));
   if (firstUnresolvedDay !== undefined) {
     return unresolved(excludedByDay.get(firstUnresolvedDay) ?? 'MISSING', { firstUnresolvedDay });
   }
-  const lastUpdated = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
-  if (lastUpdated === undefined) return unresolved('NO_PUBLISHED_AT');
+  const publishedAt = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
+  if (reads.calendar && publishedAt === undefined) return unresolved('NO_PUBLISHED_AT');
+
+  const priceIndexSnapshots = reads.priceIndexIds.flatMap(
+    (id) => context.prices?.snapshots.get(id) ?? [],
+  );
+  const mirror = priceIndexSnapshots.find((s) => s.source.authority === 'MIRROR');
+  if (mirror !== undefined && !context.acceptMirror) {
+    return unresolved('MIRROR_NOT_ACCEPTED', {
+      detail: `${mirror.source.id} republishes the prices of ${mirror.index.id}.`,
+    });
+  }
 
   const inPeriod = new Set(days);
-  const result = context.project(subscription, {
-    observations: {
-      ...confirmed.snapshot,
-      days: confirmed.snapshot.days.filter((d) => inPeriod.has(d.tariffDay)),
-    },
-    lastUpdated,
-  });
+  const inputs: ProjectionInputs = {
+    observations:
+      !reads.calendar || confirmed === undefined
+        ? []
+        : [
+            {
+              ...confirmed.snapshot,
+              days: confirmed.snapshot.days.filter((d) => inPeriod.has(d.tariffDay)),
+            },
+          ],
+    ...(publishedAt === undefined ? {} : { lastUpdated: publishedAt }),
+    priceIndexSnapshots,
+    ...(reads.priceIndexIds.length === 0 ? {} : { pricesUsedAt: context.prices!.usedAt }),
+  };
+  const result = project(subscription, inputs, record?.current, context.project);
   const conversion = {
     status: result.status,
     warnings: result.warnings,
@@ -453,6 +570,8 @@ function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
 
   // The id is chosen once the content is hashed without it.
   const hash = tariffContentHash(result.data);
+  const lastUpdated = result.lastUpdated ?? publishedAt;
+  if (lastUpdated === undefined) return unresolved('NO_PUBLISHED_AT', { conversion });
   const tariffId = context.revisionPolicy(subscription, hash);
   if (!VALID_TARIFF_ID.test(tariffId)) {
     return unresolved('INVALID_TARIFF_ID', {
@@ -469,13 +588,15 @@ function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
   }
 
   const tariff: T = { ...result.data, id: tariffId };
+  const previous = record?.current;
   const revision: PublishedRevision = {
     tariffId,
     contentHash: hash,
     definitionVersion: subscription.definitionVersion,
     lastUpdated,
+    // The same content keeps the prices that first gave it, its date included.
+    ...pricesOf(previous?.contentHash === hash ? previous : result.schedule),
   };
-  const previous = record?.current;
   // A new tariff id for the same content (a renamed base) is a new revision too.
   const contentChanged = previous?.contentHash !== hash || previous.tariffId !== tariffId;
   const chainedTo = (type: RefreshEventType) =>
@@ -530,7 +651,43 @@ function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
   };
 }
 
-function validate(subscriptions: readonly RefreshSubscription[], range: TariffDayRange): void {
+/**
+ * Projects, and once more with the date of the revision in force when a
+ * projection of price indexes differs from it: the first result is kept unless
+ * the date was all that changed.
+ */
+function project<S extends RefreshSubscription, T extends ProjectedTariff>(
+  subscription: S,
+  inputs: ProjectionInputs,
+  current: PublishedRevision | undefined,
+  projector: Projector<S, T>,
+): Projected<T> {
+  const result = projector(subscription, inputs);
+  if (current === undefined || inputs.pricesUsedAt === undefined || result.data === undefined) {
+    return result;
+  }
+  if (tariffContentHash(result.data) === current.contentHash) return result;
+  const redated = projector(subscription, { ...inputs, recordedLastUpdated: current.lastUpdated });
+  return redated.data !== undefined && tariffContentHash(redated.data) === current.contentHash
+    ? redated
+    : result;
+}
+
+const pricesOf = (
+  from: Pick<PublishedRevision, 'priceIndexSnapshotIds' | 'pricesUsedAt'> | undefined,
+): Pick<PublishedRevision, 'priceIndexSnapshotIds' | 'pricesUsedAt'> => ({
+  ...(from?.priceIndexSnapshotIds === undefined
+    ? {}
+    : { priceIndexSnapshotIds: from.priceIndexSnapshotIds }),
+  ...(from?.pricesUsedAt === undefined ? {} : { pricesUsedAt: from.pricesUsedAt }),
+});
+
+function validate(
+  subscriptions: readonly RefreshSubscription[],
+  readsOf: ReadonlyMap<RefreshSubscription, ProjectionReads>,
+  range: TariffDayRange | undefined,
+  priceIndexes: PriceIndexRefresh | undefined,
+): void {
   const seen = new Set<string>();
   for (const { projectionId, tariffIdBase } of subscriptions) {
     if (seen.has(projectionId)) throw new RangeError(`duplicate projection id ${projectionId}.`);
@@ -549,7 +706,16 @@ function validate(subscriptions: readonly RefreshSubscription[], range: TariffDa
   affectedProjections(subscriptions, []);
   // Regeneration reads only the range's observations: a day outside it
   // would stay MISSING and the projection pending forever.
-  for (const { projectionId, period } of subscriptions) {
+  for (const [{ projectionId, period }, reads] of readsOf) {
+    if (reads.priceIndexIds.length > 0 && priceIndexes === undefined) {
+      throw new RangeError(
+        `${projectionId} reads the price indexes ${reads.priceIndexIds.join(', ')}, and the refresh has none.`,
+      );
+    }
+    if (!reads.calendar) continue;
+    if (range === undefined) {
+      throw new RangeError(`${projectionId} reads a calendar, and the refresh has none.`);
+    }
     // Strict YYYY-MM-DD dates order like strings.
     if (period.fromTariffDay < range.fromTariffDay || period.toTariffDay > range.toTariffDay) {
       throw new RangeError(
@@ -558,6 +724,7 @@ function validate(subscriptions: readonly RefreshSubscription[], range: TariffDa
       );
     }
   }
+  if (priceIndexes !== undefined) validatePriceIndexes(priceIndexes);
 }
 
 /** `lastEventIds` moved to the last of `events` per type and subject. */

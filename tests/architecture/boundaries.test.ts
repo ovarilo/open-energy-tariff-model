@@ -64,7 +64,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
   // Never `pipeline`, an importer or an exporter: the caller says how to project (#70).
   refresh: {
     modules: [...CORE, 'calendar-sync', 'ocpi/v221'],
-    packages: ['node:crypto', 'node:fs/promises'],
+    packages: ['node:crypto', 'node:fs/promises', 'node:path'],
   },
   'integrations/etalab': { modules: ['domain'], packages: [] },
   'integrations/http': { modules: ['domain'], packages: [] },

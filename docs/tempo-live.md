@@ -287,10 +287,8 @@ calendar, and the exporter:
 
 ```ts
 const result = await refreshPlanProjections({
-  cache,
-  range,
+  calendar: { cache, range, freshness },
   acceptMirror: false,
-  freshness,
   state,
   eventSource: { id: 'example/refresh' },
   subscriptions: [
@@ -310,13 +308,58 @@ The plan is part of the subscription: when it changes, the projection is generat
 findings of its import are not in the refresh report, so keep them from the import. Only the calendar
 of the cache is observed; a plan that reads another one is `UNSUPPORTED` with reason `CONVERSION`.
 
-Refresh is driven by a calendar. A plan that reads none, such as a flat price, would still need every
-day of its period confirmed and a publication date, so export it with `projectPlanToOcpi221` instead.
+Refresh is driven by a calendar, by [price indexes](#refresh-on-price-indexes), or by both. A plan that
+reads neither, such as a flat price, would still need every day of its period confirmed and a publication
+date, so export it with `projectPlanToOcpi221` instead.
 
 Both functions call `refreshProjections`, which takes the function that generates a tariff
 (`project`) and depends on no importer or exporter. Use it directly for another output format. The
 function receives the days of the subscription's period only, since a correction of any other day
-does not generate the projection again.
+does not generate the projection again. `reads` tells what a subscription reads: the calendar and no
+price index unless you say otherwise.
+
+### Refresh on price indexes
+
+A plan whose prices follow an index (`priceFormula`, RFC §4.7.3) is refreshed from the snapshots of that
+index (RFC §6.5). `refreshPlanProjections` finds the indexes in the plan; the caller gives their sources:
+
+```ts
+priceIndexes: {
+  sources: [{ index, provider }], // one PriceIndexProvider per index
+  period: { start: '2026-05-31T22:00:00Z', end: '2026-06-30T22:00:00Z' }, // what to ask them for
+  archive: new JsonDirectoryPriceIndexSnapshotStore('./price-snapshots'),
+  now: () => Temporal.Now.instant().toString(),
+},
+```
+
+No provider ships with the package yet: `PriceIndexProvider` is the port to implement.
+
+- **Archive.** Each new snapshot is kept in the `PriceIndexSnapshotStore`, one file per content hash, and
+  never rewritten or deleted, apart from the refresh state and even when `commit()` is not called. An
+  answer that only repeats the latest snapshot is not kept. One that is invalid, is not of the index or
+  source asked for, or contradicts the archive stays out of it and is in `report.priceIndexFailures`, as
+  is a source that failed; the refresh goes on with the prices already known.
+- **Events.** One `price-index.updated` per index whose retained prices changed, with the intervals:
+
+  | `change`           | When                                                                                     |
+  | ------------------ | ---------------------------------------------------------------------------------------- |
+  | `PUBLISHED`        | a price becomes `CONFIRMED`                                                              |
+  | `CORRECTED`        | a `CONFIRMED` price becomes another one, or `PROVISIONAL`                                |
+  | `WITHDRAWN`        | a `CONFIRMED` price becomes `UNKNOWN`, or only a forecast is left                        |
+  | `ESTIMATE_CHANGED` | no `CONFIRMED` price before nor after, such as a forecast that replaces another forecast |
+
+- **Tariffs.** Only confirmed prices that have not expired at `now` are published. Otherwise the projection
+  is `UNSUPPORTED` with reason `CONVERSION` and its recorded revision stays current. `last_updated` is the
+  latest `publishedAt`, else `retrievedAt`, of the prices really used and of the calendar days. Prices
+  stated again with another date only are no new revision. `acceptMirror` applies to these sources too.
+- **Replay.** A revision records `priceIndexSnapshotIds` and `pricesUsedAt`. Resolve the same plan over the
+  same period with the archive and that instant, and with the revision's `lastUpdated` the exported tariff
+  has the recorded content hash. Keep the plan too: the state only has the hash of the subscription. To
+  replay a whole refresh, pass `sources: []`, `now` at the past instant and a state of its own.
+
+Each refresh reads every snapshot of the indexes it follows, and a revision lists them all: use one
+archive per use rather than one for everything. An index has one source, since combining several is not
+specified yet ([#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)).
 
 ### Events
 
@@ -330,6 +373,7 @@ its `retrievedAt`, the time the refresh retrieved it. Jour Tempo history days (i
 | Type                       | Subject                  | Revision metadata                                                                      | `occurredAt`                                    |
 | -------------------------- | ------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `calendar.updated`         | `<calendar>/<tariffDay>` | day revision, `sourceId`, `authority`, `status`, `value?`, `publishedAt?`, `conflict?` | the day's `publishedAt`, else its `retrievedAt` |
+| `price-index.updated`      | index id                 | `revision` (hash of all the retained prices)                                           | the latest date of the prices that changed      |
 | `projection.updated`       | projection id            | `revision` (content hash of the tariff), `tariffId`                                    | the new tariff's `last_updated`                 |
 | `tariff.version.published` | projection id            | `revision` (the caller's `definitionVersion`), `tariffId`                              | the new tariff's `last_updated`                 |
 

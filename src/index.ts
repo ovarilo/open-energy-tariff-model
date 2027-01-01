@@ -408,6 +408,7 @@ export {
   contentHash,
   dayRevision,
   eventId,
+  priceIndexUpdatedEvent,
   projectionUpdatedEvent,
   tariffVersionPublishedEvent,
   type CalendarChange,
@@ -415,6 +416,8 @@ export {
   type CalendarUpdatedInput,
   type DayRevisionMetadata,
   type DefinitionRevisionMetadata,
+  type PriceIndexUpdatedEvent,
+  type PriceIndexUpdatedInput,
   type ProjectionRevisionMetadata,
   type ProjectionUpdatedEvent,
   type ProjectionUpdatedInput,
@@ -425,6 +428,20 @@ export {
   type TariffVersionPublishedInput,
 } from './refresh/events.ts';
 export { diffCalendarStates } from './refresh/diff.ts';
+export {
+  diffPrices,
+  retainedPricesRevision,
+  type PriceChange,
+  type PriceChangeKind,
+  type PriceIndexDiff,
+  type PriceStatement,
+} from './refresh/price-index-diff.ts';
+export {
+  JsonDirectoryPriceIndexSnapshotStore,
+  MemoryPriceIndexSnapshotStore,
+  type PriceIndexSnapshotStore,
+} from './refresh/price-index-store.ts';
+export type { PriceIndexFailure, PriceIndexRefresh } from './refresh/price-indexes.ts';
 export { affectedProjections, type RefreshSubscription } from './refresh/plan.ts';
 export {
   JsonFileRefreshStateStore,
@@ -442,8 +459,11 @@ export {
   subscriptionHash,
   tariffContentHash,
   trustPolicyHash,
+  type CalendarRefresh,
+  type Projected,
   type ProjectedTariff,
   type ProjectionInputs,
+  type ProjectionReads,
   type ProjectionRefresh,
   type ProjectionRefreshStatus,
   type Projector,
