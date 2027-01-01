@@ -44,6 +44,9 @@
       ]
     }
   ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": [
     {
       "reason": "NO_APPLICABLE_COMPONENT",

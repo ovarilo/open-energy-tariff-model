@@ -1,0 +1,32 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "SYNTHETIC-DAY-AHEAD-FR",
+    "market": "SYNTHETIC",
+    "product": "DAY_AHEAD",
+    "zone": {
+      "scheme": "EIC",
+      "code": "10YFR-RTE------C"
+    },
+    "currency": "EUR",
+    "unit": "MWH",
+    "priceBasis": "TAX_EXCLUDED"
+  },
+  "source": {
+    "id": "synthetic-exchange/v1",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic data"
+  },
+  "retrievedAt": "2026-03-01T18:00:00+01:00",
+  "observations": [
+    {
+      "start": "2026-03-02T00:00:00+01:00",
+      "end": "2026-03-02T01:00:00+01:00",
+      "status": "PROVISIONAL",
+      "value": "-4.30",
+      "publishedAt": "2026-03-01T17:50:00+01:00"
+    }
+  ],
+  "findings": []
+}

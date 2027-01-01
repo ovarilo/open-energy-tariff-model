@@ -30,7 +30,7 @@ named, and nothing that depends on what the customer consumed.
    price.
 3. The index has the currency, the tax basis and the unit of the price, or the request is refused
    (ETP-SEM-077). The one conversion is from MWh to kWh: a division by 1000, which is exact.
-4. Only a `CONFIRMED` value gives a price. Without one the span is a `MISSING_INDEX_VALUE` gap, or a
+4. Only a `CONFIRMED` value gives a price, unless the caller asks for the planning view (RFC §6.5.5). Without one the span is a `MISSING_INDEX_VALUE` gap, or a
    subscription of unknown price. No value is carried forward.
 5. The resolved schedule gives, for each price from a formula, every value read and the snapshot it
    comes from, and lists every snapshot it was resolved from. A snapshot that gave no price counts too:
@@ -78,6 +78,6 @@ price is an index and the discount is a factor.
   date on which the clock goes back when the repeated hour has two prices, since OCPI restricts
   prices by local time.
 - Prices from forecasts
-  ([#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)) need a schedule that says so.
-  Until then they are gaps.
+  ([#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)) are used through the planning view only. The schedule names the view, and each price and
+  subscription that derives from an estimate says so; whoever bills or exports refuses it.
 - The importers that read index formulas, EnergieID and mako, still report them.

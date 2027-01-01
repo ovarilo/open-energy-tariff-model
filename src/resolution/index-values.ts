@@ -2,20 +2,23 @@ import { multiplyDecimalStrings } from '../domain/decimal-string.ts';
 import { priceIndexSnapshotHash } from '../domain/identity.ts';
 import type { DecimalString } from '../domain/pivot-common.ts';
 import { formulaPrice } from '../domain/price-formula.ts';
-import type { PriceIndex, PriceIndexSnapshot } from '../domain/price-index.ts';
-import type { ScheduleIndexValue } from '../domain/resolved-schedule.ts';
+import type { PriceIndex, PriceIndexSnapshot, PriceViewChoice } from '../domain/price-index.ts';
+import type { EstimatedPriceStatus, ScheduleIndexValue } from '../domain/resolved-schedule.ts';
 import type { PriceFormula, TariffPlan } from '../domain/tariff-plan.ts';
+import { priceView } from './price-view.ts';
 import { selectPriceObservations } from './select-price-observations.ts';
 
-/** A confirmed value of an index over `[start, end)`, in epoch milliseconds. */
+/** A value of an index that the view uses, over `[start, end)`, in epoch milliseconds. */
 interface IndexSlot {
   readonly start: number;
   readonly end: number;
   readonly value: DecimalString;
+  /** Absent for a confirmed value. */
+  readonly status?: EstimatedPriceStatus;
   readonly snapshotId: string;
 }
 
-/** An index and its confirmed values, by start and without overlap. */
+/** An index and the values used, by start and without overlap. */
 export interface IndexSeries {
   readonly index: PriceIndex;
   readonly slots: readonly IndexSlot[];
@@ -33,6 +36,8 @@ export interface FollowedIndexes {
   readonly snapshotIds?: readonly string[];
   /** The instant the values are used at, when the caller gave it. Absent likewise. */
   readonly usedAt?: string;
+  /** The view the values were taken through. Absent when no plan follows an index. */
+  readonly view?: PriceViewChoice;
 }
 
 /** A half-open stretch of time, in epoch milliseconds. */
@@ -42,8 +47,13 @@ export interface Stretch {
 }
 
 export type FormulaPrice =
-  | { readonly price: DecimalString; readonly indexValues: readonly ScheduleIndexValue[] }
-  /** The first index of the formula without a confirmed value. */
+  | {
+      readonly price: DecimalString;
+      readonly indexValues: readonly ScheduleIndexValue[];
+      /** The weakest status among the values read, absent when all are confirmed. */
+      readonly priceStatus?: EstimatedPriceStatus;
+    }
+  /** The first index of the formula without a value to use. */
   | { readonly missing: string };
 
 /** The first member of an index that does not suit a price following it (ETP-SEM-077). */
@@ -80,15 +90,16 @@ export function indexMismatch(
 }
 
 /**
- * The confirmed values of the indexes that the plans follow, or why they cannot be used.
+ * The values of the indexes that the plans follow, as the view uses them at `usedAt`
+ * (§6.5.5), or why they cannot be used.
  *
- * At `usedAt`, a snapshot retrieved later is not known yet, and an expired value is not
- * used (§6.5.4), unless it is the history of a time already ended.
+ * Without `usedAt` every snapshot is read and no freshness can be judged: only confirmed
+ * values that never expire can then be used (ETP-SEM-079).
  */
 export function indexSeries(
   plans: readonly TariffPlan[],
   snapshots: readonly PriceIndexSnapshot[],
-  usedAt?: Temporal.Instant,
+  { view, usedAt }: { readonly view: PriceViewChoice; readonly usedAt?: Temporal.Instant },
 ): FollowedIndexes | { readonly refusal: string } {
   const followed = new Set(
     plans
@@ -99,6 +110,13 @@ export function indexSeries(
       .flatMap((c) => c.priceFormula?.terms.map((t) => t.indexId) ?? []),
   );
   if (followed.size === 0) return { series: new Map() };
+  if (view.name === 'PLANNING' && usedAt === undefined) {
+    return {
+      refusal:
+        'ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT: the PLANNING view uses prices at an instant, ' +
+        'and pricesUsedAt does not give it.',
+    };
+  }
   const series = new Map<string, IndexSeries>();
   const snapshotIds = new Set<string>();
   const known = snapshots.filter(
@@ -125,20 +143,25 @@ export function indexSeries(
       const { rule, detail } = selection;
       return { refusal: `${rule} ${id}: ${detail}` };
     }
+    const expiring =
+      usedAt === undefined
+        ? selection.prices.find((p) => p.status === 'CONFIRMED' && p.expiresAt !== undefined)
+        : undefined;
+    if (expiring !== undefined) {
+      return {
+        refusal:
+          `ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT: the value of ${id} from ${expiring.start} ` +
+          `expires at ${expiring.expiresAt}, and pricesUsedAt does not say when it is used.`,
+      };
+    }
+    // Without an instant nothing used expires, so any instant that knows every snapshot does.
+    const at = usedAt ?? latestRetrieval(group);
     const slots: IndexSlot[] = [];
-    for (const { status, value, snapshotId, expiresAt, ...span } of selection.prices) {
-      if (status !== 'CONFIRMED' || value === null) continue;
-      if (expiresAt !== undefined) {
-        if (usedAt === undefined) {
-          return {
-            refusal:
-              `ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT: the value of ${id} from ${span.start} ` +
-              `expires at ${expiresAt}, and pricesUsedAt does not say when it is used.`,
-          };
-        }
-        const isHistory = Temporal.Instant.compare(span.end, usedAt) <= 0;
-        if (!isHistory && Temporal.Instant.compare(expiresAt, usedAt) < 0) continue;
-      }
+    for (const { status, value, snapshotId, ...span } of priceView(selection.prices, {
+      ...view,
+      at: at.toString(),
+    }).prices) {
+      if (status === 'UNKNOWN' || value === null) continue;
       const bounds = [Temporal.Instant.from(span.start), Temporal.Instant.from(span.end)] as const;
       // In nanoseconds: milliseconds would drop the fraction that is refused here.
       if (bounds.some((b) => b.epochNanoseconds % 60_000_000_000n !== 0n)) {
@@ -151,6 +174,7 @@ export function indexSeries(
         start: start.epochMilliseconds,
         end: end.epochMilliseconds,
         value,
+        ...(status === 'CONFIRMED' ? {} : { status }),
         snapshotId,
       });
     }
@@ -160,7 +184,24 @@ export function indexSeries(
     series,
     snapshotIds: [...snapshotIds].sort(),
     ...(usedAt === undefined ? {} : { usedAt: usedAt.toString() }),
+    // Its own members only: a caller may pass an object that has others.
+    view:
+      view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
+        ? { name: view.name, maxForecastAgeSeconds: view.maxForecastAgeSeconds }
+        : { name: view.name },
   };
+}
+
+const latestRetrieval = (snapshots: readonly PriceIndexSnapshot[]): Temporal.Instant =>
+  snapshots
+    .map(({ retrievedAt }) => Temporal.Instant.from(retrievedAt))
+    .reduce((a, b) => (Temporal.Instant.compare(a, b) >= 0 ? a : b));
+
+/** `FORECAST` when one of the prices added up is, else `PROVISIONAL`, else none (§7.5). */
+export function weakestStatus(
+  statuses: readonly (EstimatedPriceStatus | undefined)[],
+): EstimatedPriceStatus | undefined {
+  return (['FORECAST', 'PROVISIONAL'] as const).find((s) => statuses.includes(s));
 }
 
 /** The position of the first slot that ends after `instant`. */
@@ -202,6 +243,7 @@ export function priceOfFormula(
 ): FormulaPrice {
   const indexValues: ScheduleIndexValue[] = [];
   const products: DecimalString[] = [];
+  const statuses: (EstimatedPriceStatus | undefined)[] = [];
   for (const { indexId, factor } of formula.terms) {
     const found = series.get(indexId);
     const slot = found?.slots[firstSlotAfter(found.slots, start)];
@@ -210,9 +252,15 @@ export function priceOfFormula(
     }
     // An index per MWh is brought to the kWh: the only conversion there is.
     products.push(multiplyDecimalStrings(factor, slot.value, found.index.unit === 'MWH' ? 3 : 0));
+    statuses.push(slot.status);
     indexValues.push({ indexId, value: slot.value, snapshotId: slot.snapshotId });
   }
-  return { price: formulaPrice(formula, products), indexValues };
+  const priceStatus = weakestStatus(statuses);
+  return {
+    price: formulaPrice(formula, products),
+    indexValues,
+    ...(priceStatus === undefined ? {} : { priceStatus }),
+  };
 }
 
 /** Whether two prices were read from the same values of the same snapshots. */

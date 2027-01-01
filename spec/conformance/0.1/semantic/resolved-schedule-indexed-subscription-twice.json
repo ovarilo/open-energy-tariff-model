@@ -37,6 +37,9 @@
       "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
     }
   ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": [
     {
       "reason": "NO_APPLICABLE_COMPONENT",

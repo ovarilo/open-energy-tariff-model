@@ -181,5 +181,8 @@
     "6a67827be2223f9f6b15e2439f72a5f04332510fba675d8508ba5d49065852a8",
     "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
   ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": []
 }

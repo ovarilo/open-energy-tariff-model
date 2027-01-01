@@ -44,6 +44,8 @@ export interface ResolutionInput {
   readonly priceIndexSnapshots: readonly unknown[];
   /** The instant the index values are used at. */
   readonly pricesUsedAt?: string;
+  /** Name and parameters of the view the index values are taken through (§6.5.5). */
+  readonly priceIndexView?: Readonly<Record<string, unknown>>;
   /** The energy to price; absent for `ENERGY`. */
   readonly dimension?: 'FEED_IN_ENERGY';
   readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
@@ -120,7 +122,11 @@ export interface ConformanceImplementation {
   selectPrices(input: {
     readonly snapshots: readonly unknown[];
     readonly asOf?: string;
-  }): { readonly prices: readonly unknown[] } | { readonly refused: readonly string[] };
+    /** Name and parameters of the view to apply (§6.5.5). */
+    readonly view?: Readonly<Record<string, unknown>>;
+  }):
+    | { readonly prices: readonly unknown[]; readonly excluded?: readonly unknown[] }
+    | { readonly refused: readonly string[] };
   /** Prices of other spans than those observed (§6.7), or the rule codes of a refusal. */
   resamplePrices(
     input: PriceResamplingInput,
@@ -357,6 +363,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     readonly publicHolidayCalendars?: readonly string[];
     readonly priceIndexSnapshots?: readonly string[];
     readonly pricesUsedAt?: string;
+    readonly priceIndexView?: ResolutionInput['priceIndexView'];
     readonly dimension?: 'FEED_IN_ENERGY';
     readonly period: ResolutionInput['period'];
   };
@@ -377,6 +384,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
       load(context, 'price-index-snapshot', p),
     ),
     ...(input.pricesUsedAt === undefined ? {} : { pricesUsedAt: input.pricesUsedAt }),
+    ...(input.priceIndexView === undefined ? {} : { priceIndexView: input.priceIndexView }),
     period: input.period,
     ...(input.dimension === undefined ? {} : { dimension: input.dimension }),
     consumer: consumerOf(c),
@@ -441,8 +449,14 @@ function judgeIdentity(c: CaseMembers, context: RunContext): Judgement {
 
 // Price selection cases: the retained prices in order, bounds as instants, or a refusal.
 function judgePriceSelection(c: CaseMembers, context: RunContext): Judgement {
-  const input = c['input'] as { readonly snapshots: readonly string[]; readonly asOf?: string };
-  const expected = c['expect'] as { readonly prices: string } | { readonly rule: string };
+  const input = c['input'] as {
+    readonly snapshots: readonly string[];
+    readonly asOf?: string;
+    readonly view?: Readonly<Record<string, unknown>>;
+  };
+  const expected = c['expect'] as
+    | { readonly prices: string; readonly excluded?: string }
+    | { readonly rule: string };
   const outcome = context.implementation.selectPrices({
     ...input,
     snapshots: input.snapshots.map((p) => load(context, 'price-index-snapshot', p)),
@@ -469,21 +483,24 @@ function judgePriceSelection(c: CaseMembers, context: RunContext): Judgement {
         start: instant(p.start),
         end: instant(p.end),
         ...(p.publishedAt === undefined ? {} : { publishedAt: instant(p.publishedAt) }),
-        retrievedAt: instant(p.retrievedAt),
+        ...(p.retrievedAt === undefined ? {} : { retrievedAt: instant(p.retrievedAt) }),
         ...(p.expiresAt === undefined ? {} : { expiresAt: instant(p.expiresAt) }),
       })),
     );
-  return normalised(outcome.prices) ===
-    normalised(read(context, expected.prices) as readonly unknown[])
-    ? { actual: outcome.prices }
-    : { failure: 'prices differ from the expected ones', actual: outcome.prices };
+  const same = (actual: readonly unknown[], path: string) =>
+    normalised(actual) === normalised(read(context, path) as readonly unknown[]);
+  if (!same(outcome.prices, expected.prices))
+    return { failure: 'prices differ from the expected ones', actual: outcome };
+  if (expected.excluded !== undefined && !same(outcome.excluded ?? [], expected.excluded))
+    return { failure: 'excluded intervals differ from the expected ones', actual: outcome };
+  return { actual: outcome };
 }
 
 interface SelectedPriceEntry {
   readonly start: string;
   readonly end: string;
   readonly publishedAt?: string;
-  readonly retrievedAt: string;
+  readonly retrievedAt?: string;
   readonly expiresAt?: string;
 }
 

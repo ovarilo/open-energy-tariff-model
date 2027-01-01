@@ -340,6 +340,22 @@
         "price-selection/refused-simultaneous-expiry"
       ]
     },
+    "price-views": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/planning-published-and-forecast",
+        "price-selection/confirmed-only-published-and-forecast",
+        "price-selection/planning-stale-forecast",
+        "price-selection/planning-expired-snapshot",
+        "price-selection/confirmed-only-provisional-correction",
+        "price-selection/planning-provisional-correction",
+        "price-selection/confirmed-only-forecast-superseded",
+        "schema/valid/resolved-schedule-forecast",
+        "schema/invalid/resolved-schedule-price-status-confirmed",
+        "price-selection/confirmed-only-expired",
+        "price-selection/confirmed-only-expired-past-hour"
+      ]
+    },
     "price-observation-revisions": {
       "status": "SUPPORTED",
       "evidence": [

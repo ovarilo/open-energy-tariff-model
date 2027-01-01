@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Fourteen rules have no case:
+Fifteen rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -271,6 +271,9 @@ Fourteen rules have no case:
 - **ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH.** It constrains the consumer of a
   schedule: a feed-in schedule is a valid document. The OCPI export case
   `export/feed-in-schedule` shows the refusal.
+- **ETP-SEM-062 ESTIMATED_PRICE.** It constrains the consumer of a schedule: a
+  schedule made for planning is a valid document. The OCPI export case
+  `export/forecast-schedule` shows the refusal.
 - **ETP-SEM-060 PRICE_INDEX_MISMATCH and ETP-SEM-061
   SIMULTANEOUS_PRICE_STATEMENTS.** They compare several price index snapshots, and
   a semantic case holds one. The cases `price-selection/refused-…` show them.
@@ -287,7 +290,7 @@ The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the fourteen above.
+of section 13 but the fifteen above.
 
 ## Resolution cases
 
@@ -318,6 +321,8 @@ resolver must refuse the request.
 | `input.observations`           | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
 | `input.publicHolidayCalendars` | Optional. Paths of the public holiday calendars given to the resolver (section 6.4); absent when none is given.                                                                                                                                                               |
 | `input.priceIndexSnapshots`    | Optional, added by manifest 1.1.0. Paths of the price index snapshots given to the resolver (sections 4.7.3 and 6.5), in any order; absent when none is given.                                                                                                                |
+| `input.pricesUsedAt`           | Optional. The instant the index values are used at (section 4.7.3).                                                                                                                                                                                                           |
+| `input.priceIndexView`         | Optional. The view they are taken through (section 6.5.5): `{ "name": "CONFIRMED_ONLY" }`, or `"PLANNING"`, which takes an optional `maxForecastAgeSeconds`. Absent: confirmed only.                                                                                          |
 | `input.dimension`              | Optional. `FEED_IN_ENERGY` to resolve the prices of injected energy; absent for consumed energy (section 7.5).                                                                                                                                                                |
 | `input.period`                 | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
 | `consumer`                     | Optional. What the resolver under test implements: `implementedExtensions`, the extension namespace URIs (default: none), as for a semantic case.                                                                                                                             |
@@ -387,15 +392,17 @@ it also checks that every file of `0.1/identity/` is referenced by a case.
 
 ## Price selection cases
 
-A price selection case checks section 6.5.4 of the specification: which prices a
-consumer retains from several snapshots of one price index. Manifest 1.1.0 adds
+A price selection case checks sections 6.5.4 and 6.5.5 of the specification: which
+prices a consumer retains from several snapshots of one price index, and which of
+them a view uses. Manifest 1.1.0 adds
 the kind.
 
-| Member            | Meaning                                                                                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input.snapshots` | Paths of the price index snapshots, in any order.                                                                                                                                         |
-| `input.asOf`      | Optional. The instant to replay: snapshots retrieved after it are not read.                                                                                                               |
-| `expect`          | `{ "prices": "<path>" }`, a JSON array of the intervals retained, in time order, with the members of section 6.5.4; or `{ "refused": true, "rule": "<code>" }`, as for a resolution case. |
+| Member            | Meaning                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `input.snapshots` | Paths of the price index snapshots, in any order.                                                                                                                                                                                                                                                                                                |
+| `input.asOf`      | Optional, and never with `input.view`. The instant to replay: snapshots retrieved after it are not read.                                                                                                                                                                                                                                         |
+| `input.view`      | Optional. The view to take: `{ "name": "CONFIRMED_ONLY", "at": "<instant>" }`, or `"PLANNING"`, which takes an optional `maxForecastAgeSeconds`. `at` both selects the prices, as `asOf` does, and judges their freshness. Absent: every retained price is expected.                                                                             |
+| `expect`          | `{ "prices": "<path>" }`, a JSON array of the intervals retained, or used by the view, in time order, with the members of section 6.5.4, and for a view `"excluded": "<path>"`, the array of the intervals it excludes, as `{ start, end, reason, sourceId, snapshotId }`; or `{ "refused": true, "rule": "<code>" }`, as for a resolution case. |
 
 The runner validates every snapshot against its schema, then compares the
 intervals in order: `start`, `end`, `publishedAt`, `retrievedAt` and `expiresAt` as instants, every other

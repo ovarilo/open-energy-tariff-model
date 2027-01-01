@@ -17,7 +17,7 @@ expected prices in every case below.
 
 It is not a go for a setup that must stop when prices are no longer confirmed. After a failed
 refresh, evcc keeps planning with the last rates it read (see [Failed refresh](#failed-refresh)).
-Forecast prices wait for a decision (see [Estimates](#estimates)).
+Forecast prices are refused for now (see [Estimates](#estimates)).
 
 ## Try it
 
@@ -68,8 +68,9 @@ A rate may carry `estimate: true`. evcc 0.322.0 passes it on to its user interfa
 the end of the day won over a published 0.15.
 
 Setting the flag is therefore not enough to keep forecasts apart. The adapter only serves confirmed
-prices. Once [#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184) defines a
-planning view, it should be a separate address that the user chooses, with the flag set.
+prices, and refuses a schedule that holds an estimate, in a price or in a subscription (`priceStatus`, ETP-SEM-062). A schedule made
+from the planning view (RFC §6.5.5) should be a separate address that the user chooses, with the
+flag set. The adapter does not serve it yet.
 
 ## Checked against evcc 0.322.0
 

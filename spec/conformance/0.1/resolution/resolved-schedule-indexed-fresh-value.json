@@ -238,5 +238,8 @@
   "subscriptions": [],
   "priceIndexSnapshotIds": ["2e66f7fc7b4d77767aff9a05c1a3335ee4788f7d605d7961ba15bbc6b292067b"],
   "pricesUsedAt": "2026-06-01T10:00:00Z",
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": []
 }

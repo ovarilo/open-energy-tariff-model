@@ -45,6 +45,18 @@ describe('evccForecast', () => {
     });
   });
 
+  test('refuses a schedule that holds an estimated price', () => {
+    const whole = dailySchedule(DAY, ['00:00', '12:00', '24:00'], ['0.1', '0.2']);
+    const intervals = whole.intervals.map((interval, i) =>
+      i === 1 ? { ...interval, priceStatus: 'FORECAST' as const } : interval,
+    );
+
+    expect(evccForecast({ ...whole, intervals })).toMatchObject({
+      status: 'UNSUPPORTED',
+      classifiedWarnings: [{ code: 'ESTIMATED_PRICE', path: '/intervals/1/priceStatus' }],
+    });
+  });
+
   test('stops at a span that the schedule neither prices nor explains', () => {
     const whole = dailySchedule(DAY, ['00:00', '06:00', '12:00', '24:00'], ['0.1', '0.2', '0.3']);
     const schedule = { ...whole, intervals: whole.intervals.filter((_, i) => i !== 1) };

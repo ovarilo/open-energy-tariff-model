@@ -128,6 +128,24 @@ export interface SelectedPrice {
   readonly snapshotId: string;
 }
 
+/** What a reader wants of retained prices (§6.5.5). */
+export type PriceViewChoice =
+  | { readonly name: 'CONFIRMED_ONLY' }
+  | {
+      readonly name: 'PLANNING';
+      /** A forecast issued longer ago than this is stale. Absent: no limit. */
+      readonly maxForecastAgeSeconds?: number;
+    };
+
+/** Why a view leaves a retained price out (§6.5.5). */
+export const PRICE_VIEW_EXCLUSION_REASONS = [
+  'PROVISIONAL',
+  'FORECAST',
+  'UNKNOWN',
+  'STALE',
+] as const;
+export type PriceViewExclusionReason = (typeof PRICE_VIEW_EXCLUSION_REASONS)[number];
+
 /**
  * Port implemented by a price index source. Adapters live outside the domain
  * and return failures as values, never as exceptions.

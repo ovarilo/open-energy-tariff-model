@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 54,
-        "passed": 54
+        "total": 56,
+        "passed": 56
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 405,
-        "passed": 405
+        "total": 436,
+        "passed": 436
       }
     }
   ],
@@ -3763,6 +3763,79 @@
             "resolution/refused-overlapping-price-scope",
             "resolution/single-plan-price-scope",
             "schema/invalid/unknown-price-scope-part"
+          ]
+        }
+      }
+    },
+    {
+      "id": "price-views",
+      "title": "Confirmed-only and planning prices",
+      "category": "temporal-resolution",
+      "specSections": [
+        "6.5",
+        "7.5"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "price-selection/confirmed-only-expired",
+            "price-selection/confirmed-only-expired-past-hour",
+            "price-selection/confirmed-only-forecast-superseded",
+            "price-selection/confirmed-only-provisional-correction",
+            "price-selection/confirmed-only-published-and-forecast",
+            "price-selection/planning-expired-snapshot",
+            "price-selection/planning-provisional-correction",
+            "price-selection/planning-published-and-forecast",
+            "price-selection/planning-stale-forecast",
+            "schema/invalid/resolved-schedule-price-status-confirmed",
+            "schema/valid/resolved-schedule-forecast"
           ]
         }
       }

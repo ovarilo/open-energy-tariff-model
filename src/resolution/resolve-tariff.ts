@@ -45,7 +45,7 @@ import type {
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import type { DecimalString, LocalDate, PriceValue, TimeWindow } from '../domain/pivot-common.ts';
-import type { PriceIndexSnapshot } from '../domain/price-index.ts';
+import type { PriceIndexSnapshot, PriceViewChoice } from '../domain/price-index.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 import { gapWarning } from './gap-warning.ts';
 import {
@@ -56,7 +56,9 @@ import {
   priceOfFormula,
   sameIndexValues,
   type Stretch,
+  weakestStatus,
 } from './index-values.ts';
+import { priceViewFault } from './price-view.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** Half-open range of TARIFF days `[from, to)` to resolve. */
@@ -91,17 +93,25 @@ export interface PlanResolutionRequest {
   readonly publicHolidayCalendars?: readonly PublicHolidayCalendar[];
   /**
    * Snapshots of the indexes the plans' formulas follow, matched by `index.id`
-   * (specification §4.7.3, §6.5). Only `CONFIRMED` values give a price; the
-   * rest is a `MISSING_INDEX_VALUE` gap.
+   * (specification §4.7.3, §6.5). What `priceIndexView` does not use is a
+   * `MISSING_INDEX_VALUE` gap.
    */
   readonly priceIndexSnapshots?: readonly PriceIndexSnapshot[];
   /**
    * The RFC 3339 instant the index values are used at; the instant replayed for
    * a replay. Snapshots retrieved later are left out, and an expired value gives
    * no price, unless its interval has ended (specification §4.7.3). Required
-   * when a value to use has an `expiresAt` (ETP-SEM-079); never read from a clock.
+   * when a value to use has an `expiresAt`, and by the `PLANNING` view
+   * (ETP-SEM-079); never read from a clock.
    */
   readonly pricesUsedAt?: string;
+  /**
+   * The view the index values are taken through (specification §6.5.5):
+   * `CONFIRMED_ONLY`, the default, or `PLANNING`, which also uses provisional and
+   * forecast values and marks each price and subscription they give with a
+   * `priceStatus`. A schedule with one is for planning only (ETP-SEM-062).
+   */
+  readonly priceIndexView?: PriceViewChoice;
   /**
    * Half-open range of tariff days `[from, to)`; a tariff day starts at the
    * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
@@ -162,7 +172,7 @@ type CalendarValue = NonNullable<ScheduleInterval['calendarValue']>;
 /** What the matching elements contribute to an interval. */
 type Pricing = Pick<
   ScheduleInterval,
-  'pricePerKwh' | 'versionId' | 'contributions' | 'calendarValue'
+  'pricePerKwh' | 'priceStatus' | 'versionId' | 'contributions' | 'calendarValue'
 >;
 
 type Gap = {
@@ -304,7 +314,15 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
   } catch {
     return unsupported([`pricesUsedAt ${request.pricesUsedAt} is not an instant.`]);
   }
-  const followed = indexSeries(plans, request.priceIndexSnapshots ?? [], usedAt);
+  const { priceIndexView: view = { name: 'CONFIRMED_ONLY' } } = request;
+  const viewFault = priceViewFault(view);
+  if (viewFault !== undefined) {
+    return unsupported([`priceIndexView: ${viewFault} (specification §6.5.5).`]);
+  }
+  const followed = indexSeries(plans, request.priceIndexSnapshots ?? [], {
+    view,
+    ...(usedAt === undefined ? {} : { usedAt }),
+  });
   if ('refusal' in followed) return unsupported([followed.refusal]);
   const resolution = resolve(
     plans.map((p, i) => ({
@@ -389,7 +407,12 @@ function resolve(
   {
     period,
     dimension,
-    indexes: { series: indexes, snapshotIds: priceIndexSnapshotIds, usedAt: pricesUsedAt },
+    indexes: {
+      series: indexes,
+      snapshotIds: priceIndexSnapshotIds,
+      usedAt: pricesUsedAt,
+      view: priceIndexView,
+    },
   }: {
     readonly period: TariffDayPeriod;
     readonly dimension: EnergyDimension;
@@ -751,6 +774,7 @@ function resolve(
     ...(conditionalCredits.length === 0 ? {} : { conditionalCredits }),
     ...(priceIndexSnapshotIds === undefined ? {} : { priceIndexSnapshotIds }),
     ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
+    ...(priceIndexView === undefined ? {} : { priceIndexView }),
     gaps,
   };
   return {
@@ -897,6 +921,7 @@ function indexedCharges(
     const isSame =
       last !== undefined &&
       last.price === priced.price &&
+      last.priceStatus === ('missing' in found ? undefined : found.priceStatus) &&
       sameIndexValues(last.indexValues, 'missing' in found ? [] : found.indexValues);
     if (isSame) charges[charges.length - 1] = { ...last, end: zoned(stretch.end) };
     else {
@@ -1059,6 +1084,7 @@ function price(
   { stretch, indexes }: { readonly stretch: Stretch; readonly indexes: IndexSeriesById },
 ): Outcome {
   const contributions: IntervalContribution[] = [];
+  const statuses: ScheduleInterval['priceStatus'][] = [];
   for (const { groupId, element, price: stated, vatRatePercent, tariffId, version } of matches) {
     const where =
       `element ${element.id} of ${version.id}` + (tariffId === undefined ? '' : ` of ${tariffId}`);
@@ -1073,7 +1099,7 @@ function price(
     if ('missing' in priced) {
       return gap(
         'MISSING_INDEX_VALUE',
-        `${where} follows index ${priced.missing}, which has no CONFIRMED value to use.`,
+        `${where} follows index ${priced.missing}, which has no value to use.`,
       );
     }
     const { price } = priced;
@@ -1081,6 +1107,7 @@ function price(
     if (price === null) {
       return gap('UNKNOWN_PRICE', `${where} has an unknown ${ENERGY_NAMES[dimension]} price.`);
     }
+    if ('priceStatus' in priced) statuses.push(priced.priceStatus);
     contributions.push({
       groupId,
       elementId: element.id,
@@ -1090,11 +1117,13 @@ function price(
       ...(tariffId === undefined ? {} : { tariffId, versionId: version.id }),
     });
   }
+  const priceStatus = weakestStatus(statuses);
   const calendarValue = matches.find((m) => m.calendarValue !== undefined)?.calendarValue;
   return {
     kind: 'interval',
     interval: {
       pricePerKwh: addDecimalStrings(contributions.map((c) => c.price)),
+      ...(priceStatus === undefined ? {} : { priceStatus }),
       versionId: first.id,
       contributions,
       ...(calendarValue === undefined ? {} : { calendarValue }),
@@ -1264,6 +1293,7 @@ function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
     a.end === b.start &&
     a.versionId === b.versionId &&
     a.pricePerKwh === b.pricePerKwh &&
+    a.priceStatus === b.priceStatus &&
     a.contributions.length === b.contributions.length &&
     a.contributions.every(
       (c, i) =>
