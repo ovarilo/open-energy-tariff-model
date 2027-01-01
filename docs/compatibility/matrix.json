@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 349,
-        "passed": 349
+        "total": 353,
+        "passed": 353
       }
     }
   ],
@@ -3496,10 +3496,14 @@
           "status": "SUPPORTED",
           "evidence": [
             "price-selection/as-published",
+            "price-selection/conflicting-forecasts-behind-publication",
             "price-selection/corrected-publication",
             "price-selection/correction-inside-an-hour",
+            "price-selection/expired-snapshot",
             "price-selection/later-forecast-never-replaces-publication",
             "price-selection/own-forecast-replaced",
+            "price-selection/refused-conflicting-forecasts",
+            "price-selection/refused-conflicting-forecasts-behind-unknown",
             "price-selection/refused-other-currency",
             "price-selection/refused-other-zone",
             "price-selection/refused-simultaneous-statements",

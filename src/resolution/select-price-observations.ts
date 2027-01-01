@@ -23,6 +23,7 @@ interface Statement {
   readonly start: bigint;
   readonly end: bigint;
   readonly retrievedAt: bigint;
+  readonly snapshot: PriceIndexSnapshot;
   readonly sourceId: string;
   readonly snapshotId: string;
 }
@@ -36,6 +37,9 @@ const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNan
  * - otherwise the latest retrieved forecast, which stays a `FORECAST`;
  * - otherwise the latest statement, `UNKNOWN`.
  * An instant no statement covers is in no interval: nothing is filled.
+ *
+ * It does not judge freshness: a price of an expired snapshot is retained, with
+ * its `expiresAt`. A caller that uses prices for a current decision checks it.
  *
  * Pure and deterministic: the order of `snapshots` does not matter.
  *
@@ -80,7 +84,15 @@ export function selectPriceObservations(
           `an observation of ${snapshot.index.id} ends at ${observation.end}, not after its start ${observation.start}.`,
         );
       }
-      return { observation, start, end, retrievedAt, sourceId: snapshot.source.id, snapshotId };
+      return {
+        observation,
+        start,
+        end,
+        retrievedAt,
+        snapshot,
+        sourceId: snapshot.source.id,
+        snapshotId,
+      };
     });
   });
 
@@ -98,7 +110,11 @@ export function selectPriceObservations(
     if (active.size === 0) continue;
     const settled = latest([...active].filter((s) => s.observation.status !== 'FORECAST'));
     const forecast = latest([...active].filter((s) => s.observation.status === 'FORECAST'));
-    const clash = settled?.clash ?? forecast?.clash;
+    // Only the statements that compete to be retained can clash: a published price is
+    // retained whatever the forecasts say.
+    const noPublishedPrice =
+      settled === undefined || settled.statement.observation.status === 'UNKNOWN';
+    const clash = settled?.clash ?? (noPublishedPrice ? forecast?.clash : undefined);
     if (clash !== undefined) {
       return {
         ok: false,
@@ -108,10 +124,7 @@ export function selectPriceObservations(
           `${instant(start)}, both retrieved at ${instant(clash.retrievedAt)}.`,
       };
     }
-    const statement =
-      settled === undefined || settled.statement.observation.status === 'UNKNOWN'
-        ? (forecast ?? settled)!.statement
-        : settled.statement;
+    const statement = noPublishedPrice ? (forecast ?? settled)!.statement : settled.statement;
     const end = bounds[i + 1]!;
     const previous = spans.at(-1);
     if (previous?.statement === statement && previous.end === start) previous.end = end;
@@ -120,15 +133,19 @@ export function selectPriceObservations(
 
   return {
     ok: true,
-    prices: spans.map(({ start, end, statement: { observation, sourceId, snapshotId } }) => ({
-      start: instant(start),
-      end: instant(end),
-      status: observation.status,
-      value: observation.value,
-      ...(observation.publishedAt === undefined ? {} : { publishedAt: observation.publishedAt }),
-      sourceId,
-      snapshotId,
-    })),
+    prices: spans.map(
+      ({ start, end, statement: { observation, snapshot, sourceId, snapshotId } }) => ({
+        start: instant(start),
+        end: instant(end),
+        status: observation.status,
+        value: observation.value,
+        ...(observation.publishedAt === undefined ? {} : { publishedAt: observation.publishedAt }),
+        retrievedAt: snapshot.retrievedAt,
+        ...(snapshot.expiresAt === undefined ? {} : { expiresAt: snapshot.expiresAt }),
+        sourceId,
+        snapshotId,
+      }),
+    ),
   };
 }
 

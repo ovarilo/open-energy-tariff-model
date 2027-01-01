@@ -116,6 +116,13 @@ export interface SelectedPrice {
   readonly status: PriceObservationStatus;
   readonly value: PriceValue;
   readonly publishedAt?: string;
+  /** `retrievedAt` of the snapshot, the time of the price when it has no `publishedAt`. */
+  readonly retrievedAt: string;
+  /**
+   * `expiresAt` of the snapshot, if any. Selection retains an expired price: its
+   * status says nothing of its freshness, which the consumer judges.
+   */
+  readonly expiresAt?: string;
   readonly sourceId: string;
   /** Content hash of the snapshot that holds the statement (§10.1). */
   readonly snapshotId: string;

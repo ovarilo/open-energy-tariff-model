@@ -301,7 +301,11 @@
         "price-selection/later-forecast-never-replaces-publication",
         "price-selection/refused-other-zone",
         "price-selection/refused-other-currency",
-        "price-selection/refused-simultaneous-statements"
+        "price-selection/refused-simultaneous-statements",
+        "price-selection/conflicting-forecasts-behind-publication",
+        "price-selection/refused-conflicting-forecasts",
+        "price-selection/refused-conflicting-forecasts-behind-unknown",
+        "price-selection/expired-snapshot"
       ]
     },
     "price-scope": {
