@@ -57,6 +57,7 @@ import {
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
 } from './semantic/report-schedule-rules.ts';
+import { priceObservationsRule } from './semantic/price-index-rules.ts';
 import { publicHolidayCoverageRule } from './semantic/public-holiday-rules.ts';
 import { conflictingDayRule, observationCalendarRule } from './semantic/snapshot-rules.ts';
 import type { PivotDocumentKind, PivotDocuments } from './validate-document.ts';
@@ -133,7 +134,7 @@ const DOCUMENT_RULES: {
     conflictingDayRule,
   ],
   'public-holiday-calendar': [specVersionRule, publicHolidayCoverageRule],
-  'price-index-snapshot': [specVersionRule],
+  'price-index-snapshot': [specVersionRule, priceObservationsRule],
   'resolved-schedule': [
     specVersionRule,
     timeZoneRule,

@@ -47,6 +47,28 @@ export interface ResolutionInput {
   readonly consumer: Consumer;
 }
 
+/** A span of instants, as RFC 3339 text. */
+interface InstantSpan {
+  readonly start: string;
+  readonly end: string;
+}
+
+export interface PriceResamplingInput {
+  readonly snapshots: readonly unknown[];
+  readonly slots: readonly InstantSpan[];
+  readonly fractionDigits?: number;
+}
+
+/** A price per slot, and the spans without a price inside the other slots. */
+export interface PriceResamplingOutcome {
+  readonly prices: readonly (InstantSpan & {
+    readonly value: string;
+    readonly status: string;
+    readonly rounded?: true;
+  })[];
+  readonly gaps: readonly (InstantSpan & { readonly reason: string })[];
+}
+
 export interface ConversionFindingKey {
   readonly code: string;
   readonly category: string;
@@ -96,6 +118,10 @@ export interface ConformanceImplementation {
     readonly snapshots: readonly unknown[];
     readonly asOf?: string;
   }): { readonly prices: readonly unknown[] } | { readonly refused: readonly string[] };
+  /** Prices of other spans than those observed (§6.7), or the rule codes of a refusal. */
+  resamplePrices(
+    input: PriceResamplingInput,
+  ): PriceResamplingOutcome | { readonly refused: readonly string[] };
   /** Content identity of a plan revision and of each version, keyed by version id (§10.1). */
   contentHashes(plan: unknown): {
     readonly planContentHash: string;
@@ -256,6 +282,7 @@ const JUDGES: Readonly<Record<string, Judge>> = {
   resolution: judgeResolution,
   identity: judgeIdentity,
   'price-selection': judgePriceSelection,
+  'price-resampling': judgePriceResampling,
   conversion: judgeConversion,
   'round-trip': judgeRoundTrip,
 };
@@ -445,6 +472,46 @@ interface SelectedPriceEntry {
   readonly start: string;
   readonly end: string;
   readonly publishedAt?: string;
+}
+
+// Price resampling cases: prices and gaps with their bounds as instants, or a
+// refusal by rule code.
+function judgePriceResampling(c: CaseMembers, context: RunContext): Judgement {
+  const input = c['input'] as Omit<PriceResamplingInput, 'snapshots'> & {
+    readonly snapshots: readonly string[];
+  };
+  const expected = c['expect'] as PriceResamplingOutcome | { readonly rule: string };
+  const actual = context.implementation.resamplePrices({
+    ...input,
+    snapshots: input.snapshots.map((path) => load(context, 'price-index-snapshot', path)),
+  });
+  if ('rule' in expected) {
+    if (!('refused' in actual))
+      return { failure: `gave prices, expected a refusal by ${expected.rule}`, actual };
+    return actual.refused.includes(expected.rule)
+      ? { actual }
+      : { failure: `refused with [${actual.refused}], expected ${expected.rule}`, actual };
+  }
+  if ('refused' in actual)
+    return { failure: `refused with [${actual.refused}], expected prices`, actual };
+  const portable = ({ prices, gaps }: PriceResamplingOutcome) =>
+    jcsCanonicalJson({
+      prices: prices.map(({ start, end, value, status, rounded }) => ({
+        start: instant(start),
+        end: instant(end),
+        value,
+        status,
+        rounded: rounded === true,
+      })),
+      gaps: gaps.map(({ start, end, reason }) => ({
+        start: instant(start),
+        end: instant(end),
+        reason,
+      })),
+    });
+  return portable(actual) === portable(expected)
+    ? { actual }
+    : { failure: `gave ${portable(actual)}, expected ${portable(expected)}`, actual };
 }
 
 // Conversion cases: status, findings as a set, output under JCS; an import

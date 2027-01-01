@@ -10,6 +10,7 @@ import {
   type PivotDocumentKind,
   type PivotSemanticInput,
   planContentHash,
+  resamplePrices,
   resolvePlan,
   selectPriceObservations,
   SPEC_VERSION,
@@ -125,6 +126,18 @@ export function referenceImplementation(
         options,
       );
       return result.ok ? { prices: result.prices } : { refused: [result.rule] };
+    },
+    resamplePrices({ snapshots, ...request }) {
+      const result = resamplePrices({
+        ...request,
+        series: snapshots.map((s) => typed('price-index-snapshot', s)),
+      });
+      return result.data === undefined
+        ? { refused: (result.classifiedWarnings ?? []).map(({ code }) => code) }
+        : {
+            prices: result.data.prices,
+            gaps: result.data.gaps.flatMap(({ missing }) => missing),
+          };
     },
     contentHashes(plan) {
       const p = plan as TariffPlan;

@@ -57,6 +57,17 @@
   keeps the latest statement at every instant, or the one known at a past instant, and names the
   snapshot it comes from. Snapshots that disagree on the index, or that contradict each other at the
   same instant, are refused (ETP-SEM-060, ETP-SEM-061). Plans do not refer to an index yet.
+- Say whether price observations cover a period, by exact spans of instants and not by their number:
+  `assessPriceCoverage` reports absent and unknown spans apart, and repeated, overlapping or unsorted
+  observations. Durations of 15, 30 and 60 minutes may be mixed, and local days of 23 and 25 hours
+  count every instant (RFC §6.6, ETP-SEM-070 and 071,
+  [#188](https://github.com/ovarilo/open-energy-tariff-model/issues/188)).
+- Price other spans than those observed: `resamplePrices` copies a price into the slots it covers,
+  and gives the exact time-weighted mean of a slot that known prices cover entirely. A slot with a
+  hole is a gap, a mean with a forecast is a forecast, and a mean that needs rounding is refused
+  unless the caller states the digits. `alignPriceSeries` reads an hourly price with a price per
+  quarter of an hour without any mean (RFC §6.7, ETP-SEM-072 to 074,
+  [#186](https://github.com/ovarilo/open-energy-tariff-model/issues/186)).
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.

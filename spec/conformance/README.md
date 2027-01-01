@@ -60,7 +60,7 @@ Every case has these members; the others depend on its `kind`:
 | Member         | Meaning                                                                                                                                                                                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`           | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                                                                                                                    |
-| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity`, `price-selection`, `conversion` or `round-trip` (sections below).                                                                                                                                          |
+| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity`, `price-selection`, `price-resampling`, `conversion` or `round-trip` (sections below).                                                                                                                      |
 | `category`     | Optional. The area the case covers: `structural-validation`, `semantic-validation`, `temporal-resolution`, `monetary-semantics`, `component-composition`, `content-identity`, `extension-handling`, `source-import`, `format-conversion`, `native-preservation` or `round-trip`. |
 | `features`     | Optional. Identifiers (kebab case) of the features the case exercises.                                                                                                                                                                                                           |
 | `specSections` | Optional. Sections of the specification the case checks (`"7.2"`, or a letter for an appendix).                                                                                                                                                                                  |
@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Nine rules have no case:
+Twelve rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -274,12 +274,15 @@ Nine rules have no case:
 - **ETP-SEM-060 PRICE_INDEX_MISMATCH and ETP-SEM-061
   SIMULTANEOUS_PRICE_STATEMENTS.** They compare several price index snapshots, and
   a semantic case holds one. The cases `price-selection/refused-…` show them.
+- **ETP-SEM-072 INCOMPLETE_PRICE_MEAN, ETP-SEM-073 INCOMPATIBLE_PRICES and
+  ETP-SEM-074 UNSTATED_ROUNDING.** They constrain a consumer that averages prices.
+  The price resampling cases show them.
 
 The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the nine above.
+of section 13 but the twelve above.
 
 ## Resolution cases
 
@@ -397,6 +400,26 @@ Price selection documents live under `0.1/price-selection/`. The reference suite
 is
 [`tests/spec/conformance-price-selection.test.ts`](../../tests/spec/conformance-price-selection.test.ts);
 it also runs each case with its snapshots in reverse order.
+
+## Price resampling cases
+
+A price resampling case checks sections 6.6 and 6.7 of the specification: it
+gives price index snapshots and slots, and states the price of each slot, or the
+spans that leave it without one. A case whose slots are those of its snapshot
+checks coverage alone.
+
+| Member                 | Meaning                                                                                                                                                                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input.snapshots`      | Paths of the price index snapshots, read together. Two that overlap are refused (ETP-SEM-071): choosing between them is not part of the case.                                                                                                               |
+| `input.slots`          | The spans `{ start, end }` to price, in order and disjoint.                                                                                                                                                                                                 |
+| `input.fractionDigits` | Optional. The digits the caller states for a mean that no finite decimal writes.                                                                                                                                                                            |
+| `expect`               | `{ "prices": [...], "gaps": [...] }`; or `{ "refused": true, "rule": "<code>" }`. A price is `{ start, end, value, status, rounded? }`, one per priced slot. A gap is `{ start, end, reason }`, a maximal span inside a slot that is `ABSENT` or `UNKNOWN`. |
+
+The runner validates every snapshot against its schema, without the rules of
+section 13: a case may show that a faulty snapshot is refused. Prices and gaps are
+compared in order, bounds as instants, `value` as written. Cases live under
+`0.1/prices/`, and the reference suite is
+[`tests/spec/conformance-price-resampling.test.ts`](../../tests/spec/conformance-price-resampling.test.ts).
 
 ## Conversion cases
 

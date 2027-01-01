@@ -297,6 +297,32 @@ export {
   type PlanResolutionResult,
   type TariffDayPeriod,
 } from './resolution/index.ts';
+export {
+  assessPriceCoverage,
+  localDatesPeriod,
+  priceSeriesFaults,
+  slotsOf,
+  type PriceCoverage,
+  type PriceGap,
+  type PriceGapReason,
+  type PriceSeriesFault,
+  type PriceSeriesFaultCode,
+  type PriceSpan,
+} from './domain/price-coverage.ts';
+export {
+  alignPriceSeries,
+  type AlignedPrice,
+  type AlignedSpan,
+} from './resolution/align-prices.ts';
+export {
+  resamplePrices,
+  type PriceObservationRef,
+  type PriceResamplingRequest,
+  type PriceSeries,
+  type ResampledPrice,
+  type ResampledPrices,
+  type ResamplingGap,
+} from './resolution/resample-prices.ts';
 export type * as Ocpi221 from './ocpi/v221/types.ts';
 export type { Tariff221 } from './ocpi/v221/types.ts';
 export {

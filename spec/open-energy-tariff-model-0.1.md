@@ -1199,6 +1199,69 @@ so that a replay gives the same output.
 OETM 0.1 does not yet say how the snapshots of several sources combine; a
 consumer MUST NOT combine them silently.
 
+### 6.6 Coverage of price observations
+
+Price observations cover a period when every instant of it lies in exactly one
+observation whose price is known. Coverage is a comparison of half-open spans of
+instants. A consumer MUST NOT infer it from a number of observations nor from
+local time labels: twenty observations of a quarter of an hour cover five hours,
+not a day.
+
+- Inside one document, every observation ends after it starts (ETP-SEM-070), and
+  observations are sorted by `start` and do not overlap (ETP-SEM-071). Their
+  durations MAY differ: observations of 15, 30 and 60 minutes stand in one list,
+  and no resolution is stated for the whole.
+- An instant that no observation covers is **absent**. An instant of an
+  observation that is `UNKNOWN` is **unknown**. Both are gaps, reported apart, and
+  neither is a price of zero, which is an observation with the value `"0"`.
+- An observation that runs past the period counts for its part inside it.
+- A local date only says which period is wanted: from its 00:00 to the 00:00 of
+  the next date, 23, 24 or 25 hours of `Europe/Paris`, hence 92, 96 or 100
+  quarters of an hour. Inside it, the two passes of a repeated local hour are
+  different instants, and both are needed.
+- An observation is not aligned on any grid. One whose bounds are shifted shows as
+  a gap or an overlap with its neighbours.
+
+A consumer MUST NOT repair a series to make it cover a period: it does not move a
+bound, drop a duplicate, or extend a price to a neighbouring gap.
+
+### 6.7 Prices over other spans
+
+The price of an observation holds at every instant of its span (Section 6.5). A
+consumer keeps the spans of the source by default. When it needs others, only the
+following are defined.
+
+**Cutting.** A span inside one observation has the price of that observation,
+copied as written. Prices of different durations are read together by cutting the
+period at every bound of each: an hourly price and a price per quarter of an hour
+give four spans, and no mean. This loses nothing.
+
+**Time-weighted mean.** The price of a span that several observations cover is the
+mean of their prices, each weighted by the time it covers in the span.
+
+- The observations MUST cover all of the span with known prices. When a part is
+  absent or unknown the span is a gap, never the mean of the rest (ETP-SEM-072).
+- They MUST be prices of one index, with one definition (Section 6.5.1): its zone,
+  `currency`, `unit` and `priceBasis` included (ETP-SEM-073).
+- An exact mean is written without rounding, with the largest number of fractional
+  digits among its terms or as many more as it needs: the mean of `1` and `2` is
+  `1.5`, and that of `10.00` and `20.00` is `15.00`. A mean that no finite decimal
+  writes, such as a third, is refused unless the caller states a number of
+  fractional digits; it is then the nearest decimal, marked as rounded
+  (ETP-SEM-074).
+- Its status is the weakest of those it reads, in the order `CONFIRMED`,
+  `PROVISIONAL`, `FORECAST`: one forecast makes the mean a forecast.
+- It names the observations it reads. Averaging prices that differ is reported with
+  category `PRECISION_LOSS`, since the prices of the source cannot be found again.
+
+A time-weighted mean is not the cost of energy divided by its quantity, which
+depends on when the energy is used. A consumer MUST NOT present one as the other,
+nor use a mean in place of the prices a contract applies, unless the contract
+itself is priced on that mean, such as a monthly mean of an index.
+
+A consumer MUST NOT interpolate between two observations. A value computed that way
+is an estimate, which only a source can publish, as a forecast (Section 6.5).
+
 ## 7. Composition and resolution
 
 ### 7.1 Resolution model
@@ -2051,6 +2114,11 @@ marked withdrawn.
 | ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule                  | document |
 | ETP-SEM-060 | PRICE_INDEX_MISMATCH               | price index snapshots combined     | use      |
 | ETP-SEM-061 | SIMULTANEOUS_PRICE_STATEMENTS      | price index snapshots combined     | use      |
+| ETP-SEM-070 | EMPTY_PRICE_OBSERVATION            | price index snapshot               | document |
+| ETP-SEM-071 | PRICE_OBSERVATIONS_OVERLAP         | price index snapshot               | document |
+| ETP-SEM-072 | INCOMPLETE_PRICE_MEAN              | price index snapshots              | use      |
+| ETP-SEM-073 | INCOMPATIBLE_PRICES                | price index snapshots              | use      |
+| ETP-SEM-074 | UNSTATED_ROUNDING                  | price index snapshots              | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2236,6 +2304,22 @@ marked withdrawn.
   source and the same `retrievedAt`, they MUST have the same `status` and the
   same `value`. The consumer refuses the snapshots otherwise. Reported at the
   observations that differ.
+- **ETP-SEM-070 EMPTY_PRICE_OBSERVATION.** In a price index snapshot, the `start`
+  of every observation MUST be earlier than its `end`, as instants. Reported at the
+  observation.
+- **ETP-SEM-071 PRICE_OBSERVATIONS_OVERLAP.** In a price index snapshot,
+  observations MUST be sorted by `start`, and none starts before an earlier one
+  ends; an observation stated twice is an overlap. The same holds for a list of
+  observations taken from several snapshots: a consumer chooses one price per
+  instant (Section 6.5.4) before it reads the list, and refuses it otherwise. Reported at the later
+  observation.
+- **ETP-SEM-072 INCOMPLETE_PRICE_MEAN.** A consumer MUST NOT give a mean price to a
+  span that known prices do not cover entirely (Section 6.7).
+- **ETP-SEM-073 INCOMPATIBLE_PRICES.** Prices averaged together MUST be of one
+  index, with one definition, member for member. The consumer refuses them otherwise
+  and converts none by itself.
+- **ETP-SEM-074 UNSTATED_ROUNDING.** A consumer MUST refuse a mean that no finite
+  decimal writes, unless its caller states a number of fractional digits.
 
 ## 14. Security and privacy considerations
 

@@ -138,6 +138,10 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   schedule with a declared gap (`SCHEDULE_GAP`) or with a span in no interval and no gap
   (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for an empty, inverted or
   unreadable period.
+- **Price observations.** `assessPriceCoverage` (`src/domain/price-coverage.ts`) finds the absent
+  and unknown spans of a period (RFC §6.6). `resamplePrices` and `alignPriceSeries`
+  (`src/resolution/`) give prices over other spans (RFC §6.7). They take one price per instant:
+  choosing between sources, or between a forecast and a published price, comes before.
 - **Export.** `exportOcpiTariff221` reads the interval totals; the projection rules are below.
 - **Pipeline.** `projectGladysTariffToOcpi221` (`src/pipeline/gladys-to-ocpi.ts`) chains the
   three steps for a Gladys contract. It keeps the behaviour it had before the pivot model: the
