@@ -1,9 +1,13 @@
 import type {
+  PriceConflict,
   PriceIndexSnapshot,
+  PriceSourceRanking,
   PriceViewChoice,
   PriceViewExclusionReason,
   SelectedPrice,
 } from '../domain/price-index.ts';
+import { combinePriceSources } from './combine-price-sources.ts';
+import { forecastAgeFault, type PriceFreshness, staleAt } from './price-freshness.ts';
 import type { PriceSelection } from './select-price-observations.ts';
 import { selectPriceObservations } from './select-price-observations.ts';
 
@@ -34,24 +38,41 @@ export interface PriceView {
 
 /** The prices of a view, or why the snapshots give none. */
 export type PriceViewResult =
-  | ({ readonly ok: true } & PriceView)
+  | ({
+      readonly ok: true;
+      /** Where sources disagree, whatever the view uses of them; present when `sources` is given. */
+      readonly conflicts?: readonly PriceConflict[];
+    } & PriceView)
   | Extract<PriceSelection, { readonly ok: false }>;
 
 /**
- * The prices of one index, from one source, that a reader uses at `view.at`:
- * selects what was known then (`selectPriceObservations`) and applies the view
- * to it. A snapshot retrieved later is not read, so a correction of the future
+ * The prices of one index that a reader uses at `view.at`: selects what was
+ * known then (`selectPriceObservations`, or `combinePriceSources` when `sources`
+ * ranks several of them) and applies the view to it. A snapshot retrieved later is not read, so a correction of the future
  * neither shows nor hides the price it corrects.
  *
- * @throws RangeError as `selectPriceObservations` and `priceView` do.
+ * @throws RangeError as the function that selects and `priceView` do.
  */
 export function viewPriceObservations(
   snapshots: readonly PriceIndexSnapshot[],
   view: PriceViewOptions,
+  sources?: PriceSourceRanking,
 ): PriceViewResult {
   assertPriceView(view);
-  const selection = selectPriceObservations(snapshots, { asOf: view.at });
-  return selection.ok ? { ok: true, ...priceView(selection.prices, view) } : selection;
+  const asOf = view.at;
+  if (sources === undefined) {
+    const selection = selectPriceObservations(snapshots, { asOf });
+    return selection.ok ? { ok: true, ...priceView(selection.prices, view) } : selection;
+  }
+  const { maxForecastAgeSeconds } = freshnessOf(view);
+  const combined = combinePriceSources(snapshots, {
+    ...sources,
+    asOf,
+    ...(maxForecastAgeSeconds === undefined ? {} : { maxForecastAgeSeconds }),
+  });
+  return combined.ok
+    ? { ok: true, ...priceView(combined.prices, view), conflicts: combined.conflicts }
+    : combined;
 }
 
 /**
@@ -68,7 +89,7 @@ export function viewPriceObservations(
  */
 export function priceView(prices: readonly SelectedPrice[], view: PriceViewOptions): PriceView {
   assertPriceView(view);
-  const isStale = staleAt(view);
+  const isStale = staleAt(freshnessOf(view));
   const at = Temporal.Instant.from(view.at);
   const later = prices.find((p) => Temporal.Instant.compare(p.retrievedAt, at) > 0);
   if (later !== undefined) {
@@ -105,11 +126,9 @@ export function priceViewFault(view: unknown): string | undefined {
   if (name !== 'CONFIRMED_ONLY' && name !== 'PLANNING') {
     return `view ${JSON.stringify(name)} is not CONFIRMED_ONLY or PLANNING`;
   }
-  if (limit === undefined) return undefined;
-  if (name === 'CONFIRMED_ONLY') return 'maxForecastAgeSeconds is for the PLANNING view only';
-  return Number.isSafeInteger(limit) && (limit as number) >= 0
-    ? undefined
-    : `maxForecastAgeSeconds ${String(limit)} is not a whole number of seconds, 0 or more`;
+  return limit !== undefined && name === 'CONFIRMED_ONLY'
+    ? 'maxForecastAgeSeconds is for the PLANNING view only'
+    : forecastAgeFault(limit);
 }
 
 function assertPriceView(view: PriceViewOptions): void {
@@ -117,22 +136,7 @@ function assertPriceView(view: PriceViewOptions): void {
   if (fault !== undefined) throw new RangeError(`${fault}.`);
 }
 
-function staleAt(view: PriceViewOptions): (price: SelectedPrice) => boolean {
-  const maxAge = view.name === 'PLANNING' ? view.maxForecastAgeSeconds : undefined;
-  const at = Temporal.Instant.from(view.at);
-  // In nanoseconds: a limit may go back further than an instant can.
-  const limit = maxAge === undefined ? undefined : BigInt(maxAge) * 1_000_000_000n;
-  const age = (issued: string) =>
-    at.epochNanoseconds - Temporal.Instant.from(issued).epochNanoseconds;
-  return ({ status, end, expiresAt, publishedAt }) => {
-    // What was confirmed for a time now past is history, not a current price.
-    if (status === 'CONFIRMED' && Temporal.Instant.compare(end, at) <= 0) return false;
-    if (expiresAt !== undefined && Temporal.Instant.compare(expiresAt, at) < 0) return true;
-    return (
-      status === 'FORECAST' &&
-      limit !== undefined &&
-      publishedAt !== undefined &&
-      age(publishedAt) > limit
-    );
-  };
-}
+const freshnessOf = (view: PriceViewOptions): PriceFreshness =>
+  view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
+    ? { at: view.at, maxForecastAgeSeconds: view.maxForecastAgeSeconds }
+    : { at: view.at };

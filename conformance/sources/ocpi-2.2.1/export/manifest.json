@@ -508,6 +508,129 @@
       }
     },
     {
+      "id": "export/disputed-price-by-rank",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["price-source-combination", "source-refusal"],
+      "specSections": ["6.5", "7.5", "13"],
+      "description": "Two sources confirm different prices and only their ranking selects one: refused (ETP-SEM-065), for the caller who exports may not be the one who ranked them.",
+      "input": {
+        "document": "schedules/disputed-by-rank.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "DISPUTED_PRICE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/priceIndexConflicts/0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "export/disputed-price-accepted",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["price-source-combination"],
+      "specSections": ["6.5", "7.5", "13"],
+      "description": "The same schedule once the exporting caller accepts disputed prices: the dispute is still reported.",
+      "input": {
+        "document": "schedules/disputed-by-rank.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "acceptDisputedPrices": true
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "DISPUTED_PRICE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/priceIndexConflicts/0"
+          },
+          {
+            "code": "EXTERNAL_INDEX_DEPENDENCY",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ],
+        "output": "expected/disputed.json"
+      }
+    },
+    {
+      "id": "export/disputed-price-by-authority",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["price-source-combination"],
+      "specSections": ["6.5", "7.5", "13"],
+      "description": "Only a mirror differs from the authority: the price is exported, and the dispute reported.",
+      "input": {
+        "document": "schedules/disputed-by-authority.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "DISPUTED_PRICE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/priceIndexConflicts/0"
+          },
+          {
+            "code": "EXTERNAL_INDEX_DEPENDENCY",
+            "category": "UNSUPPORTED_FEATURE"
+          }
+        ],
+        "output": "expected/disputed.json"
+      }
+    },
+    {
+      "id": "export/disputed-price-unsettled",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["price-source-combination", "source-refusal"],
+      "specSections": ["6.5", "7.5", "13"],
+      "description": "A conflict that gave no price left a gap: refused as any gap.",
+      "input": {
+        "document": "schedules/disputed-unsettled.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "SCHEDULE_GAP",
+            "category": "MISSING_DATA",
+            "path": "/gaps/0"
+          }
+        ]
+      }
+    },
+    {
       "id": "round-trip/semantic/flat",
       "kind": "round-trip",
       "category": "round-trip",
