@@ -23,7 +23,8 @@ export const specVersionRule: DocumentRule<{ readonly specVersion: string }> = (
   ];
 };
 
-const isKnownTimeZone = (timeZone: string): boolean => {
+/** Whether the runtime knows the zone or link of that exact name (§3.4). */
+export const isKnownTimeZone = (timeZone: string): boolean => {
   try {
     // A fixed instant keeps the check pure; only the zone lookup can fail.
     // Temporal resolves names case-insensitively, but the IANA name is exact:
