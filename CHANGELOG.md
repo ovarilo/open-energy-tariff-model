@@ -25,6 +25,12 @@
 
 ### Added
 
+- Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
+  seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
+  the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as
+  included (`PARTIAL`). A seasonal fixed charge is still refused: a subscription has no condition
+  ([#131](https://github.com/ovarilo/open-energy-tariff-model/issues/131),
+  [#135](https://github.com/ovarilo/open-energy-tariff-model/issues/135)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is

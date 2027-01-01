@@ -1,0 +1,63 @@
+{
+  "plan_id": "conf-seasons",
+  "id": "conf-seasons@2026-01-01#abcd1234",
+  "display_name": "Conformance southern seasons",
+  "commodity": "electricity",
+  "kind": "retail",
+  "currency": "AUD",
+  "timezone": "Australia/Brisbane",
+  "tax": {
+    "inclusive": true
+  },
+  "effective": {
+    "from": "2026-01-01"
+  },
+  "components": [
+    {
+      "kind": "fixed",
+      "label": "supply",
+      "rate": "1.10",
+      "unit": "per_day"
+    },
+    {
+      "kind": "usage",
+      "direction": "import",
+      "register": "general",
+      "quantity_unit": "kWh",
+      "rate": "0.2200"
+    },
+    {
+      "kind": "usage",
+      "direction": "import",
+      "register": "general",
+      "quantity_unit": "kWh",
+      "rate": "0.2800",
+      "season": "summer"
+    },
+    {
+      "kind": "usage",
+      "direction": "import",
+      "register": "general",
+      "quantity_unit": "kWh",
+      "period": "peak",
+      "rate": "0.4500",
+      "schedule": [
+        {
+          "days": ["mon", "tue", "wed", "thu", "fri"],
+          "time": ["16:00", "21:00"]
+        }
+      ],
+      "season": "summer"
+    }
+  ],
+  "seasons": {
+    "summer": {
+      "from": "11-01",
+      "to": "04-01"
+    },
+    "other": {
+      "from": "04-01",
+      "to": "11-01"
+    }
+  }
+}

@@ -48,6 +48,40 @@
       }
     },
     {
+      "id": "conversion/season-rates",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["yearly-period-conditions", "exclusive-composition"],
+      "specSections": ["3.3", "4.6", "7.2", "12.3"],
+      "description": "A band with another rate from November to March: one element per season and one for the other months, which never overlap. The schema does not say whether the last month of a season is included, so reading it as included is an assumption that sets a price.",
+      "input": {
+        "document": "documents/season-rates.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "SEASON_END_MONTH_INCLUDED",
+            "category": "ASSUMPTION",
+            "path": "/tariff/seasons"
+          }
+        ],
+        "output": "plans/conf-oet-seasons.json"
+      }
+    },
+    {
       "id": "conversion/tempo-daytype",
       "kind": "conversion",
       "category": "source-import",

@@ -471,16 +471,40 @@ describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
     components: [{ kind: 'usage', rate: '0.25' }, ...components],
   });
 
-  test('seasonal components and holiday treatment on weekday prices are refused', () => {
+  test('a season or a holiday schedule the plan cannot carry is refused', () => {
+    const summer = { from: '11-01', to: '04-01' };
+    const usage = { kind: 'usage', season: 'summer', rate: '0.3' };
+    const refusals: [object, object][] = [
+      [{ seasons: { winter: summer } }, usage],
+      [{ seasons: { summer, other: { from: '03-31', to: '11-01' } } }, usage],
+      [{ seasons: { summer, always: { from: '01-01', to: '01-01' } } }, usage],
+      [
+        { seasons: { summer } },
+        { kind: 'fixed', label: 'supply', season: 'summer', rate: '1', unit: 'per_day' },
+      ],
+    ];
     expect(
-      codes(importTariffCorePlan(withComponents({ kind: 'usage', season: 'summer', rate: '0.3' }))),
-    ).toEqual(['SEASONAL_COMPONENT:UNSUPPORTED_FEATURE:/components/1/season']);
-    const holidays = { calendar: 'GB-ENG', treatment: 'as_weekend' };
-    expect(codes(importTariffCorePlan({ ...history()[0], holidays }))).toEqual([
+      refusals.flatMap(([seasons, component]) =>
+        codes(importTariffCorePlan({ ...withComponents(component), ...seasons })),
+      ),
+    ).toEqual([
+      'MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:/components/1/season',
+      'OVERLAPPING_SEASONS:UNSUPPORTED_FEATURE:/components/1/season',
+      'OVERLAPPING_SEASONS:UNSUPPORTED_FEATURE:/components/1/season',
+      'SEASONAL_COMPONENT:UNSUPPORTED_FEATURE:/components/1/season',
+    ]);
+
+    const holidays = (value: object) =>
+      codes(importTariffCorePlan({ ...history()[0], holidays: value }));
+    expect(holidays({ calendar: 'GB-ENG', treatment: 'own_schedule' })).toEqual([
       'HOLIDAY_TREATMENT:UNSUPPORTED_FEATURE:/holidays/treatment',
     ]);
-    // Without a weekday selector a holiday prices like any other day: nothing is lost.
-    expect(importTariffCorePlan({ ...withComponents(), holidays }).status).toBe('LOSSLESS');
+    expect(holidays({ treatment: 'as_weekend' })).toEqual([
+      'HOLIDAY_CALENDAR_NOT_STATED:MISSING_DATA:/holidays/calendar',
+    ]);
+    expect(holidays({ calendar: 'English holidays', treatment: 'as_weekend' })).toEqual([
+      'MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:/holidays/calendar',
+    ]);
   });
 
   test('blocks and dynamic rates become unknown prices, never a tier or a zero', () => {
@@ -572,6 +596,215 @@ describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
     expect(subscriptions(valid(result))).toEqual([
       'fixed-3-metering:30/QUARTER',
       'fixed-4-supply:120/YEAR',
+    ]);
+  });
+});
+
+describe('importTariffCorePlan: seasons and public holidays', () => {
+  const version = (members: object) => ({ ...history()[1], schedules: {}, ...members });
+  const seasons = {
+    summer: { from: '11-01', to: '04-01' },
+    other: { from: '04-01', to: '11-01' },
+  };
+  const peak = [{ days: 'weekdays', time: ['16:00', '21:00'] }];
+  const queensland = (dates: string[], from = '2026-01-01', to = '2028-01-01') => ({
+    specVersion: '0.1' as const,
+    id: 'AU-QLD',
+    name: 'Synthetic holidays',
+    coverage: { from, to },
+    holidays: dates.map((date) => ({ date, name: 'Synthetic' })),
+    provenance: { format: 'synthetic', sourceId: 'AU-QLD', licence: 'CC0-1.0' },
+  });
+  const prices = (
+    plan: TariffPlan,
+    day: string,
+    times: readonly string[],
+    calendars = [queensland([])],
+  ) => {
+    const { data } = resolvePlan({
+      plan,
+      observations: [],
+      publicHolidayCalendars: calendars,
+      period: {
+        fromTariffDay: day,
+        toTariffDay: Temporal.PlainDate.from(day).add({ days: 1 }).toString(),
+      },
+    });
+    return times.map((time) => {
+      const gap = data!.gaps.find(
+        (g) =>
+          g.start.slice(11, 16) <= time && (g.end.slice(0, 10) > day || time < g.end.slice(11, 16)),
+      );
+      return gap?.reason ?? priceAt(data!, day, time);
+    });
+  };
+
+  test('a season over the new year becomes a yearly period, most specific component first', () => {
+    const result = importTariffCorePlan(
+      version({
+        seasons,
+        components: [
+          { kind: 'usage', rate: '0.20' },
+          { kind: 'usage', rate: '0.30', season: 'summer' },
+          { kind: 'usage', rate: '0.40', schedule: peak },
+          { kind: 'usage', rate: '0.50', schedule: peak, season: 'summer' },
+        ],
+      }),
+    );
+    expect(result.status).toBe('LOSSLESS');
+    const plan = valid(result);
+    const { elements } = plan.versions[0]!.componentGroups[0]!;
+    expect(elements.map((e) => e.id)).toEqual(['usage-3', 'usage-2', 'usage-1', 'usage-0']);
+    expect(elements[2]!.conditions).toEqual({ yearlyPeriods: [{ from: '11-01', to: '04-01' }] });
+    const at = ['12:00', '17:00'];
+    expect(prices(plan, '2026-10-30', at)).toEqual(['0.20', '0.40']);
+    expect(prices(plan, '2026-12-31', at)).toEqual(['0.30', '0.50']);
+    expect(prices(plan, '2027-01-01', at)).toEqual(['0.30', '0.50']);
+    expect(prices(plan, '2027-04-01', at)).toEqual(['0.20', '0.40']);
+  });
+
+  test('reads the months shorthand, and a season of equal bounds as the whole year', () => {
+    const conditions = (season: object) =>
+      valid(
+        importTariffCorePlan(
+          version({
+            seasons: { summer: season },
+            components: [{ kind: 'usage', rate: '0.3', season: 'summer' }],
+          }),
+        ),
+      ).versions[0]!.componentGroups[0]!.elements[0]!.conditions;
+    expect(conditions({ months: [11, 12, 1, 2, 3] })).toEqual({
+      yearlyPeriods: [{ from: '11-01', to: '04-01' }],
+    });
+    expect(conditions({ from: '02-29', to: '03-01' })).toEqual({
+      yearlyPeriods: [{ from: '02-29', to: '03-01' }],
+    });
+    expect(conditions({ months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] })).toBeUndefined();
+    expect(conditions({ from: '07-01', to: '07-01' })).toBeUndefined();
+  });
+
+  test.each([
+    { months: [1, 3] },
+    { months: [] },
+    { months: [0] },
+    { months: [1, 1] },
+    { months: [1], from: '01-01' },
+    { from: '02-30', to: '04-01' },
+    { from: '1-1', to: '04-01' },
+    { from: '01-01' },
+    'summer',
+  ])('refuses the season %j', (season) => {
+    const result = importTariffCorePlan(version({ seasons: { summer: season } }));
+    expect(codes(result)[0]).toMatch(
+      /^MALFORMED_TARIFF_CORE_DOCUMENT:UNSUPPORTED_FEATURE:\/seasons\/summer/,
+    );
+  });
+
+  test('a season of a charge the plan drops is only part of the finding', () => {
+    const discount = { kind: 'discount', applies_to: 'usage', percent: '5', season: 'summer' };
+    const result = importTariffCorePlan(
+      version({ seasons, components: [{ kind: 'usage', rate: '0.2' }, discount] }),
+    );
+    expect(codes(result)).toEqual(['OTHER:UNSUPPORTED_FEATURE:/components/1']);
+  });
+
+  const asWeekend = { calendar: 'AU-QLD', treatment: 'as_weekend' };
+
+  // tariff-core tests/test_rates.py:170-190: a holiday takes the weekend component.
+  test('a public holiday is priced as a Saturday, and an uncovered date is a gap', () => {
+    const result = importTariffCorePlan(
+      version({
+        holidays: asWeekend,
+        components: [
+          { kind: 'usage', rate: '0.40', schedule: peak },
+          {
+            kind: 'usage',
+            rate: '0.10',
+            schedule: [{ days: 'weekends', time: ['09:00', '18:00'] }],
+          },
+          { kind: 'usage', rate: '0.20' },
+        ],
+      }),
+    );
+    expect(result.status).toBe('LOSSLESS');
+    const plan = valid(result);
+    expect(plan.publicHolidayCalendarId).toBe('AU-QLD');
+    const at = ['10:00', '17:00', '19:00'];
+    const wednesday = [queensland(['2026-07-15'])];
+    expect(prices(plan, '2026-07-14', at, wednesday)).toEqual(['0.20', '0.40', '0.40']);
+    expect(prices(plan, '2026-07-15', at, wednesday)).toEqual(['0.10', '0.10', '0.20']);
+    expect(prices(plan, '2026-07-18', at, wednesday)).toEqual(['0.10', '0.10', '0.20']);
+    const missing = 'MISSING_PUBLIC_HOLIDAY_CALENDAR';
+    expect(prices(plan, '2026-07-15', [...at, '22:00'], [])).toEqual([
+      missing,
+      missing,
+      missing,
+      '0.20',
+    ]);
+    // A Saturday is priced as a Saturday, holiday or not: no calendar is needed.
+    expect(prices(plan, '2026-07-18', at, [])).toEqual(['0.10', '0.10', '0.20']);
+  });
+
+  test('a Saturday-only price applies on a holiday Sunday', () => {
+    const plan = valid(
+      importTariffCorePlan(
+        version({
+          holidays: asWeekend,
+          components: [
+            {
+              kind: 'usage',
+              rate: '0.10',
+              schedule: [{ days: ['sat'], time: ['00:00', '24:00'] }],
+            },
+            { kind: 'usage', rate: '0.20' },
+          ],
+        }),
+      ),
+    );
+    const sunday = '2026-07-19';
+    expect(prices(plan, sunday, ['12:00'], [queensland([sunday])])).toEqual(['0.10']);
+    expect(prices(plan, sunday, ['12:00'])).toEqual(['0.20']);
+  });
+
+  test('after midnight, a window keeps the weekday it started on (assumed, PARTIAL)', () => {
+    const result = importTariffCorePlan(
+      version({
+        holidays: asWeekend,
+        components: [
+          {
+            kind: 'usage',
+            rate: '0.10',
+            schedule: [{ days: 'weekdays', time: ['22:00', '07:00'] }],
+          },
+          { kind: 'usage', rate: '0.25' },
+        ],
+      }),
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(codes(result)).toEqual([
+      'HOLIDAY_WINDOW_AFTER_MIDNIGHT:ASSUMPTION:/components/0/schedule',
+    ]);
+    const plan = valid(result);
+    const wednesday = [queensland(['2026-07-15'])];
+    expect(prices(plan, '2026-07-15', ['06:00', '23:00'], wednesday)).toEqual(['0.10', '0.25']);
+    expect(prices(plan, '2026-07-16', ['06:00', '23:00'], wednesday)).toEqual(['0.10', '0.10']);
+  });
+
+  test('the calendar is named only when a price depends on it, and one plan reads one', () => {
+    const alike = version({ holidays: asWeekend, components: [{ kind: 'usage', rate: '0.2' }] });
+    expect(valid(importTariffCorePlan(alike)).publicHolidayCalendarId).toBeUndefined();
+
+    const weekday = (holidays: object) => ({
+      holidays,
+      components: [
+        { kind: 'usage', rate: '0.4', schedule: peak },
+        { kind: 'usage', rate: '0.2' },
+      ],
+    });
+    const first = { ...history()[0], ...weekday(asWeekend) };
+    const second = version(weekday({ ...asWeekend, calendar: 'AU-NSW' }));
+    expect(codes(importTariffCorePlan([first, second]))).toEqual([
+      'SEVERAL_HOLIDAY_CALENDARS:UNSUPPORTED_FEATURE:/1/holidays/calendar',
     ]);
   });
 });
