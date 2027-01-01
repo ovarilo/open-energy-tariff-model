@@ -46,7 +46,7 @@ The CSV files were downloaded on 2026-11-30. The data.gouv.fr resource metadata 
 
 - **VAT on the subscription.** Loi n° 2025-127, art. 20, II (S6) removes electricity ≤ 36 kVA from the reduced-rate list in CGI art. 278-0 bis B. The words "d'électricité d'une puissance maximale inférieure ou égale à 36 kilovoltampères, d'énergie calorifique et de gaz naturel combustible, distribués" are replaced by "d'énergie calorifique distribuée". Art. 20, XI.A: "Le présent article ... entre en vigueur le 1er août 2025". XI.B: "Le II s'applique aux abonnements se rapportant à des périodes débutant à compter de cette même date." The article does not state the 5.5 % or 20 % figures. EDF's grid (S4, applicable 1 Aug 2026) does: "la TVA au taux de 20% pour l'abonnement, et au taux de 20% pour les consommations et les autres taxes." The step is visible in S1a: Base 6 kVA HT goes down (134,16 → 132,84) while TTC goes up (165,17 → 185,94) on 01/08/2025.
 - **Accise (excise).** S6 gives the "Tarif normal en 2025" for "Ménages et assimilés" as 25,09 €/MWh. It also gives the "majoration" (art. L. 312-37-1) "Du 1er août 2025 au 31 janvier 2026" as 4,89 €/MWh. S4 and S5 (Aug 2026) give the accise as "3,062 cts € /kWh HTVA". No official figure was obtained for Feb 2025–Jul 2025 or for Feb 2026.
-- **CTA**: listed as included in S1d and S4. Its rate was not obtained.
+- **CTA**: listed as included in S1d and S4. It is 15 % of the fixed part, before VAT, of the network tariff for these customers since 1 February 2026 ([CRE, opinion on the rates](https://www.cre.fr/actualites/toute-lactualite/la-cre-publie-son-avis-sur-le-projet-darrete-relatif-aux-taux-de-la-contribution-tarifaire-sur-les-prestations-cta-de-transport-et-de-distribution-delectricite-et-de-gaz-naturel.html), read on 2027-01-01).
 
 ## 2. Values: two most recent versions, 6 kVA (S1a–S1c), exact strings
 
@@ -87,7 +87,9 @@ Earlier versions, for a third fixture point (same files):
 | Heures Creuses | 15,86 | HP 21,42 / HC 15,89 |
 | Tempo | 15,80 | Bleu HC 13,56 / HP 16,54; Blanc HC 15,36 / HP 19,21; Rouge HC 16,15 / HP 72,95 |
 
-All energy prices match the CRE TTC values. The subscriptions do not match exactly: CRE TTC / 12 gives 15,90 (Base, HPHC) and 15,83 (Tempo), against EDF's 15,86 and 15,80. That is a gap of about 0,4–0,5 €/year, whose cause was not established. Fixtures should state which source they reproduce.
+All energy prices match the CRE TTC values. The subscriptions do not match exactly: CRE TTC / 12 gives 15,90 (Base, HPHC) and 15,83 (Tempo), against EDF's 15,86 and 15,80. That is a gap of about 0,4–0,5 €/year at 6 kVA. Fixtures should state which source they reproduce.
+
+The CTA is a strongly supported explanation of the gap, not a verified CRE calculation (added on 2027-01-01). Its base is the fixed part of the network tariff, which depends on the network option. With the short-use, four-period option of [CRE decision 2026-105](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf) (management 17,12 € + metering 22,67 € + 10,42 € per kVA, per year), `(HT + 15 % × network fixed part) × 1,20 / 12` gives the Base subscription on [EDF's price page](https://particulier.edf.fr/fr/accueil/guide-energie/electricite/prix-kwh-electricite.html) to the cent for the nine powers from 3 to 36 kVA. The CRE TTC amounts imply a base between this option and the medium-use one (12,49 € per kVA). An average over customers would explain it, but no CRE document read states the basis or the weighting of these amounts. The EDF amounts come from the web page, not from the pinned PDF (S4). The HT amounts have no gap.
 
 ### EJP (not in the CRE dataset), most recent only (S5, TTC)
 

@@ -61,6 +61,11 @@
 
 ### Added
 
+- Two conformance cases for a republisher that gives quarter hours before all of their prices are
+  available, `price-selection/republished-quarters-completed` and its replay. The rules do not change.
+  They come with a study of the rights on day-ahead prices, which finds no source ready for a live
+  provider ([docs/research/market-price-sources.md](docs/research/market-price-sources.md),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
 - Qualify the French EJP option as a tariff of its own, with peak days from 07:00 to 01:00 the next
   day: a record of two offer families and 14 synthetic cases for season ends, a new year, clock
   changes, late or withdrawn announcements and a season cut short. The model carries the prices,

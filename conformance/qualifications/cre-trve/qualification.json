@@ -3,7 +3,7 @@
   "id": "cre-trve",
   "title": "CRE history of French regulated residential tariffs",
   "specVersion": "0.1",
-  "assessedOn": "2026-12-29",
+  "assessedOn": "2027-01-01",
   "issues": [195, 198, 61],
   "source": {
     "kind": "PRIMARY",
@@ -94,6 +94,33 @@
       "revision": "2025-03-13",
       "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
       "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "cre-schedule-2026-08",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-147, annex B: regulated tariff schedules",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf",
+      "revision": "2026-07-15",
+      "sha256": "32b2ed689efb7fdf228372f60eb36215a840ff943da73e968eae97a6b701d40a",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "network-grids-2026",
+      "kind": "PRIMARY",
+      "title": "Decision 2026-105 on the change of the TURPE 7 HTA-BT tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf",
+      "revision": "2026-05-21, grids from 2026-08-01",
+      "sha256": "5d4b2e13e91469182c4bac5c9c24997b29f276a7ebad185c4784c15a0e199523",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "cta-rate",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-06 on the regulated tariffs, with the rate of the CTA",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026.pdf",
+      "revision": "2026-01-14",
+      "sha256": "dafcb64d465734ee37a883206632d822a11fbd63ef730689d65050aa58c3d903",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -129,9 +156,16 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-base", "cre-notice", "edf-grid"],
+          "evidence": [
+            "cre-base",
+            "cre-notice",
+            "edf-grid",
+            "cre-schedule-2026-08",
+            "network-grids-2026",
+            "cta-rate"
+          ],
           "evidenceGaps": [
-            "the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown"
+            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts"
           ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
@@ -187,6 +221,34 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its last reading is older than 12 months",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "network-hours", "network-grids-2026"],
+          "evidenceGaps": [],
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading, and the reason why the meter was not replaced, are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "The CSV files do not have the surcharges.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         },
@@ -265,7 +327,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The CRE and EDF state subscription amounts that differ by about 0.5 EUR per year for an unknown reason, so the evidence of the annual charge is incomplete."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. The option is closed to new customers from 9 kVA. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     },
     {
       "id": "peak-off-peak",
@@ -328,9 +390,16 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-hphc", "cre-notice", "edf-grid"],
+          "evidence": [
+            "cre-hphc",
+            "cre-notice",
+            "edf-grid",
+            "cre-schedule-2026-08",
+            "network-grids-2026",
+            "cta-rate"
+          ],
           "evidenceGaps": [
-            "the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown"
+            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts"
           ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
@@ -386,6 +455,34 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its last reading is older than 12 months",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "network-hours", "network-grids-2026"],
+          "evidenceGaps": [],
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading, and the reason why the meter was not replaced, are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "The CSV files do not have the surcharges.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         },
@@ -464,7 +561,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Same subscription blocker as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract, which has one list for the whole year."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract, which has one list for the whole year. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     },
     {
       "id": "tempo",
@@ -553,9 +650,16 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-tempo", "cre-notice", "edf-grid"],
+          "evidence": [
+            "cre-tempo",
+            "cre-notice",
+            "edf-grid",
+            "cre-schedule-2026-08",
+            "network-grids-2026",
+            "cta-rate"
+          ],
           "evidenceGaps": [
-            "the CRE and EDF amounts differ by about 0.5 EUR per year, reason unknown"
+            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts"
           ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
@@ -611,6 +715,34 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            }
+          ]
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its last reading is older than 12 months",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "network-hours", "network-grids-2026"],
+          "evidenceGaps": [],
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading, and the reason why the meter was not replaced, are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "The CSV files do not have the surcharges.",
+              "issues": [61]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         },
@@ -689,7 +821,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Same subscription blocker as Base. Day colours are calendar observations, published by RTE and not by this source."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. Day colours are calendar observations, published by RTE and not by this source. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     }
   ]
 }
