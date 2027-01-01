@@ -5,6 +5,7 @@ import {
   resolvePlan,
   type TariffElement,
   type TariffPlan,
+  validatePivotDocument,
 } from '../../src/index.ts';
 import { anniversary } from '../../src/domain/contract-dates.ts';
 
@@ -63,6 +64,8 @@ describe('anniversary', () => {
     ['2026-02-28T02:30:00+01:00', 1, '2026-03-28T02:30:00+01:00'],
     ['2025-03-29T02:30:00+01:00', 12, '2026-03-29T03:30:00+02:00'],
     ['2025-10-25T02:30:00+02:00', 12, '2026-10-25T02:30:00+02:00'],
+    // The latest one that can be written: the last date plus the longest age.
+    ['9999-12-31', 9999 * 12, '+019998-12-31T00:00:00+01:00'],
   ])('of %s after %d months is %s', (commencement, months, expected) => {
     expect(local(commencement, months, 'Europe/Paris')).toBe(expected);
   });
@@ -103,14 +106,16 @@ describe('the dates of a contract', () => {
     expect(warnings[0]).toContain(`Contract date ${written}`);
   });
 
-  test('refuse an age that is neither years nor months', () => {
-    const { data, warnings } = resolve(
-      plan(element('all', '0.20', { to: 'P30D' })),
-      contract({ commencement: '2026-08-01' }),
-    );
-    expect(data).toBeUndefined();
-    expect(warnings[0]).toContain('Contract age P30D');
-  });
+  test.each(['P30D', 'P0Y', 'P10000M', 'P999999999999999999999M', `P${'9'.repeat(400)}Y`])(
+    'refuse the age %s, as the schema does',
+    (age) => {
+      const tariffPlan = plan(element('all', '0.20', { to: age }));
+      expect(validatePivotDocument('tariff-plan', tariffPlan).ok).toBe(false);
+      const { data, warnings } = resolve(tariffPlan, contract({ commencement: '2026-08-01' }));
+      expect(data).toBeUndefined();
+      expect(warnings[0]).toContain(`Contract age ${age}`);
+    },
+  );
 
   test('without a contract, an age is a missing parameter', () => {
     const { data } = resolvePlan({

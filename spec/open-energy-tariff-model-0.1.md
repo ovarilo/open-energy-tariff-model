@@ -505,8 +505,9 @@ a `FIRST_MATCH` group: the weekend, then one element per weekday offered, each w
 
 `contractAge` prices a term that runs from the start of each customer's contract,
 such as a price fixed for two years or an increase after the first one. `from`
-and `to` are ages: `P` followed by a positive whole number of years (`P2Y`) or of
-months (`P18M`), `P1Y` and `P12M` being the same age. The range is half-open;
+and `to` are ages: `P` followed by a whole number of years (`P2Y`) or of
+months (`P18M`), from 1 to 9999, `P1Y` and `P12M` being the same age. The limit makes every
+anniversary a date that implementations can compute; a term without an end is written without `to`. The range is half-open;
 without `from` it starts at the commencement of the contract (Section 5.1), and
 without `to` it does not end. `to` MUST be a greater age than `from`
 (ETP-SEM-092).
@@ -1144,6 +1145,13 @@ that one of them holds on, peak is every other hour of that date. `timeBands` gi
 the windows of each band that `namedTimeBand` reads. The windows of a band hold for
 every plan of the contract that declares its `id`; a band that no plan declares is
 not read.
+
+The plans of a contract therefore share the ids of their bands (Section 7.6): a supply
+plan and a network plan that declare the same `id` read the same hours, which is how
+a supplier prices the peak hours of the network. A band that has nothing to do with
+those of other plans needs an `id` that they would not use, such as one that begins
+with the name of its author. Nothing in the documents can show that two plans meant
+different hours by one `id`.
 
 What a contract does not state is unknown, never empty:
 

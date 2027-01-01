@@ -78,9 +78,9 @@
       "additionalProperties": false
     },
     "contractAge": {
-      "description": "Time since the commencement of a contract, in whole years or months.",
+      "description": "Time since the commencement of a contract, in whole years or months, at most 9999 of them.",
       "type": "string",
-      "pattern": "^P[1-9][0-9]*[YM]$"
+      "pattern": "^P[1-9][0-9]{0,3}[YM]$"
     },
     "monthDay": {
       "description": "Day of the year without a year, MM-DD, from 01-01 to 12-31; 02-29 is allowed.",
