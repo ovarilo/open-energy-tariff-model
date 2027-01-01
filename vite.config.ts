@@ -26,6 +26,7 @@ export default defineConfig({
       'docs/compatibility/matrix.json',
       'docs/compatibility/matrix.md',
       'docs/compatibility/qualifications.md',
+      'docs/compatibility/real-offers.md',
     ],
   },
 });

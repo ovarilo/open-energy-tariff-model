@@ -1,0 +1,818 @@
+{
+  "qualificationVersion": "1.0.0",
+  "specVersion": "0.1",
+  "assessedOn": "2027-01-01",
+  "id": "turpe-7",
+  "title": "French distribution network tariffs (TURPE 7)",
+  "issues": [195, 204],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "CRE",
+    "uri": "https://www.cre.fr/documents/deliberations/tarif-dutilisation-des-reseaux-publics-de-distribution-delectricite-turpe-7-hta-bt-1.html",
+    "revision": "decision 2025-78 and the grids in force from 2026-08-01, pinned by SHA-256 below",
+    "retrievedOn": "2027-01-01",
+    "format": "PDF decisions, and the brochure of a network operator",
+    "access": "Public download without an account; new grids every 1 August.",
+    "provenance": "The regulator sets these tariffs for every distribution network operator."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the decisions read",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
+    "detail": "Nothing read allows a catalogue to republish adapted grids. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "decision-2025",
+      "kind": "PRIMARY",
+      "title": "Decision 2025-78 on the TURPE 7 HTA-BT tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250313_2025-78_Post-CSE_TURPE_7_HTA-BT.pdf",
+      "revision": "2025-03-13",
+      "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "grids-2026",
+      "kind": "PRIMARY",
+      "title": "Decision 2026-105 on the change of the TURPE 7 HTA-BT tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf",
+      "revision": "2026-05-21, grids from 2026-08-01",
+      "sha256": "5d4b2e13e91469182c4bac5c9c24997b29f276a7ebad185c4784c15a0e199523",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "brochure",
+      "kind": "SECONDARY",
+      "title": "TURPE 7 HTA-BT, tariff brochure of Enedis",
+      "uri": "https://www.enedis.fr/media/4717/download",
+      "revision": "grids from 2026-08-01",
+      "sha256": "9d72302f9a9ffdaaa4547a547f2e59f9f72e1c0210a85e309de0ffd0ab0e7d05",
+      "retrievedOn": "2027-01-01"
+    }
+  ],
+  "families": [
+    {
+      "id": "low-voltage-small",
+      "title": "Homes and small businesses, low voltage up to 36 kVA",
+      "suppliers": ["French network operators"],
+      "mechanisms": [
+        {
+          "id": "recurring-seasons",
+          "description": "Two seasons a year; the high one runs from November to March unless the network operator chooses other months",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "yearly-period-conditions",
+          "mapping": "One element per season, with a yearly period; one plan per choice of months",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-into-winter"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "season-and-off-peak",
+          "description": "Four energy prices: peak and off-peak hours of each season",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "contract-time-bands",
+          "mapping": "Contract time bands in the element of each season",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-before-contract-time-band"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Eight off-peak hours a day, set locally by the network operator and, for some customers, different in summer and in winter",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document, one list for the whole year",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "power-price",
+          "description": "A yearly price per kVA of subscribed power",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, with the price already multiplied; the price per kVA itself is lost",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price per unit of subscribed power.",
+              "issues": [88]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            }
+          ]
+        },
+        {
+          "id": "fixed-charges",
+          "description": "Management and metering charges, in euros per year and per connection point",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "subscription-periods",
+          "mapping": "SUBSCRIPTION components, period YEAR",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "An extra charge for a meter that does not communicate, higher when its reading is old",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No condition on the customer or the meter.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "price-owner",
+          "description": "The network price only: the supplier's price and the taxes come on top",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "dated-versions",
+          "description": "One grid per year, in force from 1 August, set by a decision of the regulator",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "effective-dates",
+          "mapping": "One version per grid",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Amounts exclude tax",
+          "material": true,
+          "evidence": ["brochure"],
+          "evidenceGaps": [],
+          "mapping": "priceBasis TAX_EXCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "A contribution on the fixed part, an excise duty and VAT are added to the network price",
+          "material": false,
+          "evidence": ["brochure"],
+          "evidenceGaps": [],
+          "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried; the plan states that its prices exclude tax",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The energy prices resolve. The price per kVA has to be multiplied beforehand, and nothing says that the plan is the network part of a bill."
+    },
+    {
+      "id": "low-voltage-large",
+      "title": "Businesses, low voltage above 36 kVA",
+      "suppliers": ["French network operators"],
+      "mechanisms": [
+        {
+          "id": "recurring-seasons",
+          "description": "Two seasons a year; the high one runs from November to March unless the network operator chooses other months",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "yearly-period-conditions",
+          "mapping": "One element per season, with a yearly period; one plan per choice of months",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-into-winter"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "season-and-off-peak",
+          "description": "Four energy prices: peak and off-peak hours of each season",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "contract-time-bands",
+          "mapping": "Contract time bands in the element of each season",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-before-contract-time-band"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Eight off-peak hours a day, set locally by the network operator and, for some customers, different in summer and in winter",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document, one list for the whole year",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/peak-off-peak"
+            }
+          ]
+        },
+        {
+          "id": "power-per-time-class",
+          "description": "A subscribed power for each of the four time classes, in kVA, never lower in the next class; each step has its own yearly price",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "demand-charges",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried: a contract has one subscribed power, and no price is per unit of power",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price per unit of power and no power per time class.",
+              "issues": [88]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "power-exceedance",
+          "description": "A charge per hour spent above the subscribed power, for each time class and month",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "demand-charges",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried: it depends on measured power",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No charge on measured power.",
+              "issues": [88]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "fixed-charges",
+          "description": "Management and metering charges, in euros per year and per connection point",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "subscription-periods",
+          "mapping": "SUBSCRIPTION components, period YEAR",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "price-owner",
+          "description": "The network price only: the supplier's price and the taxes come on top",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "injection-charge",
+          "description": "A network charge per kWh injected, set at zero in this grid",
+          "material": false,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried; nobody pays it today",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No dimension for injected energy.",
+              "issues": [137]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "dated-versions",
+          "description": "One grid per year, in force from 1 August, set by a decision of the regulator",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "effective-dates",
+          "mapping": "One version per grid",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Amounts exclude tax",
+          "material": true,
+          "evidence": ["brochure"],
+          "evidenceGaps": [],
+          "mapping": "priceBasis TAX_EXCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "A contribution on the fixed part, an excise duty and VAT are added to the network price",
+          "material": false,
+          "evidence": ["brochure"],
+          "evidenceGaps": [],
+          "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried; the plan states that its prices exclude tax",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The energy prices resolve. The subscribed powers per time class and the exceedance charge are not carried."
+    },
+    {
+      "id": "medium-voltage",
+      "title": "Businesses, medium voltage (HTA)",
+      "suppliers": ["French network operators"],
+      "mechanisms": [
+        {
+          "id": "recurring-seasons",
+          "description": "Two seasons a year; the high one runs from November to March unless the network operator chooses other months",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "yearly-period-conditions",
+          "mapping": "One element per season, with a yearly period; one plan per choice of months",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-into-winter"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "peak-and-season-prices",
+          "description": "Five energy prices: peak hours, then peak and off-peak hours of each season",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "first-match-composition",
+          "mapping": "One element per class, with yearly periods, days of the week and time windows",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/fixed-window-before-contract-bands"
+            }
+          ]
+        },
+        {
+          "id": "local-peak-hours",
+          "description": "From December to February, two hours in the morning and two in the evening, except on Sundays, chosen locally by the network operator",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "time-windows",
+          "mapping": "Time windows of the plan, one plan per choice of hours; the contract cannot carry them",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract names off-peak windows only, no other band.",
+              "issues": [20]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/fixed-window-before-contract-bands"
+            }
+          ]
+        },
+        {
+          "id": "day-types",
+          "description": "Option with mobile peak hours: some days of the winter, announced by RTE the day before",
+          "material": true,
+          "evidence": ["decision-2025", "brochure"],
+          "evidenceGaps": [
+            "the decision and the brochure give different hours and numbers of days"
+          ],
+          "feature": "calendar-value-conditions",
+          "mapping": "Calendar observations with one value per day type",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "power-per-time-class",
+          "description": "A subscribed power for each of the five time classes, in kW, never lower in the next class; each step has its own yearly price",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "demand-charges",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried: a contract has one subscribed power, and no price is per unit of power",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price per unit of power and no power per time class.",
+              "issues": [88]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "power-exceedance",
+          "description": "A charge on the power drawn above the subscribed one, measured every ten minutes",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "demand-charges",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried: it depends on measured power",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No charge on measured power.",
+              "issues": [88]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "reactive-energy",
+          "description": "A charge on reactive energy above a share of the active energy, in some hours and seasons",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: REACTIVE_ENERGY is a reserved dimension",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No dimension for reactive energy.",
+              "issues": [230]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "fixed-charges",
+          "description": "Management and metering charges, in euros per year and per connection point",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "subscription-periods",
+          "mapping": "SUBSCRIPTION components, period YEAR",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscriptions-across-version-change"
+            }
+          ]
+        },
+        {
+          "id": "price-owner",
+          "description": "The network price only: the supplier's price and the taxes come on top",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "injection-charge",
+          "description": "A network charge per kWh injected, set at zero in this grid",
+          "material": false,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "mapping": "Not carried; nobody pays it today",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No dimension for injected energy.",
+              "issues": [137]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "dated-versions",
+          "description": "One grid per year, in force from 1 August, set by a decision of the regulator",
+          "material": true,
+          "evidence": ["decision-2025", "grids-2026"],
+          "evidenceGaps": [],
+          "feature": "effective-dates",
+          "mapping": "One version per grid",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Amounts exclude tax",
+          "material": true,
+          "evidence": ["brochure"],
+          "evidenceGaps": [],
+          "mapping": "priceBasis TAX_EXCLUDED",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "A contribution on the fixed part, an excise duty and VAT are added to the network price",
+          "material": false,
+          "evidence": ["brochure"],
+          "evidenceGaps": [],
+          "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried; the plan states that its prices exclude tax",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tax rate or tax component.",
+              "issues": [84]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The energy prices and the announced peak days resolve. Powers per time class, exceedance and reactive energy are not carried."
+    }
+  ]
+}

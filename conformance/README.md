@@ -19,6 +19,8 @@ repository:
   families of a real tariff source, with documents and cases as evidence, and a
   go/no-go decision per family
   ([Source qualification](../docs/compatibility/qualification.md)).
+  `qualifications/capability-areas.json` groups their mechanisms into the columns
+  of the [matrix of real offers](../docs/compatibility/real-offers.md).
 
 To add a source, follow
 [adding a source importer](../docs/compatibility/README.md#adding-a-source-importer),
