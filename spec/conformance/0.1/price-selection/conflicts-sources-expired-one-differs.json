@@ -1,0 +1,20 @@
+[
+  {
+    "start": "2026-03-02T00:00:00Z",
+    "end": "2026-03-02T01:00:00Z",
+    "retainedSourceId": "synthetic-mirror/v1",
+    "settledBy": "FRESHNESS",
+    "statements": [
+      {
+        "sourceId": "synthetic-exchange/v1",
+        "snapshotId": "7932518d43976752575db27bafeb6d306746afa302efd3151fa99d08d20bcd67",
+        "value": "0.00"
+      },
+      {
+        "sourceId": "synthetic-mirror/v1",
+        "snapshotId": "ca0e2213744d1211130e63aa23e8e70c41e1bec28cc4181f708305cb5cb029da",
+        "value": "0.10"
+      }
+    ]
+  }
+]

@@ -10,6 +10,7 @@ import {
   type UnmappedFeature,
 } from '../../src/domain/conversion.ts';
 import { isDecimalString } from '../../src/domain/decimal-string.ts';
+import { disputedPrices } from '../../src/domain/disputed-price.ts';
 import { firstEstimatedPrice } from '../../src/domain/estimated-price.ts';
 import type { ConversionFinding } from '../../src/domain/conversion-report.ts';
 import { PRICE_SCOPE_PARTS } from '../../src/domain/pivot-common.ts';
@@ -50,10 +51,14 @@ const heldByEvcc = (value: number): number =>
  * hole between two rates would count as free energy; a forecast that ends early
  * is a case it handles. What follows the hole is reported, never served.
  *
- * Refused: an estimated price or subscription, no price at the start of the period, an unreadable price, and a
+ * Refused: an estimated price or subscription, a price that only the ranking of
+ * its sources selects unless the caller accepts it (ETP-SEM-065), no price at the start of the period, an unreadable price, and a
  * price that changes off a quarter of an hour, which evcc cannot hold.
  */
-export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResult<EvccForecast> {
+export function evccForecast(
+  schedule: ResolvedScheduleDocument,
+  { acceptDisputedPrices }: { readonly acceptDisputedPrices?: boolean } = {},
+): ConversionResult<EvccForecast> {
   const { period, intervals, gaps, currency } = schedule;
   if (!isNonEmptyPeriod(period)) {
     return refused([missing('PERIOD_INVALID', '/period', 'The period of the schedule is empty.')]);
@@ -87,6 +92,28 @@ export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResu
       source: schedule.tariffId,
       path,
       detail,
+    });
+  }
+
+  const disputed = disputedPrices(schedule).filter((d) => epoch(d.conflict.start) < horizon);
+  const unsettled = disputed.filter(({ byRankOnly }) => byRankOnly);
+  if (unsettled.length > 0 && acceptDisputedPrices !== true) {
+    return refused(
+      unsettled.map(({ path, detail }) => ({
+        code: 'DISPUTED_PRICE',
+        category: 'UNSUPPORTED_FEATURE',
+        path,
+        detail: `ETP-SEM-065 DISPUTED_PRICE: ${detail}, which only the ranking of the sources selects.`,
+      })),
+    );
+  }
+  for (const { path, detail, conflict } of disputed) {
+    unmapped.push({
+      code: 'DISPUTED_PRICE',
+      category: 'UNSUPPORTED_FEATURE',
+      source: conflict.indexId,
+      path,
+      detail: `evcc cannot be told that a price is disputed: ${detail}.`,
     });
   }
 

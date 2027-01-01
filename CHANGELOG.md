@@ -112,6 +112,17 @@
   subscription has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a
   schedule (ETP-SEM-062). Two forecasts retrieved together and issued at different instants are refused
   (ETP-SEM-061).
+- Read one index from several ranked sources: `combinePriceSources` keeps the source of every price,
+  never replaces a published price with a forecast, does not bring a withdrawn price back, and reports
+  every interval for which sources confirm different prices. Such an interval has no price unless only
+  mirrors disagree with the authority, or the caller chose to follow its ranking (RFC §6.5.6,
+  [ADR 0011](docs/adr/0011-several-price-sources.md),
+  [#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)). Unranked sources are refused
+  (ETP-SEM-063), and so is a source whose authority changes (ETP-SEM-064). The OCPI export refuses a
+  price that only the ranking selects unless `acceptDisputedPrices` is set, and reports the other
+  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, and the schedule
+  records it with every conflict of its period. `fetchPriceSnapshots` asks several providers and returns
+  their failures as values.
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.

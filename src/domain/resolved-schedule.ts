@@ -6,7 +6,7 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
-import type { PriceViewChoice } from './price-index.ts';
+import type { PriceConflict, PriceSourceRanking, PriceViewChoice } from './price-index.ts';
 import type {
   ConditionalCredit,
   PowerUnit,
@@ -88,6 +88,13 @@ export interface ResolvedScheduleDocument {
    * `priceIndexSnapshotIds` is.
    */
   readonly priceIndexView?: PriceViewChoice;
+  /** How the sources of the indexes were ranked (§6.5.6); absent when the caller did not rank any. */
+  readonly priceIndexSources?: PriceSourceRanking;
+  /**
+   * Where those sources confirm different prices inside the period, by index then
+   * start; absent when they agree. Reported whether or not a price was retained.
+   */
+  readonly priceIndexConflicts?: readonly SchedulePriceConflict[];
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -131,6 +138,11 @@ export interface IntervalContribution {
   /** The complementary plan and version of the element; both absent for the resolved plan. */
   readonly tariffId?: string;
   readonly versionId?: string;
+}
+
+/** An interval for which the sources of an index confirm different prices (§6.5.6). */
+export interface SchedulePriceConflict extends PriceConflict {
+  readonly indexId: string;
 }
 
 /** The value of an index that a price follows, and the snapshot it was read from. */

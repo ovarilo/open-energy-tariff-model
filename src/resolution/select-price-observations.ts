@@ -2,6 +2,8 @@ import { jcsCanonicalJson, priceIndexSnapshotHash } from '../domain/identity.ts'
 import type {
   PriceIndexObservation,
   PriceIndexSnapshot,
+  PriceObservationStatus,
+  PriceSourceAuthority,
   SelectedPrice,
 } from '../domain/price-index.ts';
 import { spanFaults } from '../domain/price-coverage.ts';
@@ -29,7 +31,75 @@ interface Statement {
   readonly snapshotId: string;
 }
 
-const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNanoseconds;
+export const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNanoseconds;
+
+/** A statement retained over `[start, end)`, with what combining sources needs to know. */
+export interface RetainedStatement {
+  readonly start: bigint;
+  readonly end: bigint;
+  readonly price: SelectedPrice;
+  /** The observation retained: one cut by what was said before it is still one price. */
+  readonly observation: PriceIndexObservation;
+  readonly authority: PriceSourceAuthority;
+  /**
+   * What the source took back here: the `PRICE`, which it published and now
+   * states as unknown, or its `CONFIRMATION`, when the price it had confirmed is
+   * provisional again (§6.5.4). No other source brings it back.
+   */
+  readonly withdrawn?: 'PRICE' | 'CONFIRMATION';
+}
+
+type Refusal = Extract<PriceSelection, { ok: false }>;
+
+/** The snapshots known at `asOf`, or why they are refused: invalid, or of different indexes. */
+export function knownSnapshots(
+  snapshots: readonly PriceIndexSnapshot[],
+  asOf: string | undefined,
+): { readonly ok: true; readonly known: readonly PriceIndexSnapshot[] } | Refusal {
+  const limit = asOf === undefined ? undefined : nanoseconds(asOf);
+  const known = snapshots.filter(
+    ({ retrievedAt }) => limit === undefined || nanoseconds(retrievedAt) <= limit,
+  );
+  const [first] = known;
+  if (first === undefined) return { ok: true, known };
+  const definition = jcsCanonicalJson(first.index);
+  const other = known.find(({ index }) => jcsCanonicalJson(index) !== definition);
+  if (other !== undefined) {
+    return {
+      ok: false,
+      rule: 'ETP-SEM-060',
+      detail: `the snapshots do not hold one definition of one index: ${first.index.id}, ${other.index.id}.`,
+    };
+  }
+  const authorities = new Map<string, PriceSourceAuthority>();
+  for (const { source } of known) {
+    const stated = authorities.get(source.id) ?? source.authority;
+    authorities.set(source.id, stated);
+    if (stated !== source.authority) {
+      return {
+        ok: false,
+        rule: 'ETP-SEM-064',
+        detail: `${source.id} is ${[stated, source.authority].sort().join(' and ')} in the snapshots of ${first.index.id}: a source has one authority.`,
+      };
+    }
+  }
+  const [invalid] = known
+    .flatMap(({ observations, retrievedAt }) =>
+      spanFaults(observations).map((fault) => ({ ...fault, retrievedAt })),
+    )
+    .sort((a, b) => (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
+  if (invalid !== undefined) {
+    return {
+      ok: false,
+      rule: invalid.rule,
+      detail:
+        `observation ${invalid.index} of the snapshot of ${first.index.id} retrieved at ` +
+        `${invalid.retrievedAt}: ${invalid.detail}.`,
+    };
+  }
+
+  return { ok: true, known };
+}
 
 /**
  * The prices that the snapshots of one index, all from one source, give
@@ -49,50 +119,45 @@ const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNan
  *
  * Pure and deterministic: the order of `snapshots` does not matter.
  *
- * @throws RangeError when the snapshots come from several sources, whose
- *   combination is not specified yet (#187).
+ * @throws RangeError when the snapshots come from several sources, which
+ *   `combinePriceSources` reads.
  */
 export function selectPriceObservations(
   snapshots: readonly PriceIndexSnapshot[],
   { asOf }: PriceSelectionOptions = {},
 ): PriceSelection {
-  const limit = asOf === undefined ? undefined : nanoseconds(asOf);
-  const known = snapshots.filter(
-    ({ retrievedAt }) => limit === undefined || nanoseconds(retrievedAt) <= limit,
-  );
-  const [first] = known;
-  if (first === undefined) return { ok: true, prices: [] };
-  const definition = jcsCanonicalJson(first.index);
-  for (const { index, source } of known) {
-    if (jcsCanonicalJson(index) !== definition) {
-      return {
-        ok: false,
-        rule: 'ETP-SEM-060',
-        detail: `the snapshots do not hold one definition of one index: ${first.index.id}, ${index.id}.`,
-      };
-    }
-    if (source.id !== first.source.id) {
-      throw new RangeError(
-        `cannot combine the sources ${first.source.id} and ${source.id} of ${index.id}.`,
-      );
-    }
+  const selected = knownSnapshots(snapshots, asOf);
+  if (!selected.ok) return selected;
+  const [first, ...rest] = selected.known;
+  const other = rest.find(({ source }) => source.id !== first?.source.id);
+  if (first !== undefined && other !== undefined) {
+    throw new RangeError(
+      `${first.index.id} comes from the sources ${first.source.id} and ${other.source.id}: ` +
+        'rank them with combinePriceSources.',
+    );
   }
-
-  const [invalid] = known
-    .flatMap(({ observations, retrievedAt }) =>
-      spanFaults(observations).map((fault) => ({ ...fault, retrievedAt })),
-    )
-    .sort((a, b) => (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
-  if (invalid !== undefined) {
-    return {
-      ok: false,
-      rule: invalid.rule,
-      detail:
-        `observation ${invalid.index} of the snapshot of ${first.index.id} retrieved at ` +
-        `${invalid.retrievedAt}: ${invalid.detail}.`,
-    };
+  const retained = retainStatements(selected.known);
+  if (!retained.ok) return retained;
+  const prices: SelectedPrice[] = [];
+  let previous: RetainedStatement | undefined;
+  for (const statement of retained.statements) {
+    const last = prices.at(-1);
+    if (
+      last !== undefined &&
+      previous?.observation === statement.observation &&
+      previous.end === statement.start
+    ) {
+      prices[prices.length - 1] = { ...last, end: statement.price.end };
+    } else prices.push(statement.price);
+    previous = statement;
   }
+  return { ok: true, prices };
+}
 
+/** The sweep of `selectPriceObservations`, over snapshots of one index and one source. */
+export function retainStatements(
+  known: readonly PriceIndexSnapshot[],
+): { readonly ok: true; readonly statements: readonly RetainedStatement[] } | Refusal {
   const statements = known.flatMap((snapshot): Statement[] => {
     const retrievedAt = nanoseconds(snapshot.retrievedAt);
     const snapshotId = priceIndexSnapshotHash(snapshot);
@@ -118,7 +183,12 @@ export function selectPriceObservations(
     a < b ? -1 : a > b ? 1 : 0,
   );
   const active = new Set<Statement>();
-  const spans: { start: bigint; end: bigint; statement: Statement }[] = [];
+  const spans: {
+    start: bigint;
+    end: bigint;
+    statement: Statement;
+    withdrawn: RetainedStatement['withdrawn'];
+  }[] = [];
   for (const [i, start] of bounds.entries()) {
     for (const s of ending.get(start) ?? []) active.delete(s);
     for (const s of starting.get(start) ?? []) active.add(s);
@@ -135,32 +205,56 @@ export function selectPriceObservations(
         ok: false,
         rule: 'ETP-SEM-061',
         detail:
-          `${clash.sourceId} states two prices of ${first.index.id} that differ in status, value, expiry or issue at ` +
+          `${clash.sourceId} states two prices of ${clash.snapshot.index.id} that differ in status, value, expiry or issue at ` +
           `${instant(start)}, both retrieved at ${instant(clash.retrievedAt)}.`,
       };
     }
     const statement = noPublishedPrice ? (forecast ?? settled)!.statement : settled.statement;
+    const now = settled?.statement.observation.status;
+    const once = (...statuses: readonly PriceObservationStatus[]) =>
+      [...active].some(({ observation: { status } }) => statuses.includes(status));
+    const withdrawn =
+      now === 'UNKNOWN' && once('CONFIRMED', 'PROVISIONAL')
+        ? 'PRICE'
+        : now === 'PROVISIONAL' && once('CONFIRMED')
+          ? 'CONFIRMATION'
+          : undefined;
     const end = bounds[i + 1]!;
     const previous = spans.at(-1);
-    if (previous?.statement === statement && previous.end === start) previous.end = end;
-    else spans.push({ start, end, statement });
+    if (
+      previous?.statement === statement &&
+      previous.end === start &&
+      previous.withdrawn === withdrawn
+    ) {
+      previous.end = end;
+    } else spans.push({ start, end, statement, withdrawn });
   }
 
   return {
     ok: true,
-    prices: spans.map(
-      ({ start, end, statement: { observation, snapshot, sourceId, snapshotId } }) => ({
-        start: instant(start),
-        end: instant(end),
-        status: observation.status,
-        value: observation.value,
-        ...(observation.publishedAt === undefined ? {} : { publishedAt: observation.publishedAt }),
-        retrievedAt: snapshot.retrievedAt,
-        ...(snapshot.expiresAt === undefined ? {} : { expiresAt: snapshot.expiresAt }),
-        sourceId,
-        snapshotId,
-      }),
-    ),
+    statements: spans.map(({ start, end, statement, withdrawn }) => {
+      const { observation, snapshot, sourceId, snapshotId } = statement;
+      return {
+        start,
+        end,
+        observation,
+        authority: snapshot.source.authority,
+        ...(withdrawn === undefined ? {} : { withdrawn }),
+        price: {
+          start: instant(start),
+          end: instant(end),
+          status: observation.status,
+          value: observation.value,
+          ...(observation.publishedAt === undefined
+            ? {}
+            : { publishedAt: observation.publishedAt }),
+          retrievedAt: snapshot.retrievedAt,
+          ...(snapshot.expiresAt === undefined ? {} : { expiresAt: snapshot.expiresAt }),
+          sourceId,
+          snapshotId,
+        },
+      };
+    }),
   };
 }
 
@@ -170,7 +264,7 @@ const expiry = ({ snapshot: { expiresAt } }: Statement) =>
 const issue = ({ observation: { publishedAt } }: Statement) =>
   publishedAt === undefined ? undefined : nanoseconds(publishedAt);
 
-const instant = (ns: bigint) => Temporal.Instant.fromEpochNanoseconds(ns).toString();
+export const instant = (ns: bigint) => Temporal.Instant.fromEpochNanoseconds(ns).toString();
 
 /**
  * The statement retrieved last, or a clash when statements retrieved at that
