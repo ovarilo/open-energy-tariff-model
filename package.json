@@ -43,6 +43,7 @@
     "check": "vp check && tsc --noEmit",
     "conformance:matrix": "bun scripts/conformance-matrix.ts",
     "demo": "bun scripts/demo.ts",
+    "rte:probe": "bun scripts/rte-probe.ts",
     "evcc:demo": "bun scripts/evcc/demo.ts",
     "fmt": "vp fmt",
     "package:smoke": "bun scripts/package-smoke.ts",

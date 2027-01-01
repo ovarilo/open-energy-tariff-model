@@ -25,8 +25,9 @@ export interface GladysToOcpiInput {
    */
   readonly contract?: ContractTerms;
   /**
-   * Calendar observations; only their `CONFIRMED` days select a price. A
-   * caller that must not bill provisional, stale or mirror days passes the
+   * Calendar observations, every snapshot in the plan's time zone; only their
+   * `CONFIRMED` days select a price, and a day on which two sources disagree
+   * has none. A caller that must not bill provisional, stale or mirror days passes the
    * snapshot `confirmedCalendarObservations` keeps.
    */
   readonly observations: readonly CalendarObservationSnapshot[];
@@ -59,24 +60,23 @@ export function projectGladysTariffToOcpi221(input: GladysToOcpiInput): GladysTo
 }
 
 /**
- * Resolves the plan with `resolvePlan`, keeping the results the pipeline
- * gave before the pivot 0.1 model (#58): a CONFIRMED value counts whether
- * the plan declares it or not, the first snapshot of a calendar wins and is
- * read in the plan's time zone, whatever its own; every gap is a warning,
- * after the first one's summary, and a gapped schedule carries no unmapped
- * feature.
+ * Resolves the plan over the observations as given: sources that disagree on a
+ * day leave it without a value (§6.3), a snapshot in another time zone than the
+ * plan is refused (ETP-SEM-019), and a value the plan does not declare prices
+ * nothing (ETP-SEM-020). Every gap is a warning, after the first one's summary,
+ * and a gapped schedule carries no unmapped feature.
  */
 function resolve(plan: TariffPlan, input: GladysToOcpiInput): ConversionResult<ResolvedSchedule> {
-  const observations = input.observations
-    .filter((s, i) => input.observations.findIndex((other) => other.calendar === s.calendar) === i)
-    .map((s) => ({ ...s, timeZone: plan.timeZone }));
-  const resolution = resolvePlan({
-    plan: declaringObservedValues(plan, observations),
-    ...(input.contract === undefined ? {} : { contract: pivotContractOf(plan.id, input.contract) }),
-    observations,
-    period: input.period,
-  });
-  return gaplessSchedule(resolution);
+  return gaplessSchedule(
+    resolvePlan({
+      plan,
+      ...(input.contract === undefined
+        ? {}
+        : { contract: pivotContractOf(plan.id, input.contract) }),
+      observations: input.observations,
+      period: input.period,
+    }),
+  );
 }
 
 /**
@@ -112,24 +112,4 @@ function splitAtMidnight(windows: readonly TimeWindow[]): TimeWindow[] {
       ...(end === 0 ? [] : [{ start: '00:00', end: w.end }]),
     ];
   });
-}
-
-/**
- * The plan, its calendar references extended with every CONFIRMED value
- * observed: a value it does not declare then selects no element, as before
- * the pivot 0.1 model, instead of being refused (ETP-SEM-020).
- */
-function declaringObservedValues(
-  plan: TariffPlan,
-  observations: readonly CalendarObservationSnapshot[],
-): TariffPlan {
-  return {
-    ...plan,
-    calendarReferences: plan.calendarReferences.map((reference) => {
-      const observed = (
-        observations.find((s) => s.calendar === reference.calendarId)?.days ?? []
-      ).flatMap((d) => (d.status === 'CONFIRMED' && d.value !== undefined ? [d.value] : []));
-      return { ...reference, values: [...new Set([...reference.values, ...observed])] };
-    }),
-  };
 }

@@ -46,6 +46,8 @@ export interface ResolutionInput {
   readonly pricesUsedAt?: string;
   /** Name and parameters of the view the index values are taken through (§6.5.5). */
   readonly priceIndexView?: Readonly<Record<string, unknown>>;
+  /** Ranking and conflict policy of the sources of the indexes (§6.5.6). */
+  readonly priceIndexSources?: Readonly<Record<string, unknown>>;
   /** The energy to price; absent for `ENERGY`. */
   readonly dimension?: 'FEED_IN_ENERGY';
   readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
@@ -109,10 +111,14 @@ export interface ConformanceImplementation {
     schema: string,
     document: unknown,
   ): { readonly valid: boolean; readonly errors: readonly { readonly instancePath: string }[] };
-  /** Rule codes that schema-valid documents, keyed by schema name, produce together. */
+  /**
+   * Rule codes that schema-valid documents, keyed by schema name, produce
+   * together, used for the tariff days of `usagePeriod` when the case gives one (§7.4).
+   */
   semanticCodes(
     documents: Readonly<Record<string, unknown>>,
     consumer: Consumer,
+    usagePeriod?: ResolutionInput['period'],
   ): readonly string[];
   /** A resolved schedule, or the rule codes of a refusal. */
   resolve(
@@ -124,8 +130,14 @@ export interface ConformanceImplementation {
     readonly asOf?: string;
     /** Name and parameters of the view to apply (§6.5.5). */
     readonly view?: Readonly<Record<string, unknown>>;
+    /** Ranking and conflict policy of the sources (§6.5.6). */
+    readonly sources?: Readonly<Record<string, unknown>>;
   }):
-    | { readonly prices: readonly unknown[]; readonly excluded?: readonly unknown[] }
+    | {
+        readonly prices: readonly unknown[];
+        readonly excluded?: readonly unknown[];
+        readonly conflicts?: readonly unknown[];
+      }
     | { readonly refused: readonly string[] };
   /** Prices of other spans than those observed (§6.7), or the rule codes of a refusal. */
   resamplePrices(
@@ -343,7 +355,11 @@ function judgeSemantic(c: CaseMembers, context: RunContext): Judgement {
       load(context, schema, path),
     ]),
   );
-  const codes = context.implementation.semanticCodes(documents, consumerOf(c));
+  const codes = context.implementation.semanticCodes(
+    documents,
+    consumerOf(c),
+    c['usagePeriod'] as ResolutionInput['period'] | undefined,
+  );
   const expected = (c['expect'] as { readonly codes: readonly string[] }).codes;
   return sameSet(codes, expected)
     ? { actual: codes }
@@ -364,6 +380,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     readonly priceIndexSnapshots?: readonly string[];
     readonly pricesUsedAt?: string;
     readonly priceIndexView?: ResolutionInput['priceIndexView'];
+    readonly priceIndexSources?: ResolutionInput['priceIndexSources'];
     readonly dimension?: 'FEED_IN_ENERGY';
     readonly period: ResolutionInput['period'];
   };
@@ -385,6 +402,9 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     ),
     ...(input.pricesUsedAt === undefined ? {} : { pricesUsedAt: input.pricesUsedAt }),
     ...(input.priceIndexView === undefined ? {} : { priceIndexView: input.priceIndexView }),
+    ...(input.priceIndexSources === undefined
+      ? {}
+      : { priceIndexSources: input.priceIndexSources }),
     period: input.period,
     ...(input.dimension === undefined ? {} : { dimension: input.dimension }),
     consumer: consumerOf(c),
@@ -453,9 +473,10 @@ function judgePriceSelection(c: CaseMembers, context: RunContext): Judgement {
     readonly snapshots: readonly string[];
     readonly asOf?: string;
     readonly view?: Readonly<Record<string, unknown>>;
+    readonly sources?: Readonly<Record<string, unknown>>;
   };
   const expected = c['expect'] as
-    | { readonly prices: string; readonly excluded?: string }
+    | { readonly prices: string; readonly excluded?: string; readonly conflicts?: string }
     | { readonly rule: string };
   const outcome = context.implementation.selectPrices({
     ...input,
@@ -493,6 +514,8 @@ function judgePriceSelection(c: CaseMembers, context: RunContext): Judgement {
     return { failure: 'prices differ from the expected ones', actual: outcome };
   if (expected.excluded !== undefined && !same(outcome.excluded ?? [], expected.excluded))
     return { failure: 'excluded intervals differ from the expected ones', actual: outcome };
+  if (expected.conflicts !== undefined && !same(outcome.conflicts ?? [], expected.conflicts))
+    return { failure: 'conflicts differ from the expected ones', actual: outcome };
   return { actual: outcome };
 }
 

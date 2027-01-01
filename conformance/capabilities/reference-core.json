@@ -213,7 +213,12 @@
         "semantic/etp-sem-005-empty-effective-instants",
         "semantic/etp-sem-006-version-overlap-inside-date",
         "schema/invalid/effective-instant-without-offset",
-        "schema/invalid/effective-instant-with-seconds"
+        "schema/invalid/effective-instant-with-seconds",
+        "semantic/valid-power-after-the-last-tariff-day",
+        "semantic/etp-sem-016-power-in-the-last-tariff-day",
+        "semantic/valid-power-from-repeated-day-start",
+        "resolution/power-changes-at-the-end-of-the-period",
+        "resolution/refused-overlapping-instants"
       ]
     },
     "energy-mix": {
@@ -296,7 +301,14 @@
     },
     "open-effective-start": {
       "status": "SUPPORTED",
-      "evidence": ["resolution/open-start", "schema/valid/tariff-plan-effective-instants"]
+      "evidence": [
+        "resolution/open-start",
+        "schema/valid/tariff-plan-effective-instants",
+        "semantic/etp-sem-016-power-with-open-start",
+        "semantic/valid-power-with-open-start-outside-the-period",
+        "semantic/etp-sem-006-version-overlap-with-open-start",
+        "resolution/refused-overlapping-instants"
+      ]
     },
     "optional-extensions": {
       "status": "SUPPORTED",
@@ -400,6 +412,25 @@
         "resolution/single-plan-price-scope",
         "resolution/refused-overlapping-price-scope",
         "schema/invalid/unknown-price-scope-part"
+      ]
+    },
+    "price-source-combination": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/sources-partial-result",
+        "price-selection/sources-preferred-one-late",
+        "price-selection/sources-mirror-first",
+        "price-selection/sources-prefer-rank",
+        "price-selection/sources-conflicting-authorities",
+        "price-selection/sources-withdrawn-price",
+        "price-selection/sources-forecaster-first",
+        "price-selection/sources-confirmed-before-provisional",
+        "price-selection/sources-reopened-price",
+        "price-selection/sources-expired-one-differs",
+        "price-selection/sources-stale-forecast",
+        "price-selection/refused-source-with-two-authorities",
+        "price-selection/refused-unranked-source",
+        "price-selection/refused-national-average-for-a-zone"
       ]
     },
     "price-views": {

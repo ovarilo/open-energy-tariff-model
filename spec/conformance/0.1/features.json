@@ -420,6 +420,14 @@
       "issues": [133]
     },
     {
+      "id": "price-source-combination",
+      "title": "Prices of one index from several sources",
+      "category": "temporal-resolution",
+      "specSections": ["6.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "price-views",
       "title": "Confirmed-only and planning prices",
       "category": "temporal-resolution",

@@ -1,0 +1,9 @@
+[
+  {
+    "start": "2026-03-01T23:00:00Z",
+    "end": "2026-03-02T00:00:00Z",
+    "reason": "PROVISIONAL",
+    "sourceId": "synthetic-exchange/v1",
+    "snapshotId": "ed72857ae752bc7975f5ef81de98a4a3685dd20eaaedc4abf1a41cb428c3732b"
+  }
+]

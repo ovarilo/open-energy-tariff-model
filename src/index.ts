@@ -172,6 +172,7 @@ export {
   type ScheduleIndexValue,
   type ScheduleInterval,
   type SchedulePowerCharge,
+  type SchedulePriceConflict,
   type ScheduleSubscription,
 } from './domain/resolved-schedule.ts';
 export {
@@ -187,7 +188,13 @@ export { SEMANTIC_RULE_CODES, type SemanticRuleCode } from './domain/semantic-ru
 // The strict JCS serializer behind these hashes stays internal.
 export { planContentHash, priceIndexSnapshotHash, versionContentHash } from './domain/identity.ts';
 export {
+  PRICE_CONFLICT_POLICIES,
+  PRICE_CONFLICT_SETTLEMENTS,
   PRICE_INDEX_FINDING_CODES,
+  type PriceConflict,
+  type PriceConflictPolicy,
+  type PriceConflictSettlement,
+  type PriceSourceRanking,
   PRICE_INDEX_UNITS,
   PRICE_OBSERVATION_STATUSES,
   PRICE_SOURCE_AUTHORITIES,
@@ -207,6 +214,15 @@ export {
   type PriceViewExclusionReason,
   type SelectedPrice,
 } from './domain/price-index.ts';
+export {
+  combinePriceSources,
+  type PriceCombination,
+  type PriceSourcesOptions,
+} from './resolution/combine-price-sources.ts';
+export {
+  fetchPriceSnapshots,
+  type FetchedPriceSnapshots,
+} from './price-sync/fetch-price-snapshots.ts';
 export {
   priceView,
   viewPriceObservations,
@@ -412,8 +428,13 @@ export {
   type JourTempoProviderOptions,
 } from './integrations/jourtempo/provider.ts';
 export {
-  RTE_DATA_BASE_URL,
   RTE_TEMPO_SOURCE,
+  readRteTempoCalendars,
+  type RteTempoCalendarsOptions,
+  type RteTempoCalendarsResult,
+} from './integrations/rte/tempo-calendars.ts';
+export {
+  RTE_DATA_BASE_URL,
   createRteTempoProvider,
   type RteTempoProviderOptions,
 } from './integrations/rte/tempo-provider.ts';

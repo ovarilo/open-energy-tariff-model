@@ -557,7 +557,7 @@ own. The element `id` tells them apart. A charge that depends on the subscribed
 power without being proportional to it, such as a price list with one amount per
 power, gives one plan per power, each version declaring its
 `parameters.subscribedPowerKva`: a version has one power, and two versions of a
-plan never share a date (ETP-SEM-006). A charge proportional to the power is a
+plan never share an instant (ETP-SEM-006). A charge proportional to the power is a
 `CAPACITY` component, and one plan then covers every power.
 
 A `SUBSCRIPTION` or `CAPACITY` component MUST sit in an element without
@@ -1319,8 +1319,8 @@ MUST tell these apart:
   an earlier forecast is retained in its place: the price is withdrawn, and the
   forecast does not replace it as a published price.
 
-OETM 0.1 does not yet say how the snapshots of several sources combine; a
-consumer MUST NOT combine them silently.
+Snapshots of several sources are combined as Section 6.5.6 says, never as if
+they came from one.
 
 #### 6.5.5 Views
 
@@ -1368,6 +1368,75 @@ its interval. It is computed, not stored.
 A flag on a price is not a substitute for the confirmed-only view: some readers
 ignore it and pick the cheapest hour, forecast or not. A producer that serves
 such a reader gives it a schedule resolved from the confirmed-only view.
+
+#### 6.5.6 Several sources
+
+A consumer may read one index from several sources, for instance to go on when
+one of them is down. It then ranks the sources it accepts, by `source.id`, and
+states what it does with conflicts. The ranking and that policy are its own:
+neither a plan nor a snapshot carries them, and a schedule resolved with them
+records them (Section 7.5). A snapshot whose source is not ranked MUST be
+refused, not ignored (ETP-SEM-063).
+
+All snapshots MUST state the same `index` (ETP-SEM-060). So a price for a country
+never fills the gaps of a bidding zone, nor does an hourly average fill those of
+a product sold by quarter of an hour: each is another index.
+
+`source.authority` decides what follows, so it belongs to what a `source.id`
+names: all snapshots of one source MUST state the same (ETP-SEM-064). A source
+whose role changes takes another `id`, and the consumer ranks it again. A consumer that asks a source
+MUST check that the answer states the `source` it configured, member for member: a
+mirror MUST NOT become an authority by its own word. It MUST also refuse an answer that breaks
+ETP-SEM-070 or ETP-SEM-071 before it stores it, or that snapshot would have those of
+every other source refused with it.
+
+Each source is first read on its own (Section 6.5.4). At every instant the
+consumer then retains the first of these that exists, in ranking order:
+
+1. a `CONFIRMED` price;
+2. a `PROVISIONAL` price;
+3. a `FORECAST`, which remains a `FORECAST`;
+4. a price of these three kinds, in the same order, that is stale (see below);
+5. an `UNKNOWN` statement.
+
+So both views of Section 6.5.5 give the same confirmed prices, and the planning view adds
+estimates where no source confirms one. The result has the fields of Section 6.5.4, so that each interval names the
+source and the snapshot it comes from. Four rules complete the ranking:
+
+- **Order of arrival.** It plays no part. A preferred source that answers late
+  takes its rank back, and only its rank; a replay still reads what was known at
+  the instant replayed.
+- **Withdrawal.** When a source that had published a price now states `UNKNOWN`,
+  the price is withdrawn. A consumer MUST NOT take a published price from a
+  source ranked after it, nor from any `MIRROR` when the source that withdrew it
+  is `AUTHORITATIVE`. When a source that had confirmed a price now states a
+  `PROVISIONAL` one, it withdraws its confirmation: the same holds for the
+  `CONFIRMED` prices of those sources. An interval that was `UNKNOWN` or
+  `PROVISIONAL` from the start is not withdrawn: the next source is read.
+- **Staleness.** When the consumer gives the instant the prices are used at, or replayed, a price
+  that is stale at that instant (Section 6.5.5), because its snapshot has expired
+  or because the forecast is older than the limit of the planning view, gives way
+  to one that is not. It is retained only when no source has a current price, and the
+  view then excludes it. Inside one source nothing changes: a
+  stale published price does not bring back a forecast it replaced.
+- **Conflict.** Sources conflict where the price retained is `CONFIRMED` and not stale, and
+  another source confirms a numerically different one, unless a withdrawal sets
+  it aside. The price retained is used in these cases, and the consumer reports which:
+  - `AUTHORITY`: it is that of an `AUTHORITATIVE` source, and the current prices
+    that differ are all from a `MIRROR`;
+  - `FRESHNESS`: every price that differs is stale;
+  - `RANK`: neither holds, and the consumer has chosen beforehand to follow its ranking.
+
+  Otherwise the interval has no price, and no estimate takes its place. In every case the consumer MUST report
+  the interval with each price and its source; it MUST NOT choose silently, nor
+  average the prices.
+
+Stale prices alone are not a conflict, since none is used. Neither are different
+forecasts, nor a `PROVISIONAL` price that differs from a `CONFIRMED` one.
+
+A source that gives no answer, because it is down or refuses the credentials,
+gives no snapshot: the failure is not an observation, and MUST NOT be written as
+an `UNKNOWN` price.
 
 ### 6.6 Coverage of price observations
 
@@ -1482,6 +1551,12 @@ NOT limit the checks it runs to the versions effective during the period: a pric
 not a decimal refuses the request even in a version the period never reaches.
 A resolver need not repeat every such check; full validity is established by
 validating the documents (Section 13), which a consumer does before use.
+It MUST however run the checks without which it would choose by itself, and refuse the
+request when one fails: that the versions of each plan have distinct ids and do not share an
+instant, and that none is empty (ETP-SEM-004 to ETP-SEM-006); that each `calendarValue`
+condition names a declared calendar and one of its values (ETP-SEM-010, ETP-SEM-011); that
+no element has two prices for one dimension (ETP-SEM-014); and that each snapshot holds
+days of its own calendar only (ETP-SEM-017).
 Only a **use** rule of Section 13 that depends on the resolution context may be
 restricted to the versions effective during the period, as ETP-SEM-016 is
 (Section 7.4).
@@ -1602,10 +1677,16 @@ Which versions are checked depends on what the check knows. A resolver applies
 ETP-SEM-016, a **use** rule, to the versions effective during the requested
 period only, that is at one instant of the period at least, whether or not they price an interval: for this rule, a version outside the period neither prices nor
 refuses the request. A structural or **document** fault in that version still
-refuses it (Section 7.1). A validator given a
-contract and a plan but no period has no such bound, so it treats every version
-of the plan as effective, and may report a mismatch that a resolution over a given
-period would not meet.
+refuses it (Section 7.1).
+
+A validator MAY take a **usage period**, a range of tariff days like that of a
+resolution (Section 7.1). It then applies ETP-SEM-016 to the versions effective during
+it, as a resolver does, and ETP-SEM-018 and ETP-SEM-020 to the observations of its
+tariff days only. The **document** rules hold for the whole documents all the same. A validator
+MUST refuse a usage period that holds no tariff day, rather than find nothing to report. A
+validator given no period has no such bound: it treats every version of the plan as
+effective and every observation as used, and may report a fault that a resolution over a
+given period would not meet.
 
 ### 7.5 Resolved schedule
 
@@ -1669,7 +1750,7 @@ zero or default price. An explicit price of `0` is an interval; a price that is
 not known is a gap (`UNKNOWN_PRICE`).
 
 Validity, price availability and fitness for use are distinct. A schedule that
-satisfies the schema, ETP-SEM-024, ETP-SEM-025 and ETP-SEM-028 is valid whatever its gaps; a
+satisfies the schema, ETP-SEM-024, ETP-SEM-025, ETP-SEM-028 and ETP-SEM-080 is valid whatever its gaps; a
 schedule made only of gaps is valid and prices nothing. Prices are available
 for the spans of its intervals only. Whether a schedule may be billed or
 exported is decided by its consumer (see below), not by its validity.
@@ -1689,6 +1770,11 @@ the quarter that starts at the first 02:45 ends at `03:00`, and the next one sta
 `02:00`. Two intervals of that date may have the same local times, and `start` and `end`
 tell them apart.
 
+The local fields repeat what the zoned bounds say, and MUST NOT say anything else
+(ETP-SEM-080): a reader may use either. Every zoned date-time of the schedule is written in
+the schedule's `timeZone` with the offset that zone has at that instant. A schedule may
+otherwise give one price at two different hours, depending on which field is read.
+
 A contribution whose price comes from a `priceFormula` also has `indexValues`: one
 `{ indexId, value, snapshotId }` per term, in the order of the formula, with the value
 as the snapshot writes it and the content identity of that snapshot (Section 10.1).
@@ -1706,7 +1792,22 @@ takes them through the same view: `priceIndexView` gives its `name`, `CONFIRMED_
 the `maxForecastAgeSeconds` of a planning view that limits the age of forecasts. It is present
 exactly when `priceIndexSnapshotIds` is. A schedule of the planning view has `pricesUsedAt`
 (ETP-SEM-079), and only such a schedule has a `priceStatus`, on an interval or a subscription:
-an estimate always comes with the view, the instant and the snapshots that gave it. `priceIndexView` and
+an estimate always comes with the view, the instant and the snapshots that gave it.
+
+When the caller ranks several sources (Section 6.5.6), `priceIndexSources` gives the
+`ranking`, one for all the indexes, and the policy `onConflict`: `EXCLUDE`, which gives no price
+where sources confirm different ones, or `PREFER_RANK`. `priceIndexConflicts` then lists the
+intervals of the period for which they do, as
+`{ indexId, start, end, retainedSourceId, settledBy, statements }`, by index then `start`, whatever the order
+the snapshots came in, with every price
+confirmed as `{ sourceId, snapshotId, value }`. `retainedSourceId` and `settledBy` are absent where no price was
+retained, which leaves a gap; otherwise `settledBy` is `AUTHORITY`, `FRESHNESS` or `RANK`
+(Section 6.5.6). The list is absent when the sources agree. The one who resolved the schedule
+may have followed a ranking in order to plan: a consumer that bills it or publishes its prices
+as a tariff MUST refuse a price settled by `RANK` unless its own caller accepts it, and
+reports the others (ETP-SEM-065).
+
+`priceIndexView` and
 `priceIndexSnapshotIds` are absent when no plan has a `priceFormula`;
 `priceIndexSnapshotIds` is `[]` when no snapshot was given (ETP-SEM-078).
 
@@ -2358,6 +2459,9 @@ marked withdrawn.
 | ETP-SEM-060 | PRICE_INDEX_MISMATCH               | price index snapshots combined     | use      |
 | ETP-SEM-061 | SIMULTANEOUS_PRICE_STATEMENTS      | price index snapshots combined     | use      |
 | ETP-SEM-062 | ESTIMATED_PRICE                    | resolved schedule                  | use      |
+| ETP-SEM-063 | UNRANKED_PRICE_SOURCE              | price index snapshots combined     | use      |
+| ETP-SEM-064 | PRICE_SOURCE_AUTHORITY_CHANGED     | price index snapshots combined     | use      |
+| ETP-SEM-065 | DISPUTED_PRICE                     | resolved schedule                  | use      |
 | ETP-SEM-070 | EMPTY_PRICE_OBSERVATION            | price index snapshot               | document |
 | ETP-SEM-071 | PRICE_OBSERVATIONS_OVERLAP         | price index snapshot               | document |
 | ETP-SEM-072 | INCOMPLETE_PRICE_MEAN              | price index snapshots              | use      |
@@ -2368,6 +2472,7 @@ marked withdrawn.
 | ETP-SEM-077 | INDEX_MISMATCH                     | price index snapshot with plan     | use      |
 | ETP-SEM-078 | UNLISTED_PRICE_INDEX_SNAPSHOT      | resolved schedule                  | document |
 | ETP-SEM-079 | UNSTATED_PRICE_USE_INSTANT         | price index snapshot with plan     | use      |
+| ETP-SEM-080 | SCHEDULE_LOCAL_TIME_MISMATCH       | resolved schedule                  | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2421,8 +2526,8 @@ marked withdrawn.
   `parameters.subscribedPowerKva` is used with a version that has
   `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
   (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. A resolver
-  checks the versions effective during the requested period; a validator given no period
-  checks every version (Section 7.4). Reported at the contract's
+  checks the versions effective during the requested period, and a validator those effective
+  during its usage period; a validator given no period checks every version (Section 7.4). Reported at the contract's
   `/parameters/subscribedPowerKva`.
 - **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
   `calendar` equal to the snapshot's `calendar`. Reported at
@@ -2562,6 +2667,19 @@ marked withdrawn.
   as a tariff whose prices are final, MUST refuse a schedule in which an
   interval or a subscription has a `priceStatus`. It MUST NOT drop the status, nor export
   the rest alone. Reported at the first such `priceStatus`, intervals first.
+- **ETP-SEM-063 UNRANKED_PRICE_SOURCE.** When price index snapshots of several
+  sources are combined (Section 6.5.6), the consumer MUST have ranked the
+  `source.id` of each. It refuses the snapshots otherwise. Reported at the
+  `/source/id` that is not ranked.
+- **ETP-SEM-064 PRICE_SOURCE_AUTHORITY_CHANGED.** Price index snapshots read together
+  that have the same `source.id` MUST have the same `source.authority`. The
+  consumer refuses them otherwise. Reported at the `/source/authority` that differs.
+- **ETP-SEM-065 DISPUTED_PRICE.** An interval or a subscription rests on a conflict
+  of `priceIndexConflicts` when one of its `indexValues` is of that index and their
+  spans overlap. A consumer that bills a schedule, or exports it as a tariff whose prices are
+  final, MUST refuse one that rests on a conflict whose `settledBy` is `RANK` or
+  absent, unless its own caller has accepted disputed prices, and MUST report every
+  other conflict that a price rests on. Reported at the entry of `priceIndexConflicts`.
 - **ETP-SEM-070 EMPTY_PRICE_OBSERVATION.** In a price index snapshot, the `start`
   of every observation MUST be earlier than its `end`, as instants. Reported at the
   observation.
@@ -2592,13 +2710,20 @@ marked withdrawn.
   consumer refuses the request otherwise (Section 4.7.3). Reported at the member of the
   snapshot's `/index` that differs.
 - **ETP-SEM-078 UNLISTED_PRICE_INDEX_SNAPSHOT.** In a resolved schedule, every
-  `snapshotId` of an `indexValues` MUST be in `priceIndexSnapshotIds`, which MUST be
+  `snapshotId` of an `indexValues` or of a `priceIndexConflicts` MUST be in `priceIndexSnapshotIds`, which MUST be
   present when a gap has the reason `MISSING_INDEX_VALUE`. Reported at the `snapshotId`,
   or at the gap.
 - **ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT.** A consumer MUST NOT price a plan with an
   index value that has an `expiresAt` unless it states the instant it uses the value
   at (Section 4.7.3), nor take the planning view without it. Reported at the snapshot's
   `/expiresAt`, or at the request.
+- **ETP-SEM-080 SCHEDULE_LOCAL_TIME_MISMATCH.** In a resolved schedule, every zoned
+  date-time MUST name the schedule's `timeZone` and have the offset of that zone at
+  the instant it denotes. The `date` and `startTime` of an interval MUST be the local
+  date and time, to the minute, of its `start`, and its `endTime` the local time, on
+  the same `date`, that the last minute before its `end` leads to (Section 7.5).
+  Reported at each zoned date-time, `date`, `startTime` or `endTime` that disagrees. Not
+  checked for a `timeZone` that breaks ETP-SEM-003.
 
 ## 14. Security and privacy considerations
 

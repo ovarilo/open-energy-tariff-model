@@ -54,11 +54,11 @@ export const isEmpty = ({ start, end }: EpochRange): boolean => start >= end;
 export const overlap = (a: EpochRange, b: EpochRange): boolean =>
   !isEmpty(a) && !isEmpty(b) && a.start < b.end && b.start < a.end;
 
-/**
- * The versions of a plan as ranges of instants. A plan whose zone is unknown
- * breaks ETP-SEM-003; its dates are then compared in UTC.
- */
-export function versionRanges({ versions, timeZone }: TariffPlan): EpochRange[] {
-  const zone = isKnownTimeZone(timeZone) ? timeZone : 'UTC';
-  return versions.map(({ effective }) => epochRange(effective, zone));
+/** The zone to compare the dates of a plan in: UTC when its own is unknown, which breaks ETP-SEM-003. */
+export const zoneOf = ({ timeZone }: Pick<TariffPlan, 'timeZone'>): string =>
+  isKnownTimeZone(timeZone) ? timeZone : 'UTC';
+
+/** The versions of a plan as ranges of instants. */
+export function versionRanges(plan: TariffPlan): EpochRange[] {
+  return plan.versions.map(({ effective }) => epochRange(effective, zoneOf(plan)));
 }
