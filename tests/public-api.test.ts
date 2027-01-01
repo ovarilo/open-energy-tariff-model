@@ -142,6 +142,7 @@ const RUNTIME_EXPORTS = [
   'projectPlanToOcpi221',
   'projectionUpdatedEvent',
   'readEtalabPublicHolidays',
+  'readRteTempoCalendars',
   'refreshPlanProjections',
   'refreshProjections',
   'refreshTempoProjections',

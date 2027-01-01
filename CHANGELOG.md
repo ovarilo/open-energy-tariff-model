@@ -298,6 +298,10 @@
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
   observations resolve it ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#day-calendars)).
+- Read an RTE Tempo response downloaded beforehand with `readRteTempoCalendars`, without credentials
+  or any request, by the rules of the live provider
+  ([docs/tempo-live.md](docs/tempo-live.md#a-response-already-downloaded),
+  [#30](https://github.com/ovarilo/open-energy-tariff-model/issues/30)).
 
 ### Fixed
 
