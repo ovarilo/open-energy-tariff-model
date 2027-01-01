@@ -18,26 +18,33 @@ const QUOTA_HEADER = /rate|limit|quota|retry-after/i;
 /**
  * Asks RTE the questions its user guide leaves open (#41, #42, #45) and
  * returns what it answered, one line each, ready to paste in an issue. Four
- * data requests, never retried. The lines hold dates, counts, statuses and
+ * data requests, repeated only when RTE refuses the token. The lines hold dates, counts, statuses and
  * documented error codes: never a colour, a body or a credential (RTE CGU
  * art. 7.1).
  */
 export async function runRteProbe(
   options: RteProbeOptions,
 ): Promise<{ readonly lines: readonly string[]; readonly exitCode: number }> {
-  const quotaHeaders = new Map<string, string>();
+  const endpoint = `${RTE_DATA_BASE_URL}${RTE_CALENDARS_PATH}`;
+  // One line per response of the probe under way, in order: a token may come
+  // first, and after a 401 the client asks for a new token and tries once more.
+  let quotaLines: string[] = [];
   const client = createRteClient({
     ...options,
     // One attempt: a retry would hide the first answer and spend quota.
     retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 },
     fetch: (async (url: string | URL | Request, init?: RequestInit) => {
       const response = await options.fetch(url, init);
-      for (const [name, value] of response.headers) {
+      const kind = String(url).startsWith(`${endpoint}?`) ? 'data' : 'token';
+      const headers = [...response.headers]
+        .filter(([name]) => QUOTA_HEADER.test(name))
         // A value that is not plain numbers is not shown: it could be anything.
-        if (QUOTA_HEADER.test(name)) {
-          quotaHeaders.set(name, /^[\d\s,;:.]+$/.test(value) ? value : '(not a number)');
-        }
-      }
+        .map(
+          ([name, value]) => `${name}=${/^[\d\s,;:.]+$/.test(value) ? value : '(not a number)'}`,
+        );
+      quotaLines.push(
+        `  #42 ${kind} response, HTTP ${response.status}, quota headers: ${headers.join(' ') || 'none'}`,
+      );
       return response;
     }) as typeof globalThis.fetch,
   });
@@ -69,23 +76,18 @@ export async function runRteProbe(
       end_date: end,
       fallback_status: 'true',
     });
-    const result = await client.getJson(
-      `${RTE_DATA_BASE_URL}${RTE_CALENDARS_PATH}?${query.toString()}`,
-    );
+    quotaLines = [];
+    const result = await client.getJson(`${endpoint}?${query.toString()}`);
     lines.push(
       `${name}: ${result.ok ? describeBody(result.body) : describeFailure(result.failure)}`,
     );
+    lines.push(...quotaLines);
     // A documented refusal is an answer; anything else leaves the question open.
     if (!result.ok && result.failure.code !== 'rejected_request') {
       exitCode = 1;
       break;
     }
   }
-  lines.push(
-    quotaHeaders.size === 0
-      ? '#42 quota headers: none'
-      : `#42 quota headers: ${[...quotaHeaders].map(([name, value]) => `${name}=${value}`).join(' ')}`,
-  );
   return { lines, exitCode };
 }
 
