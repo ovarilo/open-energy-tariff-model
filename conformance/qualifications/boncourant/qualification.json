@@ -57,6 +57,15 @@
       "revision": "readings from 2026-11-06 to 2026-12-27",
       "retrievedOn": "2026-12-29",
       "sha256": "a804b948d097a04dea302e70d692b3c1b011af325a57c75c5968a059ee74c518"
+    },
+    {
+      "id": "network-hours",
+      "kind": "PRIMARY",
+      "title": "Decision 2025-78 on the TURPE 7 HTA-BT network tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250313_2025-78_Post-CSE_TURPE_7_HTA-BT.pdf",
+      "revision": "2025-03-13",
+      "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -244,14 +253,20 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours of the delivery point",
+          "description": "Off-peak hours of the delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["household-schema"],
+          "evidence": ["household-schema", "network-hours"],
           "evidenceGaps": ["no column for the hours"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the files have no hours",
-          "outcome": "LOSSLESS",
-          "limitations": [],
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            }
+          ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",

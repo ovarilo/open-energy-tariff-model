@@ -1,22 +1,25 @@
 [
   {
     "id": "energy-prices",
-    "title": "Energy prices and hours",
+    "title": "Energy prices by time of day",
     "mechanisms": [
       "energy-price",
       "energy-prices",
       "flat-energy-price",
       "peak-off-peak-prices",
-      "off-peak-hours",
       "off-peak-discount",
       "three-bands",
       "other-bands",
       "peak-windows",
       "time-of-day-prices",
       "peak-and-season-prices",
-      "local-peak-hours",
       "price-components"
     ]
+  },
+  {
+    "id": "local-hours",
+    "title": "Hours set for each site",
+    "mechanisms": ["off-peak-hours", "local-peak-hours"]
   },
   {
     "id": "days-and-seasons",

@@ -13,7 +13,7 @@
     "retrievedOn": "2026-12-31",
     "format": "PDF booklet",
     "access": "Public download without an account; updated when the decree changes.",
-    "provenance": "The buyer explains the contract that the decree of 6 October 2021 and its amendments define. The CRE publishes the prices every quarter; neither was read."
+    "provenance": "The buyer explains the contract that the decree of 6 October 2021 and its amendments define. The decree itself was not read: the site refused the download. The opinion of the CRE is about the draft of its last change."
   },
   "rights": {
     "dataLicence": "No licence stated in the document",
@@ -31,6 +31,15 @@
       "uri": "https://www.edf-oa.fr/sites/oa/files/2026-07/Livret%20ProdS21V5_MAJ082026.pdf",
       "revision": "updated in July 2026; read as extracted text, no file hash",
       "retrievedOn": "2026-12-31"
+    },
+    {
+      "id": "cre-opinion",
+      "kind": "PRIMARY",
+      "title": "Opinion 2026-92 on the draft change of the S21 decree",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/290426_2026-92_Avis_S21.pdf",
+      "revision": "2026-04-29",
+      "sha256": "9f8d1444d07bce55e62f9277409c002833e6bec76e28dd08dfc663e52fd995db",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -43,9 +52,10 @@
           "id": "feed-in-price",
           "description": "A price per kWh injected into the grid, paid to the producer",
           "material": true,
-          "evidence": ["booklet"],
+          "evidence": ["booklet", "cre-opinion"],
           "evidenceGaps": [
-            "the prices are published elsewhere, and the booklet does not say whether tax is included"
+            "the prices are published elsewhere, and the booklet does not say whether tax is included",
+            "the draft decree pays nothing while the spot price is negative; whether the decree in force does was not checked"
           ],
           "mapping": "Not carried: FEED_IN_ENERGY is a reserved dimension",
           "outcome": "UNSUPPORTED",
