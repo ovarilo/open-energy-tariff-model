@@ -165,7 +165,7 @@
             "cta-rate"
           ],
           "evidenceGaps": [
-            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes"
+            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts"
           ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
@@ -399,7 +399,7 @@
             "cta-rate"
           ],
           "evidenceGaps": [
-            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes"
+            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts"
           ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
@@ -659,7 +659,7 @@
             "cta-rate"
           ],
           "evidenceGaps": [
-            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes"
+            "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts"
           ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",

@@ -233,7 +233,7 @@ Suppliers: EDF. Decision: **NO_GO**. Some surcharges depend on facts that applic
 Blockers:
 
 - semantics: customer-surcharges is PARTIAL
-- evidence: subscription: including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes
+- evidence: subscription: including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts
 - import: no tested import of this source
 - rights: redistribution of adapted data is unverified
 
@@ -260,7 +260,7 @@ Blockers:
 - semantics: off-peak-hours is PARTIAL
 - semantics: customer-surcharges is PARTIAL
 - evidence: off-peak-hours: no document lists the hours of a delivery point; they come from its contract
-- evidence: subscription: including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes
+- evidence: subscription: including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts
 - import: no tested import of this source
 - rights: redistribution of adapted data is unverified
 
@@ -286,7 +286,7 @@ Suppliers: EDF. Decision: **NO_GO**. Some surcharges depend on facts that applic
 Blockers:
 
 - semantics: customer-surcharges is PARTIAL
-- evidence: subscription: including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes
+- evidence: subscription: including tax, the CRE and EDF amounts differ by about 0.5 EUR per year, probably because the levy on the network part depends on the network option; the CRE states neither the option nor the weighting behind its amounts
 - evidence: no file hash for decision-2026-07-29, edf-tempo
 - import: no tested import of this source
 - rights: redistribution of adapted data is unverified
