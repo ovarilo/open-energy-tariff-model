@@ -9,6 +9,7 @@ import {
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import { disputedPrices } from '../../domain/disputed-price.ts';
 import { firstEstimatedPrice } from '../../domain/estimated-price.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
 import { PRICE_SCOPE_PARTS } from '../../domain/pivot-common.ts';
@@ -77,6 +78,13 @@ export interface OcpiTariffExportOptions {
    * field for the year, and the mix is not measured over the exported period.
    */
   readonly energyMixYear?: string;
+  /**
+   * Accepts a price that sources of its index contradict and that only their
+   * ranking selected (`PREFER_RANK`, §6.5.6). Refused unless `true`: whoever
+   * resolved the schedule chose that policy, perhaps to plan and not to bill. Either way the
+   * export is `PARTIAL`, for OCPI cannot say that a price is disputed.
+   */
+  readonly acceptDisputedPrices?: boolean;
 }
 
 /** The time that bills the subscriptions, and the OCPI dimensions that measure it. */
@@ -143,6 +151,20 @@ export function exportOcpiTariff221(
           `an OCPI 2.2.1 tariff is billed as it is. Resolve the plan with the CONFIRMED_ONLY view`,
       },
     ]);
+  }
+  const disputed = disputedPrices(schedule);
+  const unsettled = disputed.filter(({ byRankOnly }) => byRankOnly);
+  if (unsettled.length > 0 && options.acceptDisputedPrices !== true) {
+    return refused(
+      unsettled.map(({ path, detail }) => ({
+        code: 'DISPUTED_PRICE',
+        category: 'UNSUPPORTED_FEATURE',
+        path,
+        detail:
+          `ETP-SEM-065 DISPUTED_PRICE: ${detail}, which only the ranking of the sources selects. ` +
+          'Resolve the plan with the EXCLUDE policy, or accept it with acceptDisputedPrices',
+      })),
+    );
   }
   if (schedule.intervals.length === 0) {
     return refused([
@@ -299,6 +321,13 @@ export function exportOcpiTariff221(
   }
   unmapped.push(
     ...missingScope(schedule),
+    ...disputed.map(({ path, detail, conflict: { indexId, settledBy } }): UnmappedFeature => ({
+      code: 'DISPUTED_PRICE',
+      category: 'UNSUPPORTED_FEATURE',
+      source: indexId,
+      path,
+      detail: `OCPI cannot say that a price is disputed: ${detail} (settled by ${settledBy ?? 'nothing'}).`,
+    })),
     ...calendarDependencies(schedule.intervals),
     ...followedIndexes,
   );

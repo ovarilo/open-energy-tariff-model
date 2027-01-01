@@ -1,7 +1,7 @@
 import type { PriceDimension, TariffPlan } from '../../../domain/tariff-plan.ts';
 import { misplacedTiers } from '../../../domain/consumption-tiers.ts';
+import { elementsOf } from '../../../domain/plan-selection.ts';
 import { contradictoryBounds, repeatedTerms } from '../../../domain/price-formula.ts';
-import { isEmpty, overlap, versionRanges } from '../../../domain/effective-range.ts';
 import {
   ageRange,
   canStandTogether,
@@ -35,51 +35,6 @@ export const requiredExtensionsRule: DocumentRule<TariffPlan> = (
           ),
         ],
   );
-
-/** ETP-SEM-004: version ids are unique within the plan. */
-export const versionIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
-  duplicateViolations(
-    versions.map(({ id }, i) => ({ key: id, path: ['versions', i, 'id'] })),
-    'ETP-SEM-004',
-    (key) => `version id ${JSON.stringify(key)} is already used by an earlier version`,
-  );
-
-/** ETP-SEM-005: an effective range holds some instant. */
-export const effectiveRangeRule: DocumentRule<TariffPlan> = (plan) =>
-  versionRanges(plan).flatMap((range, i) => {
-    if (!isEmpty(range)) return [];
-    const { from, to } = plan.versions[i]!.effective;
-    return [
-      violation(
-        'ETP-SEM-005',
-        ['versions', i, 'effective'],
-        `effective range [${from}, ${to}) holds no instant`,
-      ),
-    ];
-  });
-
-/**
- * ETP-SEM-006: no two versions share an instant. Reported once per overlapping
- * pair, at the later of the two in document order.
- */
-export const versionOverlapRule: DocumentRule<TariffPlan> = (plan) => {
-  const ranges = versionRanges(plan);
-  return plan.versions.flatMap((later, j) =>
-    plan.versions
-      .slice(0, j)
-      .flatMap((earlier, i) =>
-        overlap(ranges[i]!, ranges[j]!)
-          ? [
-              violation(
-                'ETP-SEM-006',
-                ['versions', j, 'effective'],
-                `version ${JSON.stringify(later.id)} is effective at the same time as version ${JSON.stringify(earlier.id)} at /versions/${i}`,
-              ),
-            ]
-          : [],
-      ),
-  );
-};
 
 /** ETP-SEM-007: group ids are unique within a version. */
 export const groupIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
@@ -121,48 +76,6 @@ export const calendarReferenceIdRule: DocumentRule<TariffPlan> = ({ calendarRefe
     'ETP-SEM-009',
     (key) => `calendar ${JSON.stringify(key)} is already declared by an earlier reference`,
   );
-
-/** Every element of every version, with the reference tokens of its location. */
-const elementsOf = ({ versions }: TariffPlan) =>
-  versions.flatMap((version, v) =>
-    version.componentGroups.flatMap((group, g) =>
-      group.elements.map((element, e) => ({
-        element,
-        at: ['versions', v, 'componentGroups', g, 'elements', e] as const,
-      })),
-    ),
-  );
-
-/**
- * ETP-SEM-010 and ETP-SEM-011: a `calendarValue` condition names a declared
- * calendar reference, and one of its values. The value is not checked when
- * the calendar is unknown.
- */
-export const calendarValueRule: DocumentRule<TariffPlan> = (plan) =>
-  elementsOf(plan).flatMap(({ element, at }): RuleViolation[] => {
-    const condition = element.conditions?.calendarValue;
-    if (condition === undefined) return [];
-    const { calendarId, value } = condition;
-    const reference = plan.calendarReferences.find((r) => r.calendarId === calendarId);
-    if (reference === undefined) {
-      return [
-        violation(
-          'ETP-SEM-010',
-          [...at, 'conditions', 'calendarValue', 'calendarId'],
-          `calendar ${JSON.stringify(calendarId)} is not declared in calendarReferences`,
-        ),
-      ];
-    }
-    return reference.values.includes(value)
-      ? []
-      : [
-          violation(
-            'ETP-SEM-011',
-            [...at, 'conditions', 'calendarValue', 'value'],
-            `value ${JSON.stringify(value)} is not one of the values of calendar ${JSON.stringify(calendarId)}`,
-          ),
-        ];
-  });
 
 /** ETP-SEM-012 on the time windows of the plan's conditions. */
 export const planTimeWindowRule: DocumentRule<TariffPlan> = (plan) =>
@@ -320,19 +233,6 @@ export const contractAgeRule: DocumentRule<TariffPlan> = (plan) =>
           ),
         ];
   });
-
-/** ETP-SEM-014: no two components of one element have the same dimension. */
-export const componentDimensionRule: DocumentRule<TariffPlan> = (plan) =>
-  elementsOf(plan).flatMap(({ element, at }) =>
-    duplicateViolations(
-      element.priceComponents.map(({ dimension }, k) => ({
-        key: dimension,
-        path: [...at, 'priceComponents', k],
-      })),
-      'ETP-SEM-014',
-      (key) => `element ${JSON.stringify(element.id)} already has a ${key} component`,
-    ),
-  );
 
 /**
  * ETP-SEM-032: the mixes of an offer, like those of its supplier, describe

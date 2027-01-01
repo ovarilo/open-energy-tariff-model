@@ -112,6 +112,8 @@ describe.skipIf(!makoDir)('hupe1980/mako v0.53.0 seed products', () => {
       'MAKO_PRICES_IN_CENTS',
       'MAKO_TIME_ZONE',
       'MAKO_NET_PRICES',
+      'MAKO_SUPPLY_PRICES',
+      'APPLICABILITY_AS_TEXT',
     ]);
     const groups = result.data?.versions[0]?.componentGroups;
     expect(groups?.map((g) => g.elements[0]?.priceComponents[0])).toEqual([
