@@ -460,6 +460,8 @@ function judgePriceSelection(c: CaseMembers, context: RunContext): Judgement {
         start: instant(p.start),
         end: instant(p.end),
         ...(p.publishedAt === undefined ? {} : { publishedAt: instant(p.publishedAt) }),
+        retrievedAt: instant(p.retrievedAt),
+        ...(p.expiresAt === undefined ? {} : { expiresAt: instant(p.expiresAt) }),
       })),
     );
   return normalised(outcome.prices) ===
@@ -472,6 +474,8 @@ interface SelectedPriceEntry {
   readonly start: string;
   readonly end: string;
   readonly publishedAt?: string;
+  readonly retrievedAt: string;
+  readonly expiresAt?: string;
 }
 
 // Price resampling cases: prices and gaps with their bounds as instants, or a

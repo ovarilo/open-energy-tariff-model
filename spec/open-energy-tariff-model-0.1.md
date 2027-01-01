@@ -1174,7 +1174,9 @@ one index and one source, a consumer retains at every instant:
 So a correction replaces only the time it covers, a forecast never replaces a
 published price, and a withdrawn price is not replaced by its earlier value.
 When two statements retrieved at the same instant compete and differ in status
-or value, the consumer MUST refuse the snapshots (ETP-SEM-061).
+or value, the consumer MUST refuse the snapshots (ETP-SEM-061). Forecasts compete
+only where no published price is retained: where one is, forecasts that differ
+change nothing and are not refused.
 
 The result is a list of intervals, sorted and without overlap:
 
@@ -1182,6 +1184,8 @@ The result is a list of intervals, sorted and without overlap:
 | -------------------------------- | ----------------------------------------------------------------------------- |
 | `start`, `end`                   | Bounds as instants. A later snapshot may have cut the interval of the source. |
 | `status`, `value`, `publishedAt` | As in the statement retained.                                                 |
+| `retrievedAt`                    | `retrievedAt` of the snapshot that holds the statement.                       |
+| `expiresAt`                      | `expiresAt` of that snapshot; absent when it has none.                        |
 | `sourceId`                       | `source.id` of the snapshot that holds the statement.                         |
 | `snapshotId`                     | Content identity of that snapshot.                                            |
 
@@ -1193,8 +1197,17 @@ price published before that instant but retrieved after it was not known, so
 
 An output that needs the time of its data, such as the last update of an
 exported tariff, takes the `publishedAt` of the prices it uses and, where one is
-absent, the `retrievedAt` of the snapshot that holds it. It never reads a clock,
+absent, its `retrievedAt`. It never reads a clock,
 so that a replay gives the same output.
+
+Selection and freshness are separate. Selection, with or without an instant to
+replay, retains a price whatever its `expiresAt`, and reports it: an archived
+price remains what the source had stated. So a `CONFIRMED` price is not
+necessarily a fresh one. A consumer that uses prices for a current decision, such
+as a tariff it publishes or bills from now on, MUST judge their freshness at an
+instant it states, and MUST NOT use as current a price whose `expiresAt` that
+instant has passed, even if it is `CONFIRMED`. A replay judges freshness at the
+instant replayed, never at the present one.
 
 OETM 0.1 does not yet say how the snapshots of several sources combine; a
 consumer MUST NOT combine them silently.

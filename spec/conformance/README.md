@@ -392,7 +392,7 @@ the kind.
 | `expect`          | `{ "prices": "<path>" }`, a JSON array of the intervals retained, in time order, with the members of section 6.5.4; or `{ "refused": true, "rule": "<code>" }`, as for a resolution case. |
 
 The runner validates every snapshot against its schema, then compares the
-intervals in order: `start`, `end` and `publishedAt` as instants, every other
+intervals in order: `start`, `end`, `publishedAt`, `retrievedAt` and `expiresAt` as instants, every other
 member as written. `snapshotId` is the content hash of section 10.1, so these
 cases check it too.
 

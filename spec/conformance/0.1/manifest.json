@@ -6114,6 +6114,79 @@
       }
     },
     {
+      "id": "price-selection/conflicting-forecasts-behind-publication",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "Two forecasts retrieved at the same instant differ for an hour that has a published price: the forecasts do not compete, so nothing is refused.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-own-forecast.json",
+          "price-selection/snapshot-same-instant-forecast.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-conflicting-forecasts-behind-publication.json"
+      }
+    },
+    {
+      "id": "price-selection/refused-conflicting-forecasts",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "description": "The same two forecasts without a published price: both could be retained.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-own-forecast.json",
+          "price-selection/snapshot-same-instant-forecast.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-061"
+      }
+    },
+    {
+      "id": "price-selection/refused-conflicting-forecasts-behind-unknown",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "description": "The published statement has no value, so the two forecasts compete.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-own-forecast.json",
+          "price-selection/snapshot-same-instant-forecast-unknown-hour.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-061"
+      }
+    },
+    {
+      "id": "price-selection/expired-snapshot",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "Replayed after the snapshot expired: selection still retains its price, and gives the expiry for the consumer to judge. The price without a publication time has its time of retrieval.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-expiring.json"
+        ],
+        "asOf": "2026-03-01T15:00:00+01:00"
+      },
+      "expect": {
+        "prices": "price-selection/prices-expired-snapshot.json"
+      }
+    },
+    {
       "id": "price-selection/refused-overlap-in-snapshot",
       "kind": "price-selection",
       "category": "temporal-resolution",
