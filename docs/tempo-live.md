@@ -310,8 +310,13 @@ The plan is part of the subscription: when it changes, the projection is generat
 findings of its import are not in the refresh report, so keep them from the import. Only the calendar
 of the cache is observed; a plan that reads another one is `UNSUPPORTED` with reason `CONVERSION`.
 
+Refresh is driven by a calendar. A plan that reads none, such as a flat price, would still need every
+day of its period confirmed and a publication date, so export it with `projectPlanToOcpi221` instead.
+
 Both functions call `refreshProjections`, which takes the function that generates a tariff
-(`project`) and depends on no importer or exporter. Use it directly for another output format.
+(`project`) and depends on no importer or exporter. Use it directly for another output format. The
+function receives the days of the subscription's period only, since a correction of any other day
+does not generate the projection again.
 
 ### Events
 

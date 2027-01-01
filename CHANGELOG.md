@@ -48,7 +48,7 @@
 - Keep the projections of any tariff plan current, not only those of a Gladys contract:
   `refreshPlanProjections` takes subscriptions that name a plan, its contract and an exporter, and
   `refreshProjections` takes the function that generates the tariff, for another output format.
-  `projectPlanToOcpi221` resolves and exports a plan once. `refreshTempoProjections` keeps its
+  Both need a calendar, such as Tempo; `projectPlanToOcpi221` resolves and exports any plan once. `refreshTempoProjections` keeps its
   behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
   Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
   ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).

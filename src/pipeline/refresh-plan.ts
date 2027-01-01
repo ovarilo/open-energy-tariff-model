@@ -34,7 +34,8 @@ export type RefreshPlanProjectionsInput = Omit<
 /**
  * {@link refreshProjections} for tariff plans. Only the calendar of the cache
  * is observed: a plan that needs another one has a gap, and is `UNSUPPORTED`
- * with reason `CONVERSION`.
+ * with reason `CONVERSION`. A plan without a calendar needs confirmed days all
+ * the same: project it with `projectPlanToOcpi221` instead.
  * @throws RangeError before any call on an unknown exporter format.
  */
 export async function refreshPlanProjections(

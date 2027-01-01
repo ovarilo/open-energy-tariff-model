@@ -89,8 +89,11 @@ export function tariffContentHash(tariff: ProjectedTariff): string {
 /** What a projection is generated from, besides its subscription. */
 export interface ProjectionInputs {
   /**
-   * The days of the refreshed range accepted as billing input, all `CONFIRMED`;
-   * every day of the subscription's period is among them.
+   * The days of the subscription's period and no other, all `CONFIRMED` and
+   * accepted as billing input. A correction outside the period does not
+   * generate the projection again, so the projector never sees those days.
+   * Nor does a change of `publishedAt`, `retrievedAt` or other metadata (see
+   * `dayRevision`): the tariff must not depend on them.
    */
   readonly observations: CalendarObservationSnapshot;
   /** Latest `publishedAt` of the days of the period, never the clock. */
@@ -217,7 +220,12 @@ export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221>
  * for each day changed since the last refresh, and regenerates the
  * projections whose period holds a changed day, has no published revision
  * yet, failed last time, or whose `definitionVersion`, other subscription
- * fields (see `subscriptionHash`) or trust policy (`acceptMirror`, freshness policy; see `trustPolicyHash`) changed.
+ * fields (see `subscriptionHash`) or trust policy (`acceptMirror`, freshness
+ * policy; see `trustPolicyHash`) changed.
+ *
+ * Driven by a calendar only: a projection that reads none, such as a flat
+ * price, still needs every day of its period confirmed and a `publishedAt` on
+ * one of them, or it is not published. Project such a plan directly instead.
  *
  * Revisions derive from content: a regenerated tariff is hashed without its
  * `id` (`last_updated` included, which is the latest `publishedAt` of the
@@ -426,8 +434,12 @@ function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
   const lastUpdated = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
   if (lastUpdated === undefined) return unresolved('NO_PUBLISHED_AT');
 
+  const inPeriod = new Set(days);
   const result = context.project(subscription, {
-    observations: confirmed.snapshot,
+    observations: {
+      ...confirmed.snapshot,
+      days: confirmed.snapshot.days.filter((d) => inPeriod.has(d.tariffDay)),
+    },
     lastUpdated,
   });
   const conversion = {

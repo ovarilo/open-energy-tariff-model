@@ -169,28 +169,67 @@ describe('refreshPlanProjections', () => {
   });
 });
 
-test('refreshProjections publishes whatever its projector makes, not only OCPI', async () => {
-  interface ColourList {
-    readonly id: string;
-    readonly colours: readonly (string | undefined)[];
-  }
-  const project: Projector<RefreshSubscription, ColourList> = (s, { observations }) => ({
-    status: 'LOSSLESS',
-    data: { id: s.tariffIdBase, colours: observations.days.map((d) => d.value) },
-    warnings: [],
-    unmappedFeatures: [],
-  });
-  const result = await refreshProjections({
-    ...common(new MemoryRefreshStateStore()),
-    subscriptions: [bounds],
-    project,
+/** A projection that is not OCPI: the colours it was given. */
+interface ColourList {
+  readonly id: string;
+  readonly colours: readonly (string | undefined)[];
+}
+const listColours: Projector<RefreshSubscription, ColourList> = (s, { observations }) => ({
+  status: 'LOSSLESS',
+  data: { id: s.tariffIdBase, colours: observations.days.map((d) => d.value) },
+  warnings: [],
+  unmappedFeatures: [],
+});
+
+describe('refreshProjections', () => {
+  test('publishes whatever its projector makes, not only OCPI', async () => {
+    const result = await refreshProjections({
+      ...common(new MemoryRefreshStateStore()),
+      subscriptions: [bounds],
+      project: listColours,
+    });
+
+    expect(result.projections[0]?.tariff?.colours).toEqual(['RED', 'RED', 'WHITE']);
+    expect(result.projections[0]?.tariff?.id).toMatch(/^syn-tempo-[0-9a-f]{12}$/);
+    expect(result.events.at(-1)).toMatchObject({
+      type: 'projection.updated',
+      source: { id: 'test' },
+      occurredAt: '2026-03-31T09:40:00Z',
+    });
   });
 
-  expect(result.projections[0]?.tariff?.colours).toEqual(['RED', 'RED', 'WHITE']);
-  expect(result.projections[0]?.tariff?.id).toMatch(/^syn-tempo-[0-9a-f]{12}$/);
-  expect(result.events.at(-1)).toMatchObject({
-    type: 'projection.updated',
-    source: { id: 'test' },
-    occurredAt: '2026-03-31T09:40:00Z',
+  test('a projector sees only the days whose correction generates its projection again', async () => {
+    const state = new MemoryRefreshStateStore();
+    const middle = {
+      ...bounds,
+      period: { fromTariffDay: '2026-03-31', toTariffDay: '2026-04-01' },
+    };
+    const refresh = async (definitionVersion: string, days?: Record<string, DaySpec>) => {
+      const result = await refreshProjections({
+        ...common(state, days),
+        subscriptions: [{ ...middle, definitionVersion }],
+        project: listColours,
+      });
+      await result.commit();
+      return result;
+    };
+
+    const first = await refresh('1');
+    expect(first.projections[0]?.tariff?.colours).toEqual(['RED']);
+
+    // Days of the range on both sides of the period are corrected.
+    const outside = { '2026-03-30': { value: 'BLUE' }, '2026-04-01': { value: 'BLUE' } };
+    const second = await refresh('1', outside);
+    expect(types(second.events)).toEqual(['calendar.updated', 'calendar.updated']);
+    expect(second.projections[0]?.status).toBe('UNCHANGED');
+
+    // Generated again for another reason, the content is still the recorded one.
+    const third = await refresh('2', outside);
+    expect(types(third.events)).toEqual(['tariff.version.published']);
+    expect(third.projections[0]).toMatchObject({
+      status: 'UNCHANGED',
+      tariffId: first.projections[0]?.tariffId,
+      tariff: { colours: ['RED'] },
+    });
   });
 });
