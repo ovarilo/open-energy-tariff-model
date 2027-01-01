@@ -174,7 +174,9 @@ describe('ETP-SEM-003 UNKNOWN_TIME_ZONE', () => {
           s.timeZone = timeZone;
         }),
       };
-      expect(validatePivotSemantics(input, consumer)).toEqual([]);
+      // The bounds of the schedule stay in Paris, which ETP-SEM-080 reports.
+      const codes = validatePivotSemantics(input, consumer).map(({ code }) => code);
+      expect(codes.filter((code) => code !== 'ETP-SEM-080')).toEqual([]);
     }
   });
 

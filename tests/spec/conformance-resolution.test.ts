@@ -12,7 +12,9 @@ import {
   SEMANTIC_RULE_CODES,
   type SemanticRuleCode,
   toConversionReport,
+  SPEC_VERSION,
   validatePivotDocument,
+  validatePivotSemantics,
 } from '../../src/index.ts';
 import { pivotContext } from '../support/conformance.ts';
 import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
@@ -34,6 +36,8 @@ interface ResolutionCase {
     | { readonly schedule: string }
     | { readonly refused: true; readonly rule: SemanticRuleCode };
 }
+
+const consumer = { implementedSpecVersion: SPEC_VERSION, implementedExtensions: [] } as const;
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
   readonly cases: readonly { readonly kind: string }[];
@@ -123,7 +127,10 @@ describe('pivot v0.1 resolution conformance manifest', () => {
     const judged = runCase(c, pivotContext);
     expect(judged.passed, judged.reason).toBe(true);
     // Reference only, stricter: the schedule as produced, gap details included.
-    if ('schedule' in c.expect)
-      expect(judged.actual).toEqual(load('resolved-schedule', c.expect.schedule));
+    if ('schedule' in c.expect) {
+      const schedule = load('resolved-schedule', c.expect.schedule);
+      expect(judged.actual).toEqual(schedule);
+      expect(validatePivotSemantics({ schedule }, consumer)).toEqual([]);
+    }
   });
 });
