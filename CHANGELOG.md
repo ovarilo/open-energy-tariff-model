@@ -75,6 +75,11 @@
 
 ### Added
 
+- Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
+  tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
+  change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
+  [#189](https://github.com/ovarilo/open-energy-tariff-model/issues/189)).
+
 - Validate documents for the days they are used: `validatePivotSemantics` takes a `usagePeriod` and then
   checks the subscribed power against the versions effective during it only, with the rule of
   `resolvePlan`, and ignores the conflicting or undeclared observations of other days. Without a period

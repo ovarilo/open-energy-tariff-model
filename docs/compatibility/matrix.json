@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 60,
-        "passed": 60
+        "total": 61,
+        "passed": 61
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 485,
-        "passed": 485
+        "total": 489,
+        "passed": 489
       }
     }
   ],
@@ -1993,6 +1993,10 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/dk-dynamic-clock-goes-back",
+            "resolution/dk-dynamic-four-parties",
+            "resolution/dk-dynamic-missing-charges",
+            "resolution/dk-dynamic-missing-charges-planning",
             "resolution/indexed-clock-goes-back",
             "resolution/indexed-clock-goes-forward",
             "resolution/indexed-corrected-value",
@@ -3252,7 +3256,9 @@
             "resolution/composed-dk-hourly-network",
             "resolution/composed-fr-supply-network-levies",
             "resolution/composed-missing-version",
-            "resolution/composed-subscription-only-plan"
+            "resolution/composed-subscription-only-plan",
+            "resolution/dk-dynamic-four-parties",
+            "resolution/dk-dynamic-missing-charges"
           ]
         }
       }
@@ -5267,6 +5273,7 @@
         "exporter/ocpi-2.2.1": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
+            "export/dk-dynamic",
             "export/stated-vat-rate",
             "export/vat-rate-mixed"
           ]
