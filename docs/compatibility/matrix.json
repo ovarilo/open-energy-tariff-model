@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 12,
-        "passed": 12
+        "total": 14,
+        "passed": 14
       }
     },
     {
@@ -1184,8 +1184,10 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/default-hours"
+          ]
         },
         "importer/tariff-core": {
           "status": "NOT_EVALUATED",

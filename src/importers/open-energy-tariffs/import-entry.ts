@@ -14,6 +14,7 @@ import {
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
 import { decimalFromJsonNumber } from '../../domain/json-number.ts';
+import { contextConflict } from '../../domain/stated-context.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import {
   LICENCE_NOT_STATED,
@@ -29,6 +30,7 @@ import {
   DAYS_OF_WEEK,
   type CalendarReference,
   type ComponentGroup,
+  type ContractTimeBand,
   type CustomerType,
   type DayOfWeek,
   type EnergyDimension,
@@ -67,16 +69,16 @@ const ALWAYS_FROM: LocalDate = '0001-01-01';
 
 export interface OpenEnergyTariffsImportOptions {
   /**
-   * Whether the rates include taxes, for an entry that does not say: its own
-   * `meta.taxBasis` wins. Without either the import is `UNSUPPORTED`; read from
-   * here, it is a `PRICE_BASIS_FROM_CALLER` assumption that does not lower the
-   * status (ADR 0004).
+   * Whether the rates include taxes. Needed only for an entry without
+   * `meta.taxBasis`, where it is a `PRICE_BASIS_FROM_CALLER` assumption that
+   * does not lower the status; without either the import is `UNSUPPORTED`. One
+   * that contradicts the entry is refused, `PRICE_BASIS_CONFLICT` (ADR 0004).
    */
   readonly priceBasis?: PriceBasis;
   /**
    * The parsed `providers/<CC>/<slug>.json` that the entry's `meta.providerId`
    * names: the company behind the retailer and the mix of everything it sells.
-   * The entry holds only its id.
+   * The entry holds only its id. Read it at the same `revision` as the entry.
    */
   readonly providerRecord?: unknown;
   /** Commit SHA of the catalogue the entry was read from. */
@@ -241,7 +243,6 @@ const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
   'EQUAL_BOUNDS_WHOLE_DAY',
   'SEASON_END_MONTH_INCLUDED',
-  'SCHEDULE_IS_DEFAULT',
 ]);
 
 function fail(
@@ -364,7 +365,7 @@ function importOrFail(
 
   checkCallerMetadata(options);
   const planProvider = providerOf(provider, meta.providerId, options.providerRecord);
-  const energyMixes = energyMixesOf(meta.energyMixes, '/meta/energyMixes', meta.sourceUrl);
+  const energyMixes = energyMixesOf(meta.energyMixes, '/meta/energyMixes', 'plan', meta.sourceUrl);
 
   const kind = tariff.kind;
   if (kind !== 'flat' && kind !== 'tou' && kind !== 'daytype') {
@@ -469,8 +470,8 @@ function importOrFail(
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
   };
-  // An assumption that sets a price makes it PARTIAL (§12.3): equal bounds
-  // paint a whole day, and default hours are not those of the customer.
+  // An assumption that sets a price makes it PARTIAL (§12.3), such as equal
+  // bounds read as a whole day.
   const pricedAssumption = warnings.some((w) => PRICE_SETTING_ASSUMPTIONS.has(w.code));
   const isPartial = unmapped.length > 0 || pricedAssumption || warnings.some(marksLoss);
   return withClassifiedWarnings(
@@ -479,10 +480,13 @@ function importOrFail(
   );
 }
 
-/** The entry's own tax basis, or the caller's when the entry states none. */
+/**
+ * The tax basis of the entry, or the caller's when the entry states none. When
+ * both state one they must agree: neither silently wins (ADR 0004).
+ */
 function priceBasisOf(
   taxBasis: unknown,
-  fallback: PriceBasis | undefined,
+  supplied: PriceBasis | undefined,
 ): { readonly priceBasis: PriceBasis; readonly fromCaller: boolean } {
   if (taxBasis === 'mixed') {
     fail(
@@ -493,10 +497,17 @@ function priceBasisOf(
   }
   if (taxBasis !== undefined) {
     const stated = TAX_BASIS.get(taxBasis);
-    if (stated !== undefined) return { priceBasis: stated, fromCaller: false };
-    fail(MALFORMED, '/meta/taxBasis', `Unknown meta.taxBasis ${JSON.stringify(taxBasis)}.`);
+    if (stated === undefined) {
+      fail(MALFORMED, '/meta/taxBasis', `Unknown meta.taxBasis ${JSON.stringify(taxBasis)}.`);
+    }
+    if (supplied !== undefined && supplied !== stated) {
+      throw new UnsupportedInput(
+        contextConflict('priceBasis', stated, String(supplied), '/meta/taxBasis'),
+      );
+    }
+    return { priceBasis: stated, fromCaller: false };
   }
-  if (fallback === undefined || !PRICE_BASES.includes(fallback)) {
+  if (supplied === undefined || !PRICE_BASES.includes(supplied)) {
     fail(
       ['PRICE_BASIS_NOT_STATED', 'MISSING_DATA'],
       '',
@@ -504,7 +515,7 @@ function priceBasisOf(
         '(options.priceBasis).',
     );
   }
-  return { priceBasis: fallback, fromCaller: true };
+  return { priceBasis: supplied, fromCaller: true };
 }
 
 /** Upstream provider ids, `fr-edf` for `providers/FR/edf.json`. */
@@ -512,6 +523,18 @@ const PROVIDER_ID = /^[a-z]{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
 /** The two halves of an official identifier, as common.schema.json has them. */
 const IDENTIFIER_SCHEME = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/;
 const IDENTIFIER_VALUE = /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
+/** The registers whose numbers provider.schema.json checks. */
+const REGISTER_VALUE: ReadonlyMap<string, RegExp> = new Map([
+  ['FR-SIREN', /^\d{9}$/],
+  ['AU-ABN', /^\d{11}$/],
+  ['CH-UID', /^CHE\d{9}$/],
+  ['DK-CVR', /^\d{8}$/],
+  ['US-EIA', /^\d{1,5}$/],
+  ['GLN', /^\d{13}$/],
+  ['LEI', /^[A-Z0-9]{18}\d{2}$/],
+]);
+/** Years a mix may be of, in both upstream schemas. */
+const MIX_YEARS = { first: 2000, last: 2100 } as const;
 
 /**
  * The supplier of the entry, completed by its record. `name` stays the one the
@@ -544,7 +567,7 @@ function providerOf(name: string, id: unknown, providerRecord: unknown): TariffP
     const address = (field: 'website' | 'logo') =>
       source[field] === undefined ? {} : { [field]: webAddress(source[field], `/${field}`) };
     const identifiers = identifiersOf(source.identifiers);
-    const energyMixes = energyMixesOf(source.energyMixes, '/energyMixes');
+    const energyMixes = energyMixesOf(source.energyMixes, '/energyMixes', 'provider');
     return {
       ...provider,
       ...(source.legalName === undefined ? {} : { legalName: text(source, 'legalName', '') }),
@@ -573,9 +596,10 @@ function identifiersOf(value: unknown): readonly OrganizationIdentifier[] | unde
     if (
       !IDENTIFIER_SCHEME.test(identifier.scheme) ||
       !IDENTIFIER_VALUE.test(identifier.value) ||
+      REGISTER_VALUE.get(identifier.scheme)?.test(identifier.value) === false ||
       seen.has(key)
     ) {
-      fail(MALFORMED, path, `${key} is repeated, or not a scheme and a value without spaces.`);
+      fail(MALFORMED, path, `${key} is repeated, or not a scheme and a number of that register.`);
     }
     seen.add(key);
     return identifier;
@@ -585,13 +609,14 @@ function identifiersOf(value: unknown): readonly OrganizationIdentifier[] | unde
 }
 
 /**
- * The mixes of a plan, or of a provider record, in the same upstream shape
- * (§4.8). `source` is the address a mix of a plan is read from when it names
- * none: upstream leaves it out when it is `meta.sourceUrl`.
+ * The mixes of a plan, or of a provider record (§4.8). Upstream requires the
+ * year and the address of that of a provider, and of a plan neither: `source`
+ * is then the address, which upstream leaves out when it is `meta.sourceUrl`.
  */
 function energyMixesOf(
   value: unknown,
   path: string,
+  of: 'plan' | 'provider',
   source?: unknown,
 ): readonly SupplierEnergyMix[] | undefined {
   if (value === undefined) return undefined;
@@ -609,11 +634,20 @@ function energyMixesOf(
       );
     }
     years.add(year);
-    if (
-      year !== undefined &&
-      !(typeof year === 'number' && Number.isInteger(year) && year >= 1000 && year <= 9999)
-    ) {
-      fail(MALFORMED, `${at}/year`, `${JSON.stringify(year)} is not a year.`);
+    const isYear =
+      typeof year === 'number' &&
+      Number.isInteger(year) &&
+      year >= MIX_YEARS.first &&
+      year <= MIX_YEARS.last;
+    if (!isYear && (year !== undefined || of === 'provider')) {
+      fail(
+        MALFORMED,
+        `${at}/year`,
+        `${JSON.stringify(year) ?? 'None'} is not a year from ${MIX_YEARS.first} to ${MIX_YEARS.last}.`,
+      );
+    }
+    if (of === 'provider' && mix.sourceUrl === undefined) {
+      fail(MALFORMED, `${at}/sourceUrl`, 'The mix of a provider names no source.');
     }
     const uri =
       mix.sourceUrl === undefined ? defaultUri : webAddress(mix.sourceUrl, `${at}/sourceUrl`);
@@ -847,16 +881,6 @@ function energyGroup(
       `A ${kind} entry also carries a flat rate.`,
     );
   }
-  if (scheduleIsDefault === true) {
-    warnings.push({
-      code: 'SCHEDULE_IS_DEFAULT',
-      category: 'ASSUMPTION',
-      path: `${side.path}/schedule`,
-      detail:
-        'The entry says that its hours are a default: those of a customer depend on the ' +
-        'connection, and may price the same hour otherwise.',
-    });
-  }
   const bands = parseBands(side, structure.bands, seasonMonths(seasons));
   const seasonal = [...bands.values()].findIndex((band) => band.seasonRates.length > 0);
   if (seasonal !== -1) {
@@ -879,14 +903,84 @@ function energyGroup(
   }
   const calendar =
     kind === 'daytype' ? calendarOfSchedule(side, structure.schedule, calendars) : undefined;
+  const elements =
+    scheduleIsDefault === true
+      ? contractBandElements(side, kind, structure, bands, warnings)
+      : scheduleElements(side, structure.schedule, bands, calendar, warnings);
   return {
-    group: {
-      id: side.groupId,
-      composition: 'EXCLUSIVE',
-      elements: scheduleElements(side, structure.schedule, bands, calendar, warnings),
-    },
+    group: { id: side.groupId, composition: 'EXCLUSIVE', elements },
     ...(calendar === undefined ? {} : { calendar }),
   };
+}
+
+/** Upstream band roles that are the two contract bands of §4.6. */
+const CONTRACT_BAND: ReadonlyMap<unknown, ContractTimeBand> = new Map([
+  ['peak', 'PEAK'],
+  ['offpeak', 'OFF_PEAK'],
+]);
+
+/**
+ * The elements of a schedule whose hours are a default, not those of the
+ * customer. Written as time windows they would price a customer with other
+ * hours wrongly, and nothing in the plan would tell. Each price is therefore
+ * that of a contract band (§4.6): without the off-peak windows of a contract,
+ * the plan resolves to gaps. The default hours travel in the extension.
+ *
+ * A contract has one list of windows, the same every day, so only one peak and
+ * one off-peak band that share every day can be written so; others are refused.
+ */
+function contractBandElements(
+  side: Side,
+  kind: 'tou' | 'daytype',
+  structure: Record<string, unknown>,
+  bands: ReadonlyMap<string, Band>,
+  warnings: ConversionFinding[],
+): TariffElement[] {
+  const path = `${side.path}/schedule`;
+  const refuse = (detail: string) =>
+    fail(
+      ['DEFAULT_SCHEDULE_NOT_MAPPED', 'UNSUPPORTED_FEATURE'],
+      path,
+      `The hours are a default, not those of the customer, and ${detail}`,
+    );
+  if (kind === 'daytype') refuse('they depend on a day calendar.');
+  const roles = new Map(
+    (structure.bands as Record<string, unknown>[]).map(({ id, role }) => [
+      id,
+      CONTRACT_BAND.get(role),
+    ]),
+  );
+  const own: ConversionFinding[] = [];
+  const contractBands = new Map<ContractTimeBand, Band>();
+  const painted = paintSchedule(side, structure.schedule, bands, undefined, own);
+  for (const { band, days } of painted) {
+    const contractBand = roles.get(band.id) as ContractTimeBand | undefined;
+    if (contractBand === undefined) {
+      return refuse(`band ${band.id} has neither the role peak nor offpeak.`);
+    }
+    if (days.length < 7 || contractBands.has(contractBand)) {
+      refuse('a contract states one list of off-peak windows, the same every day.');
+    }
+    contractBands.set(contractBand, band);
+  }
+  if (contractBands.size < 2 || own.length > 0) {
+    refuse('they are not one peak and one off-peak band that share the whole day.');
+  }
+  warnings.push({
+    code: 'CONTRACT_TIME_BANDS',
+    category: 'ASSUMPTION',
+    path,
+    detail:
+      'The entry says that its hours are a default: those of a customer depend on the delivery ' +
+      'point; supply them with Contract.parameters.offPeakWindows.',
+  });
+  return [...contractBands].flatMap(([contractTimeBand, band]) =>
+    bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => ({
+      id: [side.prefix, band.id, season].filter((part) => part !== undefined).join('-'),
+      conditions: { ...(yearlyPeriods === undefined ? {} : { yearlyPeriods }), contractTimeBand },
+      priceComponents: [{ dimension: side.dimension, price: side.price(price) }],
+    })),
+  );
 }
 
 /**
@@ -1060,7 +1154,7 @@ interface PaintedBand {
 }
 
 /**
- * One element per (band, calendar value, window set): a band's windows are merged day by
+ * One painted element per (band, calendar value, window set): a band's windows are merged day by
  * day, so one band listed under day sets that intersect is one price over
  * the union of its windows (#144), then the days whose merged windows are
  * identical share an element. Elements follow the first schedule interval
@@ -1069,13 +1163,13 @@ interface PaintedBand {
  * interval listing several calendar values gives one element per value; one
  * without `dayType` gives an element without a calendar condition.
  */
-function scheduleElements(
+function paintSchedule(
   side: Side,
   value: unknown,
   bands: ReadonlyMap<string, Band>,
   calendar: Calendar | undefined,
   warnings: ConversionFinding[],
-): TariffElement[] {
+): PaintedElement[] {
   if (!Array.isArray(value) || value.length === 0) {
     fail(MALFORMED, `${side.path}/schedule`, 'A banded entry needs a non-empty schedule.');
   }
@@ -1136,6 +1230,18 @@ function scheduleElements(
 
   const elements = regroup(painted.values());
   checkCoverage(side, elements, calendar, warnings);
+  return elements;
+}
+
+/** The elements of a schedule: each painted one, at each of its prices over the year. */
+function scheduleElements(
+  side: Side,
+  value: unknown,
+  bands: ReadonlyMap<string, Band>,
+  calendar: Calendar | undefined,
+  warnings: ConversionFinding[],
+): TariffElement[] {
+  const elements = paintSchedule(side, value, bands, calendar, warnings);
   if (calendar !== undefined && elements.some((e) => e.value === undefined)) {
     warnings.push({
       code: 'UNCONDITIONAL_PRICE_NEEDS_CALENDAR',
@@ -1605,6 +1711,12 @@ function provenance(
       ...(meta.verified === true
         ? []
         : ['Upstream marks these rates as not verified against an authoritative source.']),
+      ...(options.providerRecord === undefined
+        ? []
+        : [
+            `The provider's details and energy mix come from the record ${String(meta.providerId)} ` +
+              'of the same catalogue, which states no licence; the licence here is that of the entry.',
+          ]),
     ],
   };
 }
@@ -1761,6 +1873,10 @@ function extension(
     ...(structure.bands === undefined ? {} : { importBands: structure.bands }),
     ...(isRecord(tariff.export) && tariff.export.bands !== undefined
       ? { exportBands: tariff.export.bands }
+      : {}),
+    ...(structure.scheduleIsDefault === true ? { defaultImportSchedule: structure.schedule } : {}),
+    ...(isRecord(tariff.export) && tariff.export.scheduleIsDefault === true
+      ? { defaultExportSchedule: tariff.export.schedule }
       : {}),
     ...(seasons === undefined ? {} : { seasons }),
     ...(tariff.calendars === undefined ? {} : { calendars: tariff.calendars }),

@@ -46,8 +46,9 @@
   An option that contradicts them, prices with different rates and a rate OCPI cannot hold exactly
   are refused
   ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
-- Read the tax basis that an open-energy-tariffs entry now states: it wins over the `priceBasis`
-  option, which is only needed for the entries that state none. A `mixed` basis is refused
+- Read the tax basis that an open-energy-tariffs entry now states. The `priceBasis` option is only
+  needed for the entries that state none, and one that contradicts the entry is refused,
+  `PRICE_BASIS_CONFLICT`, as ADR 0004 says
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ### Added
@@ -250,8 +251,9 @@
 
 - Import open-energy-tariffs entries again: the catalogue gained `providerId`, `customerType`,
   `taxBasis`, `energyMixes`, `sourceSha256`, `scheduleIsDefault` and `history`, and every entry with
-  one of them was refused, 18,336 of 18,395 on 2027-01-01. Default hours and earlier prices, which a
-  plan cannot carry yet, make the import `PARTIAL`
+  one of them was refused, 18,336 of 18,395 on 2027-01-01. Hours that an entry
+  marks as a default become contract bands, which need the customer's own off-peak hours. Earlier
+  prices, which the importer does not map yet, make the import `PARTIAL`
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ## [0.1.0-alpha.2] - 2026-12-21

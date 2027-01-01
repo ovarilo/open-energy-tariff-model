@@ -24,12 +24,12 @@ the SDK (`packages/sdk-js/cost.mjs`, `daytype.mjs`, `index.mjs`).
 
 ## Inputs besides the entry
 
-| Option               | Req.                         | Rule                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priceBasis`         | if `meta.taxBasis` is absent | Whether rates include taxes, for an entry that does not say. The entry's own `meta.taxBasis` wins. Without either the result is `UNSUPPORTED`, `MISSING_DATA` `PRICE_BASIS_NOT_STATED`. Read from the option, an `ASSUMPTION` `PRICE_BASIS_FROM_CALLER` records it; the caller states the basis, so it does not lower the status ([ADR 0004](../adr/0004-importer-policy-for-unstated-context.md)). |
-| `providerRecord`     | no                           | The parsed `providers/<CC>/<slug>.json` that `meta.providerId` names: the company and the mix of everything it sells. A record of another provider, or one that breaks the upstream schema, is refused: `UNSUPPORTED`, `UNMAPPED_FIELD` `INVALID_IMPORT_OPTION`.                                                                                                                                    |
-| `revision`           | no                           | Catalogue commit SHA; goes to `provenance.notes` and, through `openEnergyTariffsReportSource(entry, revision)`, to the report's `source.revision`.                                                                                                                                                                                                                                                  |
-| `uri`, `retrievedAt` | no                           | Copied to `provenance`. A `uri` that is not an absolute URI, a `retrievedAt` that is not an RFC 3339 date-time with an offset, or an empty `revision` is refused: `UNSUPPORTED`, `UNMAPPED_FIELD` `INVALID_IMPORT_OPTION`.                                                                                                                                                                          |
+| Option               | Req.                         | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priceBasis`         | if `meta.taxBasis` is absent | Whether rates include taxes. Without either the result is `UNSUPPORTED`, `MISSING_DATA` `PRICE_BASIS_NOT_STATED`. Read from the option, an `ASSUMPTION` `PRICE_BASIS_FROM_CALLER` records it, which does not lower the status. An option that contradicts the entry is refused, `MISSING_DATA` `PRICE_BASIS_CONFLICT` ([ADR 0004](../adr/0004-importer-policy-for-unstated-context.md)): to import the whole catalogue, pass it only for the entries without `meta.taxBasis`. |
+| `providerRecord`     | no                           | The parsed `providers/<CC>/<slug>.json` that `meta.providerId` names: the company and the mix of everything it sells. Read it at the same `revision` as the entry. A record of another provider, or one that breaks the upstream schema, is refused: `UNSUPPORTED`, `UNMAPPED_FIELD` `INVALID_IMPORT_OPTION`.                                                                                                                                                                 |
+| `revision`           | no                           | Catalogue commit SHA; goes to `provenance.notes` and, through `openEnergyTariffsReportSource(entry, revision)`, to the report's `source.revision`.                                                                                                                                                                                                                                                                                                                            |
+| `uri`, `retrievedAt` | no                           | Copied to `provenance`. A `uri` that is not an absolute URI, a `retrievedAt` that is not an RFC 3339 date-time with an offset, or an empty `revision` is refused: `UNSUPPORTED`, `UNMAPPED_FIELD` `INVALID_IMPORT_OPTION`.                                                                                                                                                                                                                                                    |
 
 ## Field mapping
 
@@ -81,8 +81,17 @@ A plan and a provider record write a mix in the same way, and the two stay apart
   which upstream says it stands for, when that is a web address.
 - Neither format has a green flag, and a share of 100 % is not one: no
   `greenDeclaration` is written ([green claims](../green-claims.md)).
-- A year or a source listed twice, or a share above 100, is `MALFORMED_FIELD`,
-  `UNSUPPORTED`.
+- Years go from 2000 to 2100. The mix of a provider needs its `year` and its
+  `sourceUrl`, as upstream; that of a plan may leave both out.
+- A year or a source listed twice, or a share above 100, is refused: in an entry
+  `MALFORMED_FIELD`, in a record `INVALID_IMPORT_OPTION`.
+
+**Version and licence of a record.** `meta.license` and `provenance.licence`
+cover the entry, not the record nor the supplier's report behind a mix, for
+which upstream states no licence. A note of the plan's `provenance` says so and
+names the record. A record has no version of its own: callers must read it at
+the commit of the entry, which `revision` names for both, and each mix keeps
+the address of its report in `uri`.
 
 ### Prices
 
@@ -121,8 +130,15 @@ number it receives.
   last interval win). None occurs at the pin.
 - An interval naming an unknown band: `UNKNOWN_BAND`, `UNSUPPORTED`.
 - `scheduleIsDefault: true`: the hours are a default, such as the off-peak hours
-  of a French offer, which depend on the connection. They are kept with the
-  `ASSUMPTION` `SCHEDULE_IS_DEFAULT` and status `PARTIAL`.
+  of a French offer, which depend on the connection. As time windows they would
+  pass for those of the customer, so each price takes a `contractTimeBand`
+  instead (RFC §4.6), by the band's `role`, with the `ASSUMPTION`
+  `CONTRACT_TIME_BANDS`. The plan has no price until a contract gives its
+  `offPeakWindows`. The default hours stay in the extension, as
+  `defaultImportSchedule` or `defaultExportSchedule`, for display or as a first
+  value the customer confirms. Only one `peak` and one `offpeak` band that share
+  every day can be written so; anything else is `DEFAULT_SCHEDULE_NOT_MAPPED`,
+  `UNSUPPORTED`, or the loss of the export side alone when the default is there.
 
 ### Day calendars
 
@@ -205,7 +221,7 @@ never lowers the status of an `other` entry.
 | Tax basis                                                     | LOSSLESS, with ASSUMPTION when it is the caller's; `mixed` or none UNSUPPORTED | all                |
 | Mix of a plan                                                 | LOSSLESS                                                                       | 20                 |
 | Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                      | 18,336             |
-| Default hours (`scheduleIsDefault`)                           | PARTIAL (ASSUMPTION)                                                           | 8                  |
+| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                 | 8                  |
 | Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                    | 0                  |
 
 The status column describes each feature on its own. A tax basis that comes from
@@ -214,12 +230,12 @@ the caller, like every caller-stated context, never lowers a status on its own
 an entry whose other features are all carried is `LOSSLESS`.
 
 `bun run test:open-energy-tariffs-release` imports the whole catalogue of a
-local clone with `priceBasis: TAX_INCLUDED`. It asserts that every plan is
+local clone, with `priceBasis: TAX_INCLUDED` for the entries that state no basis. It asserts that every plan is
 schema- and semantically valid and that every refusal is a documented one, and
 prints the status and finding counts of the run.
 Each entry is imported with the record of its provider.
-At the pin it asserts the measured counts: 18,395 entries, 6,975 `LOSSLESS`,
-11,385 `PARTIAL` and 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`). No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+At the pin it asserts the measured counts: 18,395 entries, 6,983 `LOSSLESS`,
+11,377 `PARTIAL` and 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`). No entry at the pin hits `TIME_ZONE_UNKNOWN`,
 `CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
 the 1e±30 range.
 

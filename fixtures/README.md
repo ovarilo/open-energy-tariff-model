@@ -263,8 +263,8 @@ files; they check the SHA-256 first and transform the data in memory only.
   conversion report, every plan is schema- and semantically valid, and every
   refusal is a documented one. It also checks the eight EDF Tempo entries one by
   one, prices included. It prints the status and finding counts of the run
-  and asserts those measured at the pin: 18,395 entries, 6,975 `LOSSLESS`,
-  11,385 `PARTIAL`, 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`).
+  and asserts those measured at the pin: 18,395 entries, 6,983 `LOSSLESS`,
+  11,377 `PARTIAL`, 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`).
 
 ### Boncourant household file (`bun run test:boncourant-release`)
 

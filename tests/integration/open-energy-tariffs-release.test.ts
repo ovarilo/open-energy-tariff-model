@@ -58,6 +58,12 @@ function entries(directory: string): string[] {
     .map((name) => join(directory, name));
 }
 
+/** A basis for the entries that state none: one that contradicts an entry is refused. */
+function statedBasis(entry: unknown): { priceBasis?: 'TAX_INCLUDED' } {
+  const { taxBasis } = (entry as { meta: { taxBasis?: string } }).meta;
+  return taxBasis === undefined ? { priceBasis: 'TAX_INCLUDED' } : {};
+}
+
 /** The record an entry names, or nothing when it names none. */
 function providerRecord(entry: unknown): { providerRecord?: unknown } {
   const id = (entry as { meta: { providerId?: string } }).meta.providerId;
@@ -81,7 +87,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     for (const file of files) {
       const entry: unknown = JSON.parse(readFileSync(file, 'utf8'));
       const result = importOpenEnergyTariffsEntry(entry, {
-        priceBasis: 'TAX_INCLUDED',
+        ...statedBasis(entry),
         ...providerRecord(entry),
       });
       const report = toConversionReport(result, openEnergyTariffsReportSource(entry));
@@ -112,7 +118,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
       entries: 18_395,
-      statuses: { LOSSLESS: 6_975, PARTIAL: 11_385, UNSUPPORTED: 35 },
+      statuses: { LOSSLESS: 6_983, PARTIAL: 11_377, UNSUPPORTED: 35 },
       refusals: { TIME_ZONE_NOT_STATED: 35 },
       // Plans per linter rule (docs/lint.md).
       lint: {},
@@ -125,7 +131,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     const results = files
       .map((file) => JSON.parse(readFileSync(file, 'utf8')) as { tariff: { kind: string } })
       .filter((entry) => entry.tariff.kind === 'daytype')
-      .map((entry) => importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_INCLUDED' }));
+      .map((entry) => importOpenEnergyTariffsEntry(entry, statedBasis(entry)));
     expect(results.map((r) => r.data?.id).sort()).toEqual(Object.keys(TEMPO_SUPPLY).sort());
     for (const { status, data } of results) {
       const plan = data!;

@@ -70,7 +70,10 @@
     "format": "open-energy-tariffs/v1",
     "sourceId": "conf-oet-energy-mix",
     "licence": "CC0-1.0",
-    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+    "notes": [
+      "Upstream marks these rates as not verified against an authoritative source.",
+      "The provider's details and energy mix come from the record fr-conformance-energy of the same catalogue, which states no licence; the licence here is that of the entry."
+    ]
   },
   "extensions": {
     "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {

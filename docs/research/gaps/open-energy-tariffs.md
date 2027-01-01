@@ -113,7 +113,7 @@ shows its shape.
 national default 22:00–06:00 because the real windows are per delivery point.
 The entry does not mark them as a default, so the importer maps fixed windows,
 where the Gladys import of the same offer uses `contractTimeBand`. Since 2026-12-30 an entry
-can say so with `scheduleIsDefault`, which makes the import `PARTIAL`.
+can say so with `scheduleIsDefault`, and the importer then uses `contractTimeBand` too.
 
 ## Source data and licences
 

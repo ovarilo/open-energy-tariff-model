@@ -20,6 +20,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/tempo-daytype"]
     },
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/default-hours"]
+    },
     "conversion-report": {
       "status": "SUPPORTED",
       "evidence": ["conversion/schedule-hole"]
