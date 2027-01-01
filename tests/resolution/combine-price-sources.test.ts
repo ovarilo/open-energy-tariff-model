@@ -39,20 +39,38 @@ function snapshot(
 
 function combine(
   snapshots: readonly PriceIndexSnapshot[],
-  options: { onConflict?: 'EXCLUDE' | 'PREFER_RANK'; asOf?: string } = {},
+  options: {
+    onConflict?: 'EXCLUDE' | 'PREFER_RANK';
+    asOf?: string;
+    maxForecastAgeSeconds?: number;
+  } = {},
 ) {
-  const { onConflict = 'EXCLUDE', asOf } = options;
+  const { onConflict = 'EXCLUDE', ...rest } = options;
   const ranking = ['first', 'second', 'third'];
   const result = combinePriceSources(snapshots, {
     ranking,
     onConflict,
-    ...(asOf === undefined ? {} : { asOf }),
+    ...rest,
   });
   if (!result.ok) throw new Error(result.detail);
   return {
     prices: result.prices.map((p) => [p.sourceId, p.status, p.value]),
     conflicts: result.conflicts.map((c) => c.statements.map((s) => s.sourceId)),
   };
+}
+
+/** The source retained in each conflict, and why. */
+function settlements(
+  snapshots: readonly PriceIndexSnapshot[],
+  options: { onConflict?: 'EXCLUDE' | 'PREFER_RANK'; asOf: string },
+) {
+  const result = combinePriceSources(snapshots, {
+    ranking: ['first', 'second', 'third'],
+    onConflict: 'EXCLUDE',
+    ...options,
+  });
+  if (!result.ok) throw new Error(result.detail);
+  return result.conflicts.map((c) => [c.retainedSourceId, c.settledBy]);
 }
 
 // The other rules are checked by the price-selection conformance cases.
@@ -116,7 +134,7 @@ describe('combinePriceSources', () => {
     expect(at('2026-03-02T00:00:00Z')).toEqual([['first', 'CONFIRMED', '60']]);
   });
 
-  test('an expired provisional price is still preferred to a forecast', () => {
+  test('an expired provisional price gives way to a forecast that is not', () => {
     const snapshots = [
       snapshot('first', forecast('55')),
       snapshot(
@@ -126,8 +144,80 @@ describe('combinePriceSources', () => {
       ),
     ];
     expect(combine(snapshots, { asOf: '2026-03-01T14:00:00Z' }).prices).toEqual([
+      ['first', 'FORECAST', '55'],
+    ]);
+    expect(combine(snapshots, { asOf: '2026-03-01T13:00:00Z' }).prices).toEqual([
       ['second', 'PROVISIONAL', '58'],
     ]);
+  });
+
+  test('a stale price vetoes no current one, but current ones still conflict', () => {
+    const stale = snapshot('first', confirmed('60'), { expiresAt: '2026-03-01T13:00:00Z' });
+    const asOf = '2026-03-01T14:00:00Z';
+    const second = snapshot('second', confirmed('61'));
+    expect(settlements([stale, second], { asOf })).toEqual([['second', 'FRESHNESS']]);
+    const third = snapshot('third', confirmed('62'));
+    expect(settlements([stale, second, third], { asOf })).toEqual([[undefined, undefined]]);
+    expect(settlements([stale, second, third], { asOf, onConflict: 'PREFER_RANK' })).toEqual([
+      ['second', 'RANK'],
+    ]);
+  });
+
+  test('stale prices that differ are no conflict, and a forecast is used instead', () => {
+    const expiresAt = '2026-03-01T13:00:00Z';
+    const snapshots = [
+      snapshot('first', confirmed('60'), { expiresAt }),
+      snapshot('second', confirmed('61'), { expiresAt }),
+    ];
+    const asOf = '2026-03-01T14:00:00Z';
+    expect(combine(snapshots, { asOf })).toEqual({
+      prices: [['first', 'CONFIRMED', '60']],
+      conflicts: [],
+    });
+    expect(combine([...snapshots, snapshot('third', forecast('50'))], { asOf }).prices).toEqual([
+      ['third', 'FORECAST', '50'],
+    ]);
+  });
+
+  test('a conflict leaves no price, whatever the estimates', () => {
+    const snapshots = [
+      snapshot('first', confirmed('60')),
+      snapshot('second', confirmed('61')),
+      snapshot('third', forecast('50')),
+    ];
+    expect(combine(snapshots)).toEqual({ prices: [], conflicts: [['first', 'second']] });
+  });
+
+  test('a confirmation taken back is not brought back by a source ranked after it', () => {
+    const provisional: PriceIndexObservation = { ...hour, status: 'PROVISIONAL', value: '58' };
+    const reopened = snapshot('first', provisional, { retrievedAt: '2026-03-01T14:00:00Z' });
+    const second = snapshot('second', confirmed('60'));
+    expect(combine([reopened, second]).prices).toEqual([['second', 'CONFIRMED', '60']]);
+    expect(combine([snapshot('first', confirmed('60')), reopened, second]).prices).toEqual([
+      ['first', 'PROVISIONAL', '58'],
+    ]);
+  });
+
+  test('a price past the instant of use is not merged with its stale part', () => {
+    const long = { start: hour.start, end: '2026-03-02T02:00:00Z' };
+    const first: PriceIndexSnapshot = {
+      ...snapshot('first', confirmed('60'), { expiresAt: '2026-03-01T13:00:00Z' }),
+      observations: [{ ...long, status: 'CONFIRMED', value: '60' }],
+    };
+    const result = combinePriceSources([first, snapshot('second', confirmed('60'))], {
+      ranking: ['first', 'second'],
+      onConflict: 'EXCLUDE',
+      asOf: '2026-03-02T01:00:00Z',
+    });
+    expect(result.ok && result.prices.map((p) => [p.start, p.end])).toEqual([
+      [hour.start, hour.end],
+      [hour.end, long.end],
+    ]);
+  });
+
+  test('refuses an age limit without an instant', () => {
+    expect(() => combine([], { maxForecastAgeSeconds: 60 })).toThrow(RangeError);
+    expect(() => combine([], { maxForecastAgeSeconds: -1, asOf: hour.start })).toThrow(RangeError);
   });
 
   test('gives no price without a snapshot, and refuses a source ranked twice', () => {

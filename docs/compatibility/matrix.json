@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 56,
-        "passed": 56
+        "total": 60,
+        "passed": 60
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 450,
-        "passed": 450
+        "total": 455,
+        "passed": 455
       }
     }
   ],
@@ -3829,13 +3829,18 @@
           "status": "SUPPORTED",
           "evidence": [
             "price-selection/refused-national-average-for-a-zone",
+            "price-selection/refused-source-with-two-authorities",
             "price-selection/refused-unranked-source",
+            "price-selection/sources-confirmed-before-provisional",
             "price-selection/sources-conflicting-authorities",
+            "price-selection/sources-expired-one-differs",
             "price-selection/sources-forecaster-first",
             "price-selection/sources-mirror-first",
             "price-selection/sources-partial-result",
             "price-selection/sources-prefer-rank",
             "price-selection/sources-preferred-one-late",
+            "price-selection/sources-reopened-price",
+            "price-selection/sources-stale-forecast",
             "price-selection/sources-withdrawn-price"
           ]
         }

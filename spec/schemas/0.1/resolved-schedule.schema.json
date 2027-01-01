@@ -546,6 +546,10 @@
           "description": "The source whose price was retained; absent when the interval has none.",
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
+        "settledBy": {
+          "description": "Why that price was retained: AUTHORITY when only mirrors differ from the authoritative source, FRESHNESS when only stale prices differ, RANK when nothing but the ranking settles it (ETP-SEM-065).",
+          "enum": ["AUTHORITY", "FRESHNESS", "RANK"]
+        },
         "statements": {
           "description": "The prices confirmed, in ranking order.",
           "type": "array",
@@ -569,6 +573,10 @@
         }
       },
       "required": ["indexId", "start", "end", "statements"],
+      "dependentRequired": {
+        "retainedSourceId": ["settledBy"],
+        "settledBy": ["retainedSourceId"]
+      },
       "additionalProperties": false
     }
   }

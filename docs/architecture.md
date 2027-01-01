@@ -307,6 +307,8 @@ once. Consequences:
   as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are spread over sessions only when the caller gives the hours per month, of
   charging or of connection (`subscriptionSpread`), as a price per hour that is an annualized
   estimate, and are still reported. A conditional credit is reported as `CONDITIONAL_CREDIT`.
+- A price that sources of its index contradict is reported as `DISPUTED_PRICE`. It is refused when only
+  the ranking of the sources selects it, unless the caller sets `acceptDisputedPrices` (ETP-SEM-065).
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
 - **Callers must export a period that covers the whole session.** A rating engine checks

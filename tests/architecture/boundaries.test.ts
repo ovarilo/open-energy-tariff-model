@@ -57,7 +57,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
   },
   // Adapters and composition layers.
   'calendar-sync': { modules: ['domain'], packages: ['node:crypto', 'node:fs/promises'] },
-  'price-sync': { modules: ['domain'], packages: [] },
+  'price-sync': { modules: ['domain', 'validation/pivot'], packages: [] },
   pipeline: {
     modules: [...CORE, 'importers/gladys', 'exporters/ocpi', 'ocpi/v221', 'refresh'],
     packages: [],

@@ -3,6 +3,7 @@
     "start": "2026-03-02T00:00:00Z",
     "end": "2026-03-02T01:00:00Z",
     "retainedSourceId": "synthetic-mirror/v1",
+    "settledBy": "RANK",
     "statements": [
       {
         "sourceId": "synthetic-mirror/v1",

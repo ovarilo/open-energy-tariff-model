@@ -432,6 +432,111 @@ describe('several sources of an index (§6.5.6)', () => {
     expect(() => viewPriceObservations(snapshots, view, sources)).toThrow(RangeError);
   });
 
+  const OPTIONS = {
+    countryCode: 'FR',
+    partyId: 'EXA',
+    tariffId: 'synthetic',
+    lastUpdated: '2026-06-01T00:00:00Z',
+    vatRatePercent: '20',
+  };
+
+  test('conflicts of several indexes come by index then start, whatever arrived first', () => {
+    const fee = (id: string, value: string) => ({
+      ...snapshot('fee', 'MWH', [[DAY[0], NOON, value]]),
+      source: from(id, value).source,
+    });
+    const rest = (id: string) => ({
+      ...snapshot('fee', 'MWH', [[NOON, DAY[1], '3']]),
+      source: from(id, '3').source,
+      retrievedAt: '2026-01-02T00:00:00Z',
+    });
+    const both = plan([
+      energy({ constant: '0', terms: [...formula('spot').terms, ...formula('fee').terms] }),
+    ]);
+    const given = [from('a', '1'), from('b', '2'), fee('a', '5'), fee('b', '6'), rest('a')];
+    const schedules = [given, given.toReversed(), [2, 0, 4, 3, 1].map((i) => given[i]!)].map(
+      (snapshots) =>
+        resolvePlan({
+          plan: both,
+          observations: [],
+          priceIndexSnapshots: snapshots,
+          priceIndexSources: { ranking: ['a', 'b'], onConflict: 'PREFER_RANK' },
+          period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+        }).data,
+    );
+    expect(schedules[0]?.priceIndexConflicts?.map((c) => c.indexId)).toEqual(['fee', 'spot']);
+    expect(schedules[0]?.intervals).toHaveLength(2);
+    expect(JSON.stringify(schedules[1])).toBe(JSON.stringify(schedules[0]));
+    expect(JSON.stringify(schedules[2])).toBe(JSON.stringify(schedules[0]));
+  });
+
+  test('ETP-SEM-065: a price that only the ranking selects needs the consent of who exports', () => {
+    const resolved = ranked([from('a', '1'), from('b', '2')], {
+      ...both,
+      onConflict: 'PREFER_RANK',
+    }).data!;
+    // As another caller reads it: from a document, without the request.
+    const schedule = JSON.parse(JSON.stringify(resolved)) as typeof resolved;
+    const disputed = { code: 'DISPUTED_PRICE', path: '/priceIndexConflicts/0' };
+    const refusal = { status: 'UNSUPPORTED', classifiedWarnings: [disputed] };
+    expect(exportOcpiTariff221(schedule, OPTIONS)).toMatchObject(refusal);
+    expect(evccForecast(schedule)).toMatchObject(refusal);
+    const accepted = { acceptDisputedPrices: true };
+    for (const { status, unmappedFeatures } of [
+      exportOcpiTariff221(schedule, { ...OPTIONS, ...accepted }),
+      evccForecast(schedule, accepted),
+    ]) {
+      expect(status).toBe('PARTIAL');
+      expect(unmappedFeatures).toContainEqual(expect.objectContaining(disputed));
+    }
+    const {
+      settledBy: _,
+      retainedSourceId: __,
+      ...unexplained
+    } = schedule.priceIndexConflicts![0]!;
+    const tampered = { ...schedule, priceIndexConflicts: [unexplained] };
+    expect(exportOcpiTariff221(tampered, OPTIONS)).toMatchObject(refusal);
+  });
+
+  test('a dispute over an authority and its mirror is exported with a finding', () => {
+    const mirror = from('b', '2');
+    const { data } = ranked(
+      [from('a', '1'), { ...mirror, source: { ...mirror.source, authority: 'MIRROR' } }],
+      both,
+    );
+    expect(data?.priceIndexConflicts).toMatchObject([{ settledBy: 'AUTHORITY' }]);
+    for (const { status, unmappedFeatures } of [
+      exportOcpiTariff221(data!, OPTIONS),
+      evccForecast(data!),
+    ]) {
+      expect(status).toBe('PARTIAL');
+      expect(unmappedFeatures).toContainEqual(expect.objectContaining({ code: 'DISPUTED_PRICE' }));
+    }
+  });
+
+  test('a disputed subscription counts, and a conflict no price rests on does not', () => {
+    const fees = plan([
+      { dimension: 'SUBSCRIPTION', period: 'MONTH', priceFormula: formula('fee') },
+      { dimension: 'ENERGY', price: '0.2' },
+    ]);
+    const fee = (id: string, value: string) => ({
+      ...snapshot('fee', 'MONTH', [[...DAY, value]]),
+      source: from(id, value).source,
+    });
+    const resolved = (onConflict: 'EXCLUDE' | 'PREFER_RANK') =>
+      resolvePlan({
+        plan: fees,
+        observations: [],
+        priceIndexSnapshots: [fee('a', '10'), fee('b', '11')],
+        priceIndexSources: { ranking: ['a', 'b'], onConflict },
+        period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+      }).data!;
+    expect(exportOcpiTariff221(resolved('PREFER_RANK'), OPTIONS).status).toBe('UNSUPPORTED');
+    const unsettled = exportOcpiTariff221(resolved('EXCLUDE'), OPTIONS);
+    expect(unsettled.data).toBeDefined();
+    expect(unsettled.unmappedFeatures.map((f) => f.code)).not.toContain('DISPUTED_PRICE');
+  });
+
   test('ETP-SEM-078: a conflict names listed snapshots only', () => {
     const schedule = ranked([from('a', '1'), from('b', '2')], both).data!;
     const findings = validatePivotSemantics(

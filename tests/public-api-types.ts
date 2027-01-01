@@ -152,6 +152,7 @@ export type {
   PriceCombination,
   PriceConflict,
   PriceConflictPolicy,
+  PriceConflictSettlement,
   PriceSourcesOptions,
   FetchedPriceSnapshots,
   PriceView,

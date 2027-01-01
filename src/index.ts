@@ -187,9 +187,11 @@ export { SEMANTIC_RULE_CODES, type SemanticRuleCode } from './domain/semantic-ru
 export { planContentHash, priceIndexSnapshotHash, versionContentHash } from './domain/identity.ts';
 export {
   PRICE_CONFLICT_POLICIES,
+  PRICE_CONFLICT_SETTLEMENTS,
   PRICE_INDEX_FINDING_CODES,
   type PriceConflict,
   type PriceConflictPolicy,
+  type PriceConflictSettlement,
   type PriceSourceRanking,
   PRICE_INDEX_UNITS,
   PRICE_OBSERVATION_STATUSES,

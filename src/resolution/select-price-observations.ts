@@ -2,6 +2,7 @@ import { jcsCanonicalJson, priceIndexSnapshotHash } from '../domain/identity.ts'
 import type {
   PriceIndexObservation,
   PriceIndexSnapshot,
+  PriceObservationStatus,
   PriceSourceAuthority,
   SelectedPrice,
 } from '../domain/price-index.ts';
@@ -37,9 +38,15 @@ export interface RetainedStatement {
   readonly start: bigint;
   readonly end: bigint;
   readonly price: SelectedPrice;
+  /** The observation retained: one cut by what was said before it is still one price. */
+  readonly observation: PriceIndexObservation;
   readonly authority: PriceSourceAuthority;
-  /** The source published a price here, then stated that it is unknown (§6.5.4). */
-  readonly withdrawn: boolean;
+  /**
+   * What the source took back here: the `PRICE`, which it published and now
+   * states as unknown, or its `CONFIRMATION`, when the price it had confirmed is
+   * provisional again (§6.5.4). No other source brings it back.
+   */
+  readonly withdrawn?: 'PRICE' | 'CONFIRMATION';
 }
 
 type Refusal = Extract<PriceSelection, { ok: false }>;
@@ -63,6 +70,18 @@ export function knownSnapshots(
       rule: 'ETP-SEM-060',
       detail: `the snapshots do not hold one definition of one index: ${first.index.id}, ${other.index.id}.`,
     };
+  }
+  const authorities = new Map<string, PriceSourceAuthority>();
+  for (const { source } of known) {
+    const stated = authorities.get(source.id) ?? source.authority;
+    authorities.set(source.id, stated);
+    if (stated !== source.authority) {
+      return {
+        ok: false,
+        rule: 'ETP-SEM-064',
+        detail: `${source.id} is ${[stated, source.authority].sort().join(' and ')} in the snapshots of ${first.index.id}: a source has one authority.`,
+      };
+    }
   }
   const [invalid] = known
     .flatMap(({ observations, retrievedAt }) =>
@@ -118,7 +137,21 @@ export function selectPriceObservations(
     );
   }
   const retained = retainStatements(selected.known);
-  return retained.ok ? { ok: true, prices: retained.statements.map((s) => s.price) } : retained;
+  if (!retained.ok) return retained;
+  const prices: SelectedPrice[] = [];
+  let previous: RetainedStatement | undefined;
+  for (const statement of retained.statements) {
+    const last = prices.at(-1);
+    if (
+      last !== undefined &&
+      previous?.observation === statement.observation &&
+      previous.end === statement.start
+    ) {
+      prices[prices.length - 1] = { ...last, end: statement.price.end };
+    } else prices.push(statement.price);
+    previous = statement;
+  }
+  return { ok: true, prices };
 }
 
 /** The sweep of `selectPriceObservations`, over snapshots of one index and one source. */
@@ -150,7 +183,12 @@ export function retainStatements(
     a < b ? -1 : a > b ? 1 : 0,
   );
   const active = new Set<Statement>();
-  const spans: { start: bigint; end: bigint; statement: Statement; withdrawn: boolean }[] = [];
+  const spans: {
+    start: bigint;
+    end: bigint;
+    statement: Statement;
+    withdrawn: RetainedStatement['withdrawn'];
+  }[] = [];
   for (const [i, start] of bounds.entries()) {
     for (const s of ending.get(start) ?? []) active.delete(s);
     for (const s of starting.get(start) ?? []) active.add(s);
@@ -172,9 +210,15 @@ export function retainStatements(
       };
     }
     const statement = noPublishedPrice ? (forecast ?? settled)!.statement : settled.statement;
+    const now = settled?.statement.observation.status;
+    const once = (...statuses: readonly PriceObservationStatus[]) =>
+      [...active].some(({ observation: { status } }) => statuses.includes(status));
     const withdrawn =
-      settled?.statement.observation.status === 'UNKNOWN' &&
-      [...active].some(({ observation: o }) => o.status !== 'FORECAST' && o.value !== null);
+      now === 'UNKNOWN' && once('CONFIRMED', 'PROVISIONAL')
+        ? 'PRICE'
+        : now === 'PROVISIONAL' && once('CONFIRMED')
+          ? 'CONFIRMATION'
+          : undefined;
     const end = bounds[i + 1]!;
     const previous = spans.at(-1);
     if (
@@ -193,8 +237,9 @@ export function retainStatements(
       return {
         start,
         end,
+        observation,
         authority: snapshot.source.authority,
-        withdrawn,
+        ...(withdrawn === undefined ? {} : { withdrawn }),
         price: {
           start: instant(start),
           end: instant(end),

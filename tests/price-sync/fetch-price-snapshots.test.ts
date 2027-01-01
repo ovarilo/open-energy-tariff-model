@@ -55,9 +55,18 @@ test('keeps the answers of the other sources when one has no credentials and one
   });
 });
 
-test.each([
+test.each<[string, PriceIndexSnapshot]>([
   ['another zone', snapshotOf('source', { ...index, zone: { scheme: 'ISO-3166-1', code: 'FR' } })],
   ['another source', snapshotOf('someone-else')],
+  [
+    'a mirror that claims to be the authority',
+    { ...snapshotOf('source'), source: { ...sourceOf('source'), authority: 'AUTHORITATIVE' } },
+  ],
+  [
+    'another licence',
+    { ...snapshotOf('source'), source: { ...sourceOf('source'), licence: 'MIT' } },
+  ],
+  ['an invalid snapshot', { ...snapshotOf('source'), retrievedAt: 'yesterday' }],
 ])('refuses an answer about %s', async (_what, snapshot) => {
   const fetched = await fetchPriceSnapshots(
     [provider('source', { ok: true, snapshot })],

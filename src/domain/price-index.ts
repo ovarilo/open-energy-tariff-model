@@ -50,7 +50,8 @@ export interface PriceIndex {
 
 /**
  * Whether the source publishes the index itself, republishes another source,
- * or computes its own forecasts. It says nothing of how far a value is
+ * or computes its own forecasts. It belongs to the identity of the source: one
+ * that changes takes another id (ETP-SEM-064). It says nothing of how far a value is
  * committed to: that is the status of each observation.
  */
 export const PRICE_SOURCE_AUTHORITIES = ['AUTHORITATIVE', 'MIRROR', 'FORECASTER'] as const;
@@ -140,12 +141,21 @@ export interface PriceSourceRanking {
   readonly onConflict: PriceConflictPolicy;
 }
 
+/**
+ * Why one of several confirmed prices is used all the same: the authority
+ * outweighs its mirrors, the others are stale, or only the ranking says so.
+ */
+export const PRICE_CONFLICT_SETTLEMENTS = ['AUTHORITY', 'FRESHNESS', 'RANK'] as const;
+export type PriceConflictSettlement = (typeof PRICE_CONFLICT_SETTLEMENTS)[number];
+
 /** An interval for which sources confirm different prices. */
 export interface PriceConflict {
   readonly start: string;
   readonly end: string;
   /** The source whose price is retained all the same; absent when the interval has none. */
   readonly retainedSourceId?: string;
+  /** What settled the conflict; present exactly when `retainedSourceId` is. */
+  readonly settledBy?: PriceConflictSettlement;
   /** In ranking order. */
   readonly statements: readonly {
     readonly sourceId: string;

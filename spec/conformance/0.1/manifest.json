@@ -8333,6 +8333,138 @@
       }
     },
     {
+      "id": "price-selection/sources-confirmed-before-provisional",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The preferred source only has a provisional price, which it never confirmed: the price that another source confirms is used.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-provisional.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T18:30:00+01:00"
+        },
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-confirmed-before-provisional.json",
+        "excluded": "price-selection/excluded-sources-confirmed-before-provisional.json",
+        "conflicts": "price-selection/conflicts-sources-confirmed-before-provisional.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-reopened-price",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The authority made provisional again a price it had confirmed: its mirror, which still has the confirmed one, does not bring it back.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-provisional.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T18:30:00+01:00"
+        },
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-reopened-price.json",
+        "excluded": "price-selection/excluded-sources-reopened-price.json",
+        "conflicts": "price-selection/conflicts-sources-reopened-price.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-expired-one-differs",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The preferred source has expired and differs from a current one: the current price is used, and the difference is reported as settled by freshness.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-expiring.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T15:00:00+01:00"
+        },
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-expired-one-differs.json",
+        "excluded": "price-selection/excluded-sources-expired-one-differs.json",
+        "conflicts": "price-selection/conflicts-sources-expired-one-differs.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-stale-forecast",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The forecast of the preferred source is older than the limit of the planning view: the more recent one of the next source is used.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-forecaster.json",
+          "price-selection/snapshot-own-forecast.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T14:00:00+01:00",
+          "maxForecastAgeSeconds": 19800
+        },
+        "sources": {
+          "ranking": ["synthetic-forecaster/v1", "synthetic-exchange/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-stale-forecast.json",
+        "excluded": "price-selection/excluded-sources-stale-forecast.json",
+        "conflicts": "price-selection/conflicts-sources-stale-forecast.json"
+      }
+    },
+    {
+      "id": "price-selection/refused-source-with-two-authorities",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5", "13"],
+      "description": "One source is a mirror in a snapshot and an authority in another: its rank must not hide that its role changed.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-mirror.json",
+          "price-selection/snapshot-mirror-as-authority.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-064"
+      }
+    },
+    {
       "id": "price-selection/refused-unranked-source",
       "kind": "price-selection",
       "category": "temporal-resolution",

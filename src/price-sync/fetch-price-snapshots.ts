@@ -1,6 +1,12 @@
 import type { ProviderFailure } from '../domain/calendar-observation-provider.ts';
 import { jcsCanonicalJson } from '../domain/identity.ts';
-import type { PriceIndex, PriceIndexProvider, PriceIndexSnapshot } from '../domain/price-index.ts';
+import type {
+  PriceIndex,
+  PriceIndexProvider,
+  PriceIndexSnapshot,
+  PriceIndexSource,
+} from '../domain/price-index.ts';
+import { validatePivotDocument } from '../validation/pivot/validate-document.ts';
 
 export interface FetchedPriceSnapshots {
   /** One snapshot for each source that answered, in the order of the providers. */
@@ -15,8 +21,10 @@ export interface FetchedPriceSnapshots {
  * with those it already has, and `combinePriceSources` ranks them. So a source
  * that fails now and answers on a later call takes the place its rank gives it.
  *
- * An answer about another index (another zone, currency or unit) or in the
- * name of another source is an `invalid_response`.
+ * An answer is an `invalid_response` when it does not follow the schema, is
+ * about another index (another zone, currency or unit), or does not describe its
+ * source exactly as the provider does. The authority of a source settles
+ * conflicts: it is what the caller configured, never what an answer claims.
  * @experimental No adapter implements `PriceIndexProvider` yet.
  */
 export async function fetchPriceSnapshots(
@@ -24,33 +32,45 @@ export async function fetchPriceSnapshots(
   index: PriceIndex,
   period: { readonly start: string; readonly end: string },
 ): Promise<FetchedPriceSnapshots> {
-  const definition = jcsCanonicalJson(index);
   const snapshots: PriceIndexSnapshot[] = [];
   const failures: { sourceId: string; failure: ProviderFailure }[] = [];
   const results = await Promise.all(
     providers.map(async (provider) => ({
-      sourceId: provider.source.id,
+      source: provider.source,
       result: await provider.fetchSnapshot(index, period),
     })),
   );
-  for (const { sourceId, result } of results) {
-    if (!result.ok) failures.push({ sourceId, failure: result.failure });
-    else if (
-      result.snapshot.source.id !== sourceId ||
-      jcsCanonicalJson(result.snapshot.index) !== definition
-    ) {
-      failures.push({
-        sourceId,
-        failure: {
-          code: 'invalid_response',
-          status: 0,
-          message:
-            `expected ${index.id} from ${sourceId}, as defined by the caller, ` +
-            `got ${result.snapshot.index.id} from ${result.snapshot.source.id}.`,
-          attempts: 1,
-        },
-      });
-    } else snapshots.push(result.snapshot);
+  for (const { source, result } of results) {
+    if (!result.ok) failures.push({ sourceId: source.id, failure: result.failure });
+    else {
+      const fault = answerFault(result.snapshot, index, source);
+      if (fault === undefined) snapshots.push(result.snapshot);
+      else {
+        failures.push({
+          sourceId: source.id,
+          failure: { code: 'invalid_response', status: 0, message: fault, attempts: 1 },
+        });
+      }
+    }
   }
   return { snapshots, failures };
+}
+
+/** Why an answer is not that of `source` about `index`, if so. */
+function answerFault(
+  snapshot: PriceIndexSnapshot,
+  index: PriceIndex,
+  source: PriceIndexSource,
+): string | undefined {
+  const document = validatePivotDocument('price-index-snapshot', snapshot);
+  if (!document.ok) {
+    const [first] = document.errors;
+    return `the answer of ${source.id} does not follow the schema: ${first?.instancePath} ${first?.message}.`;
+  }
+  if (jcsCanonicalJson(snapshot.index) !== jcsCanonicalJson(index)) {
+    return `the answer of ${source.id} does not hold the definition asked for of ${index.id}.`;
+  }
+  return jcsCanonicalJson(snapshot.source) === jcsCanonicalJson(source)
+    ? undefined
+    : `the answer of ${source.id} does not describe its source as the provider does.`;
 }

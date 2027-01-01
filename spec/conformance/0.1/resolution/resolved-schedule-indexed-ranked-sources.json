@@ -141,6 +141,7 @@
       "start": "2026-06-01T08:00:00Z",
       "end": "2026-06-01T10:00:00Z",
       "retainedSourceId": "oetm-conformance",
+      "settledBy": "AUTHORITY",
       "statements": [
         {
           "sourceId": "oetm-conformance",

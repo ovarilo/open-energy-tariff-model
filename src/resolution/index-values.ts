@@ -145,7 +145,9 @@ export function indexSeries(
   const known = snapshots.filter(
     ({ retrievedAt }) => usedAt === undefined || Temporal.Instant.compare(retrievedAt, usedAt) <= 0,
   );
-  for (const [id, group] of Map.groupBy(known, (s) => s.index.id)) {
+  // By id, not by arrival: the conflicts of a schedule, or the refusal, come in this order.
+  const groups = [...Map.groupBy(known, (s) => s.index.id)].sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [id, group] of groups) {
     if (!followed.has(id)) continue;
     const { index } = group[0]!;
     for (const plan of plans) {
@@ -171,6 +173,9 @@ export function indexSeries(
         : combinePriceSources(group, {
             ...sources,
             ...(usedAt === undefined ? {} : { asOf: usedAt.toString() }),
+            ...(view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
+              ? { maxForecastAgeSeconds: view.maxForecastAgeSeconds }
+              : {}),
           });
     const selection = combined ?? selectPriceObservations(group);
     if (!selection.ok) {

@@ -34,6 +34,8 @@ const RULES_WITHOUT_CASE = [
   'ETP-SEM-061',
   'ETP-SEM-062',
   'ETP-SEM-063',
+  'ETP-SEM-064',
+  'ETP-SEM-065',
   'ETP-SEM-072',
   'ETP-SEM-073',
   'ETP-SEM-074',
