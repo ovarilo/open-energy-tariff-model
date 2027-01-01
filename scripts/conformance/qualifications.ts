@@ -32,6 +32,8 @@ export interface Mechanism {
   readonly evidence: readonly string[];
   readonly evidenceGaps: readonly string[];
   readonly feature?: string;
+  /** The status of the feature when the mechanism was assessed. */
+  readonly featureStatus?: CatalogEntry['specStatus'];
   readonly mapping: string;
   readonly outcome: QualificationOutcome;
   readonly limitations: readonly Limitation[];
@@ -97,14 +99,17 @@ export interface QualificationContext {
   readonly inputSha256: (reference: CaseReference) => string | undefined;
 }
 
-const RANK: Readonly<Record<QualificationOutcome, number>> = {
+export const RANK: Readonly<Record<QualificationOutcome, number>> = {
   LOSSLESS: 0,
   PARTIAL: 1,
   UNSUPPORTED: 2,
 };
 
 /** The layers that decide what an OETM document and its resolution can carry. */
-const BLOCKING_LAYERS: ReadonlySet<Limitation['layer']> = new Set(['SPECIFICATION', 'RESOLVER']);
+export const BLOCKING_LAYERS: ReadonlySet<Limitation['layer']> = new Set([
+  'SPECIFICATION',
+  'RESOLVER',
+]);
 
 /** The capability status whose evidence rule a positive outcome borrows. */
 const CLAIM_OF: Readonly<Partial<Record<QualificationOutcome, CapabilityStatus>>> = {
@@ -172,7 +177,7 @@ export function familyBlockers(record: Qualification, family: OfferFamily): stri
   ];
 }
 
-const duplicates = (ids: readonly string[]) => [
+export const duplicates = (ids: readonly string[]) => [
   ...new Set(ids.filter((id, i) => ids.indexOf(id) !== i)),
 ];
 
@@ -226,6 +231,26 @@ function importProblems(
   });
 }
 
+/**
+ * A mechanism the specification cannot carry states the status its feature had
+ * when it was assessed. A feature specified since then makes the assessment
+ * stale; one assessed as SPECIFIED leaves the mechanism out on purpose, and an
+ * issue tracks what remains.
+ */
+function staleAssessment(m: Mechanism, entry: CatalogEntry | undefined): string[] {
+  const missing = m.limitations.filter((l) => l.layer === 'SPECIFICATION');
+  if (entry === undefined || m.outcome !== 'UNSUPPORTED' || missing.length === 0) return [];
+  if (m.featureStatus === undefined)
+    return [`no featureStatus: state whether ${entry.id} was specified when it was assessed`];
+  if (m.featureStatus !== entry.specStatus)
+    return [
+      `assessed while ${entry.id} was ${m.featureStatus}, now ${entry.specStatus}: assess it again`,
+    ];
+  return entry.specStatus === 'SPECIFIED' && missing.some((l) => l.issues.length === 0)
+    ? [`no issue tracks what the specified ${entry.id} leaves out`]
+    : [];
+}
+
 function mechanismProblems(
   m: Mechanism,
   evidence: ReadonlySet<string>,
@@ -240,11 +265,15 @@ function mechanismProblems(
   if (m.outcome !== 'LOSSLESS' && blocking.length === 0)
     problems.push(`${m.outcome} without a SPECIFICATION or RESOLVER limitation`);
 
+  if (m.material && blocking.some((l) => l.issues.length === 0))
+    problems.push('a limitation of a material mechanism names no issue');
+
   const entry = context.catalog.find((f) => f.id === m.feature);
   if (m.feature !== undefined && entry === undefined)
     problems.push(`feature ${m.feature} is not in the feature catalog`);
   if (entry?.specStatus === 'NOT_SPECIFIED' && m.outcome === 'LOSSLESS')
     problems.push(`LOSSLESS for ${entry.id}, which the specification does not define`);
+  problems.push(...staleAssessment(m, entry));
 
   const claim = CLAIM_OF[m.outcome];
   if (claim !== undefined && m.cases.length === 0)
@@ -299,7 +328,7 @@ export function qualificationProblems(
 }
 
 const cell = (text: string) => text.replaceAll('|', '\\|');
-const row = (cells: readonly string[]) => `| ${cells.map(cell).join(' | ')} |`;
+export const row = (cells: readonly string[]) => `| ${cells.map(cell).join(' | ')} |`;
 const issueList = (issues: readonly number[]) => issues.map((i) => `#${i}`).join(', ');
 const layer = (m: Mechanism, name: Limitation['layer']) =>
   m.limitations

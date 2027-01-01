@@ -305,7 +305,7 @@
           "additionalProperties": { "$ref": "#/$defs/percentage" }
         },
         "greenDeclaration": {
-          "description": "What the publisher declares of the mix as a whole, never deduced from the other members.",
+          "description": "Whether the publisher declares that all the electricity is renewable, with no carbon dioxide and no nuclear waste (GREEN), or that it is not (NOT_GREEN). Absent when unknown: a green label, a certificate or a renewable percentage is not such a declaration.",
           "enum": ["GREEN", "NOT_GREEN"]
         },
         "co2GramsPerKwh": {

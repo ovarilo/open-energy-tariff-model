@@ -72,6 +72,15 @@
       "uri": "https://github.com/MyElectricalData/myelectricaldata_new/blob/b911dbf7b2e19d72344c4e236832b30b0eb763d0/apps/api/src/services/price_scrapers/base.py",
       "revision": "commit b911dbf of 2026-12-28",
       "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "network-hours",
+      "kind": "PRIMARY",
+      "title": "Decision 2025-78 on the TURPE 7 HTA-BT network tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250313_2025-78_Post-CSE_TURPE_7_HTA-BT.pdf",
+      "revision": "2025-03-13",
+      "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -116,14 +125,19 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours set by the network operator for each delivery point",
+          "description": "Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["scraper-code"],
+          "evidence": ["scraper-code", "network-hours"],
           "evidenceGaps": ["no scraper fills the field"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
-          "outcome": "LOSSLESS",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            },
             {
               "layer": "IMPORTER",
               "detail": "The scrapers never fill the field for the off-peak hours.",
@@ -582,14 +596,19 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours set by the network operator for each delivery point",
+          "description": "Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["scraper-code"],
+          "evidence": ["scraper-code", "network-hours"],
           "evidenceGaps": ["no scraper fills the field"],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
-          "outcome": "LOSSLESS",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            },
             {
               "layer": "IMPORTER",
               "detail": "The scrapers never fill the field for the off-peak hours.",

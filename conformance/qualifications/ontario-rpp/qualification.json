@@ -1,0 +1,610 @@
+{
+  "qualificationVersion": "1.0.0",
+  "specVersion": "0.1",
+  "assessedOn": "2027-01-01",
+  "id": "ontario-rpp",
+  "title": "Ontario regulated price plans",
+  "issues": [195, 89],
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "Ontario Energy Board",
+    "uri": "https://www.oeb.ca/consumer-information-and-protection/electricity-rates",
+    "revision": "prices in force from 2026-11-01",
+    "retrievedOn": "2027-01-01",
+    "format": "Web pages and PDF",
+    "access": "Public pages without an account; prices change once a year.",
+    "provenance": "The regulator sets these prices for every utility of the province."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the pages read",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
+    "detail": "The terms of use of the site were not read. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "prices",
+      "kind": "PRIMARY",
+      "title": "Electricity rates",
+      "uri": "https://www.oeb.ca/consumer-information-and-protection/electricity-rates",
+      "revision": "prices from 2026-11-01; web page, no file hash",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "holidays",
+      "kind": "PRIMARY",
+      "title": "Holiday schedule, Time-of-Use and Ultra-Low Overnight",
+      "uri": "https://www.oeb.ca/node/672",
+      "revision": "2026 and 2027 dates; web page, no file hash",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "backgrounder",
+      "kind": "PRIMARY",
+      "title": "Regulated Price Plan backgrounder",
+      "uri": "https://www.oeb.ca/sites/default/files/rpp-backgrounder-20251017.pdf",
+      "revision": "2025-10-17",
+      "sha256": "29de430df3c4ddbecc0fb9abd483f756372ac0e6f5c4f3114c3c941fd0bdd0f0",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "supply-code",
+      "kind": "PRIMARY",
+      "title": "Standard Supply Service Code",
+      "uri": "https://www.oeb.ca/sites/default/files/uploads/documents/regulatorycodes/2022-12/Standard-Supply-Service-Code-SSSC-20230101.pdf",
+      "revision": "version of 2023-01-01",
+      "sha256": "7c7b43e52d0fab7cecbba31751be1994751de44ee77b1c3d99101e7eac82c870",
+      "retrievedOn": "2027-01-01"
+    }
+  ],
+  "families": [
+    {
+      "id": "time-of-use",
+      "title": "Three prices by hour, with hours that change between winter and summer",
+      "suppliers": ["Ontario Energy Board"],
+      "mechanisms": [
+        {
+          "id": "recurring-seasons",
+          "description": "The mid-peak and on-peak hours of weekdays swap on 1 May and 1 November",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "yearly-period-conditions",
+          "mapping": "One element per price and season, with a yearly period",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-into-winter"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "time-of-day-prices",
+          "description": "Three prices by hour on weekdays, the same hours for everyone",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "time-windows",
+          "mapping": "timeWindows conditions",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "weekend-prices",
+          "description": "The lowest price all weekend",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "day-of-week-conditions",
+          "mapping": "daysOfWeek conditions",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/days-of-week-weekday-weekend"
+            }
+          ]
+        },
+        {
+          "id": "public-holidays",
+          "description": "The lowest price on ten holidays; one that falls on a weekend moves to the next weekday",
+          "material": true,
+          "evidence": ["prices", "holidays"],
+          "evidenceGaps": [],
+          "feature": "public-holiday-conditions",
+          "mapping": "publicHoliday conditions with a calendar of the dates the OEB publishes, moved days included",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-weekday-holiday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-on-a-weekend"
+            }
+          ]
+        },
+        {
+          "id": "price-owner",
+          "description": "The energy line only: delivery has its own rates",
+          "material": true,
+          "evidence": ["prices", "backgrounder"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: no member says that the plan covers the energy alone",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition with the network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "bill-rebate",
+          "description": "A provincial rebate, a percentage taken off the bill before tax",
+          "material": true,
+          "evidence": ["backgrounder"],
+          "evidenceGaps": [
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
+          ],
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "dated-versions",
+          "description": "Prices set once a year, on 1 November",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "effective-dates",
+          "mapping": "One version per year",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Whether the prices include the sales tax",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": ["the pages read do not say whether tax is included"],
+          "mapping": "priceBasis, once the source states it",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "eligibility",
+          "description": "For homes, small businesses and farms that buy from their utility; each picks one of the three plans",
+          "material": false,
+          "evidence": ["prices", "backgrounder"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No applicability metadata.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "Hours, seasons, weekends and holidays resolve. The plan is only the energy line of the bill, and the rebate is not carried."
+    },
+    {
+      "id": "overnight",
+      "title": "Four prices by hour, the lowest one overnight",
+      "suppliers": ["Ontario Energy Board"],
+      "mechanisms": [
+        {
+          "id": "time-of-day-prices",
+          "description": "Four prices by hour, the same hours all year",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "time-windows",
+          "mapping": "timeWindows conditions",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/two-day-types-two-peak-windows"
+            }
+          ]
+        },
+        {
+          "id": "weekend-prices",
+          "description": "A weekend price by day, and the overnight price every night",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "day-of-week-conditions",
+          "mapping": "daysOfWeek and timeWindows conditions together",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/days-of-week-weekday-weekend"
+            }
+          ]
+        },
+        {
+          "id": "public-holidays",
+          "description": "The weekend price on ten holidays; one that falls on a weekend moves to the next weekday",
+          "material": true,
+          "evidence": ["prices", "holidays"],
+          "evidenceGaps": [],
+          "feature": "public-holiday-conditions",
+          "mapping": "publicHoliday conditions with a calendar of the dates the OEB publishes, moved days included",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-weekday-holiday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/public-holidays-on-a-weekend"
+            }
+          ]
+        },
+        {
+          "id": "price-owner",
+          "description": "The energy line only: delivery has its own rates",
+          "material": true,
+          "evidence": ["prices", "backgrounder"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: no member says that the plan covers the energy alone",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition with the network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "bill-rebate",
+          "description": "A provincial rebate, a percentage taken off the bill before tax",
+          "material": true,
+          "evidence": ["backgrounder"],
+          "evidenceGaps": [
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
+          ],
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "dated-versions",
+          "description": "Prices set once a year, on 1 November",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "effective-dates",
+          "mapping": "One version per year",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Whether the prices include the sales tax",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": ["the pages read do not say whether tax is included"],
+          "mapping": "priceBasis, once the source states it",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "eligibility",
+          "description": "For homes, small businesses and farms that buy from their utility; each picks one of the three plans",
+          "material": false,
+          "evidence": ["prices", "backgrounder"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No applicability metadata.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "Hours, weekends and holidays resolve. The plan is only the energy line of the bill, and the rebate is not carried."
+    },
+    {
+      "id": "tiered",
+      "title": "Two prices by monthly consumption",
+      "suppliers": ["Ontario Energy Board"],
+      "mechanisms": [
+        {
+          "id": "consumption-tiers",
+          "description": "A lower price up to a monthly consumption and a higher one above it",
+          "material": true,
+          "evidence": ["prices", "supply-code"],
+          "evidenceGaps": [],
+          "feature": "tiered-pricing",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried: the price of a kWh depends on those already used in the month",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price that depends on consumption over a period.",
+              "issues": [89]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "tier-thresholds",
+          "description": "A threshold for homes that changes with the season, one for small businesses, multiplied by the number of units behind a shared meter",
+          "material": true,
+          "evidence": ["prices", "supply-code"],
+          "evidenceGaps": [
+            "how a bill that does not cover one month is split is left to an estimate by the utility"
+          ],
+          "feature": "tiered-pricing",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tier threshold, by season or customer.",
+              "issues": [89, 138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "price-owner",
+          "description": "The energy line only: delivery has its own rates",
+          "material": true,
+          "evidence": ["prices", "backgrounder"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: no member says that the plan covers the energy alone",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price scope and no composition with the network plan.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "bill-rebate",
+          "description": "A provincial rebate, a percentage taken off the bill before tax",
+          "material": true,
+          "evidence": ["backgrounder"],
+          "evidenceGaps": [
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
+          ],
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "dated-versions",
+          "description": "Prices set once a year, on 1 November",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": [],
+          "feature": "effective-dates",
+          "mapping": "One version per year",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/yearly-periods-next-year"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Whether the prices include the sales tax",
+          "material": true,
+          "evidence": ["prices"],
+          "evidenceGaps": ["the pages read do not say whether tax is included"],
+          "mapping": "priceBasis, once the source states it",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "eligibility",
+          "description": "For homes, small businesses and farms that buy from their utility; each picks one of the three plans",
+          "material": false,
+          "evidence": ["prices", "backgrounder"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No applicability metadata.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The tiers are the whole offer and OETM does not carry them."
+    }
+  ]
+}

@@ -41,10 +41,14 @@
       "evidence": [
         "export/energy-mix-charging-tariff",
         "export/energy-mix-complete",
+        "export/energy-mix-contradicted-declaration",
         "export/energy-mix-incomplete-shares",
         "export/energy-mix-long-names",
         "export/energy-mix-names-of-unknown-role",
         "export/energy-mix-partial",
+        "export/energy-mix-total-above-100",
+        "export/energy-mix-total-below-100",
+        "export/energy-mix-unknown-qualification",
         "export/energy-mix-year"
       ]
     },
