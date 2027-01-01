@@ -20,6 +20,14 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- **Breaking:** `resolvePlan` refuses an invalid plan or snapshot where it used to choose silently: two
+  versions that share a date or an id, or one without any date (ETP-SEM-004 to ETP-SEM-006); a
+  condition on a calendar or a value the plan does not declare (ETP-SEM-010, ETP-SEM-011); two prices
+  of one dimension in an element (ETP-SEM-014); and a snapshot with a day of another calendar, which
+  now names its rule (ETP-SEM-017). An impossible effective date is refused instead of thrown. A
+  resolver must now run these checks itself (RFC §7.1). Valid documents resolve as before; correct
+  the others, which `validatePivotSemantics` already reported
+  ([#19](https://github.com/ovarilo/open-energy-tariff-model/issues/19)).
 - **Breaking:** a resolved schedule whose local fields and zoned bounds disagree is invalid
   (ETP-SEM-080, RFC §7.5): every zoned date-time has the schedule's `timeZone` and the offset of that
   zone at that instant, and the `date`, `startTime` and `endTime` of an interval are those of its
