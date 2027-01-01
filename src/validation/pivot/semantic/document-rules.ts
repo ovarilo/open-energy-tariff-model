@@ -1,5 +1,6 @@
 import type { Contract } from '../../../domain/contract.ts';
 import { isImplementedSpecVersion, type TimeWindow } from '../../../domain/pivot-common.ts';
+import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
@@ -69,3 +70,17 @@ export const emptyTimeWindows = (windows: readonly TimeWindow[], at: Tokens): Ru
 /** ETP-SEM-012 on a contract's off-peak windows. */
 export const contractTimeWindowRule: DocumentRule<Contract> = ({ parameters }) =>
   emptyTimeWindows(parameters.offPeakWindows ?? [], ['parameters', 'offPeakWindows']);
+
+/** ETP-SEM-037 on a contract or a schedule: its own plan is not one of the complementary ones. */
+const repeatedPlan = (planId: string, complementaryPlanIds: readonly string[] = []) =>
+  complementaryPlanIds.flatMap((id, i) =>
+    id === planId
+      ? [violation('ETP-SEM-037', ['complementaryPlanIds', i], `${id} is already the main plan`)]
+      : [],
+  );
+
+export const contractRepeatedPlanRule: DocumentRule<Contract> = (contract) =>
+  repeatedPlan(contract.tariffPlanId, contract.complementaryPlanIds);
+
+export const scheduleRepeatedPlanRule: DocumentRule<ResolvedScheduleDocument> = (schedule) =>
+  repeatedPlan(schedule.tariffId, schedule.complementaryPlanIds);

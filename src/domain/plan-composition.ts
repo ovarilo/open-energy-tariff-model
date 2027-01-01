@@ -8,6 +8,7 @@ export const COMPOSITION_RULES = {
   'ETP-SEM-033': 'COMPLEMENTARY_PLANS_MISMATCH',
   'ETP-SEM-034': 'INCOMPATIBLE_COMPLEMENTARY_PLAN',
   'ETP-SEM-035': 'OVERLAPPING_PRICE_SCOPE',
+  'ETP-SEM-037': 'REPEATED_PLAN',
 } as const satisfies Partial<Record<SemanticRuleCode, string>>;
 type CompositionRuleCode = keyof typeof COMPOSITION_RULES;
 
@@ -29,7 +30,8 @@ const SHARED_FIELDS = ['currency', 'timeZone', 'priceBasis'] as const;
  * (specification §7.6): the plans are those the contract names, if any
  * (ETP-SEM-033); they share their currency, zone and price basis
  * (ETP-SEM-034); and each states its price scope, no part of the bill being
- * priced twice (ETP-SEM-035). Shared by the resolver and the validator.
+ * priced twice (ETP-SEM-035). Two documents with one id are refused whatever
+ * they price, since the schedule names each plan by its id (ETP-SEM-037). Shared by the resolver and the validator.
  */
 export function compositionViolations(
   plan: TariffPlan,
@@ -52,6 +54,18 @@ export function compositionViolations(
           `it does not name (${named(extra)})`,
       });
     }
+  }
+  const ids = new Set([plan.id]);
+  for (const other of complementary) {
+    if (ids.has(other.id)) {
+      violations.push({
+        code: 'ETP-SEM-037',
+        document: 'tariff-plan',
+        path: jsonPointer('id'),
+        detail: `two of the plans have the id ${other.id}`,
+      });
+    }
+    ids.add(other.id);
   }
   for (const other of complementary) {
     for (const field of SHARED_FIELDS) {

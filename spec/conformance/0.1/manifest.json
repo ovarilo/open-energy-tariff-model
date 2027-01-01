@@ -4340,6 +4340,59 @@
       "expect": {
         "codes": []
       }
+    },
+    {
+      "id": "semantic/etp-sem-037-repeated-plan-in-contract",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "The main plan is also listed as a complementary one.",
+      "documents": {
+        "contract": "semantic/contract-repeated-plan.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-037"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-037-repeated-plan-in-resolved-schedule",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "The main plan is also listed as a complementary one.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-repeated-plan.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-037"]
+      }
+    },
+    {
+      "id": "resolution/refused-plans-with-one-id",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "Two complementary plans with one id price different parts: the schedule could not tell them apart.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-composed-dk-distribution.json",
+          "resolution/tariff-plan-composed-dk-levies-same-id.json"
+        ],
+        "observations": [],
+        "contract": "resolution/contract-composed-dk-distribution.json",
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-037"
+      }
     }
   ]
 }

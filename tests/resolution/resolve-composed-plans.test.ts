@@ -61,9 +61,16 @@ describe('resolvePlan with complementary plans', () => {
     expect(result.warnings[0]).toContain('ETP-SEM-016');
   });
 
-  test('refuses a plan composed with itself', () => {
-    const result = resolve({ complementaryPlans: [supply] });
-    expect(result.warnings[0]).toContain('ETP-SEM-035');
+  test.each([
+    ['two complementary plans', { ...levies, id: distribution.id }, [distribution.id]],
+    ['the main plan and another', { ...distribution, id: supply.id }, [supply.id]],
+  ])('refuses one id for %s that price different parts', (_case, other, ids) => {
+    const complementaryPlans = other.id === supply.id ? [other] : [distribution, other];
+    for (const named of [{}, { contract: { ...contract, complementaryPlanIds: ids } }]) {
+      const result = resolve({ ...named, complementaryPlans });
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([expect.stringContaining('ETP-SEM-037')]);
+    }
   });
 
   test.each([
@@ -166,6 +173,13 @@ describe('validatePivotSemantics with complementary plans', () => {
   test('accepts the plans the contract names', () => {
     const complementaryPlans = [distribution, transmission, levies];
     expect(codes({ plan: supply, contract, complementaryPlans })).toEqual([]);
+  });
+
+  test('locates the second plan of one id', () => {
+    const complementaryPlans = [distribution, { ...levies, id: distribution.id }];
+    expect(codes({ plan: supply, complementaryPlans })).toEqual([
+      ['ETP-SEM-037', 'tariff-plan', '/id'],
+    ]);
   });
 
   test('locates a missing plan, a different basis, a repeated part and an absent scope', () => {

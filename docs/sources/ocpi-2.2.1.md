@@ -408,6 +408,9 @@ rate, taken from the prices of the schedule (RFC §9.3):
 | two rates                    | any                     | refused, `VAT_RATE_MIXED`      |
 | no rate, or some of them not | absent                  | refused, `VAT_RATE_NOT_STATED` |
 
+A rate that OCPI cannot hold exactly, with more than 4 decimals or more digits than a
+JSON number keeps, is refused with `VAT_RATE_PRECISION`. It is never rounded.
+
 The rate of a subscription counts only when `subscriptionSpread` adds it to the
 price. When the schedule has a `priceScope` that leaves parts of the bill out, the
 export is `PARTIAL` with a `PRICE_SCOPE` finding that names them: a charging

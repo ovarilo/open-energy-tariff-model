@@ -1820,6 +1820,32 @@
         ],
         "output": "expected/supply-only.json"
       }
+    },
+    {
+      "id": "export/vat-rate-too-precise",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["tax-rates", "source-refusal", "arbitrary-precision"],
+      "specSections": ["9.3"],
+      "description": "A JSON number would turn this stated VAT rate into 20: the export is refused rather than change it.",
+      "input": {
+        "document": "schedules/vat-rate-too-precise.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "VAT_RATE_PRECISION",
+            "category": "PRECISION_LOSS"
+          }
+        ]
+      }
     }
   ]
 }

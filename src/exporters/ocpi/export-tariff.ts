@@ -139,6 +139,18 @@ export function exportOcpiTariff221(
       missing('VAT_RATE_INVALID', `vatRatePercent "${vatRatePercent}" is not a decimal number`),
     ]);
   }
+  const vat = Number(vatRatePercent);
+  if (rate.decimalPlaces() > OCPI_DECIMALS || !rate.eq(vat)) {
+    return refused([
+      {
+        code: 'VAT_RATE_PRECISION',
+        category: 'PRECISION_LOSS',
+        detail:
+          `OCPI states a VAT rate as a number with at most ${OCPI_DECIMALS} decimals; ` +
+          `${vatRatePercent} would be changed, and a stated rate is never rounded`,
+      },
+    ]);
+  }
   let startDateTime: string;
   let endDateTime: string;
   try {
@@ -213,7 +225,7 @@ export function exportOcpiTariff221(
       prices.byPrice,
       hourlyOf,
       spread === undefined ? [] : SPREAD_DIMENSIONS[spread.basis],
-      Number(vatRatePercent),
+      vat,
     ),
     start_date_time: startDateTime,
     end_date_time: endDateTime,

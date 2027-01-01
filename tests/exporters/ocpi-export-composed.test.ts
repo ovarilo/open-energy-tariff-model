@@ -43,6 +43,28 @@ describe('exportOcpiTariff221 with stated VAT rates', () => {
     expect(refusals(result)).toEqual(['VAT_RATE_CONFLICT']);
   });
 
+  test.each(['5.12345', '20.0000000000000001'])('refuses %s %%, which OCPI cannot hold', (rate) => {
+    const [interval] = supplyOnly.intervals;
+    const stated = {
+      ...supplyOnly,
+      intervals: [
+        {
+          ...interval!,
+          contributions: interval!.contributions.map((c) => ({ ...c, vatRatePercent: rate })),
+        },
+      ],
+    };
+    const { vatRatePercent: _, ...unstated } = interval!.contributions[0]!;
+    const fromOption = { ...stated, intervals: [{ ...interval!, contributions: [unstated] }] };
+    for (const result of [
+      exportOcpiTariff221(stated, options),
+      exportOcpiTariff221(fromOption, { ...options, vatRatePercent: rate }),
+    ]) {
+      expect(result.data).toBeUndefined();
+      expect(refusals(result)).toEqual(['VAT_RATE_PRECISION']);
+    }
+  });
+
   test('needs the option when one price of the sum states no rate', () => {
     const [interval] = supplyOnly.intervals;
     const partly = {

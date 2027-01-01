@@ -6,7 +6,9 @@ import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts
 import { compositionViolations } from '../../domain/plan-composition.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
+  contractRepeatedPlanRule,
   contractTimeWindowRule,
+  scheduleRepeatedPlanRule,
   specVersionRule,
   timeZoneRule,
 } from './semantic/document-rules.ts';
@@ -110,7 +112,7 @@ const DOCUMENT_RULES: {
     publicHolidayConditionRule,
     energyMixYearRule,
   ],
-  contract: [specVersionRule, contractTimeWindowRule],
+  contract: [specVersionRule, contractTimeWindowRule, contractRepeatedPlanRule],
   'calendar-observation-snapshot': [
     specVersionRule,
     timeZoneRule,
@@ -125,6 +127,7 @@ const DOCUMENT_RULES: {
     scheduleCoverageRule,
     scheduleSubscriptionRule,
     schedulePlanRule,
+    scheduleRepeatedPlanRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

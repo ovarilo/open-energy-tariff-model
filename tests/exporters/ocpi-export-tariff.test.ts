@@ -533,23 +533,14 @@ describe('exportOcpiTariff221', () => {
     ]);
   });
 
-  test('reports PRECISION_LOSS when the VAT rate itself needs more than 20 significant digits', () => {
-    // 0.14808 / 1.200000000000000000001 is not 0.1234; a divisor rounded to
-    // 20 significant digits (1.2) would hide the loss.
+  test('refuses a VAT rate OCPI cannot hold, rather than extract one and write another', () => {
     const result = exportOcpiTariff221(
       schedule(day('2026-06-10', ['00:00', '24:00', '0.14808']), { priceBasis: 'TAX_INCLUDED' }),
       { ...options, vatRatePercent: '20.0000000000000000001' },
     );
-    expect(result.data?.elements[0]?.price_components[0]?.price).toBe(0.1234);
-    const precision = result.unmappedFeatures.filter((f) => f.code === 'PRICE_PRECISION');
-    expect(precision).toEqual([
-      expect.objectContaining({
-        category: 'PRECISION_LOSS',
-        source: 'v2026-02/energy-00:00',
-        detail: expect.stringMatching(
-          /^Source price 0\.14808 \/ 1\.200000000000000000001 is exported as 0\.1234 .*delta 1\.234e-22 /,
-        ),
-      }),
+    expect(result.data).toBeUndefined();
+    expect(result.classifiedWarnings).toMatchObject([
+      { code: 'VAT_RATE_PRECISION', category: 'PRECISION_LOSS' },
     ]);
   });
 

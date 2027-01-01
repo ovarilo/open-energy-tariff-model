@@ -30,7 +30,8 @@
   `SUPPLY` only, with a `MAKO_SUPPLY_PRICES` assumption instead of a `MISSING_DATA` finding
   ([#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)).
 - Make the `vatRatePercent` option of `exportOcpiTariff221` optional when the prices state their rate.
-  An option that contradicts them and prices with different rates are refused
+  An option that contradicts them, prices with different rates and a rate OCPI cannot hold exactly
+  are refused
   ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
 
 ### Added
@@ -39,7 +40,7 @@
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
   Plans that differ in currency, time zone or price basis, or that price the same part twice, are
-  refused (ETP-SEM-033 to ETP-SEM-036, RFC §7.6,
+  refused (ETP-SEM-033 to ETP-SEM-037, RFC §7.6,
   [ADR 0008](docs/adr/0008-price-scope-and-plan-composition.md),
   [#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)). A consumer of an earlier
   revision refuses documents that use this member or the two below.

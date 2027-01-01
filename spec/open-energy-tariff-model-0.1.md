@@ -988,6 +988,7 @@ delivery point names them: `tariffPlanId` for the plan subscribed to, and
 The resolver MUST refuse plans that cannot be added:
 
 - plans other than the ones the contract names (ETP-SEM-033);
+- two plans with the same `id`, whatever they price (ETP-SEM-037);
 - plans that differ in `currency`, `timeZone` or `priceBasis` (ETP-SEM-034): it
   converts neither a currency nor a tax basis;
 - plans that price the same part of the bill, or one that does not say what it
@@ -1154,6 +1155,9 @@ basis. It MAY compute with a stated rate, but then MUST NOT present the result
 as the source's price. A sum of prices with different rates has no rate of its
 own: its `contributions` keep each one. A conversion that needs a rate the
 source does not state reports it as `MISSING_DATA`.
+
+An exporter MUST NOT round a stated rate silently: when its format cannot hold
+the rate exactly, it refuses the export or reports a `PRECISION_LOSS`.
 
 ### 9.4 Zero, negative and unknown prices
 
@@ -1398,44 +1402,45 @@ during a period (Section 7.1).
 Codes are never reused. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
 
-| Code        | Name                               | Applies to               | Kind     |
-| ----------- | ---------------------------------- | ------------------------ | -------- |
-| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION           | every document           | use      |
-| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION     | tariff plan              | use      |
-| ETP-SEM-003 | UNKNOWN_TIME_ZONE                  | plan, snapshot, schedule | document |
-| ETP-SEM-004 | DUPLICATE_VERSION_ID               | tariff plan              | document |
-| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE              | tariff plan              | document |
-| ETP-SEM-006 | VERSION_OVERLAP                    | tariff plan              | document |
-| ETP-SEM-007 | DUPLICATE_GROUP_ID                 | tariff plan              | document |
-| ETP-SEM-008 | DUPLICATE_ELEMENT_ID               | tariff plan              | document |
-| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE       | tariff plan              | document |
-| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE         | tariff plan              | document |
-| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE             | tariff plan              | document |
-| ETP-SEM-012 | EMPTY_TIME_WINDOW                  | tariff plan, contract    | document |
-| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION        | tariff plan              | document |
-| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT     | tariff plan              | document |
-| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH             | contract with plan       | use      |
-| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH          | contract with plan       | use      |
-| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH      | snapshot                 | document |
-| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS       | snapshot                 | use      |
-| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH     | snapshot with plan       | use      |
-| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE          | snapshot with plan       | use      |
-| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED     | resolution               | use      |
-| ETP-SEM-022 | LOSSLESS_WITH_LOSS                 | conversion report        | document |
-| ETP-SEM-023 | STATUS_WITHOUT_FINDING             | conversion report        | document |
-| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER            | resolved schedule        | document |
-| ETP-SEM-025 | SCHEDULE_COVERAGE                  | resolved schedule        | document |
-| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES        | resolution               | use      |
-| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS    | tariff plan              | document |
-| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS             | resolved schedule        | document |
-| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan              | document |
-| ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
-| ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
-| ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
-| ETP-SEM-033 | COMPLEMENTARY_PLANS_MISMATCH       | contract with plans      | use      |
-| ETP-SEM-034 | INCOMPATIBLE_COMPLEMENTARY_PLAN    | plans composed           | use      |
-| ETP-SEM-035 | OVERLAPPING_PRICE_SCOPE            | plans composed           | use      |
-| ETP-SEM-036 | UNKNOWN_SCHEDULE_PLAN              | resolved schedule        | document |
+| Code        | Name                               | Applies to                         | Kind     |
+| ----------- | ---------------------------------- | ---------------------------------- | -------- |
+| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION           | every document                     | use      |
+| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION     | tariff plan                        | use      |
+| ETP-SEM-003 | UNKNOWN_TIME_ZONE                  | plan, snapshot, schedule           | document |
+| ETP-SEM-004 | DUPLICATE_VERSION_ID               | tariff plan                        | document |
+| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE              | tariff plan                        | document |
+| ETP-SEM-006 | VERSION_OVERLAP                    | tariff plan                        | document |
+| ETP-SEM-007 | DUPLICATE_GROUP_ID                 | tariff plan                        | document |
+| ETP-SEM-008 | DUPLICATE_ELEMENT_ID               | tariff plan                        | document |
+| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE       | tariff plan                        | document |
+| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE         | tariff plan                        | document |
+| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE             | tariff plan                        | document |
+| ETP-SEM-012 | EMPTY_TIME_WINDOW                  | tariff plan, contract              | document |
+| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION        | tariff plan                        | document |
+| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT     | tariff plan                        | document |
+| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH             | contract with plan                 | use      |
+| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH          | contract with plan                 | use      |
+| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH      | snapshot                           | document |
+| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS       | snapshot                           | use      |
+| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH     | snapshot with plan                 | use      |
+| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE          | snapshot with plan                 | use      |
+| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED     | resolution                         | use      |
+| ETP-SEM-022 | LOSSLESS_WITH_LOSS                 | conversion report                  | document |
+| ETP-SEM-023 | STATUS_WITHOUT_FINDING             | conversion report                  | document |
+| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER            | resolved schedule                  | document |
+| ETP-SEM-025 | SCHEDULE_COVERAGE                  | resolved schedule                  | document |
+| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES        | resolution                         | use      |
+| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS    | tariff plan                        | document |
+| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS             | resolved schedule                  | document |
+| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan                        | document |
+| ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan                        | document |
+| ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar            | document |
+| ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan                        | document |
+| ETP-SEM-033 | COMPLEMENTARY_PLANS_MISMATCH       | contract with plans                | use      |
+| ETP-SEM-034 | INCOMPATIBLE_COMPLEMENTARY_PLAN    | plans composed                     | use      |
+| ETP-SEM-035 | OVERLAPPING_PRICE_SCOPE            | plans composed                     | use      |
+| ETP-SEM-036 | UNKNOWN_SCHEDULE_PLAN              | resolved schedule                  | document |
+| ETP-SEM-037 | REPEATED_PLAN                      | contract, schedule, plans composed | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1583,6 +1588,12 @@ marked withdrawn.
 - **ETP-SEM-036 UNKNOWN_SCHEDULE_PLAN.** In a resolved schedule, the `tariffId`
   of a contribution and of a subscription MUST be one of the
   `complementaryPlanIds`. Reported at that `tariffId`.
+- **ETP-SEM-037 REPEATED_PLAN.** A plan is named once: no entry of
+  `complementaryPlanIds` equals the `tariffPlanId` of its contract or the
+  `tariffId` of its schedule. Plans composed together, with or without a
+  contract, MUST have distinct `id`s, even when they price different parts: a
+  schedule names each by its `id`. The consumer refuses them otherwise. Reported
+  at the repeated entry, or at the `/id` of the later plan.
 
 ## 14. Security and privacy considerations
 
@@ -1676,15 +1687,16 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 
 ## Annex E. Open questions
 
-| #   | Question                                                                                                               |
-| --- | ---------------------------------------------------------------------------------------------------------------------- |
-| #21 | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
-| #20 | How are off-peak windows sourced, dated and validated per delivery point?                                              |
-| #71 | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
-| #26 | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #89 | How are consumption-tiered prices represented (Section 1.2)?                                                           |
-| #88 | How are demand (power-based) charges represented (`DEMAND`, Annex C)?                                                  |
-| #22 | Content-addressed identifiers beyond version hashes.                                                                   |
+| #   | Question                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #21 | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated?                                      |
+| #20 | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
+| #71 | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
+| #26 | How are index-based (dynamic) prices represented (Annex D)?                                                                                                 |
+| #84 | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
+| #89 | How are consumption-tiered prices represented (Section 1.2)?                                                                                                |
+| #88 | How are demand (power-based) charges represented (`DEMAND`, Annex C)?                                                                                       |
+| #22 | Content-addressed identifiers beyond version hashes.                                                                                                        |
 
 ## Annex F. References
 
