@@ -1,0 +1,160 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-market",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1371080",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "off-peak",
+          "price": "0.0400"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T06:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1571080",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "peak",
+          "price": "0.0600"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "06:00",
+      "endTime": "18:00",
+      "start": "2026-06-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T18:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1924000",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.1324000",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "120.00",
+              "snapshotId": "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "peak",
+          "price": "0.0600"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "18:00",
+      "endTime": "22:00",
+      "start": "2026-06-01T18:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T22:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1724000",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.1324000",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "120.00",
+              "snapshotId": "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "off-peak",
+          "price": "0.0400"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-06-01T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["indexed-market@2026-01-01"],
+  "subscriptions": [],
+  "priceIndexSnapshotIds": [
+    "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70",
+    "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010"
+  ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
+  "priceIndexSources": {
+    "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+    "onConflict": "EXCLUDE"
+  },
+  "priceIndexConflicts": [
+    {
+      "indexId": "day-ahead",
+      "start": "2026-06-01T08:00:00Z",
+      "end": "2026-06-01T10:00:00Z",
+      "retainedSourceId": "oetm-conformance",
+      "settledBy": "AUTHORITY",
+      "statements": [
+        {
+          "sourceId": "oetm-conformance",
+          "snapshotId": "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010",
+          "value": "85.40"
+        },
+        {
+          "sourceId": "oetm-conformance-mirror",
+          "snapshotId": "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70",
+          "value": "80.00"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

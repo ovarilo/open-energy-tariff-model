@@ -128,7 +128,8 @@ of 2023-10-18 (SHA-256 `b21717e8a5a41b9b8544db730d11c2a717abc9b07f89704437a89332
 Terms, for `DE-LU`:
 
 1. SMARD publishes the licence of wholesale prices that results from HEDWIG, or confirms the present one.
-   To be read again after 2027-04-01.
+   To be read again after 2027-04-01
+   ([#273](https://github.com/ovarilo/open-energy-tariff-model/issues/273)).
 2. Energy-Charts still gives `DE-LU` under that licence, in its documentation and in the licence member of
    its answers.
 3. Any other zone, France first, needs its own confirmation: HEDWIG does not cover it.
@@ -150,9 +151,8 @@ Technical contract, from real answers:
 
 In this project:
 
-10. The rules for several sources
-    ([#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)) come first. Energy-Charts is a
-    `MIRROR`: its prices need the explicit acceptance of a mirror.
+10. Energy-Charts is a `MIRROR`: its prices need the explicit acceptance of a mirror, and the rules for
+    several sources (RFC §6.5.6) apply to it like to any other.
 11. The provider refuses an answer whose licence member is not the one expected for the zone, and writes
     that licence and both credits (Energy-Charts.info and Bundesnetzagentur | SMARD.de) in `source`.
 12. No answer is committed. Unit tests use synthetic answers, and a gated suite reads the real API.
