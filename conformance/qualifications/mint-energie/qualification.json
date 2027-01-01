@@ -47,6 +47,15 @@
       "uri": "https://www.mint-energie.com/wp-content/uploads/2026/07/MINT_ENERGIE_Fiche_Tarifs_25524_SMART_GREEN.pdf",
       "revision": "from 2026-08-01; read as extracted text, no file hash",
       "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "network-hours",
+      "kind": "PRIMARY",
+      "title": "Decision 2025-78 on the TURPE 7 HTA-BT network tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250313_2025-78_Post-CSE_TURPE_7_HTA-BT.pdf",
+      "revision": "2025-03-13",
+      "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -107,14 +116,19 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours set by the network operator for each delivery point",
+          "description": "Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["classic-sheet", "smart-sheet"],
+          "evidence": ["classic-sheet", "smart-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "LOSSLESS",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -214,6 +228,7 @@
           "evidence": ["classic-sheet", "smart-sheet"],
           "evidenceGaps": [],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -249,6 +264,7 @@
           "evidence": ["classic-sheet", "smart-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -345,14 +361,19 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours set by the network operator for each delivery point",
+          "description": "Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["online-sheet"],
+          "evidence": ["online-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "LOSSLESS",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -452,6 +473,7 @@
           "evidence": ["online-sheet"],
           "evidenceGaps": [],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -470,6 +492,7 @@
           "evidence": ["online-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [

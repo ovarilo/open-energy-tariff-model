@@ -85,6 +85,15 @@
       "uri": "https://particulier.edf.fr/fr/accueil/gestion-contrat/options/tempo/details.html",
       "revision": "as read on 2026-11-30",
       "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "network-hours",
+      "kind": "PRIMARY",
+      "title": "Decision 2025-78 on the TURPE 7 HTA-BT network tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250313_2025-78_Post-CSE_TURPE_7_HTA-BT.pdf",
+      "revision": "2025-03-13",
+      "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -237,6 +246,7 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -283,16 +293,22 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Eight off-peak hours a day, set per delivery point",
+          "description": "Eight off-peak hours a day, set per delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["cre-hphc"],
+          "evidence": ["cre-hphc", "network-hours"],
           "evidenceGaps": [
             "no document lists the hours of a delivery point; they come from its contract"
           ],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document",
-          "outcome": "LOSSLESS",
-          "limitations": [],
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            }
+          ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -425,6 +441,7 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -439,7 +456,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Same subscription blocker as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract."
+      "rationale": "Same subscription blocker as Base. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract, which has one list for the whole year."
     },
     {
       "id": "tempo",
@@ -645,6 +662,7 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
           "limitations": [

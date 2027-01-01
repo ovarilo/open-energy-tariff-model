@@ -93,8 +93,8 @@ export function exportOfferDescription(
       return;
     }
     energyMix = exported.energyMix;
-    for (const { member, detail } of exported.notes)
-      report('ENERGY_MIX', [...at, ...member], detail);
+    for (const { code = 'ENERGY_MIX', member, detail } of exported.notes)
+      report(code, [...at, ...member], detail);
   });
   plan.provider?.energyMixes?.forEach((_, i) =>
     report(
@@ -195,9 +195,14 @@ function chosenMix(mixes: readonly EnergyMix[], year: string | undefined): numbe
 }
 
 interface MixNote {
+  /** `ENERGY_MIX` by default. */
+  readonly code?: 'ENERGY_MIX_TOTAL';
   readonly member: readonly string[];
   readonly detail: string;
 }
+
+const isWithinTolerance = (total: Decimal): boolean =>
+  total.minus(100).abs().lte(SHARE_TOTAL_TOLERANCE);
 
 /** The mix in OCPI terms and what it loses; absent when nothing gives the green flag OCPI requires. */
 function exportMix(
@@ -231,11 +236,11 @@ function exportMix(
     }
   }
   // OCPI wants the whole list to total 100 %, and no category above it. The
-  // stated shares are never scaled nor completed to get there.
+  // stated shares are never scaled nor completed to get there. The tolerance is
+  // on what the publisher states: a mix it accepts is not dropped because
+  // rounding to OCPI decimals moves the written total just past the limit.
   const total = totalShare(stated);
-  const isWhole =
-    total.minus(100).abs().lte(SHARE_TOTAL_TOLERANCE) &&
-    [...shares.values()].every((share) => share.lte(100));
+  const isWhole = isWithinTolerance(total) && [...shares.values()].every((share) => share.lte(100));
   if (isWhole) {
     notes.push(...merged);
   } else if (mix.shares !== undefined) {
@@ -259,6 +264,24 @@ function exportMix(
     source,
     percentage: rounded(share, ['shares']),
   }));
+  if (isWhole) {
+    const written = energySources.reduce<Decimal>(
+      (sum, { percentage }) => sum.plus(percentage),
+      new Unrounded(0),
+    );
+    if (!total.eq(100) || !written.eq(100)) {
+      notes.push({
+        code: 'ENERGY_MIX_TOTAL',
+        member: ['shares'],
+        detail:
+          `The stated shares add up to ${total.toFixed()} %` +
+          (written.eq(total) ? '' : `, and to ${written.toFixed()} % once rounded`) +
+          `; OCPI expects 100 %. They are exported without adjustment: the stated total is within ` +
+          `the tolerance of ${SHARE_TOTAL_TOLERANCE} percentage point` +
+          (isWithinTolerance(written) ? '' : ', the rounded one is not'),
+      });
+    }
+  }
   const impacts: EnvironmentalImpact[] = [];
   for (const [member, category] of [
     ['co2GramsPerKwh', 'CARBON_DIOXIDE'],

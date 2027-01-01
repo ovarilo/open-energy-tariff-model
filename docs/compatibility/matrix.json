@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 43,
-        "passed": 43
+        "total": 47,
+        "passed": 47
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 240,
-        "passed": 240
+        "total": 241,
+        "passed": 241
       }
     }
   ],
@@ -1877,10 +1877,14 @@
           "evidence": [
             "export/energy-mix-charging-tariff",
             "export/energy-mix-complete",
+            "export/energy-mix-contradicted-declaration",
             "export/energy-mix-incomplete-shares",
             "export/energy-mix-long-names",
             "export/energy-mix-names-of-unknown-role",
             "export/energy-mix-partial",
+            "export/energy-mix-total-above-100",
+            "export/energy-mix-total-below-100",
+            "export/energy-mix-unknown-qualification",
             "export/energy-mix-year"
           ]
         },
@@ -1938,6 +1942,7 @@
             "schema/invalid/energy-mix-boolean-declaration",
             "schema/invalid/energy-mix-empty",
             "schema/invalid/energy-mix-negative-co2",
+            "schema/invalid/energy-mix-other-claim",
             "schema/invalid/energy-mix-share-above-100",
             "schema/invalid/energy-mix-share-as-number",
             "schema/invalid/energy-mix-unknown-source",
