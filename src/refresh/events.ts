@@ -7,7 +7,9 @@ import type {
 } from '../domain/calendar-observation.ts';
 import { contentHash } from '../domain/identity.ts';
 import type { LocalDate } from '../domain/pivot-common.ts';
+import type { PriceIndexSource } from '../domain/price-index.ts';
 import { chained } from './event-chain.ts';
+import type { PriceChange } from './price-index-diff.ts';
 
 /**
  * Refresh events (#31). Every id and revision derives from content (sha256 of
@@ -20,6 +22,7 @@ import { chained } from './event-chain.ts';
 
 export type RefreshEventType =
   | 'calendar.updated'
+  | 'price-index.updated'
   | 'projection.updated'
   | 'tariff.version.published';
 
@@ -141,8 +144,27 @@ export interface TariffVersionPublishedEvent {
   readonly occurredAt: string;
 }
 
+/** The retained prices of an index changed; one event per index and refresh. */
+export interface PriceIndexUpdatedEvent {
+  readonly id: string;
+  readonly type: 'price-index.updated';
+  /** The index id. */
+  readonly subject: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
+  /** Hash of all the prices retained before; absent when no snapshot was known. */
+  readonly previous?: { readonly revision: string };
+  readonly current: { readonly revision: string };
+  /** In time order. Each says whether a published price or only an estimate changed. */
+  readonly changes: readonly PriceChange[];
+  readonly source: PriceIndexSource;
+  /** Latest date of the prices that changed, the first time each was stated (see `priceDates`). */
+  readonly occurredAt: string;
+}
+
 export type RefreshEvent =
   | CalendarUpdatedEvent
+  | PriceIndexUpdatedEvent
   | ProjectionUpdatedEvent
   | TariffVersionPublishedEvent;
 
@@ -195,6 +217,32 @@ export function calendarUpdatedEvent(input: CalendarUpdatedInput): CalendarUpdat
     current: currentMeta,
     source: current.source,
     occurredAt: current.publishedAt ?? current.retrievedAt,
+  };
+}
+
+export interface PriceIndexUpdatedInput {
+  readonly indexId: string;
+  readonly previousRevision?: string;
+  readonly revision: string;
+  readonly changes: readonly PriceChange[];
+  readonly source: PriceIndexSource;
+  readonly occurredAt: string;
+  /** Id of the previous event of the same type and subject, if any. */
+  readonly previousEventId?: string;
+}
+
+export function priceIndexUpdatedEvent(input: PriceIndexUpdatedInput): PriceIndexUpdatedEvent {
+  const { indexId, previousRevision, revision, changes, source, occurredAt } = input;
+  return {
+    id: eventId('price-index.updated', indexId, previousRevision, revision, input.previousEventId),
+    type: 'price-index.updated',
+    subject: indexId,
+    ...chained(input.previousEventId),
+    ...(previousRevision === undefined ? {} : { previous: { revision: previousRevision } }),
+    current: { revision },
+    changes,
+    source,
+    occurredAt,
   };
 }
 
