@@ -57,6 +57,13 @@
   keeps the latest statement at every instant, or the one known at a past instant, and names the
   snapshot it comes from. Snapshots that disagree on the index, or that contradict each other at the
   same instant, are refused (ETP-SEM-060, ETP-SEM-061). Plans do not refer to an index yet.
+- Keep the projections of any tariff plan current, not only those of a Gladys contract:
+  `refreshPlanProjections` takes subscriptions that name a plan, its contract and an exporter, and
+  `refreshProjections` takes the function that generates the tariff, for another output format.
+  Both need a calendar, such as Tempo; `projectPlanToOcpi221` resolves and exports any plan once. `refreshTempoProjections` keeps its
+  behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
+  Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
+  ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.

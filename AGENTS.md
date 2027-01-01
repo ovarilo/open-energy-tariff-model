@@ -33,6 +33,8 @@ Run the matching real-source suite when touching an importer:
 (`OPEN_ENERGY_TARIFFS_DIR`, a clone at the revision pinned in
 `docs/sources/open-energy-tariffs.md`), `test:myelectricaldata-release`
 (`MYELECTRICALDATA_OFFERS_JSON`), see `docs/sources/<source>.md`.
+Run `test:evcc` (`EVCC_BIN`, an evcc binary) when touching `scripts/evcc`, see
+[docs/research/evcc.md](docs/research/evcc.md).
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
 `integrations/jourtempo` or `integrations/http`, see
 [docs/tempo-live.md](docs/tempo-live.md).
