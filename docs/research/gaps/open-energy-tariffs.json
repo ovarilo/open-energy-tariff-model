@@ -30,9 +30,9 @@
     "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/schema/v1/tariff.schema.json#L111-L125 (seasons by 0-indexed month) and #L180-L184 (band.seasonRates); tariffs/TW/national/taipower/residential-time-of-use-two-section.json",
     "minimalExample": "fixtures/sources/open-energy-tariffs/synthetic/tw-seasonal-tou.synthetic.json",
     "expectedSemantics": "A band's rate is seasonRates[season] in the months of that season (from..to, wrapping the year), its default rate otherwise.",
-    "currentOetm": "TariffConditions has no recurring date or month condition (RFC §4.6). The importer refuses the entry: UNSUPPORTED, UNSUPPORTED_FEATURE SEASONAL_RATES at /tariff/import/bands/<i>/seasonRates; the default rate is never used all year.",
-    "proposedSpecChange": "Add a recurring annual condition (months or month-day ranges, evaluated on the civil local date like daysOfWeek) in 0.2.",
-    "impact": "None on gladys (no seasons) or ocpi (OCPI restrictions have start_date/end_date, not recurring months). Because the importer refuses it, a seasonal entry reaches neither the OCPI exporter nor a rating engine; nothing downstream would stop a seasonal plan from another importer that applied one season's rates all year.",
+    "currentOetm": "Carried since 0.1.0-alpha.3 by the yearlyPeriods condition (RFC §4.6): one element per season and one for the other months. The schema does not say whether the \"to\" month is included; the importer reads it as included (ASSUMPTION SEASON_END_MONTH_INCLUDED), so the plan is PARTIAL.",
+    "proposedSpecChange": "None: yearlyPeriods (#131).",
+    "impact": "A seasonal entry now reaches the resolver and the OCPI exporter, which emits dated elements.",
     "severity": "major"
   },
   {
@@ -186,7 +186,7 @@
     "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/tariffs/CA/ON/ontario-oeb/rpp-time-of-use-winter.json (notes: \"WINTER schedule (Nov-Apr). Summer (May-Oct) swaps on/mid-peak windows\"; no seasons member, no summer entry)",
     "minimalExample": "fixtures/sources/open-energy-tariffs/upstream/ca-on-ontario-oeb-rpp-time-of-use-winter.json",
     "expectedSemantics": "The schedule applies from November to April only; another schedule applies from May to October.",
-    "currentOetm": "OETM 0.1 has no month condition (see GAP-003), and the entry states no months anyway. The importer keeps the schedule and, when a whole token of meta.id is winter or summer, reports an unmapped PRICING_RESTRICTION (UNSUPPORTED_FEATURE) at /meta/id: PARTIAL. An entry that names its season only in the plan name or notes is not detected.",
+    "currentOetm": "OETM has a yearly period condition (see GAP-003), but the entry states no months. The importer keeps the schedule and, when a whole token of meta.id is winter or summer, reports an unmapped PRICING_RESTRICTION (UNSUPPORTED_FEATURE) at /meta/id: PARTIAL. An entry that names its season only in the plan name or notes is not detected.",
     "proposedSpecChange": null,
     "impact": "None on gladys or ocpi. A consumer that ignores the finding prices the other season with this season's windows; upstream should model the entry with seasons.",
     "severity": "minor"

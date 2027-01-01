@@ -1,0 +1,170 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-seasons",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance season rates",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-oet-seasons@2026-09-01",
+      "effective": {
+        "from": "2026-09-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-peak-summer-weekday",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.31"
+                }
+              ]
+            },
+            {
+              "id": "import-peak-weekday",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "23:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            },
+            {
+              "id": "import-offpeak-weekday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "07:00"
+                  },
+                  {
+                    "start": "23:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18"
+                }
+              ]
+            },
+            {
+              "id": "import-offpeak-weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"],
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "supply-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "0.4",
+                  "period": "DAY"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-seasons",
+    "licence": "CC0-1.0"
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2026-08-15"
+      },
+      "importBands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "rate": 0.25,
+          "seasonRates": {
+            "summer": 0.31
+          }
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "rate": 0.18
+        }
+      ],
+      "seasons": [
+        {
+          "id": "summer",
+          "name": "Summer",
+          "from": 10,
+          "to": 2
+        }
+      ]
+    }
+  }
+}

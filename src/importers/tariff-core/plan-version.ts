@@ -13,9 +13,11 @@ import type {
   PriceBasis,
   PriceValue,
   TimeWindow,
+  YearlyPeriod,
 } from '../../domain/pivot-common.ts';
 import { shortestRoundTripDecimal } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
+import { yearlyPeriodHolds } from '../../domain/yearly-period.ts';
 import { fail, malformed, type Findings } from './findings.ts';
 
 /**
@@ -118,6 +120,15 @@ interface Window {
   readonly end: number;
 }
 
+/** What components name or depend on in their version. */
+interface VersionContext {
+  readonly schedules: ReadonlyMap<string, readonly Window[]>;
+  /** Each season's dates; `undefined` for a season that lasts all year. */
+  readonly seasons: ReadonlyMap<string, YearlyPeriod | undefined>;
+  /** `holidays.treatment: as_weekend`: a public holiday is priced as a Saturday. */
+  readonly holidaysAsWeekend: boolean;
+}
+
 /** What the plan-level importer needs from one version besides its groups. */
 export interface TariffCoreVersion {
   /** The document as given, for comparisons between harvests. */
@@ -139,6 +150,8 @@ export interface TariffCoreVersion {
   /** Remarks for `provenance.notes`: values OETM has no member for and that price nothing. */
   readonly notes: readonly string[];
   readonly groups: readonly ComponentGroup[];
+  /** The holiday calendar its `publicHoliday` conditions read, when it has any. */
+  readonly holidayCalendar: string | undefined;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -325,37 +338,70 @@ function label(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
+const SATURDAY = 5;
+
 /**
- * The OETM conditions of a tariff-core schedule: one per set of weekdays that
+ * The OETM conditions of a tariff-core schedule: one per set of days that
  * share the same minutes, so no two conditions match the same instant. A
  * schedule matches when any of its windows does (`matches_schedule`), so a
  * stacked component in a `SUM` group must not add its price once per
  * overlapping window. A window that wraps midnight belongs to the day it
  * starts on (schedule.py:87-93): its part after midnight applies on the next
  * weekday of each listed day.
+ *
+ * With `holidaysAsWeekend`, a public holiday takes the windows that start on a
+ * Saturday (`_weekday`), and a weekday whose minutes then differ gets one
+ * condition for holidays and one for other dates. The part of a window after
+ * midnight must not depend on the holiday of the day before
+ * ({@link dependsOnHolidayEve}).
  */
-export function scheduleConditions(windows: readonly Window[]): TariffConditions[] {
-  const spansByDay: [number, number][][] = DAY_NAMES.map(() => []);
+export function scheduleConditions(
+  windows: readonly Window[],
+  holidaysAsWeekend = false,
+): TariffConditions[] {
+  const starting: [number, number][][] = DAY_NAMES.map(() => []);
+  const continued: [number, number][][] = DAY_NAMES.map(() => []);
   for (const { days: dayList, start, end } of windows) {
     for (const day of dayList) {
-      if (start === end) spansByDay[day]!.push([0, MINUTES_PER_DAY]);
-      else if (start < end) spansByDay[day]!.push([start, end]);
+      if (start === end) starting[day]!.push([0, MINUTES_PER_DAY]);
+      else if (start < end) starting[day]!.push([start, end]);
       else {
-        spansByDay[day]!.push([start, MINUTES_PER_DAY]);
-        if (end > 0) spansByDay[(day + 1) % 7]!.push([0, end]);
+        starting[day]!.push([start, MINUTES_PER_DAY]);
+        if (end > 0) continued[(day + 1) % 7]!.push([0, end]);
       }
     }
   }
-  const byMinutes = new Map<string, { days: number[]; spans: readonly [number, number][] }>();
-  spansByDay.forEach((spans, day) => {
-    const merged = union(spans);
-    if (merged.length === 0) return;
-    const key = merged.join(';');
-    const entry = byMinutes.get(key) ?? { days: [], spans: merged };
+  const byMinutes = new Map<
+    string,
+    {
+      days: number[];
+      spans: readonly [number, number][];
+      publicHoliday: TariffConditions['publicHoliday'];
+    }
+  >();
+  const add = (
+    day: number,
+    spans: readonly [number, number][],
+    publicHoliday?: TariffConditions['publicHoliday'],
+  ) => {
+    if (spans.length === 0) return;
+    const key = `${publicHoliday ?? ''}|${spans.join(';')}`;
+    const entry = byMinutes.get(key) ?? { days: [], spans, publicHoliday };
     entry.days.push(day);
     byMinutes.set(key, entry);
+  };
+  DAY_NAMES.forEach((_, day) => {
+    const ordinary = union([...starting[day]!, ...continued[day]!]);
+    const holiday = holidaysAsWeekend
+      ? union([...starting[SATURDAY]!, ...continued[day]!])
+      : ordinary;
+    if (ordinary.join(';') === holiday.join(';')) add(day, ordinary);
+    else {
+      add(day, ordinary, 'NOT_HOLIDAY');
+      add(day, holiday, 'HOLIDAY');
+    }
   });
-  return [...byMinutes.values()].map(({ days: dayList, spans }) => {
+  return [...byMinutes.values()].map(({ days: dayList, spans, publicHoliday }) => {
     const daysOfWeek: DayOfWeek[] = dayList.map((d) => DAYS_OF_WEEK[d]!);
     const wholeDay = spans.length === 1 && spans[0]![0] === 0 && spans[0]![1] === MINUTES_PER_DAY;
     const timeWindows: TimeWindow[] = spans.map(([start, end]) => ({
@@ -365,8 +411,101 @@ export function scheduleConditions(windows: readonly Window[]): TariffConditions
     return {
       ...(daysOfWeek.length === 7 ? {} : { daysOfWeek }),
       ...(wholeDay ? {} : { timeWindows }),
+      ...(publicHoliday === undefined ? {} : { publicHoliday }),
     };
   });
+}
+
+/**
+ * Whether the hours after midnight change when the day before is a public
+ * holiday: some day's windows then run on differently from a Saturday's. OETM
+ * reads the holiday of the local date being priced, never that of the day before.
+ */
+function dependsOnHolidayEve(windows: readonly Window[]): boolean {
+  const after = DAY_NAMES.map((_, day) =>
+    Math.max(
+      0,
+      ...windows.filter((w) => w.days.includes(day) && w.start > w.end).map((w) => w.end),
+    ),
+  );
+  return after.some((end) => end !== after[SATURDAY]);
+}
+
+const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+/** A month-day in a leap year, so that `02-29` is one. */
+const inLeapYear = (monthDay: string) =>
+  Temporal.PlainDate.from(`2028-${monthDay}`, { overflow: 'reject' });
+
+function monthDay(value: unknown, path: string): string {
+  if (typeof value === 'string' && MONTH_DAY.test(value)) {
+    try {
+      inLeapYear(value);
+      return value;
+    } catch {
+      // No such day: reported below.
+    }
+  }
+  malformed(path, `${path} ${JSON.stringify(value)} is not an MM-DD month-day.`);
+}
+
+/** One season (`_parse_season`): `{from, to}`, half-open, or contiguous `{months}`. */
+function season(value: unknown, path: string): YearlyPeriod | undefined {
+  const obj = object(value, path, new Set(['from', 'to', 'months']));
+  if (obj['months'] === undefined) {
+    const from = monthDay(obj['from'], `${path}/from`);
+    const to = monthDay(obj['to'], `${path}/to`);
+    // season_at reads equal bounds as the whole year, which OETM refuses (ETP-SEM-029).
+    return from === to ? undefined : { from, to };
+  }
+  const months = obj['months'];
+  if (
+    obj['from'] !== undefined ||
+    obj['to'] !== undefined ||
+    !Array.isArray(months) ||
+    months.length === 0 ||
+    !months.every((m) => Number.isInteger(m) && m >= 1 && m <= 12) ||
+    new Set(months).size !== months.length
+  ) {
+    malformed(path, `${path} is neither {from, to} nor a list of distinct months 1-12.`);
+  }
+  if (months.length === 12) return undefined;
+  const next = (month: number) => (month % 12) + 1;
+  const ends = months.map(next).filter((month) => !months.includes(month));
+  const starts = months.filter((month) => !months.map(next).includes(month));
+  if (starts.length !== 1) malformed(`${path}/months`, `${path}/months are not contiguous.`);
+  const first = (month: number) => `${String(month).padStart(2, '0')}-01`;
+  return { from: first(starts[0]), to: first(ends[0]!) };
+}
+
+/** The dates of the season a component names, or `undefined` when it applies all year. */
+function seasonOf(
+  component: Record<string, unknown>,
+  path: string,
+  seasons: VersionContext['seasons'],
+): YearlyPeriod | undefined {
+  const name = optionalString(component, 'season', path);
+  if (name === undefined) return undefined;
+  if (!seasons.has(name)) malformed(`${path}/season`, `${path} names an unknown season "${name}".`);
+  const own = seasons.get(name);
+  for (const [other, period] of seasons) {
+    if (other === name) continue;
+    if (
+      own === undefined ||
+      period === undefined ||
+      yearlyPeriodHolds(own, inLeapYear(period.from)) ||
+      yearlyPeriodHolds(period, inLeapYear(own.from))
+    ) {
+      fail(
+        'OVERLAPPING_SEASONS',
+        'UNSUPPORTED_FEATURE',
+        `${path}/season`,
+        `Seasons "${name}" and "${other}" share dates; the format says that seasons cover the ` +
+          'year exactly once, so the price of those dates is not known.',
+      );
+    }
+  }
+  return own;
 }
 
 /** Sorted, merged minute spans of one day. */
@@ -397,6 +536,7 @@ function elements(
 interface UsageCandidate {
   readonly index: number;
   readonly scheduled: boolean;
+  readonly seasonal: boolean;
   readonly elements: TariffElement[];
 }
 
@@ -537,9 +677,17 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
   }
   const seasons = obj['seasons'] ?? {};
   if (!isRecord(seasons)) malformed(at('seasons'), 'seasons is not an object.');
+  const holidays = holidaysOf(obj, at);
+  const context: VersionContext = {
+    schedules: named,
+    seasons: new Map(
+      Object.entries(seasons).map(([name, item]) => [name, season(item, at('seasons', name))]),
+    ),
+    holidaysAsWeekend: holidays.treatment === 'as_weekend',
+  };
 
-  const groups = mapComponents(obj, at, named, findings, notes);
-  checkHolidays(obj, at, groups);
+  const groups = mapComponents(obj, at, context, findings, notes);
+  const holidayCalendar = holidayCalendarOf(holidays, at, groups);
 
   return {
     raw: obj,
@@ -565,6 +713,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     source,
     notes,
     groups,
+    holidayCalendar,
   };
 }
 
@@ -629,7 +778,7 @@ function readUpstreamLosses(
 function mapComponents(
   obj: Record<string, unknown>,
   at: (...tokens: (string | number)[]) => string,
-  named: ReadonlyMap<string, readonly Window[]>,
+  context: VersionContext,
   findings: Findings,
   notes: string[],
 ): ComponentGroup[] {
@@ -648,13 +797,15 @@ function mapComponents(
       `${path}/kind`,
     );
     const component = object(value, path, COMPONENT_KEYS.get(kind)!);
-    if (present(component, 'season')) {
+    const period = seasonOf(component, path, context.seasons);
+    if (kind === 'fixed' && period !== undefined) {
       fail(
         'SEASONAL_COMPONENT',
         'UNSUPPORTED_FEATURE',
         `${path}/season`,
-        `Component ${index} applies in season "${String(component['season'])}" only: this ` +
-          'importer does not map seasons yet, and dropping it would price that season wrongly.',
+        `Fixed charge ${index} applies in season "${String(component['season'])}" only: an OETM ` +
+          '0.1 subscription has no condition (ETP-SEM-013), and dropping the season would charge ' +
+          'it all year.',
       );
     }
     switch (kind) {
@@ -664,7 +815,7 @@ function mapComponents(
         return;
       }
       case 'usage': {
-        const mapped = usageElements(component, path, index, named, findings);
+        const mapped = usageElements(component, path, index, period, context, findings);
         if (mapped === undefined) return;
         if (component['stack'] === true) stacked.push(...mapped.elements);
         else usage.push(mapped);
@@ -707,7 +858,10 @@ function mapComponents(
   }
   // upstream select_component: max over (has_schedule, has_season), first on ties.
   const ordered = [...usage].sort(
-    (a, b) => Number(b.scheduled) - Number(a.scheduled) || a.index - b.index,
+    (a, b) =>
+      Number(b.scheduled) - Number(a.scheduled) ||
+      Number(b.seasonal) - Number(a.seasonal) ||
+      a.index - b.index,
   );
   return [
     ...(usage.length === 0
@@ -758,7 +912,8 @@ function usageElements(
   component: Record<string, unknown>,
   path: string,
   index: number,
-  named: ReadonlyMap<string, readonly Window[]>,
+  period: YearlyPeriod | undefined,
+  context: VersionContext,
   findings: Findings,
 ): UsageCandidate | undefined {
   const direction = oneOf(
@@ -807,19 +962,39 @@ function usageElements(
     );
   }
   const price = usagePrice(component, path, index, factor, findings);
-  const conditions = present(component, 'schedule')
-    ? scheduleConditions(schedule(component['schedule'], `${path}/schedule`, named))
-    : [];
+  const windows = present(component, 'schedule')
+    ? schedule(component['schedule'], `${path}/schedule`, context.schedules)
+    : undefined;
+  const conditions =
+    windows === undefined ? [] : scheduleConditions(windows, context.holidaysAsWeekend);
   // An element without conditions applies always: a schedule that covers no
   // minute must not become one.
-  if (present(component, 'schedule') && conditions.length === 0) {
+  if (windows !== undefined && conditions.length === 0) {
     neverApplies(`${path}/schedule`, 'has no window');
   }
+  if (context.holidaysAsWeekend && windows !== undefined && dependsOnHolidayEve(windows)) {
+    fail(
+      'HOLIDAY_WINDOW_AFTER_MIDNIGHT',
+      'UNSUPPORTED_FEATURE',
+      `${path}/schedule`,
+      `Usage ${index} runs past midnight on some days only, and a window belongs to the day it ` +
+        'starts on: its price after midnight depends on whether the day before is a public ' +
+        'holiday, which no OETM 0.1 condition reads.',
+    );
+  }
+  const seasonal: readonly TariffConditions[] =
+    period === undefined
+      ? conditions
+      : (conditions.length === 0 ? [{}] : conditions).map((c) => ({
+          yearlyPeriods: [period],
+          ...c,
+        }));
   const id = `usage-${index}${present(component, 'period') ? `-${String(component['period'])}` : ''}`;
   return {
     index,
-    scheduled: present(component, 'schedule'),
-    elements: elements(id, conditions, [{ dimension: 'ENERGY', price }]),
+    scheduled: windows !== undefined,
+    seasonal: present(component, 'season'),
+    elements: elements(id, seasonal, [{ dimension: 'ENERGY', price }]),
   };
 }
 
@@ -865,33 +1040,65 @@ function usagePrice(
   return factor === '1' ? value : new ExactDecimal(value).times(factor).toFixed();
 }
 
-/**
- * `holidays.treatment` other than `none` prices public holidays as weekend
- * days (or by an own schedule). This importer does not map them to the
- * `publicHoliday` condition yet, so the import is refused when any energy
- * element selects days.
- */
-function checkHolidays(
+interface Holidays {
+  readonly calendar: string | undefined;
+  readonly treatment: 'none' | 'as_weekend' | 'own_schedule';
+}
+
+function holidaysOf(
   obj: Record<string, unknown>,
   at: (...tokens: (string | number)[]) => string,
-  groups: readonly ComponentGroup[],
-): void {
-  if (!present(obj, 'holidays')) return;
+): Holidays {
+  if (!present(obj, 'holidays')) return { calendar: undefined, treatment: 'none' };
   const holidays = object(obj['holidays'], at('holidays'), new Set(['calendar', 'treatment']));
-  const treatment = oneOf(
-    holidays['treatment'] ?? 'none',
-    ['none', 'as_weekend', 'own_schedule'],
-    at('holidays', 'treatment'),
-  );
-  if (treatment === 'none') return;
-  const daySelective = groups.some((g) => g.elements.some((e) => e.conditions?.daysOfWeek));
-  if (daySelective) {
+  return {
+    calendar: optionalString(holidays, 'calendar', at('holidays')),
+    treatment: oneOf(
+      holidays['treatment'] ?? 'none',
+      ['none', 'as_weekend', 'own_schedule'],
+      at('holidays', 'treatment'),
+    ),
+  };
+}
+
+/** Country of ISO 3166-1, or subdivision of ISO 3166-2, as §6.4 names a set. */
+const HOLIDAY_CALENDAR = /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/;
+
+/**
+ * The calendar the `publicHoliday` conditions of the groups read, when there
+ * are any: a version that prices every day alike does not depend on it.
+ * `own_schedule` has no schedule to read and no code path upstream, so it is
+ * refused when an energy element selects days.
+ */
+function holidayCalendarOf(
+  { calendar, treatment }: Holidays,
+  at: (...tokens: (string | number)[]) => string,
+  groups: readonly ComponentGroup[],
+): string | undefined {
+  const conditions = groups.flatMap((g) => g.elements.map((e) => e.conditions));
+  if (treatment === 'own_schedule' && conditions.some((c) => c?.daysOfWeek !== undefined)) {
     fail(
       'HOLIDAY_TREATMENT',
       'UNSUPPORTED_FEATURE',
       at('holidays', 'treatment'),
-      `Public holidays of ${String(holidays['calendar'])} are priced "${treatment}", and the ` +
-        'version selects prices by weekday: this importer does not map public holidays yet.',
+      `Public holidays of ${String(calendar)} have an "own_schedule", which the format does not ` +
+        'let the version state, and the version selects prices by weekday.',
     );
   }
+  if (!conditions.some((c) => c?.publicHoliday !== undefined)) return undefined;
+  if (calendar === undefined) {
+    fail(
+      'HOLIDAY_CALENDAR_NOT_STATED',
+      'MISSING_DATA',
+      at('holidays', 'calendar'),
+      'Public holidays are priced as weekend days, but the version names no holiday calendar.',
+    );
+  }
+  if (!HOLIDAY_CALENDAR.test(calendar)) {
+    malformed(
+      at('holidays', 'calendar'),
+      `Holiday calendar ${JSON.stringify(calendar)} is not a country or subdivision code.`,
+    );
+  }
+  return calendar;
 }

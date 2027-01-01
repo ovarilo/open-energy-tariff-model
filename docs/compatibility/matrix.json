@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 8,
-        "passed": 8
+        "total": 9,
+        "passed": 9
       }
     },
     {
@@ -147,8 +147,8 @@
       },
       "manifest": "conformance/sources/tariff-core/manifest.json",
       "cases": {
-        "total": 7,
-        "passed": 7
+        "total": 9,
+        "passed": 9
       }
     },
     {
@@ -3272,8 +3272,10 @@
           "evidence": []
         },
         "importer/tariff-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/holidays-as-weekend"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",
@@ -4890,12 +4892,16 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/season-rates"
+          ]
         },
         "importer/tariff-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/seasons-over-new-year"
+          ]
         },
         "reference-core": {
           "status": "SUPPORTED",

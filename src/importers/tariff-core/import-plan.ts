@@ -130,6 +130,7 @@ export function planOf(
     ids.add(v.id);
   }
 
+  const publicHolidayCalendarId = holidayCalendar([...history.map((e) => e.version), ...used]);
   const latest = history.at(-1)!.version;
   const name = latest.displayName ?? latest.planId;
   if (latest.displayName === undefined) {
@@ -159,9 +160,28 @@ export function planOf(
     timeZone: first.timeZone,
     priceBasis: first.priceBasis,
     calendarReferences: [],
+    ...(publicHolidayCalendarId === undefined ? {} : { publicHolidayCalendarId }),
     versions,
     provenance: provenance(first.planId, history, network),
   };
+}
+
+/** The one holiday calendar of the plan (§4.1): versions that read none do not count. */
+function holidayCalendar(versions: readonly TariffCoreVersion[]): string | undefined {
+  let found: string | undefined;
+  for (const { holidayCalendar: calendar, path } of versions) {
+    if (calendar === undefined) continue;
+    found ??= calendar;
+    if (calendar === found) continue;
+    fail(
+      'SEVERAL_HOLIDAY_CALENDARS',
+      'UNSUPPORTED_FEATURE',
+      `${path}/holidays/calendar`,
+      `The prices depend on the public holidays of ${found} and of ${calendar}: an OETM 0.1 plan ` +
+        'reads one public holiday calendar.',
+    );
+  }
+  return found;
 }
 
 function sameHeader(
