@@ -45,6 +45,24 @@
       "retrievedOn": "2027-01-01"
     },
     {
+      "id": "cta-rate",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-06 on the regulated tariffs: rate and base of the CTA",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026.pdf",
+      "revision": "2026-01-14",
+      "sha256": "dafcb64d465734ee37a883206632d822a11fbd63ef730689d65050aa58c3d903",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "network-grids-2026",
+      "kind": "PRIMARY",
+      "title": "Decision 2026-105 on the change of the TURPE 7 HTA-BT tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf",
+      "revision": "2026-05-21, grids from 2026-08-01",
+      "sha256": "5d4b2e13e91469182c4bac5c9c24997b29f276a7ebad185c4784c15a0e199523",
+      "retrievedOn": "2027-01-01"
+    },
+    {
       "id": "decision-2026-07-29",
       "kind": "PRIMARY",
       "title": "Decision of 29 July 2026 on the regulated residential tariffs",
@@ -298,10 +316,8 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-schedule-2026-08", "edf-grid"],
-          "evidenceGaps": [
-            "the amounts of the CRE and EDF cannot be compared without the rate of the CTA, which neither states"
-          ],
+          "evidence": ["cre-schedule-2026-08", "edf-grid", "cta-rate", "network-grids-2026"],
+          "evidenceGaps": [],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
           "outcome": "LOSSLESS",
@@ -431,8 +447,8 @@
           "id": "tax-breakdown",
           "description": "The excise duty, the CTA and VAT are added to the amounts",
           "material": false,
-          "evidence": ["cre-schedule-2026-08", "edf-grid"],
-          "evidenceGaps": ["the rate of the CTA is not stated"],
+          "evidence": ["cre-schedule-2026-08", "edf-grid", "cta-rate", "network-grids-2026"],
+          "evidenceGaps": [],
           "feature": "tax-rates",
           "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
           "outcome": "PARTIAL",

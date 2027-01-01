@@ -33,8 +33,13 @@ EDF adds that a peak day may fall on a weekend or a public holiday, and that pea
 each other ([questions on the EJP days](https://particulier.edf.fr/fr/accueil/aide-contact/faq/offre-electricite-gaz/jours-ejp.html)).
 
 The energy prices of the CRE, with the excise duty and the VAT that the EDF grid states, give the
-prices of the EDF grid for homes, to its two decimals. The subscriptions cannot be compared: neither
-document states the rate of the CTA.
+prices of the EDF grid for homes, to its two decimals. So do the subscriptions, for the five powers
+of the grid, once the CTA is added before the VAT. The CTA is 15 % of the fixed part of the network
+tariff ([CRE deliberation 2026-06](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026.pdf)).
+That part is taken from the short-use network option of
+[decision 2026-105](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf).
+The medium-use option gives other amounts. EDF does not name the option: this is inferred from the
+match.
 
 ### How EJP differs from Tempo
 
