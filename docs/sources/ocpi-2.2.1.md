@@ -137,7 +137,9 @@ the plan.
 - **Sources.** OCPI wants `energy_sources` to total 100 %. Published shares are
   rounded, so a total from 99 to 101 % is exported as stated. When the stated
   total, or the one left by rounding to the decimals of OCPI, is not exactly 100,
-  `ENERGY_MIX_TOTAL` at the `shares` of the mix gives it. Any other total leaves
+  `ENERGY_MIX_TOTAL` at the `shares` of the mix gives it. The tolerance is on
+  the stated total: when only the rounding moves the written one past it, such as
+  101 to 101.0001, the sources stay and the finding says so. Any other total leaves
   `energy_sources` out, reported as `ENERGY_MIX`; the flag, the impacts and the
   names stay. Shares are never scaled or completed.
 - **Categories.** OCPI has none for `OIL`, which joins `GENERAL_FOSSIL`, nor for

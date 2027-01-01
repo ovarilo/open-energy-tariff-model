@@ -64,14 +64,15 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
     ]);
   });
 
-  const total = (stated: string, written?: string) => ({
+  const total = (stated: string, written?: string, writtenIsWithin = true) => ({
     code: 'ENERGY_MIX_TOTAL',
     category: 'DISPLAY_FIELD',
     path: '/energyMixes/0/shares',
     detail:
       `The stated shares add up to ${stated} %` +
       (written === undefined ? '' : `, and to ${written} % once rounded`) +
-      '; OCPI expects 100 %. They are exported without adjustment, within the tolerance of 1 percentage point',
+      '; OCPI expects 100 %. They are exported without adjustment: the stated total is within the tolerance of 1 percentage point' +
+      (writtenIsWithin ? '' : ', the rounded one is not'),
   });
 
   test.each<[string, EnergyMix['shares'] & object, ReturnType<typeof total> | undefined]>([
@@ -85,6 +86,17 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
       '100 before rounding',
       { NUCLEAR: '33.33336', WATER: '33.33336', GAS: '33.33328' },
       total('100', '100.0001'),
+    ],
+    // The tolerance is on the stated total: rounding may move the written one past it.
+    [
+      '101, above it once rounded',
+      { NUCLEAR: '33.33336', WATER: '33.33336', GAS: '34.33328' },
+      total('101', '101.0001', false),
+    ],
+    [
+      '99, below it once rounded',
+      { NUCLEAR: '33.33334', WATER: '33.33334', GAS: '32.33332' },
+      total('99', '98.9999', false),
     ],
     ['100 only once rounded', { NUCLEAR: '70.00001', WATER: '30' }, total('100.00001', '100')],
   ])('reports a total other than 100: %s', (_, shares, finding) => {

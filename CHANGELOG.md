@@ -22,6 +22,13 @@
 - Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
+- **Migration, same revision label:** `greenDeclaration` now means exactly the `is_green_energy` of
+  OCPI, and no longer any green statement of a publisher. The schema and the values are unchanged,
+  so an older document stays valid but may now claim too much. If you wrote `GREEN` with a build of
+  0.1.0-alpha.3 made before this change, from a label, a certificate or the name of an offer, remove
+  the member: absent means unknown ([docs/green-claims.md](docs/green-claims.md)). Released
+  revisions up to 0.1.0-alpha.2 do not have the member
+  ([#227](https://github.com/ovarilo/open-energy-tariff-model/issues/227)).
 
 ### Added
 
