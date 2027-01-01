@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 353,
-        "passed": 353
+        "total": 375,
+        "passed": 375
       }
     }
   ],
@@ -3365,6 +3365,81 @@
       }
     },
     {
+      "id": "price-coverage",
+      "title": "Coverage of price observations by exact spans",
+      "category": "temporal-resolution",
+      "specSections": [
+        "6.6"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        188
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "price-selection/refused-overlap-in-snapshot",
+            "prices/hour-with-missing-quarter",
+            "prices/mixed-durations-with-hole",
+            "prices/paris-23-hour-day",
+            "prices/paris-24-hour-day",
+            "prices/paris-25-hour-day",
+            "prices/repeated-hour-needed-twice",
+            "prices/twenty-quarters-are-not-a-day",
+            "prices/zero-is-not-unknown",
+            "semantic/etp-sem-070-empty-price-observation",
+            "semantic/etp-sem-071-price-observations-overlap",
+            "semantic/etp-sem-071-price-observations-unsorted"
+          ]
+        }
+      }
+    },
+    {
       "id": "price-index-snapshot",
       "title": "Observations of a price index",
       "category": "structural-validation",
@@ -3506,10 +3581,85 @@
             "price-selection/refused-conflicting-forecasts-behind-unknown",
             "price-selection/refused-other-currency",
             "price-selection/refused-other-zone",
+            "price-selection/refused-overlap-in-snapshot",
             "price-selection/refused-simultaneous-statements",
             "price-selection/replay-before-any-snapshot",
             "price-selection/replay-before-correction",
             "price-selection/withdrawn-price"
+          ]
+        }
+      }
+    },
+    {
+      "id": "price-resampling",
+      "title": "Prices over other spans than those observed",
+      "category": "temporal-resolution",
+      "specSections": [
+        "6.7"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        186
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "prices/forecast-makes-the-mean-a-forecast",
+            "prices/hour-from-quarters",
+            "prices/hour-with-missing-quarter",
+            "prices/mixed-durations",
+            "prices/partial-first-and-last",
+            "prices/quarters-from-hour",
+            "prices/refused-other-currency",
+            "prices/refused-overlapping-snapshots",
+            "prices/refused-unstated-rounding",
+            "prices/stated-rounding",
+            "prices/stated-rounding-keeps-exact-mean"
           ]
         }
       }

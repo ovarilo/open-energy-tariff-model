@@ -50,5 +50,10 @@ export const SEMANTIC_RULE_CODES = [
   'ETP-SEM-055',
   'ETP-SEM-060',
   'ETP-SEM-061',
+  'ETP-SEM-070',
+  'ETP-SEM-071',
+  'ETP-SEM-072',
+  'ETP-SEM-073',
+  'ETP-SEM-074',
 ] as const;
 export type SemanticRuleCode = (typeof SEMANTIC_RULE_CODES)[number];

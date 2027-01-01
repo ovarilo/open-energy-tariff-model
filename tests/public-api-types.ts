@@ -3,6 +3,8 @@
 // check, and tests/public-api.test.ts fails when the entry adds a type that is
 // not listed here. Update this list on purpose, never to make a check pass.
 export type {
+  AlignedPrice,
+  AlignedSpan,
   Bo4eImportOptions,
   BoncourantImportOptions,
   BoncourantOfferSelection,
@@ -92,6 +94,18 @@ export type {
   CreditCondition,
   CreditConditionType,
   CreditDelayStart,
+  PriceCoverage,
+  PriceGap,
+  PriceGapReason,
+  PriceObservationRef,
+  PriceResamplingRequest,
+  PriceSeries,
+  PriceSeriesFault,
+  PriceSeriesFaultCode,
+  PriceSpan,
+  ResampledPrice,
+  ResampledPrices,
+  ResamplingGap,
   ScheduleConditionalCredit,
   EnergyMix,
   EnergySource,

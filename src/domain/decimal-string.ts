@@ -30,17 +30,94 @@ export const isPercentage = (value: string): boolean =>
 export function addDecimalStrings(terms: readonly DecimalString[]): DecimalString {
   if (terms.length === 1) return terms[0]!;
   if (terms.length === 0) throw new RangeError('a sum needs at least one term');
-  const parsed = terms.map((term) => {
-    const match = DECIMAL.exec(term);
-    if (match === null) throw new RangeError(`${term} is not a decimal string`);
-    const [, sign, integer, fraction = ''] = match;
-    const units = BigInt(`${integer}${fraction}`);
-    return { units: sign === '-' ? -units : units, scale: fraction.length };
-  });
+  const parsed = terms.map(scaledUnits);
   const scale = Math.max(...parsed.map((p) => p.scale));
-  const total = parsed.reduce((acc, p) => acc + p.units * 10n ** BigInt(scale - p.scale), 0n);
-  const digits = (total < 0n ? -total : total).toString().padStart(scale + 1, '0');
-  const sign = total < 0n ? '-' : '';
+  return writeUnits(
+    parsed.reduce((acc, p) => acc + p.units * 10n ** BigInt(scale - p.scale), 0n),
+    scale,
+  );
+}
+
+/** A decimal as an integer number of units of `10 ** -scale`. */
+function scaledUnits(term: DecimalString): { readonly units: bigint; readonly scale: number } {
+  const match = DECIMAL.exec(term);
+  if (match === null) throw new RangeError(`${term} is not a decimal string`);
+  const [, sign, integer, fraction = ''] = match;
+  const units = BigInt(`${integer}${fraction}`);
+  return { units: sign === '-' ? -units : units, scale: fraction.length };
+}
+
+/** Writes `units` of `10 ** -scale` with exactly `scale` fractional digits; zero has no sign. */
+function writeUnits(units: bigint, scale: number): DecimalString {
+  const digits = (units < 0n ? -units : units).toString().padStart(scale + 1, '0');
+  const sign = units < 0n ? '-' : '';
   if (scale === 0) return `${sign}${digits}`;
   return `${sign}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
+
+/** Largest `fractionDigits` a caller may ask for. */
+export const MAX_ROUNDING_DIGITS = 18;
+
+/**
+ * The mean of decimals weighted by positive integers (specification §6.7). An
+ * exact mean keeps the largest number of fractional digits among its terms,
+ * or as many more as it needs: the mean of `1` and `2` is `1.5`. A mean that
+ * never ends, such as a third, is rounded to the nearest decimal of
+ * `fractionDigits` digits, and is `undefined` without them: no precision is
+ * chosen for the caller. Such a mean is never halfway between two decimals, so
+ * no rule for halves is needed.
+ *
+ * @throws RangeError when there is no term, a weight is not positive, a term
+ *   is not a decimal string or `fractionDigits` is not an integer from 0 to
+ *   {@link MAX_ROUNDING_DIGITS}.
+ */
+export function weightedMean(
+  terms: readonly { readonly value: DecimalString; readonly weight: bigint }[],
+  fractionDigits?: number,
+): { readonly value: DecimalString; readonly rounded: boolean } | undefined {
+  if (terms.length === 0) throw new RangeError('a mean needs at least one term');
+  checkFractionDigits(fractionDigits);
+  const parsed = terms.map(({ value, weight }) => {
+    if (weight <= 0n) throw new RangeError(`weight ${weight} is not positive`);
+    return { ...scaledUnits(value), weight };
+  });
+  const scale = Math.max(...parsed.map((p) => p.scale));
+  const sum = parsed.reduce(
+    (acc, p) => acc + p.units * 10n ** BigInt(scale - p.scale) * p.weight,
+    0n,
+  );
+  const total = parsed.reduce((acc, p) => acc + p.weight, 0n);
+  // The mean is sum / total units of 10 ** -scale. It ends exactly when the
+  // reduced divisor has no prime factor but 2 and 5.
+  let rest = total / gcd(sum < 0n ? -sum : sum, total);
+  let extra = 0;
+  for (; rest % 10n === 0n; extra++) rest /= 10n;
+  for (const factor of [2n, 5n]) for (; rest % factor === 0n; extra++) rest /= factor;
+  if (rest === 1n) {
+    return {
+      value: writeUnits((sum * 10n ** BigInt(extra)) / total, scale + extra),
+      rounded: false,
+    };
+  }
+  if (fractionDigits === undefined) return undefined;
+  const dividend = (sum < 0n ? -sum : sum) * 10n ** BigInt(fractionDigits);
+  const divisor = total * 10n ** BigInt(scale);
+  const units = (2n * dividend + divisor) / (2n * divisor);
+  return { value: writeUnits(sum < 0n ? -units : units, fractionDigits), rounded: true };
+}
+
+/** @throws RangeError when `fractionDigits` is given and is not an integer from 0 to {@link MAX_ROUNDING_DIGITS}. */
+export function checkFractionDigits(fractionDigits: number | undefined): void {
+  if (
+    fractionDigits !== undefined &&
+    !(
+      Number.isSafeInteger(fractionDigits) &&
+      fractionDigits >= 0 &&
+      fractionDigits <= MAX_ROUNDING_DIGITS
+    )
+  ) {
+    throw new RangeError(`${fractionDigits} is not a number of fractional digits`);
+  }
+}
+
+const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));

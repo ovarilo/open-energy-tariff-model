@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { addDecimalStrings, isPercentage } from '../../src/domain/decimal-string.ts';
+import { addDecimalStrings, isPercentage, weightedMean } from '../../src/domain/decimal-string.ts';
 
 describe('addDecimalStrings', () => {
   test.each([
@@ -43,5 +43,105 @@ describe('isPercentage', () => {
 
   test.each(['', '-5', '100.1', '120', '1e1', '.5'])('refuses %j', (value) => {
     expect(isPercentage(value)).toBe(false);
+  });
+});
+
+describe('weightedMean', () => {
+  const mean = (terms: [string, bigint][], fractionDigits?: number) =>
+    weightedMean(
+      terms.map(([value, weight]) => ({ value, weight })),
+      fractionDigits,
+    );
+
+  test.each<[[string, bigint][], string]>([
+    [
+      [
+        ['10.00', 1n],
+        ['20.00', 1n],
+      ],
+      '15.00',
+    ],
+    [
+      [
+        ['1', 1n],
+        ['2', 1n],
+      ],
+      '1.5',
+    ],
+    [
+      [
+        ['1', 3n],
+        ['0', 5n],
+      ],
+      '0.375',
+    ],
+    [
+      [
+        ['-1', 1n],
+        ['1', 1n],
+      ],
+      '0',
+    ],
+    [
+      [
+        ['-0.1', 1n],
+        ['0', 9n],
+      ],
+      '-0.01',
+    ],
+    [
+      [
+        ['3', 1n],
+        ['6', 2n],
+      ],
+      '5',
+    ],
+    [
+      [
+        ['123456789012345678901234567890.1', 1n],
+        ['0.1', 1n],
+      ],
+      '61728394506172839450617283945.1',
+    ],
+  ])('case %# is exact', (terms, value) => {
+    expect(mean(terms)).toEqual({ value, rounded: false });
+  });
+
+  test('a mean that never ends needs a number of digits', () => {
+    const third: [string, bigint][] = [
+      ['1', 1n],
+      ['0', 2n],
+    ];
+    expect(mean(third)).toBeUndefined();
+    expect(mean(third, 3)).toEqual({
+      value: '0.333',
+      rounded: true,
+    });
+    expect(
+      mean(
+        [
+          ['-2', 1n],
+          ['0', 2n],
+        ],
+        0,
+      )!.value,
+    ).toBe('-1');
+    expect(
+      mean(
+        [
+          ['-0.01', 1n],
+          ['0', 2n],
+        ],
+        1,
+      )!.value,
+    ).toBe('0.0');
+  });
+
+  test('refuses no term, a weight of zero and a bad number of digits, used or not', () => {
+    expect(() => mean([])).toThrow(RangeError);
+    expect(() => mean([['1', 0n]])).toThrow('not positive');
+    for (const fractionDigits of [-1, 1.5, 19]) {
+      expect(() => mean([['1', 1n]], fractionDigits)).toThrow('fractional digits');
+    }
   });
 });

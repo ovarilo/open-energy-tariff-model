@@ -70,6 +70,7 @@ const PIVOT_KINDS: ReadonlySet<string> = new Set([
   'resolution',
   'identity',
   'price-selection',
+  'price-resampling',
 ]);
 
 /**

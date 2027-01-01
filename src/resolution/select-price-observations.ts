@@ -4,6 +4,7 @@ import type {
   PriceIndexSnapshot,
   SelectedPrice,
 } from '../domain/price-index.ts';
+import { spanFaults } from '../domain/price-coverage.ts';
 import type { SemanticRuleCode } from '../domain/semantic-rules.ts';
 
 export interface PriceSelectionOptions {
@@ -38,14 +39,18 @@ const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNan
  * - otherwise the latest statement, `UNKNOWN`.
  * An instant no statement covers is in no interval: nothing is filled.
  *
+ * A snapshot is invalid and refused when an observation has no duration
+ * (ETP-SEM-070), or when observations are unsorted or overlap (ETP-SEM-071).
+ * They are not put in order: a source that states two prices for one instant
+ * has not said which one holds. A snapshot may have no observation at all.
+ *
  * It does not judge freshness: a price of an expired snapshot is retained, with
  * its `expiresAt`. A caller that uses prices for a current decision checks it.
  *
  * Pure and deterministic: the order of `snapshots` does not matter.
  *
  * @throws RangeError when the snapshots come from several sources, whose
- *   combination is not specified yet (#187), or when an observation does not
- *   end after it starts.
+ *   combination is not specified yet (#187).
  */
 export function selectPriceObservations(
   snapshots: readonly PriceIndexSnapshot[],
@@ -73,17 +78,27 @@ export function selectPriceObservations(
     }
   }
 
+  const [invalid] = known
+    .flatMap(({ observations, retrievedAt }) =>
+      spanFaults(observations).map((fault) => ({ ...fault, retrievedAt })),
+    )
+    .sort((a, b) => (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
+  if (invalid !== undefined) {
+    return {
+      ok: false,
+      rule: invalid.rule,
+      detail:
+        `observation ${invalid.index} of the snapshot of ${first.index.id} retrieved at ` +
+        `${invalid.retrievedAt}: ${invalid.detail}.`,
+    };
+  }
+
   const statements = known.flatMap((snapshot): Statement[] => {
     const retrievedAt = nanoseconds(snapshot.retrievedAt);
     const snapshotId = priceIndexSnapshotHash(snapshot);
     return snapshot.observations.map((observation) => {
       const start = nanoseconds(observation.start);
       const end = nanoseconds(observation.end);
-      if (start >= end) {
-        throw new RangeError(
-          `an observation of ${snapshot.index.id} ends at ${observation.end}, not after its start ${observation.start}.`,
-        );
-      }
       return {
         observation,
         start,

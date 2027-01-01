@@ -272,6 +272,23 @@
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/energy-with-period", "schema/invalid/empty-price-components"]
     },
+    "price-coverage": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "semantic/etp-sem-070-empty-price-observation",
+        "semantic/etp-sem-071-price-observations-overlap",
+        "semantic/etp-sem-071-price-observations-unsorted",
+        "prices/hour-with-missing-quarter",
+        "prices/paris-23-hour-day",
+        "prices/paris-24-hour-day",
+        "prices/paris-25-hour-day",
+        "prices/repeated-hour-needed-twice",
+        "prices/twenty-quarters-are-not-a-day",
+        "prices/mixed-durations-with-hole",
+        "prices/zero-is-not-unknown",
+        "price-selection/refused-overlap-in-snapshot"
+      ]
+    },
     "price-index-snapshot": {
       "status": "SUPPORTED",
       "evidence": [
@@ -305,7 +322,24 @@
         "price-selection/conflicting-forecasts-behind-publication",
         "price-selection/refused-conflicting-forecasts",
         "price-selection/refused-conflicting-forecasts-behind-unknown",
-        "price-selection/expired-snapshot"
+        "price-selection/expired-snapshot",
+        "price-selection/refused-overlap-in-snapshot"
+      ]
+    },
+    "price-resampling": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "prices/hour-from-quarters",
+        "prices/hour-with-missing-quarter",
+        "prices/mixed-durations",
+        "prices/partial-first-and-last",
+        "prices/quarters-from-hour",
+        "prices/forecast-makes-the-mean-a-forecast",
+        "prices/stated-rounding",
+        "prices/stated-rounding-keeps-exact-mean",
+        "prices/refused-unstated-rounding",
+        "prices/refused-other-currency",
+        "prices/refused-overlapping-snapshots"
       ]
     },
     "price-scope": {
