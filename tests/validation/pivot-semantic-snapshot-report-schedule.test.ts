@@ -141,6 +141,9 @@ describe('ETP-SEM-023 STATUS_WITHOUT_FINDING', () => {
   );
 });
 
+const localTime = (path: string) =>
+  finding('ETP-SEM-080', 'SCHEDULE_LOCAL_TIME_MISMATCH', 'resolved-schedule', path);
+
 describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
   const at = (path: string) =>
     finding('ETP-SEM-024', 'SCHEDULE_INTERVAL_ORDER', 'resolved-schedule', path);
@@ -168,7 +171,10 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
   });
 
   test('an interval whose start time is not earlier than its end time', () => {
-    expect(check((s) => void (s.intervals[0]!.endTime = '00:00'))).toEqual([at('/intervals/0')]);
+    expect(check((s) => void (s.intervals[0]!.endTime = '00:00'))).toEqual([
+      at('/intervals/0'),
+      localTime('/intervals/0/endTime'),
+    ]);
   });
 
   test('a gap whose start is not earlier than its end', () => {
@@ -247,11 +253,14 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
   });
 
   test('entries are compared as instants, whatever their offset', () => {
-    expect(check((s) => void (s.gaps[0]!.start = '2026-08-01T10:00:00Z[Europe/Paris]'))).toEqual(
-      [],
-    );
-    expect(check((s) => void (s.gaps[0]!.start = '2026-08-01T09:59:00Z[Europe/Paris]'))).toEqual([
+    // The offset is not that of the zone, which ETP-SEM-080 reports on its own.
+    const gapFrom = (start: string) => check((s) => void (s.gaps[0]!.start = start));
+    expect(gapFrom('2026-08-01T11:00:00+01:00[Europe/Paris]')).toEqual([
+      localTime('/gaps/0/start'),
+    ]);
+    expect(gapFrom('2026-08-01T10:59:00+01:00[Europe/Paris]')).toEqual([
       at('/gaps/0'),
+      localTime('/gaps/0/start'),
     ]);
   });
 
@@ -274,7 +283,7 @@ describe('ETP-SEM-024 SCHEDULE_INTERVAL_ORDER', () => {
         s.intervals[0]!.endTime = '00:00';
         s.gaps[0]!.end = s.gaps[0]!.start;
       }),
-    ).toEqual([at('/intervals/0'), uncovered]);
+    ).toEqual([at('/intervals/0'), uncovered, localTime('/intervals/0/endTime')]);
   });
 });
 
@@ -393,8 +402,55 @@ describe('ETP-SEM-025 SCHEDULE_COVERAGE', () => {
         s.gaps[0]!.end = gapEnd;
       });
     expect(dst(end)).toEqual([]);
-    expect(dst('2026-10-25T06:00:00+02:00[Europe/Paris]')).toEqual([
-      hole('2026-10-25T06:00:00+02:00[Europe/Paris]', end),
+    expect(dst('2026-10-25T05:00:00+01:00[Europe/Paris]')).toEqual([
+      hole('2026-10-25T05:00:00+01:00[Europe/Paris]', end),
+    ]);
+  });
+});
+
+describe('ETP-SEM-080 SCHEDULE_LOCAL_TIME_MISMATCH', () => {
+  type Edit = Parameters<typeof edited<ReturnType<typeof schedule>>>[1];
+  const check = (edit: Edit) =>
+    validatePivotSemantics({ schedule: edited(schedule(), edit) }, consumer);
+  /** The schedule cut at an instant: an interval up to it, a gap after it. */
+  const cutAt = (end: string, endTime: string) =>
+    check((s) => {
+      Object.assign(s.intervals[0]!, { end, endTime });
+      s.gaps[0]!.start = end;
+    });
+
+  test('each bound and each local field that disagrees is reported', () => {
+    expect(
+      check((s) => {
+        s.period.end = '2026-08-01T22:00:00+00:00[Etc/UTC]';
+        Object.assign(s.intervals[0]!, { date: '2026-08-02', startTime: '00:01' });
+        s.gaps[0]!.end = '2026-08-01T23:00:00+01:00[Europe/Paris]';
+      }),
+    ).toEqual(
+      ['/period/end', '/gaps/0/end', '/intervals/0/date', '/intervals/0/startTime'].map(localTime),
+    );
+  });
+
+  test('an interval may start and end at any time of the day', () => {
+    expect(cutAt('2026-08-01T12:07:00+02:00[Europe/Paris]', '12:07')).toEqual([]);
+    expect(
+      check((s) => {
+        s.period.start = '2026-08-01T10:17:00+02:00[Europe/Paris]';
+        Object.assign(s.intervals[0]!, { start: s.period.start, startTime: '10:17' });
+      }),
+    ).toEqual([]);
+  });
+
+  test('a local time is the clock time to the minute', () => {
+    expect(cutAt('2026-08-01T12:07:30+02:00[Europe/Paris]', '12:07')).toEqual([]);
+    expect(cutAt('2026-08-01T12:07:30+02:00[Europe/Paris]', '12:08')).toEqual([
+      localTime('/intervals/0/endTime'),
+    ]);
+  });
+
+  test('nothing is compared with an unknown zone, which ETP-SEM-003 reports', () => {
+    expect(check((s) => void (s.timeZone = 'Mars/Olympus_Mons')).map(({ code }) => code)).toEqual([
+      'ETP-SEM-003',
     ]);
   });
 });

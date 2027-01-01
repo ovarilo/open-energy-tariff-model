@@ -28,6 +28,19 @@
   resolver must now run these checks itself (RFC §7.1). Valid documents resolve as before; correct
   the others, which `validatePivotSemantics` already reported
   ([#19](https://github.com/ovarilo/open-energy-tariff-model/issues/19)).
+- **Breaking:** a resolved schedule whose local fields and zoned bounds disagree is invalid
+  (ETP-SEM-080, RFC §7.5): every zoned date-time has the schedule's `timeZone` and the offset of that
+  zone at that instant, and the `date`, `startTime` and `endTime` of an interval are those of its
+  bounds. The schedules of `resolvePlan` do not change. A producer that wrote a bound in UTC or with
+  another offset writes it in the schedule's zone instead
+  ([#110](https://github.com/ovarilo/open-energy-tariff-model/issues/110)).
+- **Breaking:** `projectGladysTariffToOcpi221` no longer alters the calendar observations it is given.
+  It kept the first snapshot of a calendar and ignored the others, and read every snapshot in the
+  plan's time zone. Two sources that disagree on a day now leave it without a price, and the export
+  is refused (RFC §6.3); a snapshot in another time zone is refused (ETP-SEM-019); and the gap of a
+  value the plan does not declare is now `MISSING_CALENDAR_VALUE` (ETP-SEM-020). To keep the former
+  result, choose the snapshot before the call and state its real time zone
+  ([#104](https://github.com/ovarilo/open-energy-tariff-model/issues/104)).
 
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
@@ -62,6 +75,11 @@
 
 ### Added
 
+- Two conformance cases for a republisher that gives quarter hours before all of their prices are
+  available, `price-selection/republished-quarters-completed` and its replay. The rules do not change.
+  They come with a study of the rights on day-ahead prices, which finds no source ready for a live
+  provider ([docs/research/market-price-sources.md](docs/research/market-price-sources.md),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
 - Qualify the French EJP option as a tariff of its own, with peak days from 07:00 to 01:00 the next
   day: a record of two offer families and 14 synthetic cases for season ends, a new year, clock
   changes, late or withdrawn announcements and a season cut short. The model carries the prices,

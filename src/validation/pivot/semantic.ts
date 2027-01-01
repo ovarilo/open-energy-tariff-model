@@ -57,6 +57,7 @@ import {
   scheduleCreditRule,
   scheduleSnapshotRule,
   scheduleIntervalOrderRule,
+  scheduleLocalTimeRule,
   schedulePlanRule,
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
@@ -150,6 +151,7 @@ const DOCUMENT_RULES: {
     scheduleRepeatedPlanRule,
     scheduleCreditRule,
     scheduleSnapshotRule,
+    scheduleLocalTimeRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

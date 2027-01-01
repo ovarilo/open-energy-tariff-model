@@ -1737,7 +1737,7 @@ zero or default price. An explicit price of `0` is an interval; a price that is
 not known is a gap (`UNKNOWN_PRICE`).
 
 Validity, price availability and fitness for use are distinct. A schedule that
-satisfies the schema, ETP-SEM-024, ETP-SEM-025 and ETP-SEM-028 is valid whatever its gaps; a
+satisfies the schema, ETP-SEM-024, ETP-SEM-025, ETP-SEM-028 and ETP-SEM-080 is valid whatever its gaps; a
 schedule made only of gaps is valid and prices nothing. Prices are available
 for the spans of its intervals only. Whether a schedule may be billed or
 exported is decided by its consumer (see below), not by its validity.
@@ -1756,6 +1756,11 @@ minute after the last minute of the interval: on the date the clock goes back at
 the quarter that starts at the first 02:45 ends at `03:00`, and the next one starts at
 `02:00`. Two intervals of that date may have the same local times, and `start` and `end`
 tell them apart.
+
+The local fields repeat what the zoned bounds say, and MUST NOT say anything else
+(ETP-SEM-080): a reader may use either. Every zoned date-time of the schedule is written in
+the schedule's `timeZone` with the offset that zone has at that instant. A schedule may
+otherwise give one price at two different hours, depending on which field is read.
 
 A contribution whose price comes from a `priceFormula` also has `indexValues`: one
 `{ indexId, value, snapshotId }` per term, in the order of the formula, with the value
@@ -2441,6 +2446,7 @@ marked withdrawn.
 | ETP-SEM-077 | INDEX_MISMATCH                     | price index snapshot with plan     | use      |
 | ETP-SEM-078 | UNLISTED_PRICE_INDEX_SNAPSHOT      | resolved schedule                  | document |
 | ETP-SEM-079 | UNSTATED_PRICE_USE_INSTANT         | price index snapshot with plan     | use      |
+| ETP-SEM-080 | SCHEDULE_LOCAL_TIME_MISMATCH       | resolved schedule                  | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2683,6 +2689,13 @@ marked withdrawn.
   index value that has an `expiresAt` unless it states the instant it uses the value
   at (Section 4.7.3), nor take the planning view without it. Reported at the snapshot's
   `/expiresAt`, or at the request.
+- **ETP-SEM-080 SCHEDULE_LOCAL_TIME_MISMATCH.** In a resolved schedule, every zoned
+  date-time MUST name the schedule's `timeZone` and have the offset of that zone at
+  the instant it denotes. The `date` and `startTime` of an interval MUST be the local
+  date and time, to the minute, of its `start`, and its `endTime` the local time, on
+  the same `date`, that the last minute before its `end` leads to (Section 7.5).
+  Reported at each zoned date-time, `date`, `startTime` or `endTime` that disagrees. Not
+  checked for a `timeZone` that breaks ETP-SEM-003.
 
 ## 14. Security and privacy considerations
 
