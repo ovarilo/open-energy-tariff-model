@@ -39,9 +39,10 @@ const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNan
  * - otherwise the latest statement, `UNKNOWN`.
  * An instant no statement covers is in no interval: nothing is filled.
  *
- * A snapshot whose observations are empty, unsorted or overlapping is invalid
- * and refused (ETP-SEM-070, ETP-SEM-071), not put in order: a source that
- * states two prices for one instant has not said which one holds.
+ * A snapshot is invalid and refused when an observation has no duration
+ * (ETP-SEM-070), or when observations are unsorted or overlap (ETP-SEM-071).
+ * They are not put in order: a source that states two prices for one instant
+ * has not said which one holds. A snapshot may have no observation at all.
  *
  * It does not judge freshness: a price of an expired snapshot is retained, with
  * its `expiresAt`. A caller that uses prices for a current decision checks it.
