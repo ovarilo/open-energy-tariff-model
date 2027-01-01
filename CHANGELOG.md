@@ -20,6 +20,14 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- **Breaking:** `projectGladysTariffToOcpi221` no longer alters the calendar observations it is given.
+  It kept the first snapshot of a calendar and ignored the others, and read every snapshot in the
+  plan's time zone. Two sources that disagree on a day now leave it without a price, and the export
+  is refused (RFC §6.3); a snapshot in another time zone is refused (ETP-SEM-019); and the gap of a
+  value the plan does not declare is now `MISSING_CALENDAR_VALUE` (ETP-SEM-020). To keep the former
+  result, choose the snapshot before the call and state its real time zone
+  ([#104](https://github.com/ovarilo/open-energy-tariff-model/issues/104)).
+
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.
