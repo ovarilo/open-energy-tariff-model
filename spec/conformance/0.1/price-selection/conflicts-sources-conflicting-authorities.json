@@ -1,0 +1,18 @@
+[
+  {
+    "start": "2026-03-02T00:00:00Z",
+    "end": "2026-03-02T01:00:00Z",
+    "statements": [
+      {
+        "sourceId": "synthetic-exchange/v1",
+        "snapshotId": "f390283d6ed5baeaf9c4b7cb94b89c9794e85c5eba139d795ac2fc4493acbf7d",
+        "value": "0.00"
+      },
+      {
+        "sourceId": "synthetic-exchange-b/v1",
+        "snapshotId": "7f6fe068d840ee06d81312f5f9f35c38d71e14c53b288e42f6af3901a7ef2dff",
+        "value": "0.20"
+      }
+    ]
+  }
+]

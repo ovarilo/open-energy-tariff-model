@@ -1,0 +1,891 @@
+{
+  "qualificationVersion": "1.0.0",
+  "id": "edf-ejp",
+  "title": "French regulated tariffs, EJP option",
+  "specVersion": "0.1",
+  "assessedOn": "2027-01-01",
+  "issues": [195, 196],
+  "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+  "source": {
+    "kind": "PRIMARY",
+    "publisher": "Commission de régulation de l'énergie (CRE)",
+    "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf",
+    "revision": "2026-07-15, prices of 2026-08-01; file pinned by SHA-256 below",
+    "retrievedOn": "2027-01-01",
+    "format": "PDF, one table per option",
+    "access": "Public download without an account; a new annex for each change of the regulated tariffs. The CRE open data files have no EJP prices.",
+    "provenance": "Schedules the CRE proposes to the ministers, who set the regulated tariffs. EDF and the local suppliers apply them. The days come from elsewhere: each supplier announces them."
+  },
+  "rights": {
+    "dataLicence": "Terms of use: CRE legal notice, reproduction rights (see detail)",
+    "redistribution": {
+      "unmodified": "GRANTED",
+      "adapted": "UNVERIFIED"
+    },
+    "attribution": "CRE, date of the document, link to the page",
+    "detail": "The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. Whether a catalogue may convert or restructure the amounts is not established. The EDF price grid states no reuse right. The history of the days compared here is under the Licence Ouverte 2.0 of its publisher, Selectra, who reads the announcements of EDF: what EDF allows is not established."
+  },
+  "evidence": [
+    {
+      "id": "cre-schedule-2026-08",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-147, annex B: regulated tariff schedules",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf",
+      "revision": "2026-07-15",
+      "sha256": "32b2ed689efb7fdf228372f60eb36215a840ff943da73e968eae97a6b701d40a",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "cre-schedule-2026-02",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-06, annex B: regulated tariff schedules",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026_Annexe_B.pdf",
+      "revision": "2026-01-14",
+      "sha256": "3151b39332cbc42cd45a9fab4a5706a7675906baedf06a0a8d84a810bc8fe9be",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "cta-rate",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-06 on the regulated tariffs: rate and base of the CTA",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026.pdf",
+      "revision": "2026-01-14",
+      "sha256": "dafcb64d465734ee37a883206632d822a11fbd63ef730689d65050aa58c3d903",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "network-grids-2026",
+      "kind": "PRIMARY",
+      "title": "Decision 2026-105 on the change of the TURPE 7 HTA-BT tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf",
+      "revision": "2026-05-21, grids from 2026-08-01",
+      "sha256": "5d4b2e13e91469182c4bac5c9c24997b29f276a7ebad185c4784c15a0e199523",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "decision-2026-07-29",
+      "kind": "PRIMARY",
+      "title": "Decision of 29 July 2026 on the regulated residential tariffs",
+      "uri": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054569470",
+      "revision": "in force on 2026-08-01",
+      "retrievedOn": "2026-11-30"
+    },
+    {
+      "id": "cre-2020-season",
+      "kind": "PRIMARY",
+      "title": "CRE press release: no more peak days in the season 2019-2020",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/import/200319_effacement_crise_sanitaire.pdf",
+      "revision": "2020-03-19",
+      "sha256": "b6943cbfcdeb9e50c912b78a33ae33c5467ba1538b9e35c0aa82e70a20027ea4",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "edf-grid",
+      "kind": "PRIMARY",
+      "title": "EDF price grid \"Tarif Bleu Option EJP\"",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_EJP.pdf",
+      "revision": "applicable on 2026-08-01",
+      "sha256": "d4983343bce245891a37da5bcb120909d561e6691578d2f0b4640fd4cc9bbe3c",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "edf-ejp-days",
+      "kind": "PRIMARY",
+      "title": "EDF, questions on the EJP days",
+      "uri": "https://particulier.edf.fr/fr/accueil/aide-contact/faq/offre-electricite-gaz/jours-ejp.html",
+      "revision": "copy of 2026-12-31",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "selectra-history",
+      "kind": "SECONDARY",
+      "title": "Selectra, history of the EJP days of EDF since 2016",
+      "uri": "https://www.data.gouv.fr/datasets/historique-des-jours-ejp-dedf-depuis-2016",
+      "revision": "jours-ejp.csv of 2027-01-01",
+      "sha256": "15a6583798a59fafa7d45a04009c7068b67793bca9bc51e477519759f3b4948b",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "selectra-daily",
+      "kind": "SECONDARY",
+      "title": "Selectra, daily calendar of the EJP seasons since 2016",
+      "uri": "https://selectra.info/energie/api/ejp/calendrier-ejp-quotidien.csv",
+      "revision": "file of 2027-01-01, 18:44 UTC",
+      "sha256": "7d8688571f113839819c340ab52acb09a34354aaef721e863edeb36931e5f4fb",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "selectra-api",
+      "kind": "SECONDARY",
+      "title": "Selectra, documentation of the EJP API",
+      "uri": "https://selectra.info/energie/fournisseurs/edf/ejp/api",
+      "revision": "as read on 2027-01-01",
+      "retrievedOn": "2027-01-01"
+    }
+  ],
+  "families": [
+    {
+      "id": "blue",
+      "title": "Blue tariff up to 36 kVA, homes and small businesses, EJP option",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "day-types",
+          "description": "A normal price all year, and a higher one during the peak hours of 22 announced days",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "decision-2026-07-29"],
+          "evidenceGaps": [],
+          "feature": "calendar-value-conditions",
+          "mapping": "ENERGY components conditioned by a calendar with two values, a peak day or not; EJP has no colours",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/consecutive-peak-days-on-a-weekend"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/after-the-announcement"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/announcement-withdrawn"
+            }
+          ]
+        },
+        {
+          "id": "peak-windows",
+          "description": "18 peak hours per peak day, from 07:00 to 01:00 the next day",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "decision-2026-07-29"],
+          "evidenceGaps": [],
+          "feature": "time-windows",
+          "mapping": "A time window from 01:00 to 07:00 at the normal price; the calendar value prices the rest of the day",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/consecutive-peak-days-on-a-weekend"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/peak-day-23-hours"
+            }
+          ]
+        },
+        {
+          "id": "tariff-day",
+          "description": "A peak day is named by the date on which it starts at 07:00, and ends the next date",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "decision-2026-07-29"],
+          "evidenceGaps": [],
+          "feature": "tariff-day-start",
+          "mapping": "dayStartsAt 07:00 of the calendar reference: the hour after midnight belongs to the day before, over a new year and a clock change too",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/peak-day-over-new-year"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/last-day-of-the-season"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/peak-day-23-hours"
+            }
+          ]
+        },
+        {
+          "id": "recurring-seasons",
+          "description": "Peak days lie between 1 November and 31 March; the last one may end on 1 April at 01:00",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "decision-2026-07-29"],
+          "evidenceGaps": [],
+          "feature": "yearly-period-conditions",
+          "mapping": "yearlyPeriods conditions evaluated before the calendar value, so the dates on which no peak day can occur need no observation; 1 April until 01:00 still does",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/first-day-of-the-season"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/last-day-of-the-season"
+            }
+          ]
+        },
+        {
+          "id": "unannounced-day",
+          "description": "The supplier tells the customer the day before, or later when the network requires it",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "selectra-api"],
+          "evidenceGaps": [
+            "no official document gives the hour of the announcement; the mirror says the afternoon before, at the latest 05:00 on the day"
+          ],
+          "feature": "missing-observation",
+          "mapping": "Schedule gap on the possible peak hours, never the normal price; the other hours are priced",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/before-the-announcement"
+            }
+          ]
+        },
+        {
+          "id": "day-type-source",
+          "description": "The supplier announces the days; it may place fewer than planned, as in 2019-2020",
+          "material": true,
+          "evidence": [
+            "cre-2020-season",
+            "edf-ejp-days",
+            "selectra-history",
+            "selectra-daily",
+            "selectra-api"
+          ],
+          "evidenceGaps": [
+            "no open data of EDF with the days was found; the history read is a third-party mirror",
+            "the mirror states no publication time per day, and no day before November 2016",
+            "the daily file of the mirror says 0 for a day that its API gives as unknown at the same time"
+          ],
+          "feature": "calendar-references",
+          "mapping": "A calendar reference and observation snapshots. A list of peak days alone leaves the other days unknown",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No provider of EJP days; the caller supplies the observations.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/day-absent-from-a-list-of-peak-days"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/season-cut-short"
+            }
+          ]
+        },
+        {
+          "id": "season-day-counts",
+          "description": "22 peak days between 1 November and 31 March",
+          "material": false,
+          "evidence": ["cre-schedule-2026-08", "cre-2020-season"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: a constraint on the publisher of the days, not on the price of a published day",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No quota on calendar values.",
+              "issues": []
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "subscription",
+          "description": "Annual fixed charge in euros, one amount per subscribed power",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "edf-grid", "cta-rate", "network-grids-2026"],
+          "evidenceGaps": [],
+          "feature": "resolved-subscriptions",
+          "mapping": "SUBSCRIPTION component, period YEAR",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/price-change-inside-a-peak-day"
+            }
+          ]
+        },
+        {
+          "id": "contracted-power",
+          "description": "One price row per subscribed power from 9 to 36 kVA, from 12 kVA for businesses",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "subscribed-power",
+          "mapping": "One plan per power, version subscribedPowerKva",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/subscription-at-another-power"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/refused-subscribed-power-mismatch"
+            }
+          ]
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its reading is old",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "edf-grid"],
+          "evidenceGaps": [],
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading, and the reason why the meter was not replaced, are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
+            }
+          ]
+        },
+        {
+          "id": "dated-versions",
+          "description": "Price schedules in force from a date, twice in 2026: 1 February, inside the season, and 1 August",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "cre-schedule-2026-02", "decision-2026-07-29"],
+          "evidenceGaps": [
+            "no document says whether the last peak hour, from 00:00 to 01:00, has the old or the new price when prices change after a peak day",
+            "the schedules read are those the CRE proposed; the annex published with the decision was not read"
+          ],
+          "feature": "effective-dates",
+          "mapping": "Plan versions; the last peak hour of the day before a change has the new price (RFC §8.1)",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/price-change-inside-a-peak-day"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Every amount excludes taxes; EDF publishes the amounts with taxes for homes",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "edf-grid"],
+          "evidenceGaps": [],
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "The excise duty, the CTA and VAT are added to the amounts",
+          "material": false,
+          "evidence": ["cre-schedule-2026-08", "edf-grid", "cta-rate", "network-grids-2026"],
+          "evidenceGaps": [],
+          "feature": "tax-rates",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies.",
+              "issues": [84]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
+        },
+        {
+          "id": "eligibility",
+          "description": "Closed to new customers, in mainland France; a holder keeps the option and its subscribed power",
+          "material": false,
+          "evidence": ["cre-schedule-2026-08", "edf-ejp-days"],
+          "evidenceGaps": ["the date on which the option closed is not stated"],
+          "feature": "applicability",
+          "mapping": "applicability: FR and a subscriptionPeriod that has ended; mainland France as an OTHER criterion",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "Mainland France is text only.",
+              "issues": [138]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability-closed-to-new-customers"
+            }
+          ]
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "The model carries the prices, hours and days; some surcharges depend on facts that applicability holds as text only. The days come from a third-party mirror, the price of the last peak hour at a price change is not documented, no importer reads the schedules and the right to adapt them is not established. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+    },
+    {
+      "id": "yellow-and-green",
+      "title": "Yellow and green tariffs up to 36 kVA, businesses, EJP option with four periods",
+      "suppliers": ["EDF"],
+      "mechanisms": [
+        {
+          "id": "day-types",
+          "description": "Four prices: mobile peak hours, other winter hours, summer peak and summer off-peak hours",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "calendar-value-conditions",
+          "mapping": "ENERGY components conditioned by a calendar with two values, a peak day or not; EJP has no colours",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-summer"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-winter"
+            }
+          ]
+        },
+        {
+          "id": "peak-windows",
+          "description": "18 peak hours per peak day, from 07:00 to 01:00 the next day",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "time-windows",
+          "mapping": "A time window from 01:00 to 07:00 at the normal price; the calendar value prices the rest of the day",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-summer"
+            }
+          ]
+        },
+        {
+          "id": "tariff-day",
+          "description": "A peak day is named by the date on which it starts at 07:00, and ends the next date",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "tariff-day-start",
+          "mapping": "dayStartsAt 07:00 of the calendar reference: the hour after midnight belongs to the day before, over a new year and a clock change too",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-summer"
+            }
+          ]
+        },
+        {
+          "id": "recurring-seasons",
+          "description": "Winter from 1 November to 31 March, summer for the rest of the year; the last peak hour of 31 March falls in summer",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [
+            "no document says which price the hour after midnight on 1 April has when 31 March is a peak day"
+          ],
+          "feature": "yearly-period-conditions",
+          "mapping": "yearlyPeriods conditions evaluated before the calendar value, so the dates on which no peak day can occur need no observation; 1 April until 01:00 still does",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-summer"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-first-april-after-a-normal-day"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-winter"
+            }
+          ]
+        },
+        {
+          "id": "off-peak-hours",
+          "description": "Eight off-peak hours a day, in summer only, set locally by the network operator; all Sunday in summer for the green tariff",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [
+            "no document lists the hours of a delivery point; they come from its contract"
+          ],
+          "feature": "contract-time-bands",
+          "mapping": "Off-peak windows of the contract document, read by the summer elements only; a daysOfWeek condition for Sunday",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/four-periods-into-summer"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/weekend-and-off-peak-prices"
+            }
+          ]
+        },
+        {
+          "id": "unannounced-day",
+          "description": "The supplier tells the customer about 30 minutes before, or later when the network requires it",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": ["no document says how the announcement is published"],
+          "feature": "missing-observation",
+          "mapping": "Schedule gap on the possible peak hours, never the normal price; the other hours are priced",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/before-the-announcement"
+            }
+          ]
+        },
+        {
+          "id": "day-type-source",
+          "description": "The supplier announces the days; it may place fewer than planned, as in 2019-2020",
+          "material": true,
+          "evidence": [
+            "cre-2020-season",
+            "edf-ejp-days",
+            "selectra-history",
+            "selectra-daily",
+            "selectra-api"
+          ],
+          "evidenceGaps": [
+            "no open data of EDF with the days was found; the history read is a third-party mirror",
+            "the mirror states no publication time per day, and no day before November 2016",
+            "the daily file of the mirror says 0 for a day that its API gives as unknown at the same time"
+          ],
+          "feature": "calendar-references",
+          "mapping": "A calendar reference and observation snapshots. A list of peak days alone leaves the other days unknown",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No provider of EJP days; the caller supplies the observations.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/day-absent-from-a-list-of-peak-days"
+            },
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/season-cut-short"
+            }
+          ]
+        },
+        {
+          "id": "season-day-counts",
+          "description": "22 peak days between 1 November and 31 March",
+          "material": false,
+          "evidence": ["cre-schedule-2026-08", "cre-2020-season"],
+          "evidenceGaps": [],
+          "mapping": "Not carried: a constraint on the publisher of the days, not on the price of a published day",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No quota on calendar values.",
+              "issues": []
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "power-price",
+          "description": "A yearly price per kVA or kW of subscribed power",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "capacity-charges",
+          "mapping": "A CAPACITY component per unit of power and per YEAR; the resolved schedule lists it and multiplies nothing",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/power-charges"
+            }
+          ]
+        },
+        {
+          "id": "power-per-time-class",
+          "description": "Two subscribed powers, a lower one in the peak hours or in winter; the fixed charge follows a formula on both",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "capacity-charges",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a CAPACITY price applies to one subscribed power, and a contract has one",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No subscribed power per time class, and no price on the difference between two.",
+              "issues": [238]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "power-exceedance",
+          "description": "A charge per hour spent above the subscribed power",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "feature": "demand-charges",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a DEMAND prices a whole peak, not the part above a threshold",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No charge on the power above the subscribed one.",
+              "issues": [239]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "A yearly surcharge for a meter that does not communicate and whose reading is old",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": ["the amount is set by another decision of the CRE"],
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability requires or excludes COMMUNICATING_METER; the age of the reading is an OTHER criterion",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading is text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
+            }
+          ]
+        },
+        {
+          "id": "dated-versions",
+          "description": "Price schedules in force from a date, twice in 2026: 1 February, inside the season, and 1 August",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08", "cre-schedule-2026-02"],
+          "evidenceGaps": [
+            "no document says whether the last peak hour, from 00:00 to 01:00, has the old or the new price when prices change after a peak day",
+            "the schedules read are those the CRE proposed; the annex published with the decision was not read"
+          ],
+          "feature": "effective-dates",
+          "mapping": "Plan versions; the last peak hour of the day before a change has the new price (RFC §8.1)",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "conformance/qualifications/edf-ejp/manifest.json",
+              "case": "resolution/price-change-inside-a-peak-day"
+            }
+          ]
+        },
+        {
+          "id": "tax-basis",
+          "description": "Every amount excludes taxes",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": [],
+          "mapping": "priceBasis; one plan per basis",
+          "outcome": "LOSSLESS",
+          "limitations": [
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/base"
+            }
+          ]
+        },
+        {
+          "id": "tax-breakdown",
+          "description": "The excise duty, the CTA and VAT are added to the amounts",
+          "material": false,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": ["the schedule names the levies without their rates"],
+          "feature": "tax-rates",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies.",
+              "issues": [84]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
+        },
+        {
+          "id": "eligibility",
+          "description": "Closed to new customers, in mainland France; a holder keeps the option and its subscribed power",
+          "material": false,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": ["the date on which the option closed is not stated"],
+          "feature": "applicability",
+          "mapping": "applicability: FR and a subscriptionPeriod that has ended; mainland France as an OTHER criterion",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "Mainland France is text only.",
+              "issues": [138]
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability-closed-to-new-customers"
+            }
+          ]
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "Two subscribed powers and the charge for exceeding them are not carried. The evidence and rights that the blue tariff lacks are missing here too."
+    }
+  ]
+}
