@@ -27,12 +27,14 @@
 
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
-  source, CO2, nuclear waste and a link. A missing share is unknown, not zero, and a year appears
-  once (ETP-SEM-032, RFC §4.8). A consumer of an earlier revision refuses a plan that uses it
+  source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is
+  unknown, not zero, and a year appears once (ETP-SEM-032, RFC §4.8). A consumer of an earlier
+  revision refuses a plan that uses it
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
-- Export the mix, the supplier name and the offer name to the OCPI `energy_mix`, with the new `plan`
-  option of `exportOcpiTariff221`; what OCPI cannot hold is reported and never lowers the status
-  ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
+- Export the mix to the OCPI `energy_mix`, with the new `plan`, `planIsElectricityOffer` and
+  `energyMixYear` options of `exportOcpiTariff221`; what OCPI cannot hold is reported and never
+  lowers the status ([docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md),
+  [#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 - Describe the supplier of a plan: `provider` takes an optional `legalName`, `country`, `website`,
   `logo` and `identifiers`, a list of `{ scheme, value }` pairs such as `FR-SIREN`, `LEI` or `EIC`.
   The brand and the company behind it stay apart, since one company may sell under several brands

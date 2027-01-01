@@ -361,33 +361,10 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
         ['OTHER', 'DISPLAY_FIELD', '/tariff_alt_url'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/min_price'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
-        ['GREEN_FLAG_AS_SHARE', 'ASSUMPTION', '/energy_mix/is_green_energy'],
         ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
       ]),
     );
     expect(validPlan(nativeOcpiToTariffPlan(everyField(), options).data)).toEqual([]);
-  });
-
-  test('maps no energy mix when a source is listed twice, rather than choosing one', () => {
-    const tariff = imported({
-      ...minimal().tariff,
-      energy_mix: {
-        is_green_energy: true,
-        energy_sources: [
-          { source: 'WIND', percentage: 40 },
-          { source: 'WIND', percentage: 60 },
-        ],
-        environ_impact: [{ category: 'CARBON_DIOXIDE', amount: 0 }],
-      },
-    });
-    expect(nativeOcpiToTariffPlan(tariff, options).data).not.toHaveProperty('energyMixes');
-    expect(findings(tariff)).toEqual(
-      expect.arrayContaining([
-        ['OTHER', 'DISPLAY_FIELD', '/energy_mix/energy_sources'],
-        ['OTHER', 'DISPLAY_FIELD', '/energy_mix/environ_impact/0'],
-        ['OTHER', 'DISPLAY_FIELD', '/energy_mix/is_green_energy'],
-      ]),
-    );
   });
 
   test('classifies a dated element, mapped with an unknown price', () => {

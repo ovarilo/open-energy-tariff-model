@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
-import { isWhollyGreen } from '../../domain/energy-mix.ts';
+import { isWhollyGreen, SHARE_TOTAL_TOLERANCE, totalShare } from '../../domain/energy-mix.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import {
   ENERGY_SOURCES,
@@ -49,29 +49,44 @@ const MAX_AMOUNT = 1e9;
 
 const Unrounded = Decimal.clone({ precision: 1e9, rounding: Decimal.ROUND_HALF_EVEN });
 
+export interface OfferDescriptionOptions {
+  /** See `OcpiTariffExportOptions.planIsElectricityOffer`. */
+  readonly planIsElectricityOffer?: boolean | undefined;
+  /** See `OcpiTariffExportOptions.energyMixYear`. */
+  readonly energyMixYear?: string | undefined;
+}
+
 /** Projects the description of a plan onto the `energy_mix` of its OCPI tariff. */
-export function exportOfferDescription(plan: OfferDescription): ExportedOfferDescription {
+export function exportOfferDescription(
+  plan: OfferDescription,
+  { planIsElectricityOffer = false, energyMixYear }: OfferDescriptionOptions = {},
+): ExportedOfferDescription {
   const findings: ConversionFinding[] = [];
   const report = (code: string, tokens: readonly (string | number)[], detail: string) =>
     findings.push({ code, category: 'DISPLAY_FIELD', path: jsonPointer(...tokens), detail });
 
   const mixes = plan.energyMixes ?? [];
-  // The most recent year; a mix without one only when no mix states a year.
-  const chosen = mixes.reduce<number | undefined>(
-    (best, mix, i) =>
-      best === undefined || (mix.year ?? '') > (mixes[best]!.year ?? '') ? i : best,
-    undefined,
-  );
+  const chosen = chosenMix(mixes, energyMixYear);
   let energyMix: OcpiEnergyMix | undefined;
   mixes.forEach((mix, i) => {
     const at = ['energyMixes', i] as const;
     if (i !== chosen) {
-      report('ENERGY_MIX', at, 'An OCPI tariff holds one energy mix: the most recent is exported');
+      report(
+        'ENERGY_MIX',
+        at,
+        energyMixYear === undefined
+          ? 'An OCPI tariff holds one energy mix: the most recent is exported'
+          : `An OCPI tariff holds one energy mix: that of ${energyMixYear} is asked for`,
+      );
       return;
     }
     const exported = exportMix(mix);
-    if (typeof exported === 'string') {
-      report('ENERGY_MIX', at, exported);
+    if (exported === undefined) {
+      report(
+        'ENERGY_MIX',
+        at,
+        'OCPI requires is_green_energy, which the mix neither declares nor settles',
+      );
       return;
     }
     energyMix = exported.energyMix;
@@ -86,15 +101,14 @@ export function exportOfferDescription(plan: OfferDescription): ExportedOfferDes
     ),
   );
 
-  const nameOf = (value: string, tokens: readonly string[], field: string) => {
-    if (energyMix === undefined) {
-      report(
-        'OFFER_FIELD',
-        tokens,
-        `OCPI only names it in an energy_mix (${field}), and none is exported`,
-      );
-      return {};
-    }
+  const supply = chosen === undefined ? undefined : mixes[chosen];
+  const supplyIsNamed = supply?.supplierName !== undefined || supply?.productName !== undefined;
+  const nameOf = (
+    value: string | undefined,
+    tokens: readonly (string | number)[],
+    field: 'supplier_name' | 'energy_product_name',
+  ) => {
+    if (value === undefined) return {};
     // JSON Schema counts code points, and so does the spread of a string.
     if ([...value].length > OCPI_NAME_LENGTH) {
       report(
@@ -106,11 +120,39 @@ export function exportOfferDescription(plan: OfferDescription): ExportedOfferDes
     }
     return { [field]: value };
   };
+  const planNameOf = (
+    value: string | undefined,
+    tokens: readonly string[],
+    field: 'supplier_name' | 'energy_product_name',
+  ) => {
+    if (value === undefined) return {};
+    if (energyMix !== undefined && !supplyIsNamed && planIsElectricityOffer) {
+      return nameOf(value, tokens, field);
+    }
+    report(
+      'OFFER_FIELD',
+      tokens,
+      energyMix === undefined
+        ? `OCPI only names it in an energy_mix (${field}), and none is exported`
+        : supplyIsNamed
+          ? `energy_mix.${field} names the electricity supplied, which the energy mix names itself`
+          : `energy_mix.${field} names the electricity supplied, and the plan is not said to be an electricity offer`,
+    );
+    return {};
+  };
   const names = {
-    ...(plan.provider === undefined
+    ...(energyMix === undefined || chosen === undefined
       ? {}
-      : nameOf(plan.provider.name, ['provider', 'name'], 'supplier_name')),
-    ...nameOf(plan.name, ['name'], 'energy_product_name'),
+      : {
+          ...nameOf(supply?.supplierName, ['energyMixes', chosen, 'supplierName'], 'supplier_name'),
+          ...nameOf(
+            supply?.productName,
+            ['energyMixes', chosen, 'productName'],
+            'energy_product_name',
+          ),
+        }),
+    ...planNameOf(plan.provider?.name, ['provider', 'name'], 'supplier_name'),
+    ...planNameOf(plan.name, ['name'], 'energy_product_name'),
   };
   for (const [member, value] of Object.entries(plan.provider ?? {})) {
     if (member === 'name' || member === 'energyMixes' || value === undefined) continue;
@@ -125,35 +167,72 @@ export function exportOfferDescription(plan: OfferDescription): ExportedOfferDes
     : { energyMix: { ...energyMix, ...names }, findings };
 }
 
+/**
+ * The mix of the year asked for, or the latest one: a mix without a year is
+ * chosen only when none states one, since its age is unknown.
+ */
+function chosenMix(mixes: readonly EnergyMix[], year: string | undefined): number | undefined {
+  if (year !== undefined) {
+    const index = mixes.findIndex((mix) => mix.year === year);
+    return index === -1 ? undefined : index;
+  }
+  return mixes.reduce<number | undefined>(
+    (best, mix, i) =>
+      best === undefined || (mix.year ?? '') > (mixes[best]!.year ?? '') ? i : best,
+    undefined,
+  );
+}
+
 interface MixNote {
   readonly member: readonly string[];
   readonly detail: string;
 }
 
-/** The mix in OCPI terms and what it loses, or why OCPI cannot state it. */
+/** The mix in OCPI terms and what it loses; absent when nothing gives the green flag OCPI requires. */
 function exportMix(
   mix: EnergyMix,
-): { readonly energyMix: OcpiEnergyMix; readonly notes: readonly MixNote[] } | string {
-  const green = isWhollyGreen(mix);
-  if (green === undefined) {
-    return 'OCPI requires is_green_energy, which the stated shares do not settle';
-  }
+): { readonly energyMix: OcpiEnergyMix; readonly notes: readonly MixNote[] } | undefined {
+  const settled = isWhollyGreen(mix);
+  const declared =
+    mix.greenDeclaration === undefined ? undefined : mix.greenDeclaration === 'GREEN';
+  const green = declared ?? settled;
+  if (green === undefined) return undefined;
   const notes: MixNote[] = [];
+  if (declared !== undefined && settled !== undefined && declared !== settled) {
+    notes.push({
+      member: ['greenDeclaration'],
+      detail: `${mix.greenDeclaration} is exported as declared, although the stated figures contradict it`,
+    });
+  }
+  const stated = mix.shares ?? {};
   const shares = new Map<EnergySourceCategory, Decimal>();
+  const merged: MixNote[] = [];
   for (const source of ENERGY_SOURCES) {
-    const share = mix.shares[source];
+    const share = stated[source];
     if (share === undefined) continue;
     const category = OCPI_SOURCE[source];
     shares.set(category, new Unrounded(share).plus(shares.get(category) ?? 0));
     if (category !== source) {
-      notes.push({
+      merged.push({
         member: ['shares', source],
         detail: `OCPI has no category for ${source}: its share is added to ${category}`,
       });
     }
   }
-  if ([...shares.values()].some((share) => share.gt(100))) {
-    return 'The shares add up to more than 100 % in one OCPI category';
+  // OCPI wants the whole list to total 100 %, and no category above it. The
+  // stated shares are never scaled nor completed to get there.
+  const total = totalShare(stated);
+  const isWhole =
+    total.minus(100).abs().lte(SHARE_TOTAL_TOLERANCE) &&
+    [...shares.values()].every((share) => share.lte(100));
+  if (isWhole) {
+    notes.push(...merged);
+  } else if (mix.shares !== undefined) {
+    shares.clear();
+    notes.push({
+      member: ['shares'],
+      detail: `The shares add up to ${total.toFixed()} %, and the energy_sources of OCPI to 100 %`,
+    });
   }
   const rounded = (value: Decimal, member: readonly string[]): number => {
     const ocpi = value.toDecimalPlaces(OCPI_DECIMALS);
@@ -191,7 +270,7 @@ function exportMix(
   return {
     energyMix: {
       is_green_energy: green,
-      energy_sources: energySources,
+      ...(energySources.length === 0 ? {} : { energy_sources: energySources }),
       ...(impacts.length === 0 ? {} : { environ_impact: impacts }),
     },
     notes,

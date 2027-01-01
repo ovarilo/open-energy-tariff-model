@@ -35,9 +35,13 @@
     "energy-mix": {
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": [
+        "export/energy-mix-charging-tariff",
         "export/energy-mix-complete",
+        "export/energy-mix-incomplete-shares",
         "export/energy-mix-long-names",
-        "export/energy-mix-partial"
+        "export/energy-mix-names-of-unknown-role",
+        "export/energy-mix-partial",
+        "export/energy-mix-year"
       ]
     },
     "finding-categories": {

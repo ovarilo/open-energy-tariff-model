@@ -514,13 +514,19 @@ sells. Both are published, and they differ when a supplier sells offers of
 different origins. A producer MUST NOT write one as the other, and a consumer
 MUST NOT present a supplier's mix as that of an offer.
 
-| Field                     | Req. | Meaning                                                              |
-| ------------------------- | ---- | -------------------------------------------------------------------- |
-| `year`                    | no   | Calendar year of supply the mix describes: four digits, as a string. |
-| `shares`                  | yes  | Percentage of each source, from `"0"` to `"100"`, keyed by source.   |
-| `co2GramsPerKwh`          | no   | Carbon dioxide per kWh supplied, in grams.                           |
-| `nuclearWasteGramsPerKwh` | no   | Nuclear waste per kWh supplied, in grams.                            |
-| `uri`                     | no   | Where the mix is published: an absolute `http` or `https` URI.       |
+| Field                     | Req. | Meaning                                                               |
+| ------------------------- | ---- | --------------------------------------------------------------------- |
+| `year`                    | no   | Calendar year of supply the mix describes: four digits, as a string.  |
+| `shares`                  | no   | Percentage of each source, from `"0"` to `"100"`, keyed by source.    |
+| `greenDeclaration`        | no   | `GREEN` or `NOT_GREEN`: what the publisher declares of the whole mix. |
+| `co2GramsPerKwh`          | no   | Carbon dioxide per kWh supplied, in grams.                            |
+| `nuclearWasteGramsPerKwh` | no   | Nuclear waste per kWh supplied, in grams.                             |
+| `supplierName`            | no   | Who supplies the electricity, when it is not the plan's `provider`.   |
+| `productName`             | no   | Electricity product supplied, when it is not the plan itself.         |
+| `uri`                     | no   | Where the mix is published: an absolute `http` or `https` URI.        |
+
+A mix states at least one of `shares`, `greenDeclaration`, `co2GramsPerKwh` and
+`nuclearWasteGramsPerKwh`: each may be published without the others.
 
 The sources are `NUCLEAR`; the fossil sources `COAL`, `GAS`, `OIL` and
 `GENERAL_FOSSIL`; and the renewable sources `SOLAR`, `WIND`, `WATER`, `BIOMASS`
@@ -536,9 +542,19 @@ the earlier ones. `year` is the year of supply, not the year of publication.
 What a mix leaves out is unknown. A consumer MUST NOT read a missing source or
 impact as zero, nor spread the missing share over the other sources. A producer
 keeps the published figures, which may add up to slightly more or less than 100
-because they are rounded. It SHOULD NOT derive shares from a word such as
-"green" in the name of an offer, whose meaning depends on the country and on the
-certificates behind it.
+because they are rounded.
+
+`greenDeclaration` records a statement the publisher makes, such as the
+`is_green_energy` of OCPI. A producer MUST NOT deduce it, or any share, from the
+other members or from a word such as "green" in the name of an offer, whose
+meaning depends on the country and on the certificates behind it. It may
+contradict the shares or the impacts: a producer keeps both as published, and a
+consumer SHOULD NOT present the declaration as a measured figure.
+
+`supplierName` and `productName` tell the electricity from the offer. The
+operator of a charging tariff buys its electricity from a supplier, which is not
+the `provider` of the plan; a household offer needs neither member. They MUST
+NOT appear in `provider.energyMixes`, which describe that supplier.
 
 A mix never affects a price.
 

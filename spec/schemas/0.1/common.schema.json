@@ -186,7 +186,12 @@
         },
         "energyMixes": {
           "description": "Energy mixes of everything the supplier sells, not of one offer.",
-          "$ref": "#/$defs/energyMixes"
+          "$ref": "#/$defs/energyMixes",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "supplierName": false, "productName": false }
+          }
         }
       },
       "required": ["name"],
@@ -228,6 +233,10 @@
           },
           "additionalProperties": { "$ref": "#/$defs/percentage" }
         },
+        "greenDeclaration": {
+          "description": "What the publisher declares of the mix as a whole, never deduced from the other members.",
+          "enum": ["GREEN", "NOT_GREEN"]
+        },
         "co2GramsPerKwh": {
           "description": "Carbon dioxide emitted per kWh supplied, in grams.",
           "$ref": "#/$defs/nonNegativeDecimal"
@@ -236,12 +245,28 @@
           "description": "Nuclear waste produced per kWh supplied, in grams.",
           "$ref": "#/$defs/nonNegativeDecimal"
         },
+        "supplierName": {
+          "description": "Who supplies the electricity, when it is not the provider of the plan.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "productName": {
+          "description": "Electricity product supplied, when it is not the plan itself.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "uri": {
           "description": "Where the mix is published.",
           "$ref": "#/$defs/webAddress"
         }
       },
-      "required": ["shares"],
+      "anyOf": [
+        { "properties": { "shares": true }, "required": ["shares"] },
+        { "properties": { "greenDeclaration": true }, "required": ["greenDeclaration"] },
+        { "properties": { "co2GramsPerKwh": true }, "required": ["co2GramsPerKwh"] },
+        {
+          "properties": { "nuclearWasteGramsPerKwh": true },
+          "required": ["nuclearWasteGramsPerKwh"]
+        }
+      ],
       "additionalProperties": false
     },
     "organizationIdentifier": {

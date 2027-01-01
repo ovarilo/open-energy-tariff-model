@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 39,
-        "passed": 39
+        "total": 43,
+        "passed": 43
       }
     },
     {
@@ -121,8 +121,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/manifest.json",
       "cases": {
-        "total": 43,
-        "passed": 43
+        "total": 47,
+        "passed": 47
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 225,
-        "passed": 225
+        "total": 228,
+        "passed": 228
       }
     }
   ],
@@ -1796,9 +1796,13 @@
         "exporter/ocpi-2.2.1": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
+            "export/energy-mix-charging-tariff",
             "export/energy-mix-complete",
+            "export/energy-mix-incomplete-shares",
             "export/energy-mix-long-names",
-            "export/energy-mix-partial"
+            "export/energy-mix-names-of-unknown-role",
+            "export/energy-mix-partial",
+            "export/energy-mix-year"
           ]
         },
         "exporter/ocpi-2.2.1-native": {
@@ -1830,10 +1834,14 @@
           "evidence": []
         },
         "importer/ocpi-2.2.1": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/energy-mix-complete",
+            "conversion/energy-mix-contradictory",
+            "conversion/energy-mix-declared-green",
+            "conversion/energy-mix-declared-not-green",
             "conversion/energy-mix-partial",
+            "conversion/energy-mix-repeated-source",
             "conversion/energy-mix-without-shares"
           ]
         },
@@ -1848,14 +1856,17 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "schema/invalid/energy-mix-boolean-declaration",
             "schema/invalid/energy-mix-empty",
             "schema/invalid/energy-mix-negative-co2",
             "schema/invalid/energy-mix-share-above-100",
             "schema/invalid/energy-mix-share-as-number",
             "schema/invalid/energy-mix-unknown-source",
-            "schema/invalid/energy-mix-without-shares",
+            "schema/invalid/energy-mix-without-figures",
             "schema/invalid/energy-mix-year-as-date",
+            "schema/invalid/provider-energy-mix-with-supplier-name",
             "schema/valid/tariff-plan-energy-mix",
+            "schema/valid/tariff-plan-energy-mix-without-shares",
             "semantic/etp-sem-032-duplicate-energy-mix-year",
             "semantic/valid-energy-mix"
           ]

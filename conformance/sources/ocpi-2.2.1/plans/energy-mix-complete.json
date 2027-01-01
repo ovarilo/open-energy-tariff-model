@@ -13,6 +13,7 @@
         "GENERAL_GREEN": "30.25",
         "GAS": "9.25"
       },
+      "greenDeclaration": "NOT_GREEN",
       "co2GramsPerKwh": "41.5",
       "nuclearWasteGramsPerKwh": "0.0018"
     }

@@ -103,6 +103,15 @@ describe('projectGladysTariffToOcpi221', () => {
     expect(result.schedule?.intervals.length).toBeGreaterThan(0);
   });
 
+  test('exports the plan it resolved, whatever plan an untyped caller adds', () => {
+    const plan = { id: 'other', name: 'Other', energyMixes: [{ greenDeclaration: 'GREEN' }] };
+    const result = (extra: object) =>
+      projectGladysTariffToOcpi221({ ...tempoInput, ocpi: { ...tempoInput.ocpi, ...extra } });
+
+    expect(result({ plan, planIsElectricityOffer: false })).toEqual(result({}));
+    expect(result({ plan: undefined })).toEqual(result({}));
+  });
+
   test('stops with UNSUPPORTED on a missing Tempo colour and names the tariff day', () => {
     const result = projectGladysTariffToOcpi221({
       ...tempoInput,

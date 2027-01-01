@@ -40,6 +40,8 @@ describe('isProvider', () => {
     [{ name: 'x', identifiers: [siren, { ...siren, value: '000000001' }] }],
     [{ name: 'x', energyMixes: [{ shares: { WIND: '100.0' } }] }],
     [{ name: 'x', energyMixes: [mix, { ...mix, year: '2024' }] }],
+    [{ name: 'x', energyMixes: [{ greenDeclaration: 'NOT_GREEN' }] }],
+    [{ name: 'x', energyMixes: [{ nuclearWasteGramsPerKwh: '0' }] }],
   ])('accepts %j, as the schema does', (provider) => {
     expect(isProvider(provider)).toBe(true);
     expect(schemaAccepts(provider)).toBe(true);
@@ -69,6 +71,14 @@ describe('isProvider', () => {
     [{ ...full, identifiers: [{ scheme: 'FR-SIREN', value: 0 }] }],
     [{ ...full, identifiers: [{ ...siren, issuer: 'INSEE' }] }],
     [{ ...full, siren: '000000000' }],
+    [{ ...full, energyMixes: [] }],
+    [{ ...full, energyMixes: [{ year: '2025' }] }],
+    [{ ...full, energyMixes: [{ ...mix, year: 2025 }] }],
+    [{ ...full, energyMixes: [{ ...mix, shares: {} }] }],
+    [{ ...full, energyMixes: [{ ...mix, shares: { HYDROGEN: '1' } }] }],
+    [{ ...full, energyMixes: [{ ...mix, shares: { WIND: '100.1' } }] }],
+    [{ ...full, energyMixes: [{ ...mix, greenDeclaration: true }] }],
+    [{ ...full, energyMixes: [{ ...mix, supplierName: 'Brand' }] }],
     [{ ...full, constructor: 'x' }],
   ])('refuses %j, as the schema does', (provider) => {
     expect(isProvider(provider)).toBe(false);

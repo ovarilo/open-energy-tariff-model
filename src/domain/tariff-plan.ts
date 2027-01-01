@@ -100,7 +100,7 @@ export interface TariffPlanProvider {
   /** At least one, no duplicates. */
   readonly identifiers?: readonly OrganizationIdentifier[];
   /** Mixes of everything the supplier sells, one per year: never those of one offer (§4.8). */
-  readonly energyMixes?: readonly EnergyMix[];
+  readonly energyMixes?: readonly SupplierEnergyMix[];
 }
 
 /**
@@ -122,20 +122,38 @@ export const ENERGY_SOURCES = [
 ] as const;
 export type EnergySource = (typeof ENERGY_SOURCES)[number];
 
+/** What a publisher declares of a mix as a whole (§4.8). */
+export const GREEN_DECLARATIONS = ['GREEN', 'NOT_GREEN'] as const;
+export type GreenDeclaration = (typeof GREEN_DECLARATIONS)[number];
+
 /**
  * Where the electricity supplied over a year comes from, as published (§4.8).
- * A source or an impact left out is unknown, never zero. Never read to price.
+ * It states at least one of `shares`, `greenDeclaration`, `co2GramsPerKwh` and
+ * `nuclearWasteGramsPerKwh`. What is left out is unknown, never zero. Never
+ * read to price.
  */
 export interface EnergyMix {
   /** Calendar year of supply, `"2025"`; absent when the source does not say. */
   readonly year?: string;
   /** Percentage from 0 to 100 per source, at least one. */
-  readonly shares: Readonly<Partial<Record<EnergySource, DecimalString>>>;
+  readonly shares?: Readonly<Partial<Record<EnergySource, DecimalString>>>;
+  /** The publisher's own statement, kept as made: never deduced from the other members or a name. */
+  readonly greenDeclaration?: GreenDeclaration;
   readonly co2GramsPerKwh?: DecimalString;
   readonly nuclearWasteGramsPerKwh?: DecimalString;
+  /**
+   * Who supplies the electricity, and under which product, when that is not
+   * the plan's provider and the plan itself: a charging tariff is sold by an
+   * operator that buys its electricity from a supplier.
+   */
+  readonly supplierName?: string;
+  readonly productName?: string;
   /** Where the mix is published: absolute `http` or `https` URI. */
   readonly uri?: string;
 }
+
+/** A mix of everything a supplier sells, which names neither itself nor one product. */
+export type SupplierEnergyMix = Omit<EnergyMix, 'supplierName' | 'productName'>;
 
 /** An official identifier of a company, such as `FR-SIREN`, `LEI` or `EIC` (§4.1). */
 export interface OrganizationIdentifier {

@@ -812,6 +812,18 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-energy-mix-without-shares",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-energy-mix-without-shares.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/invalid/energy-mix-unknown-source",
       "kind": "schema",
       "category": "structural-validation",
@@ -866,19 +878,71 @@
       }
     },
     {
-      "id": "schema/invalid/energy-mix-without-shares",
+      "id": "schema/invalid/energy-mix-without-figures",
       "kind": "schema",
       "category": "structural-validation",
       "features": ["energy-mix"],
       "specSections": ["4.8"],
       "schema": "tariff-plan",
-      "document": "schema/invalid/energy-mix-without-shares.json",
+      "document": "schema/invalid/energy-mix-without-figures.json",
       "expect": {
         "valid": false,
         "errors": [
           {
             "instancePath": "/energyMixes/0",
             "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-boolean-declaration",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-boolean-declaration.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/greenDeclaration",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-energy-mix-with-supplier-name",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-energy-mix-with-supplier-name.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/energyMixes/0/supplierName",
+            "keyword": "false schema"
           }
         ]
       }

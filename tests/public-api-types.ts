@@ -76,6 +76,8 @@ export type {
   OfferDescription,
   EnergyMix,
   EnergySource,
+  GreenDeclaration,
+  SupplierEnergyMix,
   OcpiTariffSource,
   OcpiValidationOptions,
   OcpiValidationResult,

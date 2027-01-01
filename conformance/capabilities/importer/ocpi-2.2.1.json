@@ -1,7 +1,11 @@
 {
   "component": "importer/ocpi-2.2.1",
   "specVersion": "0.1",
-  "scope": { "kind": "source", "source": "ocpi-2.2.1", "direction": "import" },
+  "scope": {
+    "kind": "source",
+    "source": "ocpi-2.2.1",
+    "direction": "import"
+  },
   "manifest": "conformance/sources/ocpi-2.2.1/manifest.json",
   "claims": {
     "arbitrary-precision": {
@@ -43,9 +47,18 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/lossless-time-of-day", "conversion/unrestricted-fallback"]
     },
-    "decimal-scale": { "status": "SUPPORTED", "evidence": ["conversion/price-scale"] },
-    "decimal-values": { "status": "SUPPORTED", "evidence": ["conversion/price-scale"] },
-    "dst-transitions": { "status": "SUPPORTED", "evidence": ["conversion/validity-dst-day"] },
+    "decimal-scale": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/price-scale"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/price-scale"]
+    },
+    "dst-transitions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/validity-dst-day"]
+    },
     "effective-dates": {
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": [
@@ -56,10 +69,14 @@
       ]
     },
     "energy-mix": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": [
         "conversion/energy-mix-complete",
+        "conversion/energy-mix-contradictory",
+        "conversion/energy-mix-declared-green",
+        "conversion/energy-mix-declared-not-green",
         "conversion/energy-mix-partial",
+        "conversion/energy-mix-repeated-source",
         "conversion/energy-mix-without-shares"
       ]
     },
@@ -80,7 +97,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/validity-at-local-midnight"]
     },
-    "lossless-rule": { "status": "SUPPORTED", "evidence": ["conversion/lossless-time-of-day"] },
+    "lossless-rule": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/lossless-time-of-day"]
+    },
     "plan-versions": {
       "status": "SUPPORTED",
       "evidence": ["conversion/validity-at-local-midnight"]

@@ -57,7 +57,8 @@
   "energyMixes": [
     {
       "year": "2025",
-      "uri": "https://www.example.com/offer-mix"
+      "supplierName": "Example Utility",
+      "uri": "https://www.example.com/mix"
     }
   ]
 }

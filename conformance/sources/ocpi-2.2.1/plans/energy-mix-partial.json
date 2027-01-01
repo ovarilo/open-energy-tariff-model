@@ -10,7 +10,10 @@
     {
       "shares": {
         "WIND": "40"
-      }
+      },
+      "greenDeclaration": "GREEN",
+      "supplierName": "Example Energy",
+      "productName": "Example Green"
     }
   ],
   "versions": [

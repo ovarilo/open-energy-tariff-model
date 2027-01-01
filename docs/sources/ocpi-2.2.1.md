@@ -106,32 +106,50 @@ that is all there is to say.
 
 ### `energy_mix`
 
-| Aspect     | Mapping                                                                                                                                                                                                |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| OCPI       | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier).                                                                                          |
-| Pivot      | `energyMixes` of the plan (RFC §4.8): one mix, without a year, since OCPI does not date it. `energy_sources` become `shares`, `environ_impact` becomes `co2GramsPerKwh` and `nuclearWasteGramsPerKwh`. |
-| Green flag | Not stored when the shares settle it. Alone and true, it is read as 100 % `GENERAL_GREEN`, reported as `GREEN_FLAG_AS_SHARE` (`ASSUMPTION`). Otherwise reported as a display field.                    |
-| Loss       | `OTHER`, `DISPLAY_FIELD` (RFC §12.1) on each member not carried: a repeated or out-of-range source, an impact without shares, `supplier_name` and `energy_product_name`. None lowers the status.       |
-| Names      | `supplier_name` is who supplies the energy of the charge point, not who publishes the tariff, so it does not become the `provider` of the plan.                                                        |
-| Native     | Kept.                                                                                                                                                                                                  |
-| Cases      | `ocpi:conversion/energy-mix-complete`, `ocpi:conversion/energy-mix-partial`, `ocpi:conversion/energy-mix-without-shares`, `ocpi:conversion/display-fields-lossless`.                                   |
+| Aspect     | Mapping                                                                                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI       | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier). Only the flag is required.                                                                                                                                                                          |
+| Pivot      | `energyMixes` of the plan (RFC §4.8): one mix, without a year, since OCPI does not date it. `energy_sources` become `shares`, `environ_impact` becomes `co2GramsPerKwh` and `nuclearWasteGramsPerKwh`, each kept without the others.                                                                              |
+| Green flag | `greenDeclaration`, always: it is what the publisher states, and gives no share. When the figures contradict it, both are kept and `GREEN_DECLARATION_CONTRADICTED` (`DISPLAY_FIELD`) says so.                                                                                                                    |
+| Names      | `supplierName` and `productName` of the mix. They name the electricity of the charge point, not the tariff, so they become neither the `provider` nor the name of the plan.                                                                                                                                       |
+| Loss       | `OTHER`, `DISPLAY_FIELD` (RFC §12.1), without lowering the status: all the shares when a source is listed twice or has too many digits, an impact in the same case, an empty name.                                                                                                                                |
+| Native     | Kept.                                                                                                                                                                                                                                                                                                             |
+| Cases      | `ocpi:conversion/energy-mix-complete`, `ocpi:conversion/energy-mix-partial`, `ocpi:conversion/energy-mix-without-shares`, `ocpi:conversion/energy-mix-declared-green`, `ocpi:conversion/energy-mix-declared-not-green`, `ocpi:conversion/energy-mix-contradictory`, `ocpi:conversion/energy-mix-repeated-source`. |
 
 On export, `exportOcpiTariff221` takes the plan as the `plan` option and writes
-its most recent mix, with the name of the supplier (`supplier_name`) and of the
-offer (`energy_product_name`). Every finding is a `DISPLAY_FIELD` one, whose
-path points into the plan:
+one of its mixes. Every finding is a `DISPLAY_FIELD` one, whose path points into
+the plan.
 
-- OCPI has no category for `OIL`, which joins `GENERAL_FOSSIL`, nor for
+- **Year.** The latest known mix is exported, whatever the dates of the
+  schedule, or the mix of `energyMixYear` when the caller asks for one; if the
+  plan has none for that year, no mix is. A mix without a year is exported only
+  when no mix states one. OCPI has no field for the year, which is reported: the
+  mix is not one measured over the exported period.
+- **Green flag.** OCPI requires `is_green_energy`. The `greenDeclaration` is
+  exported as made, and reported when the figures contradict it. Without one,
+  the flag is `false` if a non-renewable share or an impact is above zero, and
+  `true` only if the renewable shares reach 100 % and both impacts are stated as
+  zero: the zero impacts OCPI mentions are required, not inferred from the
+  shares. Anything else, a total above 101 % included, settles nothing, and no
+  `energy_mix` is written.
+- **Sources.** OCPI wants `energy_sources` to total 100 %. Published shares are
+  rounded, so a total from 99 to 101 % is exported as stated. Any other total
+  leaves `energy_sources` out and is reported; the flag, the impacts and the
+  names stay. Shares are never scaled or completed.
+- **Categories.** OCPI has none for `OIL`, which joins `GENERAL_FOSSIL`, nor for
   `BIOMASS` and `GEOTHERMAL`, which join `GENERAL_GREEN`.
-- `is_green_energy` is required. When the stated shares do not settle it, no
-  `energy_mix` is written, rather than a guessed flag.
+- **Names.** `supplier_name` and `energy_product_name` are those of the mix. The
+  names of the provider and of the plan stand for them only when the mix names
+  none and the caller says that the plan is an electricity offer
+  (`planIsElectricityOffer`), as the Gladys pipeline does; otherwise they are
+  reported. A name over 64 characters is left out, not cut.
 - The mix of everything a supplier sells (`provider.energyMixes`) is never
   written as the mix of the offer.
-- A name over 64 characters is left out, not cut.
-- The year, the link and the other members of `provider` have no field.
 
-Cases: `ocpi:export/energy-mix-complete`,
-`ocpi:export/energy-mix-partial`, `ocpi:export/energy-mix-long-names`.
+Cases: `ocpi:export/energy-mix-complete`, `ocpi:export/energy-mix-partial`,
+`ocpi:export/energy-mix-long-names`, `ocpi:export/energy-mix-charging-tariff`,
+`ocpi:export/energy-mix-names-of-unknown-role`,
+`ocpi:export/energy-mix-incomplete-shares`, `ocpi:export/energy-mix-year`.
 
 ### `start_date_time`, `end_date_time`
 

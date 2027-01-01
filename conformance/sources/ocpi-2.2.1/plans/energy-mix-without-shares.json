@@ -6,6 +6,12 @@
   "timeZone": "Europe/Paris",
   "priceBasis": "TAX_EXCLUDED",
   "calendarReferences": [],
+  "energyMixes": [
+    {
+      "greenDeclaration": "NOT_GREEN",
+      "co2GramsPerKwh": "41.5"
+    }
+  ],
   "versions": [
     {
       "id": "FR-ETP-CONF-WITHOUT-SHAR@2027-01-01",

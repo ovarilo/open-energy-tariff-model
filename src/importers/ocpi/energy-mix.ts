@@ -20,8 +20,9 @@ export interface ImportedEnergyMix {
 
 /**
  * The `energy_mix` of a tariff as the mix of its plan. OCPI states neither its
- * year nor its source. The supplier it names delivers the energy of the
- * tariff, which a charge point operator offers: it is not the plan's provider.
+ * year nor its source. The supplier it names delivers the electricity of a
+ * tariff that a charge point operator offers, so it stays in the mix and does
+ * not become the plan's provider.
  */
 export function importedEnergyMix(native: NativeOcpiTariff221): ImportedEnergyMix {
   const source = native.tariff.energy_mix;
@@ -62,55 +63,45 @@ export function importedEnergyMix(native: NativeOcpiTariff221): ImportedEnergyMi
   if (!usable) {
     display(
       ['energy_sources'],
-      'A source is listed twice or has a percentage out of range; no energy mix is mapped',
+      'A source is listed twice or has a percentage out of range; no share is mapped',
     );
-  } else if (shares.size === 0 && source.is_green_energy) {
-    shares.set('GENERAL_GREEN', '100');
-    findings.push({
-      code: 'GREEN_FLAG_AS_SHARE',
-      category: 'ASSUMPTION',
-      path: jsonPointer('energy_mix', 'is_green_energy'),
-      detail: 'is_green_energy without energy_sources is read as 100 % of GENERAL_GREEN',
-    });
   }
 
   const impacts: { co2GramsPerKwh?: string; nuclearWasteGramsPerKwh?: string } = {};
-  const mapped = usable && shares.size > 0;
   (source.environ_impact ?? []).forEach((entry, i) => {
     const member = IMPACTS[entry.category];
     const amount = decimal(entry.amount, 'environ_impact', i, 'amount');
-    if (!mapped || amount === undefined || impacts[member] !== undefined) {
-      display(
-        ['environ_impact', i],
-        mapped
-          ? `${entry.category} is listed twice or out of range`
-          : `${entry.category} is not mapped without the shares of the sources`,
-      );
+    if (amount === undefined || impacts[member] !== undefined) {
+      display(['environ_impact', i], `${entry.category} is listed twice or out of range`);
     } else {
       impacts[member] = amount;
     }
   });
 
-  const mix: EnergyMix | undefined = mapped
-    ? { shares: Object.fromEntries(shares), ...impacts }
-    : undefined;
-  if (mix === undefined || isWhollyGreen(mix) !== source.is_green_energy) {
-    display(
-      ['is_green_energy'],
-      `is_green_energy = ${source.is_green_energy} does not follow from the mapped energy mix`,
-    );
+  const names: { supplierName?: string; productName?: string } = {};
+  for (const [field, member] of [
+    ['supplier_name', 'supplierName'],
+    ['energy_product_name', 'productName'],
+  ] as const) {
+    const name = source[field];
+    if (name === '') display([field], `${field} is empty`);
+    else if (name !== undefined) names[member] = name;
   }
-  for (const field of ['supplier_name', 'energy_product_name'] as const) {
-    if (source[field] !== undefined) {
-      display(
-        [field],
-        `${field} describes the energy the operator buys, not the offer of the plan`,
-      );
-    }
-  }
-  return {
-    findings,
-    ...(mix === undefined ? {} : { mix }),
-    ...(mix === undefined || parsedNumberAt === undefined ? {} : { parsedNumberAt }),
+
+  const mix: EnergyMix = {
+    ...(usable && shares.size > 0 ? { shares: Object.fromEntries(shares) } : {}),
+    greenDeclaration: source.is_green_energy ? 'GREEN' : 'NOT_GREEN',
+    ...impacts,
+    ...names,
   };
+  const settled = isWhollyGreen(mix);
+  if (settled !== undefined && settled !== source.is_green_energy) {
+    findings.push({
+      code: 'GREEN_DECLARATION_CONTRADICTED',
+      category: 'DISPLAY_FIELD',
+      path: jsonPointer('energy_mix', 'is_green_energy'),
+      detail: `is_green_energy = ${source.is_green_energy} is kept as declared, although the stated figures contradict it`,
+    });
+  }
+  return { mix, findings, ...(parsedNumberAt === undefined ? {} : { parsedNumberAt }) };
 }

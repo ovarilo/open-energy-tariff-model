@@ -916,11 +916,16 @@ describe('the plan a schedule was resolved from', () => {
     const described = exportOcpiTariff221(charged, {
       ...options,
       plan: { ...plan, id: charged.tariffId },
+      planIsElectricityOffer: true,
     });
     const { energy_mix, ...rest } = described.data!;
     expect(rest).toEqual(without.data);
     expect(described.status).toBe(without.status);
-    expect(energy_mix).toMatchObject({ supplier_name: 'Brand', energy_product_name: 'Offer' });
+    expect(energy_mix).toEqual({
+      is_green_energy: false,
+      supplier_name: 'Brand',
+      energy_product_name: 'Offer',
+    });
     expect(validateOcpiTariff221(described.data, { timeZone }).valid).toBe(true);
   });
 
