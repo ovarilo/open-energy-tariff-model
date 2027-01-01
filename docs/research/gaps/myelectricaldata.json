@@ -18,7 +18,7 @@
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/README.md (no field for them)",
     "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, any row",
     "expectedSemantics": "The row says whether its prices are fixed, indexed, or valid for a term.",
-    "currentOetm": "Free text of description is carried in the extension and not read. OETM has no member for these terms either (#21, #140, #208).",
+    "currentOetm": "Free text of description is carried in the extension and not read. OETM has members for credits (RFC §4.9), none for a term counted from the start of the contract (#21).",
     "proposedSpecChange": null,
     "impact": "The next price change of an offer cannot be anticipated from the plan.",
     "severity": "major"

@@ -52,6 +52,43 @@
       }
     },
     {
+      "id": "conversion/seasons-over-new-year",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["yearly-period-conditions", "first-match-composition", "lossless-rule"],
+      "specSections": ["3.3", "4.6", "7.2", "12.3"],
+      "description": "A southern summer from 1 November to 31 March becomes a yearly period that runs over the new year, whatever its name; the scheduled seasonal rate comes first, then the seasonal one, then the rate of the whole year.",
+      "input": {
+        "document": "documents/seasons.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/conf-seasons.json"
+      }
+    },
+    {
+      "id": "conversion/holidays-as-weekend",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "public-holiday-conditions",
+        "day-of-week-conditions",
+        "first-match-composition",
+        "lossless-rule"
+      ],
+      "specSections": ["4.1", "4.6", "6.4", "7.2", "12.3"],
+      "description": "Public holidays priced as weekend days: the weekday peak holds on weekdays that are not a holiday of AU-QLD, and the weekend rate also on weekdays that are one.",
+      "input": {
+        "document": "documents/holidays-as-weekend.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/conf-holidays.json"
+      }
+    },
+    {
       "id": "conversion/quarterly-charge",
       "kind": "conversion",
       "category": "source-import",
@@ -170,6 +207,27 @@
             "category": "MISSING_DATA"
           }
         ]
+      }
+    },
+    {
+      "id": "conversion/applicability",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["applicability"],
+      "specSections": ["3.2", "4.6", "4.7", "7.2", "9.2", "12.3"],
+      "input": {
+        "document": "documents/applicability.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "APPLICABILITY_AS_TEXT",
+            "category": "DISPLAY_FIELD",
+            "path": "/region"
+          }
+        ],
+        "output": "plans/applicability.json"
       }
     }
   ]

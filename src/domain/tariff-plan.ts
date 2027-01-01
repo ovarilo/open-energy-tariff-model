@@ -80,6 +80,8 @@ export interface TariffPlan {
   readonly publicHolidayCalendarId?: string;
   /** Mixes of this offer, one per year (§4.8, ETP-SEM-032). */
   readonly energyMixes?: readonly EnergyMix[];
+  /** Where, when and to whom the plan is offered (§4.10). Never read to price. */
+  readonly applicability?: Applicability;
   readonly versions: readonly TariffPlanVersion[];
   readonly provenance: TariffPlanProvenance;
   /** Extension data keyed by namespace URI (§11). Opaque to this model. */
@@ -171,6 +173,65 @@ export interface EnergyMix {
 /** A mix of everything a supplier sells, which names neither itself nor one product. */
 export type SupplierEnergyMix = Omit<EnergyMix, 'supplierName' | 'productName'>;
 
+export const CUSTOMER_TYPES = ['RESIDENTIAL', 'BUSINESS'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+
+export const CRITERION_TYPES = [
+  'ELECTRIC_VEHICLE',
+  'COMMUNICATING_METER',
+  'GRID_INJECTION',
+  'OTHER',
+] as const;
+export type CriterionType = (typeof CRITERION_TYPES)[number];
+
+/** Something that holds or not for a customer or a delivery point (§4.10). */
+export type Criterion =
+  | { readonly type: Exclude<CriterionType, 'OTHER'>; readonly description?: string }
+  | { readonly type: 'OTHER'; readonly description: string };
+
+/** A country, narrowed by every other member given (§4.10). */
+export interface ApplicationArea {
+  /** ISO 3166-1 alpha-2 code. */
+  readonly country: string;
+  /** ISO 3166-2 codes of the same country (ETP-SEM-052). */
+  readonly subdivisions?: readonly string[];
+  /** Whole postal codes, never prefixes. */
+  readonly postalCodes?: readonly string[];
+  readonly excludedPostalCodes?: readonly string[];
+  readonly gridAreas?: readonly GridArea[];
+  readonly networkOperators?: readonly NetworkOperator[];
+}
+
+/** A grid area or a service territory, such as `{ scheme: 'GB-GSP', value: '_B' }` (§4.10). */
+export interface GridArea {
+  readonly scheme: string;
+  /** As the scheme writes it, without spaces. */
+  readonly value: string;
+}
+
+export interface NetworkOperator {
+  readonly name: string;
+  readonly identifiers?: readonly OrganizationIdentifier[];
+}
+
+/**
+ * Who may hold the plan, as the supplier states it (§4.10): a customer meets
+ * every member present. An absent member is a restriction not stated, which
+ * does not mean that there is none; one that no member can hold is an `OTHER`
+ * criterion, which a program cannot decide.
+ */
+export interface Applicability {
+  /** The delivery point is in one of them. */
+  readonly areas?: readonly ApplicationArea[];
+  readonly customerTypes?: readonly CustomerType[];
+  /** Half-open local dates on which a contract can be subscribed (ETP-SEM-051). */
+  readonly subscriptionPeriod?: { readonly from?: LocalDate; readonly to?: LocalDate };
+  /** All of them hold. */
+  readonly requires?: readonly Criterion[];
+  /** None of them holds. */
+  readonly excludes?: readonly Criterion[];
+}
+
 /** An official identifier of a company, such as `FR-SIREN`, `LEI` or `EIC` (§4.1). */
 export interface OrganizationIdentifier {
   readonly scheme: string;
@@ -192,7 +253,49 @@ export interface TariffPlanVersion {
   readonly effective: { readonly from: LocalDate; readonly to?: LocalDate };
   readonly parameters?: { readonly subscribedPowerKva?: DecimalString };
   readonly componentGroups: readonly ComponentGroup[];
+  /** Amounts a customer may be credited later, at least one (§4.9). Never read to price. */
+  readonly conditionalCredits?: readonly ConditionalCredit[];
 }
+
+/** Events the delay of a credit may be counted from (§4.9). */
+export const CREDIT_DELAY_STARTS = ['CONTRACT_CONCLUSION', 'SUPPLY_START'] as const;
+export type CreditDelayStart = (typeof CREDIT_DELAY_STARTS)[number];
+
+/** Kinds of condition a credit may state beside its delay (§4.9). */
+export const CREDIT_CONDITION_TYPES = ['MINIMUM_CONSUMPTION', 'OTHER'] as const;
+export type CreditConditionType = (typeof CREDIT_CONDITION_TYPES)[number];
+
+/**
+ * An amount taken off a bill, at most once per contract, when every condition
+ * is met (§4.9). Whether it is granted depends on the contract and the
+ * consumption: never assumed here.
+ */
+export interface ConditionalCredit {
+  /** Unique within the version (ETP-SEM-054). */
+  readonly id: string;
+  /** Above zero, in the plan's currency. */
+  readonly amount: DecimalString;
+  /** Basis of `amount`, which may differ from the plan's. */
+  readonly priceBasis: PriceBasis;
+  /** How long the contract must have run: `P12M`, `P30D`, `P1Y`. Absent when no delay is stated. */
+  readonly dueAfter?: string;
+  /** What `dueAfter` is counted from; absent when the source does not say, never to be guessed. */
+  readonly dueFrom?: CreditDelayStart;
+  /** At least one; all must hold. */
+  readonly conditions?: readonly CreditCondition[];
+}
+
+export type CreditCondition =
+  | {
+      readonly type: 'MINIMUM_CONSUMPTION';
+      /** Least energy consumed in each `period`, above zero. */
+      readonly energyKwh: DecimalString;
+      readonly period: SubscriptionPeriod;
+      /** The source's own words, such as what the periods are counted from. */
+      readonly description?: string;
+    }
+  /** A condition only a person can read. */
+  | { readonly type: 'OTHER'; readonly description: string };
 
 export interface ComponentGroup {
   readonly id: string;

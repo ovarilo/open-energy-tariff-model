@@ -54,6 +54,10 @@ document schema.
   examples and conformance cases are synthetic.
 - OETM 0.1 has no expression language, no tiered pricing, no dynamic prices
   (Annex D) and no tax components (Annex E).
+- OETM 0.1 has no relative prices: a discount or a surcharge is written into the
+  prices it changes (Section 9.5). It does not say whether a customer obtains a
+  conditional credit (Section 4.9), and carries no reward computed from a
+  customer's past consumption (Section 4.9).
 
 ### 1.3 Sources of truth
 
@@ -235,6 +239,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
 | `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
 | `energyMixes`             | no   | Where the electricity of this offer comes from (Section 4.8).              |
+| `applicability`           | no   | Where, when and to whom the plan is offered (Section 4.10).                |
 | `versions`                | yes  | At least one version (Section 4.3).                                        |
 | `provenance`              | yes  | Section 3.6.                                                               |
 | `extensions`              | no   | Extension data keyed by namespace URI (Section 11).                        |
@@ -301,13 +306,14 @@ name only.
 
 ### 4.3 Plan version
 
-| Field             | Req. | Meaning                                                                    |
-| ----------------- | ---- | -------------------------------------------------------------------------- |
-| `id`              | yes  | Identifier of the version, unique within the plan (ETP-SEM-004).           |
-| `effective.from`  | yes  | First local date on which the version applies.                             |
-| `effective.to`    | no   | First local date on which it no longer applies; absent means open-ended.   |
-| `parameters`      | no   | `{ subscribedPowerKva? }`: the subscribed power the version is priced for. |
-| `componentGroups` | yes  | At least one group (Section 4.4).                                          |
+| Field                | Req. | Meaning                                                                    |
+| -------------------- | ---- | -------------------------------------------------------------------------- |
+| `id`                 | yes  | Identifier of the version, unique within the plan (ETP-SEM-004).           |
+| `effective.from`     | yes  | First local date on which the version applies.                             |
+| `effective.to`       | no   | First local date on which it no longer applies; absent means open-ended.   |
+| `parameters`         | no   | `{ subscribedPowerKva? }`: the subscribed power the version is priced for. |
+| `componentGroups`    | yes  | At least one group (Section 4.4).                                          |
+| `conditionalCredits` | no   | Amounts a customer may be credited later (Section 4.9).                    |
 
 Effective ranges are half-open and expressed in the plan's zone (Section 8.1).
 Two versions of one plan MUST NOT share a local date (ETP-SEM-006).
@@ -612,6 +618,154 @@ NOT appear in `provider.energyMixes`, which describe that supplier.
 
 A mix never affects a price.
 
+### 4.9 Conditional credits
+
+Some offers take an amount off a bill when conditions are met, such as 50 after
+twelve months of contract for a customer who uses at least 1,000 kWh a year.
+`conditionalCredits` on a version lists these credits, at least one when present:
+
+| Field        | Req. | Meaning                                                                         |
+| ------------ | ---- | ------------------------------------------------------------------------------- |
+| `id`         | yes  | Identifier, unique among the credits of the version (ETP-SEM-054).              |
+| `amount`     | yes  | Amount credited, in the plan's `currency`: a positive decimal (Section 3.2).    |
+| `priceBasis` | yes  | Whether the amount includes taxes; it may differ from the plan's (Section 9.3). |
+| `dueAfter`   | no   | How long the contract must have run, and still run, for the credit to be due.   |
+| `dueFrom`    | no   | What `dueAfter` is counted from: `CONTRACT_CONCLUSION` or `SUPPLY_START`.       |
+| `conditions` | no   | Further conditions, at least one; all of them MUST hold.                        |
+
+`dueAfter` is an [ISO 8601-1] duration of one unit, in days, months or years
+(`P30D`, `P12M`, `P2Y`). It is absent when the source states no delay. `dueFrom`
+says what it is counted from: the day the contract is concluded or the day supply
+starts. It is absent when the source does not say, or says both, and never present
+without `dueAfter`. OETM computes no due date.
+
+A credit is granted at most once per contract. Several credits, such as one after
+each year, are several entries. A credit that can be earned repeatedly, such as one
+for each customer referred, is not carried: a producer reports it
+(`UNSUPPORTED_FEATURE`), and MUST NOT write it as a one-off credit whose condition
+says that it repeats.
+
+Each condition has a `type`:
+
+| `type`                | Members                               | Holds when                                                                            |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `MINIMUM_CONSUMPTION` | `energyKwh`, `period`, `description?` | At least `energyKwh`, a positive decimal, is consumed in each `period` (Section 4.7). |
+| `OTHER`               | `description`                         | What `description` says in words, for a person to judge.                              |
+
+`period` gives the length of each period, not where it starts: a contract year or a
+calendar year, say. `description` keeps what the source says about it.
+
+What a credit leaves out, the start of a delay or of a consumption period, can
+decide who obtains it. A producer MUST NOT infer it, and a consumer MUST treat it
+as unknown rather than choose a reading.
+
+A credit is an offer, not a price and not an amount due. Whether it is granted
+depends on the contract and on the consumption, which a plan does not know:
+
+- A producer MUST NOT subtract a credit from a price, nor write it as a component
+  with a negative price.
+- A producer MUST keep every condition the source states, in an `OTHER` condition
+  when no other type holds it. It MUST NOT carry a credit whose amount the source
+  does not state as a fixed sum, such as a percentage of a bill, and reports it
+  (`UNSUPPORTED_FEATURE`, Section 12.2).
+- A consumer MUST NOT include a credit in a price, and MUST NOT present one as
+  granted, or a cost that deducts it, without showing its conditions.
+
+The credit is offered over the effective range of its version. Whether a customer who
+subscribed under an earlier version keeps its credits is a matter of contract
+(#21, Annex E). A condition on who may subscribe to the offer is part of its
+applicability (Section 4.10), not a condition of a credit.
+
+Some offers also reward a customer for using less, or more, than usual on days the
+supplier announces. The reward depends on a reference computed from that customer's
+past meter readings, so it is not tariff data and OETM does not carry it. A
+producer that meets one MUST report it (`UNSUPPORTED_FEATURE`) and MUST NOT write
+it as a price, as a calendar value that changes no price, or as a credit of this
+section. The energy prices of those days are carried as usual.
+
+### 4.10 Applicability
+
+`applicability` says where, when and to whom the supplier offers the plan. It
+helps a consumer find the plans open to a delivery point. Resolution (Section 7)
+never reads it: a plan gives the same schedule with and without it.
+
+| Field                | Req. | Meaning                                                                |
+| -------------------- | ---- | ---------------------------------------------------------------------- |
+| `areas`              | no   | Areas where the plan is offered: the delivery point is in one of them. |
+| `customerTypes`      | no   | `RESIDENTIAL`, `BUSINESS` or both.                                     |
+| `subscriptionPeriod` | no   | `{ from?, to? }`: local dates on which a contract can be subscribed.   |
+| `requires`           | no   | Criteria that all hold for a customer of the plan.                     |
+| `excludes`           | no   | Criteria none of which holds for a customer of the plan.               |
+
+At least one member is present, and a customer meets every member present. An
+absent member means that no restriction is stated, not that there is none.
+
+An area is a `country`, an ISO 3166-1 alpha-2 code, narrowed by every other
+member it has:
+
+| Field                 | Req. | Meaning                                                                 |
+| --------------------- | ---- | ----------------------------------------------------------------------- |
+| `country`             | yes  | Country of the delivery point.                                          |
+| `subdivisions`        | no   | ISO 3166-2 codes of that country (ETP-SEM-052).                         |
+| `postalCodes`         | no   | Whole postal codes, in capitals, as the country writes them.            |
+| `excludedPostalCodes` | no   | Postal codes where the plan is not offered.                             |
+| `gridAreas`           | no   | Grid areas or service territories, as `{ scheme, value }` pairs.        |
+| `networkOperators`    | no   | Operators of the local network: `{ name, identifiers? }` (Section 4.1). |
+
+The delivery point matches one value of each list present, and none of
+`excludedPostalCodes`.
+
+A prefix is not a postal code: `K1A`, the first half of a Canadian code, stands
+for many codes such as `K1A 0B1`. The schema cannot tell them apart, so a
+producer MUST check the codes against the format of the country.
+
+The `scheme` of a grid area says what issued its code, and `value` is the code
+as the scheme writes it: `EIC`, `GB-GSP` for a group of grid supply points of
+Great Britain (`_B`), `US-EIA` for the territory of a utility of the United
+States.
+
+`subscriptionPeriod` is half-open and holds at least one date (ETP-SEM-051). It
+is not the effective range of a version, which says when prices apply: a plan
+closed to new customers has a `to` in the past while its versions go on. When
+each price grid stays with the customers who subscribed under it, each grid is a
+plan of its own with its own `subscriptionPeriod`. When a new grid applies to
+existing customers too, it is a new version of the same plan. A period counted
+from the start of a contract is not expressed (open question #21).
+
+A criterion is `{ type, description? }`:
+
+| Type                  | The customer or the delivery point                                     |
+| --------------------- | ---------------------------------------------------------------------- |
+| `ELECTRIC_VEHICLE`    | has an electric or plug-in hybrid vehicle.                             |
+| `COMMUNICATING_METER` | has a meter that is read remotely.                                     |
+| `GRID_INJECTION`      | produces electricity and injects some into the grid.                   |
+| `OTHER`               | meets the criterion that `description` states, which is then required. |
+
+`description` carries what narrows the criterion, in the words of the supplier,
+such as the proof asked for. A consumer SHOULD show it.
+
+When a charge is due by some customers only, the offer is published as one plan
+per case, as for subscribed power (Section 4.3): the plan with the charge
+`requires` the criterion and the plan without it `excludes` it. `applicability`
+restricts who may hold a plan. A condition that triggers a credit or a discount
+within one plan (Section 4.9) MUST NOT be written there.
+
+A producer writes what its source states, and MUST NOT deduce it from the name
+or the identifier of an offer. What was observed is not what is offered: prices
+read for one network or one postal code do not show that the plan is limited to
+it, nor that it is open elsewhere, so they belong to `provenance.notes`.
+
+A restriction that the source states and that no other member can hold, such as
+a region known only by its name or a list of postal code prefixes, MUST NOT be
+left out: the plan would pass for one open to more customers than it is. The
+producer writes it as an `OTHER` criterion of `requires`, or of `excludes`, and a
+converter also reports it with a finding. A program cannot decide an `OTHER`
+criterion, so no such plan matches by itself.
+
+A consumer that selects plans MUST tell apart a plan that matches, one that
+does not, and one it cannot decide because it does not know whether a member
+holds. It MUST NOT present the last as open to the customer.
+
 ## 5. Contract
 
 A contract completes a plan with the parameters of one subscription.
@@ -911,7 +1065,10 @@ directions: a plan that prices both gives two schedules, each with its own
 intervals and gaps, and a price missing in one does not affect the other. A
 consumer MUST NOT read a schedule of one direction as the other (ETP-SEM-045).
 A schedule of consumed energy does not report the feed-in prices of its plan,
-and the reverse: a caller that needs both resolves the plan for both.
+and the reverse: a caller that needs both resolves the plan for both. The
+`subscriptions` and `conditionalCredits` belong to the plan, not to a direction:
+both schedules list the same ones, and a consumer that uses both schedules MUST
+count each once.
 
 A schedule names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
@@ -991,6 +1148,21 @@ apply to, not amounts due: a resolver MUST NOT multiply, prorate or add them,
 nor include them in `pricePerKwh`. A subscription whose `price` is `null` is
 not a gap, since the energy prices stay usable: the resolver keeps the entry
 and reports an `UNKNOWN_SUBSCRIPTION_PRICE` finding of category `MISSING_DATA`.
+
+`conditionalCredits` lists the credits of Section 4.9. It is absent when no
+version effective during the period has any. It holds one entry for each credit
+of each such version, with the same rules on versions, order and merging as
+`subscriptions`:
+
+| Field          | Req. | Meaning                                                                          |
+| -------------- | ---- | -------------------------------------------------------------------------------- |
+| `versionId`    | yes  | The version that offers the credit.                                              |
+| `credit`       | yes  | The credit, every member as the version writes it.                               |
+| `start`, `end` | yes  | The span of the version, as for `subscriptions`: not the date the credit is due. |
+
+A resolver MUST NOT evaluate the conditions of a credit, and a credit changes
+neither a price, nor a gap, nor the status of the resolution. An exporter whose
+format has no conditional credit reports each entry (`UNSUPPORTED_FEATURE`).
 
 Gap reasons:
 
@@ -1161,6 +1333,33 @@ another element or a default. A span whose selected energy component has a
 `null` price is an `UNKNOWN_PRICE` gap; a `SUBSCRIPTION` with a `null` price
 stays in the schedule as `null` (Section 7.5). A producer MUST use `null` rather than omit a
 component it knows exists without knowing its price.
+
+### 9.5 Discounts and surcharges
+
+OETM has no component that multiplies another: every price of a plan is written
+as an amount, after the discounts it includes. A surcharge or a discount stated as an
+amount per kWh or per period is a component of its own, in a group that adds
+(Section 7.3). A factor or a percentage is applied by the producer, which MAY
+write the resulting prices only when the source states all of:
+
+1. the factor, as a constant;
+2. the prices it applies to;
+3. whether it applies before or after taxes, and its order relative to any other
+   modifier of the same prices, whenever that changes the result;
+4. that it applies to every customer of the plan, for the whole effective range of
+   the version.
+
+The result is the exact product, written without rounding (Section 9.2), unless
+the source states its own rounding. The producer then reports the modifier itself
+with category `DISPLAY_FIELD`: the prices are right, and only the way they were
+obtained is lost.
+
+When one of these is missing, the producer MUST NOT guess it. It leaves the prices
+as the source states them and reports the modifier with a category that marks a
+loss (Section 12.2), so the result is not `LOSSLESS`. This is the case of a discount that lasts for a time
+counted from the start of the contract (#21), of a discount reserved to some
+customers when the plan does not stand for them alone, and of a price relative to
+another tariff whose value is not known (Annex D).
 
 ## 10. Identity and versioning
 
@@ -1399,6 +1598,10 @@ marked withdrawn.
 | ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
 | ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
 | ETP-SEM-045 | SCHEDULE_DIMENSION_MISMATCH        | resolved schedule        | use      |
+| ETP-SEM-051 | EMPTY_SUBSCRIPTION_PERIOD          | tariff plan              | document |
+| ETP-SEM-052 | SUBDIVISION_OF_ANOTHER_COUNTRY     | tariff plan              | document |
+| ETP-SEM-054 | DUPLICATE_CREDIT_ID                | tariff plan              | document |
+| ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule        | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1531,6 +1734,18 @@ marked withdrawn.
   energy MUST refuse a schedule whose `dimension` is `FEED_IN_ENERGY`, and a
   consumer that prices injected energy MUST refuse one without it. Reported at
   `/dimension`.
+- **ETP-SEM-051 EMPTY_SUBSCRIPTION_PERIOD.** When `subscriptionPeriod` has both
+  `from` and `to`, `to` MUST be a later date than `from`. Reported at
+  `/applicability/subscriptionPeriod`.
+- **ETP-SEM-052 SUBDIVISION_OF_ANOTHER_COUNTRY.** Each of the `subdivisions` of
+  an area MUST start with its `country`. Reported at the subdivision.
+- **ETP-SEM-054 DUPLICATE_CREDIT_ID.** Within one version, no two entries of
+  `conditionalCredits` have the same `id`. Reported at the `id` of each later
+  entry.
+- **ETP-SEM-055 SCHEDULE_CREDITS.** In a resolved schedule, each entry of
+  `conditionalCredits` has `start` earlier than `end` and lies within `period`; the
+  entries are sorted by `start`; and no two of them have the same `versionId` and
+  `credit.id`. Reported at each offending entry.
 
 ## 14. Security and privacy considerations
 
@@ -1646,6 +1861,8 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 - [RFC8259] RFC 8259, The JavaScript Object Notation (JSON) Data Interchange Format.
 - [RFC8785] RFC 8785, JSON Canonicalization Scheme (JCS).
 - [FIPS 180-4] NIST, "Secure Hash Standard (SHS)", FIPS PUB 180-4, August 2015.
+- [ISO 8601-1] ISO, "Date and time, Representations for information interchange,
+  Part 1: Basic rules".
 - [ISO 4217] ISO, "Codes for the representation of currencies".
 - [ISO 3166-1] ISO, "Codes for the representation of names of countries and
   their subdivisions, Part 1: Country code".

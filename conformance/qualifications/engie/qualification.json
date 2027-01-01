@@ -69,7 +69,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140, 26]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -217,16 +217,16 @@
           "material": false,
           "evidence": ["car-sheet"],
           "evidenceGaps": [],
-          "mapping": "Not carried: it does not change the price of a holder, only who may subscribe",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "applicability",
+          "mapping": "applicability.requires, with the proof in its description; it does not change the price of a holder, only who may subscribe",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
-              "issues": [138]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "price-term",
@@ -241,8 +241,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract, and no rule for who subscribed when.",
-              "issues": [21, 138]
+              "detail": "No date relative to the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -413,8 +413,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract, and no rule for who subscribed when.",
-              "issues": [21, 138]
+              "detail": "No date relative to the contract.",
+              "issues": [21]
             }
           ],
           "cases": []

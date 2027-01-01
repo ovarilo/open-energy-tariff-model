@@ -14,6 +14,7 @@ import type {
   ResolvedScheduleDocument,
   ScheduleGap,
   ScheduleInterval,
+  ScheduleConditionalCredit,
   ScheduleSubscription,
 } from '../domain/resolved-schedule.ts';
 import {
@@ -534,7 +535,9 @@ function resolve(
     start: zonedAt(from, dayStartsAt, timeZone),
     end: zonedAt(to, dayStartsAt, timeZone),
   };
-  const subscriptions = subscriptionsOf(plan, span);
+  const effective = effectiveSpans(plan, span);
+  const subscriptions = subscriptionsOf(effective);
+  const conditionalCredits = creditsOf(effective);
   const schedule: ResolvedScheduleDocument = {
     specVersion: SPEC_VERSION,
     tariffId: plan.id,
@@ -546,6 +549,7 @@ function resolve(
     intervals,
     versionIds: versionsUsed.map((v) => v.id),
     subscriptions,
+    ...(conditionalCredits.length === 0 ? {} : { conditionalCredits }),
     gaps,
   };
   return { kind: 'resolved', schedule, unknownSubscriptions: unknownPrices(subscriptions) };
@@ -554,18 +558,23 @@ function resolve(
 const isSubscribed = (element: TariffElement) =>
   element.priceComponents.some((c) => c.dimension === 'SUBSCRIPTION');
 
+/** A version and the part of the resolved period over which it is effective. */
+interface EffectiveSpan {
+  readonly version: TariffPlanVersion;
+  readonly start: string;
+  readonly end: string;
+}
+
 /**
- * The subscription charges of every version effective in `[start, end)`, each
- * over the part of the version's effective range it covers (§7.5). A version
- * starts at local midnight, as for energy, whatever the calendar's day start (§8.1). A version
- * whose energy could not be priced is charged all the same. The conditions of
- * §7.2 do not matter: a subscription has none (ETP-SEM-013), so a
- * `FIRST_MATCH` group gives its first one and the others all of theirs.
+ * Every version effective in `[start, end)`, over the part of its effective
+ * range that the period covers, ordered by start (§7.5). A version starts at
+ * local midnight, as for energy, whatever the calendar's day start (§8.1),
+ * and counts even when its energy could not be priced.
  */
-function subscriptionsOf(
+function effectiveSpans(
   plan: TariffPlan,
   { start, end }: { readonly start: Temporal.ZonedDateTime; readonly end: Temporal.ZonedDateTime },
-): ScheduleSubscription[] {
+): EffectiveSpan[] {
   const midnight = (date: LocalDate) => zonedAt(Temporal.PlainDate.from(date), 0, plan.timeZone);
   const spans = plan.versions.flatMap((version) => {
     const { from, to } = version.effective;
@@ -580,7 +589,17 @@ function subscriptionsOf(
       : [];
   });
   spans.sort((a, b) => Temporal.ZonedDateTime.compare(a.start, b.start));
-  return spans.flatMap(({ version, ...span }) =>
+  return spans.map((s) => ({ ...s, start: s.start.toString(), end: s.end.toString() }));
+}
+
+/**
+ * The subscription charges of the versions, each over its version's span
+ * (§7.5). The conditions of §7.2 do not matter: a subscription has none
+ * (ETP-SEM-013), so a `FIRST_MATCH` group gives its first one and the others
+ * all of theirs.
+ */
+const subscriptionsOf = (spans: readonly EffectiveSpan[]): ScheduleSubscription[] =>
+  spans.flatMap(({ version, start, end }) =>
     version.componentGroups.flatMap((group) => {
       const charges = group.elements.flatMap((element): ScheduleSubscription[] => {
         const component = element.priceComponents.find((c) => c.dimension === 'SUBSCRIPTION');
@@ -596,15 +615,25 @@ function subscriptionsOf(
             period,
             ...(proration === undefined ? {} : { proration }),
             ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
-            start: span.start.toString(),
-            end: span.end.toString(),
+            start,
+            end,
           },
         ];
       });
       return group.composition === 'FIRST_MATCH' ? charges.slice(0, 1) : charges;
     }),
   );
-}
+
+/** The conditional credits of the versions, as written: whether one is granted is not known here (§4.9). */
+const creditsOf = (spans: readonly EffectiveSpan[]): ScheduleConditionalCredit[] =>
+  spans.flatMap(({ version, start, end }) =>
+    (version.conditionalCredits ?? []).map((credit) => ({
+      versionId: version.id,
+      credit,
+      start,
+      end,
+    })),
+  );
 
 /** One finding per subscription whose price the plan does not know (§9.4). */
 const unknownPrices = (subscriptions: readonly ScheduleSubscription[]): UnmappedFeature[] =>

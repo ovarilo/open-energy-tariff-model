@@ -48,15 +48,15 @@ grid can be written as a version, without the rule that gives the next one.
 | Day types announced the day before      | EDF                                | yes        | `resolution/two-day-types-two-peak-windows`; no public source of the days found, #26                              |
 | Super off-peak window and contract hours | TotalEnergies                     | yes        | `resolution/fixed-window-before-contract-bands`                                                                   |
 | Supply, network and levies added        | ENGIE                              | yes        | `resolution/supply-network-and-levy-groups`; plans of two parties do not compose, #133                            |
-| Price indexed on the regulated tariff   | TotalEnergies, Mint, ENGIE         | dated only | no relative price, #140                                                                                           |
+| Price indexed on the regulated tariff   | TotalEnergies, Mint, ENGIE         | dated only | no price relative to another tariff, #26                                                                                           |
 | Winter and summer prices every year     | Octopus, ENGIE network options     | yes | `resolution/yearly-periods-next-year`                                                      |
 | Weekday chosen by the customer          | EDF                                | partly     | one plan per choice; no choice in the contract, #21                                                               |
 | Public holidays priced as weekends      | EDF                                | yes        | `resolution/public-holidays-weekday-holiday`                                                                                                              |
 | Term counted from the start of contract | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | versions have calendar dates only, #21                                                                            |
 | Tax changes during a guaranteed price   | EDF, TotalEnergies, Octopus, Mint, ENGIE | no   | no tax rates, #84                                                                                                 |
-| Conditional bill credits                | Mint                               | no         | #208                                                                                                      |
-| Rewards that depend on past consumption | EDF                                | no         | #209                                                                                                      |
-| Surcharge for some customers or meters  | EDF                                | no         | #138                                                                                                              |
+| Conditional bill credits                | Mint                               | yes        | `resolution/conditional-credits`; listed, never granted nor deducted                                                                                                      |
+| Rewards that depend on past consumption | EDF                                | no         | out of scope by decision (RFC §4.9), #209                                                                                                      |
+| Surcharge for some customers or meters  | EDF                                | yes        | `resolution/applicability-customer-surcharge`, one plan per case                                                                                                              |
 
 ## Result
 

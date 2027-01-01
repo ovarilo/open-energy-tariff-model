@@ -23,6 +23,7 @@ import {
   type LocalDate,
   type PriceBasis,
   type TariffPlanProvenance,
+  type YearlyPeriod,
 } from '../../domain/pivot-common.ts';
 import {
   DAYS_OF_WEEK,
@@ -31,6 +32,7 @@ import {
   type DayOfWeek,
   type EnergyDimension,
   type TariffElement,
+  type Applicability,
   type TariffPlan,
 } from '../../domain/tariff-plan.ts';
 
@@ -170,7 +172,10 @@ class UnsupportedInput extends Error {
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
 /** `ASSUMPTION` codes that set a price, so the result cannot be `LOSSLESS` (§12.3). */
-const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set(['EQUAL_BOUNDS_WHOLE_DAY']);
+const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
+  'EQUAL_BOUNDS_WHOLE_DAY',
+  'SEASON_END_MONTH_INCLUDED',
+]);
 
 function fail(
   [code, category]: readonly [string, FindingCategory],
@@ -182,8 +187,8 @@ function fail(
 
 /**
  * Imports one open-energy-tariffs v1 entry as an OETM 0.1 tariff plan. Never
- * throws: malformed input, or a feature that would misprice (seasonal rates,
- * consumption tiers), yields an `UNSUPPORTED` result. A plan is at best
+ * throws: malformed input, or a feature that would misprice (consumption
+ * tiers), yields an `UNSUPPORTED` result. A plan is at best
  * `PARTIAL`: the tax basis comes from the caller, an assumption that sets
  * every price (§12.3). Features dropped without changing an import price
  * (controlled load, demand, an export structure it cannot map) are reported as unmapped. Every warning is
@@ -226,6 +231,15 @@ export function openEnergyTariffsReportSource(
 
 interface Band {
   readonly id: string;
+  readonly rate: DecimalString;
+  /** Rates that replace `rate` in some months; empty when it applies all year. */
+  readonly seasonRates: readonly SeasonRate[];
+}
+
+interface SeasonRate {
+  readonly season: string;
+  /** 0-indexed months. */
+  readonly months: readonly number[];
   readonly rate: DecimalString;
 }
 
@@ -330,7 +344,15 @@ function importOrFail(
     });
   }
 
-  const { group: energy, calendar } = energyGroup(IMPORT, kind, tariff.import, calendars, warnings);
+  const seasons = seasonsOf(tariff.seasons);
+  const { group: energy, calendar } = energyGroup(
+    IMPORT,
+    kind,
+    tariff.import,
+    calendars,
+    seasons ?? [],
+    warnings,
+  );
   if (calendar !== undefined) warnings.push(calendarIdentity(calendar));
   const groups: ComponentGroup[] = [energy];
   if (tariff.supply !== undefined) {
@@ -354,14 +376,15 @@ function importOrFail(
     });
   }
 
-  const feedIn = feedInGroup(tariff, calendars, calendar, warnings);
+  const feedIn = feedInGroup(tariff, calendars, seasons ?? [], calendar, warnings);
   if (feedIn.group !== undefined) groups.push(feedIn.group);
 
   const unmapped = [...feedIn.dropped, ...droppedFeatures(tariff), ...seasonVariant(id)];
-  const seasons = seasonsOf(tariff.seasons);
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
 
+  const { applicability, findings: textOnly } = applicabilityOf(meta);
+  warnings.push(...textOnly);
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,
@@ -371,6 +394,7 @@ function importOrFail(
     timeZone,
     priceBasis,
     calendarReferences: calendar === undefined ? [] : [calendar.reference],
+    ...(applicability === undefined ? {} : { applicability }),
     versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
@@ -537,6 +561,7 @@ function energyGroup(
   kind: 'flat' | 'tou' | 'daytype',
   value: unknown,
   calendars: ReadonlyMap<string, Calendar>,
+  seasons: readonly Season[],
   warnings: ConversionFinding[],
 ): MappedStructure {
   const structure = record(value, side.path);
@@ -570,7 +595,26 @@ function energyGroup(
       `A ${kind} entry also carries a flat rate.`,
     );
   }
-  const bands = parseBands(side, structure.bands);
+  const bands = parseBands(side, structure.bands, seasonMonths(seasons));
+  const seasonal = [...bands.values()].findIndex((band) => band.seasonRates.length > 0);
+  if (seasonal !== -1) {
+    const path = `${side.path}/bands/${seasonal}/seasonRates`;
+    if (kind === 'daytype') {
+      fail(
+        ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+        path,
+        'A daytype entry cannot have season rates (packages/sdk-js/daytype.mjs, dayTypeIssues).',
+      );
+    }
+    warnings.push({
+      code: 'SEASON_END_MONTH_INCLUDED',
+      category: 'ASSUMPTION',
+      path: '/tariff/seasons',
+      detail:
+        'The schema does not say whether a season includes its "to" month; it is read as ' +
+        'included, as in the Taipower entries of the catalogue, where 5 to 8 is June to September.',
+    });
+  }
   const calendar =
     kind === 'daytype' ? calendarOfSchedule(side, structure.schedule, calendars) : undefined;
   return {
@@ -635,7 +679,11 @@ function calendarOfSchedule(
   return used;
 }
 
-function parseBands(side: Side, value: unknown): ReadonlyMap<string, Band> {
+function parseBands(
+  side: Side,
+  value: unknown,
+  seasons: ReadonlyMap<string, readonly number[]>,
+): ReadonlyMap<string, Band> {
   if (!Array.isArray(value) || value.length === 0) {
     fail(MALFORMED, `${side.path}/bands`, 'A banded entry needs a non-empty bands array.');
   }
@@ -653,21 +701,82 @@ function parseBands(side: Side, value: unknown): ReadonlyMap<string, Band> {
         `Band ${id} prices by cumulative consumption tiers, which OETM 0.1 cannot express.`,
       );
     }
-    if (
-      band.seasonRates !== undefined &&
-      (!isRecord(band.seasonRates) || Object.keys(band.seasonRates).length > 0)
-    ) {
-      fail(
-        ['SEASONAL_RATES', 'UNSUPPORTED_FEATURE'],
-        `${path}/seasonRates`,
-        `Band ${id} has month-based season rates, which this importer does not map yet, and its ` +
-          'default rate would misprice the season.',
-      );
-    }
     if (bands.has(id)) fail(MALFORMED, `${path}/id`, `Band id ${id} is repeated.`);
-    bands.set(id, { id, rate: rate(band.rate, `${path}/rate`) });
+    bands.set(id, {
+      id,
+      rate: rate(band.rate, `${path}/rate`),
+      seasonRates: seasonRatesOf(band.seasonRates, `${path}/seasonRates`, seasons),
+    });
   });
   return bands;
+}
+
+/** The rates of a band by season, whose seasons must not share a month. */
+function seasonRatesOf(
+  value: unknown,
+  path: string,
+  seasons: ReadonlyMap<string, readonly number[]>,
+): SeasonRate[] {
+  if (value === undefined) return [];
+  const taken = new Map<number, string>();
+  return Object.entries(record(value, path)).map(([season, seasonRate]) => {
+    const where = path + jsonPointer(season);
+    const months = seasons.get(season);
+    if (months === undefined) {
+      fail(['UNKNOWN_SEASON', 'MISSING_DATA'], where, `No season has the id ${season}.`);
+    }
+    for (const month of months) {
+      const other = taken.get(month);
+      if (other !== undefined) {
+        fail(
+          ['OVERLAPPING_SEASONS', 'UNSUPPORTED_FEATURE'],
+          where,
+          `Seasons ${other} and ${season} share month ${month}, and the schema does not say ` +
+            'which rate applies.',
+        );
+      }
+      taken.set(month, season);
+    }
+    return { season, months, rate: rate(seasonRate, where) };
+  });
+}
+
+interface BandPrice {
+  /** Season of the price; absent for the default rate. */
+  readonly season?: string;
+  readonly yearlyPeriods?: readonly YearlyPeriod[];
+  readonly rate: DecimalString;
+}
+
+/** The prices of a band over the year: each season's, then the default in the other months. */
+function bandPrices({ rate: defaultRate, seasonRates }: Band): BandPrice[] {
+  if (seasonRates.length === 0) return [{ rate: defaultRate }];
+  const seasonal = new Set(seasonRates.flatMap((s) => s.months));
+  const others = MONTHS.filter((month) => !seasonal.has(month));
+  return [
+    ...seasonRates.map(({ season, months, rate: price }) => ({
+      season,
+      ...yearlyPeriodsOf(months),
+      rate: price,
+    })),
+    ...(others.length === 0 ? [] : [{ ...yearlyPeriodsOf(others), rate: defaultRate }]),
+  ];
+}
+
+const MONTHS: readonly number[] = Array.from({ length: 12 }, (_, month) => month);
+
+/** One yearly period per run of consecutive months; no condition for the whole year. */
+function yearlyPeriodsOf(months: readonly number[]): { yearlyPeriods?: YearlyPeriod[] } {
+  if (months.length === 12) return {};
+  const held = new Set(months);
+  const firstDay = (month: number) => `${String((month % 12) + 1).padStart(2, '0')}-01`;
+  return {
+    yearlyPeriods: MONTHS.filter((m) => held.has(m) && !held.has((m + 11) % 12)).map((from) => {
+      let to = from;
+      while (held.has(to % 12)) to++;
+      return { from: firstDay(from), to: firstDay(to) };
+    }),
+  };
 }
 
 interface PaintedElement {
@@ -777,33 +886,36 @@ function scheduleElements(
     });
   }
   const ids = new Set<string>();
-  return elements.map(({ band, value: calendarValue, days, windows }) => {
-    const id = [side.prefix, band.id, calendarValue, dayKey(days)]
-      .filter((part) => part !== undefined)
-      .join('-');
-    if (ids.has(id)) {
-      fail(MALFORMED, `${side.path}/bands`, `Two sets of intervals give the element id ${id}.`);
-    }
-    ids.add(id);
-    return {
-      id,
-      conditions: {
-        ...(calendar === undefined || calendarValue === undefined
-          ? {}
-          : {
-              calendarValue: {
-                calendarId: calendar.reference.calendarId,
-                value: calendar.values.get(calendarValue)!,
-              },
-            }),
-        ...(days.length === 7
-          ? {}
-          : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
-        timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
-      },
-      priceComponents: [{ dimension: side.dimension, price: side.price(band.rate) }],
-    };
-  });
+  return elements.flatMap(({ band, value: calendarValue, days, windows }) =>
+    bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => {
+      const id = [side.prefix, band.id, calendarValue, season, dayKey(days)]
+        .filter((part) => part !== undefined)
+        .join('-');
+      if (ids.has(id)) {
+        fail(MALFORMED, `${side.path}/bands`, `Two sets of intervals give the element id ${id}.`);
+      }
+      ids.add(id);
+      return {
+        id,
+        conditions: {
+          ...(calendar === undefined || calendarValue === undefined
+            ? {}
+            : {
+                calendarValue: {
+                  calendarId: calendar.reference.calendarId,
+                  value: calendar.values.get(calendarValue)!,
+                },
+              }),
+          ...(yearlyPeriods === undefined ? {} : { yearlyPeriods }),
+          ...(days.length === 7
+            ? {}
+            : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
+          timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
+        },
+        priceComponents: [{ dimension: side.dimension, price: side.price(price) }],
+      };
+    }),
+  );
 }
 
 function regroup(bands: Iterable<PaintedBand>): PaintedElement[] {
@@ -978,6 +1090,7 @@ function clock(total: number): string {
 function feedInGroup(
   tariff: Record<string, unknown>,
   calendars: ReadonlyMap<string, Calendar>,
+  seasons: readonly Season[],
   importCalendar: Calendar | undefined,
   warnings: ConversionFinding[],
 ): { readonly group?: ComponentGroup; readonly dropped: readonly UnmappedFeature[] } {
@@ -993,7 +1106,7 @@ function feedInGroup(
   // Those of a structure that ends up dropped speak of nothing in the plan.
   const own: ConversionFinding[] = [];
   try {
-    const { group, calendar } = energyGroup(EXPORT, kind, structure, calendars, own);
+    const { group, calendar } = energyGroup(EXPORT, kind, structure, calendars, seasons, own);
     if (calendar !== undefined && calendar !== importCalendar) {
       fail(
         ['MULTIPLE_CALENDARS', 'UNSUPPORTED_FEATURE'],
@@ -1002,7 +1115,9 @@ function feedInGroup(
           'not; OETM 0.1 resolves one calendar per plan.',
       );
     }
-    warnings.push(...own);
+    // Both sides read the same seasons, whose assumption is stated once.
+    const stated = new Set(warnings.map(({ code, path }) => `${code} ${path}`));
+    warnings.push(...own.filter(({ code, path }) => !stated.has(`${code} ${path}`)));
     return { group, dropped: [] };
   } catch (error) {
     if (!(error instanceof UnsupportedInput)) throw error;
@@ -1072,7 +1187,7 @@ function seasonVariant(id: string): UnmappedFeature[] {
       path: '/meta/id',
       detail:
         `meta.id names the ${season} season, but the entry states no months; the plan ` +
-        'applies its schedule all year, and OETM 0.1 has no month condition to restrict it.',
+        'applies its schedule all year.',
     },
   ];
 }
@@ -1196,6 +1311,136 @@ function provenance(
   };
 }
 
+/** Countries whose state codes upstream writes as in ISO 3166-2, without the country. */
+const STATE_CODES: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries({
+    AU: 'ACT NSW NT QLD SA TAS VIC WA',
+    CA: 'AB BC MB NB NL NS NT NU ON PE QC SK YT',
+    US:
+      'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH ' +
+      'NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY',
+  }).map(([country, codes]) => [country, new Set(codes.split(' '))]),
+);
+
+/** Whole postal codes, of the countries whose prefixes can be told from them. */
+const POSTAL_CODE: ReadonlyMap<string, RegExp> = new Map([
+  ['AU', /^\d{4}$/],
+  ['CA', /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d$/],
+  ['FR', /^\d{5}$/],
+  ['US', /^\d{5}$/],
+]);
+
+/** The identifiers of grid areas in `coverage`, each of one country. */
+const GRID_AREAS = [
+  { field: 'gsp', country: 'GB', scheme: 'GB-GSP', value: /^_[A-P]$/ },
+  { field: 'utilityId', country: 'US', scheme: 'US-EIA', value: /^\d+$/ },
+] as const;
+
+/**
+ * Where the entry says the plan is offered (§4.10). A restriction that no member
+ * of an area can state becomes an `OTHER` criterion, with a finding: left out,
+ * the plan would pass for one offered in the whole country.
+ */
+function applicabilityOf(meta: Record<string, unknown>): {
+  readonly applicability?: Applicability;
+  readonly findings: readonly ConversionFinding[];
+} {
+  const unmapped: { readonly field: string; readonly value: string }[] = [];
+  const keepAsText = (field: string, value: unknown) =>
+    unmapped.push({
+      field,
+      // A list may hold thousands of codes, which the extension keeps.
+      value: Array.isArray(value) ? `a list of ${value.length}` : (JSON.stringify(value) ?? ''),
+    });
+  const { country, region, regions, distributor } = meta;
+  const known = typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : undefined;
+  if (country !== undefined && known === undefined) keepAsText('country', country);
+
+  const subdivisions = new Set<string>();
+  const addRegions = (field: string, value: unknown, codes: readonly unknown[]) => {
+    const states = known === undefined ? undefined : STATE_CODES.get(known);
+    if (codes.length > 0 && codes.every((c) => typeof c === 'string' && states?.has(c) === true))
+      for (const code of codes) subdivisions.add(`${known}-${String(code)}`);
+    else keepAsText(field, value);
+  };
+  if (region !== undefined) addRegions('region', region, [region]);
+  if (regions !== undefined)
+    addRegions('regions', regions, Array.isArray(regions) ? Array.from(regions as unknown[]) : []);
+  // A list of regions may name networks: without it, the others are too narrow.
+  if (unmapped.some(({ field }) => field === 'regions')) {
+    if (subdivisions.size > 0) keepAsText('region', region);
+    subdivisions.clear();
+  }
+
+  let operator: string | undefined;
+  if (distributor !== undefined) {
+    // One network cannot stand for a plan that spans several regions.
+    if (known !== undefined && regions === undefined && typeof distributor === 'string')
+      operator = distributor === '' ? undefined : distributor;
+    if (operator === undefined) keepAsText('distributor', distributor);
+  }
+
+  const coverage = isRecord(meta.coverage) ? meta.coverage : {};
+  if (meta.coverage !== undefined && !isRecord(meta.coverage))
+    keepAsText('coverage', meta.coverage);
+  const codesOf = (field: 'postcodes' | 'exclude') => {
+    const value = coverage[field];
+    if (value === undefined) return {};
+    const pattern = known === undefined ? undefined : POSTAL_CODE.get(known);
+    const codes: unknown[] = Array.isArray(value) ? Array.from(value) : [];
+    if (codes.length === 0 || !codes.every((c) => typeof c === 'string' && pattern?.test(c))) {
+      keepAsText(`coverage/${field}`, value);
+      return {};
+    }
+    const member = field === 'postcodes' ? 'postalCodes' : 'excludedPostalCodes';
+    return { [member]: [...new Set(codes as string[])] };
+  };
+  const postalCodes = { ...codesOf('postcodes'), ...codesOf('exclude') };
+  const gridAreas = GRID_AREAS.flatMap(({ field, country: of, scheme, value: pattern }) => {
+    const value = coverage[field];
+    if (value === undefined) return [];
+    if (known === of && typeof value === 'string' && pattern.test(value))
+      return [{ scheme, value }];
+    keepAsText(`coverage/${field}`, value);
+    return [];
+  });
+
+  const applicability: Applicability = {
+    ...(known === undefined
+      ? {}
+      : {
+          areas: [
+            {
+              country: known,
+              ...(subdivisions.size === 0 ? {} : { subdivisions: [...subdivisions] }),
+              ...postalCodes,
+              ...(gridAreas.length === 0 ? {} : { gridAreas }),
+              ...(operator === undefined ? {} : { networkOperators: [{ name: operator }] }),
+            },
+          ],
+        }),
+    ...(unmapped.length === 0
+      ? {}
+      : {
+          requires: unmapped.map(({ field, value }) => ({
+            type: 'OTHER' as const,
+            description:
+              `${field === 'coverage/exclude' ? 'Outside' : 'In'} the area that the entry states ` +
+              `as meta/${field}: ${value}`,
+          })),
+        }),
+  };
+  return {
+    ...(Object.keys(applicability).length === 0 ? {} : { applicability }),
+    findings: unmapped.map(({ field }) => ({
+      code: 'APPLICABILITY_AS_TEXT',
+      category: 'DISPLAY_FIELD',
+      path: `/meta/${field}`,
+      detail: 'No member of an area states this restriction: it is kept as an OTHER criterion.',
+    })),
+  };
+}
+
 /** The entry's fields the pivot has no member for, verbatim. */
 function extension(
   meta: Record<string, unknown>,
@@ -1292,26 +1537,44 @@ function optionalRecords(value: unknown, path: string): Record<string, unknown>[
   return value.map((item: unknown, index) => record(item, `${path}/${index}`));
 }
 
-/**
- * The entry's season windows, checked against the closed v1 shape
- * (tariff.schema.json:111-124): string id and name, 0-indexed months.
- */
-function seasonsOf(value: unknown): Record<string, unknown>[] | undefined {
+/** A season window of the closed v1 shape: string id and name, 0-indexed months. */
+interface Season extends Record<string, unknown> {
+  readonly id: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+function seasonsOf(value: unknown): Season[] | undefined {
   if (value === undefined) return undefined;
-  const seasons = optionalRecords(value, '/tariff/seasons');
-  seasons.forEach((season, index) => {
+  return optionalRecords(value, '/tariff/seasons').map((season, index) => {
     const path = `/tariff/seasons/${index}`;
     closed(season, SEASON_FIELDS, path);
-    text(season, 'id', path);
     text(season, 'name', path);
-    for (const field of ['from', 'to']) {
-      const month = season[field];
-      if (typeof month !== 'number' || !Number.isInteger(month) || month < 0 || month > 11) {
-        fail(MALFORMED, `${path}/${field}`, `${JSON.stringify(month)} is not a month 0-11.`);
+    const month = (field: 'from' | 'to'): number => {
+      const number = season[field];
+      if (typeof number !== 'number' || !Number.isInteger(number) || number < 0 || number > 11) {
+        fail(MALFORMED, `${path}/${field}`, `${JSON.stringify(number)} is not a month 0-11.`);
       }
-    }
+      return number;
+    };
+    return { ...season, id: text(season, 'id', path), from: month('from'), to: month('to') };
   });
-  return seasons;
+}
+
+/** The months of each season, `to` included; a range may wrap the year. */
+function seasonMonths(seasons: readonly Season[]): ReadonlyMap<string, readonly number[]> {
+  const months = new Map<string, readonly number[]>();
+  seasons.forEach(({ id, from, to }, index) => {
+    if (months.has(id)) {
+      fail(MALFORMED, `/tariff/seasons/${index}/id`, `Season id ${id} is repeated.`);
+    }
+    const length = ((to - from + 12) % 12) + 1;
+    months.set(
+      id,
+      Array.from({ length }, (_, offset) => (from + offset) % 12),
+    );
+  });
+  return months;
 }
 
 /** The v1 schema is closed (`additionalProperties: false`): an unknown member is refused. */

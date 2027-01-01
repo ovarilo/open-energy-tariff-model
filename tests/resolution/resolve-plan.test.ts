@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
+import { join } from 'node:path';
 import { resolvePlan, SPEC_VERSION, toConversionReport } from '../../src/index.ts';
 import type {
   CalendarObservationSnapshot,
@@ -17,6 +18,7 @@ import type {
 } from '../../src/index.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import { validatePivotDocument } from '../../src/validation/pivot/validate-document.ts';
+import { conformanceDir, readJson } from '../support/fixtures.ts';
 
 const DAY = { fromTariffDay: '2026-08-01', toTariffDay: '2026-08-02' };
 const MORNING = { timeWindows: [{ start: '00:00', end: '12:00' }] };
@@ -920,6 +922,31 @@ describe('resolved schedule document', () => {
     expect(result.status).toBe('UNSUPPORTED');
     expect(result.data).toBeUndefined();
     expect(result.warnings).toEqual([expect.stringMatching(warning)]);
+  });
+
+  test('conditional credits change nothing but the list of credits (§4.9)', () => {
+    const source = readJson(
+      join(conformanceDir, 'resolution', 'tariff-plan-conditional-credits.json'),
+    ) as TariffPlan;
+    const resolved = (versions: TariffPlan['versions']) =>
+      resolvePlan({
+        plan: { ...source, versions },
+        observations: [],
+        period: { fromTariffDay: '2026-08-01', toTariffDay: '2026-08-04' },
+      });
+    const offered = resolved(source.versions);
+    const without = resolved(
+      source.versions.map(({ id, effective, componentGroups }) => ({
+        id,
+        effective,
+        componentGroups,
+      })),
+    );
+
+    const { conditionalCredits, ...schedule } = offered.data!;
+    expect(conditionalCredits).toHaveLength(3);
+    expect({ ...offered, data: schedule }).toEqual(without);
+    expect(without.data).not.toHaveProperty('conditionalCredits');
   });
 
   describe('subscriptions (§7.5)', () => {

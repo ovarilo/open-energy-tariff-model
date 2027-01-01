@@ -3,7 +3,7 @@
   "id": "edf-market-offers",
   "title": "EDF market offers for households (Zen)",
   "specVersion": "0.1",
-  "assessedOn": "2026-12-29",
+  "assessedOn": "2027-01-01",
   "issues": [195, 198],
   "source": {
     "kind": "PRIMARY",
@@ -63,6 +63,22 @@
       "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Presentation-zen-flex.pdf",
       "revision": "January 2026; read as extracted text, no file hash",
       "retrievedOn": "2026-12-28"
+    },
+    {
+      "id": "flex-terms",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End, general terms of sale with the annex of the Flex option",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/cgv-zen-week-end.pdf",
+      "revision": "footer October 2025, annex Option Flex V 5-2; read as extracted text, no file hash",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "flex-page",
+      "kind": "PRIMARY",
+      "title": "Zen Week-End Flex option, product page",
+      "uri": "https://particulier.edf.fr/fr/accueil/electricite-gaz/zen-flex.html",
+      "revision": "undated web page; read as extracted text, no file hash",
+      "retrievedOn": "2027-01-01"
     },
     {
       "id": "fixed-grid",
@@ -301,20 +317,14 @@
           "material": true,
           "evidence": ["week-end-sheet", "week-end-grid"],
           "evidenceGaps": ["which grid an existing customer has is not stated"],
-          "feature": "version-change",
-          "mapping": "One version per published grid. Which grid an existing customer has is not carried, nor stated in the documents read",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "No rule for who subscribed when.",
-              "issues": [138]
-            }
-          ],
+          "feature": "applicability",
+          "mapping": "One plan per grid, with the dates of subscription in applicability.subscriptionPeriod, if existing customers keep their grid; one version per grid if they move to the new one",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         }
@@ -393,20 +403,25 @@
         },
         {
           "id": "bonus-days",
-          "description": "Occasional days that reward a lower consumption than the usual one of the customer",
+          "description": "Occasional days, announced the day before, that reward a change of consumption: lower in peak hours, or higher in off-peak hours, than the average of the customer over the previous days",
           "material": true,
-          "evidence": ["flex-sheet"],
-          "evidenceGaps": ["how the usual consumption and the reward are computed is not stated"],
-          "mapping": "Not carried: the reward depends on past consumption",
+          "evidence": ["flex-sheet", "flex-terms", "flex-page"],
+          "evidenceGaps": [
+            "the product page averages the 5 previous working days, the terms of sale say previous days without a number",
+            "no document read states the rate of the reward"
+          ],
+          "mapping": "Not carried, by decision (RFC §4.9): the reward is computed from the past consumption of the customer. A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price or credit that depends on past consumption.",
+              "detail": "Out of scope: a reward that depends on past consumption is not tariff data.",
               "issues": [209]
             }
           ],
-          "cases": []
+          "cases": [],
+          "feature": "consumption-rewards",
+          "featureStatus": "NOT_SPECIFIED"
         },
         {
           "id": "subscription",
@@ -493,20 +508,14 @@
           "material": true,
           "evidence": ["flex-sheet", "week-end-grid"],
           "evidenceGaps": ["which grid an existing customer has is not stated"],
-          "feature": "version-change",
-          "mapping": "One version per published grid. Which grid an existing customer has is not carried, nor stated in the documents read",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "No rule for who subscribed when.",
-              "issues": [138]
-            }
-          ],
+          "feature": "applicability",
+          "mapping": "One plan per grid, with the dates of subscription in applicability.subscriptionPeriod, if existing customers keep their grid; one version per grid if they move to the new one",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         }
@@ -690,8 +699,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract, and no rule for who subscribed when.",
-              "issues": [21, 138]
+              "detail": "No date relative to the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -721,21 +730,21 @@
           "material": true,
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
-          "mapping": "A fixed charge can be written, but not the condition on the customer",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "applicability",
+          "mapping": "One plan per case: the plan with the charge requires the criterion in applicability, the plan without it excludes it",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No condition on the customer or the meter.",
-              "issues": [138]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
             }
-          ],
-          "cases": []
+          ]
         }
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The published prices resolve. The fixed term runs from each contract, taxes can change during it, and some customers pay a surcharge."
+      "rationale": "The published prices resolve. The fixed term runs from each contract, and taxes can change during it."
     }
   ]
 }

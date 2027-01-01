@@ -1,4 +1,8 @@
-import type { ScheduleInterval, ScheduleSubscription } from './resolved-schedule.ts';
+import type {
+  ScheduleConditionalCredit,
+  ScheduleInterval,
+  ScheduleSubscription,
+} from './resolved-schedule.ts';
 import type { PriceBasis } from './pivot-common.ts';
 
 /**
@@ -30,6 +34,8 @@ export interface ResolvedSchedule {
   readonly versionIds: readonly string[];
   /** Subscription charges, ordered by start; an exporter that cannot carry them reports each one. */
   readonly subscriptions: readonly ScheduleSubscription[];
+  /** Conditional credits, ordered by start, absent when there are none; reported the same way. */
+  readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
 }
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */

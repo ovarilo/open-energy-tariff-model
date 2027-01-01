@@ -1,0 +1,65 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "feed-in-seasons-and-holidays",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "dimension": "FEED_IN_ENERGY",
+  "period": {
+    "start": "2026-04-30T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-05-03T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "-0.0600",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "winter",
+          "price": "-0.0600"
+        }
+      ],
+      "date": "2026-04-30",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.0100",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "holiday",
+          "price": "0.0100"
+        }
+      ],
+      "date": "2026-05-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.0400",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "summer",
+          "price": "-0.0400"
+        }
+      ],
+      "date": "2026-05-02",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-03T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}
