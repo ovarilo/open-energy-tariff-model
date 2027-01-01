@@ -242,42 +242,145 @@
       "type": "object",
       "properties": {
         "dimension": {
-          "enum": ["ENERGY", "SUBSCRIPTION"]
+          "enum": ["ENERGY", "SUBSCRIPTION", "CAPACITY", "DEMAND"]
         },
         "price": {
           "$ref": "common.schema.json#/$defs/price"
+        },
+        "consumptionTiers": {
+          "$ref": "#/$defs/consumptionTiers"
+        },
+        "powerUnit": {
+          "$ref": "common.schema.json#/$defs/powerUnit"
         },
         "period": {
           "$ref": "common.schema.json#/$defs/subscriptionPeriod"
         },
         "proration": {
           "$ref": "common.schema.json#/$defs/prorationPolicy"
+        },
+        "measurement": {
+          "$ref": "#/$defs/demandMeasurement"
         }
       },
-      "required": ["dimension", "price"],
+      "required": ["dimension"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "dimension": { "const": "ENERGY" }, "consumptionTiers": true },
+            "required": ["dimension", "consumptionTiers"]
+          },
+          "then": { "properties": { "price": false } },
+          "else": {
+            "type": "object",
+            "properties": { "price": true, "consumptionTiers": false },
+            "required": ["price"]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "dimension": { "enum": ["SUBSCRIPTION", "CAPACITY", "DEMAND"] } },
+            "required": ["dimension"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "period": true },
+            "required": ["period"]
+          },
+          "else": { "properties": { "period": false, "proration": false } }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "dimension": { "enum": ["CAPACITY", "DEMAND"] } },
+            "required": ["dimension"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "powerUnit": true },
+            "required": ["powerUnit"]
+          },
+          "else": { "properties": { "powerUnit": false } }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "dimension": { "const": "DEMAND" } },
+            "required": ["dimension"]
+          },
+          "else": { "properties": { "measurement": false } }
+        }
+      ]
+    },
+    "consumptionTiers": {
+      "description": "Prices per kWh that depend on the quantity consumed (Section 4.7.2). What the source does not state is absent.",
+      "type": "object",
+      "properties": {
+        "selection": {
+          "description": "PROGRESSIVE: each kWh at the price of its own step. WHOLE_VOLUME: every kWh of the period at the price of the step its total reaches. DECLARED_ANNUAL: every kWh at the price of the step of the yearly consumption the contract declares.",
+          "enum": ["PROGRESSIVE", "WHOLE_VOLUME", "DECLARED_ANNUAL"]
+        },
+        "period": {
+          "description": "Period over which the metered consumption is counted, from zero.",
+          "$ref": "common.schema.json#/$defs/meteringPeriod"
+        },
+        "counts": {
+          "description": "The consumption counted: all of the delivery point, or only what this element prices.",
+          "enum": ["ALL_ENERGY", "ELEMENT_ENERGY"]
+        },
+        "steps": {
+          "description": "Steps by increasing bound; the last one has none (ETP-SEM-041).",
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "upToKwh": {
+                "description": "Upper bound of the step, included.",
+                "$ref": "common.schema.json#/$defs/positiveDecimal"
+              },
+              "price": { "$ref": "common.schema.json#/$defs/price" }
+            },
+            "required": ["price"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["steps"],
       "additionalProperties": false,
       "if": {
         "type": "object",
-        "properties": {
-          "dimension": {
-            "const": "SUBSCRIPTION"
-          }
-        },
-        "required": ["dimension"]
+        "properties": { "selection": { "const": "DECLARED_ANNUAL" } },
+        "required": ["selection"]
       },
-      "then": {
-        "type": "object",
-        "properties": {
-          "period": true
+      "then": { "properties": { "period": false, "counts": false } }
+    },
+    "demandMeasurement": {
+      "description": "How the billed peak power is measured (Section 4.7.1). What the source does not state is absent.",
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "averagingMinutes": {
+          "description": "Minutes over which the power is averaged.",
+          "$ref": "common.schema.json#/$defs/positiveInteger"
         },
-        "required": ["period"]
-      },
-      "else": {
-        "properties": {
-          "period": false,
-          "proration": false
+        "peakPeriod": {
+          "description": "Period that gives one peak, its highest average power.",
+          "$ref": "common.schema.json#/$defs/meteringPeriod"
+        },
+        "averagedPeaks": {
+          "description": "Number of successive peaks, the current one included, whose mean is billed; 1 when each is billed alone.",
+          "$ref": "common.schema.json#/$defs/positiveInteger"
+        },
+        "minimumPower": {
+          "description": "Power below which the billed power never goes, in the component's powerUnit.",
+          "$ref": "common.schema.json#/$defs/positiveDecimal"
         }
-      }
+      },
+      "additionalProperties": false
     }
   }
 }

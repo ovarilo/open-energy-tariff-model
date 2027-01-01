@@ -51,8 +51,8 @@ document schema.
 
 - OETM is not a rating or billing engine, and not a tariff catalogue: the
   examples and conformance cases are synthetic.
-- OETM 0.1 has no expression language, no tiered pricing, no dynamic prices
-  (Annex D) and no tax components (Annex E).
+- OETM 0.1 has no expression language, no dynamic prices (Annex D) and no tax
+  components (Annex E).
 
 ### 1.3 Sources of truth
 
@@ -117,7 +117,7 @@ names the specification version, not a revision of it: every revision of 0.1
 
 ### 3.2 Decimals
 
-Decimal quantities (prices, subscribed power) are JSON strings matching
+Decimal quantities (prices, powers, consumptions) are JSON strings matching
 `^-?[0-9]+(\.[0-9]+)?$`: an optional minus sign, digits, and an optional dot
 followed by digits. A digit is one of the ASCII characters `0` to `9`, never
 another Unicode decimal digit; the schemas spell it `[0-9]` rather than `\d`,
@@ -454,27 +454,32 @@ element prices, the contract says when each band applies.
 
 ### 4.7 Price component
 
-| Field       | Req.                | Meaning                                                                   |
-| ----------- | ------------------- | ------------------------------------------------------------------------- |
-| `dimension` | yes                 | `ENERGY` or `SUBSCRIPTION`.                                               |
-| `price`     | yes                 | Decimal string, or `null` when unknown (Section 9.4).                     |
-| `period`    | `SUBSCRIPTION` only | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for `ENERGY`. |
-| `proration` | no                  | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for `ENERGY`.    |
+| Field              | Req.                           | Meaning                                                                          |
+| ------------------ | ------------------------------ | -------------------------------------------------------------------------------- |
+| `dimension`        | yes                            | `ENERGY`, `SUBSCRIPTION`, `CAPACITY` or `DEMAND`.                                |
+| `price`            | yes, unless `consumptionTiers` | Decimal string, or `null` when unknown (Section 9.4).                            |
+| `consumptionTiers` | `ENERGY` only                  | Prices that depend on the quantity consumed, instead of `price` (Section 4.7.2). |
+| `period`           | all but `ENERGY`               | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for `ENERGY`.        |
+| `proration`        | no                             | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for `ENERGY`.           |
+| `powerUnit`        | `CAPACITY` and `DEMAND`        | `KW` or `KVA` (Section 4.7.1). Forbidden for the others.                         |
+| `measurement`      | no                             | How a peak is measured (Section 4.7.1). `DEMAND` only.                           |
 
 Units and measurement of each dimension:
 
-| Dimension      | Measured quantity                                        | Unit of price           | Aggregation                                                        | Billing period |
-| -------------- | -------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ | -------------- |
-| `ENERGY`       | Active energy consumed (withdrawn) at the delivery point | `currency` per kWh      | Energy of each span times the price that applies over it           | Not applicable |
-| `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period` | One charge per `period`; a period held in part follows `proration` | `period`       |
+| Dimension      | Measured quantity                                        | Unit of price                           | Aggregation                                                        | Billing period |
+| -------------- | -------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ | -------------- |
+| `ENERGY`       | Active energy consumed (withdrawn) at the delivery point | `currency` per kWh                      | Energy of each span times the price that applies over it           | Not applicable |
+| `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period`                 | One charge per `period`; a period held in part follows `proration` | `period`       |
+| `CAPACITY`     | Subscribed power, over the time it is held               | `currency` per `powerUnit` per `period` | As `SUBSCRIPTION`, times the subscribed power                      | `period`       |
+| `DEMAND`       | Peak of the power measured at the delivery point         | `currency` per `powerUnit` per `period` | As `SUBSCRIPTION`, times the peak that `measurement` describes     | `period`       |
 
-Both prices follow the plan's `priceBasis`.
+All prices follow the plan's `priceBasis`.
 
-A `SUBSCRIPTION` price is stated for the period its source uses. A producer
-MUST NOT convert it to another period: 30 per quarter is not written as 10 per
-month, because the two differ as soon as a period is held in part. A period the
-list above does not hold is reported as a loss (`FIXED_SUBSCRIPTION_CHARGE`,
-Section 12.2).
+A `SUBSCRIPTION`, `CAPACITY` or `DEMAND` price is stated for the period its
+source uses. A producer MUST NOT convert it to another period: 30 per quarter is
+not written as 10 per month, because the two differ as soon as a period is held
+in part. A period the list above does not hold is reported as a loss
+(`FIXED_SUBSCRIPTION_CHARGE`, Section 12.2).
 
 `proration` says how a period held in part is charged:
 
@@ -494,16 +499,120 @@ billing.
 A version with several fixed charges, such as a subscription and a metering
 fee, carries one element per charge, in a `SUM` group or in groups of their
 own. The element `id` tells them apart. A charge that depends on the subscribed
-power gives one plan per power, each version declaring its
+power without being proportional to it, such as a price list with one amount per
+power, gives one plan per power, each version declaring its
 `parameters.subscribedPowerKva`: a version has one power, and two versions of a
-plan never share a date (ETP-SEM-006).
+plan never share a date (ETP-SEM-006). A charge proportional to the power is a
+`CAPACITY` component, and one plan then covers every power.
 
-A `SUBSCRIPTION` component MUST sit in an element without conditions
-(ETP-SEM-013): a standing charge does not depend on the hour, the day of the
-week or the calendar.
+A `SUBSCRIPTION` or `CAPACITY` component MUST sit in an element without
+conditions (ETP-SEM-013): a standing charge does not depend on the hour, the day
+of the week or the calendar.
 
 Other dimensions are registered for later versions (Annex C) and are rejected
 by the 0.1 schema.
+
+#### 4.7.1 Power
+
+`CAPACITY` prices the power the contract subscribes; `DEMAND` prices a peak of
+the power measured. They are two dimensions because one is known from the
+contract and the other only from a meter. OETM states both prices and computes
+neither amount.
+
+`powerUnit` is the unit the source states: `KW` for real power, `KVA` for
+apparent power. A consumer MUST NOT convert one to the other: their ratio, the
+power factor, depends on the installation. The contract gives a subscribed power
+in kVA only (Section 5); a consumer that needs one in kW obtains it elsewhere.
+
+The conditions of an element with a `DEMAND` component say which measurements
+count, not when the charge exists: a peak priced from 17:00 to 20:00 is the
+highest power measured inside those hours. A measurement counts when the
+conditions hold over its whole averaging interval. A peak period in which no
+measurement counts has no peak and gives no charge. Each `DEMAND` component is a
+charge of its own, with its own peak, so it MUST sit in a `SUM` group
+(ETP-SEM-040): two charges on two windows add up, and neither hides the other.
+
+`measurement` says how the peak is measured, in at least one member:
+
+| Field              | Req. | Meaning                                                                                                                             |
+| ------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `averagingMinutes` | no   | Minutes over which the power is averaged, as a positive integer string (`"15"`).                                                    |
+| `peakPeriod`       | no   | Period whose highest average is one peak: `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR`, `YEAR` or `BILLING_PERIOD`.                       |
+| `averagedPeaks`    | no   | How many successive peaks, the current one included, are averaged into the billed power. `"1"` says that each peak is billed alone. |
+| `minimumPower`     | no   | Power, in `powerUnit`, below which the billed power never goes.                                                                     |
+
+`period` and `peakPeriod` are independent: a price per kW per year may apply to
+the mean of twelve monthly peaks. `BILLING_PERIOD` is the span between two
+invoices, whatever its length. A member that is absent is not stated by the
+source, or does not exist in the offer; a consumer MUST NOT assume a usual value,
+such as 15 minutes, in its place.
+
+Other rules are not expressible: a power above which the charge starts, the mean
+of the highest peaks of one period, the highest peak of the last twelve months, a
+cap on the amount, several subscribed powers by time of use, a penalty for
+exceeding the subscribed power, and reactive energy (Annex C). A producer that
+meets one MUST report it (`POWER_BASED_CHARGE`, Section 12.2), and MUST NOT write
+the charge without it when that would change the amount.
+
+> **Note (non-normative).** EnergieID describes the Flemish capacity tariff with
+> a measurement period, a billing period and a number of periods to average
+> ([capacity.py](https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/capacity.py#L11-L22));
+> tariff-core gives a demand its own schedule, an interval in minutes and a unit,
+> kW or kVA
+> ([schema.md](https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/docs/schema.md#L197-L221)).
+
+#### 4.7.2 Consumption tiers
+
+`consumptionTiers` replaces `price` in an `ENERGY` component whose price per kWh
+depends on the quantity consumed.
+
+| Field       | Req. | Meaning                                                                                                   |
+| ----------- | ---- | --------------------------------------------------------------------------------------------------------- |
+| `selection` | no   | How a quantity selects a price: `PROGRESSIVE`, `WHOLE_VOLUME` or `DECLARED_ANNUAL`, below.                |
+| `period`    | no   | Period over which the consumption is counted, from zero: the same values as `peakPeriod` (Section 4.7.1). |
+| `counts`    | no   | Consumption counted: `ALL_ENERGY` or `ELEMENT_ENERGY`, below.                                             |
+| `steps`     | yes  | At least two steps `{ upToKwh, price }`, by increasing bound.                                             |
+
+A step holds the quantities above the bound of the step before, up to its own
+`upToKwh` **included**. Bounds MUST increase strictly, and the last step, and only
+it, has none (ETP-SEM-041). A source that prices nothing beyond its last bound
+gets a last step with a `null` price. A `price` of a step follows the rules of any
+other price (Section 9.4): a free first step is `"0"`.
+
+| `selection`       | Price of a kWh                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `PROGRESSIVE`     | That of the step it falls in: the first 100 kWh at one price, the next ones at another.                      |
+| `WHOLE_VOLUME`    | That of the step which holds the total of the `period`, for every kWh of the `period`.                       |
+| `DECLARED_ANNUAL` | That of the step which holds the contract's `declaredAnnualConsumptionKwh` (Section 5), whatever is metered. |
+
+`period` and `counts` describe a metered quantity and are forbidden with
+`DECLARED_ANNUAL`. `counts` matters when prices also depend on the time:
+`ALL_ENERGY` counts all the energy withdrawn at the delivery point, whatever
+prices it, and `ELEMENT_ENERGY` only the energy withdrawn while the element
+applies.
+
+A member that is absent is not stated by the source. A producer MUST NOT fill it
+with a likely value, and a consumer MUST NOT assume one: the same steps give
+different amounts per month and per year. A daily allowance that is added up over
+the billing period does not restart every day and is not a `DAY` period; OETM
+cannot express it.
+
+Resolution knows no metered quantity. Tiers priced by the declared consumption
+resolve to a price; any others are a gap (`PRICE_DEPENDS_ON_CONSUMPTION`, Section
+7.3), never the price of the first step. A consumer that has the metered
+consumption reads the steps in the plan.
+
+These tiers count the consumption of a household or a site over a long period.
+The energy thresholds of a charging session are another thing (Annex A).
+
+> **Note (non-normative).** EnergieID totals consumption over a band period and
+> splits it over the bands or prices all of it with one band, whose upper bound is
+> included
+> ([tiered.py](https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/formula/tiered.py#L27-L54));
+> mako picks one step from the yearly consumption of the contract
+> ([clients.rs](https://github.com/hupe1980/mako/blob/8ddaf4f1c703b2074b300f0a9815a9dacbe08e04/services/billingd/src/clients.rs#L310-L343)).
+> The BO4E description of its step bound reads as both included and excluded; a
+> producer that has to choose reports an `ASSUMPTION`.
 
 ### 4.8 Energy mix
 
@@ -562,13 +671,14 @@ A mix never affects a price.
 
 A contract completes a plan with the parameters of one subscription.
 
-| Field                           | Req. | Meaning                                                                                                                                             |
-| ------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `specVersion`                   | yes  | `"0.1"`.                                                                                                                                            |
-| `tariffPlanId`                  | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                                                          |
-| `parameters`                    | yes  | Contract parameters; may be an empty object.                                                                                                        |
-| `parameters.subscribedPowerKva` | no   | Subscribed power in kVA, a positive decimal (Section 3.2; ETP-SEM-016).                                                                             |
-| `parameters.offPeakWindows`     | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. At least one window when present. |
+| Field                                     | Req. | Meaning                                                                                                                                                                       |
+| ----------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specVersion`                             | yes  | `"0.1"`.                                                                                                                                                                      |
+| `tariffPlanId`                            | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                                                                                    |
+| `parameters`                              | yes  | Contract parameters; may be an empty object.                                                                                                                                  |
+| `parameters.subscribedPowerKva`           | no   | Subscribed power in kVA, a positive decimal (Section 3.2; ETP-SEM-016).                                                                                                       |
+| `parameters.declaredAnnualConsumptionKwh` | no   | Yearly consumption agreed with the supplier, in kWh: a decimal of zero or more, without a sign. It selects `DECLARED_ANNUAL` tiers (Section 4.7.2), and is not a measurement. |
+| `parameters.offPeakWindows`               | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. At least one window when present.                           |
 
 An absent `offPeakWindows` means the contract does not provide its off-peak
 windows. An empty list is invalid: it is not a way to say that a delivery
@@ -809,14 +919,22 @@ The groups of a version always add: the price of a span for dimension _d_ is
 the sum, over the groups, of their contributions to _d_. If any contribution is
 a gap, the span is that gap. If no group contributes anything, the span is a
 `NO_APPLICABLE_COMPONENT` gap, never a zero price. If any selected component
-has a `null` price, the span is an `UNKNOWN_PRICE` gap (Section 9.4).
+has no price that resolution can know, the span is a gap too:
+
+- `UNKNOWN_PRICE` when its price, or that of the step its tiers select, is `null`
+  (Section 9.4);
+- `MISSING_CONTRACT_PARAMETER` when its tiers are `DECLARED_ANNUAL` and no
+  contract gives `declaredAnnualConsumptionKwh`;
+- `PRICE_DEPENDS_ON_CONSUMPTION` when it has any other `consumptionTiers`
+  (Section 4.7.2).
 
 When several gap reasons apply to one span, the resolver reports the first one
 met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_PUBLIC_HOLIDAY_CALENDAR`, `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
 `AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
-contributed, then `UNKNOWN_PRICE`. Within one group, a missing input
+contributed, then the reason of the first selected component, in document order,
+whose price is one of the three above. Within one group, a missing input
 (`MISSING_CALENDAR_VALUE`, `MISSING_PUBLIC_HOLIDAY_CALENDAR` or
 `MISSING_CONTRACT_PARAMETER`) on any candidate the
 group evaluates (Section 7.2) wins over `NO_APPLICABLE_COMPONENT` and
@@ -845,12 +963,12 @@ period would not meet.
 
 ### 7.5 Resolved schedule
 
-A resolved schedule records the `ENERGY` prices of a plan over a period, and
-its `SUBSCRIPTION` charges. It
+A resolved schedule records the `ENERGY` prices of a plan over a period, its
+`SUBSCRIPTION` charges and its prices of power. It
 names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
 and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, the
-`subscriptions` (ETP-SEM-028) and the
+`subscriptions` and `powerCharges` (ETP-SEM-028) and the
 unpriced `gaps` `{ reason, start, end, detail }` in order.
 
 `versionIds` lists the versions that price at least one interval of the
@@ -924,6 +1042,17 @@ nor include them in `pricePerKwh`. A subscription whose `price` is `null` is
 not a gap, since the energy prices stay usable: the resolver keeps the entry
 and reports an `UNKNOWN_SUBSCRIPTION_PRICE` finding of category `MISSING_DATA`.
 
+`powerCharges` lists the `CAPACITY` and `DEMAND` prices in the same way, and is
+absent exactly when there are none. An entry has the fields of a subscription,
+its `dimension` and its `powerUnit`; its `price` is per `powerUnit` and per
+`period`. Entries are selected and ordered like subscriptions, each dimension on
+its own, and the components of one element follow their order there. The
+conditions of a `DEMAND` are not evaluated: its entry is listed for the whole
+span of the version, and a consumer MUST read the element in the plan for its
+`conditions` and its `measurement` before it uses the price. A resolver MUST NOT
+multiply a price by a power, whether the contract states one or not. It reports
+a `null` price as `UNKNOWN_POWER_PRICE`, of category `MISSING_DATA`.
+
 Gap reasons:
 
 | Reason                            | Meaning                                                                                                                                |
@@ -936,13 +1065,15 @@ Gap reasons:
 | `MISSING_CONTRACT_PARAMETER`      | An element needs a contract parameter that is not given.                                                                               |
 | `AMBIGUOUS_LOCAL_TIME`            | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
 | `UNKNOWN_PRICE`                   | The selected price is `null` (Section 9.4).                                                                                            |
+| `PRICE_DEPENDS_ON_CONSUMPTION`    | The selected price depends on a metered consumption (Section 4.7.2).                                                                   |
 
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
 at all. An exporter whose format has no recurring charge reports each entry of
-`subscriptions` (`FIXED_SUBSCRIPTION_CHARGE`); it MUST NOT drop them silently
+`subscriptions` (`FIXED_SUBSCRIPTION_CHARGE`) and of `powerCharges`
+(`POWER_BASED_CHARGE`); it MUST NOT drop them silently
 nor write them as another kind of fee on its own. When the caller asks for it, it
-MAY add an annualized allocation estimate of them, spread over a quantity the
+MAY add an annualized allocation estimate of the subscriptions, spread over a quantity the
 caller states, such as hours of charging per month. It MUST then say that this is
 an estimate, which follows neither the actual period nor its proration, and MUST
 still report each entry.
@@ -1290,7 +1421,7 @@ version and every dimension of a document whatever period is later resolved;
 a **use** rule may depend on the resolution context, such as the versions effective
 during a period (Section 7.1).
 
-Codes are never reused. A rule withdrawn in a later version keeps its number,
+Codes are never reused, and need not be contiguous. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
 
 | Code        | Name                               | Applies to               | Kind     |
@@ -1327,6 +1458,8 @@ marked withdrawn.
 | ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
 | ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
 | ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
+| ETP-SEM-040 | DEMAND_OUTSIDE_SUM_GROUP           | tariff plan              | document |
+| ETP-SEM-041 | CONSUMPTION_TIER_BOUNDS            | tariff plan              | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1366,7 +1499,7 @@ marked withdrawn.
   `start` MUST be earlier than `end`, with `24:00` read as the end of the date.
   Reported at the window.
 - **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
-  dimension `SUBSCRIPTION` MUST NOT have a `calendarValue`, `yearlyPeriods`,
+  dimension `SUBSCRIPTION` or `CAPACITY` MUST NOT have a `calendarValue`, `yearlyPeriods`,
   `daysOfWeek`, `timeWindows`, `publicHoliday` or `contractTimeBand` condition. Reported at the element's
   `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
@@ -1432,14 +1565,16 @@ marked withdrawn.
   a plan is a valid document, and a validator does not report this code for
   it.
 - **ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS.** An `EXCLUSIVE` group MUST NOT
-  hold more than one element with a component of dimension `SUBSCRIPTION`: such
+  hold more than one element with a component of dimension `SUBSCRIPTION`, nor
+  more than one with a component of dimension `CAPACITY`: such
   elements have no conditions (ETP-SEM-013), so all of them would always apply.
   Charges that add up go in a `SUM` group or in separate groups. Reported at
   each such element after the first.
 - **ETP-SEM-028 SCHEDULE_SUBSCRIPTIONS.** In a resolved schedule, each entry of
-  `subscriptions` has `start` earlier than `end` and lies within `period`; the
-  entries are sorted by `start`; and no two of them have the same `versionId`
-  and `elementId`, whatever their `groupId`, since an element id is unique
+  `subscriptions` and of `powerCharges` has `start` earlier than `end` and lies
+  within `period`; the entries of each list are sorted by `start`; and no two of
+  them have the same `versionId`, `elementId` and, in `powerCharges`,
+  `dimension`, whatever their `groupId`, since an element id is unique
   within a version (ETP-SEM-008). Reported at each offending entry.
 - **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
   `conditions.yearlyPeriods`, `from` MUST differ from `to`. Equal bounds could
@@ -1455,6 +1590,11 @@ marked withdrawn.
   and in those of its `provider`, no two entries have the same `year`, and at
   most one has none. The two lists are checked apart. Reported at each later
   entry.
+- **ETP-SEM-040 DEMAND_OUTSIDE_SUM_GROUP.** A component of dimension `DEMAND`
+  MUST sit in a group whose `composition` is `SUM`. Reported at the component.
+- **ETP-SEM-041 CONSUMPTION_TIER_BOUNDS.** In `consumptionTiers.steps`, every step
+  but the last MUST have an `upToKwh` numerically greater than that of the step
+  before, and the last MUST have none. Reported at each offending step.
 
 ## 14. Security and privacy considerations
 
@@ -1509,7 +1649,8 @@ Facts about OCPI are taken from
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
 | Day-of-week restriction                     | Days of the week in the location's zone              | `daysOfWeek` on the local date in the plan's zone         | Retained          |
 | Date restrictions                           | Present                                              | Versions; `yearlyPeriods` for a yearly season; see #87    | Generalized       |
-| Energy, power, current, duration thresholds | Present                                              | Absent in 0.1                                             | Not supported     |
+| Energy, power, current, duration thresholds | Present, within a session                            | Absent; `consumptionTiers` count a longer period          | Not supported     |
+| Price of subscribed or peak power           | Absent                                               | `CAPACITY` and `DEMAND`                                   | OETM only         |
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
 | Public holidays                             | Absent                                               | `publicHoliday` on a named public holiday calendar        | OETM only         |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |
@@ -1531,14 +1672,12 @@ an OCPI 2.2.1 tariff into OETM is specified field by field in
 These dimension names are reserved for later versions or profiles. The 0.1
 schema rejects them (Section 4.7), so no 0.1 document holds them.
 
-| Dimension         | Intended meaning                                                  |
-| ----------------- | ----------------------------------------------------------------- |
-| `FLAT`            | A fixed amount per occurrence (per session in the EV profile).    |
-| `TIME`            | A price per unit of elapsed time while a service is used.         |
-| `CAPACITY`        | A price per unit of subscribed or contracted capacity per period. |
-| `DEMAND`          | A price per unit of measured peak power over a billing period.    |
-| `REACTIVE_ENERGY` | A price per kvarh of reactive energy beyond an allowance.         |
-| `FEED_IN_ENERGY`  | A price per kWh of energy injected into the grid.                 |
+| Dimension         | Intended meaning                                               |
+| ----------------- | -------------------------------------------------------------- |
+| `FLAT`            | A fixed amount per occurrence (per session in the EV profile). |
+| `TIME`            | A price per unit of elapsed time while a service is used.      |
+| `REACTIVE_ENERGY` | A price per kvarh of reactive energy beyond an allowance.      |
+| `FEED_IN_ENERGY`  | A price per kWh of energy injected into the grid.              |
 
 ## Annex D. PriceIndex (reserved, non-normative)
 
@@ -1555,8 +1694,6 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 | #71 | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
 | #26 | How are index-based (dynamic) prices represented (Annex D)?                                                            |
 | #84 | How are taxes and levies represented as components with rates? Driven by the #63 and #65 sources.                      |
-| #89 | How are consumption-tiered prices represented (Section 1.2)?                                                           |
-| #88 | How are demand (power-based) charges represented (`DEMAND`, Annex C)?                                                  |
 | #22 | Content-addressed identifiers beyond version hashes.                                                                   |
 
 ## Annex F. References

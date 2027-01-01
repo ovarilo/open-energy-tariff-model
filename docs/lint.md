@@ -47,6 +47,9 @@ The resolver selects each dimension on its own. When an element holds an energy 
 subscription, and earlier elements mask only one of them, `UNREACHABLE_ELEMENT` is reported at that
 price rather than at the element.
 
+The conditions of a `DEMAND` price choose the measurements that count (RFC Section 4.7.1), so they are
+not checked: such an element is never reported as unreachable.
+
 When every gap lasts one minute, the detail gives a hint: the source probably writes inclusive ends
 (`06:30` to `09:29`, then `09:30`), while an OETM window excludes its end.
 

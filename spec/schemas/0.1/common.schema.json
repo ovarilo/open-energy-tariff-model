@@ -105,8 +105,21 @@
       "enum": ["TAX_INCLUDED", "TAX_EXCLUDED"]
     },
     "subscriptionPeriod": {
-      "description": "Period a subscription price is stated for (Section 4.7).",
+      "description": "Period a SUBSCRIPTION, CAPACITY or DEMAND price is stated for (Section 4.7).",
       "enum": ["DAY", "MONTH", "QUARTER", "HALF_YEAR", "YEAR"]
+    },
+    "meteringPeriod": {
+      "description": "Period over which consumption is counted for tiers, or that gives one demand peak (Sections 4.7.1 and 4.7.2).",
+      "enum": ["DAY", "MONTH", "QUARTER", "HALF_YEAR", "YEAR", "BILLING_PERIOD"]
+    },
+    "powerUnit": {
+      "description": "Unit of power a price is stated for: kW of real power or kVA of apparent power. One is never converted to the other.",
+      "enum": ["KW", "KVA"]
+    },
+    "positiveInteger": {
+      "description": "Positive integer as a JSON string, without leading zeros.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
     },
     "prorationPolicy": {
       "description": "How a subscription period held in part is charged (Section 4.7): the full price per started period, or the share of the period held by real duration. Absent when the source does not state it.",

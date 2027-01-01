@@ -1,0 +1,56 @@
+{
+  "specVersion": "0.1",
+  "id": "unknown-capacity-price",
+  "name": "unknown-capacity-price",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "unknown-capacity-price@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "capacity",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": null,
+                  "powerUnit": "KVA",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "unknown-capacity-price",
+    "licence": "CC0-1.0"
+  }
+}

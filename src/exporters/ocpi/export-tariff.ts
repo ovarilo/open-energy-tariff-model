@@ -227,6 +227,7 @@ export function exportOcpiTariff221(
   }
   unmapped.push(...calendarDependencies(schedule.intervals));
   unmapped.push(...hourly.roundings, ...subscriptionCharges(schedule, spread));
+  unmapped.push(...powerCharges(schedule));
 
   const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
   if (!validation.valid) {
@@ -267,6 +268,20 @@ const subscriptionCharges = (
         : ` The hourly price is an annualized allocation estimate, over ${spread.hoursPerMonth} ` +
           `hours of ${spreadTime(spread)} per month in a year of 365 days: it ignores the actual ` +
           'period, its proration and a price change within it.'),
+  }));
+
+/** One finding per price of power: OCPI 2.2.1 has no such dimension. */
+const powerCharges = ({ powerCharges = [], currency }: ResolvedSchedule): UnmappedFeature[] =>
+  powerCharges.map(({ dimension, versionId, elementId, price, powerUnit, period }, i) => ({
+    code: 'POWER_BASED_CHARGE',
+    category: 'UNSUPPORTED_FEATURE',
+    source: elementId,
+    path: `/powerCharges/${i}`,
+    detail:
+      `Version ${versionId} charges ` +
+      (price === null ? 'an unknown amount' : `${price} ${currency}`) +
+      ` per ${powerUnit} of ${dimension === 'CAPACITY' ? 'subscribed' : 'peak'} power per ` +
+      `${period}; an OCPI tariff does not price power.`,
   }));
 
 const MAX_HOURS_PER_MONTH = 744;

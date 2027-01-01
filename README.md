@@ -135,7 +135,7 @@ component is either supported or not evaluated; the matrix has the full detail.
 | [MyElectricalData](docs/sources/myelectricaldata.md) importer (French offers: single price, peak/off-peak, Tempo, weekend, seasonal, EJP) | 17/17   | Effective dates supported with loss (whole days only); weekend offers, unless the caller states how holidays are priced, and hourly seasonal offers are partial, night offers whose hours the caller does not state and announced peak days refused |
 | OCPI 2.2.1 exporter                                                                                                                       | 36/36   | Subscriptions unsupported (reported, never a session fee; spread over hours only if the caller gives them); arbitrary precision supported with loss (OCPI numbers); schedule gaps unsupported (a gap stops the export)                              |
 | OCPI 2.2.1 native passthrough                                                                                                             | 21/21   | Passthrough only: a native tariff is emitted again byte for byte                                                                                                                                                                                    |
-| Reference core (validation, resolution, identity)                                                                                         | 190/190 | 9 features not evaluated, all outside 0.1 (for example demand charges, dynamic prices, tax rates)                                                                                                                                                   |
+| Reference core (validation, resolution, identity)                                                                                         | 190/190 | 9 features not evaluated, all outside 0.1 (for example dynamic prices, tax rates)                                                                                                                                                                   |
 
 "None" means no reported loss among the features evaluated, not full coverage: each source
 document lists what its format cannot express.
@@ -168,7 +168,7 @@ Live Tempo colours: `bun run tempo:live` and `bun run tempo:refresh`
 
 - The specification is a draft: open questions are listed in
   [RFC Annex E](spec/open-energy-tariff-model-0.1.md#annex-e-open-questions), and features such as
-  dynamic prices, demand charges and tax rates are outside 0.1.
+  dynamic prices and tax rates are outside 0.1.
 - Subscription charges are not projected to OCPI; the OCPI export needs an explicit VAT rate.
 - OCPI 2.2.1 import: a tariff without `start_date_time` starts on 1970-01-01 with a reported
   loss, `last_updated` is read as the publication instant, and a tariff handed over already

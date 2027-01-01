@@ -15,6 +15,8 @@ export interface Contract {
 export interface ContractTerms {
   /** Positive decimal, in kVA. */
   readonly subscribedPowerKva?: DecimalString;
+  /** Yearly consumption agreed with the supplier, in kWh: selects `DECLARED_ANNUAL` tiers (§4.7.2). */
+  readonly declaredAnnualConsumptionKwh?: DecimalString;
   /** Off-peak windows of the delivery point; peak is the complement. */
   readonly offPeakWindows?: readonly TimeWindow[];
 }

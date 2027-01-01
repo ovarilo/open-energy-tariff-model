@@ -676,7 +676,7 @@ function mapComponents(
           'UNSUPPORTED_FEATURE',
           path,
           `Demand charge ${index} (${String(component['measure'])}, ${String(component['unit'])}) ` +
-            'is not carried: OETM 0.1 has no DEMAND dimension (Annex C, #88).',
+            'is not carried: this importer does not map demand charges yet.',
         );
         return;
       case 'discount':
@@ -836,8 +836,8 @@ function usagePrice(
       'CONSUMPTION_TIERS',
       'UNSUPPORTED_FEATURE',
       `${path}/blocks`,
-      `Usage ${index} is priced in consumption blocks: OETM 0.1 has no tiers (#89); its price ` +
-        'is null (unknown), never the first tier.',
+      `Usage ${index} is priced in consumption blocks, which this importer does not map ` +
+        'yet; its price is null (unknown), never the first tier.',
     );
     return null;
   }

@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "id": "declared-tiers",
+  "name": "declared-tiers",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "declared-tiers@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "consumptionTiers": {
+                    "selection": "DECLARED_ANNUAL",
+                    "steps": [
+                      {
+                        "upToKwh": "10000",
+                        "price": "0.3100"
+                      },
+                      {
+                        "upToKwh": "100000",
+                        "price": "0.2900"
+                      },
+                      {
+                        "price": null
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "declared-tiers",
+    "licence": "CC0-1.0"
+  }
+}

@@ -3,9 +3,13 @@ import {
   isFindingCategory,
   marksLoss,
 } from '../../../domain/conversion-report.ts';
-import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
+import type {
+  ResolvedScheduleDocument,
+  SchedulePowerCharge,
+  ScheduleSubscription,
+} from '../../../domain/resolved-schedule.ts';
 import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
-import type { DocumentRule } from './finding.ts';
+import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
 /**
@@ -203,32 +207,46 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
 };
 
 /**
- * ETP-SEM-028: each subscription starts before it ends, lies within the
- * period, is not sorted before the previous one, and is the only one of its
- * version and element, whose id is unique across groups (ETP-SEM-008). Reported at each offending subscription.
+ * ETP-SEM-028: each subscription, and each power charge, starts before it
+ * ends, lies within the period, is not sorted before the previous one of its
+ * list, and is the only one of its version, element and dimension; an element
+ * id is unique across groups (ETP-SEM-008). Reported at each offending entry.
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
   period,
   subscriptions,
+  powerCharges = [],
 }) => {
   const span: Span = {
     start: Temporal.Instant.from(period.start),
     end: Temporal.Instant.from(period.end),
   };
+  return [
+    ...chargeViolations('subscriptions', subscriptions, span),
+    ...chargeViolations('powerCharges', powerCharges, span),
+  ];
+};
+
+function chargeViolations(
+  member: 'subscriptions' | 'powerCharges',
+  charges: readonly (ScheduleSubscription | SchedulePowerCharge)[],
+  span: Span,
+): RuleViolation[] {
   const seen = new Set<string>();
   let previous: Entry | undefined;
-  return subscriptions.flatMap((subscription, i) => {
-    const entry = toEntry('subscriptions', subscription, i);
-    const key = JSON.stringify([subscription.versionId, subscription.elementId]);
+  return charges.flatMap((charge, i) => {
+    const entry = toEntry(member, charge, i);
+    const dimension = 'dimension' in charge ? charge.dimension : undefined;
+    const key = JSON.stringify([charge.versionId, charge.elementId, dimension]);
     let reason: string | undefined;
     if (!before(entry.start, entry.end)) reason = 'its start is not earlier than its end';
     else if (outside(entry, span)) reason = 'it does not lie within the period';
-    else if (startsBefore(entry, previous)) reason = 'it starts before the previous subscription';
+    else if (startsBefore(entry, previous)) reason = 'it starts before the previous entry';
     else if (seen.has(key)) reason = 'its version and element are already listed';
     seen.add(key);
     previous = entry;
     return reason === undefined
       ? []
-      : [violation('ETP-SEM-028', entry.path, `subscriptions ${i}: ${reason}`)];
+      : [violation('ETP-SEM-028', entry.path, `${member} ${i}: ${reason}`)];
   });
-};
+}

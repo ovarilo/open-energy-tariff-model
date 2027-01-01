@@ -74,6 +74,44 @@ function energy(price: number) {
   return [{ type: 'ENERGY', price, vat: 20, step_size: 1 }];
 }
 
+test('a price of power is reported at its path, and adds no element', () => {
+  const charged = schedule(day('2026-03-02', ['00:00', '24:00', '0.2000']));
+  const charge = {
+    dimension: 'CAPACITY',
+    powerUnit: 'KVA',
+    versionId: 'v2026-02',
+    groupId: 'power',
+    elementId: 'subscribed',
+    price: '1.20',
+    period: 'MONTH',
+    ...charged.period,
+  } as const;
+  const result = exportOcpiTariff221(
+    {
+      ...charged,
+      powerCharges: [
+        charge,
+        { ...charge, dimension: 'DEMAND', powerUnit: 'KW', elementId: 'peak', price: null },
+      ],
+    },
+    options,
+  );
+  expect(result.status).toBe('PARTIAL');
+  expect(result.data?.elements).toEqual(exportOcpiTariff221(charged, options).data?.elements);
+  expect(result.unmappedFeatures.filter((f) => f.code === 'POWER_BASED_CHARGE')).toEqual([
+    expect.objectContaining({
+      source: 'subscribed',
+      path: '/powerCharges/0',
+      detail: expect.stringContaining('1.20 EUR per KVA of subscribed power per MONTH'),
+    }),
+    expect.objectContaining({
+      source: 'peak',
+      path: '/powerCharges/1',
+      detail: expect.stringContaining('an unknown amount per KW of peak power per MONTH'),
+    }),
+  ]);
+});
+
 describe('subscriptions (#174)', () => {
   const charged = schedule(day('2026-03-02', ['00:00', '24:00', '0.2000']));
   const entry = {

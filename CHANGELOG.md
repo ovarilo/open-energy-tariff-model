@@ -25,6 +25,19 @@
 
 ### Added
 
+- Price the power of a contract: dimension `CAPACITY` for the power subscribed and `DEMAND` for a
+  measured peak, each per kW or kVA and per period, with how the peak is measured when the source
+  says so (RFC §4.7.1, ETP-SEM-040). A schedule lists them in the new optional `powerCharges`, as
+  prices: resolution multiplies nothing. The OCPI export reports each one as `POWER_BASED_CHARGE`. A
+  consumer of an earlier revision refuses a plan or a schedule that uses them
+  ([#88](https://github.com/ovarilo/open-energy-tariff-model/issues/88)).
+- Price energy by consumption tiers: `consumptionTiers` replaces `price` in an `ENERGY` component,
+  with what is counted, over which period, and whether each kWh or the whole volume takes the price
+  of its step (RFC §4.7.2, ETP-SEM-041). Tiers chosen by the contract's new
+  `declaredAnnualConsumptionKwh` resolve to a price; those that need a meter are a gap with the new
+  reason `PRICE_DEPENDS_ON_CONSUMPTION`, never the first step. A consumer of an earlier revision
+  refuses a plan that uses them
+  ([#89](https://github.com/ovarilo/open-energy-tariff-model/issues/89)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is

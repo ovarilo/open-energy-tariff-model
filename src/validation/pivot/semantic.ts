@@ -20,6 +20,8 @@ import {
   calendarReferenceIdRule,
   calendarValueRule,
   componentDimensionRule,
+  consumptionTierRule,
+  demandGroupRule,
   effectiveRangeRule,
   elementIdRule,
   energyMixYearRule,
@@ -102,6 +104,8 @@ const DOCUMENT_RULES: {
     exclusiveSubscriptionRule,
     publicHolidayConditionRule,
     energyMixYearRule,
+    demandGroupRule,
+    consumptionTierRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [

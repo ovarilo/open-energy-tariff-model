@@ -42,10 +42,10 @@ export const DAYS_OF_WEEK = [
 export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
 
 /** Dimensions a price component may price in 0.1 (§4.7). */
-export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;
+export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION', 'CAPACITY', 'DEMAND'] as const;
 export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
 
-/** Periods of a SUBSCRIPTION price (§4.7). */
+/** Periods of a SUBSCRIPTION, CAPACITY or DEMAND price (§4.7). */
 export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'QUARTER', 'HALF_YEAR', 'YEAR'] as const;
 export type SubscriptionPeriod = (typeof SUBSCRIPTION_PERIODS)[number];
 
@@ -56,6 +56,29 @@ export type SubscriptionPeriod = (typeof SUBSCRIPTION_PERIODS)[number];
  */
 export const PRORATION_POLICIES = ['PER_STARTED_PERIOD', 'PRO_RATA'] as const;
 export type ProrationPolicy = (typeof PRORATION_POLICIES)[number];
+
+/** Unit of power a CAPACITY or DEMAND price is stated for: real or apparent power (§4.7.1). */
+export const POWER_UNITS = ['KW', 'KVA'] as const;
+export type PowerUnit = (typeof POWER_UNITS)[number];
+
+/** How consumption tiers select the price of a kWh (§4.7.2). */
+export const TIER_SELECTIONS = ['PROGRESSIVE', 'WHOLE_VOLUME', 'DECLARED_ANNUAL'] as const;
+export type TierSelection = (typeof TIER_SELECTIONS)[number];
+
+/** Period over which consumption is counted for tiers, or that gives one demand peak (§4.7.1, §4.7.2). */
+export const METERING_PERIODS = [
+  'DAY',
+  'MONTH',
+  'QUARTER',
+  'HALF_YEAR',
+  'YEAR',
+  'BILLING_PERIOD',
+] as const;
+export type MeteringPeriod = (typeof METERING_PERIODS)[number];
+
+/** The consumption that fills the tiers of an element: all of it, or what the element prices (§4.7.2). */
+export const TIER_COUNTED_ENERGIES = ['ALL_ENERGY', 'ELEMENT_ENERGY'] as const;
+export type TierCountedEnergy = (typeof TIER_COUNTED_ENERGIES)[number];
 
 export interface TariffPlan {
   readonly specVersion: SpecVersion;
@@ -204,11 +227,42 @@ export interface TariffConditions {
   readonly contractTimeBand?: ContractTimeBand;
 }
 
-export type PriceComponent = EnergyPriceComponent | SubscriptionPriceComponent;
+export type PriceComponent =
+  | EnergyPriceComponent
+  | TieredEnergyPriceComponent
+  | SubscriptionPriceComponent
+  | CapacityPriceComponent
+  | DemandPriceComponent;
 
 /** Price per kWh of measured active energy consumed. */
 export interface EnergyPriceComponent {
   readonly dimension: 'ENERGY';
+  readonly price: PriceValue;
+  readonly consumptionTiers?: never;
+}
+
+/** Price per kWh that depends on the quantity consumed (§4.7.2). */
+export interface TieredEnergyPriceComponent {
+  readonly dimension: 'ENERGY';
+  readonly price?: never;
+  readonly consumptionTiers: ConsumptionTiers;
+}
+
+/** What the source does not state is absent, never to be guessed. */
+export interface ConsumptionTiers {
+  readonly selection?: TierSelection;
+  /** Never with `DECLARED_ANNUAL`, which reads a yearly quantity of the contract. */
+  readonly period?: MeteringPeriod;
+  /** Never with `DECLARED_ANNUAL`. */
+  readonly counts?: TierCountedEnergy;
+  /** At least two, by increasing `upToKwh` (ETP-SEM-041). */
+  readonly steps: readonly ConsumptionTier[];
+}
+
+export interface ConsumptionTier {
+  /** Upper bound, included; absent on the last step only. */
+  readonly upToKwh?: DecimalString;
+  /** Price per kWh. */
   readonly price: PriceValue;
 }
 
@@ -219,4 +273,40 @@ export interface SubscriptionPriceComponent {
   readonly period: SubscriptionPeriod;
   /** How a period held in part is charged; absent when the source does not say, never to be guessed. */
   readonly proration?: ProrationPolicy;
+}
+
+/** Price per unit of subscribed power and per period (§4.7.1). */
+export interface CapacityPriceComponent {
+  readonly dimension: 'CAPACITY';
+  readonly price: PriceValue;
+  readonly powerUnit: PowerUnit;
+  readonly period: SubscriptionPeriod;
+  /** As for a subscription. */
+  readonly proration?: ProrationPolicy;
+}
+
+/**
+ * Price per unit of measured peak power and per period (§4.7.1). The
+ * conditions of its element select the measurements that count.
+ */
+export interface DemandPriceComponent {
+  readonly dimension: 'DEMAND';
+  readonly price: PriceValue;
+  readonly powerUnit: PowerUnit;
+  /** Period the price is stated for, which may differ from `measurement.peakPeriod`. */
+  readonly period: SubscriptionPeriod;
+  readonly proration?: ProrationPolicy;
+  readonly measurement?: DemandMeasurement;
+}
+
+/** How the billed peak is measured, at least one member. What the source does not state is absent. */
+export interface DemandMeasurement {
+  /** Minutes over which the power is averaged: a positive integer. */
+  readonly averagingMinutes?: string;
+  /** Period that gives one peak, its highest average power. */
+  readonly peakPeriod?: MeteringPeriod;
+  /** How many successive peaks, the current one included, the billed power averages: `"1"` for none. */
+  readonly averagedPeaks?: string;
+  /** The billed power is never lower, in `powerUnit`. */
+  readonly minimumPower?: DecimalString;
 }

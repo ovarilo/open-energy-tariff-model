@@ -1,0 +1,77 @@
+{
+  "specVersion": "0.1",
+  "id": "metered-tiers",
+  "name": "metered-tiers",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "metered-tiers@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1200"
+                }
+              ]
+            },
+            {
+              "id": "day",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "consumptionTiers": {
+                    "selection": "PROGRESSIVE",
+                    "period": "MONTH",
+                    "counts": "ELEMENT_ENERGY",
+                    "steps": [
+                      {
+                        "upToKwh": "100",
+                        "price": "0.10"
+                      },
+                      {
+                        "price": "0.20"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "metered-tiers",
+    "licence": "CC0-1.0"
+  }
+}

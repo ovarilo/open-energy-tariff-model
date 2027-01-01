@@ -628,3 +628,63 @@ test('overlaps and unpriced time agree with a year of resolvePlan', () => {
     'NO_APPLICABLE_COMPONENT',
   ]);
 }, 60_000);
+
+describe('tiers and prices of power', () => {
+  test('the price of a step is checked like any other price per kWh', () => {
+    const tiered: TariffElement = {
+      id: 'tiered',
+      priceComponents: [
+        {
+          dimension: 'ENERGY',
+          consumptionTiers: {
+            steps: [{ upToKwh: '100', price: '0' }, { price: '0.000001' }],
+          },
+        },
+      ],
+    };
+    const findings = lintTariffPlan(
+      plan([version('2026-01-01', undefined, group('EXCLUSIVE', tiered))]),
+    );
+    expect(findings).toEqual([
+      expect.objectContaining({
+        code: 'NEAR_ZERO_PRICE',
+        path:
+          '/versions/0/componentGroups/0/elements/0/priceComponents/0/consumptionTiers/steps/1' +
+          '/price',
+      }),
+    ]);
+  });
+
+  test('a demand with conditions is not taken for an element that never applies', () => {
+    const peak: TariffElement = {
+      id: 'peak',
+      conditions: { timeWindows: DAY },
+      priceComponents: [{ dimension: 'DEMAND', price: '5', powerUnit: 'KW', period: 'MONTH' }],
+    };
+    const findings = lintTariffPlan(
+      plan([
+        version('2026-01-01', undefined, group('EXCLUSIVE', element('flat')), {
+          ...group('SUM', peak),
+          id: 'power',
+        }),
+      ]),
+    );
+    expect(findings).toEqual([]);
+  });
+
+  test('a second capacity of a FIRST_MATCH group never applies', () => {
+    const capacity = (id: string): TariffElement => ({
+      id,
+      priceComponents: [{ dimension: 'CAPACITY', price: '1', powerUnit: 'KVA', period: 'MONTH' }],
+    });
+    const findings = lintTariffPlan(
+      plan([
+        version('2026-01-01', undefined, group('EXCLUSIVE', element('flat')), {
+          ...group('FIRST_MATCH', capacity('a'), capacity('b')),
+          id: 'power',
+        }),
+      ]),
+    );
+    expect(findings.map((f) => f.code)).toEqual(['UNREACHABLE_ELEMENT']);
+  });
+});

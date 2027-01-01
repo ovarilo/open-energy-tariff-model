@@ -21,7 +21,7 @@ const WHY: Readonly<Record<string, string>> = {
   distributor: 'a distributor tariff billed with the supplier (no plan composition in OETM 0.1)',
   fees: 'fees billed with the supplier (no plan composition in OETM 0.1)',
   taxes: 'tax rates applied on the bill (OETM 0.1 has no tax component, #84)',
-  capacity_rule: 'a capacity measurement rule (no demand charges in OETM 0.1, #88)',
+  capacity_rule: 'a capacity measurement rule (not mapped by this importer yet)',
   end: 'a contract end date (OETM 0.1 contracts have no dates, #21)',
   region: 'a registry key resolved by energy-cost against its bundled data',
   connection_type: 'a registry key resolved by energy-cost against its bundled data',

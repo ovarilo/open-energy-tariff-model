@@ -168,7 +168,7 @@ function unitPositions(
         'POWER_BASED_CHARGE',
         'UNSUPPORTED_FEATURE',
         where,
-        `${where} is priced per power (Leistungspreis); 0.1 has no power dimension.`,
+        `${where} is priced per power (Leistungspreis), which this importer does not map yet.`,
       );
       return;
     }
@@ -448,8 +448,8 @@ function tieredPositions(positions: unknown, path: string, findings: Findings): 
       'CONSUMPTION_TIERS',
       'UNSUPPORTED_FEATURE',
       where,
-      `${where} prices by consumption or demand tiers (LastvariablePreisposition); 0.1 cannot ` +
-        'condition on a quantity, so the price is carried as null.',
+      `${where} prices by consumption or demand tiers (LastvariablePreisposition), which ` +
+        'this importer does not map yet, so the price is carried as null.',
     );
     return {
       id: `energy-tiered-${index}`,

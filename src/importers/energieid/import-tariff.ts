@@ -574,7 +574,7 @@ function mapKnownFormula(formula: unknown, path: string, ctx: Context): Mapped {
       return ctx.unknownPrice(
         'CONSUMPTION_TIERS',
         path,
-        'A tiered price (bands of consumption per band_period) has no OETM 0.1 representation (#89)',
+        'A tiered price (bands of consumption per band_period) is not mapped by this importer yet',
       );
     case 'minimum':
     case 'maximum':
@@ -593,7 +593,7 @@ function powerBased(path: string, ctx: Context): Mapped {
     'POWER_BASED_CHARGE',
     'UNSUPPORTED_FEATURE',
     path,
-    'A capacity-based formula prices peak power (MW), which OETM 0.1 cannot carry (#88).',
+    'A capacity-based formula prices peak power (MW), which this importer does not map yet.',
   );
   return { kind: 'dropped' };
 }

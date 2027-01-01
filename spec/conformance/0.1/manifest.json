@@ -294,24 +294,6 @@
       }
     },
     {
-      "id": "schema/invalid/dimension-demand",
-      "kind": "schema",
-      "category": "structural-validation",
-      "features": ["closed-dimension-set"],
-      "specSections": ["4.7"],
-      "schema": "tariff-plan",
-      "document": "schema/invalid/dimension-demand.json",
-      "expect": {
-        "valid": false,
-        "errors": [
-          {
-            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/dimension",
-            "keyword": "enum"
-          }
-        ]
-      }
-    },
-    {
       "id": "schema/invalid/subscription-without-period",
       "kind": "schema",
       "category": "structural-validation",
@@ -3586,6 +3568,56 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-power-charges",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["capacity-charges", "demand-charges"],
+      "specSections": ["4.7"],
+      "description": "Subscribed power, a monthly peak averaged over twelve months with a floor, and a demand whose measurement is not stated.",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-power-charges.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-consumption-tiers",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-consumption-tiers.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-tiers-of-unstated-rule",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7"],
+      "description": "The source gives the steps, but neither how they select a price nor when the count restarts: both stay absent. The first step is free, and is no placeholder.",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-tiers-of-unstated-rule.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/contract-declared-annual-consumption",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing", "contract"],
+      "specSections": ["5"],
+      "schema": "contract",
+      "document": "schema/valid/contract-declared-annual-consumption.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/invalid/public-holiday-calendar-without-coverage",
       "kind": "schema",
       "category": "structural-validation",
@@ -3617,6 +3649,259 @@
           {
             "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/publicHoliday",
             "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/dimension-reactive-energy",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["closed-dimension-set"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/dimension-reactive-energy.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/dimension",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/capacity-without-power-unit",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["capacity-charges"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/capacity-without-power-unit.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/demand-without-period",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["demand-charges"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/demand-without-period.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-with-power-unit",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["capacity-charges"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-with-power-unit.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/powerUnit",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/capacity-with-measurement",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["capacity-charges", "demand-charges"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/capacity-with-measurement.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/measurement",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/demand-empty-measurement",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["demand-charges"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/demand-empty-measurement.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/measurement",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/demand-averaging-minutes-zero",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["demand-charges"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/demand-averaging-minutes-zero.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/measurement/averagingMinutes",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-without-price",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-components"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-without-price.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tiers-with-price",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tiers-with-price.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tiers-on-demand",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tiers-on-demand.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/consumptionTiers",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tiers-single-step",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tiers-single-step.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/consumptionTiers/steps",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/declared-tiers-with-period",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7"],
+      "description": "The declared consumption is yearly by definition: no period is counted.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/declared-tiers-with-period.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/consumptionTiers/period",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/consumptionTiers",
+            "keyword": "if"
           }
         ]
       }
@@ -3711,6 +3996,87 @@
       },
       "expect": {
         "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-capacity-with-condition",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["capacity-charges"],
+      "specSections": ["4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-capacity-with-condition.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-027-several-exclusive-capacities",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["capacity-charges", "exclusive-composition"],
+      "specSections": ["4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-several-exclusive-capacities.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-027"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-040-demand-in-exclusive-group",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["demand-charges", "exclusive-composition"],
+      "specSections": ["4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-demand-in-exclusive-group.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-040"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-041-tier-bounds-not-increasing",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7", "13"],
+      "description": "Bounds are compared as numbers: 100 and 100.0 are equal.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-tier-bounds-not-increasing.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-041"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-041-last-tier-with-bound",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["tiered-pricing"],
+      "specSections": ["4.7", "13"],
+      "description": "Nothing prices the 201st kWh. A price the source does not give is a last step with a null price.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-last-tier-with-bound.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-041"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-power-charge-beyond-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["capacity-charges", "demand-charges"],
+      "specSections": ["7.5", "13"],
+      "description": "A power charge that runs past the end of the period.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-power-charge-beyond-period.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
       }
     },
     {
@@ -3906,6 +4272,143 @@
       "expect": {
         "refused": true,
         "rule": "ETP-SEM-031"
+      }
+    },
+    {
+      "id": "resolution/power-charges",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["capacity-charges", "demand-charges", "resolved-subscriptions"],
+      "specSections": ["4.7", "7.5"],
+      "description": "A professional offer with a fixed charge, a price of subscribed power and two prices of peak power. They are listed beside the energy price, in document order, and multiplied by nothing; the winter peak is listed in August, since its conditions say which measurements count, which is for billing to apply.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-power-charges.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        },
+        "contract": "resolution/contract-power-charges.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-power-charges.json"
+      }
+    },
+    {
+      "id": "resolution/unknown-capacity-price",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["capacity-charges", "unknown-price"],
+      "specSections": ["7.5", "9.4"],
+      "description": "An unknown price of subscribed power stays null: no gap, never zero.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-unknown-capacity-price.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-unknown-capacity-price.json"
+      }
+    },
+    {
+      "id": "resolution/metered-tiers",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tiered-pricing", "schedule-gaps"],
+      "specSections": ["4.7", "7.3", "7.5"],
+      "description": "The day price depends on what was consumed since the start of the month, which resolution does not know: a PRICE_DEPENDS_ON_CONSUMPTION gap, never the first step. The night price stays usable.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-metered-tiers.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-metered-tiers.json"
+      }
+    },
+    {
+      "id": "resolution/declared-tiers-at-a-bound",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["tiered-pricing", "contract"],
+      "specSections": ["4.7", "5", "7.4"],
+      "description": "The contract declares exactly the upper bound of the first step, which holds it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-declared-tiers.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        },
+        "contract": "resolution/contract-declared-tiers-at-a-bound.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-declared-tiers-at-a-bound.json"
+      }
+    },
+    {
+      "id": "resolution/declared-tiers-above-a-bound",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["tiered-pricing", "contract"],
+      "specSections": ["4.7", "5", "7.4"],
+      "description": "One tenth of a kWh above the bound, every kWh takes the price of the second step.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-declared-tiers.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        },
+        "contract": "resolution/contract-declared-tiers-above-a-bound.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-declared-tiers-above-a-bound.json"
+      }
+    },
+    {
+      "id": "resolution/declared-tiers-of-unknown-price",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["tiered-pricing", "unknown-price"],
+      "specSections": ["4.7", "7.3", "9.4"],
+      "description": "The selected step has an unknown price: an UNKNOWN_PRICE gap, never the price of the step before.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-declared-tiers.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        },
+        "contract": "resolution/contract-declared-tiers-of-unknown-price.json"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-declared-tiers-of-unknown-price.json"
+      }
+    },
+    {
+      "id": "resolution/declared-tiers-without-contract",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["tiered-pricing", "schedule-gaps"],
+      "specSections": ["4.7", "7.3", "7.4"],
+      "description": "Without the declared consumption, the whole period is a MISSING_CONTRACT_PARAMETER gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-declared-tiers.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-declared-tiers-without-contract.json"
       }
     }
   ]

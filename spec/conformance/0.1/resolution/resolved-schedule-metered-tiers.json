@@ -1,0 +1,39 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "metered-tiers",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1200",
+      "versionId": "metered-tiers@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "night",
+          "price": "0.1200"
+        }
+      ],
+      "date": "2026-08-03",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T06:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["metered-tiers@2026-01-01"],
+  "subscriptions": [],
+  "gaps": [
+    {
+      "reason": "PRICE_DEPENDS_ON_CONSUMPTION",
+      "start": "2026-08-03T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-08-03: element day of metered-tiers@2026-01-01 is priced by tiers of metered consumption."
+    }
+  ]
+}

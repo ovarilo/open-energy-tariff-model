@@ -181,7 +181,7 @@ describe('capability declaration schema', () => {
 describe('claimProblems', () => {
   const features: CatalogFeature[] = [
     { id: 'time-windows', specStatus: 'SPECIFIED' },
-    { id: 'tiered-pricing', specStatus: 'NOT_SPECIFIED' },
+    { id: 'tax-rates', specStatus: 'NOT_SPECIFIED' },
     { id: 'source-refusal', specStatus: 'SPECIFIED', outcomeIndependent: true },
   ];
   const scope = { kind: 'source', source: 'x', direction: 'import' } as const;
@@ -240,19 +240,19 @@ describe('claimProblems', () => {
 
   test('accepts negative and absent claims without evidence', () => {
     expect(problems({ 'time-windows': { status: 'UNSUPPORTED' } })).toEqual([]);
-    expect(problems({ 'tiered-pricing': { status: 'NOT_EVALUATED' } })).toEqual([]);
+    expect(problems({ 'tax-rates': { status: 'NOT_EVALUATED' } })).toEqual([]);
     expect(statusOf(declare({}), 'time-windows')).toBe('NOT_EVALUATED');
   });
 
   test.each([
     [{ zzz: { status: 'UNSUPPORTED' } }, 'zzz: not in the feature catalog'],
     [
-      { 'tiered-pricing': { status: 'SUPPORTED', evidence: ['a'] } },
-      'tiered-pricing: SUPPORTED claimed for a feature the specification does not define',
+      { 'tax-rates': { status: 'SUPPORTED', evidence: ['a'] } },
+      'tax-rates: SUPPORTED claimed for a feature the specification does not define',
     ],
     [
-      { 'tiered-pricing': { status: 'UNSUPPORTED' } },
-      'tiered-pricing: UNSUPPORTED claimed for a feature the specification does not define',
+      { 'tax-rates': { status: 'UNSUPPORTED' } },
+      'tax-rates: UNSUPPORTED claimed for a feature the specification does not define',
     ],
     [{ 'time-windows': { status: 'PASSTHROUGH' } }, 'time-windows: PASSTHROUGH without evidence'],
     [
