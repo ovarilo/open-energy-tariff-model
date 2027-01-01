@@ -40,7 +40,8 @@ grid can be written as a version, without the rule that gives the next one.
 | Mechanism                               | Seen at                            | OETM       | Case or gap                                                                                                       |
 | --------------------------------------- | ---------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
 | Single energy price                     | all                                | yes        | `resolution/base`                                                                                                 |
-| Peak and off-peak prices                | all                                | yes        | `resolution/peak-off-peak`; the hours come from the contract, #20                                                 |
+| Peak and off-peak prices | all | yes | `resolution/peak-off-peak` |
+| Off-peak hours of the delivery point | all | partly | one list of hours per contract; since 2026 they may differ between summer and winter, #20 |
 | Fixed charge per month or year          | all                                | yes        | `resolution/subscriptions-across-version-change`                                                                  |
 | Prices that depend on subscribed power  | all                                | yes        | `resolution/subscription-at-another-power`, one plan per power                                                    |
 | Weekend price, with off-peak hours      | EDF                                | yes        | `resolution/weekend-and-off-peak-prices`                                                                          |
@@ -63,7 +64,7 @@ No family is `GO`. Four questions are answered apart:
 
 | Question                          | Answer today                                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Can OETM carry the offer?         | Yes for the regulated tariffs and the three-band offer. Every other family has at least one material mechanism that OETM does not carry.   |
+| Can OETM carry the offer?         | Yes for the regulated Base and Tempo options. The peak and off-peak option and the three-band offer lack only off-peak hours that change with the season. Every other family has at least one other material mechanism that OETM does not carry.   |
 | Was the source read completely?   | No. The regulated tariffs come closest. Supplier grids were read as text without a file hash; derived prices were not compared.            |
 | Is there a tested import?         | Only for the two derived sources. The Boncourant import always has losses: the file gives no validity, price type or conditions.          |
 | May a catalogue republish it?     | Not established. The CRE allows reproduction of its data unmodified only; no supplier document gives a right; the Boncourant agreement was not seen. |

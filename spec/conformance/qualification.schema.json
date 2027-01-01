@@ -192,6 +192,10 @@
           "description": "Feature of the catalog the mechanism maps to; absent when the catalog has none.",
           "$ref": "#/$defs/id"
         },
+        "featureStatus": {
+          "description": "The specStatus of the feature when the mechanism was assessed. Expected when the specification is what keeps an UNSUPPORTED mechanism from being carried: SPECIFIED states that the specified feature leaves this mechanism out.",
+          "enum": ["SPECIFIED", "NOT_SPECIFIED"]
+        },
         "mapping": {
           "description": "The OETM members that carry it, or what is lost.",
           "$ref": "#/$defs/text"
