@@ -132,7 +132,8 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   where no group prices energy is a gap, never a zero price. Intervals and gaps together cover
   the requested period (ETP-SEM-025). `subscriptions` lists the fixed charges of every version
   effective in the period, without prorating or adding them, and `conditionalCredits` the credits
-  they offer, without evaluating their conditions (RFC §4.9). The pipeline and the conformance export run
+  they offer, without evaluating their conditions (RFC §4.9). `dimension: 'FEED_IN_ENERGY'` resolves
+  the prices of injected energy instead, in a schedule of their own. The pipeline and the conformance export run
   `gaplessSchedule` (`src/resolution/gapless-schedule.ts`) before the exporter: it refuses a
   schedule with a declared gap (`SCHEDULE_GAP`) or with a span in no interval and no gap
   (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for an empty, inverted or

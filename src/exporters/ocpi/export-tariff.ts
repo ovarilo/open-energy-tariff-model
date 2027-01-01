@@ -112,6 +112,18 @@ export function exportOcpiTariff221(
   schedule: ResolvedSchedule,
   options: OcpiTariffExportOptions,
 ): ConversionResult<Tariff221> {
+  if (schedule.dimension !== undefined) {
+    return refused([
+      {
+        code: 'SCHEDULE_DIMENSION_MISMATCH',
+        category: 'UNSUPPORTED_FEATURE',
+        path: '/dimension',
+        detail:
+          `ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH: the schedule of ${schedule.tariffId} prices ` +
+          `${schedule.dimension}, energy injected into the grid; OCPI 2.2.1 prices consumed energy only`,
+      },
+    ]);
+  }
   if (schedule.intervals.length === 0) {
     return refused([
       missing('EMPTY_SCHEDULE', `Schedule of ${schedule.tariffId} has no interval to export`),

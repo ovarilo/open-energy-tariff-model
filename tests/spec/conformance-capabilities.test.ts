@@ -131,6 +131,7 @@ describe('capability declarations', () => {
       'decimal-values': 'SUPPORTED',
       'dst-transitions': 'SUPPORTED',
       'energy-mix': 'SUPPORTED_WITH_LOSS',
+      'feed-in-energy': 'UNSUPPORTED',
       'finding-categories': 'SUPPORTED',
       'local-dates-and-times': 'SUPPORTED',
       'lossless-rule': 'SUPPORTED',

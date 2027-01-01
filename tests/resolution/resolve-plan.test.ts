@@ -403,6 +403,113 @@ describe('context-dependent rules apply to the versions used (§7.4)', () => {
   });
 });
 
+describe('feed-in energy (§7.5)', () => {
+  const feedIn = (id: string, price: PriceValue, conditions?: TariffConditions): TariffElement => ({
+    ...element(id, price, conditions),
+    priceComponents: [{ dimension: 'FEED_IN_ENERGY', price }],
+  });
+  const both = local(
+    group('energy', 'EXCLUSIVE', element('use', '0.20')),
+    group('feed-in', 'EXCLUSIVE', feedIn('solar', '-0.04', MORNING)),
+  );
+
+  test('each direction has its own schedule: a hole in one is no gap in the other', () => {
+    const consumed = resolve(both);
+    expect(consumed).not.toHaveProperty('dimension');
+    expect(rows(consumed)).toEqual(['00:00-24:00 0.20 energy/use=0.20']);
+    expect(gaps(consumed)).toEqual([]);
+
+    const injected = resolve(both, { dimension: 'FEED_IN_ENERGY' });
+    expect(injected.dimension).toBe('FEED_IN_ENERGY');
+    expect(rows(injected)).toEqual(['00:00-12:00 -0.04 feed-in/solar=-0.04']);
+    expect(gaps(injected)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
+  });
+
+  // 2026-03-29: Europe/Paris skips 02:00-03:00, so a boundary at 02:30 does not exist.
+  describe('on a date whose 02:30 is skipped', () => {
+    const period = { fromTariffDay: '2026-03-29', toTariffDay: '2026-03-30' };
+    const halves = [
+      { timeWindows: [{ start: '00:00', end: '02:30' }] },
+      { timeWindows: [{ start: '02:30', end: '24:00' }] },
+    ];
+    const LOST = ['AMBIGUOUS_LOCAL_TIME 00:00-00:00'];
+
+    test.each([
+      ['ENERGY', 'FEED_IN_ENERGY', element, feedIn],
+      ['FEED_IN_ENERGY', 'ENERGY', feedIn, element],
+    ] as const)('a flat %s price ignores the %s windows', (flat, cut, flatOf, cutOf) => {
+      const p = local(
+        group('flat', 'EXCLUSIVE', flatOf('all-day', '0.1')),
+        group('cut', 'EXCLUSIVE', ...halves.map((c, i) => cutOf(`half-${i}`, '0.2', c))),
+      );
+      const s = resolve(p, { period, dimension: flat });
+      expect(rows(s)).toEqual(['00:00-24:00 0.1 flat/all-day=0.1']);
+      expect(gaps(s)).toEqual([]);
+      expect(gaps(resolve(p, { period, dimension: cut }))).toEqual(LOST);
+    });
+
+    test('an element with both prices cuts both', () => {
+      const shared = halves.map((conditions, i): TariffElement => ({
+        id: `half-${i}`,
+        conditions,
+        priceComponents: [
+          { dimension: 'ENERGY', price: '0.2' },
+          { dimension: 'FEED_IN_ENERGY', price: '-0.1' },
+        ],
+      }));
+      const p = local(group('both', 'EXCLUSIVE', ...shared));
+      for (const dimension of ['ENERGY', 'FEED_IN_ENERGY'] as const)
+        expect(gaps(resolve(p, { period, dimension }))).toEqual(LOST);
+    });
+
+    test('contract off-peak windows cut only the direction that reads them', () => {
+      const p = local(
+        group('flat', 'EXCLUSIVE', feedIn('all-day', '-0.1')),
+        group(
+          'bands',
+          'EXCLUSIVE',
+          element('off-peak', '0.1', { contractTimeBand: 'OFF_PEAK' }),
+          element('peak', '0.2', { contractTimeBand: 'PEAK' }),
+        ),
+      );
+      const contract: Contract = {
+        specVersion: SPEC_VERSION,
+        tariffPlanId: p.id,
+        parameters: { offPeakWindows: [{ start: '00:00', end: '02:30' }] },
+      };
+      expect(gaps(resolve(p, { period, contract, dimension: 'FEED_IN_ENERGY' }))).toEqual([]);
+      expect(gaps(resolve(p, { period, contract }))).toEqual(LOST);
+    });
+
+    test('a malformed window of the other direction is still refused (§7.1)', () => {
+      const p = local(
+        group('flat', 'EXCLUSIVE', element('all-day', '0.1')),
+        group(
+          'cut',
+          'SUM',
+          feedIn('bad', '-0.1', { timeWindows: [{ start: '25:00', end: '26:00' }] }),
+        ),
+      );
+      expect(resolvePlan({ plan: p, observations: [], period }).status).toBe('UNSUPPORTED');
+    });
+  });
+
+  test('asking for ENERGY is the default', () => {
+    expect(resolve(both, { dimension: 'ENERGY' })).toEqual(resolve(both));
+  });
+
+  test('another dimension is refused, never resolved as consumption', () => {
+    const result = resolvePlan({
+      plan: both,
+      observations: [],
+      period: DAY,
+      dimension: 'SUBSCRIPTION' as never,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+  });
+});
+
 describe('unknown prices', () => {
   test('a selected null price is an UNKNOWN_PRICE gap, never a zero', () => {
     const s = resolve(

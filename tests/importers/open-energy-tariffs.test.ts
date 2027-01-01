@@ -13,6 +13,7 @@ import {
   validatePivotSemantics,
   versionContentHash,
   type ConversionResult,
+  type PlanResolutionRequest,
   type ResolvedScheduleDocument,
   type TariffPlan,
   type TariffPlanVersion,
@@ -426,19 +427,199 @@ describe('one band painted under several day sets (#144)', () => {
   });
 });
 
+describe('feed-in (export) rates', () => {
+  const withExport = (structure: unknown) =>
+    edited(synthetic('fr-regulated-hp-hc-6-kva') as Entry, (e) => {
+      e.tariff.export = structure;
+    });
+  const feedIn = (entry: unknown) =>
+    version(planOf(importEntry(entry))).componentGroups.find((g) => g.id === 'feed-in-group');
+
+  test('a rate paid to the customer is a negative price, and zero has no sign', () => {
+    for (const [flatRate, price] of [
+      [0.04, '-0.04'],
+      [0, '0'],
+    ] as const) {
+      const entry = withExport({ flatRate });
+      checked(entry, importEntry(entry));
+      expect(feedIn(entry)).toEqual({
+        id: 'feed-in-group',
+        composition: 'EXCLUSIVE',
+        elements: [
+          { id: 'export-flat', priceComponents: [{ dimension: 'FEED_IN_ENERGY', price }] },
+        ],
+      });
+    }
+  });
+
+  test('a flat export beside a time-of-use import keeps the entry LOSSLESS', () => {
+    expect(importEntry(withExport({ flatRate: 0.04 })).status).toBe('LOSSLESS');
+  });
+
+  test('bands resolve on their own windows, and their labels travel in the extension', () => {
+    const bands = [
+      { id: 'noon', name: 'Noon', rate: 0.01 },
+      { id: 'rest', name: 'Rest', rate: 0.05 },
+    ];
+    const entry = withExport({
+      bands,
+      schedule: [
+        { days: 'all', from: '11:00', to: '14:00', band: 'noon' },
+        { days: 'all', from: '14:00', to: '11:00', band: 'rest' },
+      ],
+    });
+    const result = importEntry(entry);
+    checked(entry, result);
+    const plan = planOf(result);
+    const schedule = resolvePlan({
+      plan,
+      dimension: 'FEED_IN_ENERGY',
+      observations: [],
+      period: { fromTariffDay: '2026-12-11', toTariffDay: '2026-12-12' },
+    }).data!;
+    expect(schedule.intervals.map((i) => [i.startTime, i.pricePerKwh])).toEqual([
+      ['00:00', '-0.05'],
+      ['11:00', '-0.01'],
+      ['14:00', '-0.05'],
+    ]);
+    expect(Object.values(plan.extensions!)[0]).toMatchObject({ exportBands: bands });
+  });
+
+  test.each([
+    ['with no rate at all', {}],
+    ['with tiers', { bands: [{ id: 'a', name: 'A', rate: 0.1, tiers: [{ rate: 0.1 }] }] }],
+    ['with a negative rate', { flatRate: -0.1 }],
+    [
+      'that reads a calendar the entry does not declare',
+      {
+        bands: [{ id: 'a', name: 'A', rate: 0.1 }],
+        schedule: [
+          {
+            days: 'all',
+            from: '00:00',
+            to: '24:00',
+            band: 'a',
+            dayType: { calendar: 'x', value: 'y' },
+          },
+        ],
+      },
+    ],
+  ])('a structure %s is dropped with a finding, the import prices kept', (_name, structure) => {
+    const entry = withExport(structure);
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures).toEqual([
+      expect.objectContaining({ code: 'OTHER', source: 'tariff.export' }),
+    ]);
+    expect(feedIn(entry)).toBeUndefined();
+    expect(version(planOf(result)).componentGroups[0]!.id).toBe('energy-group');
+  });
+
+  const priceOn = (
+    plan: TariffPlan,
+    date: string,
+    observations: PlanResolutionRequest['observations'] = [],
+  ) =>
+    resolvePlan({
+      plan,
+      dimension: 'FEED_IN_ENERGY',
+      observations,
+      period: {
+        fromTariffDay: date,
+        toTariffDay: Temporal.PlainDate.from(date).add({ days: 1 }).toString(),
+      },
+    }).data!.intervals.map((i) => i.pricePerKwh);
+  const allDay = [{ days: 'all', from: '00:00', to: '24:00', band: 'a' }];
+  const seasonal = (seasonRates: object) =>
+    edited(
+      withExport({
+        bands: [{ id: 'a', name: 'A', rate: 0.05, seasonRates }],
+        schedule: allDay,
+      }) as Entry,
+      (e) => {
+        e.tariff.seasons = [
+          { id: 'summer', name: 'Summer', from: 10, to: 2 },
+          { id: 'march', name: 'March', from: 2, to: 2 },
+        ];
+      },
+    );
+
+  test('season rates are negated too, each in its months', () => {
+    const entry = seasonal({ summer: 0.08 });
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('PARTIAL');
+    expect(codes(result)).toContain('ASSUMPTION:SEASON_END_MONTH_INCLUDED');
+    const plan = planOf(result);
+    expect(feedIn(entry)!.elements.map((e) => e.id)).toEqual([
+      'export-a-summer-all',
+      'export-a-all',
+    ]);
+    expect(
+      ['2026-10-31', '2026-11-01', '2027-03-31', '2027-04-01'].map((d) => priceOn(plan, d)),
+    ).toEqual([['-0.05'], ['-0.08'], ['-0.08'], ['-0.05']]);
+  });
+
+  test.each([
+    ['UNKNOWN_SEASON', { winter: 0.08 }],
+    ['OVERLAPPING_SEASONS', { summer: 0.08, march: 0.07 }],
+  ])('%s on the export side drops the export only', (code, rates) => {
+    const entry = seasonal(rates);
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures.map((f) => f.detail)).toEqual([expect.stringContaining(code)]);
+    // The assumption on seasons speaks of a structure that is not in the plan.
+    expect(codes(result)).not.toContain('ASSUMPTION:SEASON_END_MONTH_INCLUDED');
+    expect(feedIn(entry)).toBeUndefined();
+  });
+
+  test('a calendar that the import reads also selects the feed-in price', () => {
+    const colours = { BLUE: 0.01, WHITE: 0.02, RED: 0.03 };
+    const entry = edited(synthetic('fr-tempo-6-kva') as Entry, (e) => {
+      const [calendar] = e.tariff.calendars as { id: string; values: string[] }[];
+      e.tariff.export = {
+        bands: calendar!.values.map((id, i) => ({ id, name: id, rate: Object.values(colours)[i] })),
+        schedule: calendar!.values.map((value) => ({
+          days: 'all',
+          from: '00:00',
+          to: '24:00',
+          band: value,
+          dayType: { calendar: calendar!.id, values: [value] },
+        })),
+      };
+    });
+    const result = importEntry(entry);
+    checked(entry, result);
+    const plan = planOf(result);
+    const values = feedIn(entry)!.elements.map((e) => [
+      e.conditions!.calendarValue!.value,
+      e.priceComponents[0]!.price,
+    ]);
+    expect(Object.fromEntries(values)).toEqual({ BLUE: '-0.01', WHITE: '-0.02', RED: '-0.03' });
+    // 2026-03-23 is a RED day.
+    const red = calendarFixtureSnapshot(
+      readFixture('calendars', 'fr-tempo-2026-03-22_2026-04-05.json') as CalendarFixture,
+      { retrievedAt: '2026-01-01T00:00:00+01:00' },
+    );
+    expect(new Set(priceOn(plan, '2026-03-23', [red]))).toEqual(new Set(['-0.03']));
+    expect(priceOn(plan, '2026-03-23')).toEqual([]);
+  });
+
+  test('an export that is not an object refuses the entry', () => {
+    expect(importEntry(withExport('none')).status).toBe('UNSUPPORTED');
+  });
+});
+
 describe('an AU CDR entry (synthetic) with export, controlled load and a 07:00-07:00 interval', () => {
   const entry = synthetic('au-cdr-business-tou');
   const result = importEntry(entry);
   const plan = planOf(result);
 
-  test('is PARTIAL: export and controlled load are reported, import prices are kept', () => {
+  test('is PARTIAL: controlled load is reported, import and export prices are kept', () => {
     expect(result.status).toBe('PARTIAL');
     expect(result.unmappedFeatures).toEqual([
-      expect.objectContaining({
-        code: 'NON_ENERGY_DIMENSION',
-        category: 'UNSUPPORTED_FEATURE',
-        path: '/tariff/export',
-      }),
       expect.objectContaining({
         code: 'OTHER',
         category: 'UNSUPPORTED_FEATURE',

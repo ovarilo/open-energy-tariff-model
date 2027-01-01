@@ -59,7 +59,7 @@ importer on its branch, not of the upstream engine.
 | Consumption tiers                          | UNSUPPORTED (GL-008)                                 | PARTIAL, null price (TC-004)                    | PARTIAL, null price (EID-002)                       | UNSUPPORTED (OET-006, no data)               | PARTIAL, null price (BO4E-005)                        |
 | Demand / capacity                          | UNSUPPORTED (GL-009)                                 | PARTIAL, dropped (TC-004)                       | PARTIAL, dropped (EID-003)                          | PARTIAL, dropped (OET-006, no data)          | PARTIAL, dropped (BO4E-006)                           |
 | Index / dynamic prices                     | UNSUPPORTED (GL-009)                                 | PARTIAL, null price (TC-004)                    | PARTIAL, null price (EID-001)                       | n/a                                          | PARTIAL mako, UNSUPPORTED dynamic (BO4E-013)          |
-| Feed-in                                    | n/a                                                  | PARTIAL, dropped (TC-003)                       | PARTIAL, dropped (EID-004)                          | PARTIAL, dropped (OET-004)                   | UNSUPPORTED (BO4E-020)                                |
+| Feed-in                                    | n/a                                                  | LOSSLESS since alpha.3 (TC-003) | LOSSLESS since alpha.3 (EID-004) | LOSSLESS since alpha.3 (OET-004) | UNSUPPORTED (BO4E-020)                                |
 | Several registers / meter types            | n/a                                                  | PARTIAL, dropped (TC-002)                       | LOSSLESS with `meterType`, else PARTIAL (EID-010)   | PARTIAL, dropped (OET-005)                   | LOSSLESS via contract bands, assumption (BO4E-015)    |
 | Tax rates                                  | UNSUPPORTED (GL-009)                                 | LOSSLESS, `tax.rate` in notes (informational)   | UNSUPPORTED (EID-005)                               | n/a                                          | n/a                                                   |
 | Tax basis stated by the source             | not stated                                           | LOSSLESS; UNSUPPORTED when missing (TC-014)     | LOSSLESS, ASSUMPTION `TAX_EXCLUDED` (EID-008)       | UNSUPPORTED without caller option, else ASSUMPTION (OET-001) | UNSUPPORTED without caller option, else ASSUMPTION (BO4E-008) |
@@ -377,10 +377,10 @@ declarative sentence without MUST or SHOULD is marked as such.
 - **Gaps:** TC-003, EID-004, OET-004 (all minor; 9,300 OET entries), BO4E-020
   (minor, mako `EINSPEISUNG` products and BO4E `EINSP` refused; gas and heat in
   the same entry stay out of scope).
-- **OETM 0.1:** Annex C reserves `FEED_IN_ENERGY`; §4.7 rejects it.
-- **Impact:** EV-charging consumers price consumption only; every prosumer
-  tariff is PARTIAL. Sign convention to state: TC-003 says credits are negative
-  rates, OET-004 says a price "paid to the customer".
+- **Status:** specified in `0.1.0-alpha.3` as the `FEED_IN_ENERGY` dimension
+  (§4.7), a price the customer pays, so a remuneration is negative; the
+  tariff-core, EnergieID and open-energy-tariffs importers write it. The BO4E
+  importer still refuses feed-in.
 
 #### ETP-NEXT-015 Applicability metadata (#138)
 

@@ -52,21 +52,21 @@ The module is not exported from `src/index.ts` yet (see the PR).
 
 ### Components
 
-| Component                                              | OETM 0.1                                                               | Status                                                                                  |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `usage`, import, `general`, fixed `rate`               | `ENERGY` element in group `energy` (`FIRST_MATCH`)                     | LOSSLESS                                                                                |
-| `usage` with `stack: true`                             | `ENERGY` element in group `energy-stack` (`SUM`)                       | LOSSLESS                                                                                |
-| `quantity_unit` `Wh`/`MWh`                             | price converted exactly to per kWh (no 20-digit rounding)              | LOSSLESS                                                                                |
-| `usage` with `blocks`                                  | `price: null`                                                          | PARTIAL (`CONSUMPTION_TIERS`)                                                           |
-| `usage` with a `RateSource` rate                       | `price: null`                                                          | PARTIAL (`OTHER`, Annex D)                                                              |
-| `usage` without rate or blocks                         | `price: null`                                                          | PARTIAL (`MISSING_DATA`)                                                                |
-| `usage` on `controlled_load_*`                         | dropped                                                                | PARTIAL (`OTHER`)                                                                       |
-| `usage` export                                         | dropped                                                                | PARTIAL (`NON_ENERGY_DIMENSION`)                                                        |
-| `usage` with derived `quantity`                        | —                                                                      | refused                                                                                 |
-| `fixed` `per_day`/`per_month`/`per_quarter`/`per_year` | `SUBSCRIPTION` `DAY`/`MONTH`/`QUARTER`/`YEAR` in group `fixed` (`SUM`) | LOSSLESS; on a controlled-load register: `REGISTER_CHARGE_AS_SUBSCRIPTION` (assumption) |
-| `demand`                                               | dropped                                                                | PARTIAL (`POWER_BASED_CHARGE`)                                                          |
-| `discount`                                             | dropped; prices stay undiscounted                                      | PARTIAL (`OTHER`)                                                                       |
-| `incentive`                                            | `provenance.notes` (never billed upstream)                             | LOSSLESS                                                                                |
+| Component                                              | OETM 0.1                                                                                                              | Status                                                                                            |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `usage`, import, `general`, fixed `rate`               | `ENERGY` element in group `energy` (`FIRST_MATCH`)                                                                    | LOSSLESS                                                                                          |
+| `usage` with `stack: true`                             | `ENERGY` element in group `energy-stack` (`SUM`)                                                                      | LOSSLESS                                                                                          |
+| `quantity_unit` `Wh`/`MWh`                             | price converted exactly to per kWh (no 20-digit rounding)                                                             | LOSSLESS                                                                                          |
+| `usage` with `blocks`                                  | `price: null`                                                                                                         | PARTIAL (`CONSUMPTION_TIERS`)                                                                     |
+| `usage` with a `RateSource` rate                       | `price: null`                                                                                                         | PARTIAL (`OTHER`, Annex D)                                                                        |
+| `usage` without rate or blocks                         | `price: null`                                                                                                         | PARTIAL (`MISSING_DATA`)                                                                          |
+| `usage` on `controlled_load_*`                         | dropped                                                                                                               | PARTIAL (`OTHER`)                                                                                 |
+| `usage` export                                         | `FEED_IN_ENERGY` element in group `feed-in` (`FIRST_MATCH`), or `feed-in-stack` (`SUM`) with `stack: true`; same sign | as import usage, seasons and holidays included: what refuses an import rate refuses an export one |
+| `usage` with derived `quantity`                        | —                                                                                                                     | refused                                                                                           |
+| `fixed` `per_day`/`per_month`/`per_quarter`/`per_year` | `SUBSCRIPTION` `DAY`/`MONTH`/`QUARTER`/`YEAR` in group `fixed` (`SUM`)                                                | LOSSLESS; on a controlled-load register: `REGISTER_CHARGE_AS_SUBSCRIPTION` (assumption)           |
+| `demand`                                               | dropped                                                                                                               | PARTIAL (`POWER_BASED_CHARGE`)                                                                    |
+| `discount`                                             | dropped; prices stay undiscounted                                                                                     | PARTIAL (`OTHER`)                                                                                 |
+| `incentive`                                            | `provenance.notes` (never billed upstream)                                                                            | LOSSLESS                                                                                          |
 
 **Precedence.** Upstream `select_component` (`engine/rates.py` L48-84) keeps
 the component with the greatest `(has_schedule, has_season)`, the first one on
@@ -156,7 +156,7 @@ be compared (GAP-007).
 
 The gated `bun run test:tariff-core-release` (`TARIFF_CORE_PLAN_JSON` set to a
 downloaded `src/tariff_core/data/origin_ergon.json`, SHA-256 checked) imports the
-packaged sample: PARTIAL (two controlled loads and the feed-in), schema- and
+packaged sample: PARTIAL (two controlled loads), schema- and
 semantics-valid, and a whole day resolves at 0.36955 / 0.2895 / 0.229 without gaps.
 
 ## Limitations

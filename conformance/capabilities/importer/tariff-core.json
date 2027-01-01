@@ -32,6 +32,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-peak", "conversion/json-number-rate"]
     },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/two-way-feed-in"]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["refusal/gas"]

@@ -2,7 +2,9 @@ import { Decimal } from 'decimal.js';
 import { jsonPointer } from '../domain/json-pointer.ts';
 import {
   DAYS_OF_WEEK,
+  ENERGY_DIMENSIONS,
   type ComponentGroup,
+  type EnergyDimension,
   type PriceDimension,
   type TariffElement,
   type TariffPlan,
@@ -20,6 +22,7 @@ export const LINT_RULE_CODES = [
   'UNPRICED_TIME',
   'UNREACHABLE_ELEMENT',
   'NEAR_ZERO_PRICE',
+  'CHARGED_FEED_IN',
 ] as const;
 export type LintRuleCode = (typeof LINT_RULE_CODES)[number];
 
@@ -39,7 +42,7 @@ export interface LintFinding {
   readonly example?: LintMoment;
 }
 
-/** A non-zero ENERGY price closer to zero than this looks like a placeholder. */
+/** A non-zero price per kWh closer to zero than this looks like a placeholder. */
 const NEAR_ZERO = new Decimal('0.0001');
 
 type Tokens = readonly (string | number)[];
@@ -149,42 +152,56 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
   const { from, to } = version.effective;
   if (to !== undefined && Temporal.PlainDate.compare(from, to) >= 0) return [];
 
-  const groups = version.componentGroups.map((group, g) => {
-    const elements = group.elements
-      .map((element, e) => ({ element, e }))
-      .filter(({ element }) => prices(element, 'ENERGY'));
-    return {
-      group,
-      at: [...at, 'componentGroups', g],
-      elements,
-      spans: heldSpans(
-        elements.map(({ element }) => element),
+  // Each energy dimension on its own, as the resolver selects it (§7.2).
+  const scopes = ENERGY_DIMENSIONS.map((dimension) => ({
+    dimension,
+    groups: version.componentGroups.map((group, g): GroupScope => {
+      const elements = group.elements
+        .map((element, e) => ({ element, e }))
+        .filter(({ element }) => prices(element, dimension));
+      return {
+        group,
+        at: [...at, 'componentGroups', g],
+        dimension,
+        elements,
+        spans: heldSpans(
+          elements.map(({ element }) => element),
+          version,
+          plan.calendarReferences,
+        ),
+      };
+    }),
+  }));
+  const priced = scopes.filter(({ groups }) => groups.some(({ elements }) => elements.length > 0));
+  // A version that prices no energy at all is looked at as one that prices consumption.
+  const findings = (priced.length > 0 ? priced : scopes.slice(0, 1)).flatMap(
+    ({ dimension, groups }) => {
+      const found = groups.flatMap((scope) =>
+        scope.elements.length === 0 ? [] : [...overlaps(scope), ...unpricedInGroup(scope)],
+      );
+      // Only an EXCLUSIVE or FIRST_MATCH group promises a price for every moment (§7.2).
+      if (groups.some(({ group, elements }) => group.composition !== 'SUM' && elements.length > 0))
+        return found;
+      const spans = heldSpans(
+        groups.flatMap(({ elements }) => elements.map(({ element }) => element)),
         version,
         plan.calendarReferences,
-      ),
-    };
-  });
-  const findings = groups.flatMap((scope) =>
-    scope.elements.length === 0 ? [] : [...overlaps(scope), ...unpricedInGroup(scope)],
+      );
+      const subject = `no group of version ${quoted(version.id)}`;
+      return [...found, ...unpriced(spans, [...at, 'componentGroups'], subject, dimension)];
+    },
   );
-  // Only an EXCLUSIVE or FIRST_MATCH group promises a price for every moment (§7.2).
-  if (!groups.some(({ group, elements }) => group.composition !== 'SUM' && elements.length > 0)) {
-    const spans = heldSpans(
-      groups.flatMap(({ elements }) => elements.map(({ element }) => element)),
-      version,
-      plan.calendarReferences,
-    );
-    findings.push(
-      ...unpriced(spans, [...at, 'componentGroups'], `no group of version ${quoted(version.id)}`),
-    );
-  }
-  return [...findings, ...groups.flatMap(unreachable), ...nearZeroPrices(version, at)];
+  const unreached = version.componentGroups.flatMap((_, g) =>
+    unreachable(scopes.map(({ groups }) => groups[g]!)),
+  );
+  return [...findings, ...unreached, ...nearZeroPrices(version, at), ...chargedFeedIn(version, at)];
 }
 
 interface GroupScope {
   readonly group: ComponentGroup;
   readonly at: Tokens;
-  /** The elements with an ENERGY price, each with its index in the group. */
+  readonly dimension: EnergyDimension;
+  /** The elements with a price for `dimension`, each with its index in the group. */
   readonly elements: readonly { readonly element: TariffElement; readonly e: number }[];
   readonly spans: readonly HeldSpan[];
 }
@@ -218,12 +235,18 @@ function overlaps({ group, at, elements, spans }: GroupScope): LintFinding[] {
 }
 
 /** UNPRICED_TIME in a group that must price every moment. */
-function unpricedInGroup({ group, at, spans }: GroupScope): LintFinding[] {
+function unpricedInGroup({ group, at, dimension, spans }: GroupScope): LintFinding[] {
   if (group.composition === 'SUM') return [];
-  return unpriced(spans, at, `no element of ${group.composition} group ${quoted(group.id)}`);
+  const subject = `no element of ${group.composition} group ${quoted(group.id)}`;
+  return unpriced(spans, at, subject, dimension);
 }
 
-function unpriced(spans: readonly HeldSpan[], at: Tokens, subject: string): LintFinding[] {
+function unpriced(
+  spans: readonly HeldSpan[],
+  at: Tokens,
+  subject: string,
+  dimension: EnergyDimension,
+): LintFinding[] {
   const empty = spans.filter(({ held }) => held === 0n);
   if (empty.length === 0) return [];
   // A longer gap can be cut in one-minute spans, at a day start or at midnight.
@@ -235,7 +258,7 @@ function unpriced(spans: readonly HeldSpan[], at: Tokens, subject: string): Lint
     warning(
       'UNPRICED_TIME',
       at,
-      `${subject} gives an ENERGY price, ${described(empty)}${minute}`,
+      `${subject} gives ${dimension === 'ENERGY' ? 'an' : 'a'} ${dimension} price, ${described(empty)}${minute}`,
       empty[0]!.moment,
     ),
   ];
@@ -247,17 +270,21 @@ function unpriced(spans: readonly HeldSpan[], at: Tokens, subject: string): Lint
  * masks. The resolver selects per dimension (§7.2), so an element with two
  * prices can lose only one of them: that price is reported instead.
  */
-function unreachable({ group, at, elements, spans }: GroupScope): LintFinding[] {
+function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
+  const { group, at } = scopes[0]!;
   const firstMatch = group.composition === 'FIRST_MATCH';
   const held = new Set<number>();
   const applied: Record<PriceDimension, Set<number>> = {
     ENERGY: new Set(),
+    FEED_IN_ENERGY: new Set(),
     SUBSCRIPTION: new Set(),
   };
-  for (const { held: set } of spans) {
-    const indexes = elements.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
-    for (const e of indexes) held.add(e);
-    for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied.ENERGY.add(e);
+  for (const { dimension, elements, spans } of scopes) {
+    for (const { held: set } of spans) {
+      const indexes = elements.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
+      for (const e of indexes) held.add(e);
+      for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied[dimension].add(e);
+    }
   }
   // A subscription has no condition (ETP-SEM-013): it always holds.
   const subscribed = group.elements.flatMap((element, e) =>
@@ -293,12 +320,12 @@ function unreachable({ group, at, elements, spans }: GroupScope): LintFinding[] 
   });
 }
 
-/** NEAR_ZERO_PRICE: a non-zero ENERGY price too small to be one. */
+/** NEAR_ZERO_PRICE: a non-zero price per kWh too small to be one. */
 function nearZeroPrices({ componentGroups }: TariffPlanVersion, at: Tokens): LintFinding[] {
   return componentGroups.flatMap(({ elements }, g) =>
     elements.flatMap(({ priceComponents }, e) =>
       priceComponents.flatMap(({ dimension, price }, c) => {
-        if (dimension !== 'ENERGY' || price === null) return [];
+        if (!isEnergy(dimension) || price === null) return [];
         const value = new Decimal(price);
         return value.isZero() || value.abs().gte(NEAR_ZERO)
           ? []
@@ -313,6 +340,37 @@ function nearZeroPrices({ componentGroups }: TariffPlanVersion, at: Tokens): Lin
     ),
   );
 }
+
+/**
+ * CHARGED_FEED_IN: a version whose feed-in prices never pay the customer.
+ * A price is what the customer pays (§9.4), so a remuneration copied with the
+ * sign of its source becomes a charge. A positive price beside a negative
+ * one is a two-way tariff, which charges some hours and pays others.
+ */
+function chargedFeedIn({ componentGroups }: TariffPlanVersion, at: Tokens): LintFinding[] {
+  const feedIn = componentGroups.flatMap(({ elements }, g) =>
+    elements.flatMap(({ priceComponents }, e) =>
+      priceComponents.flatMap(({ dimension, price }, c) =>
+        dimension === 'FEED_IN_ENERGY' && price !== null
+          ? [{ price: new Decimal(price), at: [g, 'elements', e, 'priceComponents', c, 'price'] }]
+          : [],
+      ),
+    ),
+  );
+  const charged = feedIn.find(({ price }) => price.gt(0));
+  if (charged === undefined || feedIn.some(({ price }) => price.lt(0))) return [];
+  return [
+    warning(
+      'CHARGED_FEED_IN',
+      [...at, 'componentGroups', ...charged.at],
+      `price ${charged.price.toFixed()} per kWh charges the customer for the energy injected, and ` +
+        'no feed-in price of the version pays it; a remuneration is negative',
+    ),
+  ];
+}
+
+const isEnergy = (dimension: PriceDimension) =>
+  (ENERGY_DIMENSIONS as readonly PriceDimension[]).includes(dimension);
 
 const quoted = (id: string) => JSON.stringify(id);
 

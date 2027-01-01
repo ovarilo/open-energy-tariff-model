@@ -41,12 +41,15 @@ revision; their notes say that the summer hours also differ, which the schema
 cannot state. URDB imports already flatten seasons upstream ("used January" in
 their notes).
 
-**Feed-in, controlled load, tiers and demand (GAP-004 to GAP-006).** Export
-rates (9,300 entries) and controlled-load circuits (5,241) are dropped with an
+**Feed-in (GAP-004).** Closed in `0.1.0-alpha.3` (#137): export rates (9,300
+entries) are `FEED_IN_ENERGY` prices with the sign changed.
+
+**Controlled load, tiers and demand (GAP-005, GAP-006).**
+Controlled-load circuits (5,241) are dropped with an
 unmapped feature, which keeps the import prices exact and makes the result
 `PARTIAL`. Demand charges would be dropped the same way (`POWER_BASED_CHARGE`);
 consumption tiers would misprice and are refused (`CONSUMPTION_TIERS`). Neither
-tiers nor demand occur in the data yet. `FEED_IN_ENERGY` and `DEMAND` are
+tiers nor demand occur in the data yet. `DEMAND` is
 already registered in RFC Annex C; a controlled-load register has no
 counterpart.
 

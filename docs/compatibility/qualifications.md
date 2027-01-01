@@ -436,7 +436,7 @@ Assessed on 2027-01-01 (#137, #138, #195).
 
 ### Sale of the surplus of a solar installation up to 100 kWp
 
-Suppliers: EDF OA. Decision: **NO_GO**. OETM prices consumed energy only. Nothing of this contract can be written until injected energy has a dimension.
+Suppliers: EDF OA. Decision: **NO_GO**. The price per kWh injected resolves. The yearly ceiling, the indexation and the terms that run from each contract are not carried.
 
 - What OETM can carry: **UNSUPPORTED**
 - Mechanisms with complete primary evidence: 0 of 5
@@ -444,7 +444,6 @@ Suppliers: EDF OA. Decision: **NO_GO**. OETM prices consumed energy only. Nothin
 
 Blockers:
 
-- semantics: feed-in-price is UNSUPPORTED
 - semantics: feed-in-ceiling is UNSUPPORTED
 - semantics: indexed-price is UNSUPPORTED
 - semantics: price-by-request-date is PARTIAL
@@ -464,8 +463,8 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `feed-in-price`: A price per kWh injected into the grid, paid to the producer | yes | incomplete (booklet, cre-opinion) | Not carried: FEED_IN_ENERGY is a reserved dimension | UNSUPPORTED | No dimension for injected energy and no sign convention. (#137) | - | - | - | - |
-| `feed-in-ceiling`: A lower price, or none, once the yearly production passes a ceiling in hours at full power | yes | incomplete (booklet) | Not carried: the price depends on the energy already injected in the year (`tiered-pricing`) | UNSUPPORTED | No tier on injected energy. (#89, #137) | - | - | - | - |
+| `feed-in-price`: A price per kWh injected into the grid, paid to the producer | yes | incomplete (booklet, cre-opinion) | A FEED_IN_ENERGY price, negative because the producer is paid (`feed-in-energy`) | LOSSLESS | - | - | - | - | `resolution/feed-in-two-way` |
+| `feed-in-ceiling`: A lower price, or none, once the yearly production passes a ceiling in hours at full power | yes | incomplete (booklet) | Not carried: the price depends on the energy already injected in the year (`tiered-pricing`) | UNSUPPORTED | No tier on injected energy, nor a threshold that depends on the installed power. (#240, #241) | - | - | - | - |
 | `indexed-price`: The price follows an index, or a fixed yearly rate, on each anniversary of the contract | yes | incomplete (booklet) | Not carried: a version has calendar dates and absolute prices. Once the index of a year is published, the resulting price is an amount (RFC §9.5), but its date depends on the contract | UNSUPPORTED | No index or yearly rate that changes a price, and no date relative to the contract. (#26, #21) | - | - | - | - |
 | `price-by-request-date`: The price of a contract depends on the quarter of the connection request and on the installed power | yes | incomplete (booklet) | One plan per quarter and power range, once the price itself can be written; the quarter of the request and the power of the installation as OTHER criteria of applicability, since the request is not the subscription (`applicability`) | PARTIAL | The date of the connection request and the installed power are text only. (#138) | - | - | - | `schema/valid/tariff-plan-applicability` |
 | `price-term`: Twenty years, less when the installation is finished late | yes | incomplete (booklet) | Not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract. (#21) | - | - | - | - |
@@ -1219,7 +1218,7 @@ Blockers:
 | `power-exceedance`: A charge per hour spent above the subscribed power, for each time class and month | yes | complete (decision-2025, grids-2026) | Not carried: it depends on measured power (`demand-charges`) | UNSUPPORTED | No charge on measured power. (#88) | - | - | - | - |
 | `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | complete (decision-2025, grids-2026) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
 | `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | complete (decision-2025, grids-2026) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
-| `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | complete (decision-2025, grids-2026) | Not carried; nobody pays it today | UNSUPPORTED | No dimension for injected energy. (#137) | - | - | - | - |
+| `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | complete (decision-2025, grids-2026) | A FEED_IN_ENERGY price of "0" (`feed-in-energy`) | LOSSLESS | - | - | - | - | `resolution/feed-in-zero-and-unknown` |
 | `dated-versions`: One grid per year, in force from 1 August, set by a decision of the regulator | yes | complete (decision-2025, grids-2026) | One version per grid (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
 | `tax-basis`: Amounts exclude tax | yes | incomplete (brochure) | priceBasis TAX_EXCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `tax-breakdown`: A contribution on the fixed part, an excise duty and VAT are added to the network price | no | incomplete (brochure) | Not carried; the plan states that its prices exclude tax (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
@@ -1256,7 +1255,7 @@ Blockers:
 | `reactive-energy`: A charge on reactive energy above a share of the active energy, in some hours and seasons | yes | complete (decision-2025, grids-2026) | Not carried: REACTIVE_ENERGY is a reserved dimension | UNSUPPORTED | No dimension for reactive energy. (#230) | - | - | - | - |
 | `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | complete (decision-2025, grids-2026) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
 | `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | complete (decision-2025, grids-2026) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
-| `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | complete (decision-2025, grids-2026) | Not carried; nobody pays it today | UNSUPPORTED | No dimension for injected energy. (#137) | - | - | - | - |
+| `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | complete (decision-2025, grids-2026) | A FEED_IN_ENERGY price of "0" (`feed-in-energy`) | LOSSLESS | - | - | - | - | `resolution/feed-in-zero-and-unknown` |
 | `dated-versions`: One grid per year, in force from 1 August, set by a decision of the regulator | yes | complete (decision-2025, grids-2026) | One version per grid (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
 | `tax-basis`: Amounts exclude tax | yes | incomplete (brochure) | priceBasis TAX_EXCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `tax-breakdown`: A contribution on the fixed part, an excise duty and VAT are added to the network price | no | incomplete (brochure) | Not carried; the plan states that its prices exclude tax (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |

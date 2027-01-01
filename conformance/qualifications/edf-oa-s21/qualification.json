@@ -57,16 +57,16 @@
             "the prices are published elsewhere, and the booklet does not say whether tax is included",
             "the draft decree pays nothing while the spot price is negative; whether the decree in force does was not checked"
           ],
-          "mapping": "Not carried: FEED_IN_ENERGY is a reserved dimension",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "feed-in-energy",
+          "mapping": "A FEED_IN_ENERGY price, negative because the producer is paid",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No dimension for injected energy and no sign convention.",
-              "issues": [137]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/feed-in-two-way"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "feed-in-ceiling",
@@ -83,8 +83,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tier on injected energy.",
-              "issues": [89, 137]
+              "detail": "No tier on injected energy, nor a threshold that depends on the installed power.",
+              "issues": [240, 241]
             }
           ],
           "cases": []
@@ -174,7 +174,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "OETM prices consumed energy only. Nothing of this contract can be written until injected energy has a dimension."
+      "rationale": "The price per kWh injected resolves. The yearly ceiling, the indexation and the terms that run from each contract are not carried."
     }
   ]
 }

@@ -456,16 +456,16 @@
           "material": false,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried; nobody pays it today",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "feed-in-energy",
+          "mapping": "A FEED_IN_ENERGY price of \"0\"",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No dimension for injected energy.",
-              "issues": [137]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/feed-in-zero-and-unknown"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "dated-versions",
@@ -740,16 +740,16 @@
           "material": false,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried; nobody pays it today",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "feed-in-energy",
+          "mapping": "A FEED_IN_ENERGY price of \"0\"",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No dimension for injected energy.",
-              "issues": [137]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/feed-in-zero-and-unknown"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "dated-versions",

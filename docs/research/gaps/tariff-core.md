@@ -49,8 +49,8 @@ below are relative to that revision.
 
 ## Minor
 
-- **GAP-003, feed-in (missing-pivot-concept):** export usage dropped;
-  `FEED_IN_ENERGY` is only reserved (Annex C).
+- **GAP-003, feed-in (missing-pivot-concept):** closed in `0.1.0-alpha.3`, export
+  usage is a `FEED_IN_ENERGY` price with the same sign (#137).
 - **GAP-004, blocks, dynamic rates, demand, discounts (missing-pivot-concept):**
   blocks and `RateSource` become `price: null`; demand and discounts are dropped
   with findings. Covered by #89, #26, #88, except discounts.

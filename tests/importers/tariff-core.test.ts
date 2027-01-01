@@ -5,6 +5,7 @@ import {
   toConversionReport,
   validatePivotSemantics,
   type ConversionResult,
+  type EnergyDimension,
   type ResolvedScheduleDocument,
   type TariffPlan,
 } from '../../src/index.ts';
@@ -110,13 +111,12 @@ describe('importTariffCorePlan: upstream bill-engine expectations', () => {
     expect(carried.plus(GOLDEN.controlledLoad1).toFixed(6)).toBe(GOLDEN.total);
   });
 
-  test('reports the controlled load and the feed-in tariff as not carried', () => {
+  test('reports the controlled load as not carried', () => {
     const result = importTariffCorePlan(cdrTou());
     expect(result.status).toBe('PARTIAL');
     expect(codes(result)).toEqual([
       'VERSION_ID_DERIVED:ASSUMPTION:/id',
       'OTHER:UNSUPPORTED_FEATURE:/components/4',
-      'NON_ENERGY_DIMENSION:UNSUPPORTED_FEATURE:/components/5',
     ]);
     expect(planOf(result).versions.map((v) => v.id)).toEqual([
       'au:cdr:SYNTHETIC-TOU@EME@2026-10-01',
@@ -654,6 +654,51 @@ describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
   });
 });
 
+describe('importTariffCorePlan: export usage', () => {
+  const exported = (...components: object[]) => ({
+    ...cdrTou(),
+    components: [
+      { kind: 'usage', quantity_unit: 'kWh', period: 'single', rate: '0.30' },
+      ...components.map((c) => ({
+        kind: 'usage',
+        direction: 'export',
+        quantity_unit: 'kWh',
+        period: 'single',
+        ...c,
+      })),
+    ],
+  });
+  const groups = (input: unknown) =>
+    valid(importTariffCorePlan(input)).versions[0]!.componentGroups.map((g) => [
+      g.id,
+      g.composition,
+      g.elements.flatMap((e) => e.priceComponents.map((c) => c.price)),
+    ]);
+
+  test('keeps the sign of the source, and adds only stacked rates', () => {
+    const evening = { schedule: [{ days: 'all', time: ['16:00', '21:00'] }] };
+    expect(
+      groups(
+        exported({ rate: '-0.05' }, { rate: '-0.10', ...evening }, { rate: '0.012', stack: true }),
+      ),
+    ).toEqual([
+      ['energy', 'FIRST_MATCH', ['0.30']],
+      // The scheduled rate goes first, as upstream selects it.
+      ['feed-in', 'FIRST_MATCH', ['-0.10', '-0.05']],
+      ['feed-in-stack', 'SUM', ['0.012']],
+    ]);
+  });
+
+  test('a rate above a free amount is unknown, never the first block', () => {
+    const blocks = { tiers: [{ up_to: '100', rate: '0' }, { rate: '0.012' }], per: 'month' };
+    const input = exported({ blocks });
+    expect(importTariffCorePlan(input).unmappedFeatures.map((f) => f.code)).toEqual([
+      'CONSUMPTION_TIERS',
+    ]);
+    expect(groups(input)[1]).toEqual(['feed-in', 'FIRST_MATCH', [null]]);
+  });
+});
+
 describe('importTariffCorePlan: seasons and public holidays', () => {
   const version = (members: object) => ({ ...history()[1], schedules: {}, ...members });
   const seasons = {
@@ -674,9 +719,11 @@ describe('importTariffCorePlan: seasons and public holidays', () => {
     day: string,
     times: readonly string[],
     calendars = [queensland([])],
+    dimension: EnergyDimension = 'ENERGY',
   ) => {
     const { data } = resolvePlan({
       plan,
+      dimension,
       observations: [],
       publicHolidayCalendars: calendars,
       period: {
@@ -799,6 +846,59 @@ describe('importTariffCorePlan: seasons and public holidays', () => {
     expect(prices(plan, '2026-07-18', at, [])).toEqual(['0.10', '0.10', '0.20']);
   });
 
+  test('feed-in prices follow seasons and holidays as purchase prices do', () => {
+    const exported = { kind: 'usage', direction: 'export' };
+    const result = importTariffCorePlan(
+      version({
+        seasons,
+        holidays: asWeekend,
+        components: [
+          { kind: 'usage', rate: '0.30' },
+          { ...exported, rate: '-0.02' },
+          { ...exported, rate: '-0.03', season: 'summer' },
+          { ...exported, rate: '-0.10', schedule: peak },
+          { ...exported, rate: '-0.12', schedule: peak, season: 'summer' },
+        ],
+      }),
+    );
+    expect(result.status).toBe('LOSSLESS');
+    const plan = valid(result);
+    const group = plan.versions[0]!.componentGroups.find((g) => g.id === 'feed-in')!;
+    expect([...new Set(group.elements.map((e) => e.id.split('-')[1]))]).toEqual([
+      '4',
+      '3',
+      '2',
+      '1',
+    ]);
+    expect(plan.publicHolidayCalendarId).toBe('AU-QLD');
+    const at = ['12:00', '17:00'];
+    const calendars = [queensland(['2026-11-03'])];
+    const feedIn = (day: string, given = calendars) =>
+      prices(plan, day, at, given, 'FEED_IN_ENERGY');
+    expect(feedIn('2026-10-30')).toEqual(['-0.02', '-0.10']);
+    expect(feedIn('2026-11-02')).toEqual(['-0.03', '-0.12']);
+    expect(feedIn('2026-11-03')).toEqual(['-0.03', '-0.03']);
+    expect(feedIn('2026-11-03', [])).toEqual(['-0.03', 'MISSING_PUBLIC_HOLIDAY_CALENDAR']);
+    // The purchase price needs no calendar.
+    expect(prices(plan, '2026-11-03', at, [])).toEqual(['0.30', '0.30']);
+  });
+
+  test('an export window past midnight under holidays is refused as an import one is', () => {
+    const schedule = [{ days: 'weekdays', time: ['22:00', '02:00'] }];
+    const result = importTariffCorePlan(
+      version({
+        holidays: asWeekend,
+        components: [
+          { kind: 'usage', rate: '0.25' },
+          { kind: 'usage', direction: 'export', rate: '-0.10', schedule },
+        ],
+      }),
+    );
+    expect(codes(result)).toEqual([
+      'HOLIDAY_WINDOW_AFTER_MIDNIGHT:UNSUPPORTED_FEATURE:/components/1/schedule',
+    ]);
+  });
+
   test('a Saturday-only price applies on a holiday Sunday', () => {
     const plan = valid(
       importTariffCorePlan(
@@ -899,6 +999,24 @@ describe('importTariffCorePlan: seasons and public holidays', () => {
 });
 
 describe('importTariffCorePlan: network tariffs', () => {
+  test('a missing network tariff leaves the feed-in price unknown too', () => {
+    const input = structuredClone(retail()) as { components: object[] };
+    input.components.push({
+      kind: 'usage',
+      direction: 'export',
+      quantity_unit: 'kWh',
+      period: 'single',
+      rate: '-0.05',
+    });
+    const unknown = valid(importTariffCorePlan(input)).versions[0]!.componentGroups.find(
+      (g) => g.elements[0]!.id === 'network-energy-unknown',
+    );
+    expect(unknown!.elements[0]!.priceComponents).toEqual([
+      { dimension: 'ENERGY', price: null },
+      { dimension: 'FEED_IN_ENERGY', price: null },
+    ]);
+  });
+
   const retail = () => fixture('network-pass-through.synthetic-retail.json');
   const network = () => fixture('network-tariff.synthetic-tou1.json') as unknown[];
 

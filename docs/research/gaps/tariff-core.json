@@ -30,7 +30,7 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/docs/schema.md#L153-L154 and #L183",
     "minimalExample": "fixtures/sources/tariff-core/plan-version.synthetic-cdr-tou.json (component 5)",
     "expectedSemantics": "A price per kWh exported; credits are negative rates.",
-    "currentOetm": "FEED_IN_ENERGY is only registered (Annex C). Dropped with NON_ENERGY_DIMENSION, UNSUPPORTED_FEATURE.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#137): export usage is a FEED_IN_ENERGY price with the same sign (§4.7, §9.4).",
     "proposedSpecChange": "Promote FEED_IN_ENERGY from Annex C, with the sign convention stated (amount paid by the consumer).",
     "impact": "None on existing importers; exporters ignore it.",
     "severity": "minor"

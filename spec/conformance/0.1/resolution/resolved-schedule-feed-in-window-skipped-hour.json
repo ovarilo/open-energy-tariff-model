@@ -1,0 +1,32 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "feed-in-window-skipped-hour",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-03-29",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "0.2500",
+      "versionId": "feed-in-window-skipped-hour@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "consumption",
+          "elementId": "all-day",
+          "price": "0.2500"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["feed-in-window-skipped-hour@2026-01-01"],
+  "subscriptions": [],
+  "gaps": []
+}

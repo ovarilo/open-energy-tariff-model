@@ -424,6 +424,34 @@
       }
     },
     {
+      "id": "export/feed-in-schedule",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["feed-in-energy", "source-refusal"],
+      "specSections": ["7.5", "13"],
+      "description": "A schedule of feed-in prices is refused (ETP-SEM-045): OCPI prices consumed energy only, and a feed-in price is not a purchase price.",
+      "input": {
+        "document": "schedules/feed-in.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "SCHEDULE_DIMENSION_MISMATCH",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/dimension"
+          }
+        ]
+      }
+    },
+    {
       "id": "round-trip/semantic/flat",
       "kind": "round-trip",
       "category": "round-trip",

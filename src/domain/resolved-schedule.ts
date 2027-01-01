@@ -10,7 +10,7 @@ import type { ConditionalCredit, ProrationPolicy, SubscriptionPeriod } from './t
 /**
  * Resolved schedule of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/resolved-schedule.schema.json`, specification §7.5):
- * energy prices and subscription charges of a plan over a bounded period,
+ * prices of the energy consumed, or injected, and subscription charges of a plan over a bounded period,
  * with every span that could not be resolved. `resolvePlan` emits it; the exporters' `ResolvedSchedule`
  * reuses its interval type.
  */
@@ -35,6 +35,12 @@ export interface ResolvedScheduleDocument {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /**
+   * `FEED_IN_ENERGY` when the prices are those of energy injected into the
+   * grid; absent when they are those of energy consumed (§7.5). A consumer
+   * never reads one as the other (ETP-SEM-045).
+   */
+  readonly dimension?: 'FEED_IN_ENERGY';
   /** Requested period as zoned date-times, half-open. */
   readonly period: { readonly start: string; readonly end: string };
   /** Priced intervals, ordered by start, each within one local date. */
@@ -58,7 +64,7 @@ export interface ScheduleInterval {
   /** Zoned date-times, `2026-08-01T06:00:00+02:00[Europe/Paris]`. */
   readonly start: string;
   readonly end: string;
-  /** Energy price per kWh, summed over the component groups. */
+  /** Price per kWh of the schedule's dimension, summed over the component groups. */
   readonly pricePerKwh: DecimalString;
   readonly versionId: string;
   /** One entry per matching element, groups in document order. */
