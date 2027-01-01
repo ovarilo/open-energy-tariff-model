@@ -1,0 +1,19 @@
+[
+  {
+    "start": "2026-03-02T00:00:00Z",
+    "end": "2026-03-02T01:00:00Z",
+    "retainedSourceId": "synthetic-mirror/v1",
+    "statements": [
+      {
+        "sourceId": "synthetic-mirror/v1",
+        "snapshotId": "ca0e2213744d1211130e63aa23e8e70c41e1bec28cc4181f708305cb5cb029da",
+        "value": "0.10"
+      },
+      {
+        "sourceId": "synthetic-exchange/v1",
+        "snapshotId": "f390283d6ed5baeaf9c4b7cb94b89c9794e85c5eba139d795ac2fc4493acbf7d",
+        "value": "0.00"
+      }
+    ]
+  }
+]

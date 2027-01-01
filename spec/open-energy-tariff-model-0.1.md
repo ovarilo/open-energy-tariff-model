@@ -1312,8 +1312,8 @@ MUST tell these apart:
   an earlier forecast is retained in its place: the price is withdrawn, and the
   forecast does not replace it as a published price.
 
-OETM 0.1 does not yet say how the snapshots of several sources combine; a
-consumer MUST NOT combine them silently.
+Snapshots of several sources are combined as Section 6.5.6 says, never as if
+they came from one.
 
 #### 6.5.5 Views
 
@@ -1361,6 +1361,56 @@ its interval. It is computed, not stored.
 A flag on a price is not a substitute for the confirmed-only view: some readers
 ignore it and pick the cheapest hour, forecast or not. A producer that serves
 such a reader gives it a schedule resolved from the confirmed-only view.
+
+#### 6.5.6 Several sources
+
+A consumer may read one index from several sources, for instance to go on when
+one of them is down. It then ranks the sources it accepts, by `source.id`, and
+states what it does with conflicts. The ranking and that policy are its own:
+neither a plan nor a snapshot carries them, and a schedule resolved with them
+records them (Section 7.5). A snapshot whose source is not ranked MUST be
+refused, not ignored (ETP-SEM-063).
+
+All snapshots MUST state the same `index` (ETP-SEM-060). So a price for a country
+never fills the gaps of a bidding zone, nor does an hourly average fill those of
+a product sold by quarter of an hour: each is another index.
+
+Each source is first read on its own (Section 6.5.4). At every instant the
+consumer then retains the first of these that exists, in ranking order:
+
+1. a published price, `CONFIRMED` or `PROVISIONAL`;
+2. a `FORECAST`, which remains a `FORECAST`;
+3. an `UNKNOWN` statement.
+
+The result has the fields of Section 6.5.4, so that each interval names the
+source and the snapshot it comes from. Four rules complete the ranking:
+
+- **Order of arrival.** It plays no part. A preferred source that answers late
+  takes its rank back, and only its rank; a replay still reads what was known at
+  the instant replayed.
+- **Withdrawal.** When a source that had published a price now states `UNKNOWN`,
+  the price is withdrawn. A consumer MUST NOT take a published price from a
+  source ranked after it, nor from any `MIRROR` when the source that withdrew it
+  is `AUTHORITATIVE`. An interval that was `UNKNOWN` from the start is not
+  withdrawn: the next source is read.
+- **Expiry.** When the consumer gives the instant replayed, a price that is stale
+  at that instant because its snapshot has expired (Section 6.5.5), even
+  `CONFIRMED`, comes after the others of its kind. A published price still comes
+  before a forecast.
+- **Conflict.** Sources conflict where the price retained is `CONFIRMED` and
+  another source confirms a numerically different one, unless a withdrawal sets
+  it aside. Where only `MIRROR` sources differ from a retained `AUTHORITATIVE` price, that
+  price is used. Otherwise the interval has no price, unless the consumer has
+  chosen beforehand to follow its ranking. In every case the consumer MUST report
+  the interval with each price and its source; it MUST NOT choose silently, nor
+  average the prices.
+
+Different forecasts are not a conflict, nor is a `PROVISIONAL` price that differs
+from a `CONFIRMED` one.
+
+A source that gives no answer, because it is down or refuses the credentials,
+gives no snapshot: the failure is not an observation, and MUST NOT be written as
+an `UNKNOWN` price.
 
 ### 6.6 Coverage of price observations
 
@@ -1698,7 +1748,18 @@ takes them through the same view: `priceIndexView` gives its `name`, `CONFIRMED_
 the `maxForecastAgeSeconds` of a planning view that limits the age of forecasts. It is present
 exactly when `priceIndexSnapshotIds` is. A schedule of the planning view has `pricesUsedAt`
 (ETP-SEM-079), and only such a schedule has a `priceStatus`, on an interval or a subscription:
-an estimate always comes with the view, the instant and the snapshots that gave it. `priceIndexView` and
+an estimate always comes with the view, the instant and the snapshots that gave it.
+
+When the caller ranks several sources (Section 6.5.6), `priceIndexSources` gives the
+`ranking`, one for all the indexes, and the policy `onConflict`: `EXCLUDE`, which gives no price
+where sources confirm different ones, or `PREFER_RANK`. `priceIndexConflicts` then lists the
+intervals of the period for which they do, as
+`{ indexId, start, end, retainedSourceId, statements }`, by index then `start`, with every price
+confirmed as `{ sourceId, snapshotId, value }`. `retainedSourceId` is absent where no price was
+retained, which leaves a gap. The list is absent when the sources agree. A consumer that bills
+decides whether a disputed price suits it; the schedule does not hide the dispute.
+
+`priceIndexView` and
 `priceIndexSnapshotIds` are absent when no plan has a `priceFormula`;
 `priceIndexSnapshotIds` is `[]` when no snapshot was given (ETP-SEM-078).
 
@@ -2337,6 +2398,7 @@ marked withdrawn.
 | ETP-SEM-060 | PRICE_INDEX_MISMATCH               | price index snapshots combined     | use      |
 | ETP-SEM-061 | SIMULTANEOUS_PRICE_STATEMENTS      | price index snapshots combined     | use      |
 | ETP-SEM-062 | ESTIMATED_PRICE                    | resolved schedule                  | use      |
+| ETP-SEM-063 | UNRANKED_PRICE_SOURCE              | price index snapshots combined     | use      |
 | ETP-SEM-070 | EMPTY_PRICE_OBSERVATION            | price index snapshot               | document |
 | ETP-SEM-071 | PRICE_OBSERVATIONS_OVERLAP         | price index snapshot               | document |
 | ETP-SEM-072 | INCOMPLETE_PRICE_MEAN              | price index snapshots              | use      |
@@ -2539,6 +2601,10 @@ marked withdrawn.
   as a tariff whose prices are final, MUST refuse a schedule in which an
   interval or a subscription has a `priceStatus`. It MUST NOT drop the status, nor export
   the rest alone. Reported at the first such `priceStatus`, intervals first.
+- **ETP-SEM-063 UNRANKED_PRICE_SOURCE.** When price index snapshots of several
+  sources are combined (Section 6.5.6), the consumer MUST have ranked the
+  `source.id` of each. It refuses the snapshots otherwise. Reported at the
+  `/source/id` that is not ranked.
 - **ETP-SEM-070 EMPTY_PRICE_OBSERVATION.** In a price index snapshot, the `start`
   of every observation MUST be earlier than its `end`, as instants. Reported at the
   observation.
@@ -2569,7 +2635,7 @@ marked withdrawn.
   consumer refuses the request otherwise (Section 4.7.3). Reported at the member of the
   snapshot's `/index` that differs.
 - **ETP-SEM-078 UNLISTED_PRICE_INDEX_SNAPSHOT.** In a resolved schedule, every
-  `snapshotId` of an `indexValues` MUST be in `priceIndexSnapshotIds`, which MUST be
+  `snapshotId` of an `indexValues` or of a `priceIndexConflicts` MUST be in `priceIndexSnapshotIds`, which MUST be
   present when a gap has the reason `MISSING_INDEX_VALUE`. Reported at the `snapshotId`,
   or at the gap.
 - **ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT.** A consumer MUST NOT price a plan with an

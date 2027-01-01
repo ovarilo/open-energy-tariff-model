@@ -128,6 +128,32 @@ export interface SelectedPrice {
   readonly snapshotId: string;
 }
 
+/** What to do where two sources confirm different prices (§6.5.6). */
+export const PRICE_CONFLICT_POLICIES = ['EXCLUDE', 'PREFER_RANK'] as const;
+export type PriceConflictPolicy = (typeof PRICE_CONFLICT_POLICIES)[number];
+
+/** How a consumer reads an index from several sources (§6.5.6). */
+export interface PriceSourceRanking {
+  /** `source.id` of every source accepted, the preferred one first. */
+  readonly ranking: readonly string[];
+  /** Always stated by the caller: there is no default. */
+  readonly onConflict: PriceConflictPolicy;
+}
+
+/** An interval for which sources confirm different prices. */
+export interface PriceConflict {
+  readonly start: string;
+  readonly end: string;
+  /** The source whose price is retained all the same; absent when the interval has none. */
+  readonly retainedSourceId?: string;
+  /** In ranking order. */
+  readonly statements: readonly {
+    readonly sourceId: string;
+    readonly snapshotId: string;
+    readonly value: DecimalString;
+  }[];
+}
+
 /** What a reader wants of retained prices (§6.5.5). */
 export type PriceViewChoice =
   | { readonly name: 'CONFIRMED_ONLY' }

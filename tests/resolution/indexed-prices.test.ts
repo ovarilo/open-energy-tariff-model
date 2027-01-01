@@ -7,6 +7,8 @@ import {
   type PriceIndexObservation,
   exportOcpiTariff221,
   type PriceIndexSnapshot,
+  combinePriceSources,
+  type PriceSourceRanking,
   type PriceViewChoice,
   priceIndexSnapshotHash,
   resolvePlan,
@@ -14,6 +16,7 @@ import {
   type TariffPlan,
   validatePivotDocument,
   validatePivotSemantics,
+  viewPriceObservations,
 } from '../../src/index.ts';
 import { evccForecast } from '../../scripts/evcc/rates.ts';
 
@@ -369,6 +372,77 @@ describe('the view of the index values (§6.5.5)', () => {
   });
 });
 
+describe('several sources of an index (§6.5.6)', () => {
+  const p = plan([energy(formula('spot'))]);
+  const from = (id: string, value: string, retrievedAt = '2026-01-01T00:00:00Z') => ({
+    ...all(value),
+    source: { ...all(value).source, id },
+    retrievedAt,
+  });
+  const ranked = (
+    snapshots: readonly PriceIndexSnapshot[],
+    priceIndexSources: PriceSourceRanking,
+    pricesUsedAt?: string,
+  ) =>
+    resolvePlan({
+      plan: p,
+      observations: [],
+      priceIndexSnapshots: snapshots,
+      priceIndexSources,
+      ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
+      period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+    });
+  const both = { ranking: ['a', 'b'], onConflict: 'EXCLUDE' } as const;
+
+  test('a conflict is clipped to the period, and one outside it is not reported', () => {
+    const long = (id: string, value: string, start: string, end: string) => ({
+      ...from(id, value),
+      observations: snapshot('spot', 'MWH', [[start, end, value]]).observations,
+    });
+    const [before, after] = ['2026-05-30T00:00:00Z', '2026-06-05T00:00:00Z'];
+    const { data } = ranked([long('a', '1', before, after), long('b', '2', before, after)], both);
+    expect(data?.priceIndexConflicts).toMatchObject([
+      { indexId: 'spot', start: '2026-05-31T22:00:00Z', end: '2026-06-01T22:00:00Z' },
+    ]);
+    const past = [before, '2026-05-31T22:00:00Z'] as const;
+    const outside = ranked([long('a', '1', ...past), long('b', '2', ...past)], both).data;
+    expect(outside).not.toHaveProperty('priceIndexConflicts');
+    expect(outside?.priceIndexSources).toEqual(both);
+  });
+
+  test('a source that answers after the instant neither conflicts nor is listed', () => {
+    const late = from('b', '2', '2026-06-01T09:00:00Z');
+    const { data } = ranked([from('a', '1'), late], both, '2026-06-01T08:00:00Z');
+    expect(data?.priceIndexSnapshotIds).toHaveLength(1);
+    expect(data).not.toHaveProperty('priceIndexConflicts');
+  });
+
+  test.each([
+    { ranking: ['a', 'b'] },
+    { ranking: ['a', 'b'], onConflict: 'PREFER-RANK' },
+    { ranking: ['a', 'a', 'b'], onConflict: 'EXCLUDE' },
+    { ranking: [], onConflict: 'EXCLUDE' },
+    { ranking: 'ab', onConflict: 'EXCLUDE' },
+  ])('refuses %j, here and in the functions that combine', (untyped) => {
+    const sources = untyped as unknown as PriceSourceRanking;
+    const snapshots = [from('a', '1')];
+    expect(ranked(snapshots, sources).data).toBeUndefined();
+    expect(() => combinePriceSources(snapshots, sources)).toThrow(RangeError);
+    const view = { name: 'PLANNING', at: '2026-06-01T08:00:00Z' } as const;
+    expect(() => viewPriceObservations(snapshots, view, sources)).toThrow(RangeError);
+  });
+
+  test('ETP-SEM-078: a conflict names listed snapshots only', () => {
+    const schedule = ranked([from('a', '1'), from('b', '2')], both).data!;
+    const findings = validatePivotSemantics(
+      { schedule: { ...schedule, priceIndexSnapshotIds: [] } },
+      { implementedSpecVersion: SPEC_VERSION, implementedExtensions: [] },
+    );
+    expect(findings.map((f) => f.code)).toContain('ETP-SEM-078');
+    expect(validatePivotDocument('resolved-schedule', schedule)).toMatchObject({ ok: true });
+  });
+});
+
 describe('a schedule names every snapshot it was resolved from (§7.5)', () => {
   /** Resolves again with the snapshots that the schedule names, and no other. */
   const replayed = (p: TariffPlan, archive: readonly PriceIndexSnapshot[]) => {
@@ -503,7 +577,11 @@ describe('refusals', () => {
   });
 
   test.each([
-    ['two sources', { source: { ...all('1').source, id: 'mirror' } }, /several sources: mirror, s/],
+    [
+      'two sources',
+      { source: { ...all('1').source, id: 'mirror' } },
+      /^ETP-SEM-063 .*several sources.*: mirror, s/,
+    ],
     ['two definitions', { index: { ...all('1').index, market: 'X' } }, /^ETP-SEM-060/],
     ['two values retrieved at once', { observations: all('2').observations }, /^ETP-SEM-061/],
   ])('snapshots of %s', (_, change, expected) => {
