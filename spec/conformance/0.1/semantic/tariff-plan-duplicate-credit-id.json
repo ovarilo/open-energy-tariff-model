@@ -1,0 +1,181 @@
+{
+  "specVersion": "0.1",
+  "id": "conditional-credits",
+  "name": "conditional-credits",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conditional-credits@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-08-02"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "first-year",
+          "amount": "50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START",
+          "conditions": [
+            {
+              "type": "MINIMUM_CONSUMPTION",
+              "energyKwh": "1000",
+              "period": "YEAR",
+              "description": "At least 1,000 kWh in each year of supply."
+            },
+            {
+              "type": "OTHER",
+              "description": "No unpaid bill when the credit is due."
+            }
+          ]
+        },
+        {
+          "id": "first-year",
+          "amount": "50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P24M",
+          "conditions": [
+            {
+              "type": "MINIMUM_CONSUMPTION",
+              "energyKwh": "1000",
+              "period": "YEAR"
+            },
+            {
+              "type": "OTHER",
+              "description": "No unpaid bill when the credit is due."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conditional-credits@2026-08-02",
+      "effective": {
+        "from": "2026-08-02",
+        "to": "2026-08-03"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2100"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.60",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "first-year",
+          "amount": "60.50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M"
+        }
+      ]
+    },
+    {
+      "id": "conditional-credits@2026-08-03",
+      "effective": {
+        "from": "2026-08-03"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.80",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "conditional-credits",
+    "licence": "CC0-1.0"
+  }
+}

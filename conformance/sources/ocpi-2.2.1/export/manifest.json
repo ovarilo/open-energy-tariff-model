@@ -31,6 +31,35 @@
       }
     },
     {
+      "id": "export/conditional-credit",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["conditional-credits", "conversion-report", "finding-categories"],
+      "specSections": ["4.9", "7.5", "12.3"],
+      "description": "OCPI 2.2.1 has no credit: each one is a loss with its own path, and the tariff is the one without it, at full price.",
+      "input": {
+        "document": "schedules/conditional-credit.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "CONDITIONAL_CREDIT",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/conditionalCredits/0"
+          }
+        ],
+        "output": "expected/flat.json"
+      }
+    },
+    {
       "id": "export/subscription",
       "kind": "conversion",
       "category": "format-conversion",
