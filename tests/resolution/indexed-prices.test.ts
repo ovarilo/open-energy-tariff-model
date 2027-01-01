@@ -1,0 +1,492 @@
+import { describe, expect, test } from 'vite-plus/test';
+import {
+  type EnergyDimension,
+  type PriceBasis,
+  type PriceComponent,
+  type PriceFormula,
+  type PriceIndexObservation,
+  type PriceIndexSnapshot,
+  priceIndexSnapshotHash,
+  resolvePlan,
+  SPEC_VERSION,
+  type TariffPlan,
+  validatePivotDocument,
+  validatePivotSemantics,
+} from '../../src/index.ts';
+
+/** Synthetic indexes and values throughout: none is a published price. */
+type Value = readonly [start: string, end: string, value: string | null, status?: 'PROVISIONAL'];
+
+const snapshot = (
+  id: string,
+  unit: PriceIndexSnapshot['index']['unit'],
+  values: readonly Value[],
+  index: { currency?: string; priceBasis?: PriceBasis } = {},
+): PriceIndexSnapshot => ({
+  specVersion: SPEC_VERSION,
+  index: { id, currency: 'EUR', unit, priceBasis: 'TAX_EXCLUDED', ...index },
+  source: {
+    id: 'synthetic',
+    authority: 'AUTHORITATIVE',
+    licence: 'CC0-1.0',
+    attribution: 'Synthetic',
+  },
+  retrievedAt: '2026-01-01T00:00:00Z',
+  observations: values.map(
+    ([start, end, value, status = 'CONFIRMED' as const]): PriceIndexObservation =>
+      value === null ? { start, end, status: 'UNKNOWN', value } : { start, end, status, value },
+  ),
+  findings: [],
+});
+
+const plan = (
+  components: readonly PriceComponent[],
+  { priceBasis = 'TAX_EXCLUDED' }: { priceBasis?: PriceBasis } = {},
+): TariffPlan => ({
+  specVersion: SPEC_VERSION,
+  id: 'synthetic',
+  name: 'Synthetic',
+  currency: 'EUR',
+  timeZone: 'Europe/Paris',
+  priceBasis,
+  calendarReferences: [],
+  versions: [
+    {
+      id: 'v1',
+      effective: { from: '2026-01-01' },
+      componentGroups: components.map((component, i) => ({
+        id: `g${i}`,
+        composition: 'EXCLUSIVE',
+        elements: [{ id: `e${i}`, priceComponents: [component] }],
+      })),
+    },
+  ],
+  provenance: { format: 'synthetic', sourceId: 'synthetic', licence: 'CC0-1.0' },
+});
+
+const formula = (indexId: string, factor = '1', constant = '0'): PriceFormula => ({
+  constant,
+  terms: [{ indexId, factor }],
+});
+const energy = (priceFormula: PriceFormula): PriceComponent => ({
+  dimension: 'ENERGY',
+  priceFormula,
+});
+
+const resolve = (
+  p: TariffPlan,
+  priceIndexSnapshots: readonly PriceIndexSnapshot[],
+  [fromTariffDay, toTariffDay] = ['2026-06-01', '2026-06-02'],
+  dimension: EnergyDimension = 'ENERGY',
+) => {
+  const result = resolvePlan({
+    plan: p,
+    observations: [],
+    priceIndexSnapshots,
+    period: { fromTariffDay, toTariffDay },
+    dimension,
+  });
+  if (result.data !== undefined) {
+    const schedule = result.data;
+    expect(validatePivotDocument('resolved-schedule', schedule)).toMatchObject({ ok: true });
+    expect(
+      validatePivotSemantics(
+        { schedule },
+        { implementedSpecVersion: SPEC_VERSION, implementedExtensions: [] },
+      ),
+    ).toEqual([]);
+  }
+  return result;
+};
+
+const DAY = ['2026-06-01T00:00:00+02:00', '2026-06-02T00:00:00+02:00'] as const;
+const NOON = '2026-06-01T12:00:00+02:00';
+const all = (value: string, unit: 'KWH' | 'MWH' = 'MWH') =>
+  snapshot('spot', unit, [[...DAY, value]]);
+
+describe('the price of a formula (§4.7.3)', () => {
+  test.each([
+    ['constant and factor, per MWh', formula('spot', '1.02', '0.01'), '85.40', '0.0971080'],
+    ['a negative index', formula('spot', '1', '0.015'), '-20', '-0.005'],
+    ['a zero index', formula('spot', '1.02', '0.01'), '0', '0.01000'],
+    ['a percentage off', formula('spot', '0.89'), '100', '0.08900'],
+    ['under its minimum', { ...formula('spot'), minimum: '0.00' }, '-50', '0.00'],
+    ['over its maximum', { ...formula('spot', '2.00', '0.12'), maximum: '0.95' }, '500', '0.95'],
+    ['exactly its maximum', { ...formula('spot'), maximum: '0.10' }, '100', '0.100'],
+  ])('%s', (_, priceFormula, value, expected) => {
+    const { status, data } = resolve(plan([energy(priceFormula)]), [all(value)]);
+    expect(status).toBe('LOSSLESS');
+    expect(data?.intervals.map((i) => i.pricePerKwh)).toEqual([expected]);
+  });
+
+  test('an index per kWh is read as it is', () => {
+    const { data } = resolve(plan([energy(formula('spot', '1', '-0.0117'))]), [
+      all('0.1500', 'KWH'),
+    ]);
+    expect(data?.intervals[0]?.pricePerKwh).toBe('0.1383');
+  });
+
+  test('adds several indexes, cut at the values of each, beside a fixed price', () => {
+    const two = {
+      constant: '0',
+      terms: [
+        { indexId: 'spot', factor: '1' },
+        { indexId: 'month', factor: '0.5' },
+      ],
+    };
+    const snapshots = [
+      snapshot('spot', 'MWH', [
+        [DAY[0], NOON, '10'],
+        [NOON, DAY[1], '20'],
+      ]),
+      snapshot('month', 'KWH', [['2026-06-01T00:00:00+02:00', '2026-07-01T00:00:00+02:00', '0.2']]),
+    ];
+    const { data } = resolve(
+      plan([energy(two), { dimension: 'ENERGY', price: '0.05' }]),
+      snapshots,
+    );
+    expect(data?.intervals.map((i) => [i.startTime, i.endTime, i.pricePerKwh])).toEqual([
+      ['00:00', '12:00', '0.160'],
+      ['12:00', '24:00', '0.170'],
+    ]);
+    const [indexed, fixed] = data!.intervals[0]!.contributions;
+    expect(indexed?.indexValues).toMatchObject([
+      { indexId: 'spot', value: '10' },
+      { indexId: 'month', value: '0.2' },
+    ]);
+    expect(fixed).not.toHaveProperty('indexValues');
+  });
+
+  test('a remuneration is the formula with its sign changed', () => {
+    const component: PriceComponent = {
+      dimension: 'FEED_IN_ENERGY',
+      priceFormula: formula('spot', '-1', '0.01188'),
+    };
+    const { data } = resolve(plan([component]), [all('100')], undefined, 'FEED_IN_ENERGY');
+    expect(data?.intervals[0]?.pricePerKwh).toBe('-0.08812');
+  });
+});
+
+describe('values an index does not have (§7.3)', () => {
+  const indexed = plan([energy({ ...formula('spot', '1', '0.01'), maximum: '0.5' })]);
+
+  test.each([
+    ['no snapshot', []],
+    ['another index', [snapshot('other', 'MWH', [[...DAY, '10']])]],
+    ['an unknown value', [snapshot('spot', 'MWH', [[...DAY, null]])]],
+    ['a provisional value', [snapshot('spot', 'MWH', [[...DAY, '10', 'PROVISIONAL']])]],
+    [
+      'an earlier value only',
+      [snapshot('spot', 'MWH', [['2026-05-31T00:00:00+02:00', DAY[0], '1']])],
+    ],
+  ])('%s is one gap over the day', (_, snapshots) => {
+    const { status, data } = resolve(indexed, snapshots);
+    expect(status).toBe('UNSUPPORTED');
+    expect(data?.intervals).toEqual([]);
+    expect(data?.gaps.map((g) => g.reason)).toEqual(['MISSING_INDEX_VALUE']);
+  });
+
+  test('a missing hour is a gap of that hour', () => {
+    const { data } = resolve(indexed, [
+      snapshot('spot', 'MWH', [
+        [DAY[0], NOON, '10'],
+        ['2026-06-01T13:00:00+02:00', DAY[1], '10'],
+      ]),
+    ]);
+    expect(data?.gaps).toMatchObject([
+      {
+        start: '2026-06-01T12:00:00+02:00[Europe/Paris]',
+        end: '2026-06-01T13:00:00+02:00[Europe/Paris]',
+      },
+    ]);
+  });
+});
+
+test('a corrected value gives another schedule, and the snapshots of then the first one again', () => {
+  const p = plan([energy(formula('spot'))]);
+  const first = all('10');
+  const corrected = { ...all('12'), retrievedAt: '2026-06-02T08:00:00Z' };
+  const price = (snapshots: readonly PriceIndexSnapshot[]) =>
+    resolve(p, snapshots).data?.intervals.map((i) => i.pricePerKwh);
+  expect(price([corrected, first])).toEqual(['0.012']);
+  expect(resolve(p, [first])).toEqual(resolve(p, [first]));
+  expect(price([first])).toEqual(['0.010']);
+});
+
+describe('values are used at a stated instant (§4.7.3)', () => {
+  const p = plan([energy(formula('spot'))]);
+  const expiring: PriceIndexSnapshot = { ...all('10'), expiresAt: '2026-06-01T08:00:00Z' };
+  const resolvedAt = (pricesUsedAt: string, ...snapshots: readonly PriceIndexSnapshot[]) =>
+    resolvePlan({
+      plan: p,
+      observations: [],
+      priceIndexSnapshots: snapshots,
+      pricesUsedAt,
+      period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+    });
+
+  test('a confirmed price that has expired is not a current price', () => {
+    expect(resolvedAt('2026-06-01T08:00:00Z', expiring).data?.gaps).toEqual([]);
+    const stale = resolvedAt('2026-06-01T08:00:01Z', expiring).data;
+    expect(stale?.intervals).toEqual([]);
+    expect(stale?.gaps.map((g) => g.reason)).toEqual(['MISSING_INDEX_VALUE']);
+  });
+
+  test('it remains the price of a time already ended', () => {
+    const { data } = resolvedAt('2026-06-05T00:00:00+02:00', expiring);
+    expect(data?.gaps).toEqual([]);
+    expect(data?.pricesUsedAt).toBe('2026-06-04T22:00:00Z');
+  });
+
+  test('a snapshot retrieved later is not known yet', () => {
+    const later = { ...all('20'), retrievedAt: '2026-06-01T07:00:00Z' };
+    const before = resolvedAt('2026-06-01T06:59:59Z', expiring, later);
+    expect(before.data?.priceIndexSnapshotIds).toEqual([priceIndexSnapshotHash(expiring)]);
+    expect(before).toEqual(resolvedAt('2026-06-01T06:59:59Z', expiring));
+  });
+
+  test('ETP-SEM-079: a price that expires is refused without the instant', () => {
+    const { data, warnings } = resolve(p, [expiring]);
+    expect(data).toBeUndefined();
+    expect(warnings[0]).toMatch(/^ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT: /);
+  });
+
+  test('an instant that cannot be read is refused', () => {
+    expect(resolvedAt('tomorrow', expiring).data).toBeUndefined();
+  });
+});
+
+describe('a schedule names every snapshot it was resolved from (§7.5)', () => {
+  /** Resolves again with the snapshots that the schedule names, and no other. */
+  const replayed = (p: TariffPlan, archive: readonly PriceIndexSnapshot[]) => {
+    const first = resolve(p, archive);
+    const named = archive.filter((s) =>
+      first.data?.priceIndexSnapshotIds?.includes(priceIndexSnapshotHash(s)),
+    );
+    return { first, named, again: resolve(p, named) };
+  };
+  const withdrawn = (s: PriceIndexSnapshot): PriceIndexSnapshot => ({
+    ...s,
+    retrievedAt: '2026-06-01T09:00:00Z',
+    observations: [{ start: NOON, end: DAY[1], status: 'UNKNOWN', value: null }],
+  });
+
+  test('a withdrawn price stays a gap', () => {
+    const archive = [all('10'), withdrawn(all('10')), snapshot('other', 'MWH', [[...DAY, '1']])];
+    const { first, named, again } = replayed(plan([energy(formula('spot'))]), archive);
+    expect(first.data?.intervals.map((i) => i.endTime)).toEqual(['12:00']);
+    expect(first.data?.gaps.map((g) => g.reason)).toEqual(['MISSING_INDEX_VALUE']);
+    expect(named).toEqual(archive.slice(0, 2));
+    expect(again).toEqual(first);
+  });
+
+  test('a withdrawn subscription stays unknown', () => {
+    const fee = snapshot('fee', 'MONTH', [[...DAY, '10']]);
+    const p = plan([
+      { dimension: 'ENERGY', price: '0.2' },
+      { dimension: 'SUBSCRIPTION', period: 'MONTH', priceFormula: formula('fee') },
+    ]);
+    const { first, again } = replayed(p, [fee, withdrawn(fee)]);
+    expect(first.data?.subscriptions.map((s) => s.price)).toEqual(['10', null]);
+    expect(again).toEqual(first);
+  });
+
+  test('none is named without an index, and an empty list says that none was given', () => {
+    const fixed = resolve(plan([{ dimension: 'ENERGY', price: '0.2' }]), [all('1')]);
+    expect(fixed.data).not.toHaveProperty('priceIndexSnapshotIds');
+    expect(resolve(plan([energy(formula('spot'))]), []).data?.priceIndexSnapshotIds).toEqual([]);
+  });
+});
+
+describe('days of a clock change (§7.1)', () => {
+  const quarters = (from: string, to: string): Value[] => {
+    const end = Temporal.Instant.from(to);
+    const values: Value[] = [];
+    for (let t = Temporal.Instant.from(from), i = 0; Temporal.Instant.compare(t, end) < 0; i++) {
+      const next = t.add({ minutes: 15 });
+      values.push([t.toString(), next.toString(), String(i)]);
+      t = next;
+    }
+    return values;
+  };
+
+  test.each([
+    ['autumn', '2026-10-25', '2026-10-26', '2026-10-24T22:00:00Z', '2026-10-25T23:00:00Z', 100],
+    ['spring', '2026-03-29', '2026-03-30', '2026-03-28T23:00:00Z', '2026-03-29T22:00:00Z', 92],
+  ])('%s prices every quarter of an hour', (_, day, next, from, to, count) => {
+    const { status, data } = resolve(
+      plan([energy(formula('spot'))]),
+      [snapshot('spot', 'MWH', quarters(from, to))],
+      [day, next],
+    );
+    expect(status).toBe('LOSSLESS');
+    expect(data?.intervals).toHaveLength(count);
+  });
+
+  test('the quarter before the clock goes back ends at the time it would have read', () => {
+    const { data } = resolve(
+      plan([energy(formula('spot'))]),
+      [snapshot('spot', 'MWH', quarters('2026-10-24T22:00:00Z', '2026-10-25T23:00:00Z'))],
+      ['2026-10-25', '2026-10-26'],
+    );
+    expect(data?.intervals[11]).toMatchObject({
+      startTime: '02:45',
+      endTime: '03:00',
+      start: '2026-10-25T02:45:00+02:00[Europe/Paris]',
+      end: '2026-10-25T02:00:00+01:00[Europe/Paris]',
+    });
+  });
+});
+
+describe('an indexed subscription (§7.5)', () => {
+  const indexed = plan([
+    { dimension: 'ENERGY', price: '0.2' },
+    { dimension: 'SUBSCRIPTION', period: 'MONTH', priceFormula: formula('fee', '1', '1') },
+  ]);
+  const august = '2026-08-01T00:00:00+02:00';
+  const values: Value[] = [
+    ['2026-02-01T00:00:00+01:00', august, '12.50'],
+    [august, '2027-02-01T00:00:00+01:00', '13'],
+  ];
+
+  test('one charge per value, which energy does not see', () => {
+    const { status, data } = resolve(
+      indexed,
+      [snapshot('fee', 'MONTH', values)],
+      ['2026-07-31', '2026-08-02'],
+    );
+    expect(status).toBe('LOSSLESS');
+    expect(data?.subscriptions).toMatchObject([
+      { price: '13.50', end: '2026-08-01T00:00:00+02:00[Europe/Paris]' },
+      { price: '14', start: '2026-08-01T00:00:00+02:00[Europe/Paris]' },
+    ]);
+  });
+
+  test('a span without a value has an unknown price and is reported', () => {
+    const { status, data, unmappedFeatures } = resolve(
+      indexed,
+      [snapshot('fee', 'MONTH', values.slice(0, 1))],
+      ['2026-07-31', '2026-08-02'],
+    );
+    expect(status).toBe('PARTIAL');
+    expect(data?.subscriptions.map((s) => s.price)).toEqual(['13.50', null]);
+    expect(unmappedFeatures).toMatchObject([
+      { code: 'UNKNOWN_SUBSCRIPTION_PRICE', path: '/subscriptions/1' },
+    ]);
+  });
+});
+
+describe('refusals', () => {
+  test.each([
+    ['another currency', all('1'), { currency: 'GBP' }],
+    ['another tax basis', all('1'), { priceBasis: 'TAX_INCLUDED' as const }],
+    ['a unit that is not of energy', snapshot('spot', 'MONTH', [[...DAY, '1']]), {}],
+  ])('ETP-SEM-077: %s', (_, { index, ...rest }, change) => {
+    const { data, warnings } = resolve(plan([energy(formula('spot'))]), [
+      { ...rest, index: { ...index, ...change } },
+    ]);
+    expect(data).toBeUndefined();
+    expect(warnings[0]).toMatch(/^ETP-SEM-077 INDEX_MISMATCH/);
+  });
+
+  test.each([
+    ['two sources', { source: { ...all('1').source, id: 'mirror' } }, /several sources: mirror, s/],
+    ['two definitions', { index: { ...all('1').index, market: 'X' } }, /^ETP-SEM-060/],
+    ['two values retrieved at once', { observations: all('2').observations }, /^ETP-SEM-061/],
+  ])('snapshots of %s', (_, change, expected) => {
+    const { data, warnings } = resolve(plan([energy(formula('spot'))]), [
+      all('1'),
+      { ...all('1'), ...change },
+    ]);
+    expect(data).toBeUndefined();
+    expect(warnings[0]).toMatch(expected);
+  });
+
+  const [start, end] = DAY;
+  test.each<[string, string, readonly PriceIndexObservation[]]>([
+    [
+      'ETP-SEM-071',
+      'a forecast over a confirmed price',
+      [
+        { start, end, status: 'CONFIRMED', value: '1' },
+        { start: NOON, end, status: 'FORECAST', value: '2', publishedAt: start },
+      ],
+    ],
+    [
+      'ETP-SEM-071',
+      'observations out of order',
+      [
+        { start: NOON, end, status: 'CONFIRMED', value: '1' },
+        { start, end: NOON, status: 'CONFIRMED', value: '1' },
+      ],
+    ],
+    [
+      'ETP-SEM-070',
+      'an observation that does not last',
+      [{ start, end: start, status: 'CONFIRMED', value: '1' }],
+    ],
+  ])('%s: a snapshot with %s, before any price is selected', (rule, _, observations) => {
+    const { data, warnings } = resolve(plan([energy(formula('spot'))]), [
+      { ...all('1'), observations },
+    ]);
+    expect(data).toBeUndefined();
+    expect(warnings[0]).toMatch(new RegExp(`^${rule} `));
+  });
+
+  test.each([
+    ['ends inside a minute', DAY[0], '2026-06-01T12:00:30+02:00'],
+    ['ends a nanosecond late', DAY[0], '2026-06-01T12:00:00.000000001+02:00'],
+    ['starts a nanosecond late', '2026-06-01T00:00:00.000000001+02:00', DAY[1]],
+  ])('a value that %s', (_, start, end) => {
+    const { data, warnings } = resolve(plan([energy(formula('spot'))]), [
+      snapshot('spot', 'MWH', [[start, end, '1']]),
+    ]);
+    expect(data).toBeUndefined();
+    expect(warnings[0]).toMatch(/whole minutes/);
+  });
+
+  test('ETP-SEM-061: two snapshots of one instant that expire differently', () => {
+    const p = plan([energy(formula('spot'))]);
+    const expiring = (expiresAt?: string): PriceIndexSnapshot => ({
+      ...all('1'),
+      ...(expiresAt === undefined ? {} : { expiresAt }),
+    });
+    const at = '2026-06-01T09:00:00Z';
+    const resolved = (...priceIndexSnapshots: readonly PriceIndexSnapshot[]) =>
+      resolvePlan({
+        plan: p,
+        observations: [],
+        priceIndexSnapshots,
+        pricesUsedAt: at,
+        period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+      });
+    for (const other of ['2026-06-01T10:00:00Z', undefined]) {
+      const { data, warnings } = resolved(expiring('2026-06-01T08:00:00Z'), expiring(other));
+      expect(data).toBeUndefined();
+      expect(warnings[0]).toMatch(/^ETP-SEM-061 /);
+    }
+    const same = resolved(expiring('2026-06-01T10:00:00Z'), expiring('2026-06-01T12:00:00+02:00'));
+    expect(same.data?.gaps).toEqual([]);
+  });
+
+  test('ETP-SEM-077: a yearly index for a monthly subscription', () => {
+    const { warnings } = resolve(
+      plan([
+        { dimension: 'SUBSCRIPTION', period: 'MONTH', priceFormula: formula('fee') },
+        { dimension: 'ENERGY', price: '0.2' },
+      ]),
+      [snapshot('fee', 'YEAR', [[...DAY, '120']])],
+    );
+    expect(warnings[0]).toMatch(/^ETP-SEM-077/);
+  });
+
+  test.each([
+    ['ETP-SEM-075', { constant: '0', terms: [...formula('a').terms, ...formula('a').terms] }],
+    ['ETP-SEM-076', { ...formula('a'), minimum: '0.2', maximum: '0.1' }],
+    ['Price 1e3', formula('a', '1e3')],
+  ])('%s refuses the plan, in the resolver too', (code, priceFormula) => {
+    const { data, warnings } = resolve(plan([energy(priceFormula)]), []);
+    expect(data).toBeUndefined();
+    expect(warnings[0]).toMatch(new RegExp(`^${code}`));
+  });
+});

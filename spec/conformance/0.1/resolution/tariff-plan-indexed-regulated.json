@@ -1,0 +1,108 @@
+{
+  "specVersion": "0.1",
+  "id": "indexed-regulated",
+  "name": "Synthetic indexed regulated",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "indexed-regulated@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.0079",
+                    "terms": [
+                      {
+                        "indexId": "regulated-peak",
+                        "factor": "1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "off-peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "regulated-off-peak",
+                        "factor": "0.89"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "fixed",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "period": "MONTH",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "regulated-fee",
+                        "factor": "1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "oetm-conformance",
+    "licence": "CC0-1.0"
+  }
+}

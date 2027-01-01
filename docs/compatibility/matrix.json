@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 375,
-        "passed": 375
+        "total": 405,
+        "passed": 405
       }
     }
   ],
@@ -1936,13 +1936,13 @@
       "title": "Prices derived from a dynamic index or market price",
       "category": "monetary-semantics",
       "specSections": [
-        "1.2",
-        "D"
+        "4.7",
+        "6.5",
+        "7.3",
+        "7.5"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        26
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -1989,8 +1989,38 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/indexed-clock-goes-back",
+            "resolution/indexed-clock-goes-forward",
+            "resolution/indexed-corrected-value",
+            "resolution/indexed-expired-value",
+            "resolution/indexed-feed-in",
+            "resolution/indexed-fresh-value",
+            "resolution/indexed-market-price",
+            "resolution/indexed-missing-values",
+            "resolution/indexed-regulated-tariff",
+            "resolution/indexed-subscription-without-value",
+            "resolution/indexed-withdrawn-value",
+            "resolution/indexed-without-snapshot",
+            "resolution/refused-expiring-price-without-instant",
+            "resolution/refused-index-of-another-basis",
+            "resolution/refused-overlapping-observations",
+            "schema/invalid/price-formula-number-factor",
+            "schema/invalid/price-formula-on-capacity",
+            "schema/invalid/price-formula-with-price",
+            "schema/invalid/price-formula-without-constant",
+            "schema/invalid/price-formula-without-term",
+            "schema/invalid/price-formula-zero-factor",
+            "schema/valid/tariff-plan-price-formula",
+            "semantic/etp-sem-028-indexed-subscription-overlap",
+            "semantic/etp-sem-075-repeated-index-term",
+            "semantic/etp-sem-076-contradictory-price-bounds",
+            "semantic/etp-sem-078-missing-value-without-snapshots",
+            "semantic/etp-sem-078-unlisted-snapshot",
+            "semantic/valid-equal-price-bounds",
+            "semantic/valid-indexed-subscription-twice"
+          ]
         }
       }
     },
@@ -3497,6 +3527,7 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "price-selection/refused-simultaneous-expiry",
             "schema/invalid/price-index-snapshot-confirmed-by-forecaster",
             "schema/invalid/price-index-snapshot-confirmed-without-value",
             "schema/invalid/price-index-snapshot-forecast-without-issue-time",
@@ -3582,6 +3613,7 @@
             "price-selection/refused-other-currency",
             "price-selection/refused-other-zone",
             "price-selection/refused-overlap-in-snapshot",
+            "price-selection/refused-simultaneous-expiry",
             "price-selection/refused-simultaneous-statements",
             "price-selection/replay-before-any-snapshot",
             "price-selection/replay-before-correction",

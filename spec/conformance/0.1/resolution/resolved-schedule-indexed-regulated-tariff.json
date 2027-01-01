@@ -1,0 +1,192 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-regulated",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-07-31T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.089000",
+      "versionId": "indexed-regulated@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.089000",
+          "indexValues": [
+            {
+              "indexId": "regulated-off-peak",
+              "value": "0.1000",
+              "snapshotId": "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+            }
+          ]
+        }
+      ],
+      "date": "2026-07-31",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-07-31T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-07-31T06:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1579",
+      "versionId": "indexed-regulated@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "peak",
+          "price": "0.1579",
+          "indexValues": [
+            {
+              "indexId": "regulated-peak",
+              "value": "0.1500",
+              "snapshotId": "2c2c70834fe254b4015fe6c5d5924e09706f06ed73dfbb688c39b272fb4ff453"
+            }
+          ]
+        }
+      ],
+      "date": "2026-07-31",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-07-31T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-07-31T22:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.089000",
+      "versionId": "indexed-regulated@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.089000",
+          "indexValues": [
+            {
+              "indexId": "regulated-off-peak",
+              "value": "0.1000",
+              "snapshotId": "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+            }
+          ]
+        }
+      ],
+      "date": "2026-07-31",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-07-31T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.097900",
+      "versionId": "indexed-regulated@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.097900",
+          "indexValues": [
+            {
+              "indexId": "regulated-off-peak",
+              "value": "0.1100",
+              "snapshotId": "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+            }
+          ]
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T06:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1679",
+      "versionId": "indexed-regulated@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "peak",
+          "price": "0.1679",
+          "indexValues": [
+            {
+              "indexId": "regulated-peak",
+              "value": "0.1600",
+              "snapshotId": "2c2c70834fe254b4015fe6c5d5924e09706f06ed73dfbb688c39b272fb4ff453"
+            }
+          ]
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-08-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T22:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.097900",
+      "versionId": "indexed-regulated@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "off-peak",
+          "price": "0.097900",
+          "indexValues": [
+            {
+              "indexId": "regulated-off-peak",
+              "value": "0.1100",
+              "snapshotId": "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+            }
+          ]
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["indexed-regulated@2026-01-01"],
+  "subscriptions": [
+    {
+      "versionId": "indexed-regulated@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "12.50",
+      "period": "MONTH",
+      "start": "2026-07-31T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "indexValues": [
+        {
+          "indexId": "regulated-fee",
+          "value": "12.50",
+          "snapshotId": "ca8ce47c917d9895e995f8dfde02e9cb6ea85e74f4ca52dfdf93e408ac75f612"
+        }
+      ]
+    },
+    {
+      "versionId": "indexed-regulated@2026-01-01",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "13.00",
+      "period": "MONTH",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "indexValues": [
+        {
+          "indexId": "regulated-fee",
+          "value": "13.00",
+          "snapshotId": "ca8ce47c917d9895e995f8dfde02e9cb6ea85e74f4ca52dfdf93e408ac75f612"
+        }
+      ]
+    }
+  ],
+  "priceIndexSnapshotIds": [
+    "2c2c70834fe254b4015fe6c5d5924e09706f06ed73dfbb688c39b272fb4ff453",
+    "ca8ce47c917d9895e995f8dfde02e9cb6ea85e74f4ca52dfdf93e408ac75f612",
+    "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+  ],
+  "gaps": []
+}

@@ -358,6 +358,9 @@ export interface TariffConditions {
 export type PriceComponent =
   | EnergyPriceComponent
   | TieredEnergyPriceComponent
+  | IndexedEnergyPriceComponent
+  | IndexedFeedInEnergyPriceComponent
+  | IndexedSubscriptionPriceComponent
   | FeedInEnergyPriceComponent
   | SubscriptionPriceComponent
   | CapacityPriceComponent
@@ -374,6 +377,7 @@ export interface EnergyPriceComponent extends VatRated {
   readonly dimension: 'ENERGY';
   readonly price: PriceValue;
   readonly consumptionTiers?: never;
+  readonly priceFormula?: never;
 }
 
 /** Price per kWh that depends on the quantity consumed (§4.7.2). */
@@ -381,6 +385,54 @@ export interface TieredEnergyPriceComponent extends VatRated {
   readonly dimension: 'ENERGY';
   readonly price?: never;
   readonly consumptionTiers: ConsumptionTiers;
+  readonly priceFormula?: never;
+}
+
+/** A price that follows indexes published apart from the plan (§4.7.3). */
+interface Indexed extends VatRated {
+  readonly price?: never;
+  readonly consumptionTiers?: never;
+  readonly priceFormula: PriceFormula;
+}
+
+/** Price per kWh of measured active energy consumed. */
+export interface IndexedEnergyPriceComponent extends Indexed {
+  readonly dimension: 'ENERGY';
+}
+
+/** Price per kWh injected, signed as {@link FeedInEnergyPriceComponent}. */
+export interface IndexedFeedInEnergyPriceComponent extends Indexed {
+  readonly dimension: 'FEED_IN_ENERGY';
+}
+
+/** Price per subscription period. */
+export interface IndexedSubscriptionPriceComponent extends Indexed {
+  readonly dimension: 'SUBSCRIPTION';
+  readonly period: SubscriptionPeriod;
+  readonly proration?: ProrationPolicy;
+}
+
+/**
+ * `constant + Σ factor × index`, then held between `minimum` and `maximum`
+ * (§4.7.3). Amounts have the unit of the component's price, in the plan's
+ * currency and price basis. The values of the indexes are observations, never
+ * members of the plan.
+ */
+export interface PriceFormula {
+  /** `"0"` when the source adds nothing. */
+  readonly constant: DecimalString;
+  /** At least one, each index once (ETP-SEM-075). */
+  readonly terms: readonly IndexTerm[];
+  readonly minimum?: DecimalString;
+  /** Not below `minimum` (ETP-SEM-076). */
+  readonly maximum?: DecimalString;
+}
+
+export interface IndexTerm {
+  /** The `index.id` of a price index snapshot, compared as an exact string. */
+  readonly indexId: string;
+  /** Applied to the value of the index in the unit of the price; `"1"` for the index itself, never zero. */
+  readonly factor: DecimalString;
 }
 
 /** What the source does not state is absent, never to be guessed. */
@@ -410,12 +462,14 @@ export interface FeedInEnergyPriceComponent extends VatRated {
   readonly dimension: 'FEED_IN_ENERGY';
   readonly price: PriceValue;
   readonly consumptionTiers?: never;
+  readonly priceFormula?: never;
 }
 
 /** Price per subscription period (§4.7). */
 export interface SubscriptionPriceComponent extends VatRated {
   readonly dimension: 'SUBSCRIPTION';
   readonly price: PriceValue;
+  readonly priceFormula?: never;
   readonly period: SubscriptionPeriod;
   /** How a period held in part is charged; absent when the source does not say, never to be guessed. */
   readonly proration?: ProrationPolicy;
@@ -425,6 +479,7 @@ export interface SubscriptionPriceComponent extends VatRated {
 export interface CapacityPriceComponent extends VatRated {
   readonly dimension: 'CAPACITY';
   readonly price: PriceValue;
+  readonly priceFormula?: never;
   readonly powerUnit: PowerUnit;
   readonly period: SubscriptionPeriod;
   /** As for a subscription. */
@@ -438,6 +493,7 @@ export interface CapacityPriceComponent extends VatRated {
 export interface DemandPriceComponent extends VatRated {
   readonly dimension: 'DEMAND';
   readonly price: PriceValue;
+  readonly priceFormula?: never;
   readonly powerUnit: PowerUnit;
   /** Period the price is stated for, which may differ from `measurement.peakPeriod`. */
   readonly period: SubscriptionPeriod;

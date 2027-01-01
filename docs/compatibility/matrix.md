@@ -22,7 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 11/11 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 375/375 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 405/405 |
 
 ## component-composition
 
@@ -60,7 +60,7 @@ statuses and how to register a source.
 | `decimal-scale` | Scale of decimal values | SPECIFIED | 3.2, 9.2 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `decimal-values` | Decimal values as strings | SPECIFIED | 3.2, 9.1 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `demand-charges` | Prices per unit of measured peak power | SPECIFIED | 4.7, 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `dynamic-price-indexes` | Prices derived from a dynamic index or market price | SPECIFIED | 4.7, 6.5, 7.3, 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `feed-in-energy` | Price of energy injected into the grid | SPECIFIED | 4.7, 7.5, 9.4 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `negative-price` | Negative prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-scope` | Parts of the bill a plan prices | SPECIFIED | 4.1, 9.6 | #133 | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

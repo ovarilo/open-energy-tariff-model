@@ -61,21 +61,23 @@
           "description": "Subscription and energy price before tax indexed on the regulated tariff at the same power; they change with it",
           "material": true,
           "evidence": ["car-sheet"],
-          "evidenceGaps": [],
-          "feature": "version-change",
-          "mapping": "The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried",
-          "outcome": "PARTIAL",
+          "evidenceGaps": [
+            "how the price of each time band follows the regulated one is not stated"
+          ],
+          "feature": "dynamic-price-indexes",
+          "mapping": "priceFormula on the subscription and on the energy, with the regulated prices as indexes",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price relative to another tariff.",
-              "issues": [26]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/indexed-regulated-tariff"
             }
           ]
         },

@@ -95,16 +95,18 @@
           "material": true,
           "evidence": ["booklet"],
           "evidenceGaps": ["the formula of the index is not given"],
-          "mapping": "Not carried: a version has calendar dates and absolute prices. Once the index of a year is published, the resulting price is an amount (RFC §9.5), but its date depends on the contract",
+          "mapping": "Not carried: a priceFormula follows its index at once, and this price is set again on each anniversary of the contract. Once the index of a year is published, the resulting price is an amount (RFC §9.5), but its date depends on the contract",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No index or yearly rate that changes a price, and no date relative to the contract.",
-              "issues": [26, 21]
+              "detail": "No change of price counted from the start of the contract.",
+              "issues": [21]
             }
           ],
-          "cases": []
+          "cases": [],
+          "feature": "dynamic-price-indexes",
+          "featureStatus": "SPECIFIED"
         },
         {
           "id": "price-by-request-date",

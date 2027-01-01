@@ -14,6 +14,7 @@ import {
   PRICE_SCOPE_PARTS,
   SPEC_VERSION,
 } from '../domain/pivot-common.ts';
+import { contradictoryBounds, formulaDecimals, repeatedTerms } from '../domain/price-formula.ts';
 import { COMPOSITION_RULES, compositionViolations } from '../domain/plan-composition.ts';
 import type {
   IntervalContribution,
@@ -38,13 +39,24 @@ import type {
   EnergyDimension,
   PriceComponent,
   PriceDimension,
+  PriceFormula,
   TariffElement,
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import type { DecimalString, LocalDate, PriceValue, TimeWindow } from '../domain/pivot-common.ts';
+import type { PriceIndexSnapshot } from '../domain/price-index.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 import { gapWarning } from './gap-warning.ts';
+import {
+  cutAtIndexValues,
+  type FollowedIndexes,
+  type IndexSeriesById,
+  indexSeries,
+  priceOfFormula,
+  sameIndexValues,
+  type Stretch,
+} from './index-values.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** Half-open range of TARIFF days `[from, to)` to resolve. */
@@ -77,6 +89,19 @@ export interface PlanResolutionRequest {
    * gap where a condition needs it.
    */
   readonly publicHolidayCalendars?: readonly PublicHolidayCalendar[];
+  /**
+   * Snapshots of the indexes the plans' formulas follow, matched by `index.id`
+   * (specification §4.7.3, §6.5). Only `CONFIRMED` values give a price; the
+   * rest is a `MISSING_INDEX_VALUE` gap.
+   */
+  readonly priceIndexSnapshots?: readonly PriceIndexSnapshot[];
+  /**
+   * The RFC 3339 instant the index values are used at; the instant replayed for
+   * a replay. Snapshots retrieved later are left out, and an expired value gives
+   * no price, unless its interval has ended (specification §4.7.3). Required
+   * when a value to use has an `expiresAt` (ETP-SEM-079); never read from a clock.
+   */
+  readonly pricesUsedAt?: string;
   /**
    * Half-open range of tariff days `[from, to)`; a tariff day starts at the
    * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
@@ -272,6 +297,15 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     }
     return value;
   });
+  let usedAt: Temporal.Instant | undefined;
+  try {
+    usedAt =
+      request.pricesUsedAt === undefined ? undefined : Temporal.Instant.from(request.pricesUsedAt);
+  } catch {
+    return unsupported([`pricesUsedAt ${request.pricesUsedAt} is not an instant.`]);
+  }
+  const followed = indexSeries(plans, request.priceIndexSnapshots ?? [], usedAt);
+  if ('refusal' in followed) return unsupported([followed.refusal]);
   const resolution = resolve(
     plans.map((p, i) => ({
       plan: p,
@@ -281,7 +315,7 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
       ),
     })),
     contract,
-    { period: request.period, dimension },
+    { period: request.period, dimension, indexes: followed },
   );
   if (resolution.kind === 'refused') return unsupported([resolution.warning]);
   const { schedule, unknownCharges } = resolution;
@@ -352,7 +386,15 @@ function confirmedValues(
 function resolve(
   inputs: readonly PlanInput[],
   contract: Contract | undefined,
-  { period, dimension }: { readonly period: TariffDayPeriod; readonly dimension: EnergyDimension },
+  {
+    period,
+    dimension,
+    indexes: { series: indexes, snapshotIds: priceIndexSnapshotIds, usedAt: pricesUsedAt },
+  }: {
+    readonly period: TariffDayPeriod;
+    readonly dimension: EnergyDimension;
+    readonly indexes: FollowedIndexes;
+  },
 ): Resolution {
   const refuse = (warning: string): Resolution => ({ kind: 'refused', warning });
 
@@ -444,14 +486,33 @@ function resolve(
               `${group.composition}, not SUM.`,
           );
         }
-        const stated = element.priceComponents.flatMap((c): PriceValue[] =>
-          c.dimension === 'ENERGY' ? energyPrices(c).map(({ price }) => price) : [c.price],
-        );
+        const stated = element.priceComponents.flatMap((c): PriceValue[] => {
+          if (c.priceFormula !== undefined) {
+            return formulaDecimals(c.priceFormula).map(({ value }) => value);
+          }
+          return c.dimension === 'ENERGY' ? energyPrices(c).map(({ price }) => price) : [c.price];
+        });
         const malformed = stated.findIndex((price) => price !== null && !isDecimalString(price));
         if (malformed >= 0) {
           return refuse(
             `Price ${stated[malformed]} ${where} is not a decimal string (specification §3.2).`,
           );
+        }
+        for (const { priceFormula } of element.priceComponents) {
+          if (priceFormula === undefined) continue;
+          const [repeated] = repeatedTerms(priceFormula);
+          if (repeated !== undefined) {
+            return refuse(
+              `ETP-SEM-075 REPEATED_INDEX_TERM: index ` +
+                `${priceFormula.terms[repeated]!.indexId} has several terms in a formula ${where}.`,
+            );
+          }
+          if (contradictoryBounds(priceFormula)) {
+            return refuse(
+              `ETP-SEM-076 CONTRADICTORY_PRICE_BOUNDS: minimum ${priceFormula.minimum} is above ` +
+                `maximum ${priceFormula.maximum} in a formula ${where}.`,
+            );
+          }
         }
         const tiers = componentOf(element, 'ENERGY')?.consumptionTiers;
         if (tiers !== undefined) {
@@ -588,7 +649,7 @@ function resolve(
     for (let k = 0; k + 1 < points.length; k++) {
       const span: Span = { start: points[k]!, end: points[k + 1]! };
       const tariffDay = span.start >= dayStartsAt ? date : date.subtract({ days: 1 });
-      const outcome = price(
+      const selection = selectAll(
         inputs.map((input, p) => ({
           plan: input.plan,
           version: versions[p],
@@ -604,45 +665,61 @@ function resolve(
           },
         })),
       );
-
-      if (outcome.kind === 'interval') {
-        const interval: ScheduleInterval = {
-          ...outcome.interval,
-          date: date.toString(),
-          startTime: formatTime(span.start),
-          endTime: formatTime(span.end),
-          start: zoned(date, span.start),
-          end: zoned(date, span.end),
-        };
-        const last = intervals.at(-1);
-        if (last !== undefined && sameSlot(last, interval)) {
-          intervals[intervals.length - 1] = {
-            ...last,
-            endTime: interval.endTime,
-            end: interval.end,
+      const whole: Stretch = {
+        start: zonedAt(date, span.start, timeZone).epochMilliseconds,
+        end: zonedAt(date, span.end, timeZone).epochMilliseconds,
+      };
+      const stretches =
+        selection.kind === 'gap'
+          ? [whole]
+          : cutAtIndexValues(whole, formulasOf(selection.matches), indexes);
+      for (const stretch of stretches) {
+        const outcome =
+          selection.kind === 'gap' ? selection : price(selection, { stretch, indexes });
+        // The bounds of the span are wall-clock times of the plan; those inside it are instants.
+        const startsSpan = stretch.start === whole.start;
+        const endsSpan = stretch.end === whole.end;
+        const at = (instant: number) =>
+          Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(timeZone);
+        const start = startsSpan ? zoned(date, span.start) : at(stretch.start).toString();
+        const end = endsSpan ? zoned(date, span.end) : at(stretch.end).toString();
+        if (outcome.kind === 'interval') {
+          const interval: ScheduleInterval = {
+            ...outcome.interval,
+            date: date.toString(),
+            startTime: formatTime(startsSpan ? span.start : minuteOfDay(at(stretch.start))),
+            // The time the last minute leads to, which a clock change at the end hides (§7.5).
+            endTime: formatTime(endsSpan ? span.end : minuteOfDay(at(stretch.end - 60_000)) + 1),
+            start,
+            end,
           };
+          const last = intervals.at(-1);
+          if (last !== undefined && sameSlot(last, interval)) {
+            intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end };
+          } else {
+            intervals.push(interval);
+            const [version] = versions;
+            if (version !== undefined && !versionsUsed.includes(version))
+              versionsUsed.push(version);
+          }
         } else {
-          intervals.push(interval);
-          const [version] = versions;
-          if (version !== undefined && !versionsUsed.includes(version)) versionsUsed.push(version);
+          const sameAsPrevious =
+            previous?.kind === 'gap' &&
+            previous.reason === outcome.reason &&
+            previous.detail === outcome.detail;
+          if (sameAsPrevious) {
+            gaps[gaps.length - 1] = { ...gaps.at(-1)!, end };
+          } else {
+            gaps.push({
+              reason: outcome.reason,
+              start,
+              end,
+              detail: `Tariff day ${tariffDay}: ${outcome.detail}`,
+            });
+          }
         }
-      } else {
-        const sameAsPrevious =
-          previous?.kind === 'gap' &&
-          previous.reason === outcome.reason &&
-          previous.detail === outcome.detail;
-        if (sameAsPrevious) {
-          gaps[gaps.length - 1] = { ...gaps.at(-1)!, end: zoned(date, span.end) };
-        } else {
-          gaps.push({
-            reason: outcome.reason,
-            start: zoned(date, span.start),
-            end: zoned(date, span.end),
-            detail: `Tariff day ${tariffDay}: ${outcome.detail}`,
-          });
-        }
+        previous = outcome;
       }
-      previous = outcome;
     }
   }
 
@@ -651,7 +728,7 @@ function resolve(
     end: zonedAt(to, dayStartsAt, timeZone),
   };
   const effective = effectiveSpans(plans, span);
-  const { subscriptions, powerCharges } = chargesOf(effective);
+  const { subscriptions, powerCharges } = chargesOf(effective, indexes);
   const conditionalCredits = creditsOf(effective);
   const complementaryPlanIds = plans.slice(1).map(({ id }) => id);
   const covered = plans.filter((p) => speaksOf(p, dimension)).flatMap((p) => p.priceScope ?? []);
@@ -672,6 +749,8 @@ function resolve(
     subscriptions,
     ...(powerCharges.length === 0 ? {} : { powerCharges }),
     ...(conditionalCredits.length === 0 ? {} : { conditionalCredits }),
+    ...(priceIndexSnapshotIds === undefined ? {} : { priceIndexSnapshotIds }),
+    ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
     gaps,
   };
   return {
@@ -755,9 +834,10 @@ function effectiveSpans(plans: readonly TariffPlan[], { start, end }: ZonedSpan)
  * (§7.5), in document order within a version. The conditions of §7.2 do not
  * matter: a subscription or a capacity has none (ETP-SEM-013), and those of a
  * demand select its measurements (§4.7.1). So a `FIRST_MATCH` group gives its
- * first component of a dimension and the others all of theirs.
+ * first component of a dimension and the others all of theirs. A subscription
+ * that follows an index gives one charge per value, in time order.
  */
-function chargesOf(spans: readonly EffectiveSpan[]) {
+function chargesOf(spans: readonly EffectiveSpan[], indexes: IndexSeriesById) {
   const subscriptions: ScheduleSubscription[] = [];
   const powerCharges: SchedulePowerCharge[] = [];
   for (const { version, owner, start, end } of spans) {
@@ -770,13 +850,13 @@ function chargesOf(spans: readonly EffectiveSpan[]) {
           if (dimension === 'ENERGY' || dimension === 'FEED_IN_ENERGY') continue;
           if (group.composition === 'FIRST_MATCH' && selected.has(dimension)) continue;
           selected.add(dimension);
-          const { price, vatRatePercent, period, proration } = component;
+          const { vatRatePercent, period, proration } = component;
           const charge: ScheduleSubscription = {
             ...owner,
             versionId: version.id,
             groupId: group.id,
             elementId: element.id,
-            price,
+            price: component.price ?? null,
             ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
             period,
             ...(proration === undefined ? {} : { proration }),
@@ -784,13 +864,51 @@ function chargesOf(spans: readonly EffectiveSpan[]) {
             start,
             end,
           };
-          if (dimension === 'SUBSCRIPTION') subscriptions.push(charge);
+          if (component.priceFormula !== undefined) {
+            subscriptions.push(...indexedCharges(charge, component.priceFormula, indexes));
+          } else if (dimension === 'SUBSCRIPTION') subscriptions.push(charge);
           else powerCharges.push({ dimension, powerUnit: component.powerUnit, ...charge });
         }
       }
     }
   }
-  return { subscriptions, powerCharges };
+  // Several values of an index within one version would break the order by start (ETP-SEM-028).
+  const ordered = subscriptions.toSorted((a, b) =>
+    Temporal.ZonedDateTime.compare(a.start, b.start),
+  );
+  return { subscriptions: ordered, powerCharges };
+}
+
+/** A charge cut where its index changes value, `null` where the index has none (§7.5). */
+function indexedCharges(
+  charge: ScheduleSubscription,
+  formula: PriceFormula,
+  indexes: IndexSeriesById,
+): ScheduleSubscription[] {
+  const [from, to] = [charge.start, charge.end].map((t) => Temporal.ZonedDateTime.from(t));
+  const whole = { start: from!.epochMilliseconds, end: to!.epochMilliseconds };
+  const zoned = (instant: number) =>
+    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(from!.timeZoneId).toString();
+  const charges: ScheduleSubscription[] = [];
+  for (const stretch of cutAtIndexValues(whole, [formula], indexes)) {
+    const found = priceOfFormula(formula, stretch, indexes);
+    const priced = 'missing' in found ? { price: null } : found;
+    const last = charges.at(-1);
+    const isSame =
+      last !== undefined &&
+      last.price === priced.price &&
+      sameIndexValues(last.indexValues, 'missing' in found ? [] : found.indexValues);
+    if (isSame) charges[charges.length - 1] = { ...last, end: zoned(stretch.end) };
+    else {
+      charges.push({
+        ...charge,
+        ...priced,
+        start: zoned(stretch.start),
+        end: zoned(stretch.end),
+      });
+    }
+  }
+  return charges;
 }
 
 /** The conditional credits of the versions, as written: whether one is granted is not known here (§4.9). */
@@ -851,7 +969,7 @@ interface SelectionScope {
 /** An element whose conditions all hold, with its price for the resolved dimension. */
 interface Match {
   readonly element: TariffElement;
-  readonly price: PriceValue | ConsumptionTiers;
+  readonly price: PriceValue | ConsumptionTiers | PriceFormula;
   readonly vatRatePercent?: DecimalString;
   readonly calendarValue?: CalendarValue;
 }
@@ -864,15 +982,28 @@ interface PricedPlan {
   readonly scope: SelectionScope;
 }
 
+/** An element selected in one of the plans, and where it comes from. */
+type OwnedMatch = Match &
+  Pick<IntervalContribution, 'groupId' | 'tariffId'> & { readonly version: TariffPlanVersion };
+
+/** The elements that price a span, at least one, before their prices are read. */
+interface Selection {
+  readonly kind: 'selection';
+  readonly matches: readonly OwnedMatch[];
+  /** The version of the resolved plan. */
+  readonly version: TariffPlanVersion;
+  readonly contract: Contract | undefined;
+  readonly dimension: EnergyDimension;
+}
+
 /**
- * The price of a span for the resolved dimension (§7.3, §7.6): the groups of every plan add up in document order; the
- * first gap met wins, then the first selected price that is not known, in
- * document order; no contribution at all is a
- * `NO_APPLICABLE_COMPONENT` gap, never a zero price.
+ * The elements that price a span for the resolved dimension (§7.3, §7.6): the
+ * groups of every plan select theirs in document order, and the first gap met
+ * wins; no element at all is a `NO_APPLICABLE_COMPONENT` gap, never a zero price.
  * Every plan needs an effective version, or the span is a gap: a charge
  * whose price is not known for the date is never left out of the sum.
  */
-function price(priced: readonly PricedPlan[]): Outcome {
+function selectAll(priced: readonly PricedPlan[]): Selection | Gap {
   const effective: (PricedPlan & { readonly version: TariffPlanVersion })[] = [];
   for (const { plan, version, scope } of priced) {
     if (version === undefined) {
@@ -880,10 +1011,7 @@ function price(priced: readonly PricedPlan[]): Outcome {
     }
     effective.push({ plan, version, scope });
   }
-  const matches: (Match &
-    Pick<IntervalContribution, 'groupId' | 'tariffId'> & {
-      readonly version: TariffPlanVersion;
-    })[] = [];
+  const matches: OwnedMatch[] = [];
   for (const [p, { plan, version, scope }] of effective.entries()) {
     const owner = p === 0 ? {} : { tariffId: plan.id };
     // A feed-in price the plan drops is unstated, never zero; an energy price may give way to fees (§7.6).
@@ -903,21 +1031,52 @@ function price(priced: readonly PricedPlan[]): Outcome {
       matches.push(...selected.map((m) => ({ ...m, ...owner, version, groupId: group.id })));
     }
   }
-  const { version: first, scope } = effective[0]!;
+  const { version, scope } = effective[0]!;
   const { contract, dimension } = scope;
   if (matches.length === 0) {
-    const ids = effective.map(({ version }) => version.id).join(', ');
+    const ids = effective.map(({ version: v }) => v.id).join(', ');
     return gap(
       'NO_APPLICABLE_COMPONENT',
       `no ${ENERGY_NAMES[dimension]} component of ${ids} applies.`,
     );
   }
+  return { kind: 'selection', matches, version, contract, dimension };
+}
+
+const isFormula = (price: Match['price']): price is PriceFormula =>
+  price !== null && typeof price === 'object' && 'terms' in price;
+
+const formulasOf = (matches: readonly Match[]): PriceFormula[] =>
+  matches.map(({ price }) => price).filter(isFormula);
+
+/**
+ * The price of a stretch of a span over which every index keeps its value: the
+ * sum of the selected prices, or the reason of the first one, in document
+ * order, that is not known (§7.3).
+ */
+function price(
+  { matches, version: first, contract, dimension }: Selection,
+  { stretch, indexes }: { readonly stretch: Stretch; readonly indexes: IndexSeriesById },
+): Outcome {
   const contributions: IntervalContribution[] = [];
   for (const { groupId, element, price: stated, vatRatePercent, tariffId, version } of matches) {
     const where =
       `element ${element.id} of ${version.id}` + (tariffId === undefined ? '' : ` of ${tariffId}`);
-    const price =
-      stated !== null && typeof stated === 'object' ? tierPrice(stated, contract, where) : stated;
+    const priced = isFormula(stated)
+      ? priceOfFormula(stated, stretch, indexes)
+      : {
+          price:
+            stated !== null && typeof stated === 'object'
+              ? tierPrice(stated, contract, where)
+              : stated,
+        };
+    if ('missing' in priced) {
+      return gap(
+        'MISSING_INDEX_VALUE',
+        `${where} follows index ${priced.missing}, which has no CONFIRMED value to use.`,
+      );
+    }
+    const { price } = priced;
     if (price !== null && typeof price === 'object') return price;
     if (price === null) {
       return gap('UNKNOWN_PRICE', `${where} has an unknown ${ENERGY_NAMES[dimension]} price.`);
@@ -926,6 +1085,7 @@ function price(priced: readonly PricedPlan[]): Outcome {
       groupId,
       elementId: element.id,
       price,
+      ...('indexValues' in priced ? { indexValues: priced.indexValues } : {}),
       ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
       ...(tariffId === undefined ? {} : { tariffId, versionId: version.id }),
     });
@@ -987,7 +1147,7 @@ function select(
     const { vatRatePercent } = energy;
     matches.push({
       element,
-      price: energy.consumptionTiers ?? energy.price,
+      price: energy.priceFormula ?? energy.consumptionTiers ?? energy.price,
       ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
       ...evaluated,
     });
@@ -1111,7 +1271,8 @@ function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
         c.versionId === b.contributions[i]!.versionId &&
         c.groupId === b.contributions[i]!.groupId &&
         c.elementId === b.contributions[i]!.elementId &&
-        c.price === b.contributions[i]!.price,
+        c.price === b.contributions[i]!.price &&
+        sameIndexValues(c.indexValues, b.contributions[i]!.indexValues),
     ) &&
     a.calendarValue?.calendar === b.calendarValue?.calendar &&
     a.calendarValue?.calendarDay === b.calendarValue?.calendarDay &&
@@ -1164,6 +1325,9 @@ function formatTime(minutes: number): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }
+
+/** Minutes from local midnight, as the clock shows them. */
+const minuteOfDay = ({ hour, minute }: Temporal.ZonedDateTime) => hour * 60 + minute;
 
 /** Local date-time of `date` at `minute` of the day; 1440 is 00:00 of the next date. */
 function zonedLocal(date: Temporal.PlainDate, minute: number): Temporal.PlainDateTime {

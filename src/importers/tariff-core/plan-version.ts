@@ -1094,7 +1094,7 @@ function usagePrice(
       'UNSUPPORTED_FEATURE',
       `${path}/rate`,
       `Usage ${index} takes its rate from entity ${JSON.stringify(rate['entity'])} at billing ` +
-        'time: OETM 0.1 has no index price (Annex D, #26); its price is null (unknown).',
+        'time: no factor nor index is stated (RFC §4.7.3); its price is null (unknown).',
     );
     return null;
   }

@@ -1,0 +1,109 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-spot",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-10-25T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-10-26T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.010",
+      "versionId": "indexed-spot@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.010",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "10",
+              "snapshotId": "7472b64640204282c86ea904c659aef211cd23a6d394583ad5e0867c75447304"
+            }
+          ]
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "00:00",
+      "endTime": "02:30",
+      "start": "2026-10-25T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-10-25T02:30:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.020",
+      "versionId": "indexed-spot@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.020",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "20",
+              "snapshotId": "7472b64640204282c86ea904c659aef211cd23a6d394583ad5e0867c75447304"
+            }
+          ]
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "02:30",
+      "endTime": "03:00",
+      "start": "2026-10-25T02:30:00+02:00[Europe/Paris]",
+      "end": "2026-10-25T02:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.030",
+      "versionId": "indexed-spot@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.030",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "30",
+              "snapshotId": "7472b64640204282c86ea904c659aef211cd23a6d394583ad5e0867c75447304"
+            }
+          ]
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "02:00",
+      "endTime": "02:30",
+      "start": "2026-10-25T02:00:00+01:00[Europe/Paris]",
+      "end": "2026-10-25T02:30:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.040",
+      "versionId": "indexed-spot@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.040",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "40",
+              "snapshotId": "7472b64640204282c86ea904c659aef211cd23a6d394583ad5e0867c75447304"
+            }
+          ]
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "02:30",
+      "endTime": "24:00",
+      "start": "2026-10-25T02:30:00+01:00[Europe/Paris]",
+      "end": "2026-10-26T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["indexed-spot@2026-01-01"],
+  "subscriptions": [],
+  "priceIndexSnapshotIds": ["7472b64640204282c86ea904c659aef211cd23a6d394583ad5e0867c75447304"],
+  "gaps": []
+}

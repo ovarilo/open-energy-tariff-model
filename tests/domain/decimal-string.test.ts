@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { addDecimalStrings, isPercentage, weightedMean } from '../../src/domain/decimal-string.ts';
+import {
+  addDecimalStrings,
+  isPercentage,
+  multiplyDecimalStrings,
+  weightedMean,
+} from '../../src/domain/decimal-string.ts';
 
 describe('addDecimalStrings', () => {
   test.each([
@@ -43,6 +48,23 @@ describe('isPercentage', () => {
 
   test.each(['', '-5', '100.1', '120', '1e1', '.5'])('refuses %j', (value) => {
     expect(isPercentage(value)).toBe(false);
+  });
+});
+
+describe('multiplyDecimalStrings', () => {
+  test.each([
+    ['1.02', '85.40', 3, '0.0871080'],
+    ['-1', '0.25', 0, '-0.25'],
+    ['-2', '-3', 0, '6'],
+    ['0', '-5.0', 0, '0.0'],
+    ['12', '5', 3, '0.060'],
+  ])('%s × %s, shifted by %i, is %s', (a, b, shift, expected) => {
+    expect(multiplyDecimalStrings(a, b, shift)).toBe(expected);
+  });
+
+  test('the product is exact whatever the number of digits', () => {
+    const tiny = `0.${'0'.repeat(1_000)}1`;
+    expect(multiplyDecimalStrings(tiny, '7')).toBe(`0.${'0'.repeat(1_000)}7`);
   });
 });
 

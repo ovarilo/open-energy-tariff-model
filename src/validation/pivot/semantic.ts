@@ -34,6 +34,7 @@ import {
   groupIdRule,
   planTimeWindowRule,
   planYearlyPeriodRule,
+  priceFormulaRule,
   publicHolidayConditionRule,
   requiredExtensionsRule,
   subdivisionCountryRule,
@@ -52,6 +53,7 @@ import {
   losslessWithLossRule,
   scheduleCoverageRule,
   scheduleCreditRule,
+  scheduleSnapshotRule,
   scheduleIntervalOrderRule,
   schedulePlanRule,
   scheduleSubscriptionRule,
@@ -125,6 +127,7 @@ const DOCUMENT_RULES: {
     subscriptionPeriodRule,
     subdivisionCountryRule,
     creditIdRule,
+    priceFormulaRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule, contractRepeatedPlanRule],
   'calendar-observation-snapshot': [
@@ -144,6 +147,7 @@ const DOCUMENT_RULES: {
     schedulePlanRule,
     scheduleRepeatedPlanRule,
     scheduleCreditRule,
+    scheduleSnapshotRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

@@ -1,0 +1,47 @@
+{
+  "specVersion": "0.1",
+  "id": "price-formula-zero-factor",
+  "name": "Synthetic price formula zero factor",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "price-formula-zero-factor@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "g",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "e",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.2",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead",
+                        "factor": "0.00"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "oetm-conformance",
+    "licence": "CC0-1.0"
+  }
+}

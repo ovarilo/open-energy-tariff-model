@@ -43,6 +43,10 @@ export interface ResolvedSchedule {
   readonly powerCharges?: readonly SchedulePowerCharge[];
   /** Conditional credits, ordered by start, absent when there are none; reported the same way. */
   readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
+  /** Content hashes of the price index snapshots read, those that gave no price included (§7.5). */
+  readonly priceIndexSnapshotIds?: readonly string[];
+  /** The instant the index values were used at, when the caller gave it. */
+  readonly pricesUsedAt?: string;
 }
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */

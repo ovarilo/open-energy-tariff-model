@@ -1,0 +1,136 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-market",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1371080",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "d4b1710ec8095c40f167823583539a7d1a0d882202a78acdc21447a396795d10"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "off-peak",
+          "price": "0.0400"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T06:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1571080",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "d4b1710ec8095c40f167823583539a7d1a0d882202a78acdc21447a396795d10"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "peak",
+          "price": "0.0600"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "06:00",
+      "endTime": "08:00",
+      "start": "2026-06-01T06:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T08:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1571080",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "d4b1710ec8095c40f167823583539a7d1a0d882202a78acdc21447a396795d10"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "peak",
+          "price": "0.0600"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "11:00",
+      "endTime": "22:00",
+      "start": "2026-06-01T11:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T22:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1371080",
+      "versionId": "indexed-market@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "d4b1710ec8095c40f167823583539a7d1a0d882202a78acdc21447a396795d10"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "off-peak",
+          "price": "0.0400"
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-06-01T22:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["indexed-market@2026-01-01"],
+  "subscriptions": [],
+  "priceIndexSnapshotIds": ["d4b1710ec8095c40f167823583539a7d1a0d882202a78acdc21447a396795d10"],
+  "gaps": [
+    {
+      "reason": "MISSING_INDEX_VALUE",
+      "start": "2026-06-01T08:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T11:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-06-01: element energy of indexed-market@2026-01-01 follows index day-ahead, which has no CONFIRMED value to use."
+    }
+  ]
+}

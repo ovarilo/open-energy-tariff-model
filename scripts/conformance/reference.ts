@@ -98,6 +98,8 @@ export function referenceImplementation(
       complementaryPlans,
       observations,
       publicHolidayCalendars,
+      priceIndexSnapshots,
+      pricesUsedAt,
       period,
       dimension,
       consumer,
@@ -110,6 +112,8 @@ export function referenceImplementation(
         publicHolidayCalendars: publicHolidayCalendars.map((c) =>
           typed('public-holiday-calendar', c),
         ),
+        priceIndexSnapshots: priceIndexSnapshots.map((s) => typed('price-index-snapshot', s)),
+        ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
         period,
         ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,
