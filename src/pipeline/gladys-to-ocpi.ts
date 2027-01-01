@@ -4,15 +4,12 @@ import type { ResolvedSchedule } from '../domain/schedule.ts';
 import type { Contract, ContractTerms } from '../domain/contract.ts';
 import { SPEC_VERSION, type LocalDate, type TimeWindow } from '../domain/pivot-common.ts';
 import type { TariffPlan } from '../domain/tariff-plan.ts';
-import {
-  exportOcpiTariff221,
-  type OcpiTariffExportOptions,
-} from '../exporters/ocpi/export-tariff.ts';
+import type { OcpiTariffExportOptions } from '../exporters/ocpi/export-tariff.ts';
 import { importGladysContract } from '../importers/gladys/import-contract.ts';
-import type { Tariff221 } from '../ocpi/v221/types.ts';
 import { gaplessSchedule } from '../resolution/gapless-schedule.ts';
 import { resolvePlan } from '../resolution/resolve-tariff.ts';
 import { MINUTES_PER_DAY, parseTime } from '../resolution/time-of-day.ts';
+import { exportResolved, stop, type OcpiProjectionResult } from './plan-to-ocpi.ts';
 
 export interface GladysToOcpiInput {
   /**
@@ -40,9 +37,7 @@ export interface GladysToOcpiInput {
 }
 
 /** The exported tariff, plus the schedule it was projected from (for session splitting). */
-export type GladysToOcpiResult = ConversionResult<Tariff221> & {
-  readonly schedule?: ResolvedSchedule;
-};
+export type GladysToOcpiResult = OcpiProjectionResult;
 
 /**
  * Imports a Gladys contract, resolves it over a bounded period and projects it
@@ -56,16 +51,11 @@ export function projectGladysTariffToOcpi221(input: GladysToOcpiInput): GladysTo
   const plan = imported.data?.plan;
   if (imported.status === 'UNSUPPORTED' || plan === undefined) return stop(imported);
 
-  const resolved = withFindingsOf(imported, resolve(plan, input));
-  const schedule = resolved.data;
-  if (resolved.status === 'UNSUPPORTED' || schedule === undefined) return stop(resolved);
-
-  const exported = withFindingsOf(
-    resolved,
-    exportOcpiTariff221(schedule, { ...input.ocpi, plan, planIsElectricityOffer: true }),
-  );
-  if (exported.status === 'UNSUPPORTED' || exported.data === undefined) return stop(exported);
-  return { ...exported, schedule };
+  return exportResolved(withFindingsOf(imported, resolve(plan, input)), {
+    ...input.ocpi,
+    plan,
+    planIsElectricityOffer: true,
+  });
 }
 
 /**
@@ -141,13 +131,5 @@ function declaringObservedValues(
       ).flatMap((d) => (d.status === 'CONFIRMED' && d.value !== undefined ? [d.value] : []));
       return { ...reference, values: [...new Set([...reference.values, ...observed])] };
     }),
-  };
-}
-
-function stop(result: ConversionResult<unknown>): GladysToOcpiResult {
-  return {
-    status: 'UNSUPPORTED',
-    warnings: result.warnings,
-    unmappedFeatures: result.unmappedFeatures,
   };
 }

@@ -6,13 +6,13 @@ import type { RefreshEventType } from './events.ts';
 
 /** One published revision of a projection. */
 export interface PublishedRevision {
-  /** OCPI tariff id; always carries the content of `contentHash`. */
+  /** Tariff id; always carries the content of `contentHash`. */
   readonly tariffId: string;
-  /** Hash of the OCPI tariff without its `id` (see `tariffContentHash`). */
+  /** Hash of the tariff without its `id` (see `tariffContentHash`). */
   readonly contentHash: string;
   /** Caller-supplied definition version it was published under. */
   readonly definitionVersion: string;
-  /** The tariff's `last_updated`. */
+  /** Latest `publishedAt` of the days used: the OCPI tariff's `last_updated`. */
   readonly lastUpdated: string;
 }
 
@@ -58,7 +58,7 @@ export type LastEventIds = {
 };
 
 /**
- * Persistence port of `refreshTempoProjections`. Kept apart from the
+ * Persistence port of `refreshProjections`. Kept apart from the
  * observation store, whose `refresh` rewrites its whole state.
  */
 export interface RefreshStateStore {

@@ -45,6 +45,13 @@
 
 ### Added
 
+- Keep the projections of any tariff plan current, not only those of a Gladys contract:
+  `refreshPlanProjections` takes subscriptions that name a plan, its contract and an exporter, and
+  `refreshProjections` takes the function that generates the tariff, for another output format.
+  `projectPlanToOcpi221` resolves and exports a plan once. `refreshTempoProjections` keeps its
+  behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
+  Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
+  ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.

@@ -8,14 +8,13 @@ import {
   type ProjectionFreshness,
 } from '../domain/calendar-observation.ts';
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
-import type { UnmappedFeature, ConversionStatus } from '../domain/conversion.ts';
+import type { ConversionResult, ConversionStatus, UnmappedFeature } from '../domain/conversion.ts';
 import type { ResolvedSchedule } from '../domain/schedule.ts';
 import { contentHash } from '../domain/identity.ts';
 import { latest } from '../domain/instants.ts';
 import { tariffDaysOf } from '../domain/tariff-day-range.ts';
 import type { LocalDate } from '../domain/pivot-common.ts';
 import type { Tariff221 } from '../ocpi/v221/types.ts';
-import { projectGladysTariffToOcpi221 } from '../pipeline/gladys-to-ocpi.ts';
 import { diffCalendarStates } from './diff.ts';
 import { chained, lastEventIdOf } from './event-chain.ts';
 import {
@@ -25,7 +24,7 @@ import {
   type RefreshEventType,
   tariffVersionPublishedEvent,
 } from './events.ts';
-import { affectedProjections, type ProjectionSubscription } from './plan.ts';
+import { affectedProjections, type RefreshSubscription } from './plan.ts';
 import type {
   LastEventIds,
   ProjectionRecord,
@@ -41,10 +40,16 @@ export const MAX_TARIFF_ID_BASE_LENGTH = MAX_TARIFF_ID_LENGTH - 13;
 /** The OCPI exporter's schema pattern, bounded to CiString(36). */
 const VALID_TARIFF_ID = /^[\x20-\x7E]{1,36}$/;
 
-const DEFAULT_EVENT_SOURCE: RefreshEventSource = { id: 'energy-tariff-ocpi/tempo-refresh' };
+/** What a projection publishes: any document whose revisions differ by their `id`. */
+export interface ProjectedTariff {
+  readonly id: string;
+}
 
-/** Chooses the OCPI tariff id of a projection revision from its content hash. */
-export type RevisionPolicy = (subscription: ProjectionSubscription, contentHash: string) => string;
+/** Chooses the tariff id of a projection revision from its content hash. */
+export type RevisionPolicy<S extends RefreshSubscription = RefreshSubscription> = (
+  subscription: S,
+  contentHash: string,
+) => string;
 
 /** Default revision policy: `<tariffIdBase>-<first 12 hex of the content hash>`. */
 export const defaultRevisionPolicy: RevisionPolicy = (subscription, hash) =>
@@ -52,9 +57,10 @@ export const defaultRevisionPolicy: RevisionPolicy = (subscription, hash) =>
 
 /**
  * Hash of what a projection is generated from: the subscription without its
- * `projectionId` and `definitionVersion` (period, input, ocpi, tariffIdBase).
+ * `projectionId` and `definitionVersion`: its period, `tariffIdBase` and
+ * whatever its projector reads (a plan, a contract, export options).
  */
-export function subscriptionHash(subscription: ProjectionSubscription): string {
+export function subscriptionHash(subscription: RefreshSubscription): string {
   return contentHash({ ...subscription, projectionId: undefined, definitionVersion: undefined });
 }
 
@@ -75,16 +81,44 @@ export function trustPolicyHash(acceptMirror: boolean, freshness: ProjectionFres
   });
 }
 
-/** Hash of an OCPI tariff without its `id`: what a tariff id stands for. */
-export function tariffContentHash(tariff: Tariff221): string {
+/** Hash of a projected tariff without its `id`: what a tariff id stands for. */
+export function tariffContentHash(tariff: ProjectedTariff): string {
   return contentHash({ ...tariff, id: undefined });
 }
 
-export interface RefreshTempoProjectionsInput {
+/** What a projection is generated from, besides its subscription. */
+export interface ProjectionInputs {
+  /**
+   * The days of the refreshed range accepted as billing input, all `CONFIRMED`;
+   * every day of the subscription's period is among them.
+   */
+  readonly observations: CalendarObservationSnapshot;
+  /** Latest `publishedAt` of the days of the period, never the clock. */
+  readonly lastUpdated: string;
+}
+
+/**
+ * Generates the tariff of a subscription; `schedule` is the one it was
+ * exported from. Must be a pure function of its arguments: whatever else
+ * changes the tariff belongs in the subscription, whose hash tells when to
+ * generate it again. The `id` it gives the tariff (`tariffIdBase` is a valid
+ * one) is replaced by the one of the revision policy.
+ */
+export type Projector<S extends RefreshSubscription, T extends ProjectedTariff> = (
+  subscription: S,
+  inputs: ProjectionInputs,
+) => ConversionResult<T> & { readonly schedule?: ResolvedSchedule };
+
+export interface RefreshProjectionsInput<
+  S extends RefreshSubscription = RefreshSubscription,
+  T extends ProjectedTariff = Tariff221,
+> {
   readonly cache: ObservationCache;
   /** Tariff days to refresh; must contain every subscription period. */
   readonly range: TariffDayRange;
-  readonly subscriptions: readonly ProjectionSubscription[];
+  readonly subscriptions: readonly S[];
+  /** Generates each tariff: the importer and exporter are its choice, not the refresh's. */
+  readonly project: Projector<S, T>;
   /** Let `CONFIRMED` MIRROR days through as billing input. */
   readonly acceptMirror: boolean;
   /**
@@ -95,10 +129,10 @@ export interface RefreshTempoProjectionsInput {
    */
   readonly freshness: ProjectionFreshness;
   /** Defaults to {@link defaultRevisionPolicy}. */
-  readonly revisionPolicy?: RevisionPolicy;
+  readonly revisionPolicy?: RevisionPolicy<S>;
   readonly state: RefreshStateStore;
-  /** Producer of the projection events; defaults to `energy-tariff-ocpi/tempo-refresh`. */
-  readonly eventSource?: RefreshEventSource;
+  /** Producer of the projection events. */
+  readonly eventSource: RefreshEventSource;
 }
 
 /**
@@ -108,7 +142,7 @@ export interface RefreshTempoProjectionsInput {
  * - `NO_OBSERVATION`: no source ever answered;
  * - `NO_PUBLISHED_AT`: no day used carries a `publishedAt`, so `last_updated`
  *   could only come from the clock, which is refused;
- * - `CONVERSION`: the pipeline returned `UNSUPPORTED` (see `conversion`);
+ * - `CONVERSION`: the projector returned `UNSUPPORTED` (see `conversion`);
  * - `INVALID_TARIFF_ID`: the revision policy chose an id that is not an OCPI
  *   CiString(36);
  * - `TARIFF_ID_CONFLICT`: the revision policy chose a tariff id already
@@ -131,11 +165,11 @@ export type UnresolvedReason =
  */
 export type ProjectionRefreshStatus = 'PUBLISHED' | 'UNCHANGED' | 'UNSUPPORTED';
 
-export interface ProjectionRefresh {
+export interface ProjectionRefresh<T extends ProjectedTariff = Tariff221> {
   readonly projectionId: string;
   readonly status: ProjectionRefreshStatus;
   /** Present when regenerated and resolved; its `id` is `tariffId`. */
-  readonly tariff?: Tariff221;
+  readonly tariff?: T;
   /** Present with `tariff`: the schedule it was exported from (for `estimateProjected`). */
   readonly schedule?: ResolvedSchedule;
   /** The revision in force after this refresh, if any was ever published. */
@@ -145,7 +179,7 @@ export interface ProjectionRefresh {
   readonly reason?: UnresolvedReason;
   readonly firstUnresolvedDay?: LocalDate;
   readonly detail?: string;
-  /** Conversion report of the regeneration, when the pipeline ran. */
+  /** Conversion report of the regeneration, when the projector ran. */
   readonly conversion?: {
     readonly status: ConversionStatus;
     readonly warnings: readonly string[];
@@ -160,7 +194,7 @@ export interface RefreshReport {
   readonly excluded: readonly ExcludedObservation[];
 }
 
-export interface RefreshTempoProjectionsResult {
+export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221> {
   /** `calendar.updated` by tariff day, then each projection's events in subscription order. */
   readonly events: readonly RefreshEvent[];
   /**
@@ -174,7 +208,7 @@ export interface RefreshTempoProjectionsResult {
    */
   readonly commit: () => Promise<void>;
   /** One entry per subscription, in order. */
-  readonly projections: readonly ProjectionRefresh[];
+  readonly projections: readonly ProjectionRefresh<T>[];
   readonly report: RefreshReport;
 }
 
@@ -183,8 +217,7 @@ export interface RefreshTempoProjectionsResult {
  * for each day changed since the last refresh, and regenerates the
  * projections whose period holds a changed day, has no published revision
  * yet, failed last time, or whose `definitionVersion`, other subscription
- * fields (period, input, ocpi, tariffIdBase; see `subscriptionHash`) or trust
- * policy (`acceptMirror`, freshness policy; see `trustPolicyHash`) changed.
+ * fields (see `subscriptionHash`) or trust policy (`acceptMirror`, freshness policy; see `trustPolicyHash`) changed.
  *
  * Revisions derive from content: a regenerated tariff is hashed without its
  * `id` (`last_updated` included, which is the latest `publishedAt` of the
@@ -204,15 +237,14 @@ export interface RefreshTempoProjectionsResult {
  * `tariffIdBase` longer than 23 characters, an invalid period or a period
  * not contained in `range`.
  * @throws TypeError or RangeError before any call on a subscription that
- * `subscriptionHash` cannot hash (see `canonicalJson`), such as a
- * `gladysFile` holding a Date, a class instance or an array hole.
+ * `subscriptionHash` cannot hash (see `canonicalJson`), such as one
+ * holding a Date, a class instance, a function or an array hole.
  */
-export async function refreshTempoProjections(
-  input: RefreshTempoProjectionsInput,
-): Promise<RefreshTempoProjectionsResult> {
+export async function refreshProjections<S extends RefreshSubscription, T extends ProjectedTariff>(
+  input: RefreshProjectionsInput<S, T>,
+): Promise<RefreshProjectionsResult<T>> {
   const { cache, range, subscriptions, acceptMirror, freshness, state: store } = input;
   const revisionPolicy = input.revisionPolicy ?? defaultRevisionPolicy;
-  const eventSource = input.eventSource ?? DEFAULT_EVENT_SOURCE;
   validate(subscriptions, range);
 
   const loaded = await store.load();
@@ -261,10 +293,11 @@ export async function refreshTempoProjections(
   );
 
   const events: RefreshEvent[] = [...calendarEvents];
-  const projections: ProjectionRefresh[] = [];
+  const projections: ProjectionRefresh<T>[] = [];
   const records: Record<string, ProjectionRecord> = { ...state.projections };
 
-  const context: RegenerationContext = {
+  const context: RegenerationContext<S, T> = {
+    project: input.project,
     affected,
     trustPolicyHash: trustPolicyHash(acceptMirror, freshness),
     confirmed,
@@ -273,7 +306,7 @@ export async function refreshTempoProjections(
     publishedIds,
     lastEventIds,
     revisionPolicy,
-    eventSource,
+    eventSource: input.eventSource,
   };
   for (const subscription of subscriptions) {
     const { projectionId } = subscription;
@@ -323,9 +356,10 @@ const stateHash = (state: RefreshState | undefined) =>
   state === undefined ? undefined : contentHash(JSON.parse(JSON.stringify(state)));
 
 /** What every projection of one refresh is regenerated against. */
-interface RegenerationContext {
+interface RegenerationContext<S extends RefreshSubscription, T extends ProjectedTariff> {
+  readonly project: Projector<S, T>;
   /** Subscriptions whose period holds a changed calendar day. */
-  readonly affected: ReadonlySet<ProjectionSubscription>;
+  readonly affected: ReadonlySet<S>;
   /** `trustPolicyHash` of this refresh's `acceptMirror` and freshness policy. */
   readonly trustPolicyHash: string;
   readonly confirmed: ConfirmedProjection;
@@ -335,13 +369,13 @@ interface RegenerationContext {
   readonly publishedIds: ReadonlyMap<string, string>;
   /** As loaded: each projection chains to its own subject only. */
   readonly lastEventIds: LastEventIds;
-  readonly revisionPolicy: RevisionPolicy;
+  readonly revisionPolicy: RevisionPolicy<S>;
   readonly eventSource: RefreshEventSource;
 }
 
 /** One subscription's outcome, applied by the caller in subscription order. */
-interface Regeneration {
-  readonly projection: ProjectionRefresh;
+interface Regeneration<T extends ProjectedTariff> {
+  readonly projection: ProjectionRefresh<T>;
   /** Events of this projection, in emission order. */
   readonly events?: readonly RefreshEvent[];
   /** The projection's record after this refresh, when it changes. */
@@ -350,11 +384,11 @@ interface Regeneration {
   readonly published?: PublishedRevision;
 }
 
-function regenerate(
-  subscription: ProjectionSubscription,
+function regenerate<S extends RefreshSubscription, T extends ProjectedTariff>(
+  subscription: S,
   record: ProjectionRecord | undefined,
-  context: RegenerationContext,
-): Regeneration {
+  context: RegenerationContext<S, T>,
+): Regeneration<T> {
   const { confirmed, excludedByDay, publishedAtByDay, publishedIds, lastEventIds } = context;
   const { projectionId } = subscription;
   const generatedFrom = subscriptionHash(subscription);
@@ -377,8 +411,8 @@ function regenerate(
 
   const unresolved = (
     reason: UnresolvedReason,
-    extra: Partial<ProjectionRefresh> = {},
-  ): Regeneration => ({
+    extra: Partial<ProjectionRefresh<T>> = {},
+  ): Regeneration<T> => ({
     projection: { projectionId, status: 'UNSUPPORTED', reason, ...extra, ...currentOf(record) },
     ...(record === undefined ? {} : { record: { ...record, pending: true } }),
   });
@@ -392,13 +426,9 @@ function regenerate(
   const lastUpdated = latest(days.flatMap((d) => publishedAtByDay.get(d) ?? []));
   if (lastUpdated === undefined) return unresolved('NO_PUBLISHED_AT');
 
-  // The id is chosen once the content is hashed (without it): export with
-  // the base as a valid placeholder.
-  const result = projectGladysTariffToOcpi221({
-    ...subscription.input,
-    observations: [confirmed.snapshot],
-    period: subscription.period,
-    ocpi: { ...subscription.ocpi, tariffId: subscription.tariffIdBase, lastUpdated },
+  const result = context.project(subscription, {
+    observations: confirmed.snapshot,
+    lastUpdated,
   });
   const conversion = {
     status: result.status,
@@ -409,6 +439,7 @@ function regenerate(
     return unresolved('CONVERSION', { conversion });
   }
 
+  // The id is chosen once the content is hashed without it.
   const hash = tariffContentHash(result.data);
   const tariffId = context.revisionPolicy(subscription, hash);
   if (!VALID_TARIFF_ID.test(tariffId)) {
@@ -425,12 +456,12 @@ function regenerate(
     });
   }
 
-  const tariff: Tariff221 = { ...result.data, id: tariffId };
+  const tariff: T = { ...result.data, id: tariffId };
   const revision: PublishedRevision = {
     tariffId,
     contentHash: hash,
     definitionVersion: subscription.definitionVersion,
-    lastUpdated: tariff.last_updated,
+    lastUpdated,
   };
   const previous = record?.current;
   // A new tariff id for the same content (a renamed base) is a new revision too.
@@ -446,11 +477,11 @@ function regenerate(
         ...(previous === undefined ? {} : { previous }),
         current: revision,
         source: context.eventSource,
-        occurredAt: tariff.last_updated,
+        occurredAt: lastUpdated,
       }),
     );
   }
-  // Nothing in Tempo triggers a new definition version: only the caller
+  // Nothing in a calendar triggers a new definition version: only the caller
   // does, and never on a first publication (see #46).
   if (previous !== undefined && previous.definitionVersion !== subscription.definitionVersion) {
     events.push(
@@ -460,7 +491,7 @@ function regenerate(
         previous,
         current: revision,
         source: context.eventSource,
-        occurredAt: tariff.last_updated,
+        occurredAt: lastUpdated,
       }),
     );
   }
@@ -487,7 +518,7 @@ function regenerate(
   };
 }
 
-function validate(subscriptions: readonly ProjectionSubscription[], range: TariffDayRange): void {
+function validate(subscriptions: readonly RefreshSubscription[], range: TariffDayRange): void {
   const seen = new Set<string>();
   for (const { projectionId, tariffIdBase } of subscriptions) {
     if (seen.has(projectionId)) throw new RangeError(`duplicate projection id ${projectionId}.`);

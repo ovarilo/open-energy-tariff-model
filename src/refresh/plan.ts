@@ -1,24 +1,20 @@
 import type { TariffDayRange } from '../domain/calendar-observation-provider.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
-import type { DecimalString } from '../domain/pivot-common.ts';
-import type { GladysToOcpiInput } from '../pipeline/gladys-to-ocpi.ts';
 import type { RefreshEvent } from './events.ts';
 
-/** A bounded projection the caller wants kept current as the calendar changes. */
-export interface ProjectionSubscription {
+/**
+ * A bounded projection the caller wants kept current as the calendar changes.
+ * What it is generated from is added by the layer that projects it, as plain
+ * JSON data: `subscriptionHash` covers every member.
+ */
+export interface RefreshSubscription {
   readonly projectionId: string;
-  /** Prefix of the generated OCPI tariff ids. */
+  /** Prefix of the generated tariff ids. */
   readonly tariffIdBase: string;
   /** Caller-supplied version of the tariff definition. */
   readonly definitionVersion: string;
   /** Half-open range of tariff days `[from, to)`. */
   readonly period: TariffDayRange;
-  readonly input: Omit<GladysToOcpiInput, 'observations' | 'period' | 'ocpi'>;
-  readonly ocpi: {
-    readonly countryCode: string;
-    readonly partyId: string;
-    readonly vatRatePercent: DecimalString;
-  };
 }
 
 /**
@@ -27,10 +23,10 @@ export interface ProjectionSubscription {
  * projection is left untouched.
  * @throws RangeError on a subscription whose period is invalid or reversed.
  */
-export function affectedProjections(
-  subscriptions: readonly ProjectionSubscription[],
+export function affectedProjections<S extends RefreshSubscription>(
+  subscriptions: readonly S[],
   events: readonly RefreshEvent[],
-): ProjectionSubscription[] {
+): S[] {
   const changedDays = events.flatMap((e) => (e.type === 'calendar.updated' ? [e.tariffDay] : []));
   return subscriptions.filter((subscription) => {
     const { fromTariffDay, toTariffDay } = subscription.period;
