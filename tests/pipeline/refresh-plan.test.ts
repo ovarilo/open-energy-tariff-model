@@ -174,6 +174,24 @@ describe('refreshPlanProjections', () => {
     ).rejects.toThrow(/unknown exporter format "CSV"/);
     expect(provider.calls).toBe(0);
   });
+
+  test.each([
+    { priceIndexSources: { ranking: ['a', 'b'], onConflict: 'PREFER_RANK' } },
+    { exporter: { format: 'OCPI_2_2_1', ...party, acceptDisputedPrices: true } },
+  ])('refuses %j before any call: a refresh reads one source per index', async (untyped) => {
+    const provider = syntheticTempoProvider(source);
+    await expect(
+      refreshPlanProjections({
+        ...common(new MemoryRefreshStateStore()),
+        calendar: {
+          ...common(new MemoryRefreshStateStore()).calendar,
+          cache: observationCacheOf(provider, new MemoryObservationStore()),
+        },
+        subscriptions: [{ ...planSubscription(oetPlan), ...(untyped as object) }],
+      }),
+    ).rejects.toThrow(/one source per index/);
+    expect(provider.calls).toBe(0);
+  });
 });
 
 /** A projection that is not OCPI: the colours it was given. */

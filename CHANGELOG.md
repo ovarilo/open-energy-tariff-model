@@ -20,6 +20,14 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- **Breaking:** `projectGladysTariffToOcpi221` no longer alters the calendar observations it is given.
+  It kept the first snapshot of a calendar and ignored the others, and read every snapshot in the
+  plan's time zone. Two sources that disagree on a day now leave it without a price, and the export
+  is refused (RFC §6.3); a snapshot in another time zone is refused (ETP-SEM-019); and the gap of a
+  value the plan does not declare is now `MISSING_CALENDAR_VALUE` (ETP-SEM-020). To keep the former
+  result, choose the snapshot before the call and state its real time zone
+  ([#104](https://github.com/ovarilo/open-energy-tariff-model/issues/104)).
+
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.
@@ -52,6 +60,18 @@
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ### Added
+
+- Two conformance cases for a republisher that gives quarter hours before all of their prices are
+  available, `price-selection/republished-quarters-completed` and its replay. The rules do not change.
+  They come with a study of the rights on day-ahead prices, which finds no source ready for a live
+  provider ([docs/research/market-price-sources.md](docs/research/market-price-sources.md),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
+- Qualify the French EJP option as a tariff of its own, with peak days from 07:00 to 01:00 the next
+  day: a record of two offer families and 14 synthetic cases for season ends, a new year, clock
+  changes, late or withdrawn announcements and a season cut short. The model carries the prices,
+  hours and days as it is; no family is `GO`
+  ([docs/research/edf-ejp.md](docs/research/edf-ejp.md),
+  [#196](https://github.com/ovarilo/open-energy-tariff-model/issues/196)).
 
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
@@ -112,6 +132,17 @@
   subscription has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a
   schedule (ETP-SEM-062). Two forecasts retrieved together and issued at different instants are refused
   (ETP-SEM-061).
+- Read one index from several ranked sources: `combinePriceSources` keeps the source of every price,
+  never replaces a published price with a forecast, does not bring a withdrawn price back, and reports
+  every interval for which sources confirm different prices. Such an interval has no price unless only
+  mirrors disagree with the authority, or the caller chose to follow its ranking (RFC §6.5.6,
+  [ADR 0011](docs/adr/0011-several-price-sources.md),
+  [#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)). Unranked sources are refused
+  (ETP-SEM-063), and so is a source whose authority changes (ETP-SEM-064). The OCPI export refuses a
+  price that only the ranking selects unless `acceptDisputedPrices` is set, and reports the other
+  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, and the schedule
+  records it with every conflict of its period. `fetchPriceSnapshots` asks several providers and returns
+  their failures as values.
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.

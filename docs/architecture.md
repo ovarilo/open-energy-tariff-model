@@ -46,14 +46,14 @@ The boundaries are folders under `src/`, not workspace packages (ADR 0002). Each
 import only what its row allows; `tests/architecture/boundaries.test.ts` resolves every
 `import … from` and `export … from` of `src/**/*.ts` and fails on any other edge.
 
-| Layer       | Modules                                                                                      | May import                                                                                                                                                                                                             |
-| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core        | `domain`                                                                                     | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                                                                                                             |
-| Core        | `resolution`                                                                                 | `domain`, `decimal.js`                                                                                                                                                                                                 |
-| Core        | `validation/pivot`                                                                           | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                                                                                                         |
-| Advice      | `lint`                                                                                       | `domain`, `decimal.js`; no other module imports it                                                                                                                                                                     |
-| Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`           | The core and their own format; an importer never imports another importer, an exporter never imports an importer                                                                                                       |
-| Composition | `calendar-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table (`scripts/` composes freely and is not checked by the boundary test, which scans only `src/`); network code lives only in `integrations` (`http`, `jourtempo`, `rte`) |
+| Layer       | Modules                                                                                                    | May import                                                                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core        | `domain`                                                                                                   | `decimal.js`; `node:crypto` from `domain/identity.ts` only                                                                                                                                                             |
+| Core        | `resolution`                                                                                               | `domain`, `decimal.js`                                                                                                                                                                                                 |
+| Core        | `validation/pivot`                                                                                         | `domain`, `spec/schemas`, `ajv`, `ajv-formats`                                                                                                                                                                         |
+| Advice      | `lint`                                                                                                     | `domain`, `decimal.js`; no other module imports it                                                                                                                                                                     |
+| Formats     | `ocpi/v221` (types), `validation/ocpi`, `importers/<format>`, `exporters/<format>`                         | The core and their own format; an importer never imports another importer, an exporter never imports an importer                                                                                                       |
+| Composition | `calendar-sync`, `price-sync`, `pipeline`, `refresh`, `integrations/<service>`, `src/index.ts`, `scripts/` | What they compose, as listed in the test's table (`scripts/` composes freely and is not checked by the boundary test, which scans only `src/`); network code lives only in `integrations` (`http`, `jourtempo`, `rte`) |
 
 The core never imports `ocpi`, `importers`, `exporters`, `pipeline`, `refresh`, `calendar-sync`
 or `integrations`. A new module, or a new edge, is a reviewed change to the test's table.
@@ -74,6 +74,7 @@ src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthr
 src/pipeline/      compositions: plan or Gladys contract -> resolution -> OCPI, once or kept current
                    by refresh
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
+src/price-sync/    asks several price index providers, one snapshot each
 src/refresh/       calendar and price index diffs, refresh events, projection revisions, their state
                    stores and the archive of price index snapshots
 src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
@@ -146,9 +147,9 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   choosing between sources, or between a forecast and a published price, comes before.
 - **Export.** `exportOcpiTariff221` reads the interval totals; the projection rules are below.
 - **Pipeline.** `projectGladysTariffToOcpi221` (`src/pipeline/gladys-to-ocpi.ts`) chains the
-  three steps for a Gladys contract. It keeps the behaviour it had before the pivot model: the
-  first snapshot of a calendar wins and is read in the plan's time zone, and every gap stops the
-  export through `gaplessSchedule`.
+  three steps for a Gladys contract. It gives the observations to `resolvePlan` unchanged, so sources
+  that disagree on a day leave a gap (RFC §6.3) and a snapshot in another time zone is refused
+  (ETP-SEM-019). Every gap stops the export through `gaplessSchedule`.
 
 ### Conversion reports
 
@@ -312,6 +313,8 @@ once. Consequences:
   as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are spread over sessions only when the caller gives the hours per month, of
   charging or of connection (`subscriptionSpread`), as a price per hour that is an annualized
   estimate, and are still reported. A conditional credit is reported as `CONDITIONAL_CREDIT`.
+- A price that sources of its index contradict is reported as `DISPUTED_PRICE`. It is refused when only
+  the ranking of the sources selects it, unless the caller sets `acceptDisputedPrices` (ETP-SEM-065).
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
 - **Callers must export a period that covers the whole session.** A rating engine checks
