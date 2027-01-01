@@ -22,7 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 14/14 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 436/436 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 446/446 |
 
 ## component-composition
 
@@ -133,8 +133,10 @@ statuses and how to register a source.
 | `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `dst-transitions` | Daylight saving time transitions | SPECIFIED | 8.7 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `effective-instants` | Effective bounds stated as instants | SPECIFIED | 3.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `missing-observation` | Missing calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `observation-use` | Use of observations in resolution | SPECIFIED | 6.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `open-effective-start` | Versions whose prices have no start | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-coverage` | Coverage of price observations by exact spans | SPECIFIED | 6.6 | #188 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-observation-revisions` | Corrected price observations and historical replay | SPECIFIED | 6.5, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-resampling` | Prices over other spans than those observed | SPECIFIED | 6.7 | #186 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

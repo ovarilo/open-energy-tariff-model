@@ -1,5 +1,6 @@
 import type {
   DecimalString,
+  EffectiveRange,
   LocalDate,
   LocalTime,
   PriceBasis,
@@ -279,14 +280,19 @@ export interface CalendarReference {
   readonly values: readonly string[];
 }
 
-/** An immutable version, effective over half-open local dates `[from, to)` (§4.3). */
+/** An immutable version, effective over `[from, to)` (§4.3, §8.1). Without `from`, its prices have no start. */
 export interface TariffPlanVersion {
   readonly id: string;
-  readonly effective: { readonly from: LocalDate; readonly to?: LocalDate };
+  readonly effective: EffectiveRange;
   readonly parameters?: { readonly subscribedPowerKva?: DecimalString };
   readonly componentGroups: readonly ComponentGroup[];
   /** Amounts a customer may be credited later, at least one (§4.9). Never read to price. */
   readonly conditionalCredits?: readonly ConditionalCredit[];
+}
+
+/** A version over whole local dates with a first one, as a source that dates its prices by day gives it. */
+export interface DatedPlanVersion extends TariffPlanVersion {
+  readonly effective: { readonly from: LocalDate; readonly to?: LocalDate };
 }
 
 /** Events the delay of a credit may be counted from (§4.9). */

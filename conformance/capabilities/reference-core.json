@@ -204,6 +204,18 @@
         "semantic/etp-sem-005-empty-effective-range"
       ]
     },
+    "effective-instants": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/version-change-inside-tariff-day",
+        "resolution/version-change-at-day-start",
+        "resolution/version-change-in-repeated-hour",
+        "semantic/etp-sem-005-empty-effective-instants",
+        "semantic/etp-sem-006-version-overlap-inside-date",
+        "schema/invalid/effective-instant-without-offset",
+        "schema/invalid/effective-instant-with-seconds"
+      ]
+    },
     "energy-mix": {
       "status": "SUPPORTED",
       "evidence": [
@@ -282,6 +294,10 @@
         "semantic/etp-sem-019-observation-time-zone-mismatch"
       ]
     },
+    "open-effective-start": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/open-start", "schema/valid/tariff-plan-effective-instants"]
+    },
     "optional-extensions": {
       "status": "SUPPORTED",
       "evidence": ["resolution/optional-extension-ignored"]
@@ -340,22 +356,6 @@
         "price-selection/refused-simultaneous-expiry"
       ]
     },
-    "price-views": {
-      "status": "SUPPORTED",
-      "evidence": [
-        "price-selection/planning-published-and-forecast",
-        "price-selection/confirmed-only-published-and-forecast",
-        "price-selection/planning-stale-forecast",
-        "price-selection/planning-expired-snapshot",
-        "price-selection/confirmed-only-provisional-correction",
-        "price-selection/planning-provisional-correction",
-        "price-selection/confirmed-only-forecast-superseded",
-        "schema/valid/resolved-schedule-forecast",
-        "schema/invalid/resolved-schedule-price-status-confirmed",
-        "price-selection/confirmed-only-expired",
-        "price-selection/confirmed-only-expired-past-hour"
-      ]
-    },
     "price-observation-revisions": {
       "status": "SUPPORTED",
       "evidence": [
@@ -400,6 +400,22 @@
         "resolution/single-plan-price-scope",
         "resolution/refused-overlapping-price-scope",
         "schema/invalid/unknown-price-scope-part"
+      ]
+    },
+    "price-views": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/planning-published-and-forecast",
+        "price-selection/confirmed-only-published-and-forecast",
+        "price-selection/planning-stale-forecast",
+        "price-selection/planning-expired-snapshot",
+        "price-selection/confirmed-only-provisional-correction",
+        "price-selection/planning-provisional-correction",
+        "price-selection/confirmed-only-forecast-superseded",
+        "schema/valid/resolved-schedule-forecast",
+        "schema/invalid/resolved-schedule-price-status-confirmed",
+        "price-selection/confirmed-only-expired",
+        "price-selection/confirmed-only-expired-past-hour"
       ]
     },
     "provisional-observation": {

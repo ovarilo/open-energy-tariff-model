@@ -57,6 +57,26 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
       "format": "date"
     },
+    "effectiveBound": {
+      "description": "Bound of an effective range: a local date, which means the start of that date in the plan's zone, or an instant to the minute with its offset.",
+      "type": "string",
+      "anyOf": [
+        { "$ref": "#/$defs/localDate" },
+        {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:00(Z|[+-][0-9]{2}:[0-9]{2})$",
+          "format": "date-time"
+        }
+      ]
+    },
+    "effectiveRange": {
+      "description": "Half-open range [from, to); an absent bound is open.",
+      "type": "object",
+      "properties": {
+        "from": { "$ref": "#/$defs/effectiveBound" },
+        "to": { "$ref": "#/$defs/effectiveBound" }
+      },
+      "additionalProperties": false
+    },
     "monthDay": {
       "description": "Day of the year without a year, MM-DD, from 01-01 to 12-31; 02-29 is allowed.",
       "type": "string",

@@ -61,7 +61,7 @@ describe.skipIf(!assetPath)('Boncourant household file', () => {
         // Every reading is in one version, with the prices of its row.
         for (const row of rows) {
           const version = plan.versions.filter(
-            ({ effective }) => effective.from <= row.date && row.date < effective.to!,
+            ({ effective }) => effective.from! <= row.date && row.date < effective.to!,
           );
           expect(version).toHaveLength(1);
           const prices = version[0]!.componentGroups.flatMap(({ elements }) =>

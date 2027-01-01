@@ -1,5 +1,6 @@
 import type { Contract } from '../../../domain/contract.ts';
 import { isImplementedSpecVersion, type TimeWindow } from '../../../domain/pivot-common.ts';
+import { isKnownTimeZone } from '../../../domain/tariff-day-range.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
@@ -21,18 +22,6 @@ export const specVersionRule: DocumentRule<{ readonly specVersion: string }> = (
       `specVersion ${JSON.stringify(specVersion)} is not supported by a consumer implementing ${implementedSpecVersion}`,
     ),
   ];
-};
-
-const isKnownTimeZone = (timeZone: string): boolean => {
-  try {
-    // A fixed instant keeps the check pure; only the zone lookup can fail.
-    // Temporal resolves names case-insensitively, but the IANA name is exact:
-    // a link keeps its own identifier, a wrong letter case does not.
-    return new Temporal.ZonedDateTime(0n, timeZone).timeZoneId === timeZone;
-  } catch (error) {
-    if (error instanceof RangeError) return false;
-    throw error;
-  }
 };
 
 /**

@@ -31,6 +31,7 @@ import {
   publicHolidayStatus,
   type PublicHolidayCalendar,
 } from '../domain/public-holiday-calendar.ts';
+import { boundInstant, type EpochRange, epochRange, overlap } from '../domain/effective-range.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
 import { DAYS_OF_WEEK, ENERGY_DIMENSIONS } from '../domain/tariff-plan.ts';
 import type {
@@ -206,9 +207,9 @@ type Resolution =
  * ETP-SEM-016 are limited to the versions effective during the period (§7.1,
  * §7.4). This is not a full validation: use `validatePivotSemantics`.
  *
- * ASSUMPTION (specification §8.1, open question #21): a version takes effect
- * at 00:00 local time on its effective date, even inside a tariff day that
- * started the day before (Tempo 00:00-06:00 slice).
+ * A version takes effect at the bound its plan states (§8.1): the start of a
+ * local date, or an instant, even inside a tariff day that started before
+ * (Tempo 00:00-06:00 slice). The calendar value of that day does not change.
  *
  * Deterministic: reads neither the clock nor any random source.
  */
@@ -483,6 +484,15 @@ function resolve(
   for (const { plan: owner, version } of plans.flatMap((p) =>
     p.versions.map((v) => ({ plan: p, version: v })),
   )) {
+    const malformedBound = [version.effective.from, version.effective.to].find(
+      (bound) => bound !== undefined && boundInstant(bound, timeZone) === undefined,
+    );
+    if (malformedBound !== undefined) {
+      return refuse(
+        `Effective bound ${malformedBound} of version ${version.id} is neither a local date nor ` +
+          'an instant to the minute with its offset (specification §3.3).',
+      );
+    }
     for (const group of version.componentGroups) {
       const repeated = (['SUBSCRIPTION', 'CAPACITY'] as const).find(
         (dimension) => group.elements.filter((e) => componentOf(e, dimension)).length > 1,
@@ -605,34 +615,42 @@ function resolve(
   const intervals: ScheduleInterval[] = [];
   const gaps: ScheduleGap[] = [];
   const versionsUsed: TariffPlanVersion[] = [];
-  const checkedPower = new Set<TariffPlanVersion>();
+
+  const periodSpan = {
+    start: zonedAt(from, dayStartsAt, timeZone),
+    end: zonedAt(to, dayStartsAt, timeZone),
+  };
+  const effective = effectiveSpans(plans, periodSpan);
+  if (terms?.subscribedPowerKva !== undefined) {
+    for (const { version } of effective) {
+      const versionPower = version.parameters?.subscribedPowerKva;
+      if (versionPower === undefined || samePower(versionPower, terms.subscribedPowerKva)) continue;
+      return refuse(
+        `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ` +
+          `${terms.subscribedPowerKva} kVA differs from ` +
+          `${versionPower} kVA of version ${version.id}.`,
+      );
+    }
+  }
+  const datedVersions = plans.map((p) => datedVersionsOf(p));
 
   for (let date = from; Temporal.PlainDate.compare(date, to) <= 0; date = date.add({ days: 1 })) {
     const lower = date.equals(from) ? dayStartsAt : 0;
     const upper = date.equals(to) ? dayStartsAt : MINUTES_PER_DAY;
     if (lower >= upper) continue;
 
-    const versions = plans.map((p) => effectiveVersion(p, date));
-    for (const version of versions) {
-      const versionPower = version?.parameters?.subscribedPowerKva;
-      if (version === undefined || terms?.subscribedPowerKva === undefined) continue;
-      if (!checkedPower.has(version)) {
-        checkedPower.add(version);
-        if (versionPower !== undefined && !samePower(versionPower, terms.subscribedPowerKva)) {
-          return refuse(
-            `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ` +
-              `${terms.subscribedPowerKva} kVA differs from ` +
-              `${versionPower} kVA of version ${version.id}.`,
-          );
-        }
-      }
-    }
+    const covered: EpochRange = {
+      start: zonedAt(date, lower, timeZone).epochMilliseconds,
+      end: zonedAt(date, upper, timeZone).epochMilliseconds,
+    };
+    // Several versions of a plan when one starts inside the date.
+    const versionsOfDate = datedVersions.flat().filter(({ range }) => overlap(range, covered));
 
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
     // Only the windows that can select a price of the resolved dimension: a cut
     // of the other direction at a skipped local time would be a gap in this one (§7.5).
-    const priced = versions
-      .flatMap((v) => v?.componentGroups ?? [])
+    const priced = versionsOfDate
+      .flatMap(({ version }) => version.componentGroups)
       .flatMap((g) => g.elements)
       .filter((element) => componentOf(element, dimension) !== undefined);
     const spans = priced.flatMap(({ conditions }) => [
@@ -672,31 +690,39 @@ function resolve(
     for (let k = 0; k + 1 < points.length; k++) {
       const span: Span = { start: points[k]!, end: points[k + 1]! };
       const tariffDay = span.start >= dayStartsAt ? date : date.subtract({ days: 1 });
-      const selection = selectAll(
-        inputs.map((input, p) => ({
-          plan: input.plan,
-          version: versions[p],
-          scope: {
-            date,
-            span,
-            tariffDay: tariffDay.toString(),
-            confirmed: input.confirmed,
-            publicHoliday: publicHolidays[p]!,
-            contract,
-            offPeakSpans,
-            dimension,
-          },
-        })),
-      );
       const whole: Stretch = {
         start: zonedAt(date, span.start, timeZone).epochMilliseconds,
         end: zonedAt(date, span.end, timeZone).epochMilliseconds,
       };
-      const stretches =
-        selection.kind === 'gap'
-          ? [whole]
-          : cutAtIndexValues(whole, formulasOf(selection.matches), indexes);
-      for (const stretch of stretches) {
+      const stretches = cutAtVersions(whole, versionsOfDate, timeZone).flatMap((piece) => {
+        const versions = datedVersions.map(
+          (dated) =>
+            dated.find(({ range }) => range.start <= piece.start && piece.start < range.end)
+              ?.version,
+        );
+        const selection = selectAll(
+          inputs.map((input, p) => ({
+            plan: input.plan,
+            version: versions[p],
+            scope: {
+              date,
+              span,
+              tariffDay: tariffDay.toString(),
+              confirmed: input.confirmed,
+              publicHoliday: publicHolidays[p]!,
+              contract,
+              offPeakSpans,
+              dimension,
+            },
+          })),
+        );
+        const parts =
+          selection.kind === 'gap'
+            ? [piece]
+            : cutAtIndexValues(piece, formulasOf(selection.matches), indexes);
+        return parts.map((stretch) => ({ stretch, selection, version: versions[0] }));
+      });
+      for (const { stretch, selection, version } of stretches) {
         const outcome =
           selection.kind === 'gap' ? selection : price(selection, { stretch, indexes });
         // The bounds of the span are wall-clock times of the plan; those inside it are instants.
@@ -721,7 +747,6 @@ function resolve(
             intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end };
           } else {
             intervals.push(interval);
-            const [version] = versions;
             if (version !== undefined && !versionsUsed.includes(version))
               versionsUsed.push(version);
           }
@@ -746,11 +771,6 @@ function resolve(
     }
   }
 
-  const span = {
-    start: zonedAt(from, dayStartsAt, timeZone),
-    end: zonedAt(to, dayStartsAt, timeZone),
-  };
-  const effective = effectiveSpans(plans, span);
   const { subscriptions, powerCharges } = chargesOf(effective, indexes);
   const conditionalCredits = creditsOf(effective);
   const complementaryPlanIds = plans.slice(1).map(({ id }) => id);
@@ -766,7 +786,7 @@ function resolve(
       ? {}
       : { priceScope: PRICE_SCOPE_PARTS.filter((part) => covered.includes(part)) }),
     ...(complementaryPlanIds.length === 0 ? {} : { complementaryPlanIds }),
-    period: { start: span.start.toString(), end: span.end.toString() },
+    period: { start: periodSpan.start.toString(), end: periodSpan.end.toString() },
     intervals,
     versionIds: versionsUsed.map((v) => v.id),
     subscriptions,
@@ -822,35 +842,62 @@ interface EffectiveSpan {
   readonly end: string;
 }
 
+/** A version and its effective range as instants. */
+interface DatedVersion {
+  readonly version: TariffPlanVersion;
+  readonly range: EpochRange;
+}
+
+const datedVersionsOf = ({ versions, timeZone }: TariffPlan): DatedVersion[] =>
+  versions.map((version) => ({ version, range: epochRange(version.effective, timeZone) }));
+
+/**
+ * The stretch, cut where a version starts or ends. A stretch cut this way is also
+ * cut at a clock change, so that the local times of each part run forward (§7.5).
+ */
+function cutAtVersions(
+  { start, end }: Stretch,
+  versions: readonly DatedVersion[],
+  timeZone: string,
+): Stretch[] {
+  const inside = (instant: number) => instant > start && instant < end;
+  const cuts = new Set(versions.flatMap(({ range }) => [range.start, range.end]).filter(inside));
+  if (cuts.size === 0) return [{ start, end }];
+  const change = Temporal.Instant.fromEpochMilliseconds(start)
+    .toZonedDateTimeISO(timeZone)
+    .getTimeZoneTransition('next')?.epochMilliseconds;
+  if (change !== undefined && inside(change)) cuts.add(change);
+  const points = [start, ...[...cuts].sort((a, b) => a - b), end];
+  return points.slice(1).map((point, i) => ({ start: points[i]!, end: point }));
+}
+
 /**
  * Every version effective in `[start, end)`, over the part of its effective
  * range that the period covers, ordered by start (§7.5). A version starts at
- * local midnight, as for energy, whatever the calendar's day start (§8.1),
+ * its own bound, as for energy, whatever the calendar's day start (§8.1),
  * and counts even when its energy could not be priced. The versions of a
  * complementary plan, after the first, carry its id (§7.6).
  */
 function effectiveSpans(plans: readonly TariffPlan[], { start, end }: ZonedSpan): EffectiveSpan[] {
-  const midnight = (date: LocalDate) => zonedAt(Temporal.PlainDate.from(date), 0, start.timeZoneId);
-  const versions = plans.flatMap((plan, p) =>
-    plan.versions.map((version) => ({
+  const period = { start: start.epochMilliseconds, end: end.epochMilliseconds };
+  const zoned = (instant: number) =>
+    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(start.timeZoneId).toString();
+  return plans
+    .flatMap((plan, p) =>
+      datedVersionsOf(plan).map((dated) => ({
+        ...dated,
+        owner: p === 0 ? {} : { tariffId: plan.id },
+      })),
+    )
+    .filter(({ range }) => overlap(range, period))
+    .map(({ version, owner, range }) => ({
       version,
-      owner: p === 0 ? {} : { tariffId: plan.id },
-    })),
-  );
-  const spans = versions.flatMap(({ version, owner }) => {
-    const { from, to } = version.effective;
-    const effectiveFrom = midnight(from);
-    const effectiveTo = to === undefined ? end : midnight(to);
-    const clipped = {
-      start: Temporal.ZonedDateTime.compare(effectiveFrom, start) > 0 ? effectiveFrom : start,
-      end: Temporal.ZonedDateTime.compare(effectiveTo, end) < 0 ? effectiveTo : end,
-    };
-    return Temporal.ZonedDateTime.compare(clipped.start, clipped.end) < 0
-      ? [{ version, owner, ...clipped }]
-      : [];
-  });
-  spans.sort((a, b) => Temporal.ZonedDateTime.compare(a.start, b.start));
-  return spans.map((s) => ({ ...s, start: s.start.toString(), end: s.end.toString() }));
+      owner,
+      start: Math.max(range.start, period.start),
+      end: Math.min(range.end, period.end),
+    }))
+    .sort((a, b) => a.start - b.start)
+    .map((s) => ({ ...s, start: zoned(s.start), end: zoned(s.end) }));
 }
 
 /**
@@ -1275,22 +1322,12 @@ function gap(reason: ScheduleGap['reason'], detail: string): Gap {
   return { kind: 'gap', reason, detail };
 }
 
-function effectiveVersion(
-  plan: TariffPlan,
-  date: Temporal.PlainDate,
-): TariffPlanVersion | undefined {
-  return plan.versions.find(
-    (v) =>
-      Temporal.PlainDate.compare(Temporal.PlainDate.from(v.effective.from), date) <= 0 &&
-      (v.effective.to === undefined ||
-        Temporal.PlainDate.compare(date, Temporal.PlainDate.from(v.effective.to)) < 0),
-  );
-}
-
 function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
   return (
     a.date === b.date &&
     a.end === b.start &&
+    // Two parts of a repeated hour: one interval would end at a time before its start.
+    a.startTime < b.endTime &&
     a.versionId === b.versionId &&
     a.pricePerKwh === b.pricePerKwh &&
     a.priceStatus === b.priceStatus &&

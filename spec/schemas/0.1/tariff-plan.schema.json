@@ -284,17 +284,7 @@
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "effective": {
-          "type": "object",
-          "properties": {
-            "from": {
-              "$ref": "common.schema.json#/$defs/localDate"
-            },
-            "to": {
-              "$ref": "common.schema.json#/$defs/localDate"
-            }
-          },
-          "required": ["from"],
-          "additionalProperties": false
+          "$ref": "common.schema.json#/$defs/effectiveRange"
         },
         "parameters": {
           "type": "object",

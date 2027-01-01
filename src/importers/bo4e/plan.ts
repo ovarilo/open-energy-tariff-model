@@ -11,7 +11,7 @@ import type {
   Applicability,
   TariffPlan,
   TariffPlanProvider,
-  TariffPlanVersion,
+  DatedPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import {
   fail,
@@ -100,7 +100,7 @@ export function statedContext(
   return { timeZone, priceBasis };
 }
 
-export function assertNoOverlap(versions: readonly TariffPlanVersion[]): void {
+export function assertNoOverlap(versions: readonly DatedPlanVersion[]): void {
   versions.forEach((version, index) => {
     const next = versions[index + 1];
     if (next === undefined) return;
@@ -121,7 +121,7 @@ export function buildPlan(
     readonly priceBasis: PriceBasis;
     readonly priceScope?: TariffPlan['priceScope'];
   },
-  versions: readonly TariffPlanVersion[],
+  versions: readonly DatedPlanVersion[],
   provenance: Omit<TariffPlanProvenance, 'licence' | 'uri' | 'retrievedAt'>,
   options: Bo4eImportOptions,
   eligibility: readonly StatedFields[],

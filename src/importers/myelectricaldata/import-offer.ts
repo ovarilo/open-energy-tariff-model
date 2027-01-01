@@ -33,7 +33,7 @@ import type {
   TariffElement,
   TariffPlan,
   TariffPlanProvider,
-  TariffPlanVersion,
+  DatedPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import { readConventions, type StatedConventions } from './conventions.ts';
 import { offerHours } from './off-peak-hours.ts';
@@ -263,13 +263,13 @@ function importOrFail(
   const id = offerId(key);
   const warnings: ConversionFinding[] = [];
   const unmapped: UnmappedFeature[] = [];
-  const versions: TariffPlanVersion[] = [];
+  const versions: DatedPlanVersion[] = [];
   const carried: Record<string, unknown>[] = [];
   for (const row of rows) {
     checkFields(row, family.prices);
     const effective = effectiveOf(row, warnings, unmapped);
     if (effective === undefined) continue;
-    const version: TariffPlanVersion = {
+    const version: DatedPlanVersion = {
       id: `${id}@${effective.from}`,
       effective,
       parameters: { subscribedPowerKva: String(key.powerKva) },
@@ -779,7 +779,7 @@ function extensionOf({ value }: Row): Record<string, unknown> {
   );
 }
 
-function assertNoOverlap(versions: readonly TariffPlanVersion[]): void {
+function assertNoOverlap(versions: readonly DatedPlanVersion[]): void {
   versions.forEach((version, index) => {
     const next = versions[index + 1];
     if (next === undefined) return;

@@ -66,6 +66,8 @@ export {
   PRICE_SCOPE_PARTS,
   SPEC_VERSION,
   type DecimalString,
+  type EffectiveBound,
+  type EffectiveRange,
   type LocalDate,
   type LocalTime,
   type MonthDay,

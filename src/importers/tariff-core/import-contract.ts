@@ -153,7 +153,8 @@ function segment(
   }
   const version = plan.versions[0]!;
   const outside =
-    Temporal.PlainDate.compare(from, version.effective.from) < 0 ||
+    (version.effective.from !== undefined &&
+      Temporal.PlainDate.compare(from, version.effective.from) < 0) ||
     (plan.versions.at(-1)!.effective.to !== undefined &&
       (to === undefined ||
         Temporal.PlainDate.compare(to, plan.versions.at(-1)!.effective.to!) > 0));

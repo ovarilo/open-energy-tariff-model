@@ -4,6 +4,12 @@
 
 ### Changed
 
+- **Breaking:** `effective.from` of a plan version may be absent, which means that its prices have no
+  start, and `effective.from` and `effective.to` may be instants instead of dates (RFC §3.3, §8.1).
+  The type of `effective` is now `EffectiveRange`. A consumer that compares the bounds as dates must
+  convert them first. Existing documents stay valid and resolve to the same prices
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21),
+  [#94](https://github.com/ovarilo/open-energy-tariff-model/issues/94)).
 - **Breaking:** the experimental `PriceIndexObservation` type has a `status` and no longer names its
   index or its retrieval, which the snapshot states once. `PriceIndexProvider`, which returns a
   snapshot, replaces `PriceIndexObservationProvider`
@@ -53,6 +59,9 @@
 
 ### Added
 
+- Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
+  or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).

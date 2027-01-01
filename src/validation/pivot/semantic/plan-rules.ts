@@ -1,6 +1,7 @@
-import type { PriceDimension, TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
+import type { PriceDimension, TariffPlan } from '../../../domain/tariff-plan.ts';
 import { misplacedTiers } from '../../../domain/consumption-tiers.ts';
 import { contradictoryBounds, repeatedTerms } from '../../../domain/price-formula.ts';
+import { isEmpty, overlap, versionRanges } from '../../../domain/effective-range.ts';
 import { emptyTimeWindows } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { duplicateViolations, violation } from './helpers.ts';
@@ -36,51 +37,42 @@ export const versionIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
     (key) => `version id ${JSON.stringify(key)} is already used by an earlier version`,
   );
 
-const isEmptyRange = ({ effective: { from, to } }: TariffPlanVersion) =>
-  to !== undefined && Temporal.PlainDate.compare(from, to) >= 0;
-
-/** ETP-SEM-005: `effective.to`, when present, is a later date than `effective.from`. */
-export const effectiveRangeRule: DocumentRule<TariffPlan> = ({ versions }) =>
-  versions.flatMap((version, i) =>
-    isEmptyRange(version)
-      ? [
-          violation(
-            'ETP-SEM-005',
-            ['versions', i, 'effective'],
-            `effective range [${version.effective.from}, ${version.effective.to}) holds no date`,
-          ),
-        ]
-      : [],
-  );
-
-/** Whether the half-open date ranges of two versions share a date (§8.1). */
-const shareADate = (a: TariffPlanVersion, b: TariffPlanVersion) => {
-  if (isEmptyRange(a) || isEmptyRange(b)) return false;
-  const startsBefore = (version: TariffPlanVersion, end: string | undefined) =>
-    end === undefined || Temporal.PlainDate.compare(version.effective.from, end) < 0;
-  return startsBefore(a, b.effective.to) && startsBefore(b, a.effective.to);
-};
+/** ETP-SEM-005: an effective range holds some instant. */
+export const effectiveRangeRule: DocumentRule<TariffPlan> = (plan) =>
+  versionRanges(plan).flatMap((range, i) => {
+    if (!isEmpty(range)) return [];
+    const { from, to } = plan.versions[i]!.effective;
+    return [
+      violation(
+        'ETP-SEM-005',
+        ['versions', i, 'effective'],
+        `effective range [${from}, ${to}) holds no instant`,
+      ),
+    ];
+  });
 
 /**
- * ETP-SEM-006: no two versions share a date. Reported once per overlapping
+ * ETP-SEM-006: no two versions share an instant. Reported once per overlapping
  * pair, at the later of the two in document order.
  */
-export const versionOverlapRule: DocumentRule<TariffPlan> = ({ versions }) =>
-  versions.flatMap((later, j) =>
-    versions
+export const versionOverlapRule: DocumentRule<TariffPlan> = (plan) => {
+  const ranges = versionRanges(plan);
+  return plan.versions.flatMap((later, j) =>
+    plan.versions
       .slice(0, j)
       .flatMap((earlier, i) =>
-        shareADate(earlier, later)
+        overlap(ranges[i]!, ranges[j]!)
           ? [
               violation(
                 'ETP-SEM-006',
                 ['versions', j, 'effective'],
-                `version ${JSON.stringify(later.id)} shares a date with version ${JSON.stringify(earlier.id)} at /versions/${i}`,
+                `version ${JSON.stringify(later.id)} is effective at the same time as version ${JSON.stringify(earlier.id)} at /versions/${i}`,
               ),
             ]
           : [],
       ),
   );
+};
 
 /** ETP-SEM-007: group ids are unique within a version. */
 export const groupIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
