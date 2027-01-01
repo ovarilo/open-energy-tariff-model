@@ -379,9 +379,6 @@ function chargedFeedIn({ componentGroups }: TariffPlanVersion, at: Tokens): Lint
   ];
 }
 
-const isEnergy = (dimension: PriceDimension) =>
-  (ENERGY_DIMENSIONS as readonly PriceDimension[]).includes(dimension);
-
 const quoted = (id: string) => JSON.stringify(id);
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
