@@ -10,6 +10,7 @@ import {
   type PivotDocumentKind,
   type PivotSemanticInput,
   planContentHash,
+  resamplePrices,
   resolvePlan,
   priceView,
   type PriceViewOptions,
@@ -99,6 +100,8 @@ export function referenceImplementation(
       complementaryPlans,
       observations,
       publicHolidayCalendars,
+      priceIndexSnapshots,
+      pricesUsedAt,
       period,
       dimension,
       consumer,
@@ -111,6 +114,8 @@ export function referenceImplementation(
         publicHolidayCalendars: publicHolidayCalendars.map((c) =>
           typed('public-holiday-calendar', c),
         ),
+        priceIndexSnapshots: priceIndexSnapshots.map((s) => typed('price-index-snapshot', s)),
+        ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
         period,
         ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,
@@ -130,6 +135,18 @@ export function referenceImplementation(
       return view === undefined
         ? { prices: result.prices }
         : priceView(result.prices, view as unknown as PriceViewOptions);
+    },
+    resamplePrices({ snapshots, ...request }) {
+      const result = resamplePrices({
+        ...request,
+        series: snapshots.map((s) => typed('price-index-snapshot', s)),
+      });
+      return result.data === undefined
+        ? { refused: (result.classifiedWarnings ?? []).map(({ code }) => code) }
+        : {
+            prices: result.data.prices,
+            gaps: result.data.gaps.flatMap(({ missing }) => missing),
+          };
     },
     contentHashes(plan) {
       const p = plan as TariffPlan;

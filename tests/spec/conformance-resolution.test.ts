@@ -7,6 +7,7 @@ import { join, relative } from 'node:path';
 import { runCase } from '../../scripts/conformance/runner.ts';
 import {
   type PivotDocumentKind,
+  priceIndexSnapshotHash,
   resolvePlan,
   SEMANTIC_RULE_CODES,
   type SemanticRuleCode,
@@ -25,6 +26,7 @@ interface ResolutionCase {
     readonly complementaryPlans?: readonly string[];
     readonly observations: readonly string[];
     readonly publicHolidayCalendars?: readonly string[];
+    readonly priceIndexSnapshots?: readonly string[];
     readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
   };
   readonly consumer?: { readonly implementedExtensions?: readonly string[] };
@@ -52,6 +54,7 @@ const documentsOf = (c: ResolutionCase) => [
   ...(c.input.complementaryPlans ?? []),
   ...c.input.observations,
   ...(c.input.publicHolidayCalendars ?? []),
+  ...(c.input.priceIndexSnapshots ?? []),
   ...('schedule' in c.expect ? [c.expect.schedule] : []),
 ];
 
@@ -96,6 +99,23 @@ describe('pivot v0.1 resolution conformance manifest', () => {
       { code: 'UNKNOWN_SUBSCRIPTION_PRICE', category: 'MISSING_DATA' },
     ]);
     expect(validatePivotDocument('conversion-report', report)).toMatchObject({ ok: true });
+  });
+
+  test('every indexed schedule is resolved again from the snapshots it lists', () => {
+    const indexed = resolutionCases.filter(
+      (c) => 'schedule' in c.expect && c.input.priceIndexSnapshots !== undefined,
+    );
+    expect(indexed.length).toBeGreaterThan(0);
+    for (const c of indexed) {
+      const { schedule } = c.expect as { readonly schedule: string };
+      const { priceIndexSnapshotIds = [] } = load('resolved-schedule', schedule);
+      const listed = c.input.priceIndexSnapshots!.filter((p) =>
+        priceIndexSnapshotIds.includes(priceIndexSnapshotHash(load('price-index-snapshot', p))),
+      );
+      const replay = { ...c, input: { ...c.input, priceIndexSnapshots: listed } };
+      const judged = runCase(replay, pivotContext);
+      expect(judged.passed, `${c.id}: ${judged.reason}`).toBe(true);
+    }
   });
 
   test.each(resolutionCases.map((c) => [c.id, c] as const))('%s', (_id, c) => {

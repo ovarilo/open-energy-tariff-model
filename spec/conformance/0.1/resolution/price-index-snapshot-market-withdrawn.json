@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "day-ahead",
+    "currency": "EUR",
+    "unit": "MWH",
+    "priceBasis": "TAX_EXCLUDED"
+  },
+  "source": {
+    "id": "oetm-conformance",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic values"
+  },
+  "retrievedAt": "2026-06-01T09:00:00Z",
+  "observations": [
+    {
+      "start": "2026-06-01T12:00:00+02:00",
+      "end": "2026-06-02T00:00:00+02:00",
+      "status": "UNKNOWN",
+      "value": null
+    }
+  ],
+  "findings": []
+}

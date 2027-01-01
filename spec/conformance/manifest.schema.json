@@ -252,6 +252,19 @@
             "type": "object",
             "properties": {
               "kind": {
+                "const": "price-resampling"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/priceResamplingCase"
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "kind": {
                 "const": "conversion"
               }
             }
@@ -387,6 +400,16 @@
               "items": {
                 "$ref": "#/$defs/path"
               }
+            },
+            "priceIndexSnapshots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/path"
+              }
+            },
+            "pricesUsedAt": {
+              "description": "The instant the index values are used at.",
+              "$ref": "#/$defs/instant"
             },
             "period": {
               "$ref": "#/$defs/period"
@@ -526,6 +549,115 @@
                 }
               },
               "required": ["prices"]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "refused": {
+                  "const": true
+                },
+                "rule": {
+                  "$ref": "#/$defs/ruleCode"
+                }
+              },
+              "required": ["refused", "rule"]
+            }
+          ]
+        }
+      },
+      "required": ["input", "expect"]
+    },
+    "instant": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "priceResamplingCase": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "snapshots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/path"
+              },
+              "minItems": 1
+            },
+            "slots": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "$ref": "#/$defs/instant"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/instant"
+                  }
+                },
+                "required": ["start", "end"]
+              }
+            },
+            "fractionDigits": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            }
+          },
+          "required": ["snapshots", "slots"]
+        },
+        "expect": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "prices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "$ref": "#/$defs/instant"
+                      },
+                      "end": {
+                        "$ref": "#/$defs/instant"
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                      },
+                      "status": {
+                        "enum": ["CONFIRMED", "PROVISIONAL", "FORECAST"]
+                      },
+                      "rounded": {
+                        "const": true
+                      }
+                    },
+                    "required": ["start", "end", "value", "status"]
+                  }
+                },
+                "gaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "$ref": "#/$defs/instant"
+                      },
+                      "end": {
+                        "$ref": "#/$defs/instant"
+                      },
+                      "reason": {
+                        "enum": ["ABSENT", "UNKNOWN"]
+                      }
+                    },
+                    "required": ["start", "end", "reason"]
+                  }
+                }
+              },
+              "required": ["prices", "gaps"]
             },
             {
               "type": "object",

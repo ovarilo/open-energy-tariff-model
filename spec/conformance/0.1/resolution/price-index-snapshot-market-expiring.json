@@ -1,0 +1,56 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "day-ahead",
+    "currency": "EUR",
+    "unit": "MWH",
+    "priceBasis": "TAX_EXCLUDED"
+  },
+  "source": {
+    "id": "oetm-conformance",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic values"
+  },
+  "retrievedAt": "2026-01-01T12:00:00Z",
+  "observations": [
+    {
+      "start": "2026-06-01T00:00:00+02:00",
+      "end": "2026-06-01T12:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "85.40"
+    },
+    {
+      "start": "2026-06-01T12:00:00+02:00",
+      "end": "2026-06-01T12:15:00+02:00",
+      "status": "CONFIRMED",
+      "value": "0"
+    },
+    {
+      "start": "2026-06-01T12:15:00+02:00",
+      "end": "2026-06-01T12:30:00+02:00",
+      "status": "CONFIRMED",
+      "value": "-5.00"
+    },
+    {
+      "start": "2026-06-01T12:30:00+02:00",
+      "end": "2026-06-01T12:45:00+02:00",
+      "status": "CONFIRMED",
+      "value": "-500"
+    },
+    {
+      "start": "2026-06-01T12:45:00+02:00",
+      "end": "2026-06-01T13:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "400.00"
+    },
+    {
+      "start": "2026-06-01T13:00:00+02:00",
+      "end": "2026-06-02T00:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "85.40"
+    }
+  ],
+  "findings": [],
+  "expiresAt": "2026-06-01T12:30:00+02:00"
+}

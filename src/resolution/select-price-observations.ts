@@ -4,6 +4,7 @@ import type {
   PriceIndexSnapshot,
   SelectedPrice,
 } from '../domain/price-index.ts';
+import { spanFaults } from '../domain/price-coverage.ts';
 import type { SemanticRuleCode } from '../domain/semantic-rules.ts';
 
 export interface PriceSelectionOptions {
@@ -38,14 +39,18 @@ const nanoseconds = (instant: string) => Temporal.Instant.from(instant).epochNan
  * - otherwise the latest statement, `UNKNOWN`.
  * An instant no statement covers is in no interval: nothing is filled.
  *
+ * A snapshot is invalid and refused when an observation has no duration
+ * (ETP-SEM-070), or when observations are unsorted or overlap (ETP-SEM-071).
+ * They are not put in order: a source that states two prices for one instant
+ * has not said which one holds. A snapshot may have no observation at all.
+ *
  * It does not judge freshness: a price of an expired snapshot is retained, with
  * its `expiresAt`. A caller that uses prices for a current decision checks it.
  *
  * Pure and deterministic: the order of `snapshots` does not matter.
  *
  * @throws RangeError when the snapshots come from several sources, whose
- *   combination is not specified yet (#187), or when an observation does not
- *   end after it starts.
+ *   combination is not specified yet (#187).
  */
 export function selectPriceObservations(
   snapshots: readonly PriceIndexSnapshot[],
@@ -73,17 +78,27 @@ export function selectPriceObservations(
     }
   }
 
+  const [invalid] = known
+    .flatMap(({ observations, retrievedAt }) =>
+      spanFaults(observations).map((fault) => ({ ...fault, retrievedAt })),
+    )
+    .sort((a, b) => (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
+  if (invalid !== undefined) {
+    return {
+      ok: false,
+      rule: invalid.rule,
+      detail:
+        `observation ${invalid.index} of the snapshot of ${first.index.id} retrieved at ` +
+        `${invalid.retrievedAt}: ${invalid.detail}.`,
+    };
+  }
+
   const statements = known.flatMap((snapshot): Statement[] => {
     const retrievedAt = nanoseconds(snapshot.retrievedAt);
     const snapshotId = priceIndexSnapshotHash(snapshot);
     return snapshot.observations.map((observation) => {
       const start = nanoseconds(observation.start);
       const end = nanoseconds(observation.end);
-      if (start >= end) {
-        throw new RangeError(
-          `an observation of ${snapshot.index.id} ends at ${observation.end}, not after its start ${observation.start}.`,
-        );
-      }
       return {
         observation,
         start,
@@ -120,7 +135,7 @@ export function selectPriceObservations(
         ok: false,
         rule: 'ETP-SEM-061',
         detail:
-          `${clash.sourceId} states two different prices of ${first.index.id} at ` +
+          `${clash.sourceId} states two prices of ${first.index.id} that differ in status, value or expiry at ` +
           `${instant(start)}, both retrieved at ${instant(clash.retrievedAt)}.`,
       };
     }
@@ -149,11 +164,15 @@ export function selectPriceObservations(
   };
 }
 
+const expiry = ({ snapshot: { expiresAt } }: Statement) =>
+  expiresAt === undefined ? undefined : nanoseconds(expiresAt);
+
 const instant = (ns: bigint) => Temporal.Instant.fromEpochNanoseconds(ns).toString();
 
 /**
  * The statement retrieved last, or a clash when statements retrieved at that
- * same instant differ. Equal ones count as one, whichever snapshot holds them;
+ * same instant differ, in their expiry too: it decides whether a price may
+ * still be used, and a hash must not. Equal ones count as one, whichever snapshot holds them;
  * the smallest snapshot hash is kept, so the input order never shows.
  */
 function latest(
@@ -175,7 +194,8 @@ function latest(
     (s) =>
       s.retrievedAt === head.retrievedAt &&
       (s.observation.status !== head.observation.status ||
-        s.observation.value !== head.observation.value),
+        s.observation.value !== head.observation.value ||
+        (s.observation.status !== 'UNKNOWN' && expiry(s) !== expiry(head))),
   );
   return { statement: head, ...(clash === undefined ? {} : { clash }) };
 }

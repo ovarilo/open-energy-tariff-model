@@ -32,6 +32,7 @@ export const GAP_REASONS = [
   'AMBIGUOUS_LOCAL_TIME',
   'UNKNOWN_PRICE',
   'PRICE_DEPENDS_ON_CONSUMPTION',
+  'MISSING_INDEX_VALUE',
 ] as const;
 export type GapReason = (typeof GAP_REASONS)[number];
 
@@ -68,6 +69,19 @@ export interface ResolvedScheduleDocument {
   readonly powerCharges?: readonly SchedulePowerCharge[];
   /** Conditional credits of the versions effective in the period, ordered by start; absent when there are none. */
   readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
+  /**
+   * Content hashes of every price index snapshot the indexed prices were
+   * selected from, sorted, those that gave no price included: with the plans,
+   * enough to compute the prices and the gaps again (§7.5). Absent when no plan
+   * follows an index, empty when none was given.
+   */
+  readonly priceIndexSnapshotIds?: readonly string[];
+  /**
+   * The instant the index values were used at, which judged their freshness; a
+   * replay gives it again. Absent when no plan follows an index, or when the
+   * caller gave none.
+   */
+  readonly pricesUsedAt?: string;
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -104,11 +118,22 @@ export interface IntervalContribution {
   readonly groupId: string;
   readonly elementId: string;
   readonly price: DecimalString;
+  /** What a formula read, one per term; absent for a price the plan states itself (§4.7.3). */
+  readonly indexValues?: readonly ScheduleIndexValue[];
   /** VAT rate the element states for this price, if any. */
   readonly vatRatePercent?: DecimalString;
   /** The complementary plan and version of the element; both absent for the resolved plan. */
   readonly tariffId?: string;
   readonly versionId?: string;
+}
+
+/** The value of an index that a price follows, and the snapshot it was read from. */
+export interface ScheduleIndexValue {
+  readonly indexId: string;
+  /** As the snapshot gives it, in the unit of the index. */
+  readonly value: DecimalString;
+  /** Content identity of the price index snapshot (§10.1). */
+  readonly snapshotId: string;
 }
 
 /**
@@ -123,6 +148,8 @@ export interface ScheduleSubscription {
   readonly elementId: string;
   /** Price per `period`, in the schedule's currency and price basis; `null` when unknown. */
   readonly price: PriceValue;
+  /** As for an {@link IntervalContribution}. */
+  readonly indexValues?: readonly ScheduleIndexValue[];
   /** VAT rate the element states for this price, if any. */
   readonly vatRatePercent?: DecimalString;
   readonly period: SubscriptionPeriod;

@@ -620,7 +620,7 @@ function mapIndex(formula: JsonObject, path: string, ctx: Context): Mapped {
     return ctx.unknownPrice(
       'OTHER',
       `${path}/variable_costs`,
-      `A price that follows the indexes ${indexes} (dynamic pricing, PriceIndex #26)`,
+      `A price that follows the indexes ${indexes}, which this importer does not map to a priceFormula yet`,
     );
   }
   if (variable !== undefined && !Array.isArray(variable)) {

@@ -344,7 +344,7 @@ describe('Gladys v2 agrees with v1 on the same synthetic prices', () => {
         v.componentGroups.flatMap((g) =>
           g.elements.flatMap((e) =>
             e.priceComponents.flatMap((c) =>
-              c.dimension === 'SUBSCRIPTION' && c.price !== null
+              c.dimension === 'SUBSCRIPTION' && typeof c.price === 'string'
                 ? [[v.effective, new Decimal(c.price).toString(), c.period]]
                 : [],
             ),

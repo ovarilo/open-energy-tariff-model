@@ -90,6 +90,18 @@
         "$ref": "#/$defs/conditionalCredit"
       }
     },
+    "priceIndexSnapshotIds": {
+      "description": "Content hashes (RFC Section 10.1) of every price index snapshot the resolver was given for the indexes the plans follow, sorted, those that gave no price included (ETP-SEM-078). Absent when no plan follows an index, empty when no snapshot was given.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/priceIndexSnapshotId"
+      }
+    },
+    "pricesUsedAt": {
+      "description": "The instant the index values were used at, which judged their freshness (RFC Section 4.7.3). Absent when no plan follows an index, or when it was not given.",
+      "$ref": "common.schema.json#/$defs/instant"
+    },
     "gaps": {
       "description": "Spans that could not be resolved, half-open, ordered by start. Together with the intervals they never overlap, lie within the period (ETP-SEM-024) and cover it (ETP-SEM-025).",
       "type": "array",
@@ -112,6 +124,11 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "priceIndexSnapshotId": {
+      "description": "Content identity of the price index snapshot (Section 10.1).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "interval": {
       "type": "object",
       "properties": {
@@ -195,6 +212,9 @@
           "description": "Price per kWh this element adds to the interval.",
           "$ref": "common.schema.json#/$defs/decimal"
         },
+        "indexValues": {
+          "$ref": "#/$defs/indexValues"
+        },
         "vatRatePercent": {
           "$ref": "common.schema.json#/$defs/vatRatePercent"
         },
@@ -214,6 +234,28 @@
       },
       "additionalProperties": false
     },
+    "indexValues": {
+      "description": "The index values that give a price stated by a formula, one per term, in its order; absent for a price the plan states itself.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "indexId": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          },
+          "value": {
+            "description": "As the snapshot gives it, in the unit of the index.",
+            "$ref": "common.schema.json#/$defs/decimal"
+          },
+          "snapshotId": {
+            "$ref": "#/$defs/priceIndexSnapshotId"
+          }
+        },
+        "required": ["indexId", "value", "snapshotId"],
+        "additionalProperties": false
+      }
+    },
     "subscription": {
       "type": "object",
       "properties": {
@@ -231,8 +273,11 @@
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "price": {
-          "description": "Price per period, null when the plan does not know it.",
+          "description": "Price per period, null when it is not known.",
           "$ref": "common.schema.json#/$defs/price"
+        },
+        "indexValues": {
+          "$ref": "#/$defs/indexValues"
         },
         "vatRatePercent": {
           "$ref": "common.schema.json#/$defs/vatRatePercent"
@@ -353,7 +398,8 @@
             "MISSING_CONTRACT_PARAMETER",
             "AMBIGUOUS_LOCAL_TIME",
             "UNKNOWN_PRICE",
-            "PRICE_DEPENDS_ON_CONSUMPTION"
+            "PRICE_DEPENDS_ON_CONSUMPTION",
+            "MISSING_INDEX_VALUE"
           ]
         },
         "start": {

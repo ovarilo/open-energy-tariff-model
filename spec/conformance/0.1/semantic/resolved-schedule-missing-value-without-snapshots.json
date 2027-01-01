@@ -1,0 +1,22 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-subscription",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "subscriptions": [],
+  "gaps": [
+    {
+      "reason": "MISSING_INDEX_VALUE",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "detail": "No value."
+    }
+  ]
+}

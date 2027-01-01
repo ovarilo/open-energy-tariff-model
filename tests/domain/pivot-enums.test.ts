@@ -86,6 +86,11 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'tariff-plan.schema.json#/$defs/conditions/properties/publicHoliday': PUBLIC_HOLIDAY_STATUSES,
   'tariff-plan.schema.json#/$defs/conditions/properties/daysOfWeek/items': DAYS_OF_WEEK,
   'tariff-plan.schema.json#/$defs/priceComponent/properties/dimension': PRICE_DIMENSIONS,
+  'tariff-plan.schema.json#/$defs/priceComponent/allOf/0/if/anyOf/1/properties/dimension': [
+    'ENERGY',
+    'FEED_IN_ENERGY',
+    'SUBSCRIPTION',
+  ],
   'tariff-plan.schema.json#/$defs/priceComponent/allOf/1/if/properties/dimension': [
     'SUBSCRIPTION',
     'CAPACITY',

@@ -361,7 +361,7 @@ function chargedFeedIn({ componentGroups }: TariffPlanVersion, at: Tokens): Lint
   const feedIn = componentGroups.flatMap(({ elements }, g) =>
     elements.flatMap(({ priceComponents }, e) =>
       priceComponents.flatMap(({ dimension, price }, c) =>
-        dimension === 'FEED_IN_ENERGY' && price !== null
+        dimension === 'FEED_IN_ENERGY' && price !== null && price !== undefined
           ? [{ price: new Decimal(price), at: [g, 'elements', e, 'priceComponents', c, 'price'] }]
           : [],
       ),

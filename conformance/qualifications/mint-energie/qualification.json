@@ -315,20 +315,20 @@
           "material": true,
           "evidence": ["online-sheet"],
           "evidenceGaps": [],
-          "feature": "version-change",
-          "mapping": "The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried",
+          "feature": "dynamic-price-indexes",
+          "mapping": "priceFormula: the regulated price as an index, factor 0.89 for 11 % less. The change of level after the guaranteed year is not carried, since its date depends on the contract",
           "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to another tariff.",
-              "issues": [26]
+              "detail": "No change of price counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/indexed-regulated-tariff"
             }
           ]
         },

@@ -206,9 +206,9 @@
       "id": "dynamic-price-indexes",
       "title": "Prices derived from a dynamic index or market price",
       "category": "monetary-semantics",
-      "specSections": ["1.2", "D"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [26]
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "effective-dates",
@@ -364,6 +364,14 @@
       "issues": []
     },
     {
+      "id": "price-coverage",
+      "title": "Coverage of price observations by exact spans",
+      "category": "temporal-resolution",
+      "specSections": ["6.6"],
+      "specStatus": "SPECIFIED",
+      "issues": [188]
+    },
+    {
       "id": "price-index-snapshot",
       "title": "Observations of a price index",
       "category": "structural-validation",
@@ -378,6 +386,14 @@
       "specSections": ["6.5", "8.5"],
       "specStatus": "SPECIFIED",
       "issues": []
+    },
+    {
+      "id": "price-resampling",
+      "title": "Prices over other spans than those observed",
+      "category": "temporal-resolution",
+      "specSections": ["6.7"],
+      "specStatus": "SPECIFIED",
+      "issues": [186]
     },
     {
       "id": "price-scope",

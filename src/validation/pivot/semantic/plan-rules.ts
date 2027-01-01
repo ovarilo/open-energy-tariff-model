@@ -1,5 +1,6 @@
 import type { PriceDimension, TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
 import { misplacedTiers } from '../../../domain/consumption-tiers.ts';
+import { contradictoryBounds, repeatedTerms } from '../../../domain/price-formula.ts';
 import { emptyTimeWindows } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { duplicateViolations, violation } from './helpers.ts';
@@ -326,6 +327,34 @@ export const consumptionTierRule: DocumentRule<TariffPlan> = (plan) =>
             ),
           ),
     ),
+  );
+
+/** ETP-SEM-075 and ETP-SEM-076: a price formula names each index once, and its bounds leave a price. */
+export const priceFormulaRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element, at }) =>
+    element.priceComponents.flatMap((component, c): RuleViolation[] => {
+      const formula = component.priceFormula;
+      if (formula === undefined) return [];
+      const where = [...at, 'priceComponents', c, 'priceFormula'];
+      return [
+        ...repeatedTerms(formula).map((i) =>
+          violation(
+            'ETP-SEM-075',
+            [...where, 'terms', i, 'indexId'],
+            `index ${JSON.stringify(formula.terms[i]!.indexId)} already has a term in this formula`,
+          ),
+        ),
+        ...(contradictoryBounds(formula)
+          ? [
+              violation(
+                'ETP-SEM-076',
+                [...where, 'minimum'],
+                `minimum ${formula.minimum} is above maximum ${formula.maximum}`,
+              ),
+            ]
+          : []),
+      ];
+    }),
   );
 
 /** ETP-SEM-051: a subscription period with both bounds holds at least one date. */

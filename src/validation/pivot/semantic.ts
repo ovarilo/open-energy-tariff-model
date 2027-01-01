@@ -34,6 +34,7 @@ import {
   groupIdRule,
   planTimeWindowRule,
   planYearlyPeriodRule,
+  priceFormulaRule,
   publicHolidayConditionRule,
   requiredExtensionsRule,
   subdivisionCountryRule,
@@ -52,11 +53,13 @@ import {
   losslessWithLossRule,
   scheduleCoverageRule,
   scheduleCreditRule,
+  scheduleSnapshotRule,
   scheduleIntervalOrderRule,
   schedulePlanRule,
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
 } from './semantic/report-schedule-rules.ts';
+import { priceObservationsRule } from './semantic/price-index-rules.ts';
 import { publicHolidayCoverageRule } from './semantic/public-holiday-rules.ts';
 import { conflictingDayRule, observationCalendarRule } from './semantic/snapshot-rules.ts';
 import type { PivotDocumentKind, PivotDocuments } from './validate-document.ts';
@@ -124,6 +127,7 @@ const DOCUMENT_RULES: {
     subscriptionPeriodRule,
     subdivisionCountryRule,
     creditIdRule,
+    priceFormulaRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule, contractRepeatedPlanRule],
   'calendar-observation-snapshot': [
@@ -133,7 +137,7 @@ const DOCUMENT_RULES: {
     conflictingDayRule,
   ],
   'public-holiday-calendar': [specVersionRule, publicHolidayCoverageRule],
-  'price-index-snapshot': [specVersionRule],
+  'price-index-snapshot': [specVersionRule, priceObservationsRule],
   'resolved-schedule': [
     specVersionRule,
     timeZoneRule,
@@ -143,6 +147,7 @@ const DOCUMENT_RULES: {
     schedulePlanRule,
     scheduleRepeatedPlanRule,
     scheduleCreditRule,
+    scheduleSnapshotRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

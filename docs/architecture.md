@@ -139,6 +139,10 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   schedule with a declared gap (`SCHEDULE_GAP`) or with a span in no interval and no gap
   (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for an empty, inverted or
   unreadable period.
+- **Price observations.** `assessPriceCoverage` (`src/domain/price-coverage.ts`) finds the absent
+  and unknown spans of a period (RFC §6.6). `resamplePrices` and `alignPriceSeries`
+  (`src/resolution/`) give prices over other spans (RFC §6.7). They take one price per instant:
+  choosing between sources, or between a forecast and a published price, comes before.
 - **Export.** `exportOcpiTariff221` reads the interval totals; the projection rules are below.
 - **Pipeline.** `projectGladysTariffToOcpi221` (`src/pipeline/gladys-to-ocpi.ts`) chains the
   three steps for a Gladys contract. It keeps the behaviour it had before the pivot model: the
@@ -236,6 +240,8 @@ provider (Jour Tempo, RTE, static) ──> CalendarObservationSnapshot ──> c
 - Price index observations follow the same split (RFC §6.5,
   [ADR 0009](adr/0009-price-index-observations.md)): one immutable snapshot per retrieval, and
   `selectPriceObservations` retains one statement per instant, each with the snapshot it comes from.
+  A plan holds a formula on the index, never a value, and the schedule names the values it read
+  ([ADR 0010](adr/0010-price-formula-on-an-index.md)).
 - Calendar observations stay separate from tariff definitions: a new Tempo colour is an
   observation, not a new plan version.
 - Several providers can feed one cache: on a day both answer, the authoritative source wins and

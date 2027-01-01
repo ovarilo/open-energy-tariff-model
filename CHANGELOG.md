@@ -56,7 +56,32 @@
   [#185](https://github.com/ovarilo/open-energy-tariff-model/issues/185)). `selectPriceObservations`
   keeps the latest statement at every instant, or the one known at a past instant, and names the
   snapshot it comes from. Snapshots that disagree on the index, or that contradict each other at the
-  same instant, are refused (ETP-SEM-060, ETP-SEM-061). Plans do not refer to an index yet.
+  same instant, are refused (ETP-SEM-060, ETP-SEM-061).
+- Say whether price observations cover a period, by exact spans of instants and not by their number:
+  `assessPriceCoverage` reports absent and unknown spans apart, and repeated, overlapping or unsorted
+  observations. Durations of 15, 30 and 60 minutes may be mixed, and local days of 23 and 25 hours
+  count every instant. `selectPriceObservations` refuses a snapshot that overlaps itself instead of
+  choosing inside it (RFC §6.6, ETP-SEM-070 and 071,
+  [#188](https://github.com/ovarilo/open-energy-tariff-model/issues/188)).
+- Price other spans than those observed: `resamplePrices` copies a price into the slots it covers,
+  and gives the exact time-weighted mean of a slot that known prices cover entirely. A slot with a
+  hole is a gap, a mean with a forecast is a forecast, and a mean that needs rounding is refused
+  unless the caller states the digits. `alignPriceSeries` reads an hourly price with a price per
+  quarter of an hour without any mean (RFC §6.7, ETP-SEM-072 to 074,
+  [#186](https://github.com/ovarilo/open-energy-tariff-model/issues/186)).
+- State a price that follows an index: `priceFormula` replaces `price` in an energy or subscription
+  component with a constant, factors on one or more indexes, and an optional minimum and maximum.
+  `resolvePlan` takes the `priceIndexSnapshots`, prices only confirmed values, and names in
+  `indexValues` each value and the snapshot it comes from. `priceIndexSnapshotIds` lists every snapshot
+  read, so that the schedule can be computed again, gaps and withdrawn prices included.
+  A value that expires is used only at a stated instant, `pricesUsedAt`, and gives no price once stale. A
+  missing value is a `MISSING_INDEX_VALUE` gap. Values per MWh are brought to the kWh exactly; an index
+  of another currency, tax basis or unit is refused (RFC §4.7.3, ETP-SEM-075 to ETP-SEM-079,
+  [ADR 0010](docs/adr/0010-price-formula-on-an-index.md),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26),
+  [#185](https://github.com/ovarilo/open-energy-tariff-model/issues/185)). The OCPI export freezes the
+  values and reports `EXTERNAL_INDEX_DEPENDENCY`. A consumer of an earlier revision refuses a plan
+  with a formula, and code that reads `price` must expect it to be absent.
 - Keep the projections of any tariff plan current, not only those of a Gladys contract:
   `refreshPlanProjections` takes subscriptions that name a plan, its contract and an exporter, and
   `refreshProjections` takes the function that generates the tariff, for another output format.

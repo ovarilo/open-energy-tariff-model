@@ -1,0 +1,138 @@
+{
+  "specVersion": "0.1",
+  "id": "price-formula",
+  "name": "Synthetic price formula",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "price-formula@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "market",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "16:00",
+                    "end": "19:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.12",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead",
+                        "factor": "2.00"
+                      }
+                    ],
+                    "maximum": "0.95"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "rest",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "16:00"
+                  },
+                  {
+                    "start": "19:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead",
+                        "factor": "2.00"
+                      },
+                      {
+                        "indexId": "balancing",
+                        "factor": "-0.5"
+                      }
+                    ],
+                    "minimum": "-0.10",
+                    "maximum": "0.95"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "injected",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "injected",
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "priceFormula": {
+                    "constant": "0.01188",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead",
+                        "factor": "-1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "fixed",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "period": "MONTH",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "regulated-fee",
+                        "factor": "1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "oetm-conformance",
+    "licence": "CC0-1.0"
+  }
+}
