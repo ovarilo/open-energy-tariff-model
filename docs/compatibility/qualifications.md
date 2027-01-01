@@ -22,6 +22,8 @@ The columns answer separate questions, and none stands for another:
 | CRE history of French regulated residential tariffs | Regulated tariff, Base option | LOSSLESS | 4 of 5 | none | UNVERIFIED | NO_GO |
 | CRE history of French regulated residential tariffs | Regulated tariff, peak and off-peak option | PARTIAL | 4 of 6 | none | UNVERIFIED | NO_GO |
 | CRE history of French regulated residential tariffs | Regulated tariff, Tempo option | LOSSLESS | 6 of 7 | none | UNVERIFIED | NO_GO |
+| French regulated tariffs, EJP option | Blue tariff up to 36 kVA, homes and small businesses, EJP option | PARTIAL | 8 of 11 | none | UNVERIFIED | NO_GO |
+| French regulated tariffs, EJP option | Yellow and green tariffs up to 36 kVA, businesses, EJP option with four periods | UNSUPPORTED | 7 of 13 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Lower price at weekends, with or without off-peak hours and a chosen weekday | PARTIAL | 3 of 9 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Two day types announced the day before (Flex option) | UNSUPPORTED | 2 of 8 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Price fixed for three years, single price or off-peak hours | UNSUPPORTED | 4 of 9 | none | UNVERIFIED | NO_GO |
@@ -294,6 +296,117 @@ Blockers:
 | `dated-versions`: Dated price revisions, with an open end for the one in force | yes | complete (cre-tempo, cre-notice) | Plan versions, effectiveFrom and effectiveTo (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/no-effective-version-between-versions`, `conversion/synthetic-base-6kva` |
 | `tax-basis`: Every amount published both excluding and including tax | yes | complete (cre-tempo, cre-notice) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE files yet. (#61) | - | `resolution/tempo-day-start-and-version-change` |
 | `tax-breakdown`: Rates of the CTA, the excise duty and VAT inside the tax-included amount | no | incomplete (cre-notice, edf-grid) | vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan (`tax-rates`) | PARTIAL | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
+
+## French regulated tariffs, EJP option
+
+Assessed on 2027-01-01 (#195, #196).
+
+- Source: [Commission de régulation de l'énergie (CRE)](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf), primary, PDF, one table per option; revision 2026-07-15, prices of 2026-08-01; file pinned by SHA-256 below, retrieved on 2027-01-01
+- Access: Public download without an account; a new annex for each change of the regulated tariffs. The CRE open data files have no EJP prices.
+- Provenance: Schedules the CRE proposes to the ministers, who set the regulated tariffs. EDF and the local suppliers apply them. The days come from elsewhere: each supplier announces them.
+- Data licence: Terms of use: CRE legal notice, reproduction rights (see detail)
+- Attribution: CRE, date of the document, link to the page
+- Redistribution: GRANTED as published, UNVERIFIED when adapted. The CRE legal notice allows reproduction when the document is not altered, its source and date are stated and the reference page is linked. Whether a catalogue may convert or restructure the amounts is not established. The EDF price grid states no reuse right. The history of the days compared here is under the Licence Ouverte 2.0 of its publisher, Selectra, who reads the announcements of EDF: what EDF allows is not established.
+
+| Evidence | Kind | Document | Revision | SHA-256 | Retrieved |
+| --- | --- | --- | --- | --- | --- |
+| `cre-schedule-2026-08` | PRIMARY | [Deliberation 2026-147, annex B: regulated tariff schedules](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf) | 2026-07-15 | `32b2ed689efb…` | 2027-01-01 |
+| `cre-schedule-2026-02` | PRIMARY | [Deliberation 2026-06, annex B: regulated tariff schedules](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026_Annexe_B.pdf) | 2026-01-14 | `3151b39332cb…` | 2027-01-01 |
+| `cta-rate` | PRIMARY | [Deliberation 2026-06 on the regulated tariffs: rate and base of the CTA](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026.pdf) | 2026-01-14 | `dafcb64d4657…` | 2027-01-01 |
+| `network-grids-2026` | PRIMARY | [Decision 2026-105 on the change of the TURPE 7 HTA-BT tariff](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260521_2026-105_Evolution_TURPE_7_HTA-BT.pdf) | 2026-05-21, grids from 2026-08-01 | `5d4b2e13e914…` | 2027-01-01 |
+| `decision-2026-07-29` | PRIMARY | [Decision of 29 July 2026 on the regulated residential tariffs](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054569470) | in force on 2026-08-01 | none | 2026-11-30 |
+| `cre-2020-season` | PRIMARY | [CRE press release: no more peak days in the season 2019-2020](https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/import/200319_effacement_crise_sanitaire.pdf) | 2020-03-19 | `b6943cbfcdeb…` | 2027-01-01 |
+| `edf-grid` | PRIMARY | [EDF price grid "Tarif Bleu Option EJP"](https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_EJP.pdf) | applicable on 2026-08-01 | `d4983343bce2…` | 2027-01-01 |
+| `edf-ejp-days` | PRIMARY | [EDF, questions on the EJP days](https://particulier.edf.fr/fr/accueil/aide-contact/faq/offre-electricite-gaz/jours-ejp.html) | copy of 2026-12-31 | none | 2027-01-01 |
+| `selectra-history` | SECONDARY | [Selectra, history of the EJP days of EDF since 2016](https://www.data.gouv.fr/datasets/historique-des-jours-ejp-dedf-depuis-2016) | jours-ejp.csv of 2027-01-01 | `15a6583798a5…` | 2027-01-01 |
+| `selectra-daily` | SECONDARY | [Selectra, daily calendar of the EJP seasons since 2016](https://selectra.info/energie/api/ejp/calendrier-ejp-quotidien.csv) | file of 2027-01-01, 18:44 UTC | `7d8688571f11…` | 2027-01-01 |
+| `selectra-api` | SECONDARY | [Selectra, documentation of the EJP API](https://selectra.info/energie/fournisseurs/edf/ejp/api) | as read on 2027-01-01 | none | 2027-01-01 |
+
+### Blue tariff up to 36 kVA, homes and small businesses, EJP option
+
+Suppliers: EDF. Decision: **NO_GO**. The model carries the prices, hours and days; some surcharges depend on facts that applicability holds as text only. The days come from a third-party mirror, the price of the last peak hour at a price change is not documented, no importer reads the schedules and the right to adapt them is not established. The version for collective self-consumption, which prices energy by its origin, is not assessed.
+
+- What OETM can carry: **PARTIAL**
+- Mechanisms with complete primary evidence: 8 of 11
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: customer-surcharges is PARTIAL
+- evidence: unannounced-day: relies on secondary selectra-api
+- evidence: unannounced-day: no official document gives the hour of the announcement; the mirror says the afternoon before, at the latest 05:00 on the day
+- evidence: day-type-source: relies on secondary selectra-history, selectra-daily, selectra-api
+- evidence: day-type-source: no open data of EDF with the days was found; the history read is a third-party mirror
+- evidence: day-type-source: the mirror states no publication time per day, and no day before November 2016
+- evidence: day-type-source: the daily file of the mirror says 0 for a day that its API gives as unknown at the same time
+- evidence: dated-versions: no document says whether the last peak hour, from 00:00 to 01:00, has the old or the new price when prices change after a peak day
+- evidence: dated-versions: the schedules read are those the CRE proposed; the annex published with the decision was not read
+- evidence: no file hash for decision-2026-07-29, edf-ejp-days, selectra-api
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `day-types`: A normal price all year, and a higher one during the peak hours of 22 announced days | yes | complete (cre-schedule-2026-08, decision-2026-07-29) | ENERGY components conditioned by a calendar with two values, a peak day or not; EJP has no colours (`calendar-value-conditions`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/consecutive-peak-days-on-a-weekend`, `resolution/after-the-announcement`, `resolution/announcement-withdrawn` |
+| `peak-windows`: 18 peak hours per peak day, from 07:00 to 01:00 the next day | yes | complete (cre-schedule-2026-08, decision-2026-07-29) | A time window from 01:00 to 07:00 at the normal price; the calendar value prices the rest of the day (`time-windows`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/consecutive-peak-days-on-a-weekend`, `resolution/peak-day-23-hours` |
+| `tariff-day`: A peak day is named by the date on which it starts at 07:00, and ends the next date | yes | complete (cre-schedule-2026-08, decision-2026-07-29) | dayStartsAt 07:00 of the calendar reference: the hour after midnight belongs to the day before, over a new year and a clock change too (`tariff-day-start`) | LOSSLESS | - | - | - | - | `resolution/peak-day-over-new-year`, `resolution/last-day-of-the-season`, `resolution/peak-day-23-hours` |
+| `recurring-seasons`: Peak days lie between 1 November and 31 March; the last one may end on 1 April at 01:00 | yes | complete (cre-schedule-2026-08, decision-2026-07-29) | yearlyPeriods conditions evaluated before the calendar value, so the dates on which no peak day can occur need no observation; 1 April until 01:00 still does (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/first-day-of-the-season`, `resolution/last-day-of-the-season` |
+| `unannounced-day`: The supplier tells the customer the day before, or later when the network requires it | yes | incomplete (cre-schedule-2026-08, selectra-api) | Schedule gap on the possible peak hours, never the normal price; the other hours are priced (`missing-observation`) | LOSSLESS | - | - | - | - | `resolution/before-the-announcement` |
+| `day-type-source`: The supplier announces the days; it may place fewer than planned, as in 2019-2020 | yes | incomplete (cre-2020-season, edf-ejp-days, selectra-history, selectra-daily, selectra-api) | A calendar reference and observation snapshots. A list of peak days alone leaves the other days unknown (`calendar-references`) | LOSSLESS | - | - | No provider of EJP days; the caller supplies the observations. | - | `resolution/day-absent-from-a-list-of-peak-days`, `resolution/season-cut-short` |
+| `season-day-counts`: 22 peak days between 1 November and 31 March | no | complete (cre-schedule-2026-08, cre-2020-season) | Not carried: a constraint on the publisher of the days, not on the price of a published day | UNSUPPORTED | No quota on calendar values. | - | - | - | - |
+| `subscription`: Annual fixed charge in euros, one amount per subscribed power | yes | complete (cre-schedule-2026-08, edf-grid, cta-rate, network-grids-2026) | SUBSCRIPTION component, period YEAR (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads the CRE schedules. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/price-change-inside-a-peak-day` |
+| `contracted-power`: One price row per subscribed power from 9 to 36 kVA, from 12 kVA for businesses | yes | complete (cre-schedule-2026-08) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/subscription-at-another-power`, `resolution/refused-subscribed-power-mismatch` |
+| `customer-surcharges`: Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its reading is old | yes | complete (cre-schedule-2026-08, edf-grid) | One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria (`applicability`) | PARTIAL | The age of the last meter reading, and the reason why the meter was not replaced, are text only. (#138) | - | No importer reads the CRE schedules. | - | `resolution/applicability-customer-surcharge` |
+| `dated-versions`: Price schedules in force from a date, twice in 2026: 1 February, inside the season, and 1 August | yes | incomplete (cre-schedule-2026-08, cre-schedule-2026-02, decision-2026-07-29) | Plan versions; the last peak hour of the day before a change has the new price (RFC §8.1) (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/price-change-inside-a-peak-day` |
+| `tax-basis`: Every amount excludes taxes; EDF publishes the amounts with taxes for homes | yes | complete (cre-schedule-2026-08, edf-grid) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/base` |
+| `tax-breakdown`: The excise duty, the CTA and VAT are added to the amounts | no | complete (cre-schedule-2026-08, edf-grid, cta-rate, network-grids-2026) | vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan (`tax-rates`) | PARTIAL | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
+| `eligibility`: Closed to new customers, in mainland France; a holder keeps the option and its subscribed power | no | incomplete (cre-schedule-2026-08, edf-ejp-days) | applicability: FR and a subscriptionPeriod that has ended; mainland France as an OTHER criterion (`applicability`) | PARTIAL | Mainland France is text only. (#138) | - | - | - | `schema/valid/tariff-plan-applicability-closed-to-new-customers` |
+
+### Yellow and green tariffs up to 36 kVA, businesses, EJP option with four periods
+
+Suppliers: EDF. Decision: **NO_GO**. Two subscribed powers and the charge for exceeding them are not carried. The evidence and rights that the blue tariff lacks are missing here too.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 7 of 13
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: power-per-time-class is UNSUPPORTED
+- semantics: power-exceedance is UNSUPPORTED
+- semantics: customer-surcharges is PARTIAL
+- evidence: recurring-seasons: no document says which price the hour after midnight on 1 April has when 31 March is a peak day
+- evidence: off-peak-hours: no document lists the hours of a delivery point; they come from its contract
+- evidence: unannounced-day: no document says how the announcement is published
+- evidence: day-type-source: relies on secondary selectra-history, selectra-daily, selectra-api
+- evidence: day-type-source: no open data of EDF with the days was found; the history read is a third-party mirror
+- evidence: day-type-source: the mirror states no publication time per day, and no day before November 2016
+- evidence: day-type-source: the daily file of the mirror says 0 for a day that its API gives as unknown at the same time
+- evidence: customer-surcharges: the amount is set by another decision of the CRE
+- evidence: dated-versions: no document says whether the last peak hour, from 00:00 to 01:00, has the old or the new price when prices change after a peak day
+- evidence: dated-versions: the schedules read are those the CRE proposed; the annex published with the decision was not read
+- evidence: no file hash for edf-ejp-days, selectra-api
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `day-types`: Four prices: mobile peak hours, other winter hours, summer peak and summer off-peak hours | yes | complete (cre-schedule-2026-08) | ENERGY components conditioned by a calendar with two values, a peak day or not; EJP has no colours (`calendar-value-conditions`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/four-periods-into-summer`, `resolution/four-periods-into-winter` |
+| `peak-windows`: 18 peak hours per peak day, from 07:00 to 01:00 the next day | yes | complete (cre-schedule-2026-08) | A time window from 01:00 to 07:00 at the normal price; the calendar value prices the rest of the day (`time-windows`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/four-periods-into-summer` |
+| `tariff-day`: A peak day is named by the date on which it starts at 07:00, and ends the next date | yes | complete (cre-schedule-2026-08) | dayStartsAt 07:00 of the calendar reference: the hour after midnight belongs to the day before, over a new year and a clock change too (`tariff-day-start`) | LOSSLESS | - | - | - | - | `resolution/four-periods-into-summer` |
+| `recurring-seasons`: Winter from 1 November to 31 March, summer for the rest of the year; the last peak hour of 31 March falls in summer | yes | incomplete (cre-schedule-2026-08) | yearlyPeriods conditions evaluated before the calendar value, so the dates on which no peak day can occur need no observation; 1 April until 01:00 still does (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/four-periods-into-summer`, `resolution/four-periods-first-april-after-a-normal-day`, `resolution/four-periods-into-winter` |
+| `off-peak-hours`: Eight off-peak hours a day, in summer only, set locally by the network operator; all Sunday in summer for the green tariff | yes | incomplete (cre-schedule-2026-08) | Off-peak windows of the contract document, read by the summer elements only; a daysOfWeek condition for Sunday (`contract-time-bands`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/four-periods-into-summer`, `resolution/weekend-and-off-peak-prices` |
+| `unannounced-day`: The supplier tells the customer about 30 minutes before, or later when the network requires it | yes | incomplete (cre-schedule-2026-08) | Schedule gap on the possible peak hours, never the normal price; the other hours are priced (`missing-observation`) | LOSSLESS | - | - | - | - | `resolution/before-the-announcement` |
+| `day-type-source`: The supplier announces the days; it may place fewer than planned, as in 2019-2020 | yes | incomplete (cre-2020-season, edf-ejp-days, selectra-history, selectra-daily, selectra-api) | A calendar reference and observation snapshots. A list of peak days alone leaves the other days unknown (`calendar-references`) | LOSSLESS | - | - | No provider of EJP days; the caller supplies the observations. | - | `resolution/day-absent-from-a-list-of-peak-days`, `resolution/season-cut-short` |
+| `season-day-counts`: 22 peak days between 1 November and 31 March | no | complete (cre-schedule-2026-08, cre-2020-season) | Not carried: a constraint on the publisher of the days, not on the price of a published day | UNSUPPORTED | No quota on calendar values. | - | - | - | - |
+| `power-price`: A yearly price per kVA or kW of subscribed power | yes | complete (cre-schedule-2026-08) | A CAPACITY component per unit of power and per YEAR; the resolved schedule lists it and multiplies nothing (`capacity-charges`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/power-charges` |
+| `power-per-time-class`: Two subscribed powers, a lower one in the peak hours or in winter; the fixed charge follows a formula on both | yes | complete (cre-schedule-2026-08) | Not carried: a CAPACITY price applies to one subscribed power, and a contract has one (`capacity-charges`) | UNSUPPORTED | No subscribed power per time class, and no price on the difference between two. (#238) | - | - | - | - |
+| `power-exceedance`: A charge per hour spent above the subscribed power | yes | complete (cre-schedule-2026-08) | Not carried: a DEMAND prices a whole peak, not the part above a threshold (`demand-charges`) | UNSUPPORTED | No charge on the power above the subscribed one. (#239) | - | - | - | - |
+| `customer-surcharges`: A yearly surcharge for a meter that does not communicate and whose reading is old | yes | incomplete (cre-schedule-2026-08) | One plan per case: applicability requires or excludes COMMUNICATING_METER; the age of the reading is an OTHER criterion (`applicability`) | PARTIAL | The age of the last meter reading is text only. (#138) | - | No importer reads the CRE schedules. | - | `resolution/applicability-customer-surcharge` |
+| `dated-versions`: Price schedules in force from a date, twice in 2026: 1 February, inside the season, and 1 August | yes | incomplete (cre-schedule-2026-08, cre-schedule-2026-02) | Plan versions; the last peak hour of the day before a change has the new price (RFC §8.1) (`effective-dates`) | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/price-change-inside-a-peak-day` |
+| `tax-basis`: Every amount excludes taxes | yes | complete (cre-schedule-2026-08) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads the CRE schedules. | - | `resolution/base` |
+| `tax-breakdown`: The excise duty, the CTA and VAT are added to the amounts | no | incomplete (cre-schedule-2026-08) | vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan (`tax-rates`) | PARTIAL | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
+| `eligibility`: Closed to new customers, in mainland France; a holder keeps the option and its subscribed power | no | incomplete (cre-schedule-2026-08) | applicability: FR and a subscriptionPeriod that has ended; mainland France as an OTHER criterion (`applicability`) | PARTIAL | Mainland France is text only. (#138) | - | - | - | `schema/valid/tariff-plan-applicability-closed-to-new-customers` |
 
 ## EDF market offers for households (Zen)
 

@@ -1,0 +1,67 @@
+{
+  "specVersion": "0.1",
+  "calendar": "FR_EJP",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "synthetic-ejp-days",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-04-01T12:00:00+02:00",
+  "days": [
+    {
+      "calendar": "FR_EJP",
+      "tariffDay": "2026-01-10",
+      "status": "CONFIRMED",
+      "value": "PEAK",
+      "source": {
+        "id": "synthetic-ejp-days",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-04-01T12:00:00+02:00"
+    },
+    {
+      "calendar": "FR_EJP",
+      "tariffDay": "2026-01-11",
+      "status": "CONFIRMED",
+      "value": "PEAK",
+      "source": {
+        "id": "synthetic-ejp-days",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-04-01T12:00:00+02:00"
+    },
+    {
+      "calendar": "FR_EJP",
+      "tariffDay": "2026-03-30",
+      "status": "CONFIRMED",
+      "value": "NORMAL",
+      "source": {
+        "id": "synthetic-ejp-days",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-04-01T12:00:00+02:00"
+    },
+    {
+      "calendar": "FR_EJP",
+      "tariffDay": "2026-03-31",
+      "status": "CONFIRMED",
+      "value": "NORMAL",
+      "source": {
+        "id": "synthetic-ejp-days",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-04-01T12:00:00+02:00"
+    }
+  ],
+  "findings": []
+}

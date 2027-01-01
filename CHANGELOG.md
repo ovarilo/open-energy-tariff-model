@@ -53,6 +53,13 @@
 
 ### Added
 
+- Qualify the French EJP option as a tariff of its own, with peak days from 07:00 to 01:00 the next
+  day: a record of two offer families and 14 synthetic cases for season ends, a new year, clock
+  changes, late or withdrawn announcements and a season cut short. The model carries the prices,
+  hours and days as it is; no family is `GO`
+  ([docs/research/edf-ejp.md](docs/research/edf-ejp.md),
+  [#196](https://github.com/ovarilo/open-energy-tariff-model/issues/196)).
+
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).
