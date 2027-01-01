@@ -137,6 +137,7 @@
         "schema/invalid/energy-mix-boolean-declaration",
         "schema/invalid/energy-mix-empty",
         "schema/invalid/energy-mix-negative-co2",
+        "schema/invalid/energy-mix-other-claim",
         "schema/invalid/energy-mix-share-above-100",
         "schema/invalid/energy-mix-share-as-number",
         "schema/invalid/energy-mix-unknown-source",
@@ -348,6 +349,7 @@
         "resolution/declared-tiers-at-a-bound",
         "resolution/declared-tiers-above-a-bound",
         "resolution/metered-tiers",
+        "resolution/seasonal-tiers",
         "semantic/etp-sem-041-tier-bounds-not-increasing"
       ]
     },

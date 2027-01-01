@@ -912,6 +912,24 @@
       }
     },
     {
+      "id": "schema/invalid/energy-mix-other-claim",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-other-claim.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/greenDeclaration",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/provider-energy-mix-with-supplier-name",
       "kind": "schema",
       "category": "structural-validation",
@@ -4311,6 +4329,25 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-demand-window-in-dst-gap.json"
+      }
+    },
+    {
+      "id": "resolution/seasonal-tiers",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["tiered-pricing", "yearly-period-conditions"],
+      "specSections": ["4.6", "4.7", "7.3"],
+      "description": "Monthly tiers whose bound changes with the season, one element per season. Each side of the change is a gap that names the element in force.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-seasonal-tiers.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-30",
+          "toTariffDay": "2026-05-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-seasonal-tiers.json"
       }
     },
     {

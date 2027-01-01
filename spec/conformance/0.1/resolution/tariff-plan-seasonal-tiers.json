@@ -1,0 +1,90 @@
+{
+  "specVersion": "0.1",
+  "id": "seasonal-tiers",
+  "name": "seasonal-tiers",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "seasonal-tiers@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "summer",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "05-01",
+                    "to": "11-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "consumptionTiers": {
+                    "selection": "PROGRESSIVE",
+                    "period": "MONTH",
+                    "counts": "ALL_ENERGY",
+                    "steps": [
+                      {
+                        "upToKwh": "100",
+                        "price": "0.10"
+                      },
+                      {
+                        "price": "0.20"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "winter",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "05-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "consumptionTiers": {
+                    "selection": "PROGRESSIVE",
+                    "period": "MONTH",
+                    "counts": "ALL_ENERGY",
+                    "steps": [
+                      {
+                        "upToKwh": "200",
+                        "price": "0.10"
+                      },
+                      {
+                        "price": "0.20"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "seasonal-tiers",
+    "licence": "CC0-1.0"
+  }
+}
