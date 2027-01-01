@@ -7,6 +7,13 @@ import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import { compositionViolations } from '../../domain/plan-composition.ts';
 import { versionsEffectiveDuring } from '../../domain/effective-versions.ts';
+import {
+  duplicateDimensions,
+  duplicateVersionIds,
+  emptyEffectiveRanges,
+  overlappingVersions,
+  unknownCalendarValues,
+} from '../../domain/plan-selection.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
   contractRepeatedPlanRule,
@@ -24,12 +31,9 @@ import {
 } from './semantic/finding.ts';
 import {
   calendarReferenceIdRule,
-  calendarValueRule,
-  componentDimensionRule,
   consumptionTierRule,
   demandGroupRule,
   creditIdRule,
-  effectiveRangeRule,
   elementIdRule,
   energyMixYearRule,
   exclusiveSubscriptionRule,
@@ -42,8 +46,6 @@ import {
   subdivisionCountryRule,
   subscriptionConditionRule,
   subscriptionPeriodRule,
-  versionIdRule,
-  versionOverlapRule,
 } from './semantic/plan-rules.ts';
 import {
   contractPlanRule,
@@ -57,6 +59,7 @@ import {
   scheduleCreditRule,
   scheduleSnapshotRule,
   scheduleIntervalOrderRule,
+  scheduleLocalTimeRule,
   schedulePlanRule,
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
@@ -118,17 +121,17 @@ const DOCUMENT_RULES: {
     specVersionRule,
     requiredExtensionsRule,
     timeZoneRule,
-    versionIdRule,
-    effectiveRangeRule,
-    versionOverlapRule,
+    duplicateVersionIds,
+    emptyEffectiveRanges,
+    overlappingVersions,
     groupIdRule,
     elementIdRule,
     calendarReferenceIdRule,
-    calendarValueRule,
+    unknownCalendarValues,
     planTimeWindowRule,
     planYearlyPeriodRule,
     subscriptionConditionRule,
-    componentDimensionRule,
+    duplicateDimensions,
     exclusiveSubscriptionRule,
     publicHolidayConditionRule,
     energyMixYearRule,
@@ -153,6 +156,7 @@ const DOCUMENT_RULES: {
     scheduleRepeatedPlanRule,
     scheduleCreditRule,
     scheduleSnapshotRule,
+    scheduleLocalTimeRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

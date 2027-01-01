@@ -139,8 +139,30 @@ or archive was published, is stamped on every day; without it the days carry no 
   days (one under the 366-day cap, so a window across two DST changes stays under 366 × 24 h,
   see #45), never past today + 2. A listed day is `CONFIRMED`, or `PROVISIONAL` when RTE flags it
   as a fallback (`fallback_status=true`); a day RTE does not list is `UNKNOWN`.
-- Open questions: #41 (answer before publication), #42 (quota), #43 (fallback colour), #45
-  (midnight bounds).
+- A fallback day is never billed, whatever its colour (#43).
+- Open questions: #41 (answer before publication), #42 (quota) and #45 (midnight bounds).
+  `bun run rte:probe` asks RTE about them in four requests and prints only dates, counts, statuses,
+  error codes and the numeric quota headers of each response, token and data apart, so its output can
+  go into an issue. Run it before 10:40 Paris time and again once
+  tomorrow's colour is out: #41 is about the difference. It exits 1 when RTE refuses access or does
+  not answer, and 64 without credentials.
+
+#### A response already downloaded
+
+`readRteTempoCalendars` reads the JSON body of a `tempo_like_calendars` response without any request
+or credentials, by the rules of the live provider, and gives the same snapshot:
+
+```ts
+const result = readRteTempoCalendars(JSON.parse(text), {
+  range: { fromTariffDay: '2026-11-01', toTariffDay: '2026-12-01' }, // the days it was requested for
+  retrievedAt: '2026-12-02T09:00:00Z', // when it was downloaded
+  fallbackStatusRequested: true, // whether the request had fallback_status=true
+});
+// → { ok: true, snapshot } or { ok: false, message }
+```
+
+Without `fallback_status=true`, RTE does not say which days are degraded mode, so every day is
+`PROVISIONAL` and none can be billed. Keep the file out of the repository (RTE CGU art. 7.1).
 
 ## Cache and refresh
 
@@ -370,8 +392,8 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   tariff has another id. Once committed, a revision keeps its date.
 
 Each refresh reads every snapshot of the indexes it follows, and a revision lists them all: use one
-archive per use rather than one for everything. An index has one source, since combining several is not
-specified yet ([#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)).
+archive per use rather than one for everything. An index has one source: `resolvePlan` can rank several
+(RFC §6.5.6), but a refresh refuses a subscription that does.
 
 ### Events
 

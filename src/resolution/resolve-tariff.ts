@@ -17,6 +17,7 @@ import {
 import { contradictoryBounds, formulaDecimals, repeatedTerms } from '../domain/price-formula.ts';
 import { COMPOSITION_RULES, compositionViolations } from '../domain/plan-composition.ts';
 import { isEffectiveOn, versionsEffectiveDuring } from '../domain/effective-versions.ts';
+import { SELECTION_RULES, selectionViolations } from '../domain/plan-selection.ts';
 import type {
   IntervalContribution,
   ResolvedScheduleDocument,
@@ -24,6 +25,7 @@ import type {
   ScheduleInterval,
   ScheduleConditionalCredit,
   SchedulePowerCharge,
+  SchedulePriceConflict,
   ScheduleSubscription,
 } from '../domain/resolved-schedule.ts';
 import {
@@ -46,7 +48,11 @@ import type {
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import type { DecimalString, LocalDate, PriceValue, TimeWindow } from '../domain/pivot-common.ts';
-import type { PriceIndexSnapshot, PriceViewChoice } from '../domain/price-index.ts';
+import type {
+  PriceIndexSnapshot,
+  PriceSourceRanking,
+  PriceViewChoice,
+} from '../domain/price-index.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 import { gapWarning } from './gap-warning.ts';
 import {
@@ -59,6 +65,7 @@ import {
   type Stretch,
   weakestStatus,
 } from './index-values.ts';
+import { priceSourcesFault } from './combine-price-sources.ts';
 import { priceViewFault } from './price-view.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
@@ -113,6 +120,13 @@ export interface PlanResolutionRequest {
    * `priceStatus`. A schedule with one is for planning only (ETP-SEM-062).
    */
   readonly priceIndexView?: PriceViewChoice;
+  /**
+   * The sources accepted for the indexes, in order of preference, and what to do
+   * where they confirm different prices (specification §6.5.6). One ranking serves
+   * every index. Required when an index has snapshots of several sources
+   * (ETP-SEM-063); when given, it must rank them all.
+   */
+  readonly priceIndexSources?: PriceSourceRanking;
   /**
    * Half-open range of tariff days `[from, to)`; a tariff day starts at the
    * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
@@ -201,8 +215,9 @@ type Resolution =
  * computed. An energy price by tiers of metered consumption is a gap: the
  * quantity consumed is not an input (§4.7.2).
  *
- * Intrinsic checks (the decimal grammar of every price, and every plan and
- * contract time window under ETP-SEM-012) cover the whole plan, every version
+ * Intrinsic checks (the decimal grammar of every price, every plan and
+ * contract time window under ETP-SEM-012, and the rules of `SELECTION_RULES`,
+ * without which a price would be chosen silently) cover the whole plan, every version
  * and dimension whatever the period; only context-dependent rules such as
  * ETP-SEM-016 are limited to the versions effective during the period (§7.1,
  * §7.4). This is not a full validation: use `validatePivotSemantics`.
@@ -285,6 +300,14 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
         `${otherZone.timeZone}, the plan ${plan.id} in ${plan.timeZone}.`,
     ]);
   }
+  for (const { calendar, days } of request.observations) {
+    const other = days.find((day) => day.calendar !== calendar);
+    if (other === undefined) continue;
+    return unsupported([
+      `ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH: the ${calendar} snapshot holds a day of ` +
+        `${other.calendar} (${other.tariffDay}).`,
+    ]);
+  }
   const publicHolidayCalendars = (request.publicHolidayCalendars ?? []).filter(({ id }) =>
     plans.some((p) => p.publicHolidayCalendarId === id),
   );
@@ -320,9 +343,15 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
   if (viewFault !== undefined) {
     return unsupported([`priceIndexView: ${viewFault} (specification §6.5.5).`]);
   }
+  const { priceIndexSources: sources } = request;
+  const sourcesFault = sources === undefined ? undefined : priceSourcesFault(sources);
+  if (sourcesFault !== undefined) {
+    return unsupported([`priceIndexSources: ${sourcesFault} (specification §6.5.6).`]);
+  }
   const followed = indexSeries(plans, request.priceIndexSnapshots ?? [], {
     view,
     ...(usedAt === undefined ? {} : { usedAt }),
+    ...(sources === undefined ? {} : { sources }),
   });
   if ('refusal' in followed) return unsupported([followed.refusal]);
   const resolution = resolve(
@@ -413,6 +442,8 @@ function resolve(
       snapshotIds: priceIndexSnapshotIds,
       usedAt: pricesUsedAt,
       view: priceIndexView,
+      sources: priceIndexSources,
+      conflicts = [],
     },
   }: {
     readonly period: TariffDayPeriod;
@@ -431,6 +462,24 @@ function resolve(
         `${several.calendarReferences.length} calendar references; OETM 0.1 resolves a plan with ` +
         'at most one (one period start, one calendar value per interval).',
     );
+  }
+  for (const p of plans) {
+    for (const { id, effective } of p.versions) {
+      const bad = [effective.from, effective.to].find(
+        (date) => date !== undefined && parseLocalDate(date) === undefined,
+      );
+      if (bad !== undefined) {
+        return refuse(
+          `Effective date ${bad} of version ${id} of plan ${p.id} is not a valid local date ` +
+            '(specification §3.3).',
+        );
+      }
+    }
+    const [choice] = selectionViolations(p);
+    if (choice !== undefined) {
+      const { code, path, detail } = choice;
+      return refuse(`${code} ${SELECTION_RULES[code]}: plan ${p.id}, ${path}: ${detail}.`);
+    }
   }
   const [reference, ...others] = plans.flatMap((p) => p.calendarReferences);
   const otherReference = others.find(
@@ -746,6 +795,7 @@ function resolve(
     start: zonedAt(from, dayStartsAt, timeZone),
     end: zonedAt(to, dayStartsAt, timeZone),
   };
+  const priceIndexConflicts = conflictsIn(span, conflicts);
   const effective = effectiveSpans(plans, span);
   const { subscriptions, powerCharges } = chargesOf(effective, indexes);
   const conditionalCredits = creditsOf(effective);
@@ -771,6 +821,8 @@ function resolve(
     ...(priceIndexSnapshotIds === undefined ? {} : { priceIndexSnapshotIds }),
     ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
     ...(priceIndexView === undefined ? {} : { priceIndexView }),
+    ...(priceIndexSources === undefined ? {} : { priceIndexSources }),
+    ...(priceIndexConflicts.length === 0 ? {} : { priceIndexConflicts }),
     gaps,
   };
   return {
@@ -781,6 +833,28 @@ function resolve(
       ...unknownPrices('UNKNOWN_POWER_PRICE', 'powerCharges', powerCharges),
     ],
   };
+}
+
+/** The parts of the conflicts inside the period. */
+function conflictsIn(
+  { start, end }: ZonedSpan,
+  conflicts: readonly SchedulePriceConflict[],
+): SchedulePriceConflict[] {
+  const [from, to] = [start.toInstant(), end.toInstant()];
+  return conflicts.flatMap((conflict) => {
+    const starts = Temporal.Instant.from(conflict.start);
+    const ends = Temporal.Instant.from(conflict.end);
+    if (Temporal.Instant.compare(ends, from) <= 0 || Temporal.Instant.compare(starts, to) >= 0) {
+      return [];
+    }
+    return [
+      {
+        ...conflict,
+        start: (Temporal.Instant.compare(starts, from) < 0 ? from : starts).toString(),
+        end: (Temporal.Instant.compare(ends, to) > 0 ? to : ends).toString(),
+      },
+    ];
+  });
 }
 
 /** The component of an element for a dimension, at most one (ETP-SEM-014). */

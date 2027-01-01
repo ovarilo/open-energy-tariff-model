@@ -340,6 +340,25 @@
         "price-selection/refused-simultaneous-expiry"
       ]
     },
+    "price-source-combination": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/sources-partial-result",
+        "price-selection/sources-preferred-one-late",
+        "price-selection/sources-mirror-first",
+        "price-selection/sources-prefer-rank",
+        "price-selection/sources-conflicting-authorities",
+        "price-selection/sources-withdrawn-price",
+        "price-selection/sources-forecaster-first",
+        "price-selection/sources-confirmed-before-provisional",
+        "price-selection/sources-reopened-price",
+        "price-selection/sources-expired-one-differs",
+        "price-selection/sources-stale-forecast",
+        "price-selection/refused-source-with-two-authorities",
+        "price-selection/refused-unranked-source",
+        "price-selection/refused-national-average-for-a-zone"
+      ]
+    },
     "price-views": {
       "status": "SUPPORTED",
       "evidence": [

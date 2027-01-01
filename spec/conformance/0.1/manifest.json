@@ -2192,6 +2192,146 @@
       }
     },
     {
+      "id": "semantic/etp-sem-080-offset-of-another-zone",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "The first bound has the offset +05:00 under the name Europe/Paris, which is at +02:00. The instant is the right one, so nothing else is wrong.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-offset-of-another-zone.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-winter-offset-in-summer",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "A gap ends at the right instant, written with the winter offset of Europe/Paris in August.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-winter-offset-in-summer.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-bounds-in-another-zone",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "The first bound is the right instant, written in UTC and not in the time zone of the schedule.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-bounds-in-another-zone.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-start-time-of-another-hour",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "startTime is 01:00, and start is 00:00 in the time zone of the schedule.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-start-time-of-another-hour.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-end-time-of-another-hour",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "endTime is 11:00, and end is 12:00 in the time zone of the schedule.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-end-time-of-another-hour.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-date-of-another-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "date is the day before the one on which the interval starts.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-date-of-another-day.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-interval-over-two-dates",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "The interval runs for 36 hours: its local times agree with its bounds, but its end is on another date than date.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-interval-over-two-dates.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-080-subscription-offset-of-another-zone",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["3.3", "7.5", "13"],
+      "description": "The span of a subscription ends at the right instant with the offset of another zone.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-subscription-offset-of-another-zone.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-080"]
+      }
+    },
+    {
+      "id": "semantic/valid-schedule-clock-goes-back",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["7.5", "8.7", "13"],
+      "description": "Local fields agree with their bounds on the date the clock goes back: two intervals have the same local times and differ by their offset.",
+      "documents": {
+        "resolved-schedule": "resolution/resolved-schedule-indexed-clock-goes-back.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-schedule-clock-goes-forward",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["resolved-schedule", "zoned-date-times"],
+      "specSections": ["7.5", "8.7", "13"],
+      "description": "Local fields agree with their bounds on the date the clock goes forward: an interval ends at the local time that the clock skips.",
+      "documents": {
+        "resolved-schedule": "resolution/resolved-schedule-indexed-clock-goes-forward.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
       "id": "semantic/valid-schedule-gaps-only",
       "kind": "semantic",
       "category": "semantic-validation",
@@ -2687,6 +2827,146 @@
       }
     },
     {
+      "id": "resolution/refused-overlapping-versions",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["effective-dates", "plan-versions"],
+      "specSections": ["7.1", "13"],
+      "description": "Two versions share dates: a resolver that took the first one would choose a price silently.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-version-overlap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-006"
+      }
+    },
+    {
+      "id": "resolution/refused-duplicate-version-id",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-versions"],
+      "specSections": ["7.1", "13"],
+      "description": "Two versions have the same id, so a schedule could not say which one priced an interval.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-duplicate-version-id.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-004"
+      }
+    },
+    {
+      "id": "resolution/refused-empty-effective-range",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["effective-dates"],
+      "specSections": ["7.1", "13"],
+      "description": "The effective range of a version holds no date: the request is refused, not resolved as if the version were not there.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-empty-effective-range.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-005"
+      }
+    },
+    {
+      "id": "resolution/refused-unknown-calendar-reference",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["7.1", "13"],
+      "description": "A condition reads a calendar that the plan does not declare, so the start of its tariff day is unknown.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-unknown-calendar-reference.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-010"
+      }
+    },
+    {
+      "id": "resolution/refused-unknown-calendar-value",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["7.1", "13"],
+      "description": "A condition waits for a value that the calendar reference does not declare, and would never hold.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-unknown-calendar-value.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-011"
+      }
+    },
+    {
+      "id": "resolution/refused-duplicate-dimension-in-element",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["price-components"],
+      "specSections": ["7.1", "13"],
+      "description": "An element gives two prices for the same dimension: neither is chosen.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-duplicate-dimension-in-element.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-014"
+      }
+    },
+    {
+      "id": "resolution/refused-observation-of-another-calendar",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-observation-snapshot", "observation-use"],
+      "specSections": ["6.1", "7.1", "13"],
+      "description": "A snapshot holds a day of another calendar than its own.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-other-calendar.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-017"
+      }
+    },
+    {
       "id": "resolution/refused-empty-plan-time-window",
       "kind": "resolution",
       "category": "semantic-validation",
@@ -2840,6 +3120,47 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-conflicting-day-observations.json"
+      }
+    },
+    {
+      "id": "resolution/conflicting-sources-mirror-first",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["conflicting-observations", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "8.5"],
+      "description": "The same conflict with the mirror snapshot given first: the order of the snapshots settles nothing either, the schedule is the same.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": [
+          "resolution/calendar-observation-snapshot-mirror-conflict.json",
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-conflicting-sources.json"
+      }
+    },
+    {
+      "id": "resolution/undeclared-observed-value",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-references", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "13"],
+      "description": "The calendar is observed CONFIRMED with a value the plan does not declare (ETP-SEM-020): the day is missing, a MISSING_CALENDAR_VALUE gap and not a NO_APPLICABLE_COMPONENT one.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-undeclared-value.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-undeclared-observed-value.json"
       }
     },
     {
@@ -6120,6 +6441,41 @@
       }
     },
     {
+      "id": "price-selection/republished-quarters-completed",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "A republisher gives quarters with no price yet, then all of them. It states no publication time, so none is given; zero and negative prices stay apart from the missing ones.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-republished-incomplete.json",
+          "price-selection/snapshot-republished-complete.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-republished-quarters-completed.json"
+      }
+    },
+    {
+      "id": "price-selection/replay-before-republished-quarters-completed",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "The same snapshots replayed before the second one was retrieved: the missing quarters are unknown, and the prices retrieved later are not used.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-republished-incomplete.json",
+          "price-selection/snapshot-republished-complete.json"
+        ],
+        "asOf": "2026-03-01T13:00:00+01:00"
+      },
+      "expect": {
+        "prices": "price-selection/prices-replay-before-republished-quarters-completed.json"
+      }
+    },
+    {
       "id": "price-selection/withdrawn-price",
       "kind": "price-selection",
       "category": "temporal-resolution",
@@ -7702,6 +8058,139 @@
       }
     },
     {
+      "id": "resolution/indexed-ranked-sources",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The mirror gives the evening that the authority does not state. Where it differs from the authority, the price of the authority is used, and the schedule reports both.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+          "onConflict": "EXCLUDE"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-ranked-sources.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-conflicting-sources",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The mirror is ranked first and contradicts the authority: those two hours are a gap, and the schedule says why.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance-mirror", "oetm-conformance"],
+          "onConflict": "EXCLUDE"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-conflicting-sources.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-conflict-settled-by-rank",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The same conflict under the policy that follows the ranking: the mirror is used, and the conflict still reported.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance-mirror", "oetm-conformance"],
+          "onConflict": "PREFER_RANK"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-conflict-settled-by-rank.json"
+      }
+    },
+    {
+      "id": "resolution/refused-several-unranked-sources",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "Two sources of one index and no ranking: none is chosen.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-063"
+      }
+    },
+    {
+      "id": "resolution/refused-source-left-out-of-ranking",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "A ranking that leaves out the source of a snapshot given.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance"],
+          "onConflict": "EXCLUDE"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-063"
+      }
+    },
+    {
       "id": "price-selection/refused-simultaneous-expiry",
       "kind": "price-selection",
       "category": "temporal-resolution",
@@ -8150,6 +8639,338 @@
       "expect": {
         "prices": "price-selection/prices-confirmed-only-before-provisional-correction.json",
         "excluded": "price-selection/excluded-confirmed-only-before-provisional-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-partial-result",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "The preferred source has no price for 45 minutes and for the last hour: the mirror gives them, each price with its own source. Where the two differ, the authority is used and the difference is reported.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-mirror.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-partial-result.json",
+        "conflicts": "price-selection/conflicts-sources-partial-result.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-preferred-one-late",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "The same two sources before the preferred one answered: the mirror alone. Once it has answered, it takes its rank back (previous case).",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-mirror.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "asOf": "2026-03-01T12:55:00+01:00",
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-preferred-one-late.json",
+        "conflicts": "price-selection/conflicts-sources-preferred-one-late.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-mirror-first",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "A mirror ranked before the authority it disagrees with: no price is chosen.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-mirror.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-mirror/v1", "synthetic-exchange/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-mirror-first.json",
+        "conflicts": "price-selection/conflicts-sources-mirror-first.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-prefer-rank",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "The same conflict under the explicit policy that takes the first source, still reported.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-mirror.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-mirror/v1", "synthetic-exchange/v1"],
+          "onConflict": "PREFER_RANK"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-prefer-rank.json",
+        "conflicts": "price-selection/conflicts-sources-prefer-rank.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-conflicting-authorities",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "Two authoritative sources confirm different prices: no price is chosen.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-other-exchange.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-exchange-b/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-conflicting-authorities.json",
+        "conflicts": "price-selection/conflicts-sources-conflicting-authorities.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-withdrawn-price",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "The authority withdrew a price that the mirror still gives: it does not come back.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-withdrawn.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-withdrawn-price.json",
+        "conflicts": "price-selection/conflicts-sources-withdrawn-price.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-forecaster-first",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5"],
+      "description": "A forecaster ranked first never replaces a published price.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-forecaster.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-forecaster/v1", "synthetic-exchange/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-forecaster-first.json",
+        "conflicts": "price-selection/conflicts-sources-forecaster-first.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-confirmed-before-provisional",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The preferred source only has a provisional price, which it never confirmed: the price that another source confirms is used.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-provisional.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T18:30:00+01:00"
+        },
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-confirmed-before-provisional.json",
+        "excluded": "price-selection/excluded-sources-confirmed-before-provisional.json",
+        "conflicts": "price-selection/conflicts-sources-confirmed-before-provisional.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-reopened-price",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The authority made provisional again a price it had confirmed: its mirror, which still has the confirmed one, does not bring it back.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-provisional.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T18:30:00+01:00"
+        },
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-reopened-price.json",
+        "excluded": "price-selection/excluded-sources-reopened-price.json",
+        "conflicts": "price-selection/conflicts-sources-reopened-price.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-expired-one-differs",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The preferred source has expired and differs from a current one: the current price is used, and the difference is reported as settled by freshness.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-expiring.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T15:00:00+01:00"
+        },
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-expired-one-differs.json",
+        "excluded": "price-selection/excluded-sources-expired-one-differs.json",
+        "conflicts": "price-selection/conflicts-sources-expired-one-differs.json"
+      }
+    },
+    {
+      "id": "price-selection/sources-stale-forecast",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The forecast of the preferred source is older than the limit of the planning view: the more recent one of the next source is used.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-forecaster.json",
+          "price-selection/snapshot-own-forecast.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T14:00:00+01:00",
+          "maxForecastAgeSeconds": 19800
+        },
+        "sources": {
+          "ranking": ["synthetic-forecaster/v1", "synthetic-exchange/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-sources-stale-forecast.json",
+        "excluded": "price-selection/excluded-sources-stale-forecast.json",
+        "conflicts": "price-selection/conflicts-sources-stale-forecast.json"
+      }
+    },
+    {
+      "id": "price-selection/refused-source-with-two-authorities",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5", "13"],
+      "description": "One source is a mirror in a snapshot and an authority in another: its rank must not hide that its role changed.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-mirror.json",
+          "price-selection/snapshot-mirror-as-authority.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-064"
+      }
+    },
+    {
+      "id": "price-selection/refused-unranked-source",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5", "13"],
+      "description": "A snapshot of a source the consumer did not rank is not ignored.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-mirror.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-exchange/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-063"
+      }
+    },
+    {
+      "id": "price-selection/refused-national-average-for-a-zone",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-source-combination"],
+      "specSections": ["6.5", "13"],
+      "description": "A price for a country does not fill the gaps of a bidding zone: it is another index.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-mirror-national-average.json"
+        ],
+        "sources": {
+          "ranking": ["synthetic-exchange/v1", "synthetic-mirror/v1"],
+          "onConflict": "EXCLUDE"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-060"
       }
     }
   ]
