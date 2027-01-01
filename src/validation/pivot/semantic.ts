@@ -20,6 +20,7 @@ import {
   calendarReferenceIdRule,
   calendarValueRule,
   componentDimensionRule,
+  creditIdRule,
   effectiveRangeRule,
   elementIdRule,
   energyMixYearRule,
@@ -42,6 +43,7 @@ import {
 import {
   losslessWithLossRule,
   scheduleCoverageRule,
+  scheduleCreditRule,
   scheduleIntervalOrderRule,
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
@@ -102,6 +104,7 @@ const DOCUMENT_RULES: {
     exclusiveSubscriptionRule,
     publicHolidayConditionRule,
     energyMixYearRule,
+    creditIdRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [
@@ -117,6 +120,7 @@ const DOCUMENT_RULES: {
     scheduleIntervalOrderRule,
     scheduleCoverageRule,
     scheduleSubscriptionRule,
+    scheduleCreditRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

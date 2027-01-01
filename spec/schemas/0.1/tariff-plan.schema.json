@@ -141,6 +141,9 @@
           "items": {
             "$ref": "#/$defs/componentGroup"
           }
+        },
+        "conditionalCredits": {
+          "$ref": "common.schema.json#/$defs/conditionalCredits"
         }
       },
       "required": ["id", "effective", "componentGroups"],

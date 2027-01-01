@@ -33,7 +33,7 @@ An indexed price follows another tariff or a market; the label alone does not sa
 
 Today: The dated prices are carried. PRICE_TYPE_NOT_STATED or PRICE_EVOLUTION_NOT_CARRIED is reported.
 
-Impact: The formula would need #140, but the source does not give one.
+Impact: The formula would need #26, but the source does not give one.
 
 ## BONCOURANT-GAP-003: offers listed without an energy price
 

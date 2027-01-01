@@ -3,7 +3,7 @@
   "id": "mint-energie",
   "title": "Mint Énergie offers for households",
   "specVersion": "0.1",
-  "assessedOn": "2026-12-29",
+  "assessedOn": "2027-01-01",
   "issues": [195, 198],
   "source": {
     "kind": "PRIMARY",
@@ -38,7 +38,7 @@
       "title": "Classic & Green, price sheet",
       "uri": "https://doc.mint-energie.com/MintEnergie/MINT_ENERGIE_Fiche_Tarifs_25312_CLASSIC_GREEN.pdf",
       "revision": "from 2026-08-01; read as extracted text, no file hash",
-      "retrievedOn": "2026-12-29"
+      "retrievedOn": "2027-01-01"
     },
     {
       "id": "smart-sheet",
@@ -46,7 +46,7 @@
       "title": "Smart & Green, price sheet",
       "uri": "https://www.mint-energie.com/wp-content/uploads/2026/07/MINT_ENERGIE_Fiche_Tarifs_25524_SMART_GREEN.pdf",
       "revision": "from 2026-08-01; read as extracted text, no file hash",
-      "retrievedOn": "2026-12-29"
+      "retrievedOn": "2027-01-01"
     },
     {
       "id": "network-hours",
@@ -242,20 +242,34 @@
         },
         {
           "id": "conditional-credits",
-          "description": "Bill credits after 12 and 24 months, or 24 and 36, if the contract is still active and at least 1,000 kWh are used per year",
+          "description": "Bill credits after 12 and 24 months, or 24 and 36, if the contract is still active, at least 1,000 kWh are used per year and no bill is unpaid; they are not refundable",
           "material": true,
           "evidence": ["classic-sheet", "smart-sheet"],
-          "evidenceGaps": [],
-          "mapping": "Not carried: neither the credit nor its conditions",
-          "outcome": "UNSUPPORTED",
+          "evidenceGaps": [
+            "whether the delay runs from the subscription or from the activation is not clear",
+            "over which years the 1,000 kWh are counted is not stated"
+          ],
+          "mapping": "conditionalCredits of the version: dueAfter without dueFrom, since the source is not clear on it; a MINIMUM_CONSUMPTION condition that keeps the words of the source; OTHER conditions for unpaid bills and for the renewal of the price term",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on contract age or annual consumption.",
-              "issues": [208, 21]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
+            },
+            {
+              "layer": "EXPORTER",
+              "detail": "OCPI 2.2.1 has no credit; the export reports it.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/conditional-credits"
+            }
+          ],
+          "feature": "conditional-credits"
         },
         {
           "id": "tax-pass-through",
@@ -279,7 +293,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The advertised cost depends on conditional credits and on an automatic increase counted from the start of the contract. OETM carries neither."
+      "rationale": "The price increases automatically after a term counted from the start of the contract, and tax changes are passed on. OETM carries neither. It carries the conditional credits."
     },
     {
       "id": "indexed-with-discount",
@@ -299,7 +313,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140, 26]
+              "issues": [26]
             }
           ],
           "cases": [
