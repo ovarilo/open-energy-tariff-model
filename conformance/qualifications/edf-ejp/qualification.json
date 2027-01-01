@@ -68,7 +68,7 @@
       "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_EJP.pdf",
       "revision": "applicable on 2026-08-01",
       "sha256": "d4983343bce245891a37da5bcb120909d561e6691578d2f0b4640fd4cc9bbe3c",
-      "retrievedOn": "2026-11-30"
+      "retrievedOn": "2027-01-01"
     },
     {
       "id": "edf-ejp-days",
@@ -83,7 +83,17 @@
       "kind": "SECONDARY",
       "title": "Selectra, history of the EJP days of EDF since 2016",
       "uri": "https://www.data.gouv.fr/datasets/historique-des-jours-ejp-dedf-depuis-2016",
-      "revision": "dataset updated on 2027-01-01",
+      "revision": "jours-ejp.csv of 2027-01-01",
+      "sha256": "15a6583798a59fafa7d45a04009c7068b67793bca9bc51e477519759f3b4948b",
+      "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "selectra-daily",
+      "kind": "SECONDARY",
+      "title": "Selectra, daily calendar of the EJP seasons since 2016",
+      "uri": "https://selectra.info/energie/api/ejp/calendrier-ejp-quotidien.csv",
+      "revision": "file of 2027-01-01, 18:44 UTC",
+      "sha256": "7d8688571f113839819c340ab52acb09a34354aaef721e863edeb36931e5f4fb",
       "retrievedOn": "2027-01-01"
     },
     {
@@ -234,10 +244,17 @@
           "id": "day-type-source",
           "description": "The supplier announces the days; it may place fewer than planned, as in 2019-2020",
           "material": true,
-          "evidence": ["cre-2020-season", "edf-ejp-days", "selectra-history", "selectra-api"],
+          "evidence": [
+            "cre-2020-season",
+            "edf-ejp-days",
+            "selectra-history",
+            "selectra-daily",
+            "selectra-api"
+          ],
           "evidenceGaps": [
             "no open data of EDF with the days was found; the history read is a third-party mirror",
-            "the mirror states no publication time per day, and no day before November 2016"
+            "the mirror states no publication time per day, and no day before November 2016",
+            "the daily file of the mirror says 0 for a day that its API gives as unknown at the same time"
           ],
           "feature": "calendar-references",
           "mapping": "A calendar reference and observation snapshots. A list of peak days alone leaves the other days unknown",
@@ -282,7 +299,9 @@
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
           "evidence": ["cre-schedule-2026-08", "edf-grid"],
-          "evidenceGaps": ["the amounts of the CRE and EDF were not compared"],
+          "evidenceGaps": [
+            "the amounts of the CRE and EDF cannot be compared without the rate of the CTA, which neither states"
+          ],
           "feature": "resolved-subscriptions",
           "mapping": "SUBSCRIPTION component, period YEAR",
           "outcome": "LOSSLESS",
@@ -334,14 +353,19 @@
         },
         {
           "id": "customer-surcharges",
-          "description": "A yearly surcharge for customers who produce electricity and inject some of it",
+          "description": "Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its reading is old",
           "material": true,
-          "evidence": ["cre-schedule-2026-08"],
+          "evidence": ["cre-schedule-2026-08", "edf-grid"],
           "evidenceGaps": [],
           "feature": "applicability",
-          "mapping": "One plan per case: the plan with the charge requires GRID_INJECTION in applicability, the plan without it excludes it",
-          "outcome": "LOSSLESS",
+          "mapping": "One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading, and the reason why the meter was not replaced, are text only.",
+              "issues": [138]
+            },
             {
               "layer": "IMPORTER",
               "detail": "No importer reads the CRE schedules.",
@@ -407,8 +431,8 @@
           "id": "tax-breakdown",
           "description": "The excise duty, the CTA and VAT are added to the amounts",
           "material": false,
-          "evidence": ["cre-schedule-2026-08"],
-          "evidenceGaps": ["the schedule names the levies without their rates"],
+          "evidence": ["cre-schedule-2026-08", "edf-grid"],
+          "evidenceGaps": ["the rate of the CTA is not stated"],
           "feature": "tax-rates",
           "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
           "outcome": "PARTIAL",
@@ -452,7 +476,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The model carries the whole offer. The days come from a third-party mirror, the price of the last peak hour at a price change is not documented, no importer reads the schedules and the right to adapt them is not established. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+      "rationale": "The model carries the prices, hours and days; some surcharges depend on facts that applicability holds as text only. The days come from a third-party mirror, the price of the last peak hour at a price change is not documented, no importer reads the schedules and the right to adapt them is not established. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     },
     {
       "id": "yellow-and-green",
@@ -609,10 +633,17 @@
           "id": "day-type-source",
           "description": "The supplier announces the days; it may place fewer than planned, as in 2019-2020",
           "material": true,
-          "evidence": ["cre-2020-season", "edf-ejp-days", "selectra-history", "selectra-api"],
+          "evidence": [
+            "cre-2020-season",
+            "edf-ejp-days",
+            "selectra-history",
+            "selectra-daily",
+            "selectra-api"
+          ],
           "evidenceGaps": [
             "no open data of EDF with the days was found; the history read is a third-party mirror",
-            "the mirror states no publication time per day, and no day before November 2016"
+            "the mirror states no publication time per day, and no day before November 2016",
+            "the daily file of the mirror says 0 for a day that its API gives as unknown at the same time"
           ],
           "feature": "calendar-references",
           "mapping": "A calendar reference and observation snapshots. A list of peak days alone leaves the other days unknown",
@@ -712,6 +743,34 @@
             }
           ],
           "cases": []
+        },
+        {
+          "id": "customer-surcharges",
+          "description": "A yearly surcharge for a meter that does not communicate and whose reading is old",
+          "material": true,
+          "evidence": ["cre-schedule-2026-08"],
+          "evidenceGaps": ["the amount is set by another decision of the CRE"],
+          "feature": "applicability",
+          "mapping": "One plan per case: applicability requires or excludes COMMUNICATING_METER; the age of the reading is an OTHER criterion",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading is text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "No importer reads the CRE schedules.",
+              "issues": []
+            }
+          ],
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
+            }
+          ]
         },
         {
           "id": "dated-versions",

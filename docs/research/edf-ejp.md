@@ -11,7 +11,7 @@ price.
 
 | Offer family                                                   | Does the model carry it?                                           | Catalogue decision |
 | -------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------ |
-| Blue tariff up to 36 kVA, homes and small businesses           | yes                                                                | `NO_GO`            |
+| Blue tariff up to 36 kVA, homes and small businesses           | partly: prices, hours and days yes; the conditions of some meter surcharges as text only (#138) | `NO_GO`            |
 | Yellow and green tariffs up to 36 kVA, businesses, four prices | no: two subscribed powers (#238), charge for exceeding them (#239) | `NO_GO`            |
 
 No change of the specification, the schemas or the resolver was needed. The option is closed to
@@ -31,6 +31,10 @@ From annex B of the CRE deliberation 2026-147, which repeats the annex of 2026-0
 
 EDF adds that a peak day may fall on a weekend or a public holiday, and that peak days may follow
 each other ([questions on the EJP days](https://particulier.edf.fr/fr/accueil/aide-contact/faq/offre-electricite-gaz/jours-ejp.html)).
+
+The energy prices of the CRE, with the excise duty and the VAT that the EDF grid states, give the
+prices of the EDF grid for homes, to its two decimals. The subscriptions cannot be compared: neither
+document states the rate of the CTA.
 
 ### How EJP differs from Tempo
 
@@ -91,24 +95,26 @@ No open data of EDF with the days was found. Two products of Selectra were asses
 | [API](https://www.data.gouv.fr/dataservices/api-ejp-selectra), JSON                                            | today, tomorrow, and the count of the current season | Licence Ouverte 2.0 by default; a public website is asked to link to the documentation; 60 calls a minute |
 
 Selectra reads the announcements of EDF, so both are a `MIRROR`. Their licence covers the work of
-Selectra; what EDF allows is not established. Read on 2027-01-01 through a page reader: no file was
-kept, so the record has no hash for them.
+Selectra; what EDF allows is not established. The two
+files were read on 2027-01-01; the record has their hashes, and no row is copied here.
 
 What the history shows, seasons 2016-2017 to 2025-2026:
 
 - 22 peak days each season, except 15 in 2019-2020, the last one on 9 March. This agrees with the
   CRE press release.
+- Both files name the same peak days.
 - Peak days on the last day of a season (31 March 2022) and on a Saturday (14 March 2026).
 
 What a reader of these sources must do:
 
 - **Keep `null` unknown.** The API gives `null` for tomorrow until the announcement, usually between
   13:00 and 15:00, at the latest at 05:00 on the day itself. That is an `UNKNOWN` observation.
-- **Distrust the last row.** The daily file is written shortly after midnight with a row for the
-  current day. A 0 in that row can precede a late announcement, so it is at most `PROVISIONAL`
-  before 07:00.
+- **Not trust a 0 for a recent day.** On 2027-01-01 at 18:44 UTC the daily file had 0 for that day,
+  while the API gave `null` for it. The file writes an unknown day as a normal one, so a 0 alone does
+  not confirm a day. How long this lasts is not known: a reader can keep the last days `UNKNOWN`
+  until the API has stated them, or compare the file with a later one.
 - **Not complete the short list.** The file with the peak days only does not say that the other days
-  are normal: they are gaps. The daily file says so.
+  are normal: they are gaps. The daily file has a row for each day, with the limit above.
 - **Not use an error as a value.** On 429 and 503 the reader waits for `Retry-After` and keeps the
   observations it has. Days without one stay gaps.
 - **Omit `publishedAt`.** Neither source gives the instant of each announcement. The instant of the
