@@ -55,5 +55,10 @@
       "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
     }
   ],
+  "priceIndexSnapshotIds": ["dc679cdbcf3eeb404a07ebfb964016e5238b8063bc376dd934bc79403f0219a2"],
+  "pricesUsedAt": "2026-07-31T12:00:00Z",
+  "priceIndexView": {
+    "name": "PLANNING"
+  },
   "gaps": []
 }

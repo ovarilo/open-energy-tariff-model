@@ -156,6 +156,50 @@
     "priceIndexSnapshotIds": ["priceIndexView"],
     "priceIndexView": ["priceIndexSnapshotIds"]
   },
+  "if": {
+    "properties": {
+      "priceIndexView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "const": "PLANNING"
+          }
+        },
+        "required": ["name"]
+      }
+    },
+    "required": ["priceIndexView"]
+  },
+  "then": {
+    "$comment": "The planning view is taken at an instant (ETP-SEM-079).",
+    "properties": {
+      "pricesUsedAt": true
+    },
+    "required": ["pricesUsedAt"]
+  },
+  "else": {
+    "$comment": "Only the planning view gives estimated prices (RFC Section 7.5).",
+    "properties": {
+      "intervals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "priceStatus": false
+          }
+        }
+      },
+      "subscriptions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "priceStatus": false
+          }
+        }
+      }
+    }
+  },
   "additionalProperties": false,
   "$defs": {
     "priceIndexSnapshotId": {

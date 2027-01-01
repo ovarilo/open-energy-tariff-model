@@ -58,7 +58,7 @@ import {
   type Stretch,
   weakestStatus,
 } from './index-values.ts';
-import { isForecastAgeLimit } from './price-view.ts';
+import { priceViewFault } from './price-view.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
 /** Half-open range of TARIFF days `[from, to)` to resolve. */
@@ -315,15 +315,9 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     return unsupported([`pricesUsedAt ${request.pricesUsedAt} is not an instant.`]);
   }
   const { priceIndexView: view = { name: 'CONFIRMED_ONLY' } } = request;
-  if (view.name !== 'CONFIRMED_ONLY' && view.name !== 'PLANNING') {
-    return unsupported([
-      `View ${JSON.stringify((view as { readonly name?: unknown }).name)} is not CONFIRMED_ONLY or PLANNING (specification §6.5.5).`,
-    ]);
-  }
-  if (view.name === 'PLANNING' && !isForecastAgeLimit(view.maxForecastAgeSeconds)) {
-    return unsupported([
-      `maxForecastAgeSeconds ${view.maxForecastAgeSeconds} is not a whole number of seconds, 0 or more.`,
-    ]);
+  const viewFault = priceViewFault(view);
+  if (viewFault !== undefined) {
+    return unsupported([`priceIndexView: ${viewFault} (specification §6.5.5).`]);
   }
   const followed = indexSeries(plans, request.priceIndexSnapshots ?? [], {
     view,

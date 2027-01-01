@@ -49,6 +49,7 @@ export function viewPriceObservations(
   snapshots: readonly PriceIndexSnapshot[],
   view: PriceViewOptions,
 ): PriceViewResult {
+  assertPriceView(view);
   const selection = selectPriceObservations(snapshots, { asOf: view.at });
   return selection.ok ? { ok: true, ...priceView(selection.prices, view) } : selection;
 }
@@ -62,10 +63,11 @@ export function viewPriceObservations(
  * the snapshots: it cannot tell a price that a later retrieval already replaced,
  * and refuses it instead. `viewPriceObservations` does both steps at one instant.
  *
- * @throws RangeError when a price was retrieved after `view.at`, or when
- *   `maxForecastAgeSeconds` is not a whole number of seconds, 0 or more.
+ * @throws RangeError when the view is unknown or its age limit is not a whole
+ *   number of seconds, 0 or more, and when a price was retrieved after `view.at`.
  */
 export function priceView(prices: readonly SelectedPrice[], view: PriceViewOptions): PriceView {
+  assertPriceView(view);
   const isStale = staleAt(view);
   const at = Temporal.Instant.from(view.at);
   const later = prices.find((p) => Temporal.Instant.compare(p.retrievedAt, at) > 0);
@@ -93,27 +95,44 @@ export function priceView(prices: readonly SelectedPrice[], view: PriceViewOptio
   return { prices: used, excluded };
 }
 
-/** Whether a limit is a whole number of seconds, 0 or more, or absent. */
-export const isForecastAgeLimit = (seconds: number | undefined): boolean =>
-  seconds === undefined || (Number.isSafeInteger(seconds) && seconds >= 0);
+/**
+ * Why `view` names no view, if so. The type does not hold for a caller in
+ * JavaScript or one that read JSON, and a name that is mistyped must not fall back
+ * to a view that uses estimates.
+ */
+export function priceViewFault(view: unknown): string | undefined {
+  const { name, maxForecastAgeSeconds: limit } = Object(view) as Record<string, unknown>;
+  if (name !== 'CONFIRMED_ONLY' && name !== 'PLANNING') {
+    return `view ${JSON.stringify(name)} is not CONFIRMED_ONLY or PLANNING`;
+  }
+  if (limit === undefined) return undefined;
+  if (name === 'CONFIRMED_ONLY') return 'maxForecastAgeSeconds is for the PLANNING view only';
+  return Number.isSafeInteger(limit) && (limit as number) >= 0
+    ? undefined
+    : `maxForecastAgeSeconds ${String(limit)} is not a whole number of seconds, 0 or more`;
+}
+
+function assertPriceView(view: PriceViewOptions): void {
+  const fault = priceViewFault(view);
+  if (fault !== undefined) throw new RangeError(`${fault}.`);
+}
 
 function staleAt(view: PriceViewOptions): (price: SelectedPrice) => boolean {
   const maxAge = view.name === 'PLANNING' ? view.maxForecastAgeSeconds : undefined;
-  if (!isForecastAgeLimit(maxAge)) {
-    throw new RangeError(`maxForecastAgeSeconds is ${maxAge}.`);
-  }
   const at = Temporal.Instant.from(view.at);
-  const oldestIssue = maxAge === undefined ? undefined : at.subtract({ seconds: maxAge });
-  const isBefore = (a: string, b: Temporal.Instant) => Temporal.Instant.compare(a, b) < 0;
+  // In nanoseconds: a limit may go back further than an instant can.
+  const limit = maxAge === undefined ? undefined : BigInt(maxAge) * 1_000_000_000n;
+  const age = (issued: string) =>
+    at.epochNanoseconds - Temporal.Instant.from(issued).epochNanoseconds;
   return ({ status, end, expiresAt, publishedAt }) => {
     // What was confirmed for a time now past is history, not a current price.
     if (status === 'CONFIRMED' && Temporal.Instant.compare(end, at) <= 0) return false;
-    if (expiresAt !== undefined && isBefore(expiresAt, at)) return true;
+    if (expiresAt !== undefined && Temporal.Instant.compare(expiresAt, at) < 0) return true;
     return (
       status === 'FORECAST' &&
-      oldestIssue !== undefined &&
+      limit !== undefined &&
       publishedAt !== undefined &&
-      isBefore(publishedAt, oldestIssue)
+      age(publishedAt) > limit
     );
   };
 }

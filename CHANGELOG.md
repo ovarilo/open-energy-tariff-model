@@ -93,7 +93,7 @@
   instant either confirmed only, or for planning, where forecasts stay marked and stale ones are left
   out. `priceView` does it for prices already selected, and refuses one retrieved later (RFC §6.5.5,
   [#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)). `resolvePlan` takes the
-  `priceIndexView`, confirmed only by default, and the schedule names it. An interval or a
+  `priceIndexView`, confirmed only by default, and the schedule names it. A view of any other name is refused. An interval or a
   subscription has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a
   schedule (ETP-SEM-062). Two forecasts retrieved together and issued at different instants are refused
   (ETP-SEM-061).

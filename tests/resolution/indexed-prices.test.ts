@@ -352,9 +352,18 @@ describe('the view of the index values (§6.5.5)', () => {
     expect(viewed(p, snapshots, data!.priceIndexView!).data).toEqual(data);
   });
 
+  test('the schedule names the members of the view only', () => {
+    const view = { name: 'CONFIRMED_ONLY', at: AT } as PriceViewChoice;
+    expect(viewed(plan([energy(formula('spot'))]), [], view).data?.priceIndexView).toEqual({
+      name: 'CONFIRMED_ONLY',
+    });
+  });
+
   test.each([
     [{ name: 'PLANNING', maxForecastAgeSeconds: -1 }],
-    [{ name: 'ANY' } as unknown as PriceViewChoice],
+    [{ name: 'CONFIRMED-ONLY' } as unknown as PriceViewChoice],
+    [{} as PriceViewChoice],
+    [null as unknown as PriceViewChoice],
   ] as const)('refuses the view %j', (view) => {
     expect(viewed(fixedEnergy, [], view).data).toBeUndefined();
   });

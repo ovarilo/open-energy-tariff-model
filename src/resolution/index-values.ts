@@ -184,7 +184,11 @@ export function indexSeries(
     series,
     snapshotIds: [...snapshotIds].sort(),
     ...(usedAt === undefined ? {} : { usedAt: usedAt.toString() }),
-    view,
+    // Its own members only: a caller may pass an object that has others.
+    view:
+      view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
+        ? { name: view.name, maxForecastAgeSeconds: view.maxForecastAgeSeconds }
+        : { name: view.name },
   };
 }
 

@@ -7798,6 +7798,98 @@
       }
     },
     {
+      "id": "schema/invalid/resolved-schedule-planning-without-instant",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "The planning view judges the age of prices, and nothing says when: the schedule cannot be replayed.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-planning-without-instant.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-confirmed-only-with-estimate",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "The confirmed-only view uses no forecast, so none of its prices is one.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-confirmed-only-with-estimate.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/1/priceStatus",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-confirmed-only-with-estimated-subscription",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "The same for a subscription.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-confirmed-only-with-estimated-subscription.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/subscriptions/1/priceStatus",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-estimate-without-view",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "An estimated price without the view, the instant and the snapshots it comes from.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-estimate-without-view.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/1/priceStatus",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
       "id": "price-selection/confirmed-only-expired",
       "kind": "price-selection",
       "category": "temporal-resolution",

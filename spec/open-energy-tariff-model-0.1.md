@@ -1324,7 +1324,8 @@ A consumer uses the retained prices through one of two views, and states which:
 - **Planning**, to decide when to use energy. `CONFIRMED`, `PROVISIONAL` and
   `FORECAST` prices are used, and each keeps its status.
 
-A view changes no value and no status. An interval whose price it does not use
+There is no other view: a consumer MUST refuse a name it does not know, and not fall back
+to one of these. A view changes no value and no status. An interval whose price it does not use
 is excluded for one of these reasons:
 
 | Reason        | View           | Meaning                                                     |
@@ -1695,7 +1696,10 @@ gives the same schedule, gaps included, provided it uses them at the same instan
 `pricesUsedAt` states it (Section 4.7.3), and is absent when the caller gave none. It also
 takes them through the same view: `priceIndexView` gives its `name`, `CONFIRMED_ONLY` or `PLANNING`, and
 the `maxForecastAgeSeconds` of a planning view that limits the age of forecasts. It is present
-exactly when `priceIndexSnapshotIds` is. Both are absent when no plan has a `priceFormula`;
+exactly when `priceIndexSnapshotIds` is. A schedule of the planning view has `pricesUsedAt`
+(ETP-SEM-079), and only such a schedule has a `priceStatus`, on an interval or a subscription:
+an estimate always comes with the view, the instant and the snapshots that gave it. `priceIndexView` and
+`priceIndexSnapshotIds` are absent when no plan has a `priceFormula`;
 `priceIndexSnapshotIds` is `[]` when no snapshot was given (ETP-SEM-078).
 
 `contributions` is new in 0.1 and replaces the single element that earlier

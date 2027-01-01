@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 import {
   type PriceIndexSnapshot,
+  type PriceViewOptions,
   type SelectedPrice,
   priceView,
   SPEC_VERSION,
@@ -65,6 +66,11 @@ describe('priceView', () => {
     expect(() => planning([retrieved], '2026-03-01T08:59:59Z')).toThrow(RangeError);
   });
 
+  test('accepts an age limit that goes back further than an instant can', () => {
+    const old = price({ publishedAt: '0001-01-01T00:00:00Z' });
+    expect(planning([old], '2026-03-01T09:00:00Z', Number.MAX_SAFE_INTEGER).prices).toEqual([old]);
+  });
+
   test.each([-1, 0.5, Number.NaN])('refuses %s as an age limit', (limit) => {
     expect(() => planning([], '2026-03-01T09:00:00Z', limit)).toThrow(RangeError);
   });
@@ -100,6 +106,21 @@ describe('viewPriceObservations', () => {
       expect(view).toMatchObject({ ok: true, prices: [{ value: '10' }], excluded: [] });
     },
   );
+
+  test.each([
+    { name: 'CONFIRMED-ONLY' },
+    { name: 'confirmed_only' },
+    { name: null },
+    {},
+    { name: 'CONFIRMED_ONLY', maxForecastAgeSeconds: 60 },
+    { name: 'PLANNING', maxForecastAgeSeconds: '60' },
+  ])('neither entry point falls back to a view for %j', (untyped) => {
+    const view = { at: '2026-03-01T16:00:00Z', ...untyped } as PriceViewOptions;
+    expect(() => viewPriceObservations([first, later], view)).toThrow(RangeError);
+    expect(() => viewPriceObservations([], view)).toThrow(RangeError);
+    expect(() => priceView([price({})], view)).toThrow(RangeError);
+    expect(() => priceView([], view)).toThrow(RangeError);
+  });
 
   test('gives the refusal of the selection', () => {
     const other = snapshot('2026-03-01T12:00:00Z', '11', 'CONFIRMED');
