@@ -338,14 +338,16 @@ export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
  */
 export const scheduleSnapshotRule: DocumentRule<ResolvedScheduleDocument> = ({
   priceIndexSnapshotIds,
+  priceIndexConflicts = [],
   intervals,
   subscriptions,
   gaps,
 }) => {
   const listed = new Set(priceIndexSnapshotIds);
   const unlisted = (
-    values: readonly ScheduleIndexValue[] = [],
+    values: readonly Pick<ScheduleIndexValue, 'snapshotId'>[] = [],
     path: readonly (string | number)[],
+    member = 'indexValues',
   ) =>
     values.flatMap(({ snapshotId }, i) =>
       listed.has(snapshotId)
@@ -353,7 +355,7 @@ export const scheduleSnapshotRule: DocumentRule<ResolvedScheduleDocument> = ({
         : [
             violation(
               'ETP-SEM-078',
-              [...path, 'indexValues', i, 'snapshotId'],
+              [...path, member, i, 'snapshotId'],
               `snapshot ${snapshotId} is not in priceIndexSnapshotIds`,
             ),
           ],
@@ -365,6 +367,9 @@ export const scheduleSnapshotRule: DocumentRule<ResolvedScheduleDocument> = ({
       ),
     ),
     ...subscriptions.flatMap((s, i) => unlisted(s.indexValues, ['subscriptions', i])),
+    ...priceIndexConflicts.flatMap((c, i) =>
+      unlisted(c.statements, ['priceIndexConflicts', i], 'statements'),
+    ),
     ...(priceIndexSnapshotIds === undefined
       ? gaps.flatMap(({ reason }, i) =>
           reason === 'MISSING_INDEX_VALUE'

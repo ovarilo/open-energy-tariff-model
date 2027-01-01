@@ -103,7 +103,7 @@ The CTA is a strongly supported explanation of the gap, not a verified CRE calcu
 | 18 | 30,37 | 17,89 | 43,24 |
 | 36 | 52,60 | 17,89 | 43,24 |
 
-The HT barème and the previous EJP version are in the annexes of S7 and S8. Légifrance shows those annexes only in the authenticated JO PDF, which was not extracted.
+The HT barème and the previous EJP version are in the annexes of S7 and S8. Légifrance shows those annexes only in the authenticated JO PDF, which was not extracted. The HT barème that the CRE proposed for both dates was found later, on 2027-01-01, in annex B of its deliberations: see [edf-ejp.md](edf-ejp.md).
 
 ## 3. Licences
 

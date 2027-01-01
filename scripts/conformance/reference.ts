@@ -14,6 +14,8 @@ import {
   resolvePlan,
   type PriceViewChoice,
   viewPriceObservations,
+  combinePriceSources,
+  type PriceSourceRanking,
   type PriceViewOptions,
   selectPriceObservations,
   SPEC_VERSION,
@@ -104,6 +106,7 @@ export function referenceImplementation(
       priceIndexSnapshots,
       pricesUsedAt,
       priceIndexView,
+      priceIndexSources,
       period,
       dimension,
       consumer,
@@ -121,6 +124,9 @@ export function referenceImplementation(
         ...(priceIndexView === undefined
           ? {}
           : { priceIndexView: priceIndexView as unknown as PriceViewChoice }),
+        ...(priceIndexSources === undefined
+          ? {}
+          : { priceIndexSources: priceIndexSources as unknown as PriceSourceRanking }),
         period,
         ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,
@@ -131,18 +137,21 @@ export function referenceImplementation(
         throw new Error(`${result.status} result without a schedule`);
       return { refused: refusalCodes(result.warnings) };
     },
-    selectPrices({ snapshots, view, asOf }) {
+    selectPrices({ snapshots, view, asOf, sources }) {
       const typedSnapshots = snapshots.map((s) => typed('price-index-snapshot', s));
+      const ranked = sources as unknown as PriceSourceRanking | undefined;
       // One instant selects and judges freshness: a view brings its own (§6.5.5).
       if (view !== undefined && asOf !== undefined) throw new Error('a view excludes asOf');
-      if (view !== undefined) {
-        const taken = viewPriceObservations(typedSnapshots, view as unknown as PriceViewOptions);
-        return taken.ok
-          ? { prices: taken.prices, excluded: taken.excluded }
-          : { refused: [taken.rule] };
-      }
-      const selected = selectPriceObservations(typedSnapshots, asOf === undefined ? {} : { asOf });
-      return selected.ok ? { prices: selected.prices } : { refused: [selected.rule] };
+      const replay = asOf === undefined ? {} : { asOf };
+      const result =
+        view !== undefined
+          ? viewPriceObservations(typedSnapshots, view as unknown as PriceViewOptions, ranked)
+          : ranked === undefined
+            ? selectPriceObservations(typedSnapshots, replay)
+            : combinePriceSources(typedSnapshots, { ...ranked, ...replay });
+      if (!result.ok) return { refused: [result.rule] };
+      const { ok: _, ...outcome } = result;
+      return outcome;
     },
     resamplePrices({ snapshots, ...request }) {
       const result = resamplePrices({

@@ -370,8 +370,8 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   tariff has another id. Once committed, a revision keeps its date.
 
 Each refresh reads every snapshot of the indexes it follows, and a revision lists them all: use one
-archive per use rather than one for everything. An index has one source, since combining several is not
-specified yet ([#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)).
+archive per use rather than one for everything. An index has one source: `resolvePlan` can rank several
+(RFC §6.5.6), but a refresh refuses a subscription that does.
 
 ### Events
 

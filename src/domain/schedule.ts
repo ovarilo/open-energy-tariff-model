@@ -2,10 +2,11 @@ import type {
   ScheduleConditionalCredit,
   ScheduleInterval,
   SchedulePowerCharge,
+  SchedulePriceConflict,
   ScheduleSubscription,
 } from './resolved-schedule.ts';
 import type { PriceBasis, PriceScopePart } from './pivot-common.ts';
-import type { PriceViewChoice } from './price-index.ts';
+import type { PriceSourceRanking, PriceViewChoice } from './price-index.ts';
 
 /**
  * Energy prices and subscription charges of a tariff resolved over a bounded period: the output of
@@ -50,6 +51,13 @@ export interface ResolvedSchedule {
   readonly pricesUsedAt?: string;
   /** The view the index prices were taken through (§6.5.5). */
   readonly priceIndexView?: PriceViewChoice;
+  /** How the sources of the indexes were ranked (§6.5.6); absent when the caller did not rank any. */
+  readonly priceIndexSources?: PriceSourceRanking;
+  /**
+   * Where those sources confirm different prices inside the period, by index then
+   * start; absent when they agree. Reported whether or not a price was retained.
+   */
+  readonly priceIndexConflicts?: readonly SchedulePriceConflict[];
 }
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */
