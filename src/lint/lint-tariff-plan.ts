@@ -10,6 +10,7 @@ import {
   type TariffPlan,
   type TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
+import { energyPrices } from '../domain/consumption-tiers.ts';
 import { heldSpans, holdsElement, type HeldSpan, type LintMoment } from './condition-space.ts';
 
 export type { LintCalendarValue, LintMoment } from './condition-space.ts';
@@ -278,6 +279,8 @@ function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
     ENERGY: new Set(),
     FEED_IN_ENERGY: new Set(),
     SUBSCRIPTION: new Set(),
+    CAPACITY: new Set(),
+    DEMAND: new Set(),
   };
   for (const { dimension, elements, spans } of scopes) {
     for (const { held: set } of spans) {
@@ -286,12 +289,15 @@ function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
       for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied[dimension].add(e);
     }
   }
-  // A subscription has no condition (ETP-SEM-013): it always holds.
-  const subscribed = group.elements.flatMap((element, e) =>
-    prices(element, 'SUBSCRIPTION') ? [e] : [],
-  );
-  for (const e of subscribed) held.add(e);
-  for (const e of firstMatch ? subscribed.slice(0, 1) : subscribed) applied.SUBSCRIPTION.add(e);
+  // A subscription or a capacity has no condition (ETP-SEM-013): it always holds. The conditions
+  // of a demand select measurements (§4.7.1) and are not checked here.
+  for (const dimension of ['SUBSCRIPTION', 'CAPACITY', 'DEMAND'] as const) {
+    const standing = group.elements.flatMap((element, e) =>
+      prices(element, dimension) ? [e] : [],
+    );
+    for (const e of standing) held.add(e);
+    for (const e of firstMatch ? standing.slice(0, 1) : standing) applied[dimension].add(e);
+  }
 
   return group.elements.flatMap((element, e) => {
     const never = element.priceComponents.flatMap(({ dimension }, c) =>
@@ -324,18 +330,22 @@ function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
 function nearZeroPrices({ componentGroups }: TariffPlanVersion, at: Tokens): LintFinding[] {
   return componentGroups.flatMap(({ elements }, g) =>
     elements.flatMap(({ priceComponents }, e) =>
-      priceComponents.flatMap(({ dimension, price }, c) => {
-        if (!isEnergy(dimension) || price === null) return [];
-        const value = new Decimal(price);
-        return value.isZero() || value.abs().gte(NEAR_ZERO)
-          ? []
-          : [
-              warning(
-                'NEAR_ZERO_PRICE',
-                [...at, 'componentGroups', g, 'elements', e, 'priceComponents', c, 'price'],
-                `price ${price} per kWh is not zero but looks like a placeholder for it`,
-              ),
-            ];
+      priceComponents.flatMap((component, c) => {
+        if (component.dimension !== 'ENERGY' && component.dimension !== 'FEED_IN_ENERGY') return [];
+        const where = [...at, 'componentGroups', g, 'elements', e, 'priceComponents', c];
+        return energyPrices(component).flatMap(({ price, path }) => {
+          if (price === null) return [];
+          const value = new Decimal(price);
+          return value.isZero() || value.abs().gte(NEAR_ZERO)
+            ? []
+            : [
+                warning(
+                  'NEAR_ZERO_PRICE',
+                  [...where, ...path],
+                  `price ${price} per kWh is not zero but looks like a placeholder for it`,
+                ),
+              ];
+        });
       }),
     ),
   );
@@ -368,9 +378,6 @@ function chargedFeedIn({ componentGroups }: TariffPlanVersion, at: Tokens): Lint
     ),
   ];
 }
-
-const isEnergy = (dimension: PriceDimension) =>
-  (ENERGY_DIMENSIONS as readonly PriceDimension[]).includes(dimension);
 
 const quoted = (id: string) => JSON.stringify(id);
 

@@ -464,7 +464,7 @@ Blockers:
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `feed-in-price`: A price per kWh injected into the grid, paid to the producer | yes | incomplete (booklet, cre-opinion) | A FEED_IN_ENERGY price, negative because the producer is paid (`feed-in-energy`) | LOSSLESS | - | - | - | - | `resolution/feed-in-two-way` |
-| `feed-in-ceiling`: A lower price, or none, once the yearly production passes a ceiling in hours at full power | yes | incomplete (booklet) | Not carried: the price depends on the energy already injected in the year (`tiered-pricing`) | UNSUPPORTED | No tier on injected energy, nor a threshold that depends on the installed power. (#240, #241) | - | - | - | - |
+| `feed-in-ceiling`: A lower price, or none, once the yearly production passes a ceiling in hours at full power | yes | incomplete (booklet) | Not carried: consumption tiers price energy withdrawn, and the ceiling depends on the installed power (`tiered-pricing`) | UNSUPPORTED | No tier on injected energy, nor a threshold that depends on the installed power. (#240, #241) | - | - | - | - |
 | `indexed-price`: The price follows an index, or a fixed yearly rate, on each anniversary of the contract | yes | incomplete (booklet) | Not carried: a version has calendar dates and absolute prices. Once the index of a year is published, the resulting price is an amount (RFC §9.5), but its date depends on the contract | UNSUPPORTED | No index or yearly rate that changes a price, and no date relative to the contract. (#26, #21) | - | - | - | - |
 | `price-by-request-date`: The price of a contract depends on the quarter of the connection request and on the installed power | yes | incomplete (booklet) | One plan per quarter and power range, once the price itself can be written; the quarter of the request and the power of the installation as OTHER criteria of applicability, since the request is not the subscription (`applicability`) | PARTIAL | The date of the connection request and the installed power are text only. (#138) | - | - | - | `schema/valid/tariff-plan-applicability` |
 | `price-term`: Twenty years, less when the installation is finished late | yes | incomplete (booklet) | Not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract. (#21) | - | - | - | - |
@@ -1000,7 +1000,7 @@ Blockers:
 
 ### Two prices by monthly consumption
 
-Suppliers: Ontario Energy Board. Decision: **NO_GO**. The tiers are the whole offer and OETM does not carry them.
+Suppliers: Ontario Energy Board. Decision: **NO_GO**. The tiers and their seasonal bounds are carried, except for several units behind one meter. The plan is only the energy line of the bill, and the rebate is not carried.
 
 - What OETM can carry: **UNSUPPORTED**
 - Mechanisms with complete primary evidence: 3 of 6
@@ -1008,8 +1008,7 @@ Suppliers: Ontario Energy Board. Decision: **NO_GO**. The tiers are the whole of
 
 Blockers:
 
-- semantics: consumption-tiers is UNSUPPORTED
-- semantics: tier-thresholds is UNSUPPORTED
+- semantics: tier-thresholds is PARTIAL
 - semantics: price-owner is UNSUPPORTED
 - semantics: bill-rebate is UNSUPPORTED
 - evidence: tier-thresholds: how a bill that does not cover one month is split is left to an estimate by the utility
@@ -1022,8 +1021,8 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `consumption-tiers`: A lower price up to a monthly consumption and a higher one above it | yes | complete (prices, supply-code) | Not carried: the price of a kWh depends on those already used in the month (`tiered-pricing`) | UNSUPPORTED | No price that depends on consumption over a period. (#89) | - | - | - | - |
-| `tier-thresholds`: A threshold for homes that changes with the season, one for small businesses, multiplied by the number of units behind a shared meter | yes | incomplete (prices, supply-code) | Not carried; applicability can say which customers a plan, and so its threshold, is for (`tiered-pricing`) | UNSUPPORTED | No tier threshold, nor one that changes with the season. (#89) | - | - | - | - |
+| `consumption-tiers`: A lower price up to a monthly consumption and a higher one above it | yes | complete (prices, supply-code) | Progressive tiers over a MONTH; resolution reports that the price depends on the consumption and never picks a step (`tiered-pricing`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/metered-tiers` |
+| `tier-thresholds`: A threshold for homes that changes with the season, one for small businesses, multiplied by the number of units behind a shared meter | yes | incomplete (prices, supply-code) | One element per season with its own bounds, and one plan per type of customer, which applicability names; the number of units is lost (`tiered-pricing`) | PARTIAL | No tier bound multiplied by a quantity of the contract. (#240) | - | - | - | `resolution/seasonal-tiers` |
 | `price-owner`: The energy line only: delivery has its own rates | yes | complete (prices, backgrounder) | Not carried: no member says that the plan covers the energy alone | UNSUPPORTED | No price scope and no composition with the network plan. (#133) | - | - | - | - |
 | `bill-rebate`: A provincial rebate, a percentage taken off the bill before tax | yes | incomplete (backgrounder) | Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it (`relative-price-modifiers`) | UNSUPPORTED | No modifier of a whole bill, and no delivery line for it to reduce. (#133) | - | - | - | - |
 | `dated-versions`: Prices set once a year, on 1 November | yes | complete (prices) | One version per year (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
@@ -1162,7 +1161,7 @@ Assessed on 2027-01-01 (#138, #195, #204).
 
 ### Homes and small businesses, low voltage up to 36 kVA
 
-Suppliers: French network operators. Decision: **NO_GO**. The energy prices resolve. The price per kVA has to be multiplied beforehand, and nothing says that the plan is the network part of a bill.
+Suppliers: French network operators. Decision: **NO_GO**. The energy prices and the price per kVA are carried. Nothing says that the plan is the network part of a bill, and the surcharge for the meter is carried in part.
 
 - What OETM can carry: **UNSUPPORTED**
 - Mechanisms with complete primary evidence: 8 of 9
@@ -1171,7 +1170,6 @@ Suppliers: French network operators. Decision: **NO_GO**. The energy prices reso
 Blockers:
 
 - semantics: off-peak-hours is PARTIAL
-- semantics: power-price is PARTIAL
 - semantics: customer-surcharges is PARTIAL
 - semantics: price-owner is UNSUPPORTED
 - evidence: tax-basis: relies on secondary brochure
@@ -1183,7 +1181,7 @@ Blockers:
 | `recurring-seasons`: Two seasons a year; the high one runs from November to March unless the network operator chooses other months | yes | complete (decision-2025, grids-2026) | One element per season, with a yearly period; one plan per choice of months (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
 | `season-and-off-peak`: Four energy prices: peak and off-peak hours of each season | yes | complete (decision-2025, grids-2026) | Contract time bands in the element of each season (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-before-contract-time-band`, `resolution/peak-off-peak` |
 | `off-peak-hours`: Eight off-peak hours a day, set locally by the network operator and, for some customers, different in summer and in winter | yes | complete (decision-2025, grids-2026) | Off-peak windows of the contract document, one list for the whole year (`contract-time-bands`) | PARTIAL | The contract has one list of off-peak windows, not one per season. (#20) | - | - | - | `resolution/peak-off-peak` |
-| `power-price`: A yearly price per kVA of subscribed power | yes | complete (decision-2025, grids-2026) | One plan per power, with the price already multiplied; the price per kVA itself is lost (`subscribed-power`) | PARTIAL | No price per unit of subscribed power. (#88) | - | - | - | `resolution/subscription-at-another-power` |
+| `power-price`: A yearly price per kVA of subscribed power | yes | complete (decision-2025, grids-2026) | A CAPACITY component per kVA and per YEAR; the resolved schedule lists it and multiplies nothing (`capacity-charges`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/power-charges` |
 | `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | complete (decision-2025, grids-2026) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
 | `customer-surcharges`: An extra charge for a meter that does not communicate, higher when its reading is old | yes | complete (decision-2025, grids-2026) | One plan per case: applicability excludes COMMUNICATING_METER in the plans with the charge and requires it in the one without; the age of the reading is an OTHER criterion (`applicability`) | PARTIAL | The age of the last meter reading is text only. (#138) | - | - | - | `resolution/applicability-customer-surcharge` |
 | `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | complete (decision-2025, grids-2026) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
@@ -1214,8 +1212,8 @@ Blockers:
 | `recurring-seasons`: Two seasons a year; the high one runs from November to March unless the network operator chooses other months | yes | complete (decision-2025, grids-2026) | One element per season, with a yearly period; one plan per choice of months (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
 | `season-and-off-peak`: Four energy prices: peak and off-peak hours of each season | yes | complete (decision-2025, grids-2026) | Contract time bands in the element of each season (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-before-contract-time-band`, `resolution/peak-off-peak` |
 | `off-peak-hours`: Eight off-peak hours a day, set locally by the network operator and, for some customers, different in summer and in winter | yes | complete (decision-2025, grids-2026) | Off-peak windows of the contract document, one list for the whole year (`contract-time-bands`) | PARTIAL | The contract has one list of off-peak windows, not one per season. (#20) | - | - | - | `resolution/peak-off-peak` |
-| `power-per-time-class`: A subscribed power for each of the four time classes, in kVA, never lower in the next class; each step has its own yearly price | yes | complete (decision-2025, grids-2026) | Not carried: a contract has one subscribed power, and no price is per unit of power (`demand-charges`) | UNSUPPORTED | No price per unit of power and no power per time class. (#88) | - | - | - | - |
-| `power-exceedance`: A charge per hour spent above the subscribed power, for each time class and month | yes | complete (decision-2025, grids-2026) | Not carried: it depends on measured power (`demand-charges`) | UNSUPPORTED | No charge on measured power. (#88) | - | - | - | - |
+| `power-per-time-class`: A subscribed power for each of the four time classes, in kVA, never lower in the next class; each step has its own yearly price | yes | complete (decision-2025, grids-2026) | Not carried: a CAPACITY price applies to one subscribed power, and a contract has one (`capacity-charges`) | UNSUPPORTED | No subscribed power per time class, and no price on the difference between two. (#238) | - | - | - | - |
+| `power-exceedance`: A charge per hour spent above the subscribed power, for each time class and month | yes | complete (decision-2025, grids-2026) | Not carried: a DEMAND prices a whole peak, not the part above a threshold (`demand-charges`) | UNSUPPORTED | No charge on the power above the subscribed one. (#239) | - | - | - | - |
 | `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | complete (decision-2025, grids-2026) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
 | `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | complete (decision-2025, grids-2026) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
 | `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | complete (decision-2025, grids-2026) | A FEED_IN_ENERGY price of "0" (`feed-in-energy`) | LOSSLESS | - | - | - | - | `resolution/feed-in-zero-and-unknown` |
@@ -1250,8 +1248,8 @@ Blockers:
 | `peak-and-season-prices`: Five energy prices: peak hours, then peak and off-peak hours of each season | yes | complete (decision-2025, grids-2026) | One element per class, with yearly periods, days of the week and time windows (`first-match-composition`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/fixed-window-before-contract-bands` |
 | `local-peak-hours`: From December to February, two hours in the morning and two in the evening, except on Sundays, chosen locally by the network operator | yes | complete (decision-2025, grids-2026) | Time windows of the plan, one plan per choice of hours; the contract cannot carry them (`time-windows`) | PARTIAL | The contract names off-peak windows only, no other band. (#20) | - | - | - | `resolution/fixed-window-before-contract-bands` |
 | `day-types`: Option with mobile peak hours: some days of the winter, announced by RTE the day before | yes | incomplete (decision-2025, brochure) | Calendar observations with one value per day type (`calendar-value-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/two-day-types-two-peak-windows` |
-| `power-per-time-class`: A subscribed power for each of the five time classes, in kW, never lower in the next class; each step has its own yearly price | yes | complete (decision-2025, grids-2026) | Not carried: a contract has one subscribed power, and no price is per unit of power (`demand-charges`) | UNSUPPORTED | No price per unit of power and no power per time class. (#88) | - | - | - | - |
-| `power-exceedance`: A charge on the power drawn above the subscribed one, measured every ten minutes | yes | complete (decision-2025, grids-2026) | Not carried: it depends on measured power (`demand-charges`) | UNSUPPORTED | No charge on measured power. (#88) | - | - | - | - |
+| `power-per-time-class`: A subscribed power for each of the five time classes, in kW, never lower in the next class; each step has its own yearly price | yes | complete (decision-2025, grids-2026) | Not carried: a CAPACITY price applies to one subscribed power, and a contract has one (`capacity-charges`) | UNSUPPORTED | No subscribed power per time class, and no price on the difference between two. (#238) | - | - | - | - |
+| `power-exceedance`: A charge on the power drawn above the subscribed one, measured every ten minutes | yes | complete (decision-2025, grids-2026) | Not carried: a DEMAND prices a whole peak, not the part above a threshold (`demand-charges`) | UNSUPPORTED | No charge on the power above the subscribed one. (#239) | - | - | - | - |
 | `reactive-energy`: A charge on reactive energy above a share of the active energy, in some hours and seasons | yes | complete (decision-2025, grids-2026) | Not carried: REACTIVE_ENERGY is a reserved dimension | UNSUPPORTED | No dimension for reactive energy. (#230) | - | - | - | - |
 | `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | complete (decision-2025, grids-2026) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
 | `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | complete (decision-2025, grids-2026) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |

@@ -48,9 +48,17 @@
         "semantic/etp-sem-011-unknown-calendar-value"
       ]
     },
+    "capacity-charges": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/power-charges",
+        "resolution/unknown-capacity-price",
+        "semantic/etp-sem-013-capacity-with-condition"
+      ]
+    },
     "closed-dimension-set": {
       "status": "SUPPORTED",
-      "evidence": ["schema/invalid/dimension-flat", "schema/invalid/dimension-demand"]
+      "evidence": ["schema/invalid/dimension-flat", "schema/invalid/dimension-reactive-energy"]
     },
     "component-groups": {
       "status": "SUPPORTED",
@@ -142,6 +150,14 @@
     "decimal-values": {
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/price-as-number", "schema/invalid/price-with-decimal-comma"]
+    },
+    "demand-charges": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/power-charges",
+        "resolution/demand-window-in-dst-gap",
+        "semantic/etp-sem-040-demand-in-exclusive-group"
+      ]
     },
     "dst-transitions": {
       "status": "SUPPORTED",
@@ -369,6 +385,16 @@
     "tariff-plan": {
       "status": "SUPPORTED",
       "evidence": ["schema/valid/tariff-plan-minimal", "schema/invalid/extra-top-level-field"]
+    },
+    "tiered-pricing": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/declared-tiers-at-a-bound",
+        "resolution/declared-tiers-above-a-bound",
+        "resolution/metered-tiers",
+        "resolution/seasonal-tiers",
+        "semantic/etp-sem-041-tier-bounds-not-increasing"
+      ]
     },
     "time-windows": {
       "status": "SUPPORTED",

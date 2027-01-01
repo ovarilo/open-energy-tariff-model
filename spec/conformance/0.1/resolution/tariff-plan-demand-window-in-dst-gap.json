@@ -1,0 +1,64 @@
+{
+  "specVersion": "0.1",
+  "id": "demand-window-in-dst-gap",
+  "name": "demand-window-in-dst-gap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "demand-window-in-dst-gap@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "network",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "night-peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "05:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "1.20",
+                  "powerUnit": "KW",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "demand-window-in-dst-gap",
+    "licence": "CC0-1.0"
+  }
+}

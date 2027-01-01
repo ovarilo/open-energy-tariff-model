@@ -21,7 +21,9 @@ import {
   FINDING_CATEGORIES,
   GAP_REASONS,
   OBSERVATION_FINDING_CODES,
+  METERING_PERIODS,
   OBSERVATION_STATUSES,
+  POWER_UNITS,
   type ObservationFindingCode,
   type ObservationStatus,
   PRICE_BASES,
@@ -35,6 +37,8 @@ import {
   SPEC_VERSION,
   SUBSCRIPTION_PERIODS,
   type SourceAuthority,
+  TIER_COUNTED_ENERGIES,
+  TIER_SELECTIONS,
 } from '../../src/index.ts';
 import { marksLoss } from '../../src/domain/conversion-report.ts';
 import { REFUSED_LICENCE_KEYWORDS } from '../../src/domain/pivot-common.ts';
@@ -75,6 +79,20 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'tariff-plan.schema.json#/$defs/conditions/properties/publicHoliday': PUBLIC_HOLIDAY_STATUSES,
   'tariff-plan.schema.json#/$defs/conditions/properties/daysOfWeek/items': DAYS_OF_WEEK,
   'tariff-plan.schema.json#/$defs/priceComponent/properties/dimension': PRICE_DIMENSIONS,
+  'tariff-plan.schema.json#/$defs/priceComponent/allOf/1/if/properties/dimension': [
+    'SUBSCRIPTION',
+    'CAPACITY',
+    'DEMAND',
+  ],
+  'tariff-plan.schema.json#/$defs/priceComponent/allOf/2/if/properties/dimension': [
+    'CAPACITY',
+    'DEMAND',
+  ],
+  'resolved-schedule.schema.json#/$defs/powerCharge/properties/dimension': ['CAPACITY', 'DEMAND'],
+  'tariff-plan.schema.json#/$defs/consumptionTiers/properties/selection': TIER_SELECTIONS,
+  'tariff-plan.schema.json#/$defs/consumptionTiers/properties/counts': TIER_COUNTED_ENERGIES,
+  'common.schema.json#/$defs/meteringPeriod': METERING_PERIODS,
+  'common.schema.json#/$defs/powerUnit': POWER_UNITS,
   'common.schema.json#/$defs/subscriptionPeriod': SUBSCRIPTION_PERIODS,
   'common.schema.json#/$defs/prorationPolicy': PRORATION_POLICIES,
   'calendar-observation-snapshot.schema.json#/$defs/source/properties/authority':

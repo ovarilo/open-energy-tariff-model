@@ -1,0 +1,201 @@
+{
+  "specVersion": "0.1",
+  "id": "charges-and-credits-beside-feed-in",
+  "name": "charges-and-credits-beside-feed-in",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "charges-and-credits-beside-feed-in@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-03-29"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "withdrawn",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "injection",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "injected",
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0400"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "standing",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "subscribed",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": "1.00",
+                  "powerUnit": "KVA",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "night-peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "05:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "2.00",
+                  "powerUnit": "KW",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "first-year",
+          "amount": "60.50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M"
+        }
+      ]
+    },
+    {
+      "id": "charges-and-credits-beside-feed-in@2026-03-29",
+      "effective": {
+        "from": "2026-03-29"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "withdrawn",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "injection",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "injected",
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0400"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "standing",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "11.00",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "subscribed",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": "1.00",
+                  "powerUnit": "KVA",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "night-peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "02:30",
+                    "end": "05:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "2.00",
+                  "powerUnit": "KW",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "first-year",
+          "amount": "60.50",
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M"
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "charges-and-credits-beside-feed-in",
+    "licence": "CC0-1.0"
+  }
+}

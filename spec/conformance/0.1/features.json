@@ -42,6 +42,14 @@
       "issues": []
     },
     {
+      "id": "capacity-charges",
+      "title": "Prices per unit of subscribed power",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "closed-dimension-set",
       "title": "Closed set of price dimensions",
       "category": "structural-validation",
@@ -172,11 +180,11 @@
     },
     {
       "id": "demand-charges",
-      "title": "Demand charges on measured peak power",
+      "title": "Prices per unit of measured peak power",
       "category": "monetary-semantics",
-      "specSections": ["C"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [88]
+      "specSections": ["4.7", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "dst-boundary-rule",
@@ -510,11 +518,11 @@
     },
     {
       "id": "tiered-pricing",
-      "title": "Tiered pricing by consumed volume",
+      "title": "Energy prices by tiers of consumption",
       "category": "monetary-semantics",
-      "specSections": ["1.2"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [89]
+      "specSections": ["4.7", "5", "7.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "time-windows",

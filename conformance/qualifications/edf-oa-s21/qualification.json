@@ -77,8 +77,8 @@
             "the price above the ceiling depends on the date of the request, and the booklet states it in two places"
           ],
           "feature": "tiered-pricing",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: the price depends on the energy already injected in the year",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: consumption tiers price energy withdrawn, and the ceiling depends on the installed power",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {

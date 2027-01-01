@@ -141,20 +141,20 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "subscribed-power",
-          "mapping": "One plan per power, with the price already multiplied; the price per kVA itself is lost",
-          "outcome": "PARTIAL",
+          "feature": "capacity-charges",
+          "mapping": "A CAPACITY component per kVA and per YEAR; the resolved schedule lists it and multiplies nothing",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price per unit of subscribed power.",
-              "issues": [88]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscription-at-another-power"
+              "case": "resolution/power-charges"
             }
           ]
         },
@@ -288,7 +288,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The energy prices resolve. The price per kVA has to be multiplied beforehand, and nothing says that the plan is the network part of a bill."
+      "rationale": "The energy prices and the price per kVA are carried. Nothing says that the plan is the network part of a bill, and the surcharge for the meter is carried in part."
     },
     {
       "id": "low-voltage-large",
@@ -378,15 +378,15 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a contract has one subscribed power, and no price is per unit of power",
+          "feature": "capacity-charges",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a CAPACITY price applies to one subscribed power, and a contract has one",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price per unit of power and no power per time class.",
-              "issues": [88]
+              "detail": "No subscribed power per time class, and no price on the difference between two.",
+              "issues": [238]
             }
           ],
           "cases": []
@@ -398,14 +398,14 @@
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
           "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: it depends on measured power",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a DEMAND prices a whole peak, not the part above a threshold",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No charge on measured power.",
-              "issues": [88]
+              "detail": "No charge on the power above the subscribed one.",
+              "issues": [239]
             }
           ],
           "cases": []
@@ -645,15 +645,15 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a contract has one subscribed power, and no price is per unit of power",
+          "feature": "capacity-charges",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a CAPACITY price applies to one subscribed power, and a contract has one",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price per unit of power and no power per time class.",
-              "issues": [88]
+              "detail": "No subscribed power per time class, and no price on the difference between two.",
+              "issues": [238]
             }
           ],
           "cases": []
@@ -665,14 +665,14 @@
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
           "feature": "demand-charges",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: it depends on measured power",
+          "featureStatus": "SPECIFIED",
+          "mapping": "Not carried: a DEMAND prices a whole peak, not the part above a threshold",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No charge on measured power.",
-              "issues": [88]
+              "detail": "No charge on the power above the subscribed one.",
+              "issues": [239]
             }
           ],
           "cases": []

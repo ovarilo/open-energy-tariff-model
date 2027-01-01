@@ -1,0 +1,100 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "example@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "capacity",
+              "priceComponents": [
+                {
+                  "dimension": "CAPACITY",
+                  "price": "12.40",
+                  "powerUnit": "KVA",
+                  "period": "YEAR",
+                  "proration": "PRO_RATA"
+                }
+              ]
+            },
+            {
+              "id": "demand",
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "39.50",
+                  "powerUnit": "KW",
+                  "period": "YEAR",
+                  "measurement": {
+                    "averagingMinutes": "15",
+                    "peakPeriod": "MONTH",
+                    "averagedPeaks": "12",
+                    "minimumPower": "2.5"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "demand-winter-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "17:00",
+                    "end": "20:00"
+                  }
+                ],
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "DEMAND",
+                  "price": "1.20",
+                  "powerUnit": "KVA",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

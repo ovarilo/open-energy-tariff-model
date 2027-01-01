@@ -479,17 +479,21 @@
           "evidence": ["prices", "supply-code"],
           "evidenceGaps": [],
           "feature": "tiered-pricing",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: the price of a kWh depends on those already used in the month",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Progressive tiers over a MONTH; resolution reports that the price depends on the consumption and never picks a step",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price that depends on consumption over a period.",
-              "issues": [89]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/metered-tiers"
+            }
+          ]
         },
         {
           "id": "tier-thresholds",
@@ -500,17 +504,21 @@
             "how a bill that does not cover one month is split is left to an estimate by the utility"
           ],
           "feature": "tiered-pricing",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried; applicability can say which customers a plan, and so its threshold, is for",
-          "outcome": "UNSUPPORTED",
+          "mapping": "One element per season with its own bounds, and one plan per type of customer, which applicability names; the number of units is lost",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tier threshold, nor one that changes with the season.",
-              "issues": [89]
+              "detail": "No tier bound multiplied by a quantity of the contract.",
+              "issues": [240]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/seasonal-tiers"
+            }
+          ]
         },
         {
           "id": "price-owner",
@@ -622,7 +630,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The tiers are the whole offer and OETM does not carry them."
+      "rationale": "The tiers and their seasonal bounds are carried, except for several units behind one meter. The plan is only the energy line of the bill, and the rebate is not carried."
     }
   ]
 }

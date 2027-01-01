@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 269,
-        "passed": 269
+        "total": 300,
+        "passed": 300
       }
     }
   ],
@@ -527,6 +527,71 @@
       }
     },
     {
+      "id": "capacity-charges",
+      "title": "Prices per unit of subscribed power",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.7",
+        "7.5"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/power-charges",
+            "resolution/unknown-capacity-price",
+            "semantic/etp-sem-013-capacity-with-condition"
+          ]
+        }
+      }
+    },
+    {
       "id": "closed-dimension-set",
       "title": "Closed set of price dimensions",
       "category": "structural-validation",
@@ -587,8 +652,8 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
-            "schema/invalid/dimension-demand",
-            "schema/invalid/dimension-flat"
+            "schema/invalid/dimension-flat",
+            "schema/invalid/dimension-reactive-energy"
           ]
         }
       }
@@ -1673,15 +1738,14 @@
     },
     {
       "id": "demand-charges",
-      "title": "Demand charges on measured peak power",
+      "title": "Prices per unit of measured peak power",
       "category": "monetary-semantics",
       "specSections": [
-        "C"
+        "4.7",
+        "7.5"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        88
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -1728,8 +1792,12 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/demand-window-in-dst-gap",
+            "resolution/power-charges",
+            "semantic/etp-sem-040-demand-in-exclusive-group"
+          ]
         }
       }
     },
@@ -4621,15 +4689,15 @@
     },
     {
       "id": "tiered-pricing",
-      "title": "Tiered pricing by consumed volume",
+      "title": "Energy prices by tiers of consumption",
       "category": "monetary-semantics",
       "specSections": [
-        "1.2"
+        "4.7",
+        "5",
+        "7.3"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        89
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -4676,8 +4744,14 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/declared-tiers-above-a-bound",
+            "resolution/declared-tiers-at-a-bound",
+            "resolution/metered-tiers",
+            "resolution/seasonal-tiers",
+            "semantic/etp-sem-041-tier-bounds-not-increasing"
+          ]
         }
       }
     },

@@ -5,7 +5,12 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
-import type { ConditionalCredit, ProrationPolicy, SubscriptionPeriod } from './tariff-plan.ts';
+import type {
+  ConditionalCredit,
+  PowerUnit,
+  ProrationPolicy,
+  SubscriptionPeriod,
+} from './tariff-plan.ts';
 
 /**
  * Resolved schedule of the Open Energy Tariff Model 0.1
@@ -25,6 +30,7 @@ export const GAP_REASONS = [
   'MISSING_CONTRACT_PARAMETER',
   'AMBIGUOUS_LOCAL_TIME',
   'UNKNOWN_PRICE',
+  'PRICE_DEPENDS_ON_CONSUMPTION',
 ] as const;
 export type GapReason = (typeof GAP_REASONS)[number];
 
@@ -49,6 +55,8 @@ export interface ResolvedScheduleDocument {
   readonly versionIds: readonly string[];
   /** Subscription charges of the versions effective in the period, ordered by start; empty when the plan has none. */
   readonly subscriptions: readonly ScheduleSubscription[];
+  /** CAPACITY and DEMAND prices of those versions, ordered by start; absent exactly when there are none. */
+  readonly powerCharges?: readonly SchedulePowerCharge[];
   /** Conditional credits of the versions effective in the period, ordered by start; absent when there are none. */
   readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
   /** Unresolved spans, half-open, ordered by start. */
@@ -101,6 +109,16 @@ export interface ScheduleSubscription {
   /** Zoned date-times: the version's effective range, clipped to the schedule period. */
   readonly start: string;
   readonly end: string;
+}
+
+/**
+ * A price per unit of power while its version is in effect, never multiplied
+ * by a power. How a `DEMAND` peak is measured, and when, stays in the plan's
+ * element.
+ */
+export interface SchedulePowerCharge extends ScheduleSubscription {
+  readonly dimension: 'CAPACITY' | 'DEMAND';
+  readonly powerUnit: PowerUnit;
 }
 
 /** A credit offered while its version is in effect, neither granted nor deducted from a price. */

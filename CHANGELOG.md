@@ -19,6 +19,8 @@
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.
+- Cut a date only at the time windows that energy prices read. A contract's off-peak window in the
+  hour a clock change skips no longer makes a gap of a plan that has no off-peak price (RFC §7.1).
 - Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
@@ -32,6 +34,19 @@
 
 ### Added
 
+- Price the power of a contract: dimension `CAPACITY` for the power subscribed and `DEMAND` for a
+  measured peak, each per kW or kVA and per period, with how the peak is measured when the source
+  says so (RFC §4.7.1, ETP-SEM-040). A schedule lists them in the new optional `powerCharges`, as
+  prices: resolution multiplies nothing. The OCPI export reports each one as `POWER_BASED_CHARGE`. A
+  consumer of an earlier revision refuses a plan or a schedule that uses them
+  ([#88](https://github.com/ovarilo/open-energy-tariff-model/issues/88)).
+- Price energy by consumption tiers: `consumptionTiers` replaces `price` in an `ENERGY` component,
+  with what is counted, over which period, and whether each kWh or the whole volume takes the price
+  of its step (RFC §4.7.2, ETP-SEM-041). Tiers chosen by the contract's new
+  `declaredAnnualConsumptionKwh` resolve to a price; those that need a meter are a gap with the new
+  reason `PRICE_DEPENDS_ON_CONSUMPTION`, never the first step. A consumer of an earlier revision
+  refuses a plan that uses them
+  ([#89](https://github.com/ovarilo/open-energy-tariff-model/issues/89)).
 - Price the energy a customer injects into the grid, with the new `FEED_IN_ENERGY` dimension. Every
   price is what the customer pays, so a remuneration is negative and an injection charge positive;
   a plan without such a price says nothing about injection (RFC §4.7, §9.4). `resolvePlan` resolves

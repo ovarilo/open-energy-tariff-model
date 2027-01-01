@@ -218,7 +218,7 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
     repeated,
   }: {
     readonly code: SemanticRuleCode;
-    readonly member: 'subscriptions' | 'conditionalCredits';
+    readonly member: 'subscriptions' | 'powerCharges' | 'conditionalCredits';
     readonly key: (entry: T) => readonly string[];
     readonly repeated: string;
   },
@@ -244,19 +244,28 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
 }
 
 /**
- * ETP-SEM-028: the subscriptions are ordered spans of the period, one per
- * version and element, whose id is unique across groups (ETP-SEM-008).
+ * ETP-SEM-028: the subscriptions, and the power charges, are ordered spans of
+ * the period, one per version, element and dimension. An element id is unique
+ * across groups (ETP-SEM-008).
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
   period,
   subscriptions,
-}) =>
-  spanEntryViolations(period, subscriptions, {
+  powerCharges = [],
+}) => [
+  ...spanEntryViolations(period, subscriptions, {
     code: 'ETP-SEM-028',
     member: 'subscriptions',
     key: ({ versionId, elementId }) => [versionId, elementId],
     repeated: 'its version and element are already listed',
-  });
+  }),
+  ...spanEntryViolations(period, powerCharges, {
+    code: 'ETP-SEM-028',
+    member: 'powerCharges',
+    key: ({ versionId, elementId, dimension }) => [versionId, elementId, dimension],
+    repeated: 'its version, element and dimension are already listed',
+  }),
+];
 
 /** ETP-SEM-055: the conditional credits are ordered spans of the period, one per version and credit. */
 export const scheduleCreditRule: DocumentRule<ResolvedScheduleDocument> = ({

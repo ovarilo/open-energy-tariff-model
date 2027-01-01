@@ -698,7 +698,7 @@ function parseBands(
       fail(
         ['CONSUMPTION_TIERS', 'UNSUPPORTED_FEATURE'],
         `${path}/tiers`,
-        `Band ${id} prices by cumulative consumption tiers, which OETM 0.1 cannot express.`,
+        `Band ${id} prices by cumulative consumption tiers, which this importer does not map yet.`,
       );
     }
     if (bands.has(id)) fail(MALFORMED, `${path}/id`, `Band id ${id} is repeated.`);
@@ -1161,7 +1161,7 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
       category: 'UNSUPPORTED_FEATURE',
       source: 'tariff.demand',
       path: '/tariff/demand',
-      detail: 'Demand charges per kW are not carried: OETM 0.1 has no DEMAND dimension.',
+      detail: 'Demand charges per kW are not carried: this importer does not map them yet.',
     });
   }
   return dropped;

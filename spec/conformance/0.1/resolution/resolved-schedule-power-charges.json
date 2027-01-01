@@ -1,0 +1,78 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "power-charges",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1500",
+      "versionId": "power-charges@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "flat",
+          "price": "0.1500"
+        }
+      ],
+      "date": "2026-08-03",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["power-charges@2026-01-01"],
+  "subscriptions": [
+    {
+      "versionId": "power-charges@2026-01-01",
+      "groupId": "standing",
+      "elementId": "supply",
+      "price": "25.00",
+      "period": "MONTH",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "powerCharges": [
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KW",
+      "versionId": "power-charges@2026-01-01",
+      "groupId": "network",
+      "elementId": "network-peak",
+      "price": "39.50",
+      "period": "YEAR",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "dimension": "CAPACITY",
+      "powerUnit": "KVA",
+      "versionId": "power-charges@2026-01-01",
+      "groupId": "network",
+      "elementId": "network-peak",
+      "price": "12.40",
+      "period": "YEAR",
+      "proration": "PRO_RATA",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KVA",
+      "versionId": "power-charges@2026-01-01",
+      "groupId": "network",
+      "elementId": "winter-peak",
+      "price": "1.20",
+      "period": "MONTH",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}
