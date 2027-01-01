@@ -71,7 +71,8 @@ src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (na
                    (tariff-core plan and contract), myelectricaldata/ (MyElectricalData offers),
                    boncourant/ (Boncourant household CSV)
 src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthrough)
-src/pipeline/      Gladys -> resolution -> OCPI composition
+src/pipeline/      compositions: plan or Gladys contract -> resolution -> OCPI, once or kept current
+                   by refresh
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
 src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
@@ -207,7 +208,7 @@ In outline:
   `nativeOcpiToTariffPlan`, `importBo4e`, `importTariffCorePlan`, `importTariffCoreContract`,
   `importEnergieIdTariff`, `importEnergieIdContract`, `resolvePlan`, `exportOcpiTariff221`,
   `exportNativeOcpiTariff221`,
-  `projectGladysTariffToOcpi221`;
+  `projectPlanToOcpi221`, `projectGladysTariffToOcpi221`;
 - calendar observations, providers (static, Jour Tempo, RTE) and the observation cache;
 - the OCPI helpers a rating consumer needs (`energyElementAt`, `utcInstant`,
   `UNVERIFIABLE_RESTRICTIONS`, `exportedOcpiEnergyPrice`); the refresh layer, including
@@ -244,7 +245,7 @@ provider (Jour Tempo, RTE, static) ──> CalendarObservationSnapshot ──> c
 - Several providers can feed one cache: on a day both answer, the authoritative source wins and
   a disagreement excludes the day.
 
-`src/refresh/` sits on top of the cache and the pipeline: `refreshTempoProjections` diffs each
+`src/refresh/` sits on top of the cache and knows no source nor exporter: `refreshProjections` diffs each
 refreshed calendar against the previous state, regenerates only the bounded projections a changed
 day affects, and returns `calendar.updated`, `projection.updated` and `tariff.version.published`
 events with a `commit()` that saves the state once the caller has handled them (at-least-once
@@ -252,8 +253,12 @@ delivery). Event ids and tariff revisions derive from content, never from the cl
 tariff id is never reused for other content. Its state (diffed calendar, published revisions,
 last event id per subject) lives in a `RefreshStateStore` kept apart from the observation store.
 That state records tariff ids and content hashes, not the OCPI tariffs: it is not a financial
-archive: the billing system (or the caller) archives the applied tariff. Refresh is still
-tied to the Gladys→OCPI pipeline (#70).
+archive: the billing system (or the caller) archives the applied tariff.
+
+The caller of `refreshProjections` passes the `project` function that turns a subscription and the
+confirmed observations into a tariff. `src/pipeline/` provides two (#70): `refreshPlanProjections`,
+whose subscriptions name a `TariffPlan` of any importer, its contract and an exporter, and
+`refreshTempoProjections`, whose subscriptions name a Gladys contract.
 
 ## Temporal semantics
 

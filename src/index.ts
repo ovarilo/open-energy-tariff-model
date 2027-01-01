@@ -359,6 +359,19 @@ export {
   type GladysToOcpiInput,
   type GladysToOcpiResult,
 } from './pipeline/gladys-to-ocpi.ts';
+export { projectPlanToOcpi221, type OcpiProjectionResult } from './pipeline/plan-to-ocpi.ts';
+export {
+  refreshTempoProjections,
+  type ProjectionSubscription,
+  type RefreshTempoProjectionsInput,
+  type RefreshTempoProjectionsResult,
+} from './pipeline/refresh-gladys.ts';
+export {
+  refreshPlanProjections,
+  type PlanExporter,
+  type PlanProjectionSubscription,
+  type RefreshPlanProjectionsInput,
+} from './pipeline/refresh-plan.ts';
 export {
   defaultRetryPolicy,
   fetchWithRetry,
@@ -406,7 +419,7 @@ export {
   type TariffVersionPublishedInput,
 } from './refresh/events.ts';
 export { diffCalendarStates } from './refresh/diff.ts';
-export { affectedProjections, type ProjectionSubscription } from './refresh/plan.ts';
+export { affectedProjections, type RefreshSubscription } from './refresh/plan.ts';
 export {
   JsonFileRefreshStateStore,
   MemoryRefreshStateStore,
@@ -419,15 +432,18 @@ export {
 export {
   MAX_TARIFF_ID_BASE_LENGTH,
   defaultRevisionPolicy,
-  refreshTempoProjections,
+  refreshProjections,
   subscriptionHash,
   tariffContentHash,
   trustPolicyHash,
+  type ProjectedTariff,
+  type ProjectionInputs,
   type ProjectionRefresh,
   type ProjectionRefreshStatus,
+  type Projector,
+  type RefreshProjectionsInput,
+  type RefreshProjectionsResult,
   type RefreshReport,
-  type RefreshTempoProjectionsInput,
-  type RefreshTempoProjectionsResult,
   type RevisionPolicy,
   type UnresolvedReason,
 } from './refresh/refresh.ts';

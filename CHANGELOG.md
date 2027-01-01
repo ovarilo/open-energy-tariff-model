@@ -69,6 +69,13 @@
   unless the caller states the digits. `alignPriceSeries` reads an hourly price with a price per
   quarter of an hour without any mean (RFC §6.7, ETP-SEM-072 to 074,
   [#186](https://github.com/ovarilo/open-energy-tariff-model/issues/186)).
+- Keep the projections of any tariff plan current, not only those of a Gladys contract:
+  `refreshPlanProjections` takes subscriptions that name a plan, its contract and an exporter, and
+  `refreshProjections` takes the function that generates the tariff, for another output format.
+  Both need a calendar, such as Tempo; `projectPlanToOcpi221` resolves and exports any plan once. `refreshTempoProjections` keeps its
+  behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
+  Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
+  ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
