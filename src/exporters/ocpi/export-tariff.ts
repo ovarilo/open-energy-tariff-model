@@ -623,8 +623,9 @@ function repeatedLocalTime(
 
 /**
  * The intervals as OCPI reads them, by local time alone: on a date whose clock
- * goes back, those that hold the same local times are one. They have the same
- * prices, which {@link repeatedLocalTime} has checked.
+ * goes back, those that hold the same local times are one, however each passage
+ * of the repeated time was divided. They have the same prices, which
+ * {@link repeatedLocalTime} has checked.
  */
 function joinedOnClock(
   intervals: readonly ResolvedInterval[],
@@ -636,22 +637,24 @@ function joinedOnClock(
     if (joined[firstOfDate]?.date !== interval.date) firstOfDate = joined.length;
     const { from, to } = localReach(interval);
     // `joined` keeps the reach of what it joined, which its own instants no longer tell.
-    const same = joined.findIndex(
-      (earlier, i) =>
-        i >= firstOfDate &&
-        from < earlier.endTime &&
-        earlier.startTime < to &&
-        earlier.pricePerKwh === interval.pricePerKwh &&
-        hourlyOf(earlier) === hourlyOf(interval),
-    );
-    const earlier = joined[same];
-    if (earlier === undefined) joined.push({ ...interval, startTime: from, endTime: to });
+    const same = joined
+      .slice(firstOfDate)
+      .filter(
+        (earlier) =>
+          from < earlier.endTime &&
+          earlier.startTime < to &&
+          earlier.pricePerKwh === interval.pricePerKwh &&
+          hourlyOf(earlier) === hourlyOf(interval),
+      );
+    const union = {
+      ...(same[0] ?? interval),
+      startTime: [from, ...same.map(({ startTime }) => startTime)].sort(compareStrings)[0]!,
+      endTime: [to, ...same.map(({ endTime }) => endTime)].sort(compareStrings).at(-1)!,
+    };
+    if (same.length === 0) joined.push(union);
     else {
-      joined[same] = {
-        ...earlier,
-        startTime: from < earlier.startTime ? from : earlier.startTime,
-        endTime: to > earlier.endTime ? to : earlier.endTime,
-      };
+      const kept = joined.splice(firstOfDate).filter((earlier) => !same.includes(earlier));
+      joined.push(union, ...kept);
     }
   }
   return joined;

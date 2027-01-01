@@ -1,4 +1,4 @@
-import { expect, test } from 'vite-plus/test';
+import { describe, expect, test } from 'vite-plus/test';
 import {
   type EffectiveRange,
   exportOcpiTariff221,
@@ -73,4 +73,62 @@ test('two prices for one local time are refused, whatever makes them differ', ()
   ]);
   expect(result.data).toBeUndefined();
   expect(result.classifiedWarnings?.map((w) => w.code)).toEqual(['REPEATED_LOCAL_TIME']);
+});
+
+describe('a repeated hour divided otherwise at its second passage', () => {
+  const change = '2026-10-25T02:00:00+01:00';
+  const divided = (
+    id: string,
+    effective: EffectiveRange,
+    windows: readonly (readonly [start: string, end: string, price: string])[],
+  ): TariffPlanVersion => ({
+    id,
+    effective,
+    componentGroups: [
+      {
+        id: 'energy',
+        composition: 'FIRST_MATCH',
+        elements: [
+          ...windows.map(([start, end, price]) => ({
+            id: `${start}-${end}`,
+            conditions: { timeWindows: [{ start, end }] },
+            priceComponents: [{ dimension: 'ENERGY' as const, price }],
+          })),
+          { id: 'rest', priceComponents: [{ dimension: 'ENERGY', price: '0.2' }] },
+        ],
+      },
+    ],
+  });
+  const thirds = (last: string) =>
+    [
+      ['02:00', '02:20', '0.1'],
+      ['02:20', '02:40', '0.1'],
+      ['02:40', '03:00', last],
+    ] as const;
+  const whole = [['02:00', '04:00', '0.1']] as const;
+
+  test.each([
+    ['one interval after several', thirds('0.1'), whole],
+    ['several intervals after one', whole, thirds('0.1')],
+  ])('%s is one element', (_, first, second) => {
+    const result = exported('2026-10-25', '2026-10-26', [
+      divided('v1', { to: change }, first),
+      divided('v2', { from: change }, second),
+    ]);
+    const end = second === whole ? '04:00' : '03:00';
+    expect(rows(result)).toEqual([
+      '2026-10-25 00:00 02:00 0.2',
+      `2026-10-25 02:00 ${end} 0.1`,
+      `2026-10-25 ${end} 00:00 0.2`,
+    ]);
+  });
+
+  test('is refused when one of the parts has another price', () => {
+    const result = exported('2026-10-25', '2026-10-26', [
+      divided('v1', { to: change }, thirds('0.3')),
+      divided('v2', { from: change }, whole),
+    ]);
+    expect(result.data).toBeUndefined();
+    expect(result.classifiedWarnings?.map((w) => w.code)).toEqual(['REPEATED_LOCAL_TIME']);
+  });
 });

@@ -71,7 +71,8 @@ expression language (RFC §1.2).
 ### Conditions of a plan
 
 10. `contractAge` `{ from?, to? }` holds for a stretch of time counted from the commencement, in whole
-    years (`P1Y`) or months (`P18M`). An anniversary that does not exist, such as 29 February, is the
+    years (`P1Y`) or months (`P18M`), at most 9999 of them, so that every anniversary is a date that
+    can be written. An anniversary that does not exist, such as 29 February, is the
     last day of its month, always counted from the commencement and not from the previous anniversary.
     It is the only condition, with the next one, that a subscription or a capacity may have.
 11. A plan may declare `contractOptions`, each with its `values`, and price an element for one of them
@@ -81,10 +82,14 @@ expression language (RFC §1.2).
 
 ### Local times on a clock change
 
-13. A window holds the instants at which the local clock shows a time inside it ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)). This needs no choice
+13. A window holds every instant at which the local clock shows a time inside it
+    ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)). This needs no choice
     between two instants: a window from 02:00 starts at 03:00 on the day 02:00 is skipped, and holds
-    both hours on the day 02:00 to 03:00 is repeated. A date and a tariff day start once, at the first
-    instant at which the clock shows their start or later, and last until the next.
+    both hours on the day 02:00 to 03:00 is repeated. These instants may be disjoint: a window from
+    02:30 to 03:00 holds two half-hours on that day, an hour apart.
+14. A date and a tariff day are one stretch of time, which starts once: at the first instant at which
+    the local clock shows the start of the day, or a later time of the same date. A tariff day from
+    02:30 starts at the first 02:30 of a repeated hour and does not start again at the second.
 
 ### Delivery
 
@@ -143,11 +148,14 @@ From the [qualification records](../compatibility/qualifications.md), which quot
 - Existing plans and contracts keep their meaning, except a contract with overlapping off-peak
   windows, which is refused. An unchanged consumer refuses the new members, as for any addition.
 - The prices of a plan with `contractAge` depend on the customer. A schedule or an OCPI tariff made from
-  one is private, like the contract.
+  one is private, like the contract. The same holds for a price that depends on a revision, on the
+  windows of the contract or on a choice of the customer, even when the plan itself is public.
 - Not represented, and reported: a price set again from an index on each anniversary (the French
   solar contract S21), whose formula is not in the documents read; a limit on how often a choice may
   change; notice periods; the length of a contract when no price depends on it.
 - A resolved schedule does not name the contract revision it used. It is private, and the plan
-  elements it lists say which price applied.
+  elements it lists say which price applied. Replaying a schedule therefore needs the contract as it
+  was used: the provenance of contract revisions is not yet something that two implementations can
+  exchange or check, and no conformance case claims it.
 - No source read states the hour at which a regulated French price changes. A date stays a date, and
   #21 keeps that question until a contract document answers it.

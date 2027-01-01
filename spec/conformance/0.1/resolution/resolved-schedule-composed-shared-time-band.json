@@ -1,0 +1,110 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "priceScope": ["SUPPLY", "DISTRIBUTION"],
+  "complementaryPlanIds": ["network"],
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.11",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "supply-rest",
+          "price": "0.10"
+        },
+        {
+          "groupId": "prices",
+          "elementId": "network-rest",
+          "price": "0.01",
+          "tariffId": "network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "08:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T08:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "supply-peak",
+          "price": "0.15"
+        },
+        {
+          "groupId": "prices",
+          "elementId": "network-peak",
+          "price": "0.05",
+          "tariffId": "network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "start": "2026-08-01T08:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T10:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.13",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "supply-rest",
+          "price": "0.10"
+        },
+        {
+          "groupId": "prices",
+          "elementId": "network-evening",
+          "price": "0.03",
+          "tariffId": "network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "10:00",
+      "endTime": "20:00",
+      "start": "2026-08-01T10:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T20:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.11",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "supply-rest",
+          "price": "0.10"
+        },
+        {
+          "groupId": "prices",
+          "elementId": "network-rest",
+          "price": "0.01",
+          "tariffId": "network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "20:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T20:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}

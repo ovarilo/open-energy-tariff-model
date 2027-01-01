@@ -492,6 +492,21 @@ function resolve(
     return refuse(`Time zone ${timeZone} is not a known IANA time zone.`);
   }
 
+  for (const { id, contractTimeBands = [], contractOptions = [] } of plans) {
+    for (const [name, declared] of [
+      ['time band', contractTimeBands],
+      ['contract option', contractOptions],
+    ] as const) {
+      const repeated = repeatedId(declared);
+      if (repeated !== undefined) {
+        return refuse(
+          `ETP-SEM-095 DUPLICATE_CONTRACT_DECLARATION: plan ${id} declares the ${name} ` +
+            `${repeated} more than once.`,
+        );
+      }
+    }
+  }
+
   const subscription = readContract(contract, timeZone);
   if (typeof subscription === 'string') return refuse(subscription);
   const [unknownChoice] = plans.flatMap((p) =>
@@ -528,7 +543,7 @@ function resolve(
         );
         if (malformed !== undefined) {
           return refuse(
-            `Contract age ${malformed} ${where} is not whole years or months (specification §4.6).`,
+            `Contract age ${malformed} ${where} is not 1 to 9999 whole years or months (specification §4.6).`,
           );
         }
         if (isEmptyAge(ageRange(contractAge))) {
@@ -916,6 +931,10 @@ interface BandWindow {
 
 /** The key of the off-peak windows in the bands; the ids of plans are never empty. */
 const OFF_PEAK_BAND = '';
+
+/** The first id that a list of declarations holds twice, if any. */
+const repeatedId = (declared: readonly { readonly id: string }[]): string | undefined =>
+  declared.find(({ id }, i) => declared.findIndex((d) => d.id === id) < i)?.id;
 
 /** The bands of the contract that the conditions of an element read. */
 const bandsRead = ({ contractTimeBand, namedTimeBand }: TariffConditions = {}): string[] => [
