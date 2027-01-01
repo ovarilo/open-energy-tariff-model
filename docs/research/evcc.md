@@ -32,8 +32,9 @@ The demo listens on 127.0.0.1 and prints the `tariffs` section to put in `evcc.y
 is `scripts/evcc/rates.ts`. It is a prototype, outside the npm package.
 
 The `evcc` workflow runs `test:evcc` every week, on demand, and on a pull request that changes the
-evcc files. The main CI skips that suite. To move to another evcc, change the version and the commit
-in `scripts/evcc/build.sh`, then check the findings below again.
+evcc files, `src/domain` or `src/resolution`. The main CI skips that suite. To move to another
+evcc, change the version and the commit in `scripts/evcc/build.sh`, then check the findings below
+again.
 
 ## Mapping
 
