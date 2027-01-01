@@ -201,14 +201,17 @@ export {
   type PriceIndexUnit,
   type PriceObservationStatus,
   type PriceSourceAuthority,
+  type PriceViewChoice,
   type PriceViewExclusionReason,
   type SelectedPrice,
 } from './domain/price-index.ts';
 export {
   priceView,
+  viewPriceObservations,
   type ExcludedPrice,
   type PriceView,
   type PriceViewOptions,
+  type PriceViewResult,
 } from './resolution/price-view.ts';
 export {
   selectPriceObservations,

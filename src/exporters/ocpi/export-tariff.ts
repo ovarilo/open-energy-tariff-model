@@ -9,6 +9,7 @@ import {
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import { firstEstimatedPrice } from '../../domain/estimated-price.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
 import { PRICE_SCOPE_PARTS } from '../../domain/pivot-common.ts';
 import type { DecimalString, LocalDate } from '../../domain/pivot-common.ts';
@@ -130,16 +131,15 @@ export function exportOcpiTariff221(
       },
     ]);
   }
-  const estimated = schedule.intervals.findIndex((i) => i.priceStatus !== undefined);
-  if (estimated !== -1) {
-    const { start, priceStatus } = schedule.intervals[estimated]!;
+  const estimated = firstEstimatedPrice(schedule);
+  if (estimated !== undefined) {
     return refused([
       {
         code: 'ESTIMATED_PRICE',
         category: 'UNSUPPORTED_FEATURE',
-        path: `/intervals/${estimated}/priceStatus`,
+        path: estimated.path,
         detail:
-          `ETP-SEM-062 ESTIMATED_PRICE: the price from ${start} is ${priceStatus}, not confirmed; ` +
+          `ETP-SEM-062 ESTIMATED_PRICE: the price from ${estimated.start} is ${estimated.status}, not confirmed; ` +
           `an OCPI 2.2.1 tariff is billed as it is. Resolve the plan with the CONFIRMED_ONLY view`,
       },
     ]);

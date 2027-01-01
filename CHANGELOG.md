@@ -71,7 +71,7 @@
   [#186](https://github.com/ovarilo/open-energy-tariff-model/issues/186)).
 - State a price that follows an index: `priceFormula` replaces `price` in an energy or subscription
   component with a constant, factors on one or more indexes, and an optional minimum and maximum.
-  `resolvePlan` takes the `priceIndexSnapshots`, prices only confirmed values, and names in
+  `resolvePlan` takes the `priceIndexSnapshots` and names in
   `indexValues` each value and the snapshot it comes from. `priceIndexSnapshotIds` lists every snapshot
   read, so that the schedule can be computed again, gaps and withdrawn prices included.
   A value that expires is used only at a stated instant, `pricesUsedAt`, and gives no price once stale. A
@@ -89,11 +89,14 @@
   behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
   Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
   ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).
-- Keep forecasts apart from confirmed prices: `priceView` takes the retained prices either confirmed
-  only, or for planning, where forecasts stay marked and stale ones are left out (RFC §6.5.5,
-  [#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)). An interval of a schedule
-  has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a schedule
-  (ETP-SEM-062). `resolvePlan` does not read index prices yet.
+- Keep forecasts apart from confirmed prices: `viewPriceObservations` takes the prices known at an
+  instant either confirmed only, or for planning, where forecasts stay marked and stale ones are left
+  out. `priceView` does it for prices already selected, and refuses one retrieved later (RFC §6.5.5,
+  [#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)). `resolvePlan` takes the
+  `priceIndexView`, confirmed only by default, and the schedule names it. An interval or a
+  subscription has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a
+  schedule (ETP-SEM-062). Two forecasts retrieved together and issued at different instants are refused
+  (ETP-SEM-061).
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.

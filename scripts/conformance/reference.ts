@@ -12,7 +12,8 @@ import {
   planContentHash,
   resamplePrices,
   resolvePlan,
-  priceView,
+  type PriceViewChoice,
+  viewPriceObservations,
   type PriceViewOptions,
   selectPriceObservations,
   SPEC_VERSION,
@@ -102,6 +103,7 @@ export function referenceImplementation(
       publicHolidayCalendars,
       priceIndexSnapshots,
       pricesUsedAt,
+      priceIndexView,
       period,
       dimension,
       consumer,
@@ -116,6 +118,9 @@ export function referenceImplementation(
         ),
         priceIndexSnapshots: priceIndexSnapshots.map((s) => typed('price-index-snapshot', s)),
         ...(pricesUsedAt === undefined ? {} : { pricesUsedAt }),
+        ...(priceIndexView === undefined
+          ? {}
+          : { priceIndexView: priceIndexView as unknown as PriceViewChoice }),
         period,
         ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,
@@ -126,15 +131,18 @@ export function referenceImplementation(
         throw new Error(`${result.status} result without a schedule`);
       return { refused: refusalCodes(result.warnings) };
     },
-    selectPrices({ snapshots, view, ...options }) {
-      const result = selectPriceObservations(
-        snapshots.map((s) => typed('price-index-snapshot', s)),
-        options,
-      );
-      if (!result.ok) return { refused: [result.rule] };
-      return view === undefined
-        ? { prices: result.prices }
-        : priceView(result.prices, view as unknown as PriceViewOptions);
+    selectPrices({ snapshots, view, asOf }) {
+      const typedSnapshots = snapshots.map((s) => typed('price-index-snapshot', s));
+      // One instant selects and judges freshness: a view brings its own (§6.5.5).
+      if (view !== undefined && asOf !== undefined) throw new Error('a view excludes asOf');
+      if (view !== undefined) {
+        const taken = viewPriceObservations(typedSnapshots, view as unknown as PriceViewOptions);
+        return taken.ok
+          ? { prices: taken.prices, excluded: taken.excluded }
+          : { refused: [taken.rule] };
+      }
+      const selected = selectPriceObservations(typedSnapshots, asOf === undefined ? {} : { asOf });
+      return selected.ok ? { prices: selected.prices } : { refused: [selected.rule] };
     },
     resamplePrices({ snapshots, ...request }) {
       const result = resamplePrices({

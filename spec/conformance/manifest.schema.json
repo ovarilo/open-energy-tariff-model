@@ -411,6 +411,35 @@
               "description": "The instant the index values are used at.",
               "$ref": "#/$defs/instant"
             },
+            "priceIndexView": {
+              "description": "The view the index values are taken through; absent: confirmed only.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "CONFIRMED_ONLY"
+                    }
+                  },
+                  "required": ["name"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "PLANNING"
+                    },
+                    "maxForecastAgeSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["name"],
+                  "additionalProperties": false
+                }
+              ]
+            },
             "period": {
               "$ref": "#/$defs/period"
             },
@@ -490,7 +519,7 @@
               }
             },
             "asOf": {
-              "description": "Replay instant: snapshots retrieved later are not read.",
+              "description": "Replay instant: snapshots retrieved later are not read. Never with a view, whose `at` is that instant.",
               "type": "string",
               "format": "date-time"
             },
@@ -532,7 +561,14 @@
               ]
             }
           },
-          "required": ["snapshots"]
+          "required": ["snapshots"],
+          "not": {
+            "properties": {
+              "asOf": true,
+              "view": true
+            },
+            "required": ["asOf", "view"]
+          }
         },
         "expect": {
           "oneOf": [

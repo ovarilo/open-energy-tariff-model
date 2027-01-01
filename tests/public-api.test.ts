@@ -154,6 +154,7 @@ const RUNTIME_EXPORTS = [
   'validatePivotDocument',
   'validatePivotSemantics',
   'versionContentHash',
+  'viewPriceObservations',
   'withClassifiedWarnings',
   'withFindingsOf',
 ];

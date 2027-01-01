@@ -10,6 +10,7 @@ import {
   type UnmappedFeature,
 } from '../../src/domain/conversion.ts';
 import { isDecimalString } from '../../src/domain/decimal-string.ts';
+import { firstEstimatedPrice } from '../../src/domain/estimated-price.ts';
 import type { ConversionFinding } from '../../src/domain/conversion-report.ts';
 import { PRICE_SCOPE_PARTS } from '../../src/domain/pivot-common.ts';
 import type { ResolvedScheduleDocument } from '../../src/domain/resolved-schedule.ts';
@@ -49,7 +50,7 @@ const heldByEvcc = (value: number): number =>
  * hole between two rates would count as free energy; a forecast that ends early
  * is a case it handles. What follows the hole is reported, never served.
  *
- * Refused: an estimated price, no price at the start of the period, an unreadable price, and a
+ * Refused: an estimated price or subscription, no price at the start of the period, an unreadable price, and a
  * price that changes off a quarter of an hour, which evcc cannot hold.
  */
 export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResult<EvccForecast> {
@@ -58,13 +59,13 @@ export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResu
     return refused([missing('PERIOD_INVALID', '/period', 'The period of the schedule is empty.')]);
   }
   // The planner of evcc ignores `estimate`, so no flag keeps a forecast apart (§6.5.5).
-  const estimated = intervals.findIndex(({ priceStatus }) => priceStatus !== undefined);
-  if (estimated !== -1) {
+  const estimated = firstEstimatedPrice(schedule);
+  if (estimated !== undefined) {
     return refused([
       {
         code: 'ESTIMATED_PRICE',
         category: 'UNSUPPORTED_FEATURE',
-        path: `/intervals/${estimated}/priceStatus`,
+        path: estimated.path,
         detail: 'ETP-SEM-062 ESTIMATED_PRICE: evcc would plan on an estimate as on a final price.',
       },
     ]);

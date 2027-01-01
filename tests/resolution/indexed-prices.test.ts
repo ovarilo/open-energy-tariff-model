@@ -5,7 +5,9 @@ import {
   type PriceComponent,
   type PriceFormula,
   type PriceIndexObservation,
+  exportOcpiTariff221,
   type PriceIndexSnapshot,
+  type PriceViewChoice,
   priceIndexSnapshotHash,
   resolvePlan,
   SPEC_VERSION,
@@ -13,6 +15,7 @@ import {
   validatePivotDocument,
   validatePivotSemantics,
 } from '../../src/index.ts';
+import { evccForecast } from '../../scripts/evcc/rates.ts';
 
 /** Synthetic indexes and values throughout: none is a published price. */
 type Value = readonly [start: string, end: string, value: string | null, status?: 'PROVISIONAL'];
@@ -253,6 +256,107 @@ describe('values are used at a stated instant (§4.7.3)', () => {
 
   test('an instant that cannot be read is refused', () => {
     expect(resolvedAt('tomorrow', expiring).data).toBeUndefined();
+  });
+});
+
+describe('the view of the index values (§6.5.5)', () => {
+  const AT = '2026-06-01T06:00:00Z';
+  const estimate = (
+    id: string,
+    unit: PriceIndexSnapshot['index']['unit'],
+    status: 'CONFIRMED' | 'PROVISIONAL' | 'FORECAST',
+    value = '10',
+  ): PriceIndexSnapshot => ({
+    ...snapshot(id, unit, []),
+    observations: [
+      { start: DAY[0], end: DAY[1], status, value, publishedAt: '2025-12-31T00:00:00Z' },
+    ],
+  });
+  const viewed = (
+    p: TariffPlan,
+    priceIndexSnapshots: readonly PriceIndexSnapshot[],
+    priceIndexView: PriceViewChoice,
+  ) =>
+    resolvePlan({
+      plan: p,
+      observations: [],
+      priceIndexSnapshots,
+      pricesUsedAt: AT,
+      priceIndexView,
+      period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+    });
+  const PLANNING = { name: 'PLANNING' } as const;
+
+  test.each([
+    ['CONFIRMED', 'PROVISIONAL', 'PROVISIONAL'],
+    ['FORECAST', 'PROVISIONAL', 'FORECAST'],
+    ['CONFIRMED', 'CONFIRMED', undefined],
+  ] as const)('a price read from %s and %s values is %s', (a, b, expected) => {
+    const both = { constant: '0', terms: [...formula('a').terms, ...formula('b').terms] };
+    const snapshots = [estimate('a', 'MWH', a), estimate('b', 'MWH', b)];
+    const { data } = viewed(plan([energy(both)]), snapshots, PLANNING);
+    expect(data?.intervals.map((i) => i.priceStatus)).toEqual([expected]);
+    expect(validatePivotDocument('resolved-schedule', data)).toMatchObject({ ok: true });
+  });
+
+  const fixedEnergy = plan([
+    { dimension: 'SUBSCRIPTION', period: 'MONTH', priceFormula: formula('fee') },
+    { dimension: 'ENERGY', price: '0.2' },
+  ]);
+
+  test('ETP-SEM-062: a forecast subscription with fixed energy is for planning only', () => {
+    const fee = [estimate('fee', 'MONTH', 'FORECAST')];
+    const { status, data } = viewed(fixedEnergy, fee, PLANNING);
+    expect(status).toBe('LOSSLESS');
+    expect(data?.intervals.map((i) => i.priceStatus)).toEqual([undefined]);
+    expect(data?.subscriptions).toMatchObject([{ price: '10', priceStatus: 'FORECAST' }]);
+    const refusal = {
+      status: 'UNSUPPORTED',
+      classifiedWarnings: [{ code: 'ESTIMATED_PRICE', path: '/subscriptions/0/priceStatus' }],
+    };
+    expect(evccForecast(data!)).toMatchObject(refusal);
+    const exported = exportOcpiTariff221(data!, {
+      countryCode: 'FR',
+      partyId: 'EXA',
+      tariffId: 'synthetic',
+      lastUpdated: AT,
+      vatRatePercent: '20',
+    });
+    expect(exported.status).toBe('UNSUPPORTED');
+    expect(exported.data).toBeUndefined();
+
+    const confirmed = viewed(fixedEnergy, fee, { name: 'CONFIRMED_ONLY' });
+    expect(confirmed.data?.subscriptions).toMatchObject([{ price: null }]);
+  });
+
+  test('charges of one price and two statuses are not merged', () => {
+    const [start, end] = DAY;
+    const publishedAt = '2025-12-31T00:00:00Z';
+    const fee: PriceIndexSnapshot = {
+      ...snapshot('fee', 'MONTH', []),
+      observations: [
+        { start, end: NOON, status: 'CONFIRMED', value: '10' },
+        { start: NOON, end, status: 'FORECAST', value: '10', publishedAt },
+      ],
+    };
+    const { data } = viewed(fixedEnergy, [fee], PLANNING);
+    expect(data?.subscriptions.map((s) => s.priceStatus)).toEqual([undefined, 'FORECAST']);
+  });
+
+  test('a schedule replays from the view, the instant and the snapshots it names', () => {
+    const p = plan([energy(formula('spot'))]);
+    const snapshots = [estimate('spot', 'MWH', 'FORECAST')];
+    const view = { name: 'PLANNING', maxForecastAgeSeconds: 3600 } as const;
+    const { data } = viewed(p, snapshots, view);
+    expect(data).toMatchObject({ intervals: [], priceIndexView: view, pricesUsedAt: AT });
+    expect(viewed(p, snapshots, data!.priceIndexView!).data).toEqual(data);
+  });
+
+  test.each([
+    [{ name: 'PLANNING', maxForecastAgeSeconds: -1 }],
+    [{ name: 'ANY' } as unknown as PriceViewChoice],
+  ] as const)('refuses the view %j', (view) => {
+    expect(viewed(fixedEnergy, [], view).data).toBeUndefined();
   });
 });
 

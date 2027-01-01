@@ -757,15 +757,15 @@ open-ended version.
 
 The values come from observations only. A resolver MUST refuse a price index snapshot
 that breaks ETP-SEM-070 or ETP-SEM-071, before it selects any value from it. A
-value is used at an instant that the caller gives, the instant replayed for a replay:
+value is used through one of the views of Section 6.5.5, confirmed only unless the caller asks for
+planning, and at an instant that the caller gives, the instant replayed for a replay:
 
 - a snapshot retrieved after it is not used;
-- a `CONFIRMED` value whose `expiresAt` it has passed gives no price, unless its
-  interval has already ended at that instant: it is then history, not a current price;
+- a value that the view excludes, a stale one included, gives no price;
 - a value whose interval does not start and end on a whole minute, as exact instants, is
   refused: a schedule holds whole minutes, and no bound is rounded;
-- without that instant, a value that has an `expiresAt` MUST NOT be used
-  (ETP-SEM-079). A resolver never reads a clock in its place.
+- without that instant, a value that has an `expiresAt` MUST NOT be used, nor the
+  planning view (ETP-SEM-079). A resolver never reads a clock in its place.
 
 What an index averages or weights, when its
 values are published and to which hours each applies belong to the index, not to the
@@ -1263,7 +1263,9 @@ When two statements retrieved at the same instant compete and differ in status
 or value, the consumer MUST refuse the snapshots (ETP-SEM-061). The same holds
 when they state the same price and their snapshots differ in `expiresAt`, compared as
 instants, or when only one has it: nothing says until when the price may be used.
-An `UNKNOWN` statement has no price to expire. Statements that agree count as
+An `UNKNOWN` statement has no price to expire. Nor does a consumer
+choose between two forecasts that differ only in `publishedAt`, compared as instants: it
+is the issue that gives a forecast its age (Section 6.5.5). Statements that agree count as
 one, and the snapshot with the smallest content identity is kept. Forecasts compete
 only where no published price is retained: where one is, forecasts that differ
 change nothing and are not refused.
@@ -1337,9 +1339,11 @@ an earlier one. In particular, a `CONFIRMED` price that a `PROVISIONAL` one
 replaced does not come back. A time that no snapshot covers is in no list, and
 has no price either.
 
-Freshness is judged in both views at the instant the prices are used, which the
-caller gives. For a replay it is the instant replayed (Section 6.5.4). At that
-instant a price is stale:
+A view is taken at one instant, that the prices are used at, which the caller
+gives; for a replay it is the instant replayed (Section 6.5.4). The same instant selects
+the prices and judges their freshness in both views: a consumer MUST NOT apply a view
+to prices that were selected with snapshots retrieved after it. A later correction would
+otherwise hide the price that was known then. At that instant a price is stale:
 
 - when its snapshot has passed its `expiresAt`, whatever its status, except for a
   `CONFIRMED` price of an interval that has already ended: it is history, not a
@@ -1557,7 +1561,7 @@ has no price that resolution can know, the span is a gap too:
 - `PRICE_DEPENDS_ON_CONSUMPTION` when it has any other `consumptionTiers`
   (Section 4.7.2);
 - `MISSING_INDEX_VALUE` when it has a `priceFormula` and one of its indexes has no
-  `CONFIRMED` value for the span (Section 6.5). The rest of the formula is never
+  value that the view uses for the span (Section 6.5.5). The rest of the formula is never
   used alone, and no earlier value is carried forward, even when a `minimum` or a
   `maximum` would bound the price.
 
@@ -1639,7 +1643,10 @@ as the OCPI exporter, reads `pricePerKwh`. Adjacent spans with the same price,
 `priceStatus` is `PROVISIONAL` or `FORECAST` when `pricePerKwh` derives from an
 index price of that status (Section 6.5.5), and `FORECAST` when it derives from
 both. It is absent when no price it derives from is an estimate; a schedule
-resolved from the confirmed-only view never has one. A schedule that has one is
+resolved from the confirmed-only view never has one. An entry of `subscriptions`
+has a `priceStatus` by the same rule: a forecast of a monthly price is as little a
+final price as one of a price per kWh, and the schedule is an estimate even when every
+interval is confirmed. A schedule that has one is
 valid, for planning only: a consumer that bills it or publishes its prices as
 a tariff MUST refuse it (ETP-SEM-062).
 
@@ -1685,8 +1692,11 @@ sorted. It also lists the snapshots that gave no price: one may have withdrawn a
 and without it an earlier price would come back. A resolver given the same plans,
 contract, period and other observations, and the snapshots listed here and no other,
 gives the same schedule, gaps included, provided it uses them at the same instant:
-`pricesUsedAt` states it (Section 4.7.3), and is absent when the caller gave none. The member is absent when no plan has a
-`priceFormula`, and `[]` when no snapshot was given (ETP-SEM-078).
+`pricesUsedAt` states it (Section 4.7.3), and is absent when the caller gave none. It also
+takes them through the same view: `priceIndexView` gives its `name`, `CONFIRMED_ONLY` or `PLANNING`, and
+the `maxForecastAgeSeconds` of a planning view that limits the age of forecasts. It is present
+exactly when `priceIndexSnapshotIds` is. Both are absent when no plan has a `priceFormula`;
+`priceIndexSnapshotIds` is `[]` when no snapshot was given (ETP-SEM-078).
 
 `contributions` is new in 0.1 and replaces the single element that earlier
 resolved intervals named. Each interval of the reference implementation
@@ -1717,7 +1727,7 @@ entry gives:
 
 A `SUBSCRIPTION` with a `priceFormula` gives one entry for each part of that span over
 which its indexes keep their values, and one with a `null` price for each part where
-one of them has no `CONFIRMED` value.
+one of them has no value that the view uses.
 
 Entries are ordered by `start`, then in document order; entries of two versions
 are never merged, even at the same price. They are prices with the span they
@@ -1766,7 +1776,7 @@ Gap reasons:
 | `AMBIGUOUS_LOCAL_TIME`            | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
 | `UNKNOWN_PRICE`                   | The selected price is `null` (Section 9.4).                                                                                            |
 | `PRICE_DEPENDS_ON_CONSUMPTION`    | The selected price depends on a metered consumption (Section 4.7.2).                                                                   |
-| `MISSING_INDEX_VALUE`             | The selected price follows an index that has no CONFIRMED value for the span (Section 4.7.3).                                          |
+| `MISSING_INDEX_VALUE`             | The selected price follows an index that has no value to use for the span (Section 4.7.3).                                             |
 
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
@@ -2518,12 +2528,13 @@ marked withdrawn.
 - **ETP-SEM-061 SIMULTANEOUS_PRICE_STATEMENTS.** When the statement to retain at
   an instant (Section 6.5.4) is to be chosen between several with the same
   source and the same `retrievedAt`, they MUST have the same `status`, the
-  same `value` and, unless that status is `UNKNOWN`, the same `expiresAt` of their snapshots. The consumer refuses the snapshots otherwise. Reported at the
+  same `value`, unless that status is `UNKNOWN` the same `expiresAt` of their snapshots,
+  and for a `FORECAST` the same `publishedAt`, both compared as instants. The consumer refuses the snapshots otherwise. Reported at the
   observations that differ.
 - **ETP-SEM-062 ESTIMATED_PRICE.** A consumer that bills a schedule, or exports it
   as a tariff whose prices are final, MUST refuse a schedule in which an
-  interval has a `priceStatus`. It MUST NOT drop the status, nor export the other
-  intervals alone. Reported at the first such `priceStatus`.
+  interval or a subscription has a `priceStatus`. It MUST NOT drop the status, nor export
+  the rest alone. Reported at the first such `priceStatus`, intervals first.
 - **ETP-SEM-070 EMPTY_PRICE_OBSERVATION.** In a price index snapshot, the `start`
   of every observation MUST be earlier than its `end`, as instants. Reported at the
   observation.
@@ -2559,7 +2570,8 @@ marked withdrawn.
   or at the gap.
 - **ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT.** A consumer MUST NOT price a plan with an
   index value that has an `expiresAt` unless it states the instant it uses the value
-  at (Section 4.7.3). Reported at the snapshot's `/expiresAt`.
+  at (Section 4.7.3), nor take the planning view without it. Reported at the snapshot's
+  `/expiresAt`, or at the request.
 
 ## 14. Security and privacy considerations
 

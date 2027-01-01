@@ -44,6 +44,8 @@ export interface ResolutionInput {
   readonly priceIndexSnapshots: readonly unknown[];
   /** The instant the index values are used at. */
   readonly pricesUsedAt?: string;
+  /** Name and parameters of the view the index values are taken through (§6.5.5). */
+  readonly priceIndexView?: Readonly<Record<string, unknown>>;
   /** The energy to price; absent for `ENERGY`. */
   readonly dimension?: 'FEED_IN_ENERGY';
   readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
@@ -361,6 +363,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     readonly publicHolidayCalendars?: readonly string[];
     readonly priceIndexSnapshots?: readonly string[];
     readonly pricesUsedAt?: string;
+    readonly priceIndexView?: ResolutionInput['priceIndexView'];
     readonly dimension?: 'FEED_IN_ENERGY';
     readonly period: ResolutionInput['period'];
   };
@@ -381,6 +384,7 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
       load(context, 'price-index-snapshot', p),
     ),
     ...(input.pricesUsedAt === undefined ? {} : { pricesUsedAt: input.pricesUsedAt }),
+    ...(input.priceIndexView === undefined ? {} : { priceIndexView: input.priceIndexView }),
     period: input.period,
     ...(input.dimension === undefined ? {} : { dimension: input.dimension }),
     consumer: consumerOf(c),

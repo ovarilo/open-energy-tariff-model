@@ -121,7 +121,7 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
     'FORECAST',
     'UNKNOWN',
   ],
-  'resolved-schedule.schema.json#/$defs/interval/properties/priceStatus': ESTIMATED_PRICE_STATUSES,
+  'resolved-schedule.schema.json#/$defs/priceStatus': ESTIMATED_PRICE_STATUSES,
   'resolved-schedule.schema.json#/$defs/gap/properties/reason': GAP_REASONS,
   'conversion-report.schema.json#/properties/status': REPORT_STATUSES,
   'conversion-report.schema.json#/$defs/finding/properties/category': FINDING_CATEGORIES,

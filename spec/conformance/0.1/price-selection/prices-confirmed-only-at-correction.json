@@ -1,0 +1,32 @@
+[
+  {
+    "start": "2026-03-01T23:00:00Z",
+    "end": "2026-03-02T00:00:00Z",
+    "status": "CONFIRMED",
+    "value": "-4.25",
+    "publishedAt": "2026-03-01T12:55:00+01:00",
+    "retrievedAt": "2026-03-01T13:00:00+01:00",
+    "sourceId": "synthetic-exchange/v1",
+    "snapshotId": "f390283d6ed5baeaf9c4b7cb94b89c9794e85c5eba139d795ac2fc4493acbf7d"
+  },
+  {
+    "start": "2026-03-02T00:00:00Z",
+    "end": "2026-03-02T01:00:00Z",
+    "status": "CONFIRMED",
+    "value": "3.10",
+    "publishedAt": "2026-03-01T14:40:00+01:00",
+    "retrievedAt": "2026-03-01T15:00:00+01:00",
+    "sourceId": "synthetic-exchange/v1",
+    "snapshotId": "e7a71b1298d50f28b0383289fdc6b2f89ded06c66d434187c7dff99b46644d34"
+  },
+  {
+    "start": "2026-03-02T01:00:00Z",
+    "end": "2026-03-02T01:15:00Z",
+    "status": "CONFIRMED",
+    "value": "61.07",
+    "publishedAt": "2026-03-01T12:55:00+01:00",
+    "retrievedAt": "2026-03-01T13:00:00+01:00",
+    "sourceId": "synthetic-exchange/v1",
+    "snapshotId": "f390283d6ed5baeaf9c4b7cb94b89c9794e85c5eba139d795ac2fc4493acbf7d"
+  }
+]

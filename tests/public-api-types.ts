@@ -152,6 +152,8 @@ export type {
   PriceView,
   PriceViewExclusionReason,
   PriceViewOptions,
+  PriceViewChoice,
+  PriceViewResult,
   ExcludedPrice,
   EstimatedPriceStatus,
   SelectedPrice,

@@ -6,6 +6,7 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
+import type { PriceViewChoice } from './price-index.ts';
 import type {
   ConditionalCredit,
   PowerUnit,
@@ -82,6 +83,11 @@ export interface ResolvedScheduleDocument {
    * caller gave none.
    */
   readonly pricesUsedAt?: string;
+  /**
+   * The view the index prices were taken through (§6.5.5). Absent exactly when
+   * `priceIndexSnapshotIds` is.
+   */
+  readonly priceIndexView?: PriceViewChoice;
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -150,6 +156,8 @@ export interface ScheduleSubscription {
   readonly price: PriceValue;
   /** As for an {@link IntervalContribution}. */
   readonly indexValues?: readonly ScheduleIndexValue[];
+  /** As for a {@link ScheduleInterval}: an estimated charge is for planning only (ETP-SEM-062). */
+  readonly priceStatus?: EstimatedPriceStatus;
   /** VAT rate the element states for this price, if any. */
   readonly vatRatePercent?: DecimalString;
   readonly period: SubscriptionPeriod;

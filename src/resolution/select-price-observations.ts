@@ -135,7 +135,7 @@ export function selectPriceObservations(
         ok: false,
         rule: 'ETP-SEM-061',
         detail:
-          `${clash.sourceId} states two prices of ${first.index.id} that differ in status, value or expiry at ` +
+          `${clash.sourceId} states two prices of ${first.index.id} that differ in status, value, expiry or issue at ` +
           `${instant(start)}, both retrieved at ${instant(clash.retrievedAt)}.`,
       };
     }
@@ -167,12 +167,16 @@ export function selectPriceObservations(
 const expiry = ({ snapshot: { expiresAt } }: Statement) =>
   expiresAt === undefined ? undefined : nanoseconds(expiresAt);
 
+const issue = ({ observation: { publishedAt } }: Statement) =>
+  publishedAt === undefined ? undefined : nanoseconds(publishedAt);
+
 const instant = (ns: bigint) => Temporal.Instant.fromEpochNanoseconds(ns).toString();
 
 /**
  * The statement retrieved last, or a clash when statements retrieved at that
  * same instant differ, in their expiry too: it decides whether a price may
- * still be used, and a hash must not. Equal ones count as one, whichever snapshot holds them;
+ * still be used, and a hash must not. So does the issue of a forecast, which
+ * gives its age. Equal ones count as one, whichever snapshot holds them;
  * the smallest snapshot hash is kept, so the input order never shows.
  */
 function latest(
@@ -195,7 +199,8 @@ function latest(
       s.retrievedAt === head.retrievedAt &&
       (s.observation.status !== head.observation.status ||
         s.observation.value !== head.observation.value ||
-        (s.observation.status !== 'UNKNOWN' && expiry(s) !== expiry(head))),
+        (s.observation.status !== 'UNKNOWN' && expiry(s) !== expiry(head)) ||
+        (s.observation.status === 'FORECAST' && issue(s) !== issue(head))),
   );
   return { statement: head, ...(clash === undefined ? {} : { clash }) };
 }

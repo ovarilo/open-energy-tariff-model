@@ -237,5 +237,8 @@
   "versionIds": ["indexed-market@2026-01-01"],
   "subscriptions": [],
   "priceIndexSnapshotIds": ["57c7448702a1be879dd9424c83aac390dabdf5d04948bbafdc655918990aa9a5"],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": []
 }

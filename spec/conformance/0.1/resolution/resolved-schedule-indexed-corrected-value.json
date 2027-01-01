@@ -240,5 +240,8 @@
     "45100d523ab87e4bea42d4bfb007c4c7eb34dac81114fed19a405b1f47c9d9e6",
     "57c7448702a1be879dd9424c83aac390dabdf5d04948bbafdc655918990aa9a5"
   ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": []
 }

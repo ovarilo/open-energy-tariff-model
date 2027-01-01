@@ -105,5 +105,8 @@
   "versionIds": ["indexed-spot@2026-01-01"],
   "subscriptions": [],
   "priceIndexSnapshotIds": ["7472b64640204282c86ea904c659aef211cd23a6d394583ad5e0867c75447304"],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": []
 }

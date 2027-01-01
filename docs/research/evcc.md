@@ -68,7 +68,7 @@ A rate may carry `estimate: true`. evcc 0.322.0 passes it on to its user interfa
 the end of the day won over a published 0.15.
 
 Setting the flag is therefore not enough to keep forecasts apart. The adapter only serves confirmed
-prices, and refuses a schedule that holds an estimate (`priceStatus`, ETP-SEM-062). A schedule made
+prices, and refuses a schedule that holds an estimate, in a price or in a subscription (`priceStatus`, ETP-SEM-062). A schedule made
 from the planning view (RFC §6.5.5) should be a separate address that the user chooses, with the
 flag set. The adapter does not serve it yet.
 
