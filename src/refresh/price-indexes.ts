@@ -1,5 +1,5 @@
 import type { ProviderFailure } from '../domain/calendar-observation-provider.ts';
-import { contentHash, jcsCanonicalJson, priceIndexSnapshotHash } from '../domain/identity.ts';
+import { jcsCanonicalJson, priceIndexSnapshotHash } from '../domain/identity.ts';
 import type {
   PriceIndex,
   PriceIndexProvider,
@@ -95,7 +95,7 @@ export async function observePriceIndexes(
     const archived = await archive.list(index.id);
     const detail = refusalOf(answer.snapshot, index, provider, archived);
     if (detail !== undefined) failed({ reason: 'INVALID_SNAPSHOT', detail });
-    else if (!restatesLatest(answer.snapshot, archived)) await archive.add(answer.snapshot);
+    else await archive.add(answer.snapshot);
   }
 
   const usedAt = Temporal.Instant.from(now());
@@ -175,29 +175,41 @@ function refusalOf(
   if (snapshot.source.id !== provider.source.id) {
     return `it comes from ${snapshot.source.id}, not from ${provider.source.id}.`;
   }
+  // Its authority decides whether its prices are published: the caller's word, not the answer's.
+  if (jcsCanonicalJson(snapshot.source) !== jcsCanonicalJson(provider.source)) {
+    return `it does not describe its source ${provider.source.id} as the provider does.`;
+  }
   const sources = sourcesOf([...archived, snapshot]);
   if (sources.size > 1) {
     return `the archive of ${index.id} would have several sources: ${[...sources].sort().join(', ')}.`;
   }
   const selection = selectPriceObservations([...archived, snapshot]);
-  return selection.ok ? undefined : `${selection.rule}: ${selection.detail}`;
+  return selection.ok
+    ? contradictionOf(snapshot, archived)
+    : `${selection.rule}: ${selection.detail}`;
 }
 
 /**
- * Whether the snapshot retrieved last says the same, its `retrievedAt` aside:
- * keeping both would change no price, and polling would fill the archive.
+ * Why `snapshot` contradicts one retrieved at the same instant. The prices known
+ * now may hide it, behind a later retrieval or a published price, but a replay or
+ * a withdrawal would meet it. Two statements clash only within one of these
+ * kinds, so without a clash here there is none at any instant.
  */
-function restatesLatest(
+function contradictionOf(
   snapshot: PriceIndexSnapshot,
   archived: readonly PriceIndexSnapshot[],
-): boolean {
-  if (archived.length === 0) return false;
-  const last = archived.reduce((a, b) =>
-    Temporal.Instant.compare(a.retrievedAt, b.retrievedAt) >= 0 ? a : b,
+): string | undefined {
+  const simultaneous = [...archived, snapshot].filter(
+    ({ retrievedAt }) => Temporal.Instant.compare(retrievedAt, snapshot.retrievedAt) === 0,
   );
-  const content = (s: PriceIndexSnapshot) => contentHash({ ...s, retrievedAt: undefined });
-  return (
-    Temporal.Instant.compare(last.retrievedAt, snapshot.retrievedAt) <= 0 &&
-    content(last) === content(snapshot)
-  );
+  for (const isForecast of [true, false]) {
+    const selection = selectPriceObservations(
+      simultaneous.map((s) => ({
+        ...s,
+        observations: s.observations.filter((o) => (o.status === 'FORECAST') === isForecast),
+      })),
+    );
+    if (!selection.ok) return `${selection.rule}: ${selection.detail}`;
+  }
+  return undefined;
 }

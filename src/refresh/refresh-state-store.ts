@@ -16,8 +16,9 @@ export interface PublishedRevision {
   readonly lastUpdated: string;
   /**
    * Price index snapshots it was generated from, and the instant their prices
-   * were used at: with the archive and the subscription, enough to generate it
-   * again. Absent when it reads no index.
+   * were used at. Generating it again takes these snapshots, the subscription,
+   * `lastUpdated` and, when it reads a calendar, the observations of that time,
+   * which are not recorded here. Absent when it reads no index.
    */
   readonly priceIndexSnapshotIds?: readonly string[];
   readonly pricesUsedAt?: string;

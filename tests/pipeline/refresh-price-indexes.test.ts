@@ -5,6 +5,7 @@ import {
   MemoryPriceIndexSnapshotStore,
   MemoryRefreshStateStore,
   importGladysContract,
+  priceIndexSnapshotHash,
   projectPlanToOcpi221,
   refreshPlanProjections,
   tariffContentHash,
@@ -149,7 +150,8 @@ describe('refreshPlanProjections with price indexes', () => {
       status: 'UNCHANGED',
       tariffId: first.projection.tariffId,
     });
-    expect(await archive.list('day-ahead')).toHaveLength(1);
+    // Both retrievals are kept: the latest one prevails.
+    expect(await archive.list('day-ahead')).toHaveLength(2);
 
     // Cut otherwise, the snapshot is another one, and its retrieval dates the prices.
     const cut = await refresh(
@@ -163,7 +165,7 @@ describe('refreshPlanProjections with price indexes', () => {
       status: 'UNCHANGED',
       tariff: { last_updated: '2026-05-31T12:00:00Z' },
     });
-    expect(await archive.list('day-ahead')).toHaveLength(2);
+    expect(await archive.list('day-ahead')).toHaveLength(3);
     expect((await state.load())?.projections).toEqual(recorded?.projections);
   });
 
@@ -221,7 +223,9 @@ describe('refreshPlanProjections with price indexes', () => {
           plan,
           period,
           observations: [],
-          priceIndexSnapshots: all,
+          priceIndexSnapshots: all.filter((s) =>
+            revision.priceIndexSnapshotIds!.includes(priceIndexSnapshotHash(s)),
+          ),
           pricesUsedAt: revision.pricesUsedAt!,
         },
         { ...options, tariffId: tariffIdBase, lastUpdated: revision.lastUpdated },
@@ -274,6 +278,11 @@ describe('refreshPlanProjections with price indexes', () => {
     ['breaks the schema', { ...good, retrievedAt: 'noon' }, /schema/],
     ['defines the index otherwise', { ...good, index: { ...index, unit: 'KWH' } }, /definition/],
     ['names another source', { ...good, source: { ...good.source, id: 'x' } }, /comes from x/],
+    [
+      'claims another authority than its provider',
+      { ...good, source: { ...good.source, authority: 'MIRROR' } },
+      /describe its source/,
+    ],
     ['contradicts the archive', { ...good, ...priceSnapshot(good.retrievedAt, day('81')) }, /061/],
     [
       'overlaps itself',
@@ -294,6 +303,70 @@ describe('refreshPlanProjections with price indexes', () => {
       tariffId: first.projection.tariffId,
     });
     expect(await archive.list('day-ahead')).toHaveLength(1);
+  });
+
+  test('a mirror cannot pass for an authority in its answer', async () => {
+    const source = { ...good.source, authority: 'MIRROR' as const };
+    const { refresh, archive } = market();
+    const result = await refresh(priceProvider(good, source), { now: good.retrievedAt });
+    expect(result.projection.status).toBe('UNSUPPORTED');
+    expect(result.report.priceIndexFailures).toMatchObject([{ reason: 'INVALID_SNAPSHOT' }]);
+    expect(await archive.list('day-ahead')).toEqual([]);
+  });
+
+  test('a late answer cannot contradict what was known at a past instant', async () => {
+    const { refresh, archive } = market();
+    const first = await refresh(good);
+    const now = '2026-05-31T13:00:00Z';
+    await refresh(priceSnapshot(now, day('90')));
+    const before = await archive.list('day-ahead');
+
+    const late = await refresh(priceSnapshot(good.retrievedAt, day('81')), { now });
+    expect(late.report.priceIndexFailures![0]!.detail).toContain('ETP-SEM-061');
+    expect(await archive.list('day-ahead')).toEqual(before);
+
+    const replay = market({
+      priceIndexes: {
+        sources: [],
+        period: { start: '2026-05-31T22:00:00Z', end: '2026-06-01T22:00:00Z' },
+        archive,
+        now: () => good.retrievedAt,
+      },
+    });
+    expect((await replay.refresh(undefined)).events).toEqual(first.events);
+  });
+
+  test('a forecast cannot contradict another behind a published price', async () => {
+    const { refresh, archive } = market();
+    const issued = '2026-05-31T06:00:00Z';
+    await refresh(priceSnapshot('2026-05-31T08:00:00Z', day('70', 'FORECAST', issued)));
+    await refresh(good);
+    const late = await refresh(
+      priceSnapshot('2026-05-31T08:00:00Z', day('71', 'FORECAST', issued)),
+      { now: good.retrievedAt },
+    );
+    expect(late.report.priceIndexFailures![0]!.detail).toContain('ETP-SEM-061');
+    expect(await archive.list('day-ahead')).toHaveLength(2);
+  });
+
+  test('a late answer takes its place by its retrieval, and the last one prevails', async () => {
+    const { refresh, archive, state } = market();
+    const first = await refresh(good);
+    const now = '2026-05-31T15:00:00Z';
+    await refresh(priceSnapshot(now, day('80')));
+    const late = await refresh(priceSnapshot('2026-05-31T13:00:00Z', day('90')), { now });
+    expect(late.events).toEqual([]);
+    expect(late.projection).toMatchObject({
+      status: 'UNCHANGED',
+      tariffId: first.projection.tariffId,
+      tariff: { last_updated: good.retrievedAt },
+    });
+    expect(await archive.list('day-ahead')).toHaveLength(3);
+    expect((await state.load())?.projections['market']?.history).toEqual([]);
+
+    // The last retrieval counts for a contradiction at the same instant too.
+    const clash = await refresh(priceSnapshot(now, day('90')), { now });
+    expect(clash.report.priceIndexFailures![0]!.detail).toContain('ETP-SEM-061');
   });
 
   test('an archive holds one source per index', async () => {
@@ -357,12 +430,16 @@ describe('refreshPlanProjections with price indexes', () => {
     };
     const state = new MemoryRefreshStateStore();
     const archive = new MemoryPriceIndexSnapshotStore();
-    const refresh = async (snapshot: PriceIndexSnapshot, colour: string) => {
+    const refresh = async (
+      snapshot: PriceIndexSnapshot,
+      colour: string,
+      { refreshState = state, replay = false } = {},
+    ) => {
       const result = await refreshPlanProjections({
         subscriptions: [{ ...subscription, plan: followed, period }],
         acceptMirror: false,
         eventSource: { id: 'test' },
-        state,
+        state: refreshState,
         calendar: {
           cache: observationCacheOf(
             syntheticTempoProvider(calendarSource, { '2026-03-31': { value: colour } }),
@@ -372,7 +449,7 @@ describe('refreshPlanProjections with price indexes', () => {
           freshness: { mode: 'historical-replay' },
         },
         priceIndexes: {
-          sources: [{ index: followedIndex, provider: priceProvider(snapshot) }],
+          sources: replay ? [] : [{ index: followedIndex, provider: priceProvider(snapshot) }],
           period: { start: '2026-03-31T04:00:00Z', end: '2026-04-01T04:00:00Z' },
           archive,
           now: () => snapshot.retrievedAt,
@@ -393,5 +470,16 @@ describe('refreshPlanProjections with price indexes', () => {
     const price = await refresh(marketOf('2026-03-30T11:00:00Z', '90'), 'WHITE');
     expect(summary(price.events)).toEqual(['CORRECTED', 'projection.updated']);
     expect(price.projections[0]?.tariff?.last_updated).toBe('2026-03-30T11:00:00Z');
+
+    // The archive gives the first prices back, but not the colour since corrected.
+    const replayed = (observed: string) =>
+      refresh(marketOf('2026-03-30T08:00:00Z', '80'), observed, {
+        refreshState: new MemoryRefreshStateStore(),
+        replay: true,
+      });
+    expect((await replayed('RED')).projections[0]?.tariff).toEqual(first.projections[0]?.tariff);
+    expect((await replayed('WHITE')).projections[0]?.tariffId).not.toBe(
+      first.projections[0]?.tariffId,
+    );
   });
 });

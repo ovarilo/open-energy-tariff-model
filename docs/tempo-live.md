@@ -335,10 +335,13 @@ priceIndexes: {
 No provider ships with the package yet: `PriceIndexProvider` is the port to implement.
 
 - **Archive.** Each new snapshot is kept in the `PriceIndexSnapshotStore`, one file per content hash, and
-  never rewritten or deleted, apart from the refresh state and even when `commit()` is not called. An
-  answer that only repeats the latest snapshot is not kept. One that is invalid, is not of the index or
-  source asked for, or contradicts the archive stays out of it and is in `report.priceIndexFailures`, as
-  is a source that failed; the refresh goes on with the prices already known.
+  never rewritten or deleted, apart from the refresh state and even when `commit()` is not called. Every
+  retrieval counts, even one that repeats the same prices, since the latest one prevails. An answer that is
+  invalid, is not of the index asked for, does not describe its source (authority included) as the
+  provider does, or contradicts a snapshot retrieved at the same instant stays out of it and is in
+  `report.priceIndexFailures`, as is a source that failed; the refresh goes on with the prices already
+  known. An answer may arrive late: it takes its place by `retrievedAt`. The archive takes no lock, so
+  refreshes that share one must not overlap.
 - **Events.** One `price-index.updated` per index whose retained prices changed, with the intervals:
 
   | `change`           | When                                                                                     |
@@ -353,9 +356,15 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   latest `publishedAt`, else `retrievedAt`, of the prices really used and of the calendar days. Prices
   stated again with another date only are no new revision. `acceptMirror` applies to these sources too.
 - **Replay.** A revision records `priceIndexSnapshotIds` and `pricesUsedAt`. Resolve the same plan over the
-  same period with the archive and that instant, and with the revision's `lastUpdated` the exported tariff
-  has the recorded content hash. Keep the plan too: the state only has the hash of the subscription. To
-  replay a whole refresh, pass `sources: []`, `now` at the past instant and a state of its own.
+  same period with these snapshots of the archive and that instant, and with the revision's `lastUpdated`
+  the exported tariff has the recorded content hash. The caller must keep the rest: the subscription (the
+  state only has its hash) and, for a plan that also reads a calendar, the observations the tariff was
+  generated from, since the refresh state replaces a corrected day. To replay a whole refresh, pass
+  `sources: []`, `now` at the past instant, a state of its own, the same `acceptMirror`, and the calendar
+  as it was.
+- **Without `publishedAt`**, a price is dated by its retrieval. If a refresh is lost before `commit()`, the
+  next one retrieves it again: `price-index.updated` keeps its id, but the tariff has a later
+  `last_updated`, and so another id.
 
 Each refresh reads every snapshot of the indexes it follows, and a revision lists them all: use one
 archive per use rather than one for everything. An index has one source, since combining several is not
