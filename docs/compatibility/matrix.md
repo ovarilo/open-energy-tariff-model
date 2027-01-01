@@ -22,11 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 14/14 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-<<<<<<< HEAD
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 524/524 |
-=======
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 527/527 |
->>>>>>> claude/project-thread-ec2dts-options
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 532/532 |
 
 ## component-composition
 

@@ -158,13 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-<<<<<<< HEAD
-        "total": 524,
-        "passed": 524
-=======
-        "total": 527,
-        "passed": 527
->>>>>>> claude/project-thread-ec2dts-options
+        "total": 532,
+        "passed": 532
       }
     }
   ],
