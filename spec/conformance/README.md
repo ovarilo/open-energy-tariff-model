@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Eighteen rules have no case:
+Nineteen rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -276,6 +276,8 @@ Eighteen rules have no case:
   `export/forecast-schedule` shows the refusal.
 - **ETP-SEM-065 DISPUTED_PRICE.** It constrains the consumer of a schedule too. The
   OCPI export cases `export/disputed-price-…` show it.
+- **ETP-SEM-066 UNFOLLOWED_RANKED_INDEX.** It constrains a resolver. The case
+  `resolution/refused-ranking-of-unfollowed-index` shows it.
 - **ETP-SEM-060 PRICE_INDEX_MISMATCH, ETP-SEM-061
   SIMULTANEOUS_PRICE_STATEMENTS, ETP-SEM-063 UNRANKED_PRICE_SOURCE and ETP-SEM-064
   PRICE_SOURCE_AUTHORITY_CHANGED.** They compare several price index snapshots, and
@@ -293,7 +295,7 @@ The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the eighteen above.
+of section 13 but the nineteen above.
 
 ## Resolution cases
 
@@ -326,7 +328,7 @@ resolver must refuse the request.
 | `input.priceIndexSnapshots`    | Optional, added by manifest 1.1.0. Paths of the price index snapshots given to the resolver (sections 4.7.3 and 6.5), in any order; absent when none is given.                                                                                                                |
 | `input.pricesUsedAt`           | Optional. The instant the index values are used at (section 4.7.3).                                                                                                                                                                                                           |
 | `input.priceIndexView`         | Optional. The view they are taken through (section 6.5.5): `{ "name": "CONFIRMED_ONLY" }`, or `"PLANNING"`, which takes an optional `maxForecastAgeSeconds`. Absent: confirmed only.                                                                                          |
-| `input.priceIndexSources`      | Optional. How several sources of an index combine (section 6.5.6): `{ "ranking": ["<source.id>", …], "onConflict": "EXCLUDE" }`, or `"PREFER_RANK"`. Absent when each index has one source.                                                                                   |
+| `input.priceIndexSources`      | Optional. How several sources of an index combine (section 6.5.6): `{ "ranking": ["<source.id>", …], "onConflict": "EXCLUDE" }`, or `"PREFER_RANK"`; an optional `byIndex` gives those of some indexes, by `index.id`. Absent when each index has one source.                 |
 | `input.dimension`              | Optional. `FEED_IN_ENERGY` to resolve the prices of injected energy; absent for consumed energy (section 7.5).                                                                                                                                                                |
 | `input.period`                 | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
 | `consumer`                     | Optional. What the resolver under test implements: `implementedExtensions`, the extension namespace URIs (default: none), as for a semantic case.                                                                                                                             |

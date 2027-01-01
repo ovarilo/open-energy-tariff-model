@@ -32,9 +32,17 @@ used then depends on timing, and nothing says where it came from.
 7. A price that only the ranking selects is refused by the OCPI export and the evcc adapter unless their own caller
    accepts it. The other conflicts are exported with a finding. The caller who ranked the sources may
    have been planning, and the exporter may be someone else.
+8. One ranking and policy hold by default, and an index may have its own
+   ([#252](https://github.com/ovarilo/open-energy-tariff-model/issues/252)): a market price and a network
+   fee share neither their sources nor the trust given to them. An index's own ranking replaces the default
+   whole, so that one entry says all that applies to it. An entry for an index that no plan follows is
+   refused, for a mistyped id would leave the default in place unseen.
 
 ## Alternatives considered
 
+- **No default, one entry per index.** Most plans follow one index, or several from the same sources.
+- **An index's entry that changes one member of the default.** The reader would have to merge two places to know
+  what applied.
 - **Refusing all snapshots on a conflict.** One wrong hour would remove a whole day of sound prices.
 - **Following the ranking by default.** A bill would rest on a disputed price, and only a report that
   nobody reads would say so.
@@ -49,9 +57,5 @@ used then depends on timing, and nothing says where it came from.
 - The same snapshots, ranking, policy and instant always give the same prices. A resolved schedule
   records them, with every conflict inside its period, so that it can be computed again.
 - The consumer keeps the snapshots of every source, not only of the one it used.
-- One ranking and one policy hold for every index of a schedule. A formula on a market price and a
-  distribution fee may need one for each: a list per index, with this one as the default, is to be
-  decided before the format is stable
-  ([#252](https://github.com/ovarilo/open-energy-tariff-model/issues/252)).
 - No live source is implemented. Terms of use, quotas and the right to redistribute have to be checked
   for each one first.

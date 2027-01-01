@@ -120,7 +120,9 @@
   [#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)). Unranked sources are refused
   (ETP-SEM-063), and so is a source whose authority changes (ETP-SEM-064). The OCPI export refuses a
   price that only the ranking selects unless `acceptDisputedPrices` is set, and reports the other
-  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, and the schedule
+  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, with a
+  ranking and a policy by default and, in `byIndex`, those of one index
+  ([#252](https://github.com/ovarilo/open-energy-tariff-model/issues/252), ETP-SEM-066), and the schedule
   records it with every conflict of its period. `fetchPriceSnapshots` asks several providers and returns
   their failures as values.
 - Add the prices of a supplier, a network operator and the state: a contract names the

@@ -6,7 +6,7 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
-import type { PriceConflict, PriceSourceRanking, PriceViewChoice } from './price-index.ts';
+import type { PriceConflict, PriceIndexSources, PriceViewChoice } from './price-index.ts';
 import type {
   ConditionalCredit,
   PowerUnit,
@@ -89,7 +89,7 @@ export interface ResolvedScheduleDocument {
    */
   readonly priceIndexView?: PriceViewChoice;
   /** How the sources of the indexes were ranked (§6.5.6); absent when the caller did not rank any. */
-  readonly priceIndexSources?: PriceSourceRanking;
+  readonly priceIndexSources?: PriceIndexSources;
   /**
    * Where those sources confirm different prices inside the period, by index then
    * start; absent when they agree. Reported whether or not a price was retained.

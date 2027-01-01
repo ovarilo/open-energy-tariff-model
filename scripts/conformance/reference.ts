@@ -15,6 +15,7 @@ import {
   type PriceViewChoice,
   viewPriceObservations,
   combinePriceSources,
+  type PriceIndexSources,
   type PriceSourceRanking,
   type PriceViewOptions,
   selectPriceObservations,
@@ -126,7 +127,7 @@ export function referenceImplementation(
           : { priceIndexView: priceIndexView as unknown as PriceViewChoice }),
         ...(priceIndexSources === undefined
           ? {}
-          : { priceIndexSources: priceIndexSources as unknown as PriceSourceRanking }),
+          : { priceIndexSources: priceIndexSources as unknown as PriceIndexSources }),
         period,
         ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,

@@ -7674,6 +7674,113 @@
       }
     },
     {
+      "id": "resolution/indexed-sources-by-index",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The network fee has its own ranking and policy, and the market price uses the default: each index only names its own sources, and the schedule records both.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market-and-fee.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-network-fee-regulator.json",
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-network-fee-operator.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+          "onConflict": "EXCLUDE",
+          "byIndex": {
+            "network-fee": {
+              "ranking": ["oetm-conformance-operator", "oetm-conformance-regulator"],
+              "onConflict": "PREFER_RANK"
+            }
+          }
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-sources-by-index.json"
+      }
+    },
+    {
+      "id": "resolution/refused-source-ranked-for-another-index",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "The default ranking does not complete the one of an index that has its own: a source of the fee that only the default names is refused.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market-and-fee.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-network-fee-regulator.json",
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-network-fee-operator.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror", "oetm-conformance-regulator"],
+          "onConflict": "EXCLUDE",
+          "byIndex": {
+            "network-fee": {
+              "ranking": ["oetm-conformance-operator"],
+              "onConflict": "EXCLUDE"
+            }
+          }
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-063"
+      }
+    },
+    {
+      "id": "resolution/refused-ranking-of-unfollowed-index",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "A ranking for an index that no plan follows, here a mistyped id, is refused: the default would otherwise apply unseen.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market-and-fee.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-network-fee-regulator.json",
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-network-fee-operator.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+          "onConflict": "EXCLUDE",
+          "byIndex": {
+            "network-fees": {
+              "ranking": ["oetm-conformance-operator", "oetm-conformance-regulator"],
+              "onConflict": "PREFER_RANK"
+            }
+          }
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-066"
+      }
+    },
+    {
       "id": "resolution/refused-several-unranked-sources",
       "kind": "resolution",
       "category": "monetary-semantics",
