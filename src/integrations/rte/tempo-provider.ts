@@ -1,32 +1,24 @@
-import type {
-  CalendarDayObservation,
-  ObservationFinding,
-  ObservationSource,
-  ObservationStatus,
-} from '../../domain/calendar-observation.ts';
+import type { ObservationFinding } from '../../domain/calendar-observation.ts';
 import type {
   CalendarObservationProvider,
   ProviderResult,
   TariffDayRange,
 } from '../../domain/calendar-observation-provider.ts';
-import { isRecord } from '../../domain/guards.ts';
 import { nextDay, tariffDaysOf } from '../../domain/tariff-day-range.ts';
 import type { LocalDate } from '../../domain/pivot-common.ts';
 import type { RetryPolicy } from '../http/fetch-with-retry.ts';
-import { instantString } from '../jourtempo/parse.ts';
 import { createRteClient } from './client.ts';
+import {
+  normaliseRteCalendars,
+  parisMidnight,
+  RTE_TEMPO_SOURCE,
+  type RteReading,
+  rteTempoSnapshot,
+  TIME_ZONE,
+} from './tempo-calendars.ts';
 
 export const RTE_DATA_BASE_URL = 'https://digital.iservices.rte-france.com';
-const CALENDARS_PATH = '/open_api/tempo_like_supply_contract/v1/tempo_like_calendars';
-
-/** RTE publishes the Tempo colours itself: the authoritative source. */
-export const RTE_TEMPO_SOURCE: ObservationSource = {
-  id: 'rte',
-  authority: 'AUTHORITATIVE',
-  uri: 'https://data.rte-france.com/catalog/-/api/consumption/Tempo-Like-Supply-Contract/v1.1',
-  licence: 'RTE CGU art. 9',
-  attribution: 'Source : RTE (data.rte-france.com)',
-};
+export const RTE_CALENDARS_PATH = '/open_api/tempo_like_supply_contract/v1/tempo_like_calendars';
 
 export interface RteTempoProviderOptions {
   readonly clientId: string;
@@ -42,8 +34,6 @@ export interface RteTempoProviderOptions {
   readonly baseUrl?: string;
 }
 
-const CALENDAR = 'FR_TEMPO';
-const TIME_ZONE = 'Europe/Paris';
 /**
  * Longest period one request may cover. The guide caps it at 366 days
  * (user guide §6.3, F03) without saying whether that is calendar days or
@@ -52,7 +42,6 @@ const TIME_ZONE = 'Europe/Paris';
  * stays under the cap whichever way F03 is measured.
  */
 const MAX_WINDOW_DAYS = 365;
-const VALUES: ReadonlySet<string> = new Set(['BLUE', 'WHITE', 'RED']);
 
 /**
  * Provider over RTE's Tempo Like Supply Contract API (`tempo_like_calendars`).
@@ -75,7 +64,7 @@ export function createRteTempoProvider(
 ): CalendarObservationProvider {
   const now = options.now ?? (() => Temporal.Now.instant().toString());
   const client = createRteClient({ ...options, now });
-  const endpoint = `${(options.baseUrl ?? RTE_DATA_BASE_URL).replace(/\/+$/, '')}${CALENDARS_PATH}`;
+  const endpoint = `${(options.baseUrl ?? RTE_DATA_BASE_URL).replace(/\/+$/, '')}${RTE_CALENDARS_PATH}`;
   const source = RTE_TEMPO_SOURCE;
 
   return {
@@ -97,7 +86,7 @@ export function createRteTempoProvider(
       const limit = today.add({ days: 2 }).toString();
       const requestable = tariffDays.filter((day) => day < limit);
 
-      const readings = new Map<LocalDate, Reading>();
+      const readings = new Map<LocalDate, RteReading>();
       const findings: ObservationFinding[] = [];
       for (let i = 0; i < requestable.length; i += MAX_WINDOW_DAYS) {
         const window = requestable.slice(i, i + MAX_WINDOW_DAYS);
@@ -110,7 +99,7 @@ export function createRteTempoProvider(
         });
         const result = await client.getJson(`${endpoint}?${params.toString()}`);
         if (!result.ok) return result;
-        const parsed = normaliseCalendars(result.body, new Set(window));
+        const parsed = normaliseRteCalendars(result.body, new Set(window));
         if (!parsed.ok) {
           return {
             ok: false,
@@ -127,137 +116,11 @@ export function createRteTempoProvider(
       }
 
       const retrievedAt = now();
-      const days = tariffDays.map((tariffDay): CalendarDayObservation => {
-        const base = { calendar: CALENDAR, tariffDay, source, retrievedAt };
-        const reading = readings.get(tariffDay);
-        if (reading === undefined) return { ...base, status: 'UNKNOWN' };
-        return {
-          ...base,
-          status: reading.status,
-          value: reading.value,
-          publishedAt: reading.updatedAt,
-          sourceRevision: reading.updatedAt,
-        };
-      });
       return {
         ok: true,
         notModified: false,
-        snapshot: { calendar: CALENDAR, timeZone: TIME_ZONE, source, retrievedAt, days, findings },
+        snapshot: rteTempoSnapshot(tariffDays, readings, findings, retrievedAt),
       };
     },
   };
-}
-
-interface Reading {
-  readonly value: string;
-  readonly status: Exclude<ObservationStatus, 'UNKNOWN'>;
-  /** `updated_date` as RTE wrote it. */
-  readonly updatedAt: string;
-}
-
-type Normalised =
-  | {
-      readonly ok: true;
-      readonly readings: ReadonlyMap<LocalDate, Reading>;
-      readonly findings: readonly ObservationFinding[];
-    }
-  | { readonly ok: false; readonly message: string };
-
-/**
- * Validates `tempo_like_calendars[0].values[]` for the requested days.
- * Entries may come in any order (RTE lists them newest first, TLC-RG03).
- * Identical duplicates collapse, keeping the latest `updated_date`;
- * contradictory ones leave the day out with a `DUPLICATE_OBSERVATION` finding.
- */
-function normaliseCalendars(body: unknown, requested: ReadonlySet<LocalDate>): Normalised {
-  const fail = (message: string): Normalised => ({ ok: false, message });
-  if (!isRecord(body) || !Array.isArray(body.tempo_like_calendars)) {
-    return fail('RTE body has no tempo_like_calendars array.');
-  }
-  // An empty envelope may be how RTE answers before publication (#41).
-  if (body.tempo_like_calendars.length > 1) return fail('RTE returned several calendars.');
-  const [envelope] = body.tempo_like_calendars as unknown[];
-  if (envelope === undefined) return { ok: true, readings: new Map(), findings: [] };
-  if (!isRecord(envelope) || !Array.isArray(envelope.values)) {
-    return fail('tempo_like_calendars[0].values is not an array.');
-  }
-
-  const readings = new Map<LocalDate, Reading>();
-  const conflicts = new Map<LocalDate, string>();
-  for (const [index, item] of (envelope.values as unknown[]).entries()) {
-    const where = `values[${index}]`;
-    if (!isRecord(item)) return fail(`${where} is not an object.`);
-    const day = parisDayOf(item.start_date);
-    if (day === undefined) {
-      return fail(`${where}.start_date is not a Europe/Paris midnight with its offset.`);
-    }
-    if (!requested.has(day)) return fail(`${where} is for ${day}, outside the requested window.`);
-    // The next Paris midnight, written with its own offset: 23 h or 25 h after
-    // the start on DST days.
-    if (item.end_date !== parisMidnight(nextDay(day))) {
-      return fail(`${where}.end_date is not the Europe/Paris midnight after ${day}.`);
-    }
-    if (typeof item.value !== 'string' || !VALUES.has(item.value)) {
-      return fail(`${where} has unexpected value ${JSON.stringify(item.value)}.`);
-    }
-    // Only the string "true" is degraded mode (user guide sample); which
-    // colour a fallback day carries is not documented (open question #43).
-    const fallback = item.fallback;
-    if (fallback !== undefined && fallback !== 'true' && fallback !== 'false') {
-      return fail(`${where} has unexpected fallback ${JSON.stringify(fallback)}.`);
-    }
-    const updatedAt = instantString(item.updated_date);
-    if (updatedAt === undefined) return fail(`${where}.updated_date is not an ISO 8601 instant.`);
-
-    const reading: Reading = {
-      value: item.value,
-      status: fallback === 'true' ? 'PROVISIONAL' : 'CONFIRMED',
-      updatedAt,
-    };
-    const kept = readings.get(day);
-    if (kept === undefined) {
-      readings.set(day, reading);
-    } else if (kept.value !== reading.value || kept.status !== reading.status) {
-      conflicts.set(
-        day,
-        `RTE lists ${day} as both ${kept.status} ${kept.value} and ${reading.status} ${reading.value}.`,
-      );
-    } else if (isLater(reading.updatedAt, kept.updatedAt)) {
-      readings.set(day, reading);
-    }
-  }
-
-  const findings: ObservationFinding[] = [];
-  for (const [tariffDay, detail] of conflicts) {
-    readings.delete(tariffDay);
-    findings.push({ code: 'DUPLICATE_OBSERVATION', tariffDay, detail });
-  }
-  return { ok: true, readings, findings };
-}
-
-const RTE_DATE_TIME = /^(\d{4}-\d{2}-\d{2})T00:00:00([+-]\d{2}:\d{2})$/;
-
-/** The Paris day `value` starts, when it is that day's Paris midnight with Paris's offset. */
-function parisDayOf(value: unknown): LocalDate | undefined {
-  if (typeof value !== 'string') return undefined;
-  const match = RTE_DATE_TIME.exec(value);
-  if (match === null) return undefined;
-  const [, date, offset] = match as unknown as [string, string, string];
-  try {
-    const zoned = Temporal.Instant.from(value).toZonedDateTimeISO(TIME_ZONE);
-    const day = zoned.toPlainDate().toString();
-    return day === date && zoned.offset === offset ? day : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** `YYYY-MM-DDT00:00:00±hh:mm` at the Europe/Paris midnight starting `day`. */
-function parisMidnight(day: LocalDate): string {
-  const zoned = Temporal.PlainDate.from(day).toZonedDateTime(TIME_ZONE);
-  return `${day}T00:00:00${zoned.offset}`;
-}
-
-function isLater(a: string, b: string): boolean {
-  return Temporal.Instant.compare(Temporal.Instant.from(a), Temporal.Instant.from(b)) > 0;
 }

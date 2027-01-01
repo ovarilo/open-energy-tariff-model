@@ -53,6 +53,10 @@
 
 ### Added
 
+- Read an RTE Tempo response downloaded beforehand with `readRteTempoCalendars`, without credentials
+  or any request, by the rules of the live provider
+  ([docs/tempo-live.md](docs/tempo-live.md#a-response-already-downloaded),
+  [#30](https://github.com/ovarilo/open-energy-tariff-model/issues/30)).
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).

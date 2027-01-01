@@ -41,7 +41,8 @@ Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touchin
 Run `test:rte` (live RTE Tempo API, sets `RTE_LIVE=1`, needs `RTE_CLIENT_ID` and
 `RTE_CLIENT_SECRET`; exported credentials alone do not run it)
 when touching `integrations/rte` or `integrations/http`; never commit the
-credentials or an RTE response.
+credentials or an RTE response. `rte:probe` prints what RTE answers to the open questions #41, #42
+and #45, without any colour.
 
 ## Scope guardrails
 
