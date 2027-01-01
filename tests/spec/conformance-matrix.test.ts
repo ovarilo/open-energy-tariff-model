@@ -323,6 +323,7 @@ describe('committed matrix', () => {
     'docs/compatibility/matrix.json',
     'docs/compatibility/matrix.md',
     'docs/compatibility/qualifications.md',
+    'docs/compatibility/real-offers.md',
   ])('%s matches a fresh generation', (path) => {
     if (!generated.ok) throw new Error(generated.problems.join('\n'));
     expect(

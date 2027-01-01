@@ -120,10 +120,10 @@ function limitsByIssue(records: readonly Qualification[]): Map<number | undefine
 const sourceList = (limit: Limit, kind: 'material' | 'immaterial') =>
   [...limit.sources]
     .flatMap(([title, families]) => {
-      const counted = families[kind].difference(
-        kind === 'material' ? new Set<string>() : families.material,
+      const counted = [...families[kind]].filter(
+        (id) => kind === 'material' || !families.material.has(id),
       );
-      return counted.size === 0 ? [] : [`${title} (${counted.size})`];
+      return counted.length === 0 ? [] : [`${title} (${counted.length})`];
     })
     .join('<br>');
 
