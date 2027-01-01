@@ -257,6 +257,21 @@ describe('qualificationProblems', () => {
       { feature: 'future', cases: cites('other') },
       'LOSSLESS for future, which the specification does not define',
     ],
+    [
+      'a material limitation that no issue tracks',
+      {
+        outcome: 'UNSUPPORTED',
+        feature: 'future',
+        cases: [],
+        limitations: [{ ...limitation('SPECIFICATION'), issues: [] }],
+      },
+      'a limitation of a material mechanism names no issue',
+    ],
+    [
+      'a missing feature that the specification now defines',
+      { outcome: 'UNSUPPORTED', cases: [], limitations: [limitation('SPECIFICATION')] },
+      'the specification now defines known: assess the mechanism again',
+    ],
   ])('refuses %s', (_name, change, problem) => {
     const refused = record([family([mechanism(change)], { decision: 'NO_GO' })]);
     expect(qualificationProblems(refused, context)).toEqual([
@@ -358,6 +373,7 @@ describe('go/no-go gate', () => {
       ],
     });
   const unsupported = mechanism({
+    feature: 'future',
     outcome: 'UNSUPPORTED',
     limitations: [limitation('SPECIFICATION')],
     cases: [],

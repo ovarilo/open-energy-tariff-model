@@ -24,6 +24,7 @@ import {
   qualificationProblems,
   renderQualifications,
 } from './qualifications.ts';
+import { areaProblems, type CapabilityArea, renderRealOffers } from './real-offers.ts';
 import { referenceImplementation } from './reference.ts';
 import { loadManifest, runManifest } from './runner.ts';
 import { referenceConverters, referenceExporters, referenceRoundTrips } from './sources.ts';
@@ -31,7 +32,9 @@ import { referenceConverters, referenceExporters, referenceRoundTrips } from './
 export const MATRIX_JSON = 'docs/compatibility/matrix.json';
 export const MATRIX_MARKDOWN = 'docs/compatibility/matrix.md';
 export const QUALIFICATIONS_MARKDOWN = 'docs/compatibility/qualifications.md';
+export const REAL_OFFERS_MARKDOWN = 'docs/compatibility/real-offers.md';
 
+const CAPABILITY_AREAS = 'conformance/qualifications/capability-areas.json';
 const PIVOT_MANIFEST = `spec/conformance/${SPEC_VERSION}/manifest.json`;
 const CATALOG = `spec/conformance/${SPEC_VERSION}/features.json`;
 
@@ -118,7 +121,11 @@ export function generateMatrixFiles(root: string): MatrixFiles {
     ...input,
     inputSha256: (reference: CaseReference) => inputSha256(root, input.runs, reference),
   };
-  const problems = qualifications.flatMap((record) => qualificationProblems(record, context));
+  const areas = readJson(root, CAPABILITY_AREAS) as CapabilityArea[];
+  const problems = [
+    ...qualifications.flatMap((record) => qualificationProblems(record, context)),
+    ...areaProblems(areas, qualifications),
+  ];
   if (problems.length > 0) return { ok: false, problems };
   return {
     ok: true,
@@ -126,6 +133,7 @@ export function generateMatrixFiles(root: string): MatrixFiles {
       [MATRIX_JSON]: renderMatrixJson(result.matrix),
       [MATRIX_MARKDOWN]: renderMatrixMarkdown(result.matrix),
       [QUALIFICATIONS_MARKDOWN]: renderQualifications(qualifications),
+      [REAL_OFFERS_MARKDOWN]: renderRealOffers(areas, qualifications),
     },
   };
 }

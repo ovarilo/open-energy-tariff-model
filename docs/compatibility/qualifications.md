@@ -25,6 +25,7 @@ The columns answer separate questions, and none stands for another:
 | EDF market offers for households (Zen) | Lower price at weekends, with or without off-peak hours and a chosen weekday | PARTIAL | 3 of 9 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Two day types announced the day before (Flex option) | UNSUPPORTED | 2 of 8 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Price fixed for three years, single price or off-peak hours | UNSUPPORTED | 3 of 9 | none | UNVERIFIED | NO_GO |
+| French solar feed-in contract S21 (EDF OA) | Sale of the surplus of a solar installation up to 100 kWp | UNSUPPORTED | 0 of 5 | none | UNVERIFIED | NO_GO |
 | ENGIE offers for households | Off-peak discount for electric vehicle owners, indexed on the regulated tariff | UNSUPPORTED | 4 of 8 | none | UNVERIFIED | NO_GO |
 | ENGIE offers for households | Supply, network and obligation prices stated and revised apart | UNSUPPORTED | 0 of 6 | none | UNVERIFIED | NO_GO |
 | Mint Énergie offers for households | Price fixed for one or two years, conditional bill credits, automatic increase afterwards | UNSUPPORTED | 4 of 9 | none | UNVERIFIED | NO_GO |
@@ -35,9 +36,15 @@ The columns answer separate questions, and none stands for another:
 | MyElectricalData price scrapers | Three time bands | UNSUPPORTED | 0 of 7 | none | UNVERIFIED | NO_GO |
 | Octopus Energy France offers for households | Winter and summer prices, single price or off-peak hours, fixed for two years | UNSUPPORTED | 2 of 8 | none | UNVERIFIED | NO_GO |
 | Octopus Energy France offers for households | Peak and off-peak prices fixed for two years (Go) | UNSUPPORTED | 2 of 7 | none | UNVERIFIED | NO_GO |
+| Ontario regulated price plans | Three prices by hour, with hours that change between winter and summer | UNSUPPORTED | 6 of 8 | none | UNVERIFIED | NO_GO |
+| Ontario regulated price plans | Four prices by hour, the lowest one overnight | UNSUPPORTED | 5 of 7 | none | UNVERIFIED | NO_GO |
+| Ontario regulated price plans | Two prices by monthly consumption | UNSUPPORTED | 3 of 6 | none | UNVERIFIED | NO_GO |
 | TotalEnergies offers for households | Price fixed for three years, single price or off-peak hours | UNSUPPORTED | 3 of 8 | none | UNVERIFIED | NO_GO |
 | TotalEnergies offers for households | Price indexed on the regulated tariff, with a fixed difference per kWh | UNSUPPORTED | 3 of 8 | none | UNVERIFIED | NO_GO |
 | TotalEnergies offers for households | Three time bands for night charging | LOSSLESS | 1 of 6 | none | UNVERIFIED | NO_GO |
+| French network tariffs TURPE 7 (Enedis) | Homes and small businesses, low voltage up to 36 kVA | UNSUPPORTED | 0 of 9 | none | UNVERIFIED | NO_GO |
+| French network tariffs TURPE 7 (Enedis) | Businesses, low voltage above 36 kVA | UNSUPPORTED | 0 of 9 | none | UNVERIFIED | NO_GO |
+| French network tariffs TURPE 7 (Enedis) | Businesses, medium voltage (HTA) | UNSUPPORTED | 0 of 11 | none | UNVERIFIED | NO_GO |
 
 ## Boncourant weekly survey of French offers
 
@@ -405,6 +412,56 @@ Blockers:
 | `price-term`: Energy price excluding tax fixed for three years; the grid is for new subscriptions | yes | complete (fixed-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
 | `tax-pass-through`: The price excluding tax is guaranteed; a tax change reaches the customer at once | yes | complete (fixed-grid) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
 | `customer-surcharges`: Annual surcharge for customers who produce and inject, and for some without a communicating meter | yes | complete (fixed-grid) | A fixed charge can be written, but not the condition on the customer | UNSUPPORTED | No condition on the customer or the meter. (#138) | - | - | - | - |
+
+## French solar feed-in contract S21 (EDF OA)
+
+Assessed on 2027-01-01 (#195, #137).
+
+- Source: [EDF Obligation d’Achat](https://www.edf-oa.fr/), derived, PDF booklet; revision booklet updated in July 2026, retrieved on 2026-12-31
+- Access: Public download without an account; updated when the decree changes.
+- Provenance: The buyer explains the contract that the decree of 6 October 2021 and its amendments define. The CRE publishes the prices every quarter; neither was read.
+- Data licence: No licence stated in the document
+- Redistribution: UNVERIFIED as published, UNVERIFIED when adapted. Nothing read allows a catalogue to republish it. This record quotes no price.
+
+| Evidence | Kind | Document | Revision | SHA-256 | Retrieved |
+| --- | --- | --- | --- | --- | --- |
+| `booklet` | SECONDARY | [S21 purchase contract, producer booklet](https://www.edf-oa.fr/sites/oa/files/2026-07/Livret%20ProdS21V5_MAJ082026.pdf) | updated in July 2026; read as extracted text, no file hash | none | 2026-12-31 |
+
+### Sale of the surplus of a solar installation up to 100 kWp
+
+Suppliers: EDF OA. Decision: **NO_GO**. OETM prices consumed energy only. Nothing of this contract can be written until injected energy has a dimension.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 0 of 5
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: feed-in-price is UNSUPPORTED
+- semantics: feed-in-ceiling is UNSUPPORTED
+- semantics: indexed-price is UNSUPPORTED
+- semantics: price-by-request-date is UNSUPPORTED
+- semantics: price-term is UNSUPPORTED
+- evidence: feed-in-price: relies on secondary booklet
+- evidence: feed-in-price: the prices are published elsewhere, and the booklet does not say whether tax is included
+- evidence: feed-in-ceiling: relies on secondary booklet
+- evidence: feed-in-ceiling: the price above the ceiling depends on the date of the request, and the booklet states it in two places
+- evidence: indexed-price: relies on secondary booklet
+- evidence: indexed-price: the formula of the index is not given
+- evidence: price-by-request-date: relies on secondary booklet
+- evidence: price-term: relies on secondary booklet
+- evidence: no file hash for booklet
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `feed-in-price`: A price per kWh injected into the grid, paid to the producer | yes | incomplete (booklet) | Not carried: FEED_IN_ENERGY is a reserved dimension | UNSUPPORTED | No dimension for injected energy and no sign convention. (#137) | - | - | - | - |
+| `feed-in-ceiling`: A lower price, or none, once the yearly production passes a ceiling in hours at full power | yes | incomplete (booklet) | Not carried: the price depends on the energy already injected in the year (`tiered-pricing`) | UNSUPPORTED | No tier on injected energy. (#89, #137) | - | - | - | - |
+| `indexed-price`: The price follows an index, or a fixed yearly rate, on each anniversary of the contract | yes | incomplete (booklet) | Not carried: a version has calendar dates and absolute prices | UNSUPPORTED | No price relative to an earlier one, and no date relative to the contract. (#140, #21) | - | - | - | - |
+| `price-by-request-date`: The price of a contract depends on the quarter of the connection request and on the installed power | yes | incomplete (booklet) | One plan per quarter and power range; which one applies to a producer is not carried | UNSUPPORTED | No rule for who signed when. (#138) | - | - | - | - |
+| `price-term`: Twenty years, less when the installation is finished late | yes | incomplete (booklet) | Not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract. (#21) | - | - | - | - |
+| `eligibility`: On a building in mainland France, without an earlier contract or support | no | incomplete (booklet) | Not carried | UNSUPPORTED | No applicability metadata. (#138) | - | - | - | - |
 
 ## ENGIE offers for households
 
@@ -812,7 +869,7 @@ Blockers:
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
 | `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
-| `referral-credit`: Credit for referring another customer, unlimited | no | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Not carried | UNSUPPORTED | No credit outside energy and subscription. | - | - | - | - |
+| `referral-credit`: Credit for referring another customer, unlimited | no | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Not carried | UNSUPPORTED | No credit outside energy and subscription. (#208) | - | - | - | - |
 
 ### Peak and off-peak prices fixed for two years (Go)
 
@@ -844,7 +901,114 @@ Blockers:
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (go-grid) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews | yes | complete (go-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
 | `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (go-grid) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
-| `referral-credit`: Credit for referring another customer, unlimited | no | complete (go-grid) | Not carried | UNSUPPORTED | No credit outside energy and subscription. | - | - | - | - |
+| `referral-credit`: Credit for referring another customer, unlimited | no | complete (go-grid) | Not carried | UNSUPPORTED | No credit outside energy and subscription. (#208) | - | - | - | - |
+
+## Ontario regulated price plans
+
+Assessed on 2027-01-01 (#195, #89).
+
+- Source: [Ontario Energy Board](https://www.oeb.ca/consumer-information-and-protection/electricity-rates), primary, Web pages and PDF; revision prices in force from 2026-11-01, retrieved on 2026-12-31
+- Access: Public pages without an account; prices change once a year.
+- Provenance: The regulator sets these prices for every utility of the province.
+- Data licence: No licence stated in the pages read
+- Redistribution: UNVERIFIED as published, UNVERIFIED when adapted. The terms of use of the site were not read. This record quotes no price.
+
+| Evidence | Kind | Document | Revision | SHA-256 | Retrieved |
+| --- | --- | --- | --- | --- | --- |
+| `prices` | PRIMARY | [Electricity rates](https://www.oeb.ca/consumer-information-and-protection/electricity-rates) | prices from 2026-11-01; web page, no file hash | none | 2026-12-31 |
+| `holidays` | PRIMARY | [Holiday schedule, Time-of-Use and Ultra-Low Overnight](https://www.oeb.ca/node/672) | 2026 and 2027 dates; web page, no file hash | none | 2026-12-31 |
+| `backgrounder` | PRIMARY | [Regulated Price Plan backgrounder](https://www.oeb.ca/sites/default/files/rpp-backgrounder-20251017.pdf) | 2025-10-17; read as extracted text, no file hash | none | 2027-01-01 |
+| `supply-code` | PRIMARY | [Standard Supply Service Code](https://www.oeb.ca/sites/default/files/uploads/documents/regulatorycodes/2022-12/Standard-Supply-Service-Code-SSSC-20230101.pdf) | version of 2023-01-01; read as extracted text, no file hash | none | 2027-01-01 |
+
+### Three prices by hour, with hours that change between winter and summer
+
+Suppliers: Ontario Energy Board. Decision: **NO_GO**. Hours, seasons, weekends and holidays resolve. The plan is only the energy line of the bill, and the rebate is not carried.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 6 of 8
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: price-owner is UNSUPPORTED
+- semantics: bill-rebate is UNSUPPORTED
+- evidence: bill-rebate: the percentage read is that of November 2025, not of the current prices
+- evidence: tax-basis: the pages read do not say whether tax is included
+- evidence: no file hash for prices, holidays, backgrounder
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `recurring-seasons`: The mid-peak and on-peak hours of weekdays swap on 1 May and 1 November | yes | complete (prices) | One element per price and season, with a yearly period (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
+| `time-of-day-prices`: Three prices by hour on weekdays, the same hours for everyone | yes | complete (prices) | timeWindows conditions (`time-windows`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/two-day-types-two-peak-windows` |
+| `weekend-prices`: The lowest price all weekend | yes | complete (prices) | daysOfWeek conditions (`day-of-week-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/days-of-week-weekday-weekend` |
+| `public-holidays`: The lowest price on ten holidays; one that falls on a weekend moves to the next weekday | yes | complete (prices, holidays) | publicHoliday conditions with a calendar of the dates the OEB publishes, moved days included (`public-holiday-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/public-holidays-weekday-holiday`, `resolution/public-holidays-on-a-weekend` |
+| `price-owner`: The energy line only: delivery has its own rates | yes | complete (prices, backgrounder) | Not carried: no member says that the plan covers the energy alone | UNSUPPORTED | No price scope and no composition with the network plan. (#133) | - | - | - | - |
+| `bill-rebate`: A provincial rebate, a percentage taken off the bill before tax | yes | incomplete (backgrounder) | Not carried: it applies to the whole bill | UNSUPPORTED | No price relative to other prices. (#140) | - | - | - | - |
+| `dated-versions`: Prices set once a year, on 1 November | yes | complete (prices) | One version per year (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
+| `tax-basis`: Whether the prices include the sales tax | yes | incomplete (prices) | priceBasis, once the source states it | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
+| `eligibility`: For homes, small businesses and farms that buy from their utility; each picks one of the three plans | no | complete (prices, backgrounder) | Not carried | UNSUPPORTED | No applicability metadata. (#138) | - | - | - | - |
+
+### Four prices by hour, the lowest one overnight
+
+Suppliers: Ontario Energy Board. Decision: **NO_GO**. Hours, weekends and holidays resolve. The plan is only the energy line of the bill, and the rebate is not carried.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 5 of 7
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: price-owner is UNSUPPORTED
+- semantics: bill-rebate is UNSUPPORTED
+- evidence: bill-rebate: the percentage read is that of November 2025, not of the current prices
+- evidence: tax-basis: the pages read do not say whether tax is included
+- evidence: no file hash for prices, holidays, backgrounder
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `time-of-day-prices`: Four prices by hour, the same hours all year | yes | complete (prices) | timeWindows conditions (`time-windows`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/two-day-types-two-peak-windows` |
+| `weekend-prices`: A weekend price by day, and the overnight price every night | yes | complete (prices) | daysOfWeek and timeWindows conditions together (`day-of-week-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/days-of-week-weekday-weekend` |
+| `public-holidays`: The weekend price on ten holidays; one that falls on a weekend moves to the next weekday | yes | complete (prices, holidays) | publicHoliday conditions with a calendar of the dates the OEB publishes, moved days included (`public-holiday-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/public-holidays-weekday-holiday`, `resolution/public-holidays-on-a-weekend` |
+| `price-owner`: The energy line only: delivery has its own rates | yes | complete (prices, backgrounder) | Not carried: no member says that the plan covers the energy alone | UNSUPPORTED | No price scope and no composition with the network plan. (#133) | - | - | - | - |
+| `bill-rebate`: A provincial rebate, a percentage taken off the bill before tax | yes | incomplete (backgrounder) | Not carried: it applies to the whole bill | UNSUPPORTED | No price relative to other prices. (#140) | - | - | - | - |
+| `dated-versions`: Prices set once a year, on 1 November | yes | complete (prices) | One version per year (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
+| `tax-basis`: Whether the prices include the sales tax | yes | incomplete (prices) | priceBasis, once the source states it | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
+| `eligibility`: For homes, small businesses and farms that buy from their utility; each picks one of the three plans | no | complete (prices, backgrounder) | Not carried | UNSUPPORTED | No applicability metadata. (#138) | - | - | - | - |
+
+### Two prices by monthly consumption
+
+Suppliers: Ontario Energy Board. Decision: **NO_GO**. The tiers are the whole offer and OETM does not carry them.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 3 of 6
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: consumption-tiers is UNSUPPORTED
+- semantics: tier-thresholds is UNSUPPORTED
+- semantics: price-owner is UNSUPPORTED
+- semantics: bill-rebate is UNSUPPORTED
+- evidence: tier-thresholds: how a bill that does not cover one month is split is left to an estimate by the utility
+- evidence: bill-rebate: the percentage read is that of November 2025, not of the current prices
+- evidence: tax-basis: the pages read do not say whether tax is included
+- evidence: no file hash for prices, backgrounder, supply-code
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `consumption-tiers`: A lower price up to a monthly consumption and a higher one above it | yes | complete (prices, supply-code) | Not carried: the price of a kWh depends on those already used in the month (`tiered-pricing`) | UNSUPPORTED | No price that depends on consumption over a period. (#89) | - | - | - | - |
+| `tier-thresholds`: A threshold for homes that changes with the season, one for small businesses, multiplied by the number of units behind a shared meter | yes | incomplete (prices, supply-code) | Not carried (`tiered-pricing`) | UNSUPPORTED | No tier threshold, by season or customer. (#89, #138) | - | - | - | - |
+| `price-owner`: The energy line only: delivery has its own rates | yes | complete (prices, backgrounder) | Not carried: no member says that the plan covers the energy alone | UNSUPPORTED | No price scope and no composition with the network plan. (#133) | - | - | - | - |
+| `bill-rebate`: A provincial rebate, a percentage taken off the bill before tax | yes | incomplete (backgrounder) | Not carried: it applies to the whole bill | UNSUPPORTED | No price relative to other prices. (#140) | - | - | - | - |
+| `dated-versions`: Prices set once a year, on 1 November | yes | complete (prices) | One version per year (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
+| `tax-basis`: Whether the prices include the sales tax | yes | incomplete (prices) | priceBasis, once the source states it | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
+| `eligibility`: For homes, small businesses and farms that buy from their utility; each picks one of the three plans | no | complete (prices, backgrounder) | Not carried | UNSUPPORTED | No applicability metadata. (#138) | - | - | - | - |
 
 ## TotalEnergies offers for households
 
@@ -955,3 +1119,160 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (charge-grid) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grid amounts include tax | yes | incomplete (charge-grid) | priceBasis TAX_INCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-revision`: Prices revised up to twice per calendar year, with one month of notice | yes | complete (charge-grid) | One version per published grid (`version-change`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
+
+## French network tariffs TURPE 7 (Enedis)
+
+Assessed on 2027-01-01 (#195, #204).
+
+- Source: [Enedis](https://www.enedis.fr/media/4717/download), derived, PDF brochure; revision grids in force from 2026-08-01, retrieved on 2026-12-31
+- Access: Public download without an account; a new edition with each yearly grid.
+- Provenance: The network operator restates the tariffs that the CRE sets (decisions 2025-78 and 2026-105), which were not read.
+- Data licence: No licence stated in the document, which carries an Enedis copyright notice
+- Redistribution: UNVERIFIED as published, UNVERIFIED when adapted. Nothing read allows a catalogue to republish the grids. This record quotes no price.
+
+| Evidence | Kind | Document | Revision | SHA-256 | Retrieved |
+| --- | --- | --- | --- | --- | --- |
+| `brochure` | SECONDARY | [TURPE 7 HTA-BT, tariff brochure](https://www.enedis.fr/media/4717/download) | grids from 2026-08-01; read as extracted text, no file hash | none | 2026-12-31 |
+
+### Homes and small businesses, low voltage up to 36 kVA
+
+Suppliers: Enedis. Decision: **NO_GO**. The energy prices resolve. The price per kVA has to be multiplied beforehand, and nothing says that the plan is the network part of a bill.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 0 of 9
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: power-price is PARTIAL
+- semantics: customer-surcharges is UNSUPPORTED
+- semantics: price-owner is UNSUPPORTED
+- evidence: recurring-seasons: relies on secondary brochure
+- evidence: recurring-seasons: the document gives the months as the current choice, inside a wider rule
+- evidence: season-and-off-peak: relies on secondary brochure
+- evidence: season-and-off-peak: read as extracted text, so the tables and formulas are not checked
+- evidence: off-peak-hours: relies on secondary brochure
+- evidence: off-peak-hours: whether the hours differ between seasons is not stated; the contract document has one list for the year
+- evidence: power-price: relies on secondary brochure
+- evidence: power-price: read as extracted text, so the tables and formulas are not checked
+- evidence: fixed-charges: relies on secondary brochure
+- evidence: fixed-charges: read as extracted text, so the tables and formulas are not checked
+- evidence: customer-surcharges: relies on secondary brochure
+- evidence: price-owner: relies on secondary brochure
+- evidence: dated-versions: relies on secondary brochure
+- evidence: tax-basis: relies on secondary brochure
+- evidence: no file hash for brochure
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `recurring-seasons`: Two seasons a year, the high one from November to March | yes | incomplete (brochure) | One element per season, with a yearly period from 11-01 to 04-01 (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
+| `season-and-off-peak`: Four energy prices: peak and off-peak hours of each season | yes | incomplete (brochure) | Contract time bands in the element of each season (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-before-contract-time-band`, `resolution/peak-off-peak` |
+| `off-peak-hours`: Off-peak hours set locally by the network operator | yes | incomplete (brochure) | Off-peak windows of the contract document (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
+| `power-price`: A yearly price per kVA of subscribed power | yes | incomplete (brochure) | One plan per power, with the price already multiplied; the price per kVA itself is lost (`subscribed-power`) | PARTIAL | No price per unit of subscribed power. (#88) | - | - | - | `resolution/subscription-at-another-power` |
+| `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | incomplete (brochure) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
+| `customer-surcharges`: An extra charge for a meter that does not communicate, higher when its reading is old | yes | incomplete (brochure) | Not carried | UNSUPPORTED | No condition on the customer or the meter. (#138) | - | - | - | - |
+| `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | incomplete (brochure) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
+| `dated-versions`: One grid per year, in force from 1 August, set by a decision of the regulator | yes | incomplete (brochure) | One version per grid (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
+| `tax-basis`: Amounts exclude tax | yes | incomplete (brochure) | priceBasis TAX_EXCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
+| `tax-breakdown`: A contribution on the fixed part, an excise duty and VAT are added to the network price | no | incomplete (brochure) | Not carried; the plan states that its prices exclude tax (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+
+### Businesses, low voltage above 36 kVA
+
+Suppliers: Enedis. Decision: **NO_GO**. The energy prices resolve. The subscribed powers per time class and the exceedance charge are not carried.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 0 of 9
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: power-per-time-class is UNSUPPORTED
+- semantics: power-exceedance is UNSUPPORTED
+- semantics: price-owner is UNSUPPORTED
+- evidence: recurring-seasons: relies on secondary brochure
+- evidence: recurring-seasons: the document gives the months as the current choice, inside a wider rule
+- evidence: season-and-off-peak: relies on secondary brochure
+- evidence: season-and-off-peak: read as extracted text, so the tables and formulas are not checked
+- evidence: off-peak-hours: relies on secondary brochure
+- evidence: off-peak-hours: whether the hours differ between seasons is not stated; the contract document has one list for the year
+- evidence: power-per-time-class: relies on secondary brochure
+- evidence: power-per-time-class: read as extracted text, so the tables and formulas are not checked
+- evidence: power-exceedance: relies on secondary brochure
+- evidence: power-exceedance: read as extracted text, so the tables and formulas are not checked
+- evidence: fixed-charges: relies on secondary brochure
+- evidence: fixed-charges: read as extracted text, so the tables and formulas are not checked
+- evidence: price-owner: relies on secondary brochure
+- evidence: dated-versions: relies on secondary brochure
+- evidence: tax-basis: relies on secondary brochure
+- evidence: no file hash for brochure
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `recurring-seasons`: Two seasons a year, the high one from November to March | yes | incomplete (brochure) | One element per season, with a yearly period from 11-01 to 04-01 (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
+| `season-and-off-peak`: Four energy prices: peak and off-peak hours of each season | yes | incomplete (brochure) | Contract time bands in the element of each season (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-before-contract-time-band`, `resolution/peak-off-peak` |
+| `off-peak-hours`: Off-peak hours set locally by the network operator | yes | incomplete (brochure) | Off-peak windows of the contract document (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
+| `power-per-time-class`: A subscribed power for each of the four time classes, in kVA, never lower in the next class; each step has its own yearly price | yes | incomplete (brochure) | Not carried: a contract has one subscribed power, and no price is per unit of power (`demand-charges`) | UNSUPPORTED | No price per unit of power and no power per time class. (#88) | - | - | - | - |
+| `power-exceedance`: A charge per hour spent above the subscribed power, for each time class and month | yes | incomplete (brochure) | Not carried: it depends on measured power (`demand-charges`) | UNSUPPORTED | No charge on measured power. (#88) | - | - | - | - |
+| `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | incomplete (brochure) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
+| `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | incomplete (brochure) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
+| `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | incomplete (brochure) | Not carried; nobody pays it today | UNSUPPORTED | No dimension for injected energy. (#137) | - | - | - | - |
+| `dated-versions`: One grid per year, in force from 1 August, set by a decision of the regulator | yes | incomplete (brochure) | One version per grid (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
+| `tax-basis`: Amounts exclude tax | yes | incomplete (brochure) | priceBasis TAX_EXCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
+| `tax-breakdown`: A contribution on the fixed part, an excise duty and VAT are added to the network price | no | incomplete (brochure) | Not carried; the plan states that its prices exclude tax (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
+
+### Businesses, medium voltage (HTA)
+
+Suppliers: Enedis. Decision: **NO_GO**. The energy prices and the announced peak days resolve. Powers per time class, exceedance and reactive energy are not carried.
+
+- What OETM can carry: **UNSUPPORTED**
+- Mechanisms with complete primary evidence: 0 of 11
+- Tested import of this source: none
+
+Blockers:
+
+- semantics: local-peak-hours is PARTIAL
+- semantics: power-per-time-class is UNSUPPORTED
+- semantics: power-exceedance is UNSUPPORTED
+- semantics: reactive-energy is UNSUPPORTED
+- semantics: price-owner is UNSUPPORTED
+- evidence: recurring-seasons: relies on secondary brochure
+- evidence: recurring-seasons: the document gives the months as the current choice, inside a wider rule
+- evidence: peak-and-season-prices: relies on secondary brochure
+- evidence: peak-and-season-prices: read as extracted text, so the tables and formulas are not checked
+- evidence: local-peak-hours: relies on secondary brochure
+- evidence: day-types: relies on secondary brochure
+- evidence: day-types: no machine-readable source of the days is named
+- evidence: power-per-time-class: relies on secondary brochure
+- evidence: power-per-time-class: read as extracted text, so the tables and formulas are not checked
+- evidence: power-exceedance: relies on secondary brochure
+- evidence: power-exceedance: read as extracted text, so the tables and formulas are not checked
+- evidence: reactive-energy: relies on secondary brochure
+- evidence: reactive-energy: read as extracted text, so the tables and formulas are not checked
+- evidence: fixed-charges: relies on secondary brochure
+- evidence: fixed-charges: read as extracted text, so the tables and formulas are not checked
+- evidence: price-owner: relies on secondary brochure
+- evidence: dated-versions: relies on secondary brochure
+- evidence: tax-basis: relies on secondary brochure
+- evidence: no file hash for brochure
+- import: no tested import of this source
+- rights: redistribution of adapted data is unverified
+
+| Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `recurring-seasons`: Two seasons a year, the high one from November to March, and fixed peak hours from December to February | yes | incomplete (brochure) | One element per season, with a yearly period from 11-01 to 04-01 (`yearly-period-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-into-winter`, `resolution/yearly-periods-next-year` |
+| `peak-and-season-prices`: Five energy prices: peak hours, then peak and off-peak hours of each season | yes | incomplete (brochure) | One element per class, with yearly periods, days of the week and time windows (`first-match-composition`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/fixed-window-before-contract-bands` |
+| `local-peak-hours`: Two hours in the morning and two in the evening, except on Sundays, chosen locally by the network operator | yes | incomplete (brochure) | Time windows of the plan, one plan per choice of hours; the contract cannot carry them (`time-windows`) | PARTIAL | The contract names off-peak windows only, no other band. (#20) | - | - | - | `resolution/fixed-window-before-contract-bands` |
+| `day-types`: Option with mobile peak hours: up to 22 days a year, announced by RTE the day before | yes | incomplete (brochure) | Calendar observations with one value per day type (`calendar-value-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/two-day-types-two-peak-windows` |
+| `power-per-time-class`: A subscribed power for each of the five time classes, in kW, never lower in the next class; each step has its own yearly price | yes | incomplete (brochure) | Not carried: a contract has one subscribed power, and no price is per unit of power (`demand-charges`) | UNSUPPORTED | No price per unit of power and no power per time class. (#88) | - | - | - | - |
+| `power-exceedance`: A charge on the power drawn above the subscribed one, measured every ten minutes | yes | incomplete (brochure) | Not carried: it depends on measured power (`demand-charges`) | UNSUPPORTED | No charge on measured power. (#88) | - | - | - | - |
+| `reactive-energy`: A charge on reactive energy above a share of the active energy, in some hours and seasons | yes | incomplete (brochure) | Not carried: REACTIVE_ENERGY is a reserved dimension | UNSUPPORTED | No dimension for reactive energy. (#230) | - | - | - | - |
+| `fixed-charges`: Management and metering charges, in euros per year and per connection point | yes | incomplete (brochure) | SUBSCRIPTION components, period YEAR (`subscription-periods`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscriptions-across-version-change` |
+| `price-owner`: The network price only: the supplier's price and the taxes come on top | yes | incomplete (brochure) | Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it | UNSUPPORTED | No price scope and no composition of a supplier's plan with a network plan. (#133) | - | - | - | - |
+| `injection-charge`: A network charge per kWh injected, set at zero in this grid | no | incomplete (brochure) | Not carried; nobody pays it today | UNSUPPORTED | No dimension for injected energy. (#137) | - | - | - | - |
+| `dated-versions`: One grid per year, in force from 1 August, set by a decision of the regulator | yes | incomplete (brochure) | One version per grid (`effective-dates`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/yearly-periods-next-year` |
+| `tax-basis`: Amounts exclude tax | yes | incomplete (brochure) | priceBasis TAX_EXCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
+| `tax-breakdown`: A contribution on the fixed part, an excise duty and VAT are added to the network price | no | incomplete (brochure) | Not carried; the plan states that its prices exclude tax (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |

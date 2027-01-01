@@ -1,0 +1,156 @@
+{
+  "qualificationVersion": "1.0.0",
+  "specVersion": "0.1",
+  "assessedOn": "2027-01-01",
+  "id": "edf-oa-s21",
+  "title": "French solar feed-in contract S21 (EDF OA)",
+  "issues": [195, 137],
+  "source": {
+    "kind": "DERIVED",
+    "publisher": "EDF Obligation d’Achat",
+    "uri": "https://www.edf-oa.fr/",
+    "revision": "booklet updated in July 2026",
+    "retrievedOn": "2026-12-31",
+    "format": "PDF booklet",
+    "access": "Public download without an account; updated when the decree changes.",
+    "provenance": "The buyer explains the contract that the decree of 6 October 2021 and its amendments define. The CRE publishes the prices every quarter; neither was read."
+  },
+  "rights": {
+    "dataLicence": "No licence stated in the document",
+    "redistribution": {
+      "unmodified": "UNVERIFIED",
+      "adapted": "UNVERIFIED"
+    },
+    "detail": "Nothing read allows a catalogue to republish it. This record quotes no price."
+  },
+  "evidence": [
+    {
+      "id": "booklet",
+      "kind": "SECONDARY",
+      "title": "S21 purchase contract, producer booklet",
+      "uri": "https://www.edf-oa.fr/sites/oa/files/2026-07/Livret%20ProdS21V5_MAJ082026.pdf",
+      "revision": "updated in July 2026; read as extracted text, no file hash",
+      "retrievedOn": "2026-12-31"
+    }
+  ],
+  "families": [
+    {
+      "id": "surplus",
+      "title": "Sale of the surplus of a solar installation up to 100 kWp",
+      "suppliers": ["EDF OA"],
+      "mechanisms": [
+        {
+          "id": "feed-in-price",
+          "description": "A price per kWh injected into the grid, paid to the producer",
+          "material": true,
+          "evidence": ["booklet"],
+          "evidenceGaps": [
+            "the prices are published elsewhere, and the booklet does not say whether tax is included"
+          ],
+          "mapping": "Not carried: FEED_IN_ENERGY is a reserved dimension",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No dimension for injected energy and no sign convention.",
+              "issues": [137]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "feed-in-ceiling",
+          "description": "A lower price, or none, once the yearly production passes a ceiling in hours at full power",
+          "material": true,
+          "evidence": ["booklet"],
+          "evidenceGaps": [
+            "the price above the ceiling depends on the date of the request, and the booklet states it in two places"
+          ],
+          "feature": "tiered-pricing",
+          "mapping": "Not carried: the price depends on the energy already injected in the year",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No tier on injected energy.",
+              "issues": [89, 137]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "indexed-price",
+          "description": "The price follows an index, or a fixed yearly rate, on each anniversary of the contract",
+          "material": true,
+          "evidence": ["booklet"],
+          "evidenceGaps": ["the formula of the index is not given"],
+          "mapping": "Not carried: a version has calendar dates and absolute prices",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No price relative to an earlier one, and no date relative to the contract.",
+              "issues": [140, 21]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "price-by-request-date",
+          "description": "The price of a contract depends on the quarter of the connection request and on the installed power",
+          "material": true,
+          "evidence": ["booklet"],
+          "evidenceGaps": [],
+          "mapping": "One plan per quarter and power range; which one applies to a producer is not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No rule for who signed when.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "price-term",
+          "description": "Twenty years, less when the installation is finished late",
+          "material": true,
+          "evidence": ["booklet"],
+          "evidenceGaps": [],
+          "feature": "contract-segments",
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No date relative to the contract.",
+              "issues": [21]
+            }
+          ],
+          "cases": []
+        },
+        {
+          "id": "eligibility",
+          "description": "On a building in mainland France, without an earlier contract or support",
+          "material": false,
+          "evidence": ["booklet"],
+          "evidenceGaps": [],
+          "mapping": "Not carried",
+          "outcome": "UNSUPPORTED",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "No applicability metadata.",
+              "issues": [138]
+            }
+          ],
+          "cases": []
+        }
+      ],
+      "importCases": [],
+      "decision": "NO_GO",
+      "rationale": "OETM prices consumed energy only. Nothing of this contract can be written until injected energy has a dimension."
+    }
+  ]
+}

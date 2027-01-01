@@ -72,6 +72,13 @@
   `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
   §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys
   v2 importer states `PRO_RATA` ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
+- Show what OETM carries of real offers, and what it does not, in one generated
+  [matrix](docs/compatibility/real-offers.md): 29 offer families of 11 sources against the
+  capabilities of the model, each limit with its issue. Three new qualification records bring the
+  cases the French offers lacked: network tariffs with prices per unit of power (TURPE 7), prices by
+  monthly consumption (Ontario) and injected energy (S21). A record now fails the checks when a
+  limit that changes a price names no issue, or when the specification has since defined the missing
+  feature ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
 - Compare the market offers of five French suppliers, and the Boncourant and MyElectricalData
   datasets, with what OETM carries: seven qualification records, five conformance cases and a
   [coverage table](docs/research/french-retail-offers.md). No offer family qualifies yet

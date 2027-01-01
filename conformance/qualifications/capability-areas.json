@@ -1,0 +1,106 @@
+[
+  {
+    "id": "energy-prices",
+    "title": "Energy prices and hours",
+    "mechanisms": [
+      "energy-price",
+      "energy-prices",
+      "flat-energy-price",
+      "peak-off-peak-prices",
+      "off-peak-hours",
+      "off-peak-discount",
+      "three-bands",
+      "other-bands",
+      "peak-windows",
+      "time-of-day-prices",
+      "peak-and-season-prices",
+      "local-peak-hours",
+      "price-components"
+    ]
+  },
+  {
+    "id": "days-and-seasons",
+    "title": "Weekends, holidays and seasons",
+    "mechanisms": [
+      "weekend-prices",
+      "weekend-and-off-peak",
+      "public-holidays",
+      "recurring-seasons",
+      "season-and-off-peak",
+      "seasonal-network-price"
+    ]
+  },
+  {
+    "id": "announced-days",
+    "title": "Days announced in advance",
+    "mechanisms": [
+      "day-colours",
+      "tariff-day",
+      "unknown-colour",
+      "season-day-counts",
+      "day-types",
+      "day-type-source"
+    ]
+  },
+  {
+    "id": "fixed-charges",
+    "title": "Fixed charges by subscribed power",
+    "mechanisms": ["subscription", "fixed-charges", "contracted-power"]
+  },
+  {
+    "id": "power-charges",
+    "title": "Prices per unit of power, and reactive energy",
+    "mechanisms": ["power-price", "power-per-time-class", "power-exceedance", "reactive-energy"]
+  },
+  {
+    "id": "consumption-tiers",
+    "title": "Consumption tiers",
+    "mechanisms": ["consumption-tiers", "tier-thresholds"]
+  },
+  {
+    "id": "feed-in",
+    "title": "Injected energy",
+    "mechanisms": ["feed-in-price", "feed-in-ceiling", "injection-charge"]
+  },
+  {
+    "id": "price-scope",
+    "title": "Supplier and network parts",
+    "mechanisms": ["price-owner"]
+  },
+  {
+    "id": "taxes",
+    "title": "Taxes",
+    "mechanisms": ["tax-basis", "tax-breakdown", "tax-pass-through"]
+  },
+  {
+    "id": "relative-prices",
+    "title": "Prices that follow another price",
+    "mechanisms": ["price-type", "indexed-price", "dynamic-price", "bill-rebate"]
+  },
+  {
+    "id": "credits",
+    "title": "Credits and rewards",
+    "mechanisms": ["conditional-credits", "bonus-days", "referral-credit"]
+  },
+  {
+    "id": "eligibility",
+    "title": "Conditions and eligibility",
+    "mechanisms": [
+      "eligibility",
+      "conditions",
+      "customer-surcharges",
+      "price-revision",
+      "price-by-request-date"
+    ]
+  },
+  {
+    "id": "dates-and-terms",
+    "title": "Dates, contract term and choices",
+    "mechanisms": ["validity", "dated-versions", "price-term", "chosen-weekday"]
+  },
+  {
+    "id": "identity",
+    "title": "Source of each price",
+    "mechanisms": ["offer-identity"]
+  }
+]

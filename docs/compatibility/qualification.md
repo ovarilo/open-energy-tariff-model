@@ -4,7 +4,8 @@ A qualification record answers one question about a tariff source: can OETM
 carry the offers it publishes, and may a catalogue republish them? The records
 live in `conformance/qualifications/<source>/qualification.json`, their format
 is [`qualification.schema.json`](../../spec/conformance/qualification.schema.json),
-and [`qualifications.md`](qualifications.md) is generated from them.
+and [`qualifications.md`](qualifications.md) is generated from them, with
+[`real-offers.md`](real-offers.md), the summary by capability.
 
 A record is not a tariff catalogue: it describes mechanisms and quotes no
 price. It is not a second capability declaration either. What a component
@@ -109,6 +110,10 @@ report, and fails when:
 - a case did not pass, or does not cite the feature of the mechanism;
 - a `LOSSLESS` or `PARTIAL` mechanism has no case that demonstrates it;
 - the outcome and the limitations contradict each other;
+- a `SPECIFICATION` or `RESOLVER` limitation of a material mechanism names no issue;
+- a mechanism is `UNSUPPORTED` because the specification lacks its feature, and
+  the feature catalog now says `SPECIFIED`: the pull request that specifies a
+  feature assesses the records that wait for it;
 - an import case is not a passing conversion without loss, or its manifest is
   not the import of this source (`scope.source` is the record's id);
 - an import case reads anything but the pinned document: the hash of its input
@@ -132,5 +137,8 @@ the schema, and the drift test fails while the report is out of date.
    except in the pinned file of an import case whose redistribution is granted.
 4. Link the open issue of each gap, or open one when the gap is demonstrated
    and not tracked.
-5. Copy [the CRE record](../../conformance/qualifications/cre-trve/qualification.json)
+5. Use the id of an existing mechanism when it is the same one. Add a new id to an
+   area of
+   [`capability-areas.json`](../../conformance/qualifications/capability-areas.json).
+6. Copy [the CRE record](../../conformance/qualifications/cre-trve/qualification.json)
    as a starting point, regenerate the report and commit both.

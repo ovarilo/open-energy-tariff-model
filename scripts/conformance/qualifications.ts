@@ -97,14 +97,17 @@ export interface QualificationContext {
   readonly inputSha256: (reference: CaseReference) => string | undefined;
 }
 
-const RANK: Readonly<Record<QualificationOutcome, number>> = {
+export const RANK: Readonly<Record<QualificationOutcome, number>> = {
   LOSSLESS: 0,
   PARTIAL: 1,
   UNSUPPORTED: 2,
 };
 
 /** The layers that decide what an OETM document and its resolution can carry. */
-const BLOCKING_LAYERS: ReadonlySet<Limitation['layer']> = new Set(['SPECIFICATION', 'RESOLVER']);
+export const BLOCKING_LAYERS: ReadonlySet<Limitation['layer']> = new Set([
+  'SPECIFICATION',
+  'RESOLVER',
+]);
 
 /** The capability status whose evidence rule a positive outcome borrows. */
 const CLAIM_OF: Readonly<Partial<Record<QualificationOutcome, CapabilityStatus>>> = {
@@ -172,7 +175,7 @@ export function familyBlockers(record: Qualification, family: OfferFamily): stri
   ];
 }
 
-const duplicates = (ids: readonly string[]) => [
+export const duplicates = (ids: readonly string[]) => [
   ...new Set(ids.filter((id, i) => ids.indexOf(id) !== i)),
 ];
 
@@ -240,11 +243,21 @@ function mechanismProblems(
   if (m.outcome !== 'LOSSLESS' && blocking.length === 0)
     problems.push(`${m.outcome} without a SPECIFICATION or RESOLVER limitation`);
 
+  if (m.material && blocking.some((l) => l.issues.length === 0))
+    problems.push('a limitation of a material mechanism names no issue');
+
   const entry = context.catalog.find((f) => f.id === m.feature);
   if (m.feature !== undefined && entry === undefined)
     problems.push(`feature ${m.feature} is not in the feature catalog`);
   if (entry?.specStatus === 'NOT_SPECIFIED' && m.outcome === 'LOSSLESS')
     problems.push(`LOSSLESS for ${entry.id}, which the specification does not define`);
+  // The specification caught up with the record, whose limitation is out of date.
+  if (
+    entry?.specStatus === 'SPECIFIED' &&
+    m.outcome === 'UNSUPPORTED' &&
+    blocking.some((l) => l.layer === 'SPECIFICATION')
+  )
+    problems.push(`the specification now defines ${entry.id}: assess the mechanism again`);
 
   const claim = CLAIM_OF[m.outcome];
   if (claim !== undefined && m.cases.length === 0)
@@ -299,7 +312,7 @@ export function qualificationProblems(
 }
 
 const cell = (text: string) => text.replaceAll('|', '\\|');
-const row = (cells: readonly string[]) => `| ${cells.map(cell).join(' | ')} |`;
+export const row = (cells: readonly string[]) => `| ${cells.map(cell).join(' | ')} |`;
 const issueList = (issues: readonly number[]) => issues.map((i) => `#${i}`).join(', ');
 const layer = (m: Mechanism, name: Limitation['layer']) =>
   m.limitations

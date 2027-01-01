@@ -275,7 +275,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No credit outside energy and subscription.",
-              "issues": []
+              "issues": [208]
             }
           ],
           "cases": []
@@ -465,7 +465,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No credit outside energy and subscription.",
-              "issues": []
+              "issues": [208]
             }
           ],
           "cases": []
