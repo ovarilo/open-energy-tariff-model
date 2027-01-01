@@ -246,6 +246,7 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -440,6 +441,7 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -660,6 +662,7 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a plan states one basis, not the rates",
           "outcome": "UNSUPPORTED",
           "limitations": [

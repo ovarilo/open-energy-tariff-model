@@ -143,6 +143,8 @@ export function renderRealOffers(
     }).length;
   const whole = (outcome: QualificationOutcome) =>
     families.filter(({ family }) => familyOutcome(family) === outcome).length;
+  const decided = (decision: OfferFamily['decision']) =>
+    families.filter(({ family }) => family.decision === decision).length;
   const limits = [...limitsByIssue(sorted)].sort(
     ([a = Number.MAX_SAFE_INTEGER], [b = Number.MAX_SAFE_INTEGER]) => a - b,
   );
@@ -156,15 +158,29 @@ export function renderRealOffers(
     'that tracks it. [Source qualifications](qualifications.md) has the documents and the',
     'conformance cases behind every answer.',
     '',
-    '- **yes**: a plan carries it and the resolver applies it, shown by a synthetic case.',
+    '- **yes**: a plan represents it and the resolver handles it as the specification says, shown',
+    '  by a synthetic case. Some information is only reported, not evaluated.',
     '- **partly**: a part is lost, and the loss is known.',
     '- **no**: OETM cannot carry it.',
     '- An empty cell: the record of the offer has no such mechanism.',
     '- In brackets: it does not change the price a customer pays under this offer.',
     '',
+    'The sources were chosen for their mechanisms: the counts below are not shares of a market.',
+    '',
+    '## Coverage is not qualification',
+    '',
     '"Yes" is about the model. It does not say that the real offer was imported, nor that its',
-    'prices were checked. The sources were chosen for their mechanisms: the counts below are not',
-    'shares of a market.',
+    'prices were checked. The decision does: **GO** means that the family can be proposed to a',
+    'catalogue, which also takes complete primary evidence, a tested import and the right to',
+    'republish ([go or no-go](qualification.md#go-or-no-go)).',
+    '',
+    row(['Question', 'Answers, in offer families']),
+    separator(2),
+    row([
+      'Does the model carry the whole offer?',
+      `${whole('LOSSLESS')} yes, ${whole('PARTIAL')} partly, ${whole('UNSUPPORTED')} no`,
+    ]),
+    row(['Can it be proposed to a catalogue?', `${decided('GO')} GO, ${decided('NO_GO')} NO_GO`]),
     '',
     '## By capability',
     '',
@@ -172,11 +188,6 @@ export function renderRealOffers(
     '',
     row(['Capability', 'Yes', 'Partly', 'No', 'Issues']),
     separator(5),
-    row([
-      'The whole offer',
-      ...(['LOSSLESS', 'PARTIAL', 'UNSUPPORTED'] as const).map((o) => String(whole(o))),
-      '',
-    ]),
     ...areas.map((area) =>
       row([
         area.title,
@@ -187,14 +198,16 @@ export function renderRealOffers(
     '',
     '## By offer',
     '',
-    'The whole offer has the worst answer among the mechanisms that change its price.',
+    'The model column has the worst answer among the mechanisms that change the price. The',
+    'decision is the one of the qualification record.',
     '',
-    row(['Source', 'Offer family', 'Whole offer', ...areas.map((a) => a.title)]),
-    separator(areas.length + 3),
+    row(['Source', 'Offer family', 'Decision', 'Model, whole offer', ...areas.map((a) => a.title)]),
+    separator(areas.length + 4),
     ...families.map(({ record, family }) =>
       row([
         record.title,
         family.title,
+        family.decision,
         LABEL[familyOutcome(family)],
         ...areas.map((area) => resultCell(areaResult(area, family))),
       ]),

@@ -235,6 +235,7 @@
           "evidence": ["car-sheet"],
           "evidenceGaps": [],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -253,6 +254,7 @@
           "evidence": ["car-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -405,6 +407,7 @@
           "evidence": ["reference-sheet"],
           "evidenceGaps": ["the only sheet found dates from May 2023"],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [

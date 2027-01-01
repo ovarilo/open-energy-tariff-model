@@ -32,6 +32,8 @@ export interface Mechanism {
   readonly evidence: readonly string[];
   readonly evidenceGaps: readonly string[];
   readonly feature?: string;
+  /** The status of the feature when the mechanism was assessed. */
+  readonly featureStatus?: CatalogEntry['specStatus'];
   readonly mapping: string;
   readonly outcome: QualificationOutcome;
   readonly limitations: readonly Limitation[];
@@ -229,6 +231,26 @@ function importProblems(
   });
 }
 
+/**
+ * A mechanism the specification cannot carry states the status its feature had
+ * when it was assessed. A feature specified since then makes the assessment
+ * stale; one assessed as SPECIFIED leaves the mechanism out on purpose, and an
+ * issue tracks what remains.
+ */
+function staleAssessment(m: Mechanism, entry: CatalogEntry | undefined): string[] {
+  const missing = m.limitations.filter((l) => l.layer === 'SPECIFICATION');
+  if (entry === undefined || m.outcome !== 'UNSUPPORTED' || missing.length === 0) return [];
+  if (m.featureStatus === undefined)
+    return [`no featureStatus: state whether ${entry.id} was specified when it was assessed`];
+  if (m.featureStatus !== entry.specStatus)
+    return [
+      `assessed while ${entry.id} was ${m.featureStatus}, now ${entry.specStatus}: assess it again`,
+    ];
+  return entry.specStatus === 'SPECIFIED' && missing.some((l) => l.issues.length === 0)
+    ? [`no issue tracks what the specified ${entry.id} leaves out`]
+    : [];
+}
+
 function mechanismProblems(
   m: Mechanism,
   evidence: ReadonlySet<string>,
@@ -251,13 +273,7 @@ function mechanismProblems(
     problems.push(`feature ${m.feature} is not in the feature catalog`);
   if (entry?.specStatus === 'NOT_SPECIFIED' && m.outcome === 'LOSSLESS')
     problems.push(`LOSSLESS for ${entry.id}, which the specification does not define`);
-  // The specification caught up with the record, whose limitation is out of date.
-  if (
-    entry?.specStatus === 'SPECIFIED' &&
-    m.outcome === 'UNSUPPORTED' &&
-    blocking.some((l) => l.layer === 'SPECIFICATION')
-  )
-    problems.push(`the specification now defines ${entry.id}: assess the mechanism again`);
+  problems.push(...staleAssessment(m, entry));
 
   const claim = CLAIM_OF[m.outcome];
   if (claim !== undefined && m.cases.length === 0)

@@ -461,6 +461,7 @@
           "evidence": ["prices", "supply-code"],
           "evidenceGaps": [],
           "feature": "tiered-pricing",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: the price of a kWh depends on those already used in the month",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -481,6 +482,7 @@
             "how a bill that does not cover one month is split is left to an estimate by the utility"
           ],
           "feature": "tiered-pricing",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [

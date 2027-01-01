@@ -248,6 +248,7 @@
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
           "evidenceGaps": [],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -266,6 +267,7 @@
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
           "evidenceGaps": [],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -443,6 +445,7 @@
           "evidence": ["go-grid"],
           "evidenceGaps": [],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -461,6 +464,7 @@
           "evidence": ["go-grid"],
           "evidenceGaps": [],
           "feature": "tax-rates",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [

@@ -509,6 +509,7 @@
           "evidence": ["dataset-page"],
           "evidenceGaps": ["the index is not named"],
           "feature": "dynamic-price-indexes",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Not carried: a flag without the index",
           "outcome": "UNSUPPORTED",
           "limitations": [

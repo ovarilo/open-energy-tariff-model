@@ -84,23 +84,31 @@ describe('renderRealOffers', () => {
         mechanism('tier', 'UNSUPPORTED', [9, 7]),
         mechanism('tax', 'UNSUPPORTED', [8], false),
       ]),
-      family('b', [mechanism('price', 'LOSSLESS')]),
+      { ...family('b', [mechanism('price', 'LOSSLESS')]), decision: 'GO' },
       family('c', [mechanism('price', 'PARTIAL', [7]), mechanism('tax', 'LOSSLESS')]),
     ),
   ]);
 
   test('gives the worst answer of an area with its issues, and brackets what changes no price', () => {
     expect(rowsOf(page, 'Example')).toEqual([
-      '| Example | Family a | no | no [#7], [#9] | (no [#8]) |',
-      '| Example | Family b | yes | yes |  |',
-      '| Example | Family c | partly | partly [#7] | yes |',
+      '| Example | Family a | NO_GO | no | no [#7], [#9] | (no [#8]) |',
+      '| Example | Family b | GO | yes | yes |  |',
+      '| Example | Family c | NO_GO | partly | partly [#7] | yes |',
     ]);
   });
 
   test('counts the families whose price the capability changes', () => {
-    expect(rowsOf(page, 'The whole offer')).toEqual(['| The whole offer | 1 | 1 | 1 |  |']);
     expect(rowsOf(page, 'Prices')).toEqual(['| Prices | 1 | 1 | 1 | [#7], [#9] |']);
     expect(rowsOf(page, 'Taxes')).toEqual(['| Taxes | 1 | 0 | 0 | [#8] |']);
+  });
+
+  test('counts what the model carries apart from what a catalogue can take', () => {
+    expect(rowsOf(page, 'Does the model')).toEqual([
+      '| Does the model carry the whole offer? | 1 yes, 1 partly, 1 no |',
+    ]);
+    expect(rowsOf(page, 'Can it be')).toEqual([
+      '| Can it be proposed to a catalogue? | 1 GO, 2 NO_GO |',
+    ]);
   });
 
   test('lists each limit under its issue, without those of an exporter', () => {
