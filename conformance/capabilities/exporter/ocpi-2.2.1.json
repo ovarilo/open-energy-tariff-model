@@ -12,6 +12,10 @@
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["export/rounded"]
     },
+    "conditional-credits": {
+      "status": "UNSUPPORTED",
+      "evidence": ["export/conditional-credit"]
+    },
     "conversion-report": {
       "status": "SUPPORTED",
       "evidence": ["export/tax-included"]

@@ -1307,7 +1307,7 @@ describe('stable identifiers and version changes', () => {
   });
 });
 
-describe('applicability (§4.9)', () => {
+describe('applicability (§4.10)', () => {
   const importMeta = (meta: Record<string, unknown>) => {
     const entry = structuredClone(ontario()) as { meta: Record<string, unknown> };
     Object.assign(entry.meta, { region: undefined, coverage: undefined }, meta);

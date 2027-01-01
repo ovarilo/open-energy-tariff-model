@@ -582,7 +582,7 @@ const CUSTOMER_TYPE = new Map<unknown, CustomerType>([
 ]);
 
 /**
- * Where and to whom the version is offered (§4.9). What has no member, such as
+ * Where and to whom the version is offered (§4.10). What has no member, such as
  * a `zone`, becomes an `OTHER` criterion: left out, the version would pass for
  * one offered to more customers than it is. `planApplicability` reports it, since
  * a network tariff that no version uses restricts nothing.

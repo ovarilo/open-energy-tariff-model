@@ -304,7 +304,7 @@ describe('importBo4eTarifpreisblatt (standard BO4E v202607)', () => {
     ]);
   });
 
-  test('keeps the value of each restriction, so that two of them stay distinct (§4.9)', () => {
+  test('keeps the value of each restriction, so that two of them stay distinct (§4.10)', () => {
     const applicabilityOf = (fields: Record<string, unknown>) => {
       const result = importBo4eTarifpreisblatt(
         edited(sheet as Record<string, unknown>, (d) => void Object.assign(d, fields)),

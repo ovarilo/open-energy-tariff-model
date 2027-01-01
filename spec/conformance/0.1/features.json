@@ -5,7 +5,7 @@
       "id": "applicability",
       "title": "Where, when and to whom a plan is offered",
       "category": "structural-validation",
-      "specSections": ["4.9"],
+      "specSections": ["4.10"],
       "specStatus": "SPECIFIED",
       "issues": [138]
     },
@@ -58,12 +58,28 @@
       "issues": []
     },
     {
+      "id": "conditional-credits",
+      "title": "Conditional bill credits",
+      "category": "monetary-semantics",
+      "specSections": ["4.9", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": [208]
+    },
+    {
       "id": "conflicting-observations",
       "title": "Conflicting calendar observations",
       "category": "temporal-resolution",
       "specSections": ["6.3", "8.5"],
       "specStatus": "SPECIFIED",
       "issues": []
+    },
+    {
+      "id": "consumption-rewards",
+      "title": "Rewards computed from a customer's past consumption",
+      "category": "monetary-semantics",
+      "specSections": ["1.2", "4.9"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [209]
     },
     {
       "id": "content-hash",
@@ -346,6 +362,14 @@
       "specSections": ["4.1", "4.6", "6.4", "7.2"],
       "specStatus": "SPECIFIED",
       "issues": [135]
+    },
+    {
+      "id": "relative-price-modifiers",
+      "title": "Discounts and surcharges stated as a factor on other prices",
+      "category": "monetary-semantics",
+      "specSections": ["1.2", "9.5"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [140]
     },
     {
       "id": "required-extensions",

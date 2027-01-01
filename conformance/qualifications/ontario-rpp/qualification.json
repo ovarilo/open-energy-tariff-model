@@ -188,15 +188,18 @@
           "material": true,
           "evidence": ["backgrounder"],
           "evidenceGaps": [
-            "the percentage read is that of November 2025, not of the current prices"
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
           ],
-          "mapping": "Not carried: it applies to the whole bill",
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to other prices.",
-              "issues": [140]
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
             }
           ],
           "cases": []
@@ -375,15 +378,18 @@
           "material": true,
           "evidence": ["backgrounder"],
           "evidenceGaps": [
-            "the percentage read is that of November 2025, not of the current prices"
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
           ],
-          "mapping": "Not carried: it applies to the whole bill",
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to other prices.",
-              "issues": [140]
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
             }
           ],
           "cases": []
@@ -529,15 +535,18 @@
           "material": true,
           "evidence": ["backgrounder"],
           "evidenceGaps": [
-            "the percentage read is that of November 2025, not of the current prices"
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
           ],
-          "mapping": "Not carried: it applies to the whole bill",
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to other prices.",
-              "issues": [140]
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
             }
           ],
           "cases": []

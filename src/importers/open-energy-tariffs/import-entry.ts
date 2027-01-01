@@ -1139,7 +1139,7 @@ const GRID_AREAS = [
 ] as const;
 
 /**
- * Where the entry says the plan is offered (§4.9). A restriction that no member
+ * Where the entry says the plan is offered (§4.10). A restriction that no member
  * of an area can state becomes an `OTHER` criterion, with a finding: left out,
  * the plan would pass for one offered in the whole country.
  */

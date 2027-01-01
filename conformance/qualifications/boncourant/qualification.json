@@ -180,7 +180,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -201,8 +201,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit.",
-              "issues": [208]
+              "detail": "No increase counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -363,7 +363,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -384,8 +384,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit.",
-              "issues": [208]
+              "detail": "No increase counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -573,7 +573,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -594,8 +594,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit.",
-              "issues": [208]
+              "detail": "No increase counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": []

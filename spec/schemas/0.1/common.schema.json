@@ -140,6 +140,77 @@
       "required": ["format", "sourceId", "licence"],
       "additionalProperties": false
     },
+    "conditionalCredits": {
+      "description": "Credits a customer may receive once their conditions are met, each with its own id (ETP-SEM-054). Never part of a price, never assumed to be granted.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/conditionalCredit" }
+    },
+    "conditionalCredit": {
+      "description": "An amount the supplier takes off a bill, at most once per contract, when every condition is met.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmptyString" },
+        "amount": {
+          "description": "Amount credited, in the currency of the plan.",
+          "$ref": "#/$defs/positiveDecimal"
+        },
+        "priceBasis": {
+          "description": "Whether the amount includes taxes; it may differ from the basis of the plan.",
+          "$ref": "#/$defs/priceBasis"
+        },
+        "dueAfter": {
+          "description": "How long the contract must have run for the credit to be due, counted from dueFrom: an ISO 8601 duration in days, months or years. Absent when the source states no delay.",
+          "type": "string",
+          "pattern": "^P[1-9][0-9]*[DMY]$"
+        },
+        "dueFrom": {
+          "description": "Event dueAfter is counted from. Absent when the source does not say, never to be guessed.",
+          "enum": ["CONTRACT_CONCLUSION", "SUPPLY_START"]
+        },
+        "conditions": {
+          "description": "Further conditions, all required.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/creditCondition" }
+        }
+      },
+      "required": ["id", "amount", "priceBasis"],
+      "dependentRequired": { "dueFrom": ["dueAfter"] },
+      "additionalProperties": false
+    },
+    "creditCondition": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["MINIMUM_CONSUMPTION", "OTHER"] },
+        "energyKwh": {
+          "description": "Least energy consumed in each period. When the periods start is not stated here.",
+          "$ref": "#/$defs/positiveDecimal"
+        },
+        "period": { "$ref": "#/$defs/subscriptionPeriod" },
+        "description": {
+          "description": "The condition in the words of the source, for a person to read. Required for OTHER.",
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "if": {
+        "type": "object",
+        "properties": { "type": { "const": "MINIMUM_CONSUMPTION" } },
+        "required": ["type"]
+      },
+      "then": {
+        "type": "object",
+        "properties": { "energyKwh": true, "period": true },
+        "required": ["energyKwh", "period"]
+      },
+      "else": {
+        "type": "object",
+        "properties": { "energyKwh": false, "period": false, "description": true },
+        "required": ["description"]
+      }
+    },
     "webAddress": {
       "description": "Absolute http or https URI.",
       "type": "string",

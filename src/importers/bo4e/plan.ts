@@ -164,7 +164,7 @@ const ELIGIBILITY_FIELDS = [
  * The restrictions on customers and regions, which the importer does not map: as
  * `OTHER` criteria with the value of the source, its object members sorted, so
  * that the plan does not pass for one open to everyone and the reader can tell
- * what it requires (§4.9).
+ * what it requires (§4.10).
  */
 function applicabilityAsText(
   objects: readonly StatedFields[],

@@ -171,7 +171,7 @@ export function planOf(
 }
 
 /**
- * The applicability of the plan, which has one for all its versions (§4.9).
+ * The applicability of the plan, which has one for all its versions (§4.10).
  * Versions that differ, or a network tariff with a restriction of its own, add
  * an `OTHER` criterion: who may hold the plan then depends on the version.
  */

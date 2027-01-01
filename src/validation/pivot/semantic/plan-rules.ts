@@ -308,3 +308,16 @@ export const subdivisionCountryRule: DocumentRule<TariffPlan> = ({ applicability
           ],
     ),
   );
+
+/** ETP-SEM-054: within a version, conditional credits have distinct ids. */
+export const creditIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
+  versions.flatMap(({ conditionalCredits = [] }, v) =>
+    duplicateViolations(
+      conditionalCredits.map(({ id }, i) => ({
+        key: id,
+        path: ['versions', v, 'conditionalCredits', i, 'id'],
+      })),
+      'ETP-SEM-054',
+      (id) => `an earlier credit of the version already has the id ${JSON.stringify(id)}`,
+    ),
+  );

@@ -347,7 +347,7 @@ describe('importTariffCorePlan: immutable versions and historical corrections', 
   });
 });
 
-describe('importTariffCorePlan: applicability (§4.9)', () => {
+describe('importTariffCorePlan: applicability (§4.10)', () => {
   const applicabilityOf = (...changes: Record<string, unknown>[]) =>
     valid(
       importTariffCorePlan(
@@ -652,7 +652,7 @@ describe('importTariffCorePlan: network tariffs', () => {
     ]);
     expect(codes(result)).toEqual([
       'NETWORK_TARIFF_ADDED:ASSUMPTION:/network_tariff_ref',
-      // The network tariff restricts the plan to its own region (§4.9).
+      // The network tariff restricts the plan to its own region (§4.10).
       'APPLICABILITY_AS_TEXT:DISPLAY_FIELD:/networkTariffs/0',
       'OTHER:MISSING_DATA:/network_tariff_ref',
       'OTHER:MISSING_DATA:/network_tariff_ref',

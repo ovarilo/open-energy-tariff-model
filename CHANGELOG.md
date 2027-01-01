@@ -37,10 +37,23 @@
   contract can be subscribed, and criteria the customer meets or not, such as an electric vehicle.
   It never changes a price, an absent member means "not stated", and a restriction that no member
   holds is an `OTHER` criterion, so that the plan does not pass for open to everyone (ETP-SEM-051,
-  ETP-SEM-052, RFC §4.9). The open-energy-tariffs, tariff-core and Boncourant importers fill it with
+  ETP-SEM-052, RFC §4.10). The open-energy-tariffs, tariff-core and Boncourant importers fill it with
   what their source states, the BO4E importers as text only, and the OCPI export reports it. A
   consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Carry conditional bill credits: the optional `conditionalCredits` of a version states the amount of
+  each credit, granted at most once per contract, its tax basis, the contract duration it needs and
+  its other conditions. What the source leaves unclear, such as the start of that duration, stays
+  unstated. A resolved
+  schedule lists them as written; they are never granted, computed nor deducted from a price, and the
+  OCPI export reports each one as `CONDITIONAL_CREDIT` (RFC §4.9, §7.5, ETP-SEM-054 and 055). A
+  consumer of an earlier revision refuses a plan that uses them; plans without them are unchanged
+  ([#208](https://github.com/ovarilo/open-energy-tariff-model/issues/208)).
+- Say when a producer may write a percentage discount or surcharge into the prices, and when it
+  reports it instead. OETM has no relative price (RFC §9.5,
+  [#140](https://github.com/ovarilo/open-energy-tariff-model/issues/140)).
+- Leave rewards computed from a customer's past consumption out of scope: a producer reports them
+  (RFC §1.2, §4.9, [#209](https://github.com/ovarilo/open-energy-tariff-model/issues/209)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's green declaration in the sense of OCPI and a link. A
