@@ -972,3 +972,15 @@ describe('the plan a schedule was resolved from', () => {
     expect(refused.status).toBe('UNSUPPORTED');
   });
 });
+
+test('refuses a schedule of feed-in prices (ETP-SEM-045), which are not purchase prices', () => {
+  const feedIn = schedule(day('2026-12-01', ['00:00', '24:00', '0.0400']), {
+    dimension: 'FEED_IN_ENERGY',
+  });
+  const result = exportOcpiTariff221(feedIn, options);
+  expect(result.status).toBe('UNSUPPORTED');
+  expect(result.data).toBeUndefined();
+  expect(result.classifiedWarnings).toEqual([
+    expect.objectContaining({ code: 'SCHEDULE_DIMENSION_MISMATCH', path: '/dimension' }),
+  ]);
+});

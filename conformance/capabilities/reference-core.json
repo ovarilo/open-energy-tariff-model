@@ -6,6 +6,23 @@
   },
   "manifest": "spec/conformance/0.1/manifest.json",
   "claims": {
+    "applicability": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/applicability-customer-surcharge",
+        "schema/invalid/applicability-area-without-country",
+        "schema/invalid/applicability-empty",
+        "schema/invalid/applicability-other-criterion-without-description",
+        "schema/invalid/applicability-postal-code-prefix",
+        "schema/invalid/applicability-subdivision-without-country",
+        "schema/invalid/applicability-unknown-customer-type",
+        "schema/valid/tariff-plan-applicability",
+        "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+        "semantic/etp-sem-051-empty-subscription-period",
+        "semantic/etp-sem-052-subdivision-of-another-country",
+        "semantic/valid-applicability"
+      ]
+    },
     "arbitrary-precision": {
       "status": "SUPPORTED",
       "evidence": ["resolution/sum-long-decimals"]
@@ -46,6 +63,28 @@
     "component-groups": {
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/empty-component-groups", "schema/invalid/unknown-composition"]
+    },
+    "conditional-credits": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-conditional-credits",
+        "schema/invalid/conditional-credit-start-without-delay",
+        "schema/invalid/conditional-credit-unknown-start",
+        "schema/invalid/conditional-credits-empty",
+        "schema/invalid/conditional-credit-unknown-amount",
+        "schema/invalid/conditional-credit-zero-amount",
+        "schema/invalid/conditional-credit-without-price-basis",
+        "schema/invalid/conditional-credit-two-duration-units",
+        "schema/invalid/conditional-credit-minimum-without-period",
+        "schema/invalid/conditional-credit-other-without-description",
+        "schema/invalid/conditional-credit-unknown-condition-type",
+        "semantic/etp-sem-054-duplicate-credit-id",
+        "semantic/valid-conditional-credits",
+        "semantic/etp-sem-055-credit-listed-twice",
+        "semantic/etp-sem-055-credits-not-ordered",
+        "semantic/etp-sem-055-credit-beyond-period",
+        "resolution/conditional-credits"
+      ]
     },
     "conflicting-observations": {
       "status": "SUPPORTED",
@@ -153,6 +192,10 @@
     "exclusive-composition": {
       "status": "SUPPORTED",
       "evidence": ["resolution/exclusive-overlap"]
+    },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/feed-in-two-way", "resolution/feed-in-not-stated"]
     },
     "finding-categories": {
       "status": "SUPPORTED",

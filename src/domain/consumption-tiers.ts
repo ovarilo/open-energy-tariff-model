@@ -3,13 +3,13 @@ import type { DecimalString, PriceValue } from './pivot-common.ts';
 import type {
   ConsumptionTier,
   ConsumptionTiers,
-  EnergyPriceComponent,
-  TieredEnergyPriceComponent,
+  EnergyDimension,
+  PriceComponent,
 } from './tariff-plan.ts';
 
-/** Every price per kWh of an ENERGY component, with its reference tokens within the component. */
+/** Every price per kWh of an energy component, with its reference tokens within the component. */
 export const energyPrices = (
-  component: EnergyPriceComponent | TieredEnergyPriceComponent,
+  component: Extract<PriceComponent, { dimension: EnergyDimension }>,
 ): { readonly price: PriceValue; readonly path: readonly (string | number)[] }[] =>
   component.consumptionTiers === undefined
     ? [{ price: component.price, path: ['price'] }]

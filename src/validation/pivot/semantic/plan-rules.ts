@@ -327,3 +327,46 @@ export const consumptionTierRule: DocumentRule<TariffPlan> = (plan) =>
           ),
     ),
   );
+
+/** ETP-SEM-051: a subscription period with both bounds holds at least one date. */
+export const subscriptionPeriodRule: DocumentRule<TariffPlan> = ({ applicability }) => {
+  const { from, to } = applicability?.subscriptionPeriod ?? {};
+  return from !== undefined && to !== undefined && Temporal.PlainDate.compare(from, to) >= 0
+    ? [
+        violation(
+          'ETP-SEM-051',
+          ['applicability', 'subscriptionPeriod'],
+          `subscription period [${from}, ${to}) holds no date`,
+        ),
+      ]
+    : [];
+};
+
+/** ETP-SEM-052: the subdivisions of an area belong to its country. */
+export const subdivisionCountryRule: DocumentRule<TariffPlan> = ({ applicability }) =>
+  (applicability?.areas ?? []).flatMap(({ country, subdivisions = [] }, i) =>
+    subdivisions.flatMap((code, j) =>
+      code.startsWith(`${country}-`)
+        ? []
+        : [
+            violation(
+              'ETP-SEM-052',
+              ['applicability', 'areas', i, 'subdivisions', j],
+              `${code} is not a subdivision of ${country}`,
+            ),
+          ],
+    ),
+  );
+
+/** ETP-SEM-054: within a version, conditional credits have distinct ids. */
+export const creditIdRule: DocumentRule<TariffPlan> = ({ versions }) =>
+  versions.flatMap(({ conditionalCredits = [] }, v) =>
+    duplicateViolations(
+      conditionalCredits.map(({ id }, i) => ({
+        key: id,
+        path: ['versions', v, 'conditionalCredits', i, 'id'],
+      })),
+      'ETP-SEM-054',
+      (id) => `an earlier credit of the version already has the id ${JSON.stringify(id)}`,
+    ),
+  );

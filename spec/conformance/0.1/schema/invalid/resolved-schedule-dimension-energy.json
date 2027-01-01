@@ -1,0 +1,117 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "two-way-feed-in",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "dimension": "ENERGY",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "10:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T10:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "-0.0400",
+      "versionId": "two-way-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "supplier-credit",
+          "price": "-0.0400"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "10:00",
+      "endTime": "15:00",
+      "start": "2026-08-01T10:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T15:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "-0.0280",
+      "versionId": "two-way-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "supplier-credit",
+          "price": "-0.0400"
+        },
+        {
+          "groupId": "network-feed-in",
+          "elementId": "midday-charge",
+          "price": "0.0120"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "15:00",
+      "endTime": "16:00",
+      "start": "2026-08-01T15:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T16:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "-0.0400",
+      "versionId": "two-way-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "supplier-credit",
+          "price": "-0.0400"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "16:00",
+      "endTime": "21:00",
+      "start": "2026-08-01T16:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T21:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "-0.0780",
+      "versionId": "two-way-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "supplier-credit",
+          "price": "-0.0400"
+        },
+        {
+          "groupId": "network-feed-in",
+          "elementId": "evening-reward",
+          "price": "-0.0380"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-01",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T21:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "pricePerKwh": "-0.0400",
+      "versionId": "two-way-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "supplier-credit",
+          "price": "-0.0400"
+        }
+      ]
+    }
+  ],
+  "versionIds": ["two-way-feed-in@2026-01-01"],
+  "subscriptions": [
+    {
+      "versionId": "two-way-feed-in@2026-01-01",
+      "groupId": "subscription",
+      "elementId": "subscription",
+      "price": "10.00",
+      "period": "MONTH",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

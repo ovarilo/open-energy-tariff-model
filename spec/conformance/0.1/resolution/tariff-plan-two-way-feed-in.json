@@ -1,0 +1,139 @@
+{
+  "specVersion": "0.1",
+  "id": "two-way-feed-in",
+  "name": "two-way-feed-in",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "two-way-feed-in@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "consumption",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "solar-hours",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "12:00",
+                    "end": "14:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "-0.0200"
+                }
+              ]
+            },
+            {
+              "id": "other-hours",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "12:00"
+                  },
+                  {
+                    "start": "14:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feed-in",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "supplier-credit",
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0400"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "network-feed-in",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "midday-charge",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "10:00",
+                    "end": "15:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "0.0120"
+                }
+              ]
+            },
+            {
+              "id": "evening-reward",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "16:00",
+                    "end": "21:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0380"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "two-way-feed-in",
+    "licence": "CC0-1.0"
+  }
+}

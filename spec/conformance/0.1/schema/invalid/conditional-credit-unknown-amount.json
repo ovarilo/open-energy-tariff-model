@@ -1,0 +1,76 @@
+{
+  "specVersion": "0.1",
+  "id": "conditional-credits",
+  "name": "conditional-credits",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conditional-credits@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditionalCredits": [
+        {
+          "id": "first-year",
+          "amount": null,
+          "priceBasis": "TAX_INCLUDED",
+          "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START",
+          "conditions": [
+            {
+              "type": "MINIMUM_CONSUMPTION",
+              "energyKwh": "1000",
+              "period": "YEAR",
+              "description": "At least 1,000 kWh in each year of supply."
+            },
+            {
+              "type": "OTHER",
+              "description": "No unpaid bill when the credit is due."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "conditional-credits",
+    "licence": "CC0-1.0"
+  }
+}

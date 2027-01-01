@@ -48,6 +48,69 @@
       }
     },
     {
+      "id": "conversion/feed-in",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["feed-in-energy", "negative-price", "zero-price"],
+      "specSections": ["4.7", "9.4"],
+      "description": "The export structure becomes FEED_IN_ENERGY prices: a rate paid to the customer is a negative price, and zero stays zero.",
+      "input": {
+        "document": "documents/feed-in.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/conf-oet-feed-in.json"
+      }
+    },
+    {
+      "id": "conversion/season-rates",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["yearly-period-conditions", "exclusive-composition"],
+      "specSections": ["3.3", "4.6", "7.2", "12.3"],
+      "description": "A band with another rate from November to March: one element per season and one for the other months, which never overlap. The schema does not say whether the last month of a season is included, so reading it as included is an assumption that sets a price.",
+      "input": {
+        "document": "documents/season-rates.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "SEASON_END_MONTH_INCLUDED",
+            "category": "ASSUMPTION",
+            "path": "/tariff/seasons"
+          }
+        ],
+        "output": "plans/conf-oet-seasons.json"
+      }
+    },
+    {
       "id": "conversion/tempo-daytype",
       "kind": "conversion",
       "category": "source-import",
@@ -252,6 +315,34 @@
             "path": "/tariff/import/schedule/2/band"
           }
         ]
+      }
+    },
+    {
+      "id": "conversion/applicability",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["applicability"],
+      "specSections": ["4.6", "4.7", "7.2", "9.1", "11", "12.3"],
+      "input": {
+        "document": "documents/applicability.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/applicability.json"
       }
     }
   ]

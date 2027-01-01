@@ -129,14 +129,49 @@
       }
     },
     {
-      "id": "conversion/injection-dropped",
+      "id": "conversion/injection",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["feed-in-energy", "negative-price", "lossless-rule"],
+      "specSections": ["4.7", "9.4"],
+      "description": "Injection prices become FEED_IN_ENERGY prices with the sign of the source: a cost of the customer, negative when it pays them.",
+      "input": {
+        "document": "documents/injection.json",
+        "options": {
+          "id": "conf-eid",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-eid-injection.json"
+      }
+    },
+    {
+      "id": "conversion/capacity-dropped",
       "kind": "conversion",
       "category": "source-import",
       "features": ["conversion-report", "finding-categories"],
       "specSections": ["4.7", "12.2"],
-      "description": "Injection prices are not consumption prices: dropped with a finding, the consumption plan unchanged.",
+      "description": "A capacity charge has no dimension: dropped with a finding, the energy prices unchanged.",
       "input": {
-        "document": "documents/injection.json",
+        "document": "documents/capacity.json",
         "options": {
           "id": "conf-eid",
           "name": "Conformance EnergieID",
@@ -160,9 +195,9 @@
             "category": "ASSUMPTION"
           },
           {
-            "code": "NON_ENERGY_DIMENSION",
+            "code": "POWER_BASED_CHARGE",
             "category": "UNSUPPORTED_FEATURE",
-            "path": "/0/injection"
+            "path": "/0/capacity"
           }
         ],
         "output": "plans/conf-eid.json"

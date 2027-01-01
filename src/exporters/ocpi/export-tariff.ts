@@ -112,6 +112,18 @@ export function exportOcpiTariff221(
   schedule: ResolvedSchedule,
   options: OcpiTariffExportOptions,
 ): ConversionResult<Tariff221> {
+  if (schedule.dimension !== undefined) {
+    return refused([
+      {
+        code: 'SCHEDULE_DIMENSION_MISMATCH',
+        category: 'UNSUPPORTED_FEATURE',
+        path: '/dimension',
+        detail:
+          `ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH: the schedule of ${schedule.tariffId} prices ` +
+          `${schedule.dimension}, energy injected into the grid; OCPI 2.2.1 prices consumed energy only`,
+      },
+    ]);
+  }
   if (schedule.intervals.length === 0) {
     return refused([
       missing('EMPTY_SCHEDULE', `Schedule of ${schedule.tariffId} has no interval to export`),
@@ -226,8 +238,12 @@ export function exportOcpiTariff221(
     });
   }
   unmapped.push(...calendarDependencies(schedule.intervals));
-  unmapped.push(...hourly.roundings, ...subscriptionCharges(schedule, spread));
-  unmapped.push(...powerCharges(schedule));
+  unmapped.push(
+    ...hourly.roundings,
+    ...subscriptionCharges(schedule, spread),
+    ...powerCharges(schedule),
+    ...conditionalCredits(schedule),
+  );
 
   const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
   if (!validation.valid) {
@@ -301,6 +317,21 @@ function hoursPerMonth(spread: unknown): Decimal | null {
 
 /** The convention of the estimate: a year of 365 days and 12 equal months. */
 const PERIODS_PER_YEAR = { DAY: 365, MONTH: 12, QUARTER: 4, HALF_YEAR: 2, YEAR: 1 } as const;
+
+/** One finding per conditional credit: it applies to a bill, and no price of a session may hold it. */
+const conditionalCredits = ({
+  conditionalCredits: credits = [],
+  currency,
+}: ResolvedSchedule): UnmappedFeature[] =>
+  credits.map(({ versionId, credit }, i) => ({
+    code: 'CONDITIONAL_CREDIT',
+    category: 'UNSUPPORTED_FEATURE',
+    source: credit.id,
+    path: `/conditionalCredits/${i}`,
+    detail:
+      `Version ${versionId} offers a credit of ${credit.amount} ${currency} under conditions; ` +
+      'OCPI 2.2.1 has no credit, and the exported prices do not include it.',
+  }));
 
 interface HourlySubscriptions {
   /** 4-decimal OCPI price per hour of each version with a known subscription. */

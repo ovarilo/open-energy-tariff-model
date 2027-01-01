@@ -4,7 +4,7 @@
   "assessedOn": "2027-01-01",
   "id": "ontario-rpp",
   "title": "Ontario regulated price plans",
-  "issues": [195, 89],
+  "issues": [89, 138, 195],
   "source": {
     "kind": "PRIMARY",
     "publisher": "Ontario Energy Board",
@@ -188,15 +188,18 @@
           "material": true,
           "evidence": ["backgrounder"],
           "evidenceGaps": [
-            "the percentage read is that of November 2025, not of the current prices"
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
           ],
-          "mapping": "Not carried: it applies to the whole bill",
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to other prices.",
-              "issues": [140]
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
             }
           ],
           "cases": []
@@ -252,16 +255,22 @@
           "material": false,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: CA-ON, RESIDENTIAL and BUSINESS; a small business or a farm, and buying from the utility, as an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "Small business, farm and the choice of a retailer are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -369,15 +378,18 @@
           "material": true,
           "evidence": ["backgrounder"],
           "evidenceGaps": [
-            "the percentage read is that of November 2025, not of the current prices"
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
           ],
-          "mapping": "Not carried: it applies to the whole bill",
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to other prices.",
-              "issues": [140]
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
             }
           ],
           "cases": []
@@ -433,16 +445,22 @@
           "material": false,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: CA-ON, RESIDENTIAL and BUSINESS; a small business or a farm, and buying from the utility, as an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "Small business, farm and the choice of a retailer are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -486,18 +504,13 @@
             "how a bill that does not cover one month is split is left to an estimate by the utility"
           ],
           "feature": "tiered-pricing",
-          "mapping": "One element per season with its own bounds, and one plan per type of customer; the number of units is lost",
+          "mapping": "One element per season with its own bounds, and one plan per type of customer, which applicability names; the number of units is lost",
           "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
               "detail": "No tier bound multiplied by a quantity of the contract.",
               "issues": [240]
-            },
-            {
-              "layer": "SPECIFICATION",
-              "detail": "No condition on the type of customer.",
-              "issues": [138]
             }
           ],
           "cases": [
@@ -530,15 +543,18 @@
           "material": true,
           "evidence": ["backgrounder"],
           "evidenceGaps": [
-            "the percentage read is that of November 2025, not of the current prices"
+            "the percentage read is that of November 2025, not of the current prices",
+            "the rebate is for residential, small business and farm customers; no document read says that every holder of the plan is one"
           ],
-          "mapping": "Not carried: it applies to the whole bill",
+          "feature": "relative-price-modifiers",
+          "featureStatus": "NOT_SPECIFIED",
+          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to other prices.",
-              "issues": [140]
+              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
+              "issues": [133]
             }
           ],
           "cases": []
@@ -594,16 +610,22 @@
           "material": false,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
+          "feature": "applicability",
+          "mapping": "applicability: CA-ON, RESIDENTIAL and BUSINESS; a small business or a farm, and buying from the utility, as an OTHER criterion",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No applicability metadata.",
+              "detail": "Small business, farm and the choice of a retailer are text only.",
               "issues": [138]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "schema/valid/tariff-plan-applicability"
+            }
+          ]
         }
       ],
       "importCases": [],

@@ -5,12 +5,17 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
-import type { PowerUnit, ProrationPolicy, SubscriptionPeriod } from './tariff-plan.ts';
+import type {
+  ConditionalCredit,
+  PowerUnit,
+  ProrationPolicy,
+  SubscriptionPeriod,
+} from './tariff-plan.ts';
 
 /**
  * Resolved schedule of the Open Energy Tariff Model 0.1
  * (`spec/schemas/0.1/resolved-schedule.schema.json`, specification §7.5):
- * energy prices and subscription charges of a plan over a bounded period,
+ * prices of the energy consumed, or injected, and subscription charges of a plan over a bounded period,
  * with every span that could not be resolved. `resolvePlan` emits it; the exporters' `ResolvedSchedule`
  * reuses its interval type.
  */
@@ -36,6 +41,12 @@ export interface ResolvedScheduleDocument {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /**
+   * `FEED_IN_ENERGY` when the prices are those of energy injected into the
+   * grid; absent when they are those of energy consumed (§7.5). A consumer
+   * never reads one as the other (ETP-SEM-045).
+   */
+  readonly dimension?: 'FEED_IN_ENERGY';
   /** Requested period as zoned date-times, half-open. */
   readonly period: { readonly start: string; readonly end: string };
   /** Priced intervals, ordered by start, each within one local date. */
@@ -46,6 +57,8 @@ export interface ResolvedScheduleDocument {
   readonly subscriptions: readonly ScheduleSubscription[];
   /** CAPACITY and DEMAND prices of those versions, ordered by start; absent exactly when there are none. */
   readonly powerCharges?: readonly SchedulePowerCharge[];
+  /** Conditional credits of the versions effective in the period, ordered by start; absent when there are none. */
+  readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -59,7 +72,7 @@ export interface ScheduleInterval {
   /** Zoned date-times, `2026-08-01T06:00:00+02:00[Europe/Paris]`. */
   readonly start: string;
   readonly end: string;
-  /** Energy price per kWh, summed over the component groups. */
+  /** Price per kWh of the schedule's dimension, summed over the component groups. */
   readonly pricePerKwh: DecimalString;
   readonly versionId: string;
   /** One entry per matching element, groups in document order. */
@@ -106,6 +119,16 @@ export interface ScheduleSubscription {
 export interface SchedulePowerCharge extends ScheduleSubscription {
   readonly dimension: 'CAPACITY' | 'DEMAND';
   readonly powerUnit: PowerUnit;
+}
+
+/** A credit offered while its version is in effect, neither granted nor deducted from a price. */
+export interface ScheduleConditionalCredit {
+  readonly versionId: string;
+  /** As the version states it. */
+  readonly credit: ConditionalCredit;
+  /** Zoned date-times: the version's effective range, clipped to the schedule period. Not when the credit is due. */
+  readonly start: string;
+  readonly end: string;
 }
 
 export interface ScheduleGap {

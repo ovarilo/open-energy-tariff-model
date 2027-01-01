@@ -9,6 +9,9 @@
   "timeZone": "Europe/Paris",
   "priceBasis": "TAX_INCLUDED",
   "calendarReferences": [],
+  "applicability": {
+    "customerTypes": ["RESIDENTIAL"]
+  },
   "versions": [
     {
       "id": "boncourant/enedis/Fournisseur%20Exemple/Offre%20Fixe/hp_hc/6kVA@2026-10-04",

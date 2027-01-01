@@ -22,6 +22,7 @@ import {
   componentDimensionRule,
   consumptionTierRule,
   demandGroupRule,
+  creditIdRule,
   effectiveRangeRule,
   elementIdRule,
   energyMixYearRule,
@@ -31,7 +32,9 @@ import {
   planYearlyPeriodRule,
   publicHolidayConditionRule,
   requiredExtensionsRule,
+  subdivisionCountryRule,
   subscriptionConditionRule,
+  subscriptionPeriodRule,
   versionIdRule,
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
@@ -44,6 +47,7 @@ import {
 import {
   losslessWithLossRule,
   scheduleCoverageRule,
+  scheduleCreditRule,
   scheduleIntervalOrderRule,
   scheduleSubscriptionRule,
   statusWithoutFindingRule,
@@ -106,6 +110,9 @@ const DOCUMENT_RULES: {
     energyMixYearRule,
     demandGroupRule,
     consumptionTierRule,
+    subscriptionPeriodRule,
+    subdivisionCountryRule,
+    creditIdRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [
@@ -121,6 +128,7 @@ const DOCUMENT_RULES: {
     scheduleIntervalOrderRule,
     scheduleCoverageRule,
     scheduleSubscriptionRule,
+    scheduleCreditRule,
   ],
   'conversion-report': [specVersionRule, losslessWithLossRule, statusWithoutFindingRule],
 };

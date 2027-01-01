@@ -15,6 +15,13 @@
       "values": ["BLUE", "WHITE", "RED"]
     }
   ],
+  "applicability": {
+    "areas": [
+      {
+        "country": "FR"
+      }
+    ]
+  },
   "versions": [
     {
       "id": "conf-oet-tempo@2026-09-01",

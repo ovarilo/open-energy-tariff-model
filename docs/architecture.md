@@ -131,7 +131,9 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   (`groupId`, `elementId`, `price`) that add up to it. A missing input, a `null` price or a span
   where no group prices energy is a gap, never a zero price. Intervals and gaps together cover
   the requested period (ETP-SEM-025). `subscriptions` lists the fixed charges of every version
-  effective in the period, without prorating or adding them. The pipeline and the conformance export run
+  effective in the period, without prorating or adding them, and `conditionalCredits` the credits
+  they offer, without evaluating their conditions (RFC §4.9). `dimension: 'FEED_IN_ENERGY'` resolves
+  the prices of injected energy instead, in a schedule of their own. The pipeline and the conformance export run
   `gaplessSchedule` (`src/resolution/gapless-schedule.ts`) before the exporter: it refuses a
   schedule with a declared gap (`SCHEDULE_GAP`) or with a span in no interval and no gap
   (`SCHEDULE_UNCOVERED`, `MISSING_DATA`), and gives `PERIOD_INVALID` for an empty, inverted or
@@ -289,7 +291,7 @@ once. Consequences:
   prices with the span they apply to. OCPI has no recurring charge: the exporter reports each one
   as `FIXED_SUBSCRIPTION_CHARGE` (status `PARTIAL`), never as a `FLAT` session fee. They are spread over sessions only when the caller gives the hours per month, of
   charging or of connection (`subscriptionSpread`), as a price per hour that is an annualized
-  estimate, and are still reported.
+  estimate, and are still reported. A conditional credit is reported as `CONDITIONAL_CREDIT`.
 - Identifiers and `last_updated` come from the inputs, never from the clock: the same inputs give
   byte-identical output.
 - **Callers must export a period that covers the whole session.** A rating engine checks

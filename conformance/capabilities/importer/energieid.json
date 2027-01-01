@@ -10,7 +10,7 @@
   "claims": {
     "conversion-report": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/injection-dropped"]
+      "evidence": ["conversion/capacity-dropped"]
     },
     "currency": {
       "status": "SUPPORTED",
@@ -32,9 +32,13 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-schedule"]
     },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/injection"]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/injection-dropped"]
+      "evidence": ["conversion/capacity-dropped"]
     },
     "first-match-composition": {
       "status": "SUPPORTED",

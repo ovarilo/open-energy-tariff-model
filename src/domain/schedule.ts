@@ -1,4 +1,5 @@
 import type {
+  ScheduleConditionalCredit,
   ScheduleInterval,
   SchedulePowerCharge,
   ScheduleSubscription,
@@ -17,6 +18,12 @@ export interface ResolvedSchedule {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /**
+   * `FEED_IN_ENERGY` when the prices are those of energy injected into the
+   * grid; absent when they are those of energy consumed (§7.5). A consumer
+   * never reads one as the other (ETP-SEM-045).
+   */
+  readonly dimension?: 'FEED_IN_ENERGY';
   /** Requested period as local instants, half-open. */
   readonly period: { readonly start: string; readonly end: string };
   /**
@@ -30,6 +37,8 @@ export interface ResolvedSchedule {
   readonly subscriptions: readonly ScheduleSubscription[];
   /** Prices per unit of power, absent when there are none; reported the same way. */
   readonly powerCharges?: readonly SchedulePowerCharge[];
+  /** Conditional credits, ordered by start, absent when there are none; reported the same way. */
+  readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
 }
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */

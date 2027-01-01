@@ -17,6 +17,7 @@ import { LICENCE_NOT_STATED, SPEC_VERSION, type PriceValue } from '../../domain/
 import type {
   ComponentGroup,
   Composition,
+  EnergyDimension,
   SubscriptionPeriod,
   TariffConditions,
   TariffElement,
@@ -153,7 +154,7 @@ class Context {
   }
 
   /**
-   * A consumption cost the pivot cannot price: an `ENERGY` element with an
+   * A cost per kWh the pivot cannot price: an element with an
    * unknown price, never an omission (§9.4), so that resolution reports an
    * `UNKNOWN_PRICE` gap instead of a lower price.
    */
@@ -319,7 +320,7 @@ export function importOrRefuse(
         'OTHER',
         'UNSUPPORTED_FEATURE',
         `${base}/${i}`,
-        `Version from ${from} has no consumption or fixed cost the pivot can carry; ` +
+        `Version from ${from} has no cost the pivot can carry; ` +
           'its dates are left without a version.',
       );
       return;
@@ -437,23 +438,18 @@ function versionGroups(version: JsonObject, path: string, ctx: Context): Compone
       );
     }
   }
-  for (const [member, code, what] of [
-    ['injection', 'NON_ENERGY_DIMENSION', 'Injection (feed-in) prices'],
-    ['capacity', 'POWER_BASED_CHARGE', 'Capacity (peak power) costs'],
-  ] as const) {
-    const named = namedFormulas(version[member]);
-    if (named === undefined || named.length > 0) {
-      const types = named?.map(([n]) => n).join(', ') ?? 'malformed';
-      ctx.lose(
-        code,
-        'UNSUPPORTED_FEATURE',
-        `${path}/${member}`,
-        `${what} (${types}) have no OETM 0.1 dimension and are not carried.`,
-      );
-    }
+  const capacity = namedFormulas(version['capacity']);
+  if (capacity === undefined || capacity.length > 0) {
+    const types = capacity?.map(([n]) => n).join(', ') ?? 'malformed';
+    ctx.lose(
+      'POWER_BASED_CHARGE',
+      'UNSUPPORTED_FEATURE',
+      `${path}/capacity`,
+      `Capacity (peak power) costs (${types}) have no OETM 0.1 dimension and are not carried.`,
+    );
   }
   const groups: ComponentGroup[] = [];
-  for (const member of ['consumption', 'fixed'] as const) {
+  for (const member of ['consumption', 'injection', 'fixed'] as const) {
     const named = namedFormulas(version[member]);
     if (named === undefined) {
       refuse('MALFORMED_VERSION', `${path}/${member}`, `"${member}" is not a map of formulas.`);
@@ -461,7 +457,19 @@ function versionGroups(version: JsonObject, path: string, ctx: Context): Compone
     for (const [costType, formula] of named) {
       const formulaPath = `${path}/${member}${jsonPointer(costType)}`;
       const mapped = mapFormula(formula, formulaPath, ctx);
-      const group = toGroup(`${member}.${costType}`, mapped);
+      if (member === 'injection' && mapped.kind === 'subscription') {
+        ctx.lose(
+          'FIXED_SUBSCRIPTION_CHARGE',
+          'UNSUPPORTED_FEATURE',
+          formulaPath,
+          'A periodic charge of the injection group is due only by a customer with an injection ' +
+            'meter, which an OETM 0.1 subscription cannot say; it is not carried.',
+        );
+        continue;
+      }
+      // Upstream and OETM share the sign: a cost the customer pays, negative when paid to them.
+      const dimension = member === 'injection' ? 'FEED_IN_ENERGY' : 'ENERGY';
+      const group = toGroup(`${member}.${costType}`, mapped, dimension);
       if (group !== undefined) groups.push(group);
     }
   }
@@ -472,7 +480,11 @@ function versionGroups(version: JsonObject, path: string, ctx: Context): Compone
  * The group of one cost type, `<cost group>.<cost type>`; its elements are
  * numbered from 1, so element ids stay unique across the version's groups.
  */
-function toGroup(id: string, mapped: Mapped): ComponentGroup | undefined {
+function toGroup(
+  id: string,
+  mapped: Mapped,
+  dimension: EnergyDimension,
+): ComponentGroup | undefined {
   const elementId = (n: number) => `${id}.${n}`;
   switch (mapped.kind) {
     case 'dropped':
@@ -499,7 +511,7 @@ function toGroup(id: string, mapped: Mapped): ComponentGroup | undefined {
           ...(conditions === undefined || Object.keys(conditions).length === 0
             ? {}
             : { conditions }),
-          priceComponents: [{ dimension: 'ENERGY', price }],
+          priceComponents: [{ dimension, price }],
         })),
       };
   }

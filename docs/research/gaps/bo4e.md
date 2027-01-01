@@ -130,6 +130,7 @@ only resolution parameters. Refused (`BO4E_OBJECT_NOT_IMPORTED`,
 `CONTRACT_PRICE`).
 
 **BO4E-GAP-020 — Gas, heat, feed-in** (missing pivot concept): the 0.1 ENERGY
-dimension is withdrawn electricity; `FEED_IN_ENERGY` is only reserved
-(Annex C) and rejected by the 0.1 schema. Every non-`STROM` tariff is refused
+dimension is withdrawn electricity. `FEED_IN_ENERGY` exists since
+`0.1.0-alpha.3` (#137), but the importer does not read `EINSP` or mako
+`EINSPEISUNG` products yet. Every non-`STROM` tariff is refused
 (`NOT_AN_ELECTRICITY_TARIFF`).

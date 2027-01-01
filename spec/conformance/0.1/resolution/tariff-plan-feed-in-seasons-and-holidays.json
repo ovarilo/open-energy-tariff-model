@@ -1,0 +1,94 @@
+{
+  "specVersion": "0.1",
+  "id": "feed-in-seasons-and-holidays",
+  "name": "feed-in-seasons-and-holidays",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "publicHolidayCalendarId": "FR",
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "base",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2000"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feed-in",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "winter",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "10-01",
+                    "to": "05-01"
+                  }
+                ],
+                "publicHoliday": "NOT_HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0600"
+                }
+              ]
+            },
+            {
+              "id": "summer",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "05-01",
+                    "to": "10-01"
+                  }
+                ],
+                "publicHoliday": "NOT_HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "-0.0400"
+                }
+              ]
+            },
+            {
+              "id": "holiday",
+              "conditions": {
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "0.0100"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "feed-in-seasons-and-holidays",
+    "licence": "CC0-1.0"
+  }
+}

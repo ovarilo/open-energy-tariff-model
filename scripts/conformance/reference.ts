@@ -89,7 +89,15 @@ export function referenceImplementation(
       });
       return [...new Set(findings.map((f) => f.code))];
     },
-    resolve({ tariffPlan, contract, observations, publicHolidayCalendars, period, consumer }) {
+    resolve({
+      tariffPlan,
+      contract,
+      observations,
+      publicHolidayCalendars,
+      period,
+      dimension,
+      consumer,
+    }) {
       const result = resolvePlan({
         plan: typed('tariff-plan', tariffPlan),
         ...(contract === undefined ? {} : { contract: typed('contract', contract) }),
@@ -98,6 +106,7 @@ export function referenceImplementation(
           typed('public-holiday-calendar', c),
         ),
         period,
+        ...(dimension === undefined ? {} : { dimension }),
         implementedExtensions: consumer.implementedExtensions,
       });
       if (result.data !== undefined) return { schedule: result.data };

@@ -31,7 +31,6 @@ describe.skipIf(!assetPath)('tariff-core packaged plan sample', () => {
     expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
       ['OTHER', '/components/4'],
       ['OTHER', '/components/5'],
-      ['NON_ENERGY_DIMENSION', '/components/6'],
     ]);
     const plan = schemaValid('tariff-plan', result.data);
     const report = schemaValid(

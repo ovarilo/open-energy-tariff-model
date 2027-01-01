@@ -124,12 +124,14 @@ describe('capability declarations', () => {
     // the exporter only ever sees their resolved prices.
     expect(evaluated).toEqual({
       'arbitrary-precision': 'SUPPORTED_WITH_LOSS',
+      'conditional-credits': 'UNSUPPORTED',
       'conversion-report': 'SUPPORTED',
       currency: 'SUPPORTED',
       'decimal-scale': 'SUPPORTED',
       'decimal-values': 'SUPPORTED',
       'dst-transitions': 'SUPPORTED',
       'energy-mix': 'SUPPORTED_WITH_LOSS',
+      'feed-in-energy': 'UNSUPPORTED',
       'finding-categories': 'SUPPORTED',
       'local-dates-and-times': 'SUPPORTED',
       'lossless-rule': 'SUPPORTED',

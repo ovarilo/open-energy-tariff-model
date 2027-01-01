@@ -47,9 +47,9 @@ capacity tariff. No `DEMAND` dimension in 0.1 (Annex C, #88): dropped with
 
 ## ENERGIEID-GAP-004 — injection prices
 
-`injection` formulas price energy fed into the grid (`tariff_version.py:49-50`). `ENERGY` is
-withdrawn energy only and `FEED_IN_ENERGY` is reserved: dropped with `NON_ENERGY_DIMENSION`.
-Irrelevant to EV charging, but every prosumer tariff converts `PARTIAL`.
+`injection` formulas price energy fed into the grid (`tariff_version.py:49-50`). Closed in
+`0.1.0-alpha.3`: they are `FEED_IN_ENERGY` prices with the same sign (#137). Most real injection
+prices follow an index, which stays GAP-001.
 
 ## ENERGIEID-GAP-005 — tax rates
 
