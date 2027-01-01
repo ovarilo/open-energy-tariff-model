@@ -243,7 +243,7 @@ unreadable fixture, and a static fixture without `provenance.retrievedAt`. A fix
 
 ## Refresh and events
 
-`refreshTempoProjections` (`src/refresh/`) keeps bounded OCPI projections current as the Tempo
+`refreshTempoProjections` keeps bounded OCPI projections current as the Tempo
 calendar changes. There is no broker, server, webhook or database: the caller runs it and reads
 the events it returns.
 
@@ -254,7 +254,8 @@ refreshTempoProjections({ cache, range, subscriptions, acceptMirror, revisionPol
 
 Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller-supplied
 `definitionVersion`, a half-open `period` of tariff days, the Gladys projection input and the OCPI
-`countryCode`, `partyId` and `vatRatePercent`. One refresh:
+`countryCode`, `partyId` and `vatRatePercent`. For a plan of another source, see
+[Refresh any tariff plan](#refresh-any-tariff-plan). One refresh:
 
 1. refreshes the observations of `range` through the cache;
 2. diffs them against the calendar state of the previous refresh and emits a `calendar.updated`
@@ -277,6 +278,45 @@ Each `ProjectionSubscription` names a `projectionId`, a `tariffIdBase`, a caller
 Every subscription period must lie within `range`: a period outside it, like a duplicate
 projection id or an invalid period, is refused with a `RangeError` before any source call.
 `tempo:refresh` derives the range from all the periods, so it always holds them.
+
+### Refresh any tariff plan
+
+`refreshPlanProjections` does the same for a `TariffPlan`, whatever it was imported from. Its
+subscriptions replace `input` and `ocpi` with the plan, what its resolution reads besides the
+calendar, and the exporter:
+
+```ts
+const result = await refreshPlanProjections({
+  cache,
+  range,
+  acceptMirror: false,
+  freshness,
+  state,
+  eventSource: { id: 'example/refresh' },
+  subscriptions: [
+    {
+      projectionId: 'home',
+      tariffIdBase: 'home',
+      definitionVersion: '2026-08',
+      period: { fromTariffDay: '2026-04-01', toTariffDay: '2026-05-01' },
+      plan, // and contract, complementaryPlans, publicHolidayCalendars when it needs them
+      exporter: { format: 'OCPI_2_2_1', countryCode: 'FR', partyId: 'EXA', vatRatePercent: '20' },
+    },
+  ],
+});
+```
+
+The plan is part of the subscription: when it changes, the projection is generated again. The
+findings of its import are not in the refresh report, so keep them from the import. Only the calendar
+of the cache is observed; a plan that reads another one is `UNSUPPORTED` with reason `CONVERSION`.
+
+Refresh is driven by a calendar. A plan that reads none, such as a flat price, would still need every
+day of its period confirmed and a publication date, so export it with `projectPlanToOcpi221` instead.
+
+Both functions call `refreshProjections`, which takes the function that generates a tariff
+(`project`) and depends on no importer or exporter. Use it directly for another output format. The
+function receives the days of the subscription's period only, since a correction of any other day
+does not generate the projection again.
 
 ### Events
 

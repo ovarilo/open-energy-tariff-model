@@ -58,11 +58,12 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
   // Adapters and composition layers.
   'calendar-sync': { modules: ['domain'], packages: ['node:crypto', 'node:fs/promises'] },
   pipeline: {
-    modules: [...CORE, 'importers/gladys', 'exporters/ocpi', 'ocpi/v221'],
+    modules: [...CORE, 'importers/gladys', 'exporters/ocpi', 'ocpi/v221', 'refresh'],
     packages: [],
   },
+  // Never `pipeline`, an importer or an exporter: the caller says how to project (#70).
   refresh: {
-    modules: [...CORE, 'pipeline', 'calendar-sync', 'ocpi/v221'],
+    modules: [...CORE, 'calendar-sync', 'ocpi/v221'],
     packages: ['node:crypto', 'node:fs/promises'],
   },
   'integrations/etalab': { modules: ['domain'], packages: [] },
@@ -235,6 +236,21 @@ describe('boundary checker', () => {
     expect(checkBoundaries([{ path: 'src/domain/tariff.ts', source }])).toHaveLength(1);
   });
 
+  test('refuses refresh reaching a pipeline, an importer or an exporter', () => {
+    const violations = checkBoundaries([
+      {
+        path: 'src/refresh/refresh.ts',
+        source: [
+          "import { p } from '../pipeline/gladys-to-ocpi.ts';",
+          "import { i } from '../importers/gladys/index.ts';",
+          "import { e } from '../exporters/ocpi/export-tariff.ts';",
+        ].join('\n'),
+      },
+    ]);
+
+    expect(violations).toHaveLength(3);
+  });
+
   test('refuses a module without a rule', () => {
     expect(checkBoundaries([{ path: 'src/new-module/a.ts', source: '' }])).toEqual([
       'src/new-module/a.ts: module new-module has no boundary rule',
@@ -246,8 +262,8 @@ describe('boundary checker', () => {
       checkBoundaries([
         { path: 'src/importers/ocpi/index.ts', source: "export * from './import-native.ts';" },
         {
-          path: 'src/refresh/plan.ts',
-          source: "import { p } from '../pipeline/gladys-to-ocpi.ts';",
+          path: 'src/pipeline/refresh-gladys.ts',
+          source: "import { r } from '../refresh/refresh.ts';",
         },
       ]),
     ).toEqual([]);

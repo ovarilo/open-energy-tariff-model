@@ -41,8 +41,9 @@ importer.
      importer and an exporter need lives in the format module (`NativeOcpiTariff221` moved to
      `src/ocpi/v221/native.ts`).
    - `validation/<format>`: its format types and schemas.
-   - Composition layers may compose the modules they need: `pipeline`, `refresh` (today:
-     `pipeline`, `calendar-sync`, `ocpi/v221`), `integrations/<service>` (today: `rte` uses
+   - Composition layers may compose the modules they need: `pipeline` (which may use
+     `refresh`), `refresh` (`calendar-sync` and the types of `ocpi/v221`; never `pipeline`, an
+     importer or an exporter, #70), `integrations/<service>` (today: `rte` uses
      `jourtempo`), `src/index.ts` and
      `scripts/`. Network code lives only in `integrations`.
 3. **`node:crypto` in the core.** Content identity hashes canonical JSON; hashing is pure
