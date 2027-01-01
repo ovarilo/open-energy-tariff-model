@@ -692,18 +692,16 @@
           "material": true,
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
-          "feature": "contract-segments",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "contract-age-conditions",
+          "mapping": "contractAge conditions on the elements of the plan, counted from the commencement that the contract states. After the term, no price applies until the plan has one",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract.",
-              "issues": [21]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-guaranteed-term"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "tax-pass-through",
@@ -712,14 +710,9 @@
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version of that plan, and the price before tax keeps its own term",
           "outcome": "PARTIAL",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
-              "issues": [21]
-            },
             {
               "layer": "SPECIFICATION",
               "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
@@ -753,7 +746,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The published prices resolve. The fixed term runs from each contract, and taxes can change during it."
+      "rationale": "The published prices and the term that runs from each contract resolve. Off-peak hours that change with the season, and the levy set as a percentage of another charge, are not carried. No document was read with its hash."
     }
   ]
 }

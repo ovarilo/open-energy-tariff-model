@@ -106,12 +106,28 @@
       "issues": []
     },
     {
-      "id": "contract-segments",
-      "title": "Contract segments over time",
+      "id": "contract-age-conditions",
+      "title": "Prices by age of the contract",
       "category": "temporal-resolution",
-      "specSections": ["5", "E"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [21]
+      "specSections": ["4.6"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-dates",
+      "title": "Commencement and range of a contract",
+      "category": "temporal-resolution",
+      "specSections": ["5.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-revisions",
+      "title": "Parameters of a contract that change over time",
+      "category": "temporal-resolution",
+      "specSections": ["5.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "contract-time-bands",
@@ -282,6 +298,14 @@
       "specSections": ["8.2", "10.1"],
       "specStatus": "SPECIFIED",
       "issues": []
+    },
+    {
+      "id": "index-on-anniversary",
+      "title": "Index value taken on an anniversary of the contract",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "E"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [21]
     },
     {
       "id": "local-dates-and-times",

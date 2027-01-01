@@ -359,6 +359,17 @@ export interface TariffConditions {
   /** Status of the civil local date in the plan's public holiday calendar. */
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+  /** How long the contract has run, counted from its commencement. */
+  readonly contractAge?: ContractAge;
+}
+
+/**
+ * Half-open range of ages of a contract, in whole years (`P2Y`) or months
+ * (`P18M`); from its commencement without `from`, for good without `to` (§4.6).
+ */
+export interface ContractAge {
+  readonly from?: string;
+  readonly to?: string;
 }
 
 export type PriceComponent =

@@ -1,6 +1,8 @@
 import type { CalendarObservationSnapshotDocument } from '../../../domain/calendar-observation-snapshot.ts';
 import type { Contract } from '../../../domain/contract.ts';
+import { contractDateViolations, datedTerms } from '../../../domain/contract-dates.ts';
 import { decimalStringsEqual } from '../../../domain/decimal-string.ts';
+import { overlap, versionRanges, zoneOf } from '../../../domain/effective-range.ts';
 import type { TariffPlan } from '../../../domain/tariff-plan.ts';
 import type { RuleViolation } from './finding.ts';
 import { violation } from './helpers.ts';
@@ -25,28 +27,39 @@ export const contractPlanRule: PairRule<Contract, TariffPlan> = (contract, plan)
 
 /**
  * ETP-SEM-016: the contract's subscribed power equals, as a decimal, that of
- * every version declaring one. The validator is given no usage period, so
- * every version of the plan counts as effective; each mismatching version gives
- * one finding. `resolvePlan` applies the rule to the versions effective during the
- * requested period only (specification §7.4); a period-scoped validation is
- * tracked in #82.
+ * every version declaring one that is effective while those parameters hold.
+ * The validator is given no usage period, so the versions the contract itself
+ * outlives are the only ones left out; each mismatching version gives one
+ * finding. `resolvePlan` also leaves out those outside the requested period
+ * (specification §7.4); a period-scoped validation is tracked in #82.
  */
 export const subscribedPowerRule: PairRule<Contract, TariffPlan> = (contract, plan) => {
-  const power = contract.parameters.subscribedPowerKva;
-  if (power === undefined) return [];
-  return plan.versions.flatMap(({ id, parameters }) => {
-    const declared = parameters?.subscribedPowerKva;
-    return declared === undefined || decimalStringsEqual(declared, power)
-      ? []
-      : [
-          violation(
-            'ETP-SEM-016',
-            ['parameters', 'subscribedPowerKva'],
-            `contract power ${power} kVA differs from ${declared} kVA in version ${JSON.stringify(id)}`,
-          ),
-        ];
+  const versions = versionRanges(plan);
+  return datedTerms(contract, zoneOf(plan)).flatMap(({ terms, range, at }) => {
+    const power = terms.subscribedPowerKva;
+    if (power === undefined) return [];
+    return plan.versions.flatMap(({ id, parameters }, v) => {
+      const declared = parameters?.subscribedPowerKva;
+      return declared === undefined ||
+        !overlap(range, versions[v]!) ||
+        decimalStringsEqual(declared, power)
+        ? []
+        : [
+            violation(
+              'ETP-SEM-016',
+              [...at, 'subscribedPowerKva'],
+              `contract power ${power} kVA differs from ${declared} kVA in version ${JSON.stringify(id)}`,
+            ),
+          ];
+    });
   });
 };
+
+/** ETP-SEM-090 and ETP-SEM-091: the dates of a contract, which are those of its plan's zone. */
+export const contractDateRule: PairRule<Contract, TariffPlan> = (contract, plan) =>
+  contractDateViolations(contract, zoneOf(plan)).map(({ code, at, detail }) =>
+    violation(code, at, detail),
+  );
 
 /** ETP-SEM-019: a snapshot used with a plan has the plan's time zone. */
 export const observationTimeZoneRule: PairRule<CalendarObservationSnapshotDocument, TariffPlan> = (

@@ -1,0 +1,47 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "all-hours",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.20"
+                },
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

@@ -1,0 +1,1020 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-06-01T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-02",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-03T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-03",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-04T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-04",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-04T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-05T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-05",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-05T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-06T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-06",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-06T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-07T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-07",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-07T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-08T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-08",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-08T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-09T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-09",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-09T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-10T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-10",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-10T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-11T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-11",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-11T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-12T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-12",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-12T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-13T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-13",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-13T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-14T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-14",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-14T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-15T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-15",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-15T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-16T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-16",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-16T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-17T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-17",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-17T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-18T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-18",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-18T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-19T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-19",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-19T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-20T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-20",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-20T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-21T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-21",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-21T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-22T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-22",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-22T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-23T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-23",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-23T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-24T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-24",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-24T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-25T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-25",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-25T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-26T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-26",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-26T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-27T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-27",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-27T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-28T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-28",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-28T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-29T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-29",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-29T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-04-30",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-04-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-02",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-03T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-03",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-04T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-04",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-04T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-05T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-05",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-05T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-06T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-06",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-06T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-07T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-07",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-07T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-08T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-08",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-08T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-09T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-09",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-09T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-10T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-10",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-10T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-11T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-11",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-11T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-12T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-12",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-12T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-13T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-13",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-13T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-14T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-14",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-14T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-15T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-15",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-15T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-16T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-16",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-16T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-17T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-17",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-17T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-18T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-18",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-18T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-19T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-19",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-19T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-20T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-20",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-20T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-21T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-21",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-21T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-22T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-22",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-22T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-23T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-23",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-23T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-24T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-24",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-24T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-25T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-25",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-25T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-26T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-26",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-26T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-27T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-27",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-27T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-28T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-28",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-28T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-29T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-29",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-29T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-30",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-31T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-05-31",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-05-31T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [
+    {
+      "versionId": "v1",
+      "groupId": "fixed",
+      "elementId": "usual",
+      "price": "10.00",
+      "period": "MONTH",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-15T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "v1",
+      "groupId": "fixed",
+      "elementId": "reduced",
+      "price": "5.00",
+      "period": "MONTH",
+      "start": "2026-04-15T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-05-15T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "v1",
+      "groupId": "fixed",
+      "elementId": "usual",
+      "price": "10.00",
+      "period": "MONTH",
+      "start": "2026-05-15T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

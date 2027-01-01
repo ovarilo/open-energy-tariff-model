@@ -4,6 +4,10 @@
 
 ### Changed
 
+- **Breaking:** `contractAge` joins the conditions of an element, `NO_EFFECTIVE_CONTRACT` the gap
+  reasons, and a subscription or a capacity may have a condition: a consumer that lists the members of
+  either type, or reads a subscription without its conditions, must handle them
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - **Breaking:** `effective.from` of a plan version may be absent, which means that its prices have no
   start, and `effective.from` and `effective.to` may be instants instead of dates (RFC §3.3, §8.1).
   The type of `effective` is now `EffectiveRange`. A consumer that compares the bounds as dates must
@@ -59,6 +63,13 @@
 
 ### Added
 
+- Date a contract: its `commencement`, the range over which it is `effective`, and `revisions` that
+  each give the complete parameters from a date or an instant on, such as new off-peak hours. Outside
+  its range nothing is priced, with the new gap reason `NO_EFFECTIVE_CONTRACT` (RFC §5.1)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- Price an element by the age of the contract with `contractAge`: a price fixed for two years, a
+  stated increase or the end of a discount after the first one, for the energy, the subscription and
+  the capacity (RFC §4.6) ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
   or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
   ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).

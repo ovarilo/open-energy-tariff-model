@@ -25,6 +25,8 @@ export type {
   ConsumptionTier,
   ConsumptionTiers,
   Contract,
+  ContractAge,
+  ContractRevision,
   ContractTerms,
   ContractTimeBand,
   ConversionFinding,

@@ -1,0 +1,73 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "first-month",
+              "conditions": {
+                "contractAge": {
+                  "to": "P1M"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.10"
+                }
+              ]
+            },
+            {
+              "id": "second-month",
+              "conditions": {
+                "contractAge": {
+                  "from": "P1M",
+                  "to": "P2M"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.20"
+                }
+              ]
+            },
+            {
+              "id": "afterwards",
+              "conditions": {
+                "contractAge": {
+                  "from": "P2M"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.30"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

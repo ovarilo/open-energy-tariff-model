@@ -470,6 +470,20 @@ describe('UNREACHABLE_ELEMENT', () => {
     expect(findings[0]!.detail).toContain('at no moment of the version');
   });
 
+  test('not a subscription that follows another one at an anniversary', () => {
+    const at = (id: string, contractAge: NonNullable<TariffConditions['contractAge']>) => ({
+      ...element(id, { contractAge }),
+      priceComponents: [subscription],
+    });
+    const elements = [at('first-year', { to: 'P1Y' }), at('then', { from: 'P12M' })];
+    const withEnergy = [element('all'), ...elements];
+    expect(lintTariffPlan(planOf('FIRST_MATCH', withEnergy))).toEqual([]);
+    const masked = [...withEnergy, at('second-year', { from: 'P1Y', to: 'P2Y' })];
+    expect(located(lintTariffPlan(planOf('FIRST_MATCH', masked)))).toEqual([
+      ['UNREACHABLE_ELEMENT', '/versions/0/componentGroups/0/elements/3'],
+    ]);
+  });
+
   test('a second subscription of a FIRST_MATCH group, but not of a SUM group', () => {
     const elements = [
       element('energy'),
@@ -740,5 +754,29 @@ describe('tiers and prices of power', () => {
       ]),
     );
     expect(findings.map((f) => f.code)).toEqual(['UNREACHABLE_ELEMENT']);
+  });
+});
+
+describe('the age of the contract', () => {
+  const aged = (id: string, contractAge: NonNullable<TariffConditions['contractAge']>) =>
+    element(id, { contractAge });
+
+  test('tells consecutive terms apart', () => {
+    const elements = [aged('first-year', { to: 'P1Y' }), aged('then', { from: 'P12M' })];
+    expect(lintTariffPlan(planOf('EXCLUSIVE', elements))).toEqual([]);
+  });
+
+  test('is named in the example of an overlap and of a missing price', () => {
+    const elements = [aged('a', { to: 'P18M' }), aged('b', { from: 'P1Y', to: 'P2Y' })];
+    const [overlap, unpriced] = lintTariffPlan(planOf('EXCLUSIVE', elements));
+    expect(overlap).toMatchObject({
+      code: 'OVERLAPPING_ELEMENTS',
+      example: { contractAge: { from: 'P1Y', to: 'P18M' } },
+    });
+    expect(overlap!.detail).toContain('with a contract aged P1Y or more, less than P18M');
+    expect(unpriced).toMatchObject({
+      code: 'UNPRICED_TIME',
+      example: { contractAge: { from: 'P2Y' } },
+    });
   });
 });

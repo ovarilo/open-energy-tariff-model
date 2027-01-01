@@ -25,6 +25,7 @@ import {
   calendarValueRule,
   componentDimensionRule,
   consumptionTierRule,
+  contractAgeRule,
   demandGroupRule,
   creditIdRule,
   effectiveRangeRule,
@@ -44,6 +45,7 @@ import {
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
 import {
+  contractDateRule,
   contractPlanRule,
   observationTimeZoneRule,
   subscribedPowerRule,
@@ -128,6 +130,7 @@ const DOCUMENT_RULES: {
     subdivisionCountryRule,
     creditIdRule,
     priceFormulaRule,
+    contractAgeRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule, contractRepeatedPlanRule],
   'calendar-observation-snapshot': [
@@ -158,7 +161,11 @@ const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
     document: 'contract',
     run: ({ contract, plan }) =>
       contract && plan
-        ? [...contractPlanRule(contract, plan), ...subscribedPowerRule(contract, plan)]
+        ? [
+            ...contractPlanRule(contract, plan),
+            ...subscribedPowerRule(contract, plan),
+            ...contractDateRule(contract, plan),
+          ]
         : [],
   },
   {

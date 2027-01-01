@@ -209,9 +209,9 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
 /**
  * Entries that hold over part of the period: each starts before it ends, lies
  * within the period, is not sorted before the previous one and is the only
- * one with its key. Entries that all satisfy `mayRecur` may share a key as
- * long as they do not overlap. Violations of `code` are reported at each
- * offending entry.
+ * one with its key, or with `mayComeBack` leaves time after the previous one
+ * that has it. Entries that all satisfy `mayFollow` may also follow each other
+ * directly. Violations of `code` are reported at each offending entry.
  */
 function spanEntryViolations<T extends { readonly start: string; readonly end: string }>(
   period: ResolvedScheduleDocument['period'],
@@ -221,32 +221,37 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
     member,
     key,
     repeated,
-    mayRecur = () => false,
+    mayComeBack = false,
+    mayFollow = () => false,
   }: {
     readonly code: SemanticRuleCode;
     readonly member: 'subscriptions' | 'powerCharges' | 'conditionalCredits';
     readonly key: (entry: T) => readonly string[];
     readonly repeated: string;
-    readonly mayRecur?: (entry: T) => boolean;
+    readonly mayComeBack?: boolean;
+    readonly mayFollow?: (entry: T) => boolean;
   },
 ): RuleViolation[] {
   const span: Span = {
     start: Temporal.Instant.from(period.start),
     end: Temporal.Instant.from(period.end),
   };
-  const seen = new Map<string, { readonly end: Temporal.Instant; readonly recurs: boolean }>();
+  const seen = new Map<string, { readonly end: Temporal.Instant; readonly follows: boolean }>();
   let previous: Entry | undefined;
   return entries.flatMap((item, i) => {
     const entry = toEntry(member, item, i);
     const id = JSON.stringify(key(item));
     const same = seen.get(id);
-    const recurs = mayRecur(item) && (same === undefined || same.recurs);
+    const follows = mayFollow(item) && (same === undefined || same.follows);
+    const clashes =
+      same !== undefined &&
+      (follows ? before(entry.start, same.end) : !mayComeBack || !before(same.end, entry.start));
     let reason: string | undefined;
     if (!before(entry.start, entry.end)) reason = 'its start is not earlier than its end';
     else if (outside(entry, span)) reason = 'it does not lie within the period';
     else if (startsBefore(entry, previous)) reason = 'it starts before the previous entry';
-    else if (same !== undefined && (!recurs || before(entry.start, same.end))) reason = repeated;
-    seen.set(id, { end: entry.end, recurs });
+    else if (clashes) reason = repeated;
+    seen.set(id, { end: entry.end, follows });
     previous = entry;
     return reason === undefined ? [] : [violation(code, entry.path, `${member} ${i}: ${reason}`)];
   });
@@ -255,7 +260,8 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
 /**
  * ETP-SEM-028: the subscriptions, and the power charges, are ordered spans of
  * the period, one per plan, version, element and dimension; a subscription that
- * follows an index has one per value, one after the other. An element id is unique
+ * follows an index has one per value, one after the other, and a charge that
+ * depends on the contract may stop and come back. An element id is unique
  * across groups (ETP-SEM-008).
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
@@ -268,8 +274,9 @@ export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = 
     member: 'subscriptions',
     key: ({ tariffId = '', versionId, elementId }) => [tariffId, versionId, elementId],
     repeated: 'its plan, version and element are already listed',
+    mayComeBack: true,
     // A formula has one price per value of its index, unknown where there is none.
-    mayRecur: ({ price, indexValues }) => indexValues !== undefined || price === null,
+    mayFollow: ({ price, indexValues }) => indexValues !== undefined || price === null,
   }),
   ...spanEntryViolations(period, powerCharges, {
     code: 'ETP-SEM-028',
@@ -281,6 +288,7 @@ export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = 
       dimension,
     ],
     repeated: 'its plan, version, element and dimension are already listed',
+    mayComeBack: true,
   }),
 ];
 

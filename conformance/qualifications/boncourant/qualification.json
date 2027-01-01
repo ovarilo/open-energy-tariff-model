@@ -174,19 +174,23 @@
             "the label is empty in every row read"
           ],
           "feature": "dynamic-price-indexes",
-          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold the formula, as a priceFormula, when the offer gives it",
-          "outcome": "PARTIAL",
+          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold both, as a priceFormula and a contractAge, when the offer gives them",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The files give no formula and no term to import.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/indexed-regulated-tariff"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
             }
           ]
         },
@@ -196,16 +200,31 @@
           "material": true,
           "evidence": ["household-schema", "dataset-page"],
           "evidenceGaps": ["no column for them"],
-          "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
-          "outcome": "UNSUPPORTED",
+          "mapping": "No column. Supplier documents show that such conditions exist and change the cost; a plan can hold credits, applicability and prices by contractAge",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No increase counted from the start of the contract.",
-              "issues": [21]
+              "detail": "Some eligibility criteria are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "The files have no column for them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         },
         {
           "id": "offer-identity",
@@ -357,19 +376,23 @@
             "the label is empty in every row read"
           ],
           "feature": "dynamic-price-indexes",
-          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold the formula, as a priceFormula, when the offer gives it",
-          "outcome": "PARTIAL",
+          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold both, as a priceFormula and a contractAge, when the offer gives them",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The files give no formula and no term to import.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/indexed-regulated-tariff"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
             }
           ]
         },
@@ -379,16 +402,31 @@
           "material": true,
           "evidence": ["household-schema", "dataset-page"],
           "evidenceGaps": ["no column for them"],
-          "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
-          "outcome": "UNSUPPORTED",
+          "mapping": "No column. Supplier documents show that such conditions exist and change the cost; a plan can hold credits, applicability and prices by contractAge",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No increase counted from the start of the contract.",
-              "issues": [21]
+              "detail": "Some eligibility criteria are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "The files have no column for them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         },
         {
           "id": "offer-identity",
@@ -571,19 +609,23 @@
           "evidence": ["dataset-page"],
           "evidenceGaps": ["no formula, term or reference tariff"],
           "feature": "dynamic-price-indexes",
-          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold the formula, as a priceFormula, when the offer gives it",
-          "outcome": "PARTIAL",
+          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold both, as a priceFormula and a contractAge, when the offer gives them",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The files give no formula and no term to import.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/indexed-regulated-tariff"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
             }
           ]
         },
@@ -593,16 +635,31 @@
           "material": true,
           "evidence": ["dataset-page"],
           "evidenceGaps": ["no column for them"],
-          "mapping": "No column. Supplier documents show that such conditions exist and change the cost",
-          "outcome": "UNSUPPORTED",
+          "mapping": "No column. Supplier documents show that such conditions exist and change the cost; a plan can hold credits, applicability and prices by contractAge",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No increase counted from the start of the contract.",
-              "issues": [21]
+              "detail": "Some eligibility criteria are text only.",
+              "issues": [138]
+            },
+            {
+              "layer": "IMPORTER",
+              "detail": "The files have no column for them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
