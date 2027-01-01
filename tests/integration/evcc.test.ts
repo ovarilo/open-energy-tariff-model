@@ -39,8 +39,14 @@ async function ratesInEvcc(schedule: ResolvedScheduleDocument): Promise<EvccRate
   const evcc = spawn(
     bin!,
     [
-      ...['--config', config, '--database', join(directory, 'evcc.db'), '--disable-auth'],
-      ...['--disable-eebus', '--disable-ocpp', '--disable-semp'],
+      '--config',
+      config,
+      '--database',
+      join(directory, 'evcc.db'),
+      '--disable-auth',
+      '--disable-eebus',
+      '--disable-ocpp',
+      '--disable-semp',
     ],
     { cwd: directory, env: { ...process.env, NO_PROXY: '127.0.0.1' }, stdio: 'ignore' },
   );
