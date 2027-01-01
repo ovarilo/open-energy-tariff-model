@@ -427,8 +427,13 @@ export {
   type JourTempoProviderOptions,
 } from './integrations/jourtempo/provider.ts';
 export {
-  RTE_DATA_BASE_URL,
   RTE_TEMPO_SOURCE,
+  readRteTempoCalendars,
+  type RteTempoCalendarsOptions,
+  type RteTempoCalendarsResult,
+} from './integrations/rte/tempo-calendars.ts';
+export {
+  RTE_DATA_BASE_URL,
   createRteTempoProvider,
   type RteTempoProviderOptions,
 } from './integrations/rte/tempo-provider.ts';

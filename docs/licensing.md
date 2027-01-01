@@ -203,7 +203,8 @@ are written alongside the code; this table records the decisions they implement.
   observation carries the licence `RTE CGU art. 9` and the attribution
   « Source : RTE (data.rte-france.com) ». The final wording is tracked in #44.
 - Nothing returned by the API is committed (art. 7.1): unit tests use synthetic CC0 responses,
-  and the gated `bun run test:rte` asserts invariants only and saves nothing.
+  the gated `bun run test:rte` asserts invariants only and saves nothing, and `bun run rte:probe`
+  prints no colour.
 - Each user brings their own RTE account and application; the credentials stay in the
   environment (`RTE_CLIENT_ID`, `RTE_CLIENT_SECRET`) and are never committed.
 
