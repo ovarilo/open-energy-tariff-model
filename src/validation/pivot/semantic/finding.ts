@@ -59,6 +59,7 @@ export const SEMANTIC_RULE_NAMES = {
   'ETP-SEM-077': 'INDEX_MISMATCH',
   'ETP-SEM-078': 'UNLISTED_PRICE_INDEX_SNAPSHOT',
   'ETP-SEM-079': 'UNSTATED_PRICE_USE_INSTANT',
+  'ETP-SEM-080': 'SCHEDULE_LOCAL_TIME_MISMATCH',
 } as const satisfies Readonly<Record<SemanticRuleCode, string>>;
 
 /**

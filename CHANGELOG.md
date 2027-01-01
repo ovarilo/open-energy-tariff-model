@@ -20,6 +20,13 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- **Breaking:** a resolved schedule whose local fields and zoned bounds disagree is invalid
+  (ETP-SEM-080, RFC §7.5): every zoned date-time has the schedule's `timeZone` and the offset of that
+  zone at that instant, and the `date`, `startTime` and `endTime` of an interval are those of its
+  bounds. The schedules of `resolvePlan` do not change. A producer that wrote a bound in UTC or with
+  another offset writes it in the schedule's zone instead
+  ([#110](https://github.com/ovarilo/open-energy-tariff-model/issues/110)).
+
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.

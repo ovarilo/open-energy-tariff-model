@@ -168,7 +168,9 @@ or validator.
   RFC 3339 date-time with its UTC offset and a zone name. They are compared as
   the instants they denote, so `2026-08-01T00:00:00+02:00[Europe/Paris]`
   matches `2026-07-31T22:00:00Z`; the zone name is not compared, the
-  schedule's `timeZone` is. A boundary without an offset denotes no instant:
+  schedule's `timeZone` is. That is how two schedules are compared, not what
+  makes one valid: a schedule whose offsets or zone names are not those of its
+  `timeZone` breaks ETP-SEM-080, which the semantic cases show. A boundary without an offset denotes no instant:
   it fails the case. The local `date`, `startTime` and `endTime` of an
   interval are compared as written.
 - **Provenance ignored** in a converted document, unless the case sets
