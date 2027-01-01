@@ -93,10 +93,17 @@
 - Keep the projections of any tariff plan current, not only those of a Gladys contract:
   `refreshPlanProjections` takes subscriptions that name a plan, its contract and an exporter, and
   `refreshProjections` takes the function that generates the tariff, for another output format.
-  Both need a calendar, such as Tempo; `projectPlanToOcpi221` resolves and exports any plan once. `refreshTempoProjections` keeps its
-  behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
+  `projectPlanToOcpi221` resolves and exports any plan once. `refreshTempoProjections` keeps its behaviour,
+  event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
   Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
   ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).
+- Refresh tariffs whose prices follow an index: `refreshPlanProjections` asks the source of each index,
+  keeps every snapshot in an append-only archive (`JsonDirectoryPriceIndexSnapshotStore`), and emits a
+  `price-index.updated` event that tells a published, corrected or withdrawn price from a replaced
+  forecast. A published revision names the snapshots it was generated from, so its tariff can be
+  generated again. A refresh needs a calendar, in its `calendar` member, only for plans that read one
+  ([docs/tempo-live.md](docs/tempo-live.md#refresh-on-price-indexes))
+  ([#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
 - Keep forecasts apart from confirmed prices: `viewPriceObservations` takes the prices known at an
   instant either confirmed only, or for planning, where forecasts stay marked and stale ones are left
   out. `priceView` does it for prices already selected, and refuses one retrieved later (RFC §6.5.5,

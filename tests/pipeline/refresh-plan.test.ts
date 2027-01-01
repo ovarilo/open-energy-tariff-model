@@ -58,10 +58,12 @@ const planSubscription = (
 
 /** What every refresh of these tests shares: one observed calendar, `days` overriding the sample. */
 const common = (state: RefreshStateStore, days: Record<string, DaySpec | null> = {}) => ({
-  cache: observationCacheOf(syntheticTempoProvider(source, days), new MemoryObservationStore()),
-  range: period,
+  calendar: {
+    cache: observationCacheOf(syntheticTempoProvider(source, days), new MemoryObservationStore()),
+    range: period,
+    freshness: { mode: 'historical-replay' as const },
+  },
   acceptMirror: false,
-  freshness: { mode: 'historical-replay' as const },
   eventSource: { id: 'test' },
   state,
 });
@@ -84,8 +86,10 @@ const types = (events: readonly { type: string }[]) => events.map((e) => e.type)
 
 describe('refreshPlanProjections', () => {
   test('publishes the tariff the Gladys refresh publishes for the same plan', async () => {
+    const { calendar, ...rest } = common(new MemoryRefreshStateStore());
     const gladys = await refreshTempoProjections({
-      ...common(new MemoryRefreshStateStore()),
+      ...rest,
+      ...calendar,
       subscriptions: [
         {
           ...bounds,
@@ -159,7 +163,10 @@ describe('refreshPlanProjections', () => {
     await expect(
       refreshPlanProjections({
         ...common(new MemoryRefreshStateStore()),
-        cache: observationCacheOf(provider, new MemoryObservationStore()),
+        calendar: {
+          ...common(new MemoryRefreshStateStore()).calendar,
+          cache: observationCacheOf(provider, new MemoryObservationStore()),
+        },
         subscriptions: [
           planSubscription(oetPlan, { exporter: { format: 'CSV', ...party } as never }),
         ],
@@ -176,7 +183,10 @@ describe('refreshPlanProjections', () => {
     await expect(
       refreshPlanProjections({
         ...common(new MemoryRefreshStateStore()),
-        cache: observationCacheOf(provider, new MemoryObservationStore()),
+        calendar: {
+          ...common(new MemoryRefreshStateStore()).calendar,
+          cache: observationCacheOf(provider, new MemoryObservationStore()),
+        },
         subscriptions: [{ ...planSubscription(oetPlan), ...(untyped as object) }],
       }),
     ).rejects.toThrow(/one source per index/);
@@ -191,7 +201,7 @@ interface ColourList {
 }
 const listColours: Projector<RefreshSubscription, ColourList> = (s, { observations }) => ({
   status: 'LOSSLESS',
-  data: { id: s.tariffIdBase, colours: observations.days.map((d) => d.value) },
+  data: { id: s.tariffIdBase, colours: observations.flatMap((o) => o.days.map((d) => d.value)) },
   warnings: [],
   unmappedFeatures: [],
 });

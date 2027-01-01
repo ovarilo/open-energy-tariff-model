@@ -14,6 +14,14 @@ export interface PublishedRevision {
   readonly definitionVersion: string;
   /** Latest `publishedAt` of the days used: the OCPI tariff's `last_updated`. */
   readonly lastUpdated: string;
+  /**
+   * Price index snapshots it was generated from, and the instant their prices
+   * were used at. Generating it again takes these snapshots, the subscription,
+   * `lastUpdated` and, when it reads a calendar, the observations of that time,
+   * which are not recorded here. Absent when it reads no index.
+   */
+  readonly priceIndexSnapshotIds?: readonly string[];
+  readonly pricesUsedAt?: string;
 }
 
 /** What was published for one projection. */
@@ -44,6 +52,11 @@ export interface RefreshState {
    * against, accumulated across ranges (a later observation of a day wins).
    */
   readonly calendar?: CalendarObservationSnapshot;
+  /**
+   * Ids of the snapshots the last `price-index.updated` events were computed
+   * against, per index. The snapshots themselves are in the archive.
+   */
+  readonly priceIndexSnapshotIds?: Readonly<Record<string, readonly string[]>>;
   /** Per projection id. */
   readonly projections: Readonly<Record<string, ProjectionRecord>>;
   /**
@@ -84,8 +97,8 @@ export class MemoryRefreshStateStore implements RefreshStateStore {
 /**
  * State in a JSON file `{ "version": 1, ... }`, saved atomically (temporary
  * file renamed over the target). A file that is not JSON, carries another
- * version, or holds a malformed `calendar` or `lastEventIds` is rejected,
- * never reset.
+ * version, or holds a malformed `calendar`, `priceIndexSnapshotIds` or
+ * `lastEventIds` is rejected, never reset.
  */
 export class JsonFileRefreshStateStore implements RefreshStateStore {
   constructor(readonly path: string) {}
@@ -118,7 +131,14 @@ export class JsonFileRefreshStateStore implements RefreshStateStore {
     if (!isRecord(projections)) {
       throw new Error(`${this.path} has no projections object.`);
     }
-    const { calendar, lastEventIds } = state as { calendar?: unknown; lastEventIds?: unknown };
+    const { calendar, lastEventIds, priceIndexSnapshotIds } = state as {
+      calendar?: unknown;
+      lastEventIds?: unknown;
+      priceIndexSnapshotIds?: unknown;
+    };
+    if (priceIndexSnapshotIds !== undefined && !isIdsByIndex(priceIndexSnapshotIds)) {
+      throw new Error(`${this.path} has priceIndexSnapshotIds that are not snapshot ids by index.`);
+    }
     if (calendar !== undefined && !isCalendarSnapshot(calendar)) {
       throw new Error(`${this.path} has a calendar that is not an observation snapshot.`);
     }
@@ -145,6 +165,15 @@ function isCalendarSnapshot(value: unknown): value is CalendarObservationSnapsho
     ) &&
     Array.isArray(value.findings) &&
     value.findings.every(isRecord)
+  );
+}
+
+function isIdsByIndex(value: unknown): value is RefreshState['priceIndexSnapshotIds'] {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
+    )
   );
 }
 

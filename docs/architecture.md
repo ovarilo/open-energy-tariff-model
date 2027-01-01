@@ -75,7 +75,8 @@ src/pipeline/      compositions: plan or Gladys contract -> resolution -> OCPI, 
                    by refresh
 src/calendar-sync/ observation cache, its stores (memory, JSON file) and the static provider
 src/price-sync/    asks several price index providers, one snapshot each
-src/refresh/       calendar diffs, refresh events, projection revisions and their state stores
+src/refresh/       calendar and price index diffs, refresh events, projection revisions, their state
+                   stores and the archive of price index snapshots
 src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
                    downloaded public holiday file
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
@@ -262,6 +263,11 @@ The caller of `refreshProjections` passes the `project` function that turns a su
 confirmed observations into a tariff. `src/pipeline/` provides two (#70): `refreshPlanProjections`,
 whose subscriptions name a `TariffPlan` of any importer, its contract and an exporter, and
 `refreshTempoProjections`, whose subscriptions name a Gladys contract.
+
+The price indexes a plan follows are refreshed the same way, with `price-index.updated` events. Their
+snapshots go to an append-only `PriceIndexSnapshotStore`, and a revision records which ones it was
+generated from and the instant their prices were used at, so its tariff can be generated again
+([docs/tempo-live.md](tempo-live.md#refresh-on-price-indexes)).
 
 ## Temporal semantics
 

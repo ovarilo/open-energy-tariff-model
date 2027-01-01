@@ -369,6 +369,11 @@ describe('refreshTempoProjections: idempotency', () => {
       ],
       ['lastEventIds that is not an object', { lastEventIds: [] }, /lastEventIds/],
       [
+        'priceIndexSnapshotIds that are not lists',
+        { priceIndexSnapshotIds: { 'day-ahead': 'id' } },
+        /priceIndexSnapshotIds/,
+      ],
+      [
         'a last event id that is not a string',
         { lastEventIds: { 'projection.updated': { early: 3 } } },
         /lastEventIds/,

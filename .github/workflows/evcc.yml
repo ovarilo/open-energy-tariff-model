@@ -1,0 +1,33 @@
+# Runs the gated evcc suite on a real evcc, built from the commit pinned in
+# scripts/evcc/build.sh: weekly, on demand, and on a pull request that changes
+# the evcc files or the resolution they rely on.
+name: evcc
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  pull_request:
+    paths:
+      - .github/workflows/evcc.yml
+      - scripts/evcc/**
+      - src/domain/**
+      - src/resolution/**
+      - tests/integration/evcc.test.ts
+      - tests/scripts/evcc-*.test.ts
+      - tests/support/evcc-*.ts
+permissions:
+  contents: read
+jobs:
+  evcc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - run: mise exec -- bun install --frozen-lockfile
+      - name: Build the pinned evcc
+        # The Go version that evcc's go.mod asks for.
+        run: mise exec go@1.27.5 -- scripts/evcc/build.sh "$RUNNER_TEMP/evcc"
+      - run: EVCC_BIN="$RUNNER_TEMP/evcc" mise exec -- bun run test:evcc

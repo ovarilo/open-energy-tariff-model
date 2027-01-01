@@ -24,11 +24,17 @@ Forecast prices are refused for now (see [Estimates](#estimates)).
 ```sh
 mise exec -- bun run evcc:demo                       # synthetic Tempo plan, invented colours
 mise exec -- bun run evcc:demo -- --tomorrow-unknown # the rates stop where the colour is unknown
-EVCC_BIN=/path/to/evcc mise exec -- bun run test:evcc
+scripts/evcc/build.sh /tmp/evcc                      # needs Go; builds the pinned 0.322.0 commit
+EVCC_BIN=/tmp/evcc mise exec -- bun run test:evcc
 ```
 
 The demo listens on 127.0.0.1 and prints the `tariffs` section to put in `evcc.yaml`. The adapter
 is `scripts/evcc/rates.ts`. It is a prototype, outside the npm package.
+
+The `evcc` workflow runs `test:evcc` every week, on demand, and on a pull request that changes the
+evcc files, `src/domain` or `src/resolution`. The main CI skips that suite. To move to another
+evcc, change the version and the commit in `scripts/evcc/build.sh`, then check the findings below
+again.
 
 ## Mapping
 
