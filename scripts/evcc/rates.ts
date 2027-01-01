@@ -9,6 +9,7 @@ import {
   type ConversionResult,
   type UnmappedFeature,
 } from '../../src/domain/conversion.ts';
+import { isDecimalString } from '../../src/domain/decimal-string.ts';
 import type { ConversionFinding } from '../../src/domain/conversion-report.ts';
 import { PRICE_SCOPE_PARTS } from '../../src/domain/pivot-common.ts';
 import type { ResolvedScheduleDocument } from '../../src/domain/resolved-schedule.ts';
@@ -31,10 +32,16 @@ export interface EvccForecast {
 
 /** evcc plans in slots of 15 minutes and cuts a rate down to whole slots. */
 const SLOT_MS = 15 * 60_000;
-/** evcc rounds every price to 6 decimals, even without charges or tax. */
-const EVCC_DECIMALS = 6;
-/** Enough digits for a product or a difference of two prices never to round. */
-const Exact = Decimal.clone({ precision: 100 });
+/** For a difference of two prices, which must not round whatever their digits. */
+const Exact = Decimal.clone({ precision: 1e9 });
+
+/**
+ * The price evcc holds for a JSON number: 6 decimals, even without charges or
+ * tax. It rounds the float64, half away from zero (`totalPrice`), and so does
+ * this: rounding the decimal instead gives another price next to a midpoint.
+ */
+const heldByEvcc = (value: number): number =>
+  (Math.sign(value) * Math.round(Math.abs(value) * 1e6)) / 1e6;
 
 /**
  * The rates of a schedule, up to its first span without a price. evcc adds up
@@ -79,8 +86,11 @@ export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResu
     const path = `/intervals/${index}`;
     const price = interval.pricePerKwh;
     const value = Number(price);
-    if (price.trim() === '' || !Number.isFinite(value)) {
-      return refused([missing('PRICE_INVALID', path, `Price "${price}" is not a decimal number.`)]);
+    const held = heldByEvcc(value);
+    if (!isDecimalString(price) || !Number.isFinite(held)) {
+      return refused([
+        missing('PRICE_INVALID', path, `Price "${price}" is not a decimal number evcc can hold.`),
+      ]);
     }
     const previous = rates.at(-1);
     if (previous?.value === value) {
@@ -89,15 +99,14 @@ export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResu
     } else {
       rates.push({ start: utc(start), end: utc(end), value });
     }
-    const exact = new Exact(price);
-    const kept = exact.toDecimalPlaces(EVCC_DECIMALS, Decimal.ROUND_HALF_UP);
-    if (!kept.eq(exact) && !imprecise.has(price)) {
+    const delta = new Exact(String(held)).minus(price);
+    if (!delta.isZero() && !imprecise.has(price)) {
       imprecise.set(price, {
         code: 'PRICE_PRECISION',
         category: 'PRECISION_LOSS',
         source: interval.versionId,
         path: `${path}/pricePerKwh`,
-        detail: `evcc rounds ${price} to ${kept.toFixed()} (delta ${kept.minus(exact).toFixed()}).`,
+        detail: `evcc holds ${price} as ${new Exact(String(held)).toFixed()} (delta ${delta.toFixed()}).`,
       });
     }
   }

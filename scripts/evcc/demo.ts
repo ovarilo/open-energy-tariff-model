@@ -58,7 +58,8 @@ if (first.data === undefined) throw new Error(first.warnings.join('\n'));
 const port = Number(values.port);
 createServer((_, response) => {
   const { data, warnings } = forecast();
-  // An error, not an empty list: evcc keeps its last rates in both cases, but only reports one.
+  // An error, not an empty list: evcc plans with its last rates in both cases, but marks them
+  // outdated only after an error. Neither withdraws a price (docs/research/evcc.md).
   response.writeHead(data === undefined ? 503 : 200, { 'content-type': 'application/json' });
   response.end(JSON.stringify(data?.rates ?? { warnings }));
 }).listen(port, '127.0.0.1', () => {

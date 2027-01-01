@@ -11,9 +11,13 @@ evcc charges cars when energy is cheap. This note answers
 [#190](https://github.com/ovarilo/open-energy-tariff-model/issues/190): can it read an OETM
 resolved schedule as it is, without a fork?
 
-**Go**, for a schedule whose prices are all confirmed. evcc reads it over HTTP with its `custom`
-tariff, and held exactly the expected prices in every case below. Forecast prices wait for a
-decision (see [Estimates](#estimates)).
+**Conditional go**: as an interoperability format, for confirmed prices, while the address that
+serves them answers. evcc reads the schedule over HTTP with its `custom` tariff, and held the
+expected prices in every case below.
+
+It is not a go for a setup that must stop when prices are no longer confirmed. After a failed
+refresh, evcc keeps planning with the last rates it read (see [Failed refresh](#failed-refresh)).
+Forecast prices wait for a decision (see [Estimates](#estimates)).
 
 ## Try it
 
@@ -31,7 +35,7 @@ is `scripts/evcc/rates.ts`. It is a prototype, outside the npm package.
 | OETM resolved schedule | evcc | Handling |
 |---|---|---|
 | `intervals[].start`, `end` | `start`, `end` | Same half-open instants, written in UTC; equal neighbours are joined |
-| `pricePerKwh` | `value`, a float64 | evcc rounds to 6 decimals (`tariff/embed.go`, `totalPrice`): `PRICE_PRECISION` |
+| `pricePerKwh` | `value`, a float64 | evcc rounds the float64 to 6 decimals (`tariff/embed.go`, `totalPrice`): `PRICE_PRECISION` states the number it ends up with and the difference |
 | `currency` | `tariffs.currency` | Not in the rates: written in the configuration |
 | `dimension` | `grid` or `feedin` tariff | Same. Negative and zero prices pass |
 | `priceBasis`, `priceScope` | none | `TAXES`, `PRICE_SCOPE` findings |
@@ -75,11 +79,26 @@ planning view, it should be a separate address that the user chooses, with the f
 - Tempo over the next two clock changes, one of each kind, with a price change the day after: one
   price for each of the 284 or 292 quarters of an hour;
 - negative, zero and 7-decimal feed-in prices;
-- an unknown Tempo day followed by a known one: no rate from the unknown day on.
+- an unknown Tempo day followed by a known one: no rate from the unknown day on;
+- prices next to a rounding midpoint, which the conversion to float64 moves onto it;
+- a failed refresh, then a corrected price, then a schedule that ends earlier.
 
-Read in the code, not run: evcc fetches the rates every hour by default. A correction replaces the rates from its first
-instant. When the address answers with an error, evcc keeps its last rates, reports them as
-outdated after two hours, and the planner still uses them.
+## Failed refresh
+
+evcc fetches the rates every hour by default. When the address answers with an error, or not at
+all:
+
+- evcc keeps the last rates. Its API stops giving them after two intervals, two hours by default;
+- the planner goes on using them, as far as they reach (`core/planner/planner.go`, read in the
+  code, not run).
+
+So a price that is withdrawn or corrected stays in use until evcc reads a new answer. The demo
+answers 503 when the first price is unknown, which has the same effect. Stopping the rates at the
+first gap protects an answer that arrives, not a refresh that fails.
+
+The next successful answer does correct and withdraw: it replaces every rate from its first instant
+on. An empty list does not, because evcc then keeps the rates it has (`tariff/helper.go`,
+`mergeAfter`, read in the code).
 
 ## What is left
 
@@ -89,6 +108,8 @@ outdated after two hours, and the planner still uses them.
   96 and 100 quarter-hour prices, a missing quarter, a corrected price, a confirmed-only view that
   leaves a forecast out, and the same rates, byte for byte, when a past instant is replayed from
   the stored snapshots.
+- A way to withdraw every price, for example when today's becomes unknown after a correction. evcc
+  has none for a custom tariff, so this must be settled before any unattended use.
 - Whether the adapter becomes an exporter of the package.
 - A possible upstream proposal: make the planner skip windows that contain a hole. Nothing has been
   sent to evcc.

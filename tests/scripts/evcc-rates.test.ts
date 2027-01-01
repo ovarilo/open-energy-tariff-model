@@ -74,8 +74,38 @@ describe('evccForecast', () => {
     expect(unmappedFeatures).toHaveLength(1);
     expect(unmappedFeatures[0]).toMatchObject({
       code: 'PRICE_PRECISION',
-      detail: 'evcc rounds 0.1234565 to 0.123457 (delta 0.0000005).',
+      detail: 'evcc holds 0.1234565 as 0.123457 (delta 0.0000005).',
     });
+  });
+
+  test.each([
+    // Below the midpoint as a decimal, on it as a float64.
+    ['0.100001499999999999', '0.100002', '0.000000500000000001'],
+    ['-0.100001499999999999', '-0.100002', '-0.000000500000000001'],
+    ['9007199254740993', '9007199254740992', '-1'],
+  ])('reports what evcc holds for %s, not its decimal rounding', (price, held, delta) => {
+    const { status, unmappedFeatures } = evccForecast(
+      dailySchedule(DAY, ['00:00', '24:00'], [price]),
+    );
+
+    expect(status).toBe('PARTIAL');
+    expect(unmappedFeatures.map(({ detail }) => detail)).toEqual([
+      `evcc holds ${price} as ${held} (delta ${delta}).`,
+    ]);
+  });
+
+  test('reports two prices that become one number, though their rates are joined', () => {
+    const schedule = dailySchedule(
+      DAY,
+      ['00:00', '12:00', '24:00'],
+      ['9007199254740992', '9007199254740993'],
+    );
+    const { data, unmappedFeatures } = evccForecast(schedule);
+
+    expect(data?.rates).toHaveLength(1);
+    expect(unmappedFeatures).toMatchObject([
+      { code: 'PRICE_PRECISION', path: '/intervals/1/pricePerKwh' },
+    ]);
   });
 
   test('refuses a price that changes off a quarter of an hour', () => {
