@@ -112,6 +112,15 @@
       "revision": "2026-05-21, grids from 2026-08-01",
       "sha256": "5d4b2e13e91469182c4bac5c9c24997b29f276a7ebad185c4784c15a0e199523",
       "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "cta-rate",
+      "kind": "PRIMARY",
+      "title": "Deliberation 2026-06 on the regulated tariffs, with the rate of the CTA",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260114_2026-06_TRVE_2026.pdf",
+      "revision": "2026-01-14",
+      "sha256": "dafcb64d465734ee37a883206632d822a11fbd63ef730689d65050aa58c3d903",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -147,7 +156,14 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-base", "cre-notice", "edf-grid", "cre-schedule-2026-08"],
+          "evidence": [
+            "cre-base",
+            "cre-notice",
+            "edf-grid",
+            "cre-schedule-2026-08",
+            "network-grids-2026",
+            "cta-rate"
+          ],
           "evidenceGaps": [
             "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes"
           ],
@@ -374,7 +390,14 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-hphc", "cre-notice", "edf-grid", "cre-schedule-2026-08"],
+          "evidence": [
+            "cre-hphc",
+            "cre-notice",
+            "edf-grid",
+            "cre-schedule-2026-08",
+            "network-grids-2026",
+            "cta-rate"
+          ],
           "evidenceGaps": [
             "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes"
           ],
@@ -627,7 +650,14 @@
           "id": "subscription",
           "description": "Annual fixed charge in euros, one amount per subscribed power",
           "material": true,
-          "evidence": ["cre-tempo", "cre-notice", "edf-grid", "cre-schedule-2026-08"],
+          "evidence": [
+            "cre-tempo",
+            "cre-notice",
+            "edf-grid",
+            "cre-schedule-2026-08",
+            "network-grids-2026",
+            "cta-rate"
+          ],
           "evidenceGaps": [
             "including tax, the CRE and EDF amounts differ by about 0.5 EUR per year: the levy on the network part depends on the network option, and the CRE does not state the one it assumes"
           ],
