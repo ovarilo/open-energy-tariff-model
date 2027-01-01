@@ -51,10 +51,12 @@
           "amount": "50",
           "priceBasis": "TAX_INCLUDED",
           "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START",
           "conditions": [
             {
               "type": "MINIMUM_CONSUMPTION",
-              "energyKwh": "1000"
+              "energyKwh": "1000",
+              "description": "At least 1,000 kWh in each year of supply."
             }
           ]
         }

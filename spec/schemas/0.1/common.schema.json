@@ -147,7 +147,7 @@
       "items": { "$ref": "#/$defs/conditionalCredit" }
     },
     "conditionalCredit": {
-      "description": "An amount the supplier takes off a bill when every condition is met.",
+      "description": "An amount the supplier takes off a bill, at most once per contract, when every condition is met.",
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/nonEmptyString" },
@@ -160,9 +160,13 @@
           "$ref": "#/$defs/priceBasis"
         },
         "dueAfter": {
-          "description": "How long the contract must have run for the credit to be due: an ISO 8601 duration in days, months or years. Absent when the source states no delay.",
+          "description": "How long the contract must have run for the credit to be due, counted from dueFrom: an ISO 8601 duration in days, months or years. Absent when the source states no delay.",
           "type": "string",
           "pattern": "^P[1-9][0-9]*[DMY]$"
+        },
+        "dueFrom": {
+          "description": "Event dueAfter is counted from. Absent when the source does not say, never to be guessed.",
+          "enum": ["CONTRACT_CONCLUSION", "SUPPLY_START"]
         },
         "conditions": {
           "description": "Further conditions, all required.",
@@ -172,6 +176,7 @@
         }
       },
       "required": ["id", "amount", "priceBasis"],
+      "dependentRequired": { "dueFrom": ["dueAfter"] },
       "additionalProperties": false
     },
     "creditCondition": {
@@ -179,12 +184,12 @@
       "properties": {
         "type": { "enum": ["MINIMUM_CONSUMPTION", "OTHER"] },
         "energyKwh": {
-          "description": "Least energy consumed in each period.",
+          "description": "Least energy consumed in each period. When the periods start is not stated here.",
           "$ref": "#/$defs/positiveDecimal"
         },
         "period": { "$ref": "#/$defs/subscriptionPeriod" },
         "description": {
-          "description": "The condition in words, for a person to read.",
+          "description": "The condition in the words of the source, for a person to read. Required for OTHER.",
           "$ref": "#/$defs/nonEmptyString"
         }
       },
@@ -197,7 +202,7 @@
       },
       "then": {
         "type": "object",
-        "properties": { "energyKwh": true, "period": true, "description": false },
+        "properties": { "energyKwh": true, "period": true },
         "required": ["energyKwh", "period"]
       },
       "else": {

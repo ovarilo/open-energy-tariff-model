@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 243,
-        "passed": 243
+        "total": 245,
+        "passed": 245
       }
     }
   ],
@@ -642,9 +642,11 @@
             "resolution/conditional-credits",
             "schema/invalid/conditional-credit-minimum-without-period",
             "schema/invalid/conditional-credit-other-without-description",
+            "schema/invalid/conditional-credit-start-without-delay",
             "schema/invalid/conditional-credit-two-duration-units",
             "schema/invalid/conditional-credit-unknown-amount",
             "schema/invalid/conditional-credit-unknown-condition-type",
+            "schema/invalid/conditional-credit-unknown-start",
             "schema/invalid/conditional-credit-without-price-basis",
             "schema/invalid/conditional-credit-zero-amount",
             "schema/invalid/conditional-credits-empty",

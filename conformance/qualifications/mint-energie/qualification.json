@@ -231,9 +231,10 @@
           "material": true,
           "evidence": ["classic-sheet", "smart-sheet"],
           "evidenceGaps": [
-            "whether the delay runs from the subscription or from the activation, and over which years the consumption is counted, is not clear"
+            "whether the delay runs from the subscription or from the activation is not clear",
+            "over which years the 1,000 kWh are counted is not stated"
           ],
-          "mapping": "conditionalCredits of the version: dueAfter, a MINIMUM_CONSUMPTION condition, and OTHER conditions for unpaid bills and for the renewal of the price term",
+          "mapping": "conditionalCredits of the version: dueAfter without dueFrom, since the source is not clear on it; a MINIMUM_CONSUMPTION condition that keeps the words of the source; OTHER conditions for unpaid bills and for the renewal of the price term",
           "outcome": "LOSSLESS",
           "limitations": [
             {
@@ -296,7 +297,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140, 26]
+              "issues": [26]
             }
           ],
           "cases": [

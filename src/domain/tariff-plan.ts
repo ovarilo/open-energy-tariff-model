@@ -180,13 +180,18 @@ export interface TariffPlanVersion {
   readonly conditionalCredits?: readonly ConditionalCredit[];
 }
 
+/** Events the delay of a credit may be counted from (§4.9). */
+export const CREDIT_DELAY_STARTS = ['CONTRACT_CONCLUSION', 'SUPPLY_START'] as const;
+export type CreditDelayStart = (typeof CREDIT_DELAY_STARTS)[number];
+
 /** Kinds of condition a credit may state beside its delay (§4.9). */
 export const CREDIT_CONDITION_TYPES = ['MINIMUM_CONSUMPTION', 'OTHER'] as const;
 export type CreditConditionType = (typeof CREDIT_CONDITION_TYPES)[number];
 
 /**
- * An amount taken off a bill once every condition is met (§4.9). Whether it
- * is granted depends on the contract and the consumption: never assumed here.
+ * An amount taken off a bill, at most once per contract, when every condition
+ * is met (§4.9). Whether it is granted depends on the contract and the
+ * consumption: never assumed here.
  */
 export interface ConditionalCredit {
   /** Unique within the version (ETP-SEM-054). */
@@ -197,6 +202,8 @@ export interface ConditionalCredit {
   readonly priceBasis: PriceBasis;
   /** How long the contract must have run: `P12M`, `P30D`, `P1Y`. Absent when no delay is stated. */
   readonly dueAfter?: string;
+  /** What `dueAfter` is counted from; absent when the source does not say, never to be guessed. */
+  readonly dueFrom?: CreditDelayStart;
   /** At least one; all must hold. */
   readonly conditions?: readonly CreditCondition[];
 }
@@ -207,6 +214,8 @@ export type CreditCondition =
       /** Least energy consumed in each `period`, above zero. */
       readonly energyKwh: DecimalString;
       readonly period: SubscriptionPeriod;
+      /** The source's own words, such as what the periods are counted from. */
+      readonly description?: string;
     }
   /** A condition only a person can read. */
   | { readonly type: 'OTHER'; readonly description: string };

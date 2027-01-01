@@ -95,8 +95,8 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (household-schema, household-file) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax | yes | incomplete (household-schema, household-file) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First and last day of each price | yes | incomplete (household-schema) | The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema, household-file) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
-| `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No condition on the customer, and no increase counted from the start of the contract. (#208, #138) | - | - | - | - |
+| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema, household-file) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#26) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No condition on the customer, and no increase counted from the start of the contract. (#138, #21) | - | - | - | - |
 | `offer-identity`: Stable identity of an offer and address of the document that states its price | no | incomplete (household-schema) | Supplier and offer names only, so an offer renamed or revised cannot be told apart | UNSUPPORTED | One provenance instant and source per plan. (#95) | - | - | - | - |
 
 ### Households, peak and off-peak prices
@@ -140,8 +140,8 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (household-schema, household-file) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax | yes | incomplete (household-schema, household-file) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First and last day of each price | yes | incomplete (household-schema) | The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema, household-file) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
-| `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No condition on the customer, and no increase counted from the start of the contract. (#208, #138) | - | - | - | - |
+| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (household-schema, household-file) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#26) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (household-schema, dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No condition on the customer, and no increase counted from the start of the contract. (#138, #21) | - | - | - | - |
 | `offer-identity`: Stable identity of an offer and address of the document that states its price | no | incomplete (household-schema) | Supplier and offer names only, so an offer renamed or revised cannot be told apart | UNSUPPORTED | One provenance instant and source per plan. (#95) | - | - | - | - |
 | `other-bands`: Weekend, day-type, seasonal and super off-peak prices | no | incomplete (dataset-page, household-file) | OETM carries these prices; the file lists such offers without an energy price, and the importer refuses them | LOSSLESS | - | - | The files hold no such prices, so nothing is imported. | - | `resolution/public-holidays-weekday-holiday`, `resolution/two-day-types-two-peak-windows`, `resolution/yearly-periods-next-year`, `resolution/fixed-window-before-contract-bands` |
 
@@ -186,8 +186,8 @@ Blockers:
 | `dynamic-price`: Flag for offers whose price follows a market | yes | incomplete (dataset-page) | Not carried: a flag without the index (`dynamic-price-indexes`) | UNSUPPORTED | No market index. (#26) | - | - | - | - |
 | `tax-basis`: Tax basis of the professional file | yes | incomplete (dataset-page) | priceBasis | LOSSLESS | - | - | No importer reads these files. | - | `resolution/base` |
 | `validity`: First and last day of each price | yes | incomplete (dataset-page) | The files give the date of the weekly reading, and the date of the regulated grid compared with, not the dates of the offer. A reading date is not an effective date (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (dataset-page) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#140) | - | - | - | `resolution/subscriptions-across-version-change` |
-| `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No condition on the customer, and no increase counted from the start of the contract. (#208, #138) | - | - | - | - |
+| `price-type`: Fixed or indexed price, with its formula and term | yes | incomplete (dataset-page) | A nullable label; no formula, no term, no reference tariff (`version-change`) | PARTIAL | No price relative to another tariff. (#26) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `conditions`: Discounts, credits, eligibility, automatic increases | yes | incomplete (dataset-page) | No column. Supplier documents show that such conditions exist and change the cost | UNSUPPORTED | No condition on the customer, and no increase counted from the start of the contract. (#138, #21) | - | - | - | - |
 
 ## CRE history of French regulated residential tariffs
 
@@ -447,7 +447,7 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `indexed-price`: Subscription and energy price before tax indexed on the regulated tariff at the same power; they change with it | yes | complete (car-sheet) | The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried (`version-change`) | PARTIAL | No price relative to another tariff. (#140, #26) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `indexed-price`: Subscription and energy price before tax indexed on the regulated tariff at the same power; they change with it | yes | complete (car-sheet) | The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried (`version-change`) | PARTIAL | No price relative to another tariff. (#26) | - | - | - | `resolution/subscriptions-across-version-change` |
 | `off-peak-discount`: Off-peak price half of the peak price, before tax | yes | incomplete (car-sheet) | Two ENERGY prices, as the grid states them (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
 | `off-peak-hours`: Off-peak hours set by the network operator for each delivery point | yes | complete (car-sheet) | Off-peak windows of the contract document; the offer documents do not list them (`contract-time-bands`) | LOSSLESS | - | - | The hours must come from the contract or the meter. (#20) | - | `resolution/peak-off-peak` |
 | `subscription`: Annual fixed charge, one amount per subscribed power | yes | incomplete (car-sheet) | SUBSCRIPTION components, period YEAR, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
@@ -523,7 +523,8 @@ Blockers:
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
 - evidence: contracted-power: read as extracted text, so the layout of the price table is not checked
 - evidence: tax-basis: read as extracted text, so the layout of the price table is not checked
-- evidence: conditional-credits: whether the delay runs from the subscription or from the activation, and over which years the consumption is counted, is not clear
+- evidence: conditional-credits: whether the delay runs from the subscription or from the activation is not clear
+- evidence: conditional-credits: over which years the 1,000 kWh are counted is not stated
 - evidence: no file hash for classic-sheet, smart-sheet
 - import: no tested import of this source
 - rights: redistribution of adapted data is unverified
@@ -537,7 +538,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (classic-sheet, smart-sheet) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (classic-sheet, smart-sheet) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Price excluding tax fixed for one or two years, then increased by a stated amount per month and per kWh at renewal | yes | complete (classic-sheet, smart-sheet) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
-| `conditional-credits`: Bill credits after 12 and 24 months, or 24 and 36, if the contract is still active, at least 1,000 kWh are used per year and no bill is unpaid; they are not refundable | yes | incomplete (classic-sheet, smart-sheet) | conditionalCredits of the version: dueAfter, a MINIMUM_CONSUMPTION condition, and OTHER conditions for unpaid bills and for the renewal of the price term (`conditional-credits`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no credit; the export reports it. | `resolution/conditional-credits` |
+| `conditional-credits`: Bill credits after 12 and 24 months, or 24 and 36, if the contract is still active, at least 1,000 kWh are used per year and no bill is unpaid; they are not refundable | yes | incomplete (classic-sheet, smart-sheet) | conditionalCredits of the version: dueAfter without dueFrom, since the source is not clear on it; a MINIMUM_CONSUMPTION condition that keeps the words of the source; OTHER conditions for unpaid bills and for the renewal of the price term (`conditional-credits`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no credit; the export reports it. | `resolution/conditional-credits` |
 | `tax-pass-through`: Tax, network tariff and levy changes are passed on without notice | yes | complete (classic-sheet, smart-sheet) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
 
 ### Price indexed on the regulated tariff with a percentage discount for one year
@@ -564,7 +565,7 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `indexed-price`: Regulated price before tax less a percentage, guaranteed for one year; the regulated tariff can change on 1 February and 1 August | yes | complete (online-sheet) | The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried (`version-change`) | PARTIAL | No price relative to another tariff. (#140, #26) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `indexed-price`: Regulated price before tax less a percentage, guaranteed for one year; the regulated tariff can change on 1 February and 1 August | yes | complete (online-sheet) | The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried (`version-change`) | PARTIAL | No price relative to another tariff. (#26) | - | - | - | `resolution/subscriptions-across-version-change` |
 | `energy-price`: One energy price for all hours, in two steps by subscribed power | yes | incomplete (online-sheet) | ENERGY component without condition (`resolved-schedule`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `peak-off-peak-prices`: Two energy prices, peak and off-peak | yes | incomplete (online-sheet) | ENERGY components conditioned by contract time band (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
 | `off-peak-hours`: Off-peak hours set by the network operator for each delivery point | yes | complete (online-sheet) | Off-peak windows of the contract document; the offer documents do not list them (`contract-time-bands`) | LOSSLESS | - | - | The hours must come from the contract or the meter. (#20) | - | `resolution/peak-off-peak` |
@@ -634,7 +635,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (offer-guide) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax only | yes | incomplete (offer-guide) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First day of each grid, read in the document; no last day | yes | incomplete (offer-guide) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (offer-guide) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No relative price and no contract-relative term. (#140, #208, #21) | - | - | - | - |
+| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (offer-guide) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No price relative to another tariff and no contract-relative term. (#26, #21) | - | - | - | - |
 
 ### Weekend prices
 
@@ -681,7 +682,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First day of each grid, read in the document; no last day | yes | incomplete (edf-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (edf-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No relative price and no contract-relative term. (#140, #208, #21) | - | - | - | - |
+| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (edf-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No price relative to another tariff and no contract-relative term. (#26, #21) | - | - | - | - |
 
 ### Two day types announced the day before
 
@@ -721,7 +722,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |
 | `validity`: First day of each grid, read in the document; no last day | yes | incomplete (edf-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | - | - | `resolution/seasons-as-dated-versions` |
-| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (edf-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No relative price and no contract-relative term. (#140, #208, #21) | - | - | - | - |
+| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (edf-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No price relative to another tariff and no contract-relative term. (#26, #21) | - | - | - | - |
 
 ### Three time bands
 
@@ -763,7 +764,7 @@ Blockers:
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (totalenergies-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | The importer cannot tell that the row leaves a price out. | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax only | yes | incomplete (totalenergies-rules) | priceBasis | LOSSLESS | - | - | The importer cannot tell that the row leaves a price out. | - | `resolution/base` |
 | `validity`: First day of each grid, read in the document; no last day | yes | incomplete (totalenergies-rules) | Effective start of a version. For TotalEnergies it is the edition date of the document, the only one it has (`effective-dates`) | LOSSLESS | - | - | The importer cannot tell that the row leaves a price out. | - | `resolution/seasons-as-dated-versions` |
-| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (totalenergies-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No relative price and no contract-relative term. (#140, #208, #21) | - | - | - | - |
+| `conditions`: Indexation, fixed term, credits and surcharges | yes | incomplete (totalenergies-rules) | Not in the catalogue fields: the documents state them, the scrapers do not read them | UNSUPPORTED | No price relative to another tariff and no contract-relative term. (#26, #21) | - | - | - | - |
 
 ## Octopus Energy France offers for households
 
@@ -815,7 +816,7 @@ Blockers:
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (eco-base, eco-peak, cocon-base, cocon-peak) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
 | `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (eco-base, eco-peak, cocon-base, cocon-peak) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
-| `referral-credit`: Credit for referring another customer, unlimited | no | complete (eco-base, eco-peak, cocon-base, cocon-peak) | conditionalCredits of the version, with an OTHER condition saying that it is granted for each customer referred. Not material: a holder who refers nobody pays the same (`conditional-credits`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/conditional-credits` |
+| `referral-credit`: Credit for referring another customer, unlimited | no | complete (eco-base, eco-peak, cocon-base, cocon-peak) | Not carried: a credit of OETM is granted at most once per contract. Not material: a holder who refers nobody pays the same | UNSUPPORTED | No credit that can be earned repeatedly (RFC §4.9). | - | - | - | - |
 
 ### Peak and off-peak prices fixed for two years (Go)
 
@@ -847,7 +848,7 @@ Blockers:
 | `tax-basis`: Grids both excluding and including tax | yes | incomplete (go-grid) | priceBasis; one plan per basis | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Prices excluding tax fixed for two years from the start of supply; the contract runs one year and renews | yes | complete (go-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract, and no rule for who subscribed when. (#21, #138) | - | - | - | - |
 | `tax-pass-through`: Tax, network tariff and market-mechanism changes apply as soon as they come into force | yes | complete (go-grid) | priceBasis states one basis. A new tax-included price needs the rates, which are not carried (`tax-rates`) | UNSUPPORTED | No tax rate or tax component. (#84) | - | - | - | - |
-| `referral-credit`: Credit for referring another customer, unlimited | no | complete (go-grid) | conditionalCredits of the version, with an OTHER condition saying that it is granted for each customer referred. Not material: a holder who refers nobody pays the same (`conditional-credits`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/conditional-credits` |
+| `referral-credit`: Credit for referring another customer, unlimited | no | complete (go-grid) | Not carried: a credit of OETM is granted at most once per contract. Not material: a holder who refers nobody pays the same | UNSUPPORTED | No credit that can be earned repeatedly (RFC §4.9). | - | - | - | - |
 
 ## TotalEnergies offers for households
 
@@ -922,7 +923,7 @@ Blockers:
 
 | Mechanism | Material | Evidence | OETM mapping | OETM can carry it | Specification | Resolver | Importer | Exporter | Cases |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `indexed-price`: Same price as the regulated tariff, or that price plus or minus a fixed amount per kWh for peak and off-peak hours, before tax | yes | complete (online-grid, verte-sheet, eco-sheet) | The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried (`version-change`) | PARTIAL | No price relative to another tariff. (#140, #26) | - | - | - | `resolution/subscriptions-across-version-change` |
+| `indexed-price`: Same price as the regulated tariff, or that price plus or minus a fixed amount per kWh for peak and off-peak hours, before tax | yes | complete (online-grid, verte-sheet, eco-sheet) | The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried (`version-change`) | PARTIAL | No price relative to another tariff. (#26) | - | - | - | `resolution/subscriptions-across-version-change` |
 | `energy-price`: One energy price for all hours | yes | incomplete (online-grid) | ENERGY component without condition (`resolved-schedule`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `peak-off-peak-prices`: Two energy prices, peak and off-peak | yes | incomplete (online-grid) | ENERGY components conditioned by contract time band (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/peak-off-peak` |
 | `off-peak-hours`: Off-peak hours set by the network operator for each delivery point | yes | complete (verte-sheet, eco-sheet) | Off-peak windows of the contract document; the offer documents do not list them (`contract-time-bands`) | LOSSLESS | - | - | The hours must come from the contract or the meter. (#20) | - | `resolution/peak-off-peak` |

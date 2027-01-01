@@ -4011,6 +4011,42 @@
       }
     },
     {
+      "id": "schema/invalid/conditional-credit-unknown-start",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conditional-credits"],
+      "specSections": ["4.9"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/conditional-credit-unknown-start.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/conditionalCredits/0/dueFrom",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/conditional-credit-start-without-delay",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["conditional-credits"],
+      "specSections": ["4.9"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/conditional-credit-start-without-delay.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/conditionalCredits/0",
+            "keyword": "dependentRequired"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/conditional-credit-minimum-without-period",
       "kind": "schema",
       "category": "structural-validation",
@@ -4140,7 +4176,7 @@
       "category": "monetary-semantics",
       "features": ["conditional-credits"],
       "specSections": ["4.9", "7.5"],
-      "description": "Two credits after 12 and 24 months with a minimum consumption, then a version that offers one, then a version that offers none: the schedule lists them as written, and neither the energy prices nor the subscriptions change. The resolution is complete although the contract is not given.",
+      "description": "Two credits after 12 and 24 months with a minimum consumption, then a version that offers one, then a version that offers none: the schedule lists them as written, and neither the energy prices nor the subscriptions change. The resolution is complete although the contract is not given. The second credit does not say what its delay is counted from, and the schedule leaves it unsaid.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-conditional-credits.json",
         "observations": [],

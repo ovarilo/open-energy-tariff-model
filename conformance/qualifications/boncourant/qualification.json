@@ -171,7 +171,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -193,7 +193,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No condition on the customer, and no increase counted from the start of the contract.",
-              "issues": [208, 138]
+              "issues": [138, 21]
             }
           ],
           "cases": []
@@ -348,7 +348,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -370,7 +370,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No condition on the customer, and no increase counted from the start of the contract.",
-              "issues": [208, 138]
+              "issues": [138, 21]
             }
           ],
           "cases": []
@@ -557,7 +557,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140]
+              "issues": [26]
             }
           ],
           "cases": [
@@ -579,7 +579,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No condition on the customer, and no increase counted from the start of the contract.",
-              "issues": [208, 138]
+              "issues": [138, 21]
             }
           ],
           "cases": []

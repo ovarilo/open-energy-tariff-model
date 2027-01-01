@@ -43,6 +43,8 @@
       "status": "SUPPORTED",
       "evidence": [
         "schema/valid/tariff-plan-conditional-credits",
+        "schema/invalid/conditional-credit-start-without-delay",
+        "schema/invalid/conditional-credit-unknown-start",
         "schema/invalid/conditional-credits-empty",
         "schema/invalid/conditional-credit-unknown-amount",
         "schema/invalid/conditional-credit-zero-amount",

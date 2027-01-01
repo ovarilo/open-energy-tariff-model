@@ -51,10 +51,11 @@
           "amount": "50",
           "priceBasis": "TAX_INCLUDED",
           "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START",
           "conditions": [
             {
               "type": "CUSTOMER_AGE",
-              "description": "x"
+              "description": "At least 1,000 kWh in each year of supply."
             }
           ]
         }

@@ -26,7 +26,9 @@
 ### Added
 
 - Carry conditional bill credits: the optional `conditionalCredits` of a version states the amount of
-  each credit, its tax basis, the contract duration it needs and its other conditions. A resolved
+  each credit, granted at most once per contract, its tax basis, the contract duration it needs and
+  its other conditions. What the source leaves unclear, such as the start of that duration, stays
+  unstated. A resolved
   schedule lists them as written; they are never granted, computed nor deducted from a price, and the
   OCPI export reports each one as `CONDITIONAL_CREDIT` (RFC §4.9, §7.5, ETP-SEM-054 and 055). A
   consumer of an earlier revision refuses a plan that uses them; plans without them are unchanged

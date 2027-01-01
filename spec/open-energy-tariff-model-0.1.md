@@ -575,18 +575,34 @@ twelve months of contract for a customer who uses at least 1,000 kWh a year.
 | `amount`     | yes  | Amount credited, in the plan's `currency`: a positive decimal (Section 3.2).    |
 | `priceBasis` | yes  | Whether the amount includes taxes; it may differ from the plan's (Section 9.3). |
 | `dueAfter`   | no   | How long the contract must have run, and still run, for the credit to be due.   |
+| `dueFrom`    | no   | What `dueAfter` is counted from: `CONTRACT_CONCLUSION` or `SUPPLY_START`.       |
 | `conditions` | no   | Further conditions, at least one; all of them MUST hold.                        |
 
 `dueAfter` is an [ISO 8601-1] duration of one unit, in days, months or years
-(`P30D`, `P12M`, `P2Y`), counted from the start of the contract. It is absent when
-the source states no delay. OETM computes no due date.
+(`P30D`, `P12M`, `P2Y`). It is absent when the source states no delay. `dueFrom`
+says what it is counted from: the day the contract is concluded or the day supply
+starts. It is absent when the source does not say, or says both, and never present
+without `dueAfter`. OETM computes no due date.
+
+A credit is granted at most once per contract. Several credits, such as one after
+each year, are several entries. A credit that can be earned repeatedly, such as one
+for each customer referred, is not carried: a producer reports it
+(`UNSUPPORTED_FEATURE`), and MUST NOT write it as a one-off credit whose condition
+says that it repeats.
 
 Each condition has a `type`:
 
-| `type`                | Members               | Holds when                                                                            |
-| --------------------- | --------------------- | ------------------------------------------------------------------------------------- |
-| `MINIMUM_CONSUMPTION` | `energyKwh`, `period` | At least `energyKwh`, a positive decimal, is consumed in each `period` (Section 4.7). |
-| `OTHER`               | `description`         | What `description` says in words, for a person to judge.                              |
+| `type`                | Members                               | Holds when                                                                            |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `MINIMUM_CONSUMPTION` | `energyKwh`, `period`, `description?` | At least `energyKwh`, a positive decimal, is consumed in each `period` (Section 4.7). |
+| `OTHER`               | `description`                         | What `description` says in words, for a person to judge.                              |
+
+`period` gives the length of each period, not where it starts: a contract year or a
+calendar year, say. `description` keeps what the source says about it.
+
+What a credit leaves out, the start of a delay or of a consumption period, can
+decide who obtains it. A producer MUST NOT infer it, and a consumer MUST treat it
+as unknown rather than choose a reading.
 
 A credit is an offer, not a price and not an amount due. Whether it is granted
 depends on the contract and on the consumption, which a plan does not know:

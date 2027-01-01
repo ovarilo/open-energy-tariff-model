@@ -51,6 +51,7 @@
           "amount": "50",
           "priceBasis": "TAX_INCLUDED",
           "dueAfter": "P12M",
+          "dueFrom": "SUPPLY_START",
           "conditions": [
             {
               "type": "OTHER"

@@ -77,6 +77,7 @@ export type {
   ConditionalCredit,
   CreditCondition,
   CreditConditionType,
+  CreditDelayStart,
   ScheduleConditionalCredit,
   EnergyMix,
   EnergySource,
