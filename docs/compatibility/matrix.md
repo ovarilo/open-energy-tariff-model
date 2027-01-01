@@ -11,7 +11,7 @@ statuses and how to register a source.
 
 | Component | Scope | Manifest | Cases passed |
 | --- | --- | --- | --- |
-| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 44/44 |
+| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 48/48 |
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 21/21 |
 | `importer/bo4e` | import bo4e | `conformance/sources/bo4e/manifest.json` | 8/8 |
 | `importer/boncourant` | import boncourant | `conformance/sources/boncourant/manifest.json` | 7/7 |
@@ -22,7 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 9/9 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 8/8 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 237/237 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 238/238 |
 
 ## component-composition
 

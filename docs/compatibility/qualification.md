@@ -4,7 +4,8 @@ A qualification record answers one question about a tariff source: can OETM
 carry the offers it publishes, and may a catalogue republish them? The records
 live in `conformance/qualifications/<source>/qualification.json`, their format
 is [`qualification.schema.json`](../../spec/conformance/qualification.schema.json),
-and [`qualifications.md`](qualifications.md) is generated from them.
+and [`qualifications.md`](qualifications.md) is generated from them, with
+[`real-offers.md`](real-offers.md), the summary by capability.
 
 A record is not a tariff catalogue: it describes mechanisms and quotes no
 price. It is not a second capability declaration either. What a component
@@ -52,9 +53,13 @@ from a label or from the date of a snapshot.
 
 | Outcome       | Meaning                                                           |
 | ------------- | ----------------------------------------------------------------- |
-| `LOSSLESS`    | A plan carries the mechanism and the resolver applies it.         |
+| `LOSSLESS`    | A plan represents it and the resolver handles it as specified.    |
 | `PARTIAL`     | A part is lost, and the loss is reported.                         |
 | `UNSUPPORTED` | OETM cannot carry it, or the resolver cannot do anything with it. |
+
+The specification can ask the resolver to report something without evaluating
+it. That is `LOSSLESS` when the resolver does so: the outcome says that nothing
+is lost, not that a bill can be computed.
 
 Each limitation names its layer:
 
@@ -109,6 +114,11 @@ report, and fails when:
 - a case did not pass, or does not cite the feature of the mechanism;
 - a `LOSSLESS` or `PARTIAL` mechanism has no case that demonstrates it;
 - the outcome and the limitations contradict each other;
+- a `SPECIFICATION` or `RESOLVER` limitation of a material mechanism names no issue;
+- the specification keeps a mechanism `UNSUPPORTED`, and its `featureStatus` is
+  missing or is not the status of its feature in the catalog: the pull request
+  that specifies a feature assesses the records that wait for it
+  ([below](#when-a-feature-becomes-specified));
 - an import case is not a passing conversion without loss, or its manifest is
   not the import of this source (`scope.source` is the record's id);
 - an import case reads anything but the pinned document: the hash of its input
@@ -118,6 +128,17 @@ report, and fails when:
 
 `tests/spec/conformance-qualifications.test.ts` validates the records against
 the schema, and the drift test fails while the report is out of date.
+
+## When a feature becomes specified
+
+`featureStatus` is the status the feature had when the mechanism was assessed.
+Once the catalog says `SPECIFIED`, each `UNSUPPORTED` mechanism that still says
+`NOT_SPECIFIED` is stale. Read it again against the new text, then either:
+
+- change the outcome, and cite the cases that show it; or
+- keep it `UNSUPPORTED` with `featureStatus` `SPECIFIED`, when the feature
+  leaves this mechanism out. The limitation then says what remains, and names an
+  open issue that tracks it: the one that specified the feature no longer does.
 
 ## Adding a source
 
@@ -132,5 +153,8 @@ the schema, and the drift test fails while the report is out of date.
    except in the pinned file of an import case whose redistribution is granted.
 4. Link the open issue of each gap, or open one when the gap is demonstrated
    and not tracked.
-5. Copy [the CRE record](../../conformance/qualifications/cre-trve/qualification.json)
+5. Use the id of an existing mechanism when it is the same one. Add a new id to an
+   area of
+   [`capability-areas.json`](../../conformance/qualifications/capability-areas.json).
+6. Copy [the CRE record](../../conformance/qualifications/cre-trve/qualification.json)
    as a starting point, regenerate the report and commit both.

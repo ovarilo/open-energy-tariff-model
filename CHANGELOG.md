@@ -22,6 +22,13 @@
 - Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
+- **Migration, same revision label:** `greenDeclaration` now means exactly the `is_green_energy` of
+  OCPI, and no longer any green statement of a publisher. The schema and the values are unchanged,
+  so an older document stays valid but may now claim too much. If you wrote `GREEN` with a build of
+  0.1.0-alpha.3 made before this change, from a label, a certificate or the name of an offer, remove
+  the member: absent means unknown ([docs/green-claims.md](docs/green-claims.md)). Released
+  revisions up to 0.1.0-alpha.2 do not have the member
+  ([#227](https://github.com/ovarilo/open-energy-tariff-model/issues/227)).
 
 ### Added
 
@@ -38,12 +45,15 @@
   `lintTariffPlan` ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
-  source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is
+  source, CO2, nuclear waste, the publisher's green declaration in the sense of OCPI and a link. A
+  green label, a certificate or a renewable percentage is not such a declaration
+  ([#227](https://github.com/ovarilo/open-energy-tariff-model/issues/227)). What is missing is
   unknown, not zero, and a year appears once (ETP-SEM-032, RFC §4.8). A consumer of an earlier
   revision refuses a plan that uses it
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 - Export the mix to the OCPI `energy_mix`, with the new `plan`, `planIsElectricityOffer` and
-  `energyMixYear` options of `exportOcpiTariff221`; what OCPI cannot hold is reported and never
+  `energyMixYear` options of `exportOcpiTariff221`. Shares that do not total exactly 100 % are
+  reported as `ENERGY_MIX_TOTAL` ([#228](https://github.com/ovarilo/open-energy-tariff-model/issues/228)); what OCPI cannot hold is reported and never
   lowers the status ([docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md),
   [#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 - Describe the supplier of a plan: `provider` takes an optional `legalName`, `country`, `website`,
@@ -83,6 +93,14 @@
   `proration`, `PER_STARTED_PERIOD` or `PRO_RATA`, set only when the source documents it (RFC
   §4.7). The tariff-core, EnergieID and BO4E importers no longer drop these periods, and the Gladys
   v2 importer states `PRO_RATA` ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
+- Show what OETM carries of real offers, and what it does not, in one generated
+  [matrix](docs/compatibility/real-offers.md): 29 offer families of 11 sources against the
+  capabilities of the model, each limit with its issue. Three new qualification records bring the
+  cases the French offers lacked: network tariffs with prices per unit of power (TURPE 7), prices by
+  monthly consumption (Ontario) and injected energy (S21). The page counts
+  what the model carries apart from the go/no-go decisions. A record now fails the checks when a
+  limit that changes a price names no issue, or when the missing feature was specified after the
+  mechanism was assessed (`featureStatus`) ([#195](https://github.com/ovarilo/open-energy-tariff-model/issues/195)).
 - Compare the market offers of five French suppliers, and the Boncourant and MyElectricalData
   datasets, with what OETM carries: seven qualification records, five conformance cases and a
   [coverage table](docs/research/french-retail-offers.md). No offer family qualifies yet

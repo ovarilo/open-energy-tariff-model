@@ -994,6 +994,24 @@
       }
     },
     {
+      "id": "schema/invalid/energy-mix-other-claim",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-other-claim.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/greenDeclaration",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/provider-energy-mix-with-supplier-name",
       "kind": "schema",
       "category": "structural-validation",
