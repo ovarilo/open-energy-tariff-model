@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "id": "conf-oet-energy-mix",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance mix",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2026-08-15",
+    "providerId": "fr-conformance-energy",
+    "customerType": "residential",
+    "taxBasis": "included",
+    "sourceUrl": "https://example.org/plan",
+    "energyMixes": [
+      {
+        "sources": [
+          {
+            "source": "wind",
+            "percentage": 60.5
+          },
+          {
+            "source": "other-green",
+            "percentage": 39.5
+          }
+        ]
+      }
+    ]
+  },
+  "tariff": {
+    "kind": "flat",
+    "import": {
+      "flatRate": 0.2
+    },
+    "validFrom": "2026-09-01"
+  }
+}

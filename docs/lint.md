@@ -82,9 +82,10 @@ independent:
 
 ## What it was measured on
 
-On the 11,370 plans imported from open-energy-tariffs at `3d2dafd`
-(`bun run test:open-energy-tariffs-release`), two rules report something: 76 plans have a placeholder
-price (`0.000001` or `0.00000001`), and three have one-minute holes. The first version leaves
+On the 11,372 plans imported from open-energy-tariffs at `3d2dafd`
+(`bun run test:open-energy-tariffs-release`), two rules reported something: 76 plans had a placeholder
+price (`0.000001` or `0.00000001`), and three had one-minute holes. Both are corrected upstream:
+no rule reports anything on the 18,360 plans at `3db020c`. The first version leaves
 out rules that report normal plans there: a zero price, no subscription, or two elements with the
 same price.
 

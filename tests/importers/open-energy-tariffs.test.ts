@@ -1320,16 +1320,10 @@ describe('features that would misprice are refused', () => {
     expect(codes(importEntry(entry))).toEqual(['MISSING_DATA:UNKNOWN_BAND']);
   });
 
-  test('a member outside the closed v1 schema, such as history[], is refused', () => {
-    const entry = readFixture(
-      'sources',
-      'open-energy-tariffs',
-      'gaps',
-      'history-snapshots.experimental.json',
-    );
-    const result = importEntry(entry);
+  test('a member outside the closed v1 schema is refused', () => {
+    const result = importEntry({ ...(danish() as Entry), archive: [] });
     expect(codes(result)).toEqual(['UNSUPPORTED_FEATURE:UNKNOWN_MEMBER']);
-    expect(result.classifiedWarnings?.[0]?.path).toBe('/history');
+    expect(result.classifiedWarnings?.[0]?.path).toBe('/archive');
   });
 
   test('a schemaVersion other than "1" is refused', () => {
@@ -1682,5 +1676,347 @@ describe('applicability (§4.10)', () => {
     const { report, applicability } = importMeta(meta);
     expect(applicability?.requires?.map((c) => c.type)).toEqual(paths.map(() => 'OTHER'));
     expect(report.findings.filter((f) => f.code === AS_TEXT).map((f) => f.path)).toEqual(paths);
+  });
+});
+
+describe('fields upstream added on 2026-12-30 and 2027-01-01', () => {
+  const withMeta = (meta: Record<string, unknown>): Entry =>
+    edited(danish() as Entry, (e) => void Object.assign(e.meta, meta));
+  const MALFORMED = ['UNMAPPED_FIELD:MALFORMED_FIELD'];
+  const wind = { source: 'wind', percentage: 60.5 };
+  const green = { source: 'other-green', percentage: 39.5 };
+  const mix = {
+    year: 2025,
+    sources: [
+      { source: 'nuclear', percentage: 75.19 },
+      { source: 'other-fossil', percentage: 0 },
+    ],
+    co2GramsPerKwh: 14.99,
+    nuclearWasteGramsPerKwh: 0.00203,
+    sourceUrl: 'https://example.org/mix',
+  };
+  const record = {
+    id: 'dk-synthetic',
+    name: 'Synthetic brand',
+    legalName: 'Synthetic A/S',
+    country: 'DK',
+    website: 'https://example.org',
+    logo: 'https://example.org/logo.svg',
+    identifiers: [{ scheme: 'DK-CVR', value: '12345678' }],
+    energyMixes: [mix],
+  };
+  const withRecord = (entry: unknown, providerRecord: unknown) =>
+    importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_EXCLUDED', providerRecord });
+
+  test('the mix of the plan stays apart from that of its supplier', () => {
+    const entry = withMeta({
+      providerId: 'dk-synthetic',
+      sourceUrl: 'https://example.org/plan',
+      energyMixes: [
+        { sources: [wind, green] },
+        { year: 2025, sources: [wind], sourceUrl: 'https://example.org/2025' },
+      ],
+    });
+    const result = withRecord(entry, record);
+    const plan = planOf(result);
+    checked(entry, result);
+    expect(result.status).toBe('LOSSLESS');
+    expect(plan.energyMixes).toEqual([
+      // Upstream leaves the address out when it is that of the entry.
+      { shares: { WIND: '60.5', GENERAL_GREEN: '39.5' }, uri: 'https://example.org/plan' },
+      { year: '2025', shares: { WIND: '60.5' }, uri: 'https://example.org/2025' },
+    ]);
+    // The licence is that of the entry, and the plan says so.
+    expect(plan.provenance.notes?.join()).toContain('record dk-synthetic');
+    expect(plan.provider).toEqual({
+      id: 'dk-synthetic',
+      // The name of the entry, not that of the record.
+      name: (entry.meta as { provider: string }).provider,
+      legalName: 'Synthetic A/S',
+      country: 'DK',
+      website: 'https://example.org',
+      logo: 'https://example.org/logo.svg',
+      identifiers: [{ scheme: 'DK-CVR', value: '12345678' }],
+      energyMixes: [
+        {
+          year: '2025',
+          shares: { NUCLEAR: '75.19', GENERAL_FOSSIL: '0' },
+          co2GramsPerKwh: '14.99',
+          nuclearWasteGramsPerKwh: '0.00203',
+          uri: 'https://example.org/mix',
+        },
+      ],
+    });
+  });
+
+  test('a mix is never read as a green declaration, and its absence says nothing', () => {
+    const all = importEntry(
+      withMeta({ energyMixes: [{ sources: [{ source: 'other-green', percentage: 100 }] }] }),
+    );
+    expect(planOf(all).energyMixes?.[0]).not.toHaveProperty('greenDeclaration');
+    expect(planOf(importEntry(danish()))).not.toHaveProperty('energyMixes');
+  });
+
+  test('without its record, a provider keeps its id', () => {
+    const entry = withMeta({ providerId: 'dk-synthetic' });
+    expect(planOf(importEntry(entry)).provider).toEqual({
+      id: 'dk-synthetic',
+      name: entry.meta.provider,
+    });
+  });
+
+  test.each<[string, unknown]>([
+    ['an empty list', []],
+    ['no source', [{ sources: [] }]],
+    ['an unknown source', [{ sources: [{ source: 'green', percentage: 1 }] }]],
+    [
+      'a source named like a prototype member',
+      [{ sources: [{ source: '__proto__', percentage: 1 }] }],
+    ],
+    ['a source listed twice', [{ sources: [wind, wind] }]],
+    ['a share above 100', [{ sources: [{ source: 'wind', percentage: 100.1 }] }]],
+    [
+      'a year listed twice',
+      [
+        { year: 2025, sources: [wind] },
+        { year: 2025, sources: [green] },
+      ],
+    ],
+    ['two mixes without a year', [{ sources: [wind] }, { sources: [green] }]],
+    ['a year before 2000', [{ year: 1999, sources: [wind] }]],
+    ['a year after 2100', [{ year: 2101, sources: [wind] }]],
+    ['a year that is not a whole number', [{ year: 2025.5, sources: [wind] }]],
+    ['an address that is not a web one', [{ sources: [wind], sourceUrl: 'mix.pdf' }]],
+  ])('refuses a mix with %s', (_, energyMixes) => {
+    expect(codes(importEntry(withMeta({ energyMixes })))).toEqual(MALFORMED);
+  });
+
+  test.each<[string, unknown]>([
+    ['of another provider', { ...record, id: 'dk-other' }],
+    ['with a broken mix', { ...record, energyMixes: [{ year: 2025, sources: [] }] }],
+    ['with a mix without a year', { ...record, energyMixes: [{ ...mix, year: undefined }] }],
+    ['with a mix without a source', { ...record, energyMixes: [{ ...mix, sourceUrl: undefined }] }],
+    ['with a mix before 2000', { ...record, energyMixes: [{ ...mix, year: 1999 }] }],
+    ['with a mix after 2100', { ...record, energyMixes: [{ ...mix, year: 2101 }] }],
+    ['with an unknown member', { ...record, siren: '1' }],
+    [
+      'with a number its register cannot have',
+      { ...record, identifiers: [{ scheme: 'DK-CVR', value: '123' }] },
+    ],
+    [
+      'with an identifier that has spaces',
+      { ...record, identifiers: [{ scheme: 'X', value: '1 2' }] },
+    ],
+    ['with an empty list of identifiers', { ...record, identifiers: [] }],
+    ['with a logo that is not a web address', { ...record, logo: 'logo.svg' }],
+    ['with a country that is not a code', { ...record, country: 'Denmark' }],
+    ['that is not an object', 'dk-synthetic'],
+  ])('refuses a provider record %s', (_, providerRecord) => {
+    const result = withRecord(withMeta({ providerId: 'dk-synthetic' }), providerRecord);
+    expect(codes(result)).toEqual(['UNMAPPED_FIELD:INVALID_IMPORT_OPTION']);
+    expect(result.warnings.join()).toContain('options.providerRecord');
+  });
+
+  test('refuses a provider record for an entry that names none', () => {
+    expect(codes(withRecord(danish(), record))).toEqual(['UNMAPPED_FIELD:INVALID_IMPORT_OPTION']);
+  });
+
+  test.each([
+    ['included', 'TAX_INCLUDED'],
+    ['excluded', 'TAX_EXCLUDED'],
+  ] as const)(
+    'the tax basis of the entry (%s): agreed, contradicted or alone',
+    (taxBasis, stated) => {
+      const entry = withMeta({ taxBasis });
+      const other = stated === 'TAX_INCLUDED' ? 'TAX_EXCLUDED' : 'TAX_INCLUDED';
+      for (const options of [{}, { priceBasis: stated }]) {
+        const result = importOpenEnergyTariffsEntry(entry, options);
+        expect(planOf(result).priceBasis).toBe(stated);
+        expect(codes(result)).not.toContain('ASSUMPTION:PRICE_BASIS_FROM_CALLER');
+      }
+      const conflict = importOpenEnergyTariffsEntry(entry, { priceBasis: other });
+      expect(conflict.data).toBeUndefined();
+      expect(codes(conflict)).toEqual(['MISSING_DATA:PRICE_BASIS_CONFLICT']);
+    },
+  );
+
+  test('without a tax basis in the entry, the option is an assumption', () => {
+    const result = importEntry(danish());
+    expect(planOf(result).priceBasis).toBe('TAX_EXCLUDED');
+    expect(codes(result)).toContain('ASSUMPTION:PRICE_BASIS_FROM_CALLER');
+    expect(codes(importOpenEnergyTariffsEntry(danish()))).toEqual([
+      'MISSING_DATA:PRICE_BASIS_NOT_STATED',
+    ]);
+  });
+
+  test('a mixed tax basis is refused, whatever the caller says', () => {
+    expect(codes(importEntry(withMeta({ taxBasis: 'mixed' })))).toEqual([
+      'UNSUPPORTED_FEATURE:PRICE_BASIS_MIXED',
+    ]);
+  });
+
+  test('says to whom the plan is sold', () => {
+    const plan = planOf(importEntry(withMeta({ customerType: 'business' })));
+    expect(plan.applicability).toMatchObject({ customerTypes: ['BUSINESS'] });
+  });
+
+  test.each([{ customerType: 'industry' }, { taxBasis: 'net' }, { providerId: 'EDF' }])(
+    'refuses %j',
+    (meta) => expect(codes(importEntry(withMeta(meta)))).toEqual(MALFORMED),
+  );
+
+  describe('hours that are a default, not those of the customer', () => {
+    const PEAK_HOURS = { days: 'all', from: '06:00', to: '22:00', band: 'hp' };
+    const OFF_PEAK_HOURS = { days: 'all', from: '22:00', to: '06:00', band: 'hc' };
+    const bands = [
+      { id: 'hp', name: 'Peak', role: 'peak', rate: 0.25 },
+      { id: 'hc', name: 'Off-peak', role: 'offpeak', rate: 0.18 },
+    ];
+    const structure = {
+      bands,
+      schedule: [OFF_PEAK_HOURS, PEAK_HOURS],
+      scheduleIsDefault: true as unknown,
+    };
+    const french = (rates: Record<string, unknown>, tariff: Record<string, unknown> = {}) =>
+      edited(danish() as Entry, (e) => {
+        e.meta.timezone = 'Europe/Paris';
+        e.tariff = { kind: 'tou', validFrom: '2026-09-01', import: rates, ...tariff };
+      });
+    /** Prices of one day, from a plan stored as JSON and read again. */
+    const day = (entry: unknown, offPeakWindows?: { start: string; end: string }[]) => {
+      const plan = JSON.parse(JSON.stringify(planOf(importEntry(entry)))) as TariffPlan;
+      const { intervals, gaps } = resolvePlan({
+        plan,
+        observations: [],
+        period: { fromTariffDay: '2026-10-05', toTariffDay: '2026-10-06' },
+        ...(offPeakWindows === undefined
+          ? {}
+          : {
+              contract: {
+                specVersion: '0.1',
+                tariffPlanId: plan.id,
+                parameters: { offPeakWindows },
+              },
+            }),
+      }).data!;
+      return [
+        ...intervals.map((i) => `${i.startTime}-${i.endTime} ${i.pricePerKwh}`),
+        ...gaps.map((g) => g.reason),
+      ];
+    };
+
+    test('price contract bands, and the default hours stay in the extension', () => {
+      const entry = french(structure);
+      const result = importEntry(entry);
+      checked(entry, result);
+      expect(result.status).toBe('LOSSLESS');
+      expect(codes(result)).toContain('ASSUMPTION:CONTRACT_TIME_BANDS');
+      const plan = planOf(result);
+      expect(version(plan).componentGroups[0]!.elements.map((e) => [e.id, e.conditions])).toEqual([
+        ['import-hc', { contractTimeBand: 'OFF_PEAK' }],
+        ['import-hp', { contractTimeBand: 'PEAK' }],
+      ]);
+      expect(plan.extensions![OPEN_ENERGY_TARIFFS_EXTENSION]).toMatchObject({
+        defaultImportSchedule: [OFF_PEAK_HOURS, PEAK_HOURS],
+      });
+    });
+
+    test('never resolve without the hours of a contract, which replace them', () => {
+      const entry = french(structure);
+      expect(new Set(day(entry))).toEqual(new Set(['MISSING_CONTRACT_PARAMETER']));
+      // The customer has the default hours.
+      expect(
+        day(entry, [
+          { start: '22:00', end: '24:00' },
+          { start: '00:00', end: '06:00' },
+        ]),
+      ).toEqual(['00:00-06:00 0.18', '06:00-22:00 0.25', '22:00-24:00 0.18']);
+      // The customer has others.
+      expect(
+        day(entry, [
+          { start: '01:30', end: '07:30' },
+          { start: '12:30', end: '14:30' },
+        ]),
+      ).toEqual([
+        '00:00-01:30 0.25',
+        '01:30-07:30 0.18',
+        '07:30-12:30 0.25',
+        '12:30-14:30 0.18',
+        '14:30-24:00 0.25',
+      ]);
+    });
+
+    test('false, or nothing, keeps the hours of the entry', () => {
+      for (const rest of [{ scheduleIsDefault: false }, { scheduleIsDefault: undefined }]) {
+        const entry = french(JSON.parse(JSON.stringify({ ...structure, ...rest })));
+        expect(day(entry)).toEqual(['00:00-06:00 0.18', '06:00-22:00 0.25', '22:00-24:00 0.18']);
+      }
+      expect(codes(importEntry(french({ ...structure, scheduleIsDefault: 'yes' })))).toEqual(
+        MALFORMED,
+      );
+    });
+
+    test.each<[string, Record<string, unknown>]>([
+      ['a band without a role', { bands: [bands[0], { ...bands[1], role: undefined }] }],
+      [
+        'hours that differ by day',
+        {
+          schedule: [
+            { ...OFF_PEAK_HOURS, days: 'weekday' },
+            { ...OFF_PEAK_HOURS, days: 'weekend' },
+            { ...PEAK_HOURS, days: 'weekday' },
+            { days: 'weekend', from: '06:00', to: '22:00', band: 'hc' },
+          ],
+        },
+      ],
+      ['a hole', { schedule: [OFF_PEAK_HOURS, { ...PEAK_HOURS, from: '07:00' }] }],
+      ['one band only', { schedule: [{ ...PEAK_HOURS, from: '00:00', to: '24:00' }] }],
+    ])('with %s, they are refused', (_, rest) => {
+      const entry = french(JSON.parse(JSON.stringify({ ...structure, ...rest })));
+      expect(codes(importEntry(entry))).toEqual([
+        'UNSUPPORTED_FEATURE:DEFAULT_SCHEDULE_NOT_MAPPED',
+      ]);
+    });
+
+    test('with a day calendar, they are refused', () => {
+      const entry = edited(
+        synthetic('fr-tempo-6-kva') as Entry,
+        (e) => void Object.assign(e.tariff.import!, { scheduleIsDefault: true }),
+      );
+      expect(codes(importEntry(entry))).toEqual([
+        'UNSUPPORTED_FEATURE:DEFAULT_SCHEDULE_NOT_MAPPED',
+      ]);
+    });
+
+    test('of the export side only, leave the import hours as they are', () => {
+      const fixed = { bands, schedule: structure.schedule };
+      const entry = french(fixed, { export: structure });
+      const plan = planOf(importEntry(entry));
+      const [imported, exported] = version(plan).componentGroups;
+      expect(imported!.elements[0]!.conditions).toHaveProperty('timeWindows');
+      expect(exported!.elements.map((e) => e.conditions)).toEqual([
+        { contractTimeBand: 'OFF_PEAK' },
+        { contractTimeBand: 'PEAK' },
+      ]);
+      const extension = plan.extensions![OPEN_ENERGY_TARIFFS_EXTENSION];
+      expect(extension).toHaveProperty('defaultExportSchedule');
+      expect(extension).not.toHaveProperty('defaultImportSchedule');
+    });
+  });
+
+  test('earlier prices are reported, and never replaced by the current ones', () => {
+    const entry = readFixture(
+      'sources',
+      'open-energy-tariffs',
+      'gaps',
+      'history-snapshots.experimental.json',
+    ) as Entry;
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures).toMatchObject([{ code: 'OTHER', path: '/history' }]);
+    expect(version(planOf(result)).effective).toEqual({ from: '2026-10-01' });
+    const undated = edited(entry, (e) => void delete e.tariff.validFrom);
+    expect(codes(importEntry(undated))).toEqual(MALFORMED);
   });
 });

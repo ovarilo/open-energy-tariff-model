@@ -20,6 +20,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/tempo-daytype"]
     },
+    "contract-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/default-hours"]
+    },
     "conversion-report": {
       "status": "SUPPORTED",
       "evidence": ["conversion/schedule-hole"]
@@ -39,6 +43,10 @@
     "decimal-values": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
+    },
+    "energy-mix": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/energy-mix"]
     },
     "exclusive-composition": {
       "status": "SUPPORTED",

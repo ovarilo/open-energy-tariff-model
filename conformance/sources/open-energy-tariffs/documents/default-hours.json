@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "id": "conf-oet-default-hours",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance default hours",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2026-08-15",
+    "taxBasis": "included"
+  },
+  "tariff": {
+    "kind": "tou",
+    "import": {
+      "bands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "role": "peak",
+          "rate": 0.25
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "role": "offpeak",
+          "rate": 0.18
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "offpeak"
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "peak"
+        }
+      ],
+      "scheduleIsDefault": true
+    },
+    "validFrom": "2026-09-01"
+  }
+}
