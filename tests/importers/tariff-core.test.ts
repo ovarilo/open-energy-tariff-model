@@ -1106,6 +1106,30 @@ describe('importTariffCoreContract', () => {
     }
   });
 
+  test.each([
+    // 2026-08-01 starts at 22:00 UTC the day before in Paris, and at 00:00 UTC in UTC.
+    ['a date of a zone ahead overlaps', '2026-08-01T00:00:00Z', '2026-08-01', true],
+    ['an instant is an exact boundary', '2026-07-31T22:00:00Z', '2026-08-01', false],
+    ['a date is an exact boundary', '2026-08-01', '2026-08-01T02:00:00+02:00', false],
+    ['an instant overlaps a date', '2026-08-01', '2026-08-01T01:59:00+02:00', true],
+  ])('compares segments in the zone of their own plan: %s', (_, to, from, overlaps) => {
+    const base = contract();
+    const [first, second] = base['segments'] as Record<string, unknown>[];
+    const inZone = (segment: Record<string, unknown>, timezone: string) => ({
+      ...segment,
+      plan: { ...(segment['plan'] as object), timezone },
+    });
+    const result = importTariffCoreContract({
+      ...base,
+      segments: [
+        { ...inZone(first!, 'Etc/UTC'), to },
+        { ...inZone(second!, 'Europe/Paris'), from },
+      ],
+    });
+    expect(codes(result).some((code) => code.startsWith('OVERLAPPING_SEGMENTS'))).toBe(overlaps);
+    expect(result.data === undefined).toBe(overlaps);
+  });
+
   test('overrides, overlapping segments and bounds within a day', () => {
     const base = contract();
     const [first, second] = base['segments'] as Record<string, unknown>[];

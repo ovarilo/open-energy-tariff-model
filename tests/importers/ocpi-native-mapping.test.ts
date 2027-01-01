@@ -6,6 +6,7 @@ import {
   importNativeOcpiTariff221,
   nativeOcpiToTariffPlan,
 } from '../../src/importers/ocpi/import-native.ts';
+import { exportOcpiTariff221 } from '../../src/exporters/ocpi/export-tariff.ts';
 import { resolvePlan } from '../../src/resolution/resolve-tariff.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import {
@@ -520,6 +521,23 @@ describe('report status (RFC §12.3)', () => {
     expect(findings(result)).toEqual([]);
     expect(result.status).toBe('LOSSLESS');
     expect(resolved(validPlan(result), '1969-07-20', '1969-07-21')).toHaveLength(1);
+  });
+
+  test('a tariff without start_date_time prices a date before 1970, back in OCPI too', () => {
+    const { data } = resolvePlan({
+      plan: validPlan(mappedTariff({ start_date_time: undefined })),
+      observations: [],
+      period: { fromTariffDay: '1969-07-20', toTariffDay: '1969-07-21' },
+    });
+    const exported = exportOcpiTariff221(data!, {
+      countryCode: 'FR',
+      partyId: 'OVA',
+      tariffId: 'BACK',
+      lastUpdated: '2026-01-01T00:00:00Z',
+      vatRatePercent: '20',
+    });
+    expect(exported.data?.start_date_time).toBe('1969-07-19T23:00:00Z');
+    expect(exported.data?.elements.map((e) => e.price_components[0]!.price)).toEqual([0.3]);
   });
 
   test('is LOSSLESS for time of day and day of week with an unrestricted fallback inside whole days', () => {

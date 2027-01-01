@@ -88,11 +88,13 @@ export function importTariffCoreContract(
       fail('NO_SEGMENT', 'MISSING_DATA', '/segments', 'The contract has no segment.');
     }
     const segments = raw.map((value, index) => segment(value, index, options, findings));
-    segments.forEach(({ plan, contract }, index) => {
-      const next = segments[index + 1]?.contract.effective;
-      if (next === undefined) return;
-      const own = contract.effective!;
-      if (epochRange(own, plan.timeZone).end > epochRange(next, plan.timeZone).start) {
+    segments.forEach((segment, index) => {
+      const following = segments[index + 1];
+      if (following === undefined) return;
+      const [own, next] = [segment.contract.effective!, following.contract.effective!];
+      // Each in the zone of its own frozen plan, in which the same date is another instant.
+      const end = epochRange(own, segment.plan.timeZone).end;
+      if (end > epochRange(next, following.plan.timeZone).start) {
         fail(
           'OVERLAPPING_SEGMENTS',
           'UNSUPPORTED_FEATURE',
