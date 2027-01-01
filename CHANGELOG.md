@@ -22,17 +22,27 @@
 - Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
+- **Migration, same revision label:** `greenDeclaration` now means exactly the `is_green_energy` of
+  OCPI, and no longer any green statement of a publisher. The schema and the values are unchanged,
+  so an older document stays valid but may now claim too much. If you wrote `GREEN` with a build of
+  0.1.0-alpha.3 made before this change, from a label, a certificate or the name of an offer, remove
+  the member: absent means unknown ([docs/green-claims.md](docs/green-claims.md)). Released
+  revisions up to 0.1.0-alpha.2 do not have the member
+  ([#227](https://github.com/ovarilo/open-energy-tariff-model/issues/227)).
 
 ### Added
 
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
-  source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is
+  source, CO2, nuclear waste, the publisher's green declaration in the sense of OCPI and a link. A
+  green label, a certificate or a renewable percentage is not such a declaration
+  ([#227](https://github.com/ovarilo/open-energy-tariff-model/issues/227)). What is missing is
   unknown, not zero, and a year appears once (ETP-SEM-032, RFC §4.8). A consumer of an earlier
   revision refuses a plan that uses it
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 - Export the mix to the OCPI `energy_mix`, with the new `plan`, `planIsElectricityOffer` and
-  `energyMixYear` options of `exportOcpiTariff221`; what OCPI cannot hold is reported and never
+  `energyMixYear` options of `exportOcpiTariff221`. Shares that do not total exactly 100 % are
+  reported as `ENERGY_MIX_TOTAL` ([#228](https://github.com/ovarilo/open-energy-tariff-model/issues/228)); what OCPI cannot hold is reported and never
   lowers the status ([docs/sources/ocpi-2.2.1.md](docs/sources/ocpi-2.2.1.md),
   [#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 - Describe the supplier of a plan: `provider` takes an optional `legalName`, `country`, `website`,
