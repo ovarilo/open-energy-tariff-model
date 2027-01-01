@@ -56,7 +56,7 @@ grid can be written as a version, without the rule that gives the next one.
 | Tax changes during a guaranteed price | EDF, TotalEnergies, Octopus, Mint, ENGIE | partly | `resolution/composed-fr-supply-network-levies`: VAT rates and a levy plan change without the price, which keeps its `contractAge`; the CTA is a percentage of another charge, #84 |
 | Conditional bill credits                | Mint                               | yes        | `resolution/conditional-credits`; listed, never granted nor deducted                                                                                                      |
 | Rewards that depend on past consumption | EDF                                | no         | out of scope by decision (RFC §4.9), #209                                                                                                      |
-| Surcharge for some customers or meters  | EDF                                | yes        | `resolution/applicability-customer-surcharge`, one plan per case                                                                                                              |
+| Surcharge for some customers or meters  | EDF                                | partly     | `resolution/applicability-customer-surcharge`, one plan per case; some conditions are text only (#138)                                                                                                              |
 
 ## Result
 

@@ -18,6 +18,8 @@ import {
   DAYS_OF_WEEK,
   ENERGY_SOURCES,
   ESTIMATED_PRICE_STATUSES,
+  PRICE_CONFLICT_POLICIES,
+  PRICE_CONFLICT_SETTLEMENTS,
   GREEN_DECLARATIONS,
   FINDING_CATEGORIES,
   GAP_REASONS,
@@ -121,6 +123,10 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
     'FORECAST',
     'UNKNOWN',
   ],
+  'resolved-schedule.schema.json#/properties/priceIndexSources/properties/onConflict':
+    PRICE_CONFLICT_POLICIES,
+  'resolved-schedule.schema.json#/$defs/priceConflict/properties/settledBy':
+    PRICE_CONFLICT_SETTLEMENTS,
   'resolved-schedule.schema.json#/$defs/priceStatus': ESTIMATED_PRICE_STATUSES,
   'resolved-schedule.schema.json#/$defs/gap/properties/reason': GAP_REASONS,
   'conversion-report.schema.json#/properties/status': REPORT_STATUSES,

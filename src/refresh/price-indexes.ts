@@ -17,8 +17,9 @@ import type { PriceIndexSnapshotStore } from './price-index-store.ts';
 /** The price indexes a refresh keeps current. */
 export interface PriceIndexRefresh {
   /**
-   * The source of each index, called once per refresh; one per index until the
-   * combination of several is specified (#187). Empty to work from the archive
+   * The source of each index, called once per refresh. One per index: the
+   * archive, the dates of prices and the events do not read a ranking of
+   * several (§6.5.6) yet. Empty to work from the archive
    * alone, for example to replay a past refresh.
    */
   readonly sources: readonly {
