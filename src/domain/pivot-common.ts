@@ -94,7 +94,8 @@ export interface Provenance {
 }
 
 /**
- * Whether prices include taxes. French regulated tariffs published as TTC
+ * Whether prices include taxes; only VAT for a plan that states its
+ * `priceScope`, whose `LEVIES` say whether the other taxes are in. French regulated tariffs published as TTC
  * include VAT, excise (accise) and CTA; HT excludes all of them.
  */
 export type PriceBasis = 'TAX_INCLUDED' | 'TAX_EXCLUDED';
@@ -104,6 +105,19 @@ export const PRICE_BASES = [
   'TAX_INCLUDED',
   'TAX_EXCLUDED',
 ] as const satisfies readonly PriceBasis[];
+
+/**
+ * Parts of an electricity bill that plans of different parties may price
+ * (§9.6). `LEVIES` holds every tax or contribution other than VAT.
+ */
+export const PRICE_SCOPE_PARTS = [
+  'SUPPLY',
+  'TRANSMISSION',
+  'DISTRIBUTION',
+  'METERING',
+  'LEVIES',
+] as const;
+export type PriceScopePart = (typeof PRICE_SCOPE_PARTS)[number];
 
 /** A decimal price, or `null` when it is unknown: never defaulted to zero (§9.4). */
 export type PriceValue = DecimalString | null;

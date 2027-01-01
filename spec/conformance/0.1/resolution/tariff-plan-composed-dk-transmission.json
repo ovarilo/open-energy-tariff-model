@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-transmission",
+  "name": "synthetic-dk-transmission",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["TRANSMISSION"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-transmission@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "transmission",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "transmission-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-transmission",
+    "licence": "CC0-1.0"
+  }
+}

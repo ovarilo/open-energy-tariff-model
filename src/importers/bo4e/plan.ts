@@ -116,7 +116,11 @@ export function assertNoOverlap(versions: readonly TariffPlanVersion[]): void {
 
 export function buildPlan(
   header: PlanHeader,
-  context: { readonly timeZone: string; readonly priceBasis: PriceBasis },
+  context: {
+    readonly timeZone: string;
+    readonly priceBasis: PriceBasis;
+    readonly priceScope?: TariffPlan['priceScope'];
+  },
   versions: readonly TariffPlanVersion[],
   provenance: Omit<TariffPlanProvenance, 'licence' | 'uri' | 'retrievedAt'>,
   options: Bo4eImportOptions,
@@ -135,6 +139,7 @@ export function buildPlan(
     currency: 'EUR',
     timeZone: context.timeZone,
     priceBasis: context.priceBasis,
+    ...(context.priceScope === undefined ? {} : { priceScope: context.priceScope }),
     calendarReferences: [],
     ...applicabilityAsText(eligibility, findings),
     versions: sorted,

@@ -3,6 +3,7 @@ import type {
   LocalDate,
   LocalTime,
   PriceBasis,
+  PriceScopePart,
   PriceValue,
   SpecVersion,
   TariffPlanProvenance,
@@ -104,6 +105,8 @@ export interface TariffPlan {
   /** IANA zone in which every local date and time of the plan is expressed. */
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /** Parts of the bill the plan prices in full, VAT apart; absent when unknown, never all by default (§9.6). */
+  readonly priceScope?: readonly PriceScopePart[];
   readonly calendarReferences: readonly CalendarReference[];
   /** The public holiday calendar its `publicHoliday` conditions read (§4.1). */
   readonly publicHolidayCalendarId?: string;
@@ -360,15 +363,21 @@ export type PriceComponent =
   | CapacityPriceComponent
   | DemandPriceComponent;
 
+/** What every component may state of its VAT (§9.3). */
+interface VatRated {
+  /** Percentage from 0 to 100; absent when the source does not state it, which is not `"0"`. */
+  readonly vatRatePercent?: DecimalString;
+}
+
 /** Price per kWh of measured active energy consumed. */
-export interface EnergyPriceComponent {
+export interface EnergyPriceComponent extends VatRated {
   readonly dimension: 'ENERGY';
   readonly price: PriceValue;
   readonly consumptionTiers?: never;
 }
 
 /** Price per kWh that depends on the quantity consumed (§4.7.2). */
-export interface TieredEnergyPriceComponent {
+export interface TieredEnergyPriceComponent extends VatRated {
   readonly dimension: 'ENERGY';
   readonly price?: never;
   readonly consumptionTiers: ConsumptionTiers;
@@ -397,14 +406,14 @@ export interface ConsumptionTier {
  * point (§4.7). Like every price it is what the customer pays: a
  * remuneration is negative, a charge for injecting positive (§9.4).
  */
-export interface FeedInEnergyPriceComponent {
+export interface FeedInEnergyPriceComponent extends VatRated {
   readonly dimension: 'FEED_IN_ENERGY';
   readonly price: PriceValue;
   readonly consumptionTiers?: never;
 }
 
 /** Price per subscription period (§4.7). */
-export interface SubscriptionPriceComponent {
+export interface SubscriptionPriceComponent extends VatRated {
   readonly dimension: 'SUBSCRIPTION';
   readonly price: PriceValue;
   readonly period: SubscriptionPeriod;
@@ -413,7 +422,7 @@ export interface SubscriptionPriceComponent {
 }
 
 /** Price per unit of subscribed power and per period (§4.7.1). */
-export interface CapacityPriceComponent {
+export interface CapacityPriceComponent extends VatRated {
   readonly dimension: 'CAPACITY';
   readonly price: PriceValue;
   readonly powerUnit: PowerUnit;
@@ -426,7 +435,7 @@ export interface CapacityPriceComponent {
  * Price per unit of measured peak power and per period (§4.7.1). The
  * conditions of its element select the measurements that count.
  */
-export interface DemandPriceComponent {
+export interface DemandPriceComponent extends VatRated {
   readonly dimension: 'DEMAND';
   readonly price: PriceValue;
   readonly powerUnit: PowerUnit;

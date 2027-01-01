@@ -5171,6 +5171,556 @@
       "expect": {
         "schedule": "resolution/resolved-schedule-charges-and-credits-beside-feed-in.json"
       }
+    },
+    {
+      "id": "resolution/composed-fr-supply-network-levies",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "tax-rates",
+        "contract-time-bands",
+        "yearly-period-conditions",
+        "resolved-subscriptions",
+        "schedule-contributions",
+        "version-change"
+      ],
+      "specSections": ["5", "7.6", "9.3", "9.6"],
+      "description": "A French-like bill: a supplier, a network tariff by season and off-peak hours, and a levy, all read with the off-peak hours of one contract. The network price and the VAT rate of the fixed charges change on 2025-08-01; every contribution keeps its plan, version and rate.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-fr-supply.json",
+        "contract": "resolution/contract-composed-fr.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-composed-fr-network.json",
+          "resolution/tariff-plan-composed-fr-levies.json"
+        ],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2025-07-31",
+          "toTariffDay": "2025-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-fr-supply-network-levies.json"
+      }
+    },
+    {
+      "id": "resolution/composed-dk-hourly-network",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "tax-rates",
+        "time-windows",
+        "version-change"
+      ],
+      "specSections": ["7.6", "9.6"],
+      "description": "A Danish-like bill of four parties: supply, hourly distribution prices, transmission and a duty. The plans are given in another order than the contract names them, and their versions change on 2026-04-01 or 2026-04-02, each on its own date.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "contract": "resolution/contract-composed-dk.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-composed-dk-levies.json",
+          "resolution/tariff-plan-composed-dk-transmission.json",
+          "resolution/tariff-plan-composed-dk-distribution.json"
+        ],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-31",
+          "toTariffDay": "2026-04-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-dk-hourly-network.json"
+      }
+    },
+    {
+      "id": "resolution/composed-without-contract",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["plan-composition", "price-scope"],
+      "specSections": ["7.6", "9.6"],
+      "description": "Plans that need no contract parameter add up without a contract; the scope of the schedule shows that transmission and levies are missing.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-distribution.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-without-contract.json"
+      }
+    },
+    {
+      "id": "resolution/composed-missing-version",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["plan-composition", "schedule-gaps"],
+      "specSections": ["7.6", "8.1"],
+      "description": "The network plan has no version from 2026-04-01: the day is a gap, not the supply price alone.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "contract": "resolution/contract-composed-dk-distribution.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-distribution-expired.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-31",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-missing-version.json"
+      }
+    },
+    {
+      "id": "resolution/composed-subscription-only-plan",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["plan-composition", "resolved-subscriptions"],
+      "specSections": ["7.5", "7.6"],
+      "description": "A metering plan with a yearly fee and no energy price adds its subscription and leaves the energy price as it is.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "contract": "resolution/contract-composed-dk-metering.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-metering.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-subscription-only-plan.json"
+      }
+    },
+    {
+      "id": "resolution/single-plan-price-scope",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["price-scope", "tax-rates"],
+      "specSections": ["7.5", "9.3", "9.6"],
+      "description": "A supply-only plan resolved alone: the schedule keeps its scope and the VAT rate of its price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-single-plan-price-scope.json"
+      }
+    },
+    {
+      "id": "resolution/refused-complementary-plan-missing",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition", "contract"],
+      "specSections": ["7.6", "13"],
+      "description": "The contract names three complementary plans and one is given: the resolver refuses rather than leave two charges out.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "contract": "resolution/contract-composed-dk.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-distribution.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-033"
+      }
+    },
+    {
+      "id": "resolution/refused-complementary-plan-not-named",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition", "contract"],
+      "specSections": ["7.6", "13"],
+      "description": "A complementary plan the contract does not name is refused.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "contract": "resolution/contract-composed-dk-distribution.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-composed-dk-distribution.json",
+          "resolution/tariff-plan-composed-dk-transmission.json"
+        ],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-033"
+      }
+    },
+    {
+      "id": "resolution/refused-complementary-tax-basis",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition", "tax-rates"],
+      "specSections": ["7.6", "9.3", "13"],
+      "description": "A tax-included supply price and tax-excluded network prices do not add, even with a stated rate.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-tax-included.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-distribution.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-034"
+      }
+    },
+    {
+      "id": "resolution/refused-overlapping-price-scope",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition", "price-scope"],
+      "specSections": ["7.6", "9.6", "13"],
+      "description": "An all-in plan already holds the network price: adding the network plan would charge it twice.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-all-in.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-distribution.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-035"
+      }
+    },
+    {
+      "id": "resolution/refused-composition-without-price-scope",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition", "price-scope"],
+      "specSections": ["7.6", "9.6", "13"],
+      "description": "A plan that does not say what it prices is not composed.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-no-scope.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-dk-distribution.json"],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-035"
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-price-scope-and-vat-rate",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-scope", "tax-rates"],
+      "specSections": ["4.1", "4.7", "9.3", "9.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-price-scope-and-vat-rate.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/contract-complementary-plans",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["plan-composition", "contract"],
+      "specSections": ["5"],
+      "schema": "contract",
+      "document": "schema/valid/contract-complementary-plans.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/empty-price-scope",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-scope"],
+      "specSections": ["9.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/empty-price-scope.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/priceScope",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/unknown-price-scope-part",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-scope"],
+      "specSections": ["9.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/unknown-price-scope-part.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/priceScope/0",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/duplicate-price-scope-part",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-scope"],
+      "specSections": ["9.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/duplicate-price-scope-part.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/priceScope",
+            "keyword": "uniqueItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/vat-rate-above-100",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tax-rates"],
+      "specSections": ["4.7", "9.3"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/vat-rate-above-100.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/vatRatePercent",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/vat-rate-negative",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["tax-rates"],
+      "specSections": ["4.7", "9.3"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/vat-rate-negative.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/vatRatePercent",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/empty-complementary-plans",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["plan-composition", "contract"],
+      "specSections": ["5"],
+      "schema": "contract",
+      "document": "schema/invalid/empty-complementary-plans.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/complementaryPlanIds",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contribution-plan-without-version",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["plan-composition", "schedule-contributions"],
+      "specSections": ["7.5", "7.6"],
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/contribution-plan-without-version.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/0/contributions/1",
+            "keyword": "dependentRequired"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-036-unknown-schedule-plan",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "Contributions and a subscription name a plan the schedule does not list.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-unknown-plan.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-036"]
+      }
+    },
+    {
+      "id": "semantic/valid-composed-schedule",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "Two plans with subscriptions on the same dates in one schedule.",
+      "documents": {
+        "resolved-schedule": "resolution/resolved-schedule-composed-fr-supply-network-levies.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-037-repeated-plan-in-contract",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "The main plan is also listed as a complementary one.",
+      "documents": {
+        "contract": "semantic/contract-repeated-plan.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-037"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-037-repeated-plan-in-resolved-schedule",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "The main plan is also listed as a complementary one.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-repeated-plan.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-037"]
+      }
+    },
+    {
+      "id": "resolution/refused-plans-with-one-id",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-composition"],
+      "specSections": ["7.6", "13"],
+      "description": "Two complementary plans with one id price different parts: the schedule could not tell them apart.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-dk-supply.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-composed-dk-distribution.json",
+          "resolution/tariff-plan-composed-dk-levies-same-id.json"
+        ],
+        "observations": [],
+        "contract": "resolution/contract-composed-dk-distribution.json",
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-037"
+      }
+    },
+    {
+      "id": "resolution/composed-combined-consumed-energy",
+      "kind": "resolution",
+      "category": "component-composition",
+      "specSections": ["4.7", "4.9", "7.5", "7.6"],
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "tax-rates",
+        "tiered-pricing",
+        "capacity-charges",
+        "demand-charges",
+        "conditional-credits",
+        "version-change"
+      ],
+      "description": "Supply priced by declared tiers, a network with prices of power, and a levy, over three dates of change: supply on 2026-03-30, network on 2026-04-01, none for the levy. Plans share version, element and credit ids, and every entry keeps its plan. The 02:30 bounds of a feed-in price and of a demand make no gap on 2026-03-29, when 02:30 does not exist.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-combined-supply.json",
+        "contract": "resolution/contract-combined.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-combined-levies.json",
+          "resolution/tariff-plan-combined-network.json"
+        ],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-combined-consumed.json"
+      }
+    },
+    {
+      "id": "resolution/composed-combined-feed-in",
+      "kind": "resolution",
+      "category": "component-composition",
+      "specSections": ["4.7", "4.9", "7.5", "7.6"],
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "feed-in-energy",
+        "version-change",
+        "dst-transitions"
+      ],
+      "description": "The same plans for the energy injected: the supplier pays and the network charges. The levy plan prices consumption only, so the scope of the schedule leaves LEVIES out. 2026-03-29 is a gap here only, since 02:30 bounds a feed-in price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-combined-supply.json",
+        "contract": "resolution/contract-combined.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-combined-levies.json",
+          "resolution/tariff-plan-combined-network.json"
+        ],
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-04-02"
+        },
+        "dimension": "FEED_IN_ENERGY"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-combined-feed-in.json"
+      }
     }
   ]
 }

@@ -1,0 +1,107 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-distribution",
+  "name": "synthetic-dk-distribution",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["DISTRIBUTION", "METERING"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-distribution@2025-10-01",
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-04-01"
+      },
+      "componentGroups": [
+        {
+          "id": "distribution",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "low",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.10",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "high",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "17:00"
+                  },
+                  {
+                    "start": "21:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.30",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "peak",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "17:00",
+                    "end": "21:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.90",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "grid-subscription",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "grid-subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "50.00",
+                  "vatRatePercent": "25",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-distribution",
+    "licence": "CC0-1.0"
+  }
+}

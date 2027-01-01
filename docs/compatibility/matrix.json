@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 49,
-        "passed": 49
+        "total": 54,
+        "passed": 54
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 300,
-        "passed": 300
+        "total": 327,
+        "passed": 327
       }
     }
   ],
@@ -3156,6 +3156,74 @@
       }
     },
     {
+      "id": "plan-composition",
+      "title": "Plans of several parties added for one delivery point",
+      "category": "component-composition",
+      "specSections": [
+        "5",
+        "7.6"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        133
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/composed-dk-hourly-network",
+            "resolution/composed-fr-supply-network-levies",
+            "resolution/composed-missing-version",
+            "resolution/composed-subscription-only-plan"
+          ]
+        }
+      }
+    },
+    {
       "id": "plan-versions",
       "title": "Plan versions",
       "category": "structural-validation",
@@ -3292,6 +3360,77 @@
           "evidence": [
             "schema/invalid/empty-price-components",
             "schema/invalid/energy-with-period"
+          ]
+        }
+      }
+    },
+    {
+      "id": "price-scope",
+      "title": "Parts of the bill a plan prices",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.1",
+        "9.6"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        133
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "export/supply-only"
+          ]
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/mako-product"
+          ]
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/refused-overlapping-price-scope",
+            "resolution/single-plan-price-scope",
+            "schema/invalid/unknown-price-scope-part"
           ]
         }
       }
@@ -4627,19 +4766,23 @@
     },
     {
       "id": "tax-rates",
-      "title": "Tax rates and tax components",
+      "title": "VAT rates stated by the source",
       "category": "monetary-semantics",
       "specSections": [
+        "4.7",
         "9.3"
       ],
-      "specStatus": "NOT_SPECIFIED",
+      "specStatus": "SPECIFIED",
       "issues": [
         84
       ],
       "support": {
         "exporter/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "export/stated-vat-rate",
+            "export/vat-rate-mixed"
+          ]
         },
         "exporter/ocpi-2.2.1-native": {
           "status": "NOT_EVALUATED",
@@ -4670,8 +4813,12 @@
           "evidence": []
         },
         "importer/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/vat-rate-different",
+            "conversion/vat-rate-present",
+            "conversion/vat-rate-zero"
+          ]
         },
         "importer/open-energy-tariffs": {
           "status": "NOT_EVALUATED",
@@ -4682,8 +4829,11 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/composed-fr-supply-network-levies",
+            "schema/invalid/vat-rate-above-100"
+          ]
         }
       }
     },

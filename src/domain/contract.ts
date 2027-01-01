@@ -9,6 +9,11 @@ import type { DecimalString, SpecVersion, TimeWindow } from './pivot-common.ts';
 export interface Contract {
   readonly specVersion: SpecVersion;
   readonly tariffPlanId: string;
+  /**
+   * Plans of other parties that price the parts of the bill the subscribed
+   * plan leaves out, such as the network tariff of the delivery point (§7.6).
+   */
+  readonly complementaryPlanIds?: readonly string[];
   readonly parameters: ContractTerms;
 }
 

@@ -11,7 +11,7 @@ statuses and how to register a source.
 
 | Component | Scope | Manifest | Cases passed |
 | --- | --- | --- | --- |
-| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 49/49 |
+| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 54/54 |
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 21/21 |
 | `importer/bo4e` | import bo4e | `conformance/sources/bo4e/manifest.json` | 8/8 |
 | `importer/boncourant` | import boncourant | `conformance/sources/boncourant/manifest.json` | 7/7 |
@@ -22,7 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 11/11 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 300/300 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 327/327 |
 
 ## component-composition
 
@@ -30,6 +30,7 @@ statuses and how to register a source.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `exclusive-composition` | EXCLUSIVE selection inside a group | SPECIFIED | 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `first-match-composition` | FIRST_MATCH selection inside a group | SPECIFIED | 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
+| `plan-composition` | Plans of several parties added for one delivery point | SPECIFIED | 5, 7.6 | #133 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `schedule-contributions` | Contributions of a schedule interval | SPECIFIED | 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `sum-composition` | SUM combination of groups | SPECIFIED | 7.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 
@@ -62,12 +63,13 @@ statuses and how to register a source.
 | `dynamic-price-indexes` | Prices derived from a dynamic index or market price | NOT_SPECIFIED | 1.2, D | #26 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `feed-in-energy` | Price of energy injected into the grid | SPECIFIED | 4.7, 7.5, 9.4 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `negative-price` | Negative prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `price-scope` | Parts of the bill a plan prices | SPECIFIED | 4.1, 9.6 | #133 | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `relative-price-modifiers` | Discounts and surcharges stated as a factor on other prices | NOT_SPECIFIED | 1.2, 9.5 | #140 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `resolved-subscriptions` | Subscription charges in a resolved schedule | SPECIFIED | 7.5 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `subscription-component` | Subscription price component | SPECIFIED | 4.7, 7.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `subscription-periods` | Subscription periods from a day to a year | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `subscription-proration` | Subscription proration policy | SPECIFIED | 4.7 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `tax-rates` | Tax rates and tax components | NOT_SPECIFIED | 9.3 | #84 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `tax-rates` | VAT rates stated by the source | SPECIFIED | 4.7, 9.3 | #84 | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `tiered-pricing` | Energy prices by tiers of consumption | SPECIFIED | 4.7, 5, 7.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `unknown-price` | Unknown prices | SPECIFIED | 9.4 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED |
 | `zero-price` | Explicit zero prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

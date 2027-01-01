@@ -32,8 +32,36 @@
   revisions up to 0.1.0-alpha.2 do not have the member
   ([#227](https://github.com/ovarilo/open-energy-tariff-model/issues/227)).
 
+- Import the `vat` of an OCPI energy price as `vatRatePercent` instead of reporting it: such a tariff
+  can now be `LOSSLESS`. `TAXES` remains for the rates of components that are not carried
+  ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+- Import a mako product as `LOSSLESS` when nothing else is lost: the plan states that it prices
+  `SUPPLY` only, with a `MAKO_SUPPLY_PRICES` assumption instead of a `MISSING_DATA` finding
+  ([#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)).
+- Make the `vatRatePercent` option of `exportOcpiTariff221` optional when the prices state their rate.
+  An option that contradicts them, prices with different rates and a rate OCPI cannot hold exactly
+  are refused
+  ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+
 ### Added
 
+- Add the prices of a supplier, a network operator and the state: a contract names the
+  `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
+  Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
+  Subscriptions, prices of power and conditional credits name their plan, and a feed-in schedule adds
+  the plans that price injection.
+  Plans that differ in currency, time zone or price basis, or that price the same part twice, are
+  refused (ETP-SEM-033 to ETP-SEM-037, RFC §7.6,
+  [ADR 0008](docs/adr/0008-price-scope-and-plan-composition.md),
+  [#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)). A consumer of an earlier
+  revision refuses documents that use this member or the two below.
+- Say which parts of the bill a plan prices: `priceScope` lists `SUPPLY`, `TRANSMISSION`,
+  `DISTRIBUTION`, `METERING` and `LEVIES`, and an absent one is unknown, not the whole bill. The
+  OCPI export reports the parts that are missing as `PRICE_SCOPE` (RFC §9.6,
+  [#133](https://github.com/ovarilo/open-energy-tariff-model/issues/133)).
+- State the VAT rate of a price: `vatRatePercent` on a price component, kept in the schedule for each
+  contribution and subscription. No price is converted, and an absent rate is not zero (RFC §9.3,
+  [#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
 - Price the power of a contract: dimension `CAPACITY` for the power subscribed and `DEMAND` for a
   measured peak, each per kW or kVA and per period, with how the peak is measured when the source
   says so (RFC §4.7.1, ETP-SEM-040). A schedule lists them in the new optional `powerCharges`, as
@@ -77,8 +105,7 @@
 - Carry conditional bill credits: the optional `conditionalCredits` of a version states the amount of
   each credit, granted at most once per contract, its tax basis, the contract duration it needs and
   its other conditions. What the source leaves unclear, such as the start of that duration, stays
-  unstated. A resolved
-  schedule lists them as written; they are never granted, computed nor deducted from a price, and the
+  unstated. A resolved schedule lists them as written; they are never granted, computed nor deducted from a price, and the
   OCPI export reports each one as `CONDITIONAL_CREDIT` (RFC §4.9, §7.5, ETP-SEM-054 and 055). A
   consumer of an earlier revision refuses a plan that uses them; plans without them are unchanged
   ([#208](https://github.com/ovarilo/open-energy-tariff-model/issues/208)).

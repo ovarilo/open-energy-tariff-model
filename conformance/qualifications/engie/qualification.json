@@ -254,17 +254,26 @@
           "evidence": ["car-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
+              "issues": [21]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -305,16 +314,22 @@
           "material": true,
           "evidence": ["reference-sheet"],
           "evidenceGaps": ["the only sheet found dates from May 2023"],
-          "mapping": "Not carried: groups have an id but no scope, and plans of two parties do not compose",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "one plan per party, each with its priceScope, added by complementaryPlanIds",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         },
         {
           "id": "seasonal-network-price",

@@ -246,17 +246,21 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a plan states one basis, not the rates",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -441,17 +445,21 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a plan states one basis, not the rates",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -662,17 +670,21 @@
           "evidence": ["cre-notice", "edf-grid"],
           "evidenceGaps": ["the rates in force at each date are not all stated"],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a plan states one basis, not the rates",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],

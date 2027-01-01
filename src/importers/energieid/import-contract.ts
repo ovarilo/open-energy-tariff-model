@@ -9,18 +9,19 @@ import { guarded, importOrRefuse, type EnergieIdTariffImportOptions } from './im
  * Importer for an EnergieID `Contract` (`contract.py:24-58`) restricted to
  * what a single tariff plan can carry: an inline `supplier` tariff and the
  * contract's `timezone`. A contract that also bills a distributor, fees or
- * taxes, or names registry keys, is refused: the pivot has no plan
- * composition and no tax rates, and a plan of the supplier part alone would
- * understate the contract's price.
+ * taxes, or names registry keys, is refused: one plan of the supplier part
+ * alone would understate the contract's price. Such a contract needs one plan
+ * per party (RFC §7.6), which this importer does not produce.
  */
 
 /** Members a contract may carry for the import to proceed. */
 const SUPPORTED = new Set(['supplier', 'timezone', 'start']);
 
 const WHY: Readonly<Record<string, string>> = {
-  distributor: 'a distributor tariff billed with the supplier (no plan composition in OETM 0.1)',
-  fees: 'fees billed with the supplier (no plan composition in OETM 0.1)',
-  taxes: 'tax rates applied on the bill (OETM 0.1 has no tax component, #84)',
+  distributor:
+    'a distributor tariff billed with the supplier (this importer makes one plan, not one per party)',
+  fees: 'fees billed with the supplier (this importer makes one plan, not one per party)',
+  taxes: 'tax rates applied on the bill (this importer reads none)',
   capacity_rule: 'a capacity measurement rule (not mapped by this importer yet)',
   end: 'a contract end date (OETM 0.1 contracts have no dates, #21)',
   region: 'a registry key resolved by energy-cost against its bundled data',
@@ -86,7 +87,8 @@ export function importEnergieIdContract(
       code: 'SEVERAL_SUPPLIER_TARIFFS',
       category: 'UNSUPPORTED_FEATURE',
       path: '/supplier',
-      detail: 'The contract sums several supplier tariffs (no plan composition in OETM 0.1).',
+      detail:
+        'The contract sums several supplier tariffs (this importer makes one plan, not one per party).',
     });
   }
   const declared = contract['timezone'];

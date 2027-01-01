@@ -4,7 +4,7 @@ import type {
   SchedulePowerCharge,
   ScheduleSubscription,
 } from './resolved-schedule.ts';
-import type { PriceBasis } from './pivot-common.ts';
+import type { PriceBasis, PriceScopePart } from './pivot-common.ts';
 
 /**
  * Energy prices and subscription charges of a tariff resolved over a bounded period: the output of
@@ -18,6 +18,10 @@ export interface ResolvedSchedule {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /** Parts of the bill its plans cover together, those that say nothing of its dimension left out; absent when none is stated. */
+  readonly priceScope?: readonly PriceScopePart[];
+  /** Plans added to `tariffId`, in the order they are added. */
+  readonly complementaryPlanIds?: readonly string[];
   /**
    * `FEED_IN_ENERGY` when the prices are those of energy injected into the
    * grid; absent when they are those of energy consumed (§7.5). A consumer

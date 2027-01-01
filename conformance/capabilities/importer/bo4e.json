@@ -40,6 +40,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/eintarif", "conversion/zweitarif"]
     },
+    "price-scope": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/mako-product"]
+    },
     "source-refusal": {
       "status": "SUPPORTED",
       "evidence": ["refusal/no-time-zone", "refusal/peak-alone"]

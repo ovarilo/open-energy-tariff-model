@@ -171,16 +171,26 @@
           "material": true,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried: no member says that the plan covers the energy alone",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "priceScope SUPPLY; the contract adds the plan of the local distributor",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition with the network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/single-plan-price-scope"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-without-contract"
+            }
+          ]
         },
         {
           "id": "bill-rebate",
@@ -193,13 +203,18 @@
           ],
           "feature": "relative-price-modifiers",
           "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
+          "mapping": "Not carried. Composition gives the bill its delivery lines (RFC §7.6), not a percentage taken off their sum. A producer may write the rebate into the prices of each plan only with the current percentage, and when every customer of each plan obtains it (RFC §9.5). It reports the rebate otherwise",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
-              "issues": [133]
+              "detail": "Out of scope by decision: a plan has no relative price, and a conditional credit is a fixed amount, not a percentage of a bill (RFC §1.2, §4.9).",
+              "issues": [140]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "applicability can restrict the plans to the customers who obtain the rebate, but a small business or a farm is text only, as for the eligibility of the plan.",
+              "issues": [138]
             }
           ],
           "cases": []
@@ -361,16 +376,26 @@
           "material": true,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried: no member says that the plan covers the energy alone",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "priceScope SUPPLY; the contract adds the plan of the local distributor",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition with the network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/single-plan-price-scope"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-without-contract"
+            }
+          ]
         },
         {
           "id": "bill-rebate",
@@ -383,13 +408,18 @@
           ],
           "feature": "relative-price-modifiers",
           "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
+          "mapping": "Not carried. Composition gives the bill its delivery lines (RFC §7.6), not a percentage taken off their sum. A producer may write the rebate into the prices of each plan only with the current percentage, and when every customer of each plan obtains it (RFC §9.5). It reports the rebate otherwise",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
-              "issues": [133]
+              "detail": "Out of scope by decision: a plan has no relative price, and a conditional credit is a fixed amount, not a percentage of a bill (RFC §1.2, §4.9).",
+              "issues": [140]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "applicability can restrict the plans to the customers who obtain the rebate, but a small business or a farm is text only, as for the eligibility of the plan.",
+              "issues": [138]
             }
           ],
           "cases": []
@@ -526,16 +556,26 @@
           "material": true,
           "evidence": ["prices", "backgrounder"],
           "evidenceGaps": [],
-          "mapping": "Not carried: no member says that the plan covers the energy alone",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "priceScope SUPPLY; the contract adds the plan of the local distributor",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition with the network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/single-plan-price-scope"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-without-contract"
+            }
+          ]
         },
         {
           "id": "bill-rebate",
@@ -548,13 +588,18 @@
           ],
           "feature": "relative-price-modifiers",
           "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried. It reduces the whole bill, delivery included, and the plan holds the energy line only. Writing it into the energy prices also needs the current percentage and who obtains it (RFC §9.5). A producer reports it",
+          "mapping": "Not carried. Composition gives the bill its delivery lines (RFC §7.6), not a percentage taken off their sum. A producer may write the rebate into the prices of each plan only with the current percentage, and when every customer of each plan obtains it (RFC §9.5). It reports the rebate otherwise",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No modifier of a whole bill, and no delivery line for it to reduce.",
-              "issues": [133]
+              "detail": "Out of scope by decision: a plan has no relative price, and a conditional credit is a fixed amount, not a percentage of a bill (RFC §1.2, §4.9).",
+              "issues": [140]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "applicability can restrict the plans to the customers who obtain the rebate, but a small business or a farm is text only, as for the eligibility of the plan.",
+              "issues": [138]
             }
           ],
           "cases": []

@@ -71,6 +71,10 @@
       "status": "SUPPORTED",
       "evidence": ["export/negative-price"]
     },
+    "price-scope": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["export/supply-only"]
+    },
     "resolved-schedule": {
       "status": "SUPPORTED",
       "evidence": ["export/flat", "export/two-windows"]
@@ -90,6 +94,10 @@
     "source-refusal": {
       "status": "SUPPORTED",
       "evidence": ["export/gap"]
+    },
+    "tax-rates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["export/stated-vat-rate", "export/vat-rate-mixed"]
     },
     "time-windows": {
       "status": "SUPPORTED",

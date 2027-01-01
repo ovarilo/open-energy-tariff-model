@@ -1,0 +1,414 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-combined-supply",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "dimension": "FEED_IN_ENERGY",
+  "priceScope": ["SUPPLY", "TRANSMISSION", "DISTRIBUTION", "METERING"],
+  "complementaryPlanIds": ["synthetic-combined-network", "synthetic-combined-levies"],
+  "period": {
+    "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "-0.03",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.04"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-28",
+      "startTime": "00:00",
+      "endTime": "02:30",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-28T02:30:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.05",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "day",
+          "price": "-0.06"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-28",
+      "startTime": "02:30",
+      "endTime": "23:00",
+      "start": "2026-03-28T02:30:00+01:00[Europe/Paris]",
+      "end": "2026-03-28T23:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.03",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.04"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-28",
+      "startTime": "23:00",
+      "endTime": "24:00",
+      "start": "2026-03-28T23:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.04",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.05"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-30",
+      "startTime": "00:00",
+      "endTime": "02:30",
+      "start": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-30T02:30:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.06",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "day",
+          "price": "-0.07"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-30",
+      "startTime": "02:30",
+      "endTime": "23:00",
+      "start": "2026-03-30T02:30:00+02:00[Europe/Paris]",
+      "end": "2026-03-30T23:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.04",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.05"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-30",
+      "startTime": "23:00",
+      "endTime": "24:00",
+      "start": "2026-03-30T23:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-31T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.04",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.05"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-31",
+      "startTime": "00:00",
+      "endTime": "02:30",
+      "start": "2026-03-31T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-31T02:30:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.06",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "day",
+          "price": "-0.07"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-31",
+      "startTime": "02:30",
+      "endTime": "23:00",
+      "start": "2026-03-31T02:30:00+02:00[Europe/Paris]",
+      "end": "2026-03-31T23:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.04",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.05"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-31",
+      "startTime": "23:00",
+      "endTime": "24:00",
+      "start": "2026-03-31T23:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.035",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.05"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.015",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v2"
+        }
+      ],
+      "date": "2026-04-01",
+      "startTime": "00:00",
+      "endTime": "02:30",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T02:30:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.055",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "day",
+          "price": "-0.07"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.015",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v2"
+        }
+      ],
+      "date": "2026-04-01",
+      "startTime": "02:30",
+      "endTime": "23:00",
+      "start": "2026-04-01T02:30:00+02:00[Europe/Paris]",
+      "end": "2026-04-01T23:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.035",
+      "versionId": "v2",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.05"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.015",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v2"
+        }
+      ],
+      "date": "2026-04-01",
+      "startTime": "23:00",
+      "endTime": "24:00",
+      "start": "2026-04-01T23:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1", "v2"],
+  "subscriptions": [
+    {
+      "versionId": "v1",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "5.00",
+      "vatRatePercent": "20",
+      "period": "MONTH",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "v2",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "6.00",
+      "vatRatePercent": "20",
+      "period": "MONTH",
+      "start": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "powerCharges": [
+    {
+      "dimension": "CAPACITY",
+      "powerUnit": "KVA",
+      "tariffId": "synthetic-combined-network",
+      "versionId": "v1",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "12.00",
+      "vatRatePercent": "20",
+      "period": "YEAR",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KW",
+      "tariffId": "synthetic-combined-network",
+      "versionId": "v1",
+      "groupId": "fixed",
+      "elementId": "peak",
+      "price": "3.00",
+      "vatRatePercent": "20",
+      "period": "MONTH",
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "dimension": "CAPACITY",
+      "powerUnit": "KVA",
+      "tariffId": "synthetic-combined-network",
+      "versionId": "v2",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "13.00",
+      "vatRatePercent": "20",
+      "period": "YEAR",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KW",
+      "tariffId": "synthetic-combined-network",
+      "versionId": "v2",
+      "groupId": "fixed",
+      "elementId": "peak",
+      "price": "3.50",
+      "vatRatePercent": "20",
+      "period": "MONTH",
+      "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "conditionalCredits": [
+    {
+      "versionId": "v1",
+      "credit": {
+        "id": "welcome",
+        "amount": "50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P12M",
+        "dueFrom": "SUPPLY_START"
+      },
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "tariffId": "synthetic-combined-network",
+      "versionId": "v1",
+      "credit": {
+        "id": "welcome",
+        "amount": "10",
+        "priceBasis": "TAX_EXCLUDED"
+      },
+      "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-04-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "v2",
+      "credit": {
+        "id": "welcome",
+        "amount": "50",
+        "priceBasis": "TAX_INCLUDED",
+        "dueAfter": "P12M",
+        "dueFrom": "SUPPLY_START"
+      },
+      "start": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": [
+    {
+      "reason": "AMBIGUOUS_LOCAL_TIME",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]",
+      "detail": "Tariff day 2026-03-29: boundary at local time 2026-03-29 02:30 is nonexistent in Europe/Paris; OETM 0.1 defines no instant for it (Section 8.7), so the date is reported as a gap instead of guessed. Place window boundaries outside the DST transition."
+    }
+  ]
+}

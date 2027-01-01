@@ -356,6 +356,12 @@
             "contract": {
               "$ref": "#/$defs/path"
             },
+            "complementaryPlans": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/path"
+              }
+            },
             "observations": {
               "type": "array",
               "items": {

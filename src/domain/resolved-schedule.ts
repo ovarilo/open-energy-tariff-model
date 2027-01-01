@@ -2,6 +2,7 @@ import type {
   DecimalString,
   LocalDate,
   PriceBasis,
+  PriceScopePart,
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
@@ -41,6 +42,10 @@ export interface ResolvedScheduleDocument {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
+  /** Parts of the bill its plans cover together (§9.6), those that say nothing of its dimension left out; absent when none is stated. */
+  readonly priceScope?: readonly PriceScopePart[];
+  /** Plans added to the resolved one, in the order they are added (§7.6). */
+  readonly complementaryPlanIds?: readonly string[];
   /**
    * `FEED_IN_ENERGY` when the prices are those of energy injected into the
    * grid; absent when they are those of energy consumed (§7.5). A consumer
@@ -89,6 +94,11 @@ export interface IntervalContribution {
   readonly groupId: string;
   readonly elementId: string;
   readonly price: DecimalString;
+  /** VAT rate the element states for this price, if any. */
+  readonly vatRatePercent?: DecimalString;
+  /** The complementary plan and version of the element; both absent for the resolved plan. */
+  readonly tariffId?: string;
+  readonly versionId?: string;
 }
 
 /**
@@ -96,11 +106,15 @@ export interface IntervalContribution {
  * amount due: how much a bill charges for the span is computed elsewhere.
  */
 export interface ScheduleSubscription {
+  /** The complementary plan that makes the charge; absent for the resolved plan. */
+  readonly tariffId?: string;
   readonly versionId: string;
   readonly groupId: string;
   readonly elementId: string;
   /** Price per `period`, in the schedule's currency and price basis; `null` when unknown. */
   readonly price: PriceValue;
+  /** VAT rate the element states for this price, if any. */
+  readonly vatRatePercent?: DecimalString;
   readonly period: SubscriptionPeriod;
   /** Absent when the plan does not state it. */
   readonly proration?: ProrationPolicy;
@@ -123,6 +137,8 @@ export interface SchedulePowerCharge extends ScheduleSubscription {
 
 /** A credit offered while its version is in effect, neither granted nor deducted from a price. */
 export interface ScheduleConditionalCredit {
+  /** The complementary plan that offers the credit; absent for the resolved plan. */
+  readonly tariffId?: string;
   readonly versionId: string;
   /** As the version states it. */
   readonly credit: ConditionalCredit;

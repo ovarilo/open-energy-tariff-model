@@ -245,7 +245,7 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
 
 /**
  * ETP-SEM-028: the subscriptions, and the power charges, are ordered spans of
- * the period, one per version, element and dimension. An element id is unique
+ * the period, one per plan, version, element and dimension. An element id is unique
  * across groups (ETP-SEM-008).
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
@@ -256,18 +256,23 @@ export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = 
   ...spanEntryViolations(period, subscriptions, {
     code: 'ETP-SEM-028',
     member: 'subscriptions',
-    key: ({ versionId, elementId }) => [versionId, elementId],
-    repeated: 'its version and element are already listed',
+    key: ({ tariffId = '', versionId, elementId }) => [tariffId, versionId, elementId],
+    repeated: 'its plan, version and element are already listed',
   }),
   ...spanEntryViolations(period, powerCharges, {
     code: 'ETP-SEM-028',
     member: 'powerCharges',
-    key: ({ versionId, elementId, dimension }) => [versionId, elementId, dimension],
-    repeated: 'its version, element and dimension are already listed',
+    key: ({ tariffId = '', versionId, elementId, dimension }) => [
+      tariffId,
+      versionId,
+      elementId,
+      dimension,
+    ],
+    repeated: 'its plan, version, element and dimension are already listed',
   }),
 ];
 
-/** ETP-SEM-055: the conditional credits are ordered spans of the period, one per version and credit. */
+/** ETP-SEM-055: the conditional credits are ordered spans of the period, one per plan, version and credit. */
 export const scheduleCreditRule: DocumentRule<ResolvedScheduleDocument> = ({
   period,
   conditionalCredits = [],
@@ -275,6 +280,42 @@ export const scheduleCreditRule: DocumentRule<ResolvedScheduleDocument> = ({
   spanEntryViolations(period, conditionalCredits, {
     code: 'ETP-SEM-055',
     member: 'conditionalCredits',
-    key: ({ versionId, credit }) => [versionId, credit.id],
-    repeated: 'its version and credit are already listed',
+    key: ({ tariffId = '', versionId, credit }) => [tariffId, versionId, credit.id],
+    repeated: 'its plan, version and credit are already listed',
   });
+
+/**
+ * ETP-SEM-036: the plan that a contribution, a subscription, a power charge or a conditional credit names is one of
+ * the schedule's complementary plans. Reported at the `tariffId`.
+ */
+export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
+  complementaryPlanIds = [],
+  intervals,
+  subscriptions,
+  powerCharges = [],
+  conditionalCredits = [],
+}) =>
+  [
+    ...intervals.flatMap(({ contributions }, i) =>
+      contributions.map(({ tariffId }, c) => ({
+        tariffId,
+        at: ['intervals', i, 'contributions', c, 'tariffId'],
+      })),
+    ),
+    ...subscriptions.map(({ tariffId }, i) => ({ tariffId, at: ['subscriptions', i, 'tariffId'] })),
+    ...powerCharges.map(({ tariffId }, i) => ({ tariffId, at: ['powerCharges', i, 'tariffId'] })),
+    ...conditionalCredits.map(({ tariffId }, i) => ({
+      tariffId,
+      at: ['conditionalCredits', i, 'tariffId'],
+    })),
+  ].flatMap(({ tariffId, at }) =>
+    tariffId === undefined || complementaryPlanIds.includes(tariffId)
+      ? []
+      : [
+          violation(
+            'ETP-SEM-036',
+            at,
+            `plan ${JSON.stringify(tariffId)} is not in complementaryPlanIds`,
+          ),
+        ],
+  );

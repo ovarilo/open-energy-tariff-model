@@ -1,0 +1,31 @@
+{
+  "country_code": "FR",
+  "party_id": "EXA",
+  "id": "export-case",
+  "currency": "DKK",
+  "tariff_alt_text": [
+    {
+      "language": "en",
+      "text": "Projection of tariff synthetic-dk-supply (versions synthetic-dk-supply@2026-04-01) from 2026-04-01T00:00:00+02:00[Europe/Copenhagen] to 2026-04-02T00:00:00+02:00[Europe/Copenhagen]: energy prices only, subscription excluded."
+    }
+  ],
+  "elements": [
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.5,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_date": "2026-04-01",
+        "end_date": "2026-04-02"
+      }
+    }
+  ],
+  "start_date_time": "2026-03-31T22:00:00Z",
+  "end_date_time": "2026-04-01T22:00:00Z",
+  "last_updated": "2026-07-01T00:00:00Z"
+}

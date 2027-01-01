@@ -78,7 +78,7 @@
     "evidence": "https://github.com/hupe1980/mako/blob/8ddaf4f1c703b2074b300f0a9815a9dacbe08e04/crates/energy-billing/src/providers.rs#L484-L505 (Netznutzungsentgelt added from GridInput, not from the product); crates/energy-billing/README.md?plain=1#L12 (VAT settled on the invoice)",
     "minimalExample": "fixtures/sources/bo4e/mako-product-strom.synthetic.json",
     "expectedSemantics": "The product's prices are the supplier's share only; network charges, concession levy and electricity tax are passed through per delivery point.",
-    "currentOetm": "priceBasis TAX_EXCLUDED says nothing about grid charges, so a consumer reads 0.32 EUR/kWh as the whole net price. The importer reports MISSING_DATA on every mako import (PARTIAL).",
+    "currentOetm": "priceBasis TAX_EXCLUDED says nothing about grid charges, so a consumer reads 0.32 EUR/kWh as the whole net price. Resolved since: a plan states its priceScope (RFC §9.6), the importer writes SUPPLY, and plans of several parties add up (RFC §7.6).",
     "proposedSpecChange": "A plan-level price scope (for example SUPPLY_ONLY versus ALL_IN) beside priceBasis in §9.3.",
     "impact": "French regulated tariffs (gladys) are all-in TTC and unaffected. OCPI export of a supply-only plan would under-price a charging session; a rating engine would need the grid charges as a separate plan.",
     "severity": "major"

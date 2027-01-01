@@ -1,0 +1,66 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-supply",
+  "name": "synthetic-dk-supply",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY", "TRANSMISSION", "DISTRIBUTION", "METERING", "LEVIES"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-supply@2026-03-01",
+      "effective": {
+        "from": "2026-03-01",
+        "to": "2026-04-01"
+      },
+      "componentGroups": [
+        {
+          "id": "supply",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "supply-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.60",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-dk-supply@2026-04-01",
+      "effective": {
+        "from": "2026-04-01"
+      },
+      "componentGroups": [
+        {
+          "id": "supply",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "supply-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.50",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-supply",
+    "licence": "CC0-1.0"
+  }
+}

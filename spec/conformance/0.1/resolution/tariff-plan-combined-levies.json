@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-combined-levies",
+  "name": "Synthetic combined levies",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["LEVIES"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.025",
+                  "vatRatePercent": "20"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-combined-levies",
+    "licence": "CC0-1.0"
+  }
+}

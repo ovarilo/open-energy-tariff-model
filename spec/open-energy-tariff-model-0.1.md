@@ -52,8 +52,10 @@ document schema.
 
 - OETM is not a rating or billing engine, and not a tariff catalogue: the
   examples and conformance cases are synthetic.
-- OETM 0.1 has no expression language, no dynamic prices (Annex D) and no tax
-  components (Annex E).
+- OETM 0.1 has no expression language and no dynamic prices (Annex D).
+- OETM computes no tax. It carries the VAT rates a source states (Section 9.3)
+  and the amounts of the other levies it publishes (Section 9.6); a levy set as
+  a percentage of another charge has no rate member.
 - OETM 0.1 has no relative prices: a discount or a surcharge is written into the
   prices it changes (Section 9.5). It does not say whether a customer obtains a
   conditional credit (Section 4.9), and carries no reward computed from a
@@ -236,6 +238,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `currency`                | yes  | Currency of every price of the plan.                                       |
 | `timeZone`                | yes  | Zone of every local date and local time of the plan.                       |
 | `priceBasis`              | yes  | `TAX_INCLUDED` or `TAX_EXCLUDED` (Section 9.3).                            |
+| `priceScope`              | no   | Parts of the electricity bill the prices cover in full (Section 9.6).      |
 | `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
 | `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
 | `energyMixes`             | no   | Where the electricity of this offer comes from (Section 4.8).              |
@@ -462,15 +465,16 @@ element prices, the contract says when each band applies.
 
 ### 4.7 Price component
 
-| Field              | Req.                           | Meaning                                                                                |
-| ------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
-| `dimension`        | yes                            | `ENERGY`, `FEED_IN_ENERGY`, `SUBSCRIPTION`, `CAPACITY` or `DEMAND`.                    |
-| `price`            | yes, unless `consumptionTiers` | Decimal string, or `null` when unknown (Section 9.4).                                  |
-| `consumptionTiers` | `ENERGY` only                  | Prices that depend on the quantity consumed, instead of `price` (Section 4.7.2).       |
-| `period`           | all but the energy dimensions  | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for the energy dimensions. |
-| `proration`        | no                             | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for the energy dimensions.    |
-| `powerUnit`        | `CAPACITY` and `DEMAND`        | `KW` or `KVA` (Section 4.7.1). Forbidden for the others.                               |
-| `measurement`      | no                             | How a peak is measured (Section 4.7.1). `DEMAND` only.                                 |
+| Field              | Req.                           | Meaning                                                                                                                                      |
+| ------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`        | yes                            | `ENERGY`, `FEED_IN_ENERGY`, `SUBSCRIPTION`, `CAPACITY` or `DEMAND`.                                                                          |
+| `price`            | yes, unless `consumptionTiers` | Decimal string, or `null` when unknown (Section 9.4).                                                                                        |
+| `consumptionTiers` | `ENERGY` only                  | Prices that depend on the quantity consumed, instead of `price` (Section 4.7.2).                                                             |
+| `vatRatePercent`   | no                             | VAT rate of this price, or of every price of its `consumptionTiers`, as its source states it: a decimal from `"0"` to `"100"` (Section 9.3). |
+| `period`           | all but the energy dimensions  | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for the energy dimensions.                                                       |
+| `proration`        | no                             | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for the energy dimensions.                                                          |
+| `powerUnit`        | `CAPACITY` and `DEMAND`        | `KW` or `KVA` (Section 4.7.1). Forbidden for the others.                                                                                     |
+| `measurement`      | no                             | How a peak is measured (Section 4.7.1). `DEMAND` only.                                                                                       |
 
 Units and measurement of each dimension:
 
@@ -643,7 +647,7 @@ the count: each kWh is priced by the steps in force when it is withdrawn, at the
 total reached since the period started. With `WHOLE_VOLUME`, the total of the whole
 period selects a step in each version, for the kWh withdrawn under it. With
 `ELEMENT_ENERGY`, each element has its own count, which the element of the same
-`id` in the next version continues; an `id` the version before does not have starts
+`id` in the next version of the plan continues; an `id` the version before does not have starts
 at zero. Two elements never share a count, so a producer MUST write a band that is
 counted as one in a single element.
 
@@ -923,10 +927,15 @@ A contract completes a plan with the parameters of one subscription.
 | ----------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `specVersion`                             | yes  | `"0.1"`.                                                                                                                                                                      |
 | `tariffPlanId`                            | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                                                                                    |
+| `complementaryPlanIds`                    | no   | `id`s of the plans that price the parts of the bill the subscribed plan leaves out (Section 7.6; ETP-SEM-033). At least one when present, each once.                          |
 | `parameters`                              | yes  | Contract parameters; may be an empty object.                                                                                                                                  |
 | `parameters.subscribedPowerKva`           | no   | Subscribed power in kVA, a positive decimal (Section 3.2; ETP-SEM-016).                                                                                                       |
 | `parameters.declaredAnnualConsumptionKwh` | no   | Yearly consumption agreed with the supplier, in kWh: a decimal of zero or more, without a sign. It selects `DECLARED_ANNUAL` tiers (Section 4.7.2), and is not a measurement. |
 | `parameters.offPeakWindows`               | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. At least one window when present.                           |
+
+`complementaryPlanIds` names plans of other parties that bill the same delivery
+point, such as its network tariff. The parameters describe the delivery point,
+so they hold for every plan of the contract.
 
 An absent `offPeakWindows` means the contract does not provide its off-peak
 windows. An empty list is invalid: it is not a way to say that a delivery
@@ -1044,7 +1053,8 @@ are compared as exact strings, and no set is derived from another: the national
 set is not read in place of a missing local one.
 
 - A consumer MUST resolve a `publicHoliday` condition from the calendars whose
-  `id` is the plan's `publicHolidayCalendarId`, and ignores the others.
+  `id` is the `publicHolidayCalendarId` of the plan that holds it, and ignores
+  the others.
 - When none of them covers the date, or when two that cover it disagree on it,
   the span is a `MISSING_PUBLIC_HOLIDAY_CALENDAR` gap. Giving the same set from
   two sources is therefore a check of one by the other.
@@ -1056,7 +1066,9 @@ set is not read in place of a missing local one.
 ### 7.1 Resolution model
 
 Resolution turns a plan, an optional contract, calendar observations and public
-holiday calendars into prices over a bounded period. OETM 0.1 resolves a plan against at most one
+holiday calendars into prices over a bounded period. Plans of several parties that
+bill one delivery point resolve together (Section 7.6); what follows describes
+one of them. OETM 0.1 resolves a plan against at most one
 calendar: a resolver MUST refuse to resolve a plan that declares more than one
 calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
@@ -1167,7 +1179,8 @@ report; `FIRST_MATCH` fits rules ordered by priority; `SUM` fits surcharges.
 
 ### 7.3 Combining groups
 
-The groups of a version always add: the price of a span for dimension _d_ is
+The groups of a version always add, and so do those of plans resolved together
+(Section 7.6): the price of a span for dimension _d_ is
 the sum, over the groups, of their contributions to _d_. If any contribution is
 a gap, the span is that gap. If no group contributes anything, the span is a
 `NO_APPLICABLE_COMPONENT` gap, never a zero price. If any selected component
@@ -1228,8 +1241,8 @@ and the reverse: a caller that needs both resolves the plan for both. The
 both schedules list the same ones, and a consumer that uses both schedules MUST
 count each once.
 
-A schedule names the plan (`tariffId`), copies its `currency`, `timeZone` and
-`priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
+A schedule names the plan (`tariffId`), copies its `currency`, `timeZone`,
+`priceBasis` and `priceScope`, gives the requested `period` `[start, end)` as zoned date-times,
 and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, the
 `subscriptions` and `powerCharges` (ETP-SEM-028) and the
 unpriced `gaps` `{ reason, start, end, detail }` in order.
@@ -1248,7 +1261,8 @@ summed price of the schedule's energy dimension), the `versionId`, its `contribu
 calendar value selected it, `calendarValue { calendar, calendarDay, value }`.
 `contributions` lists every matching element that adds to `pricePerKwh`, as
 `{ groupId, elementId, price }`, groups in document order and, inside a `SUM`
-group, elements in document order; it holds at least one entry, and the
+group, elements in document order, with the component's `vatRatePercent` when it
+has one; it holds at least one entry, and the
 `price` values add up to `pricePerKwh`. A consumer that needs the total, such
 as the OCPI exporter, reads `pricePerKwh`. Adjacent spans with the same price,
 version, contributions and calendar value MAY be merged into one interval.
@@ -1288,7 +1302,7 @@ an interval: a missing calendar value leaves an energy gap, not a doubt about
 the subscription. A `FIRST_MATCH` group selects its first such component, and
 an `EXCLUSIVE` or `SUM` group all of them (an `EXCLUSIVE` group has at most
 one, ETP-SEM-027). The two schedules of a plan list the same charges: a
-consumer that reads both counts each `versionId` and `elementId` once. Each
+consumer that reads both counts each `tariffId`, `versionId` and `elementId` once. Each
 entry gives:
 
 | Field                               | Req. | Meaning                                                                                                  |
@@ -1297,6 +1311,8 @@ entry gives:
 | `price`                             | yes  | The component's price as written, or `null` when unknown, in the schedule's `currency` and `priceBasis`. |
 | `period`                            | yes  | The component's `period`.                                                                                |
 | `proration`                         | no   | The component's `proration`; absent exactly when the component has none.                                 |
+| `vatRatePercent`                    | no   | The component's `vatRatePercent`; absent exactly when the component has none.                            |
+| `tariffId`                          | no   | The complementary plan that makes the charge (Section 7.6); absent for the resolved plan's own.          |
 | `subscribedPowerKva`                | no   | The version's `subscribedPowerKva`; absent exactly when the version has none.                            |
 | `start`, `end`                      | yes  | Zoned date-times of the version's effective range (Section 8.1), clipped to the schedule's `period`.     |
 
@@ -1323,11 +1339,12 @@ version effective during the period has any. It holds one entry for each credit
 of each such version, with the same rules on versions, order and merging as
 `subscriptions`:
 
-| Field          | Req. | Meaning                                                                          |
-| -------------- | ---- | -------------------------------------------------------------------------------- |
-| `versionId`    | yes  | The version that offers the credit.                                              |
-| `credit`       | yes  | The credit, every member as the version writes it.                               |
-| `start`, `end` | yes  | The span of the version, as for `subscriptions`: not the date the credit is due. |
+| Field          | Req. | Meaning                                                                                          |
+| -------------- | ---- | ------------------------------------------------------------------------------------------------ |
+| `tariffId`     | no   | The complementary plan that offers the credit (Section 7.6); absent for the resolved plan's own. |
+| `versionId`    | yes  | The version that offers the credit.                                                              |
+| `credit`       | yes  | The credit, every member as the version writes it.                                               |
+| `start`, `end` | yes  | The span of the version, as for `subscriptions`: not the date the credit is due.                 |
 
 A resolver MUST NOT evaluate the conditions of a credit, and a credit changes
 neither a price, nor a gap, nor the status of the resolution. An exporter whose
@@ -1357,6 +1374,71 @@ MAY add an annualized allocation estimate of the subscriptions, spread over a qu
 caller states, such as hours of charging per month. It MUST then say that this is
 an estimate, which follows neither the actual period nor its proration, and MUST
 still report each entry.
+
+### 7.6 Composing the plans of several parties
+
+An electricity bill often sums the prices of several parties: the supplier, the
+network operator of the area and the state. Each publishes its own, and changes
+it on its own dates. They are then separate plans, and the contract of the
+delivery point names them: `tariffPlanId` for the plan subscribed to, and
+`complementaryPlanIds` for the others. A resolver adds them:
+
+- It resolves each plan against its own versions. On a span, the effective
+  version is found plan by plan, and the groups of all of them add
+  (Section 7.3). The spans are cut at the boundaries of every plan.
+- A plan without an effective version makes the span a `NO_EFFECTIVE_VERSION`
+  gap, and a gap of any plan is a gap of the span. A charge that is not known
+  is never left out of the sum.
+- A plan whose effective version has no `ENERGY` component, such as the yearly
+  fee of a meter, adds only its subscriptions,
+  power charges and credits.
+- In a feed-in schedule (Section 7.5), a plan without any `FEED_IN_ENERGY` price
+  adds nothing to the sum. When only some versions of a plan have one, a span of
+  the others is a `NO_APPLICABLE_COMPONENT` gap: what the plan no longer states
+  is not zero.
+- The plans are taken in order: the resolved plan, then those of
+  `complementaryPlanIds`, or in the order given when there is no contract. That
+  order decides which gap reason is reported first and the order of
+  `contributions`. It never changes a price.
+
+The resolver MUST refuse plans that cannot be added:
+
+- plans other than the ones the contract names (ETP-SEM-033);
+- two plans with the same `id`, whatever they price (ETP-SEM-037);
+- plans that differ in `currency`, `timeZone` or `priceBasis` (ETP-SEM-034): it
+  converts neither a currency nor a tax basis;
+- plans that price the same part of the bill, or one that does not say what it
+  prices (ETP-SEM-035): an all-in price would otherwise be charged twice;
+- plans that read several calendars, or one calendar with two day starts
+  (ETP-SEM-026).
+
+Every rule that holds for one plan and its contract, snapshots and holiday
+calendars holds for each of the plans: ETP-SEM-016 compares the subscribed power
+with the versions of all of them.
+
+In the schedule, `tariffId`, `versionIds` and the `versionId` of an interval are
+those of the resolved plan. `complementaryPlanIds` lists the others and
+`priceScope` the parts they cover together, in the order of Section 9.6. A
+contribution of a complementary plan also gives its `tariffId` and `versionId`,
+and its subscriptions, power charges and conditional credits give its `tariffId`
+(ETP-SEM-036), since two plans may use the same version and element ids.
+
+`priceScope` speaks of the energy that the schedule prices (Section 7.5). A plan
+that prices only the other direction says nothing about this one, so its scope is
+left out, and a plan with no energy price at all counts for consumed energy
+only. A feed-in schedule of a supply plan with a network plan that prices only
+consumption therefore has the scope of the supply plan alone.
+
+Each plan counts its own consumption tiers (Section 4.7.2), over its own periods
+and with its own steps. Elements of two plans never share a count, even with the
+same `id`, and the version of one plan changes nothing in the count of another.
+`ALL_ENERGY` is the energy withdrawn at the delivery point in each of them, and
+`declaredAnnualConsumptionKwh` holds for all of them.
+
+The scopes need not cover the whole bill: a supply plan with the network plan
+and no levy plan resolves, and its `priceScope` shows what is missing. OETM does
+not say which network or levy plan applies to a delivery point; whoever writes
+the contract knows it.
 
 ## 8. Temporal semantics
 
@@ -1484,11 +1566,28 @@ interval with one contribution, is copied as written: `007.50` stays `007.50`.
 ### 9.3 Tax basis
 
 `priceBasis` states whether all prices of the plan include taxes
-(`TAX_INCLUDED`) or exclude them (`TAX_EXCLUDED`). OETM 0.1 carries no tax rate
-and no tax component. A consumer MUST NOT infer a tax rate, convert a price
-from one basis to the other with an assumed rate, or relabel the basis. A
-conversion that needs a rate the source does not state reports it as
-`MISSING_DATA`. `priceBasis` holds for `FEED_IN_ENERGY` too; a feed-in price to
+(`TAX_INCLUDED`) or exclude them (`TAX_EXCLUDED`). When the plan states its
+`priceScope` (Section 9.6), `priceBasis` speaks of VAT alone: whether the prices
+hold the other taxes is then said by `LEVIES`.
+
+`vatRatePercent` on a price component is the VAT rate its source states for that
+price. It is a fact beside the price, under either basis, and never changes how
+the price reads. Two components MAY have different rates, and a rate that
+changes gives a new version, as a price does. An absent rate is unknown; `"0"`
+is a stated rate of zero. A producer MUST NOT write a rate its source does not
+state, such as the usual rate of the country.
+
+A resolver copies the rates and applies none. A consumer MUST NOT infer a rate,
+convert a price from one basis to the other with an assumed one, nor relabel the
+basis. It MAY compute with a stated rate, but then MUST NOT present the result
+as the source's price. A sum of prices with different rates has no rate of its
+own: its `contributions` keep each one. A conversion that needs a rate the
+source does not state reports it as `MISSING_DATA`.
+
+An exporter MUST NOT round a stated rate silently: when its format cannot hold
+the rate exactly, it refuses the export or reports a `PRECISION_LOSS`.
+
+`priceBasis` and `vatRatePercent` hold for `FEED_IN_ENERGY` too; a feed-in price to
 which no tax applies is the same number in both bases.
 
 ### 9.4 Zero, negative and unknown prices
@@ -1531,6 +1630,35 @@ loss (Section 12.2), so the result is not `LOSSLESS`. This is the case of a disc
 counted from the start of the contract (#21), of a discount reserved to some
 customers when the plan does not stand for them alone, and of a price relative to
 another tariff whose value is not known (Annex D).
+
+### 9.6 Price scope
+
+`priceScope` lists the parts of the electricity bill that the prices of the plan
+cover:
+
+| Part           | What it pays for                                                                        |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `SUPPLY`       | The electricity and its sale: energy, margin and the obligations put on the supplier.   |
+| `TRANSMISSION` | The transmission grid.                                                                  |
+| `DISTRIBUTION` | The distribution grid, with the customer management a network tariff charges for.       |
+| `METERING`     | The meter and its reading, when they are billed.                                        |
+| `LEVIES`       | Every tax, duty and contribution on electricity other than VAT, such as an excise duty. |
+
+A part is listed only when the plan covers it in full: the customer pays nothing
+else for it, whether the price is stated apart or held in another one. A network
+tariff that recovers transmission costs through its distribution prices lists
+both. A plan that covers a part only partly, such as one of two levies, leaves
+`priceScope` out; levies published by several parties go in one levy plan, one
+group per levy, when they are to be composed.
+
+An absent `priceScope` means the source does not say. A consumer MUST NOT read
+it as the whole bill, and a producer MUST NOT guess it from the level of the
+prices. The scope is a statement about the plan, not about each group: the
+groups of one version MAY price different parts (Section 4.4).
+
+A consumer that presents, exports or compares a price SHOULD show the parts it
+leaves out: 0.12 per kWh for `SUPPLY` is not a cheaper offer than 0.25 for all
+five.
 
 ## 10. Identity and versioning
 
@@ -1734,47 +1862,52 @@ during a period (Section 7.1).
 Codes are never reused, and need not be contiguous. A rule withdrawn in a later version keeps its number,
 marked withdrawn.
 
-| Code        | Name                               | Applies to               | Kind     |
-| ----------- | ---------------------------------- | ------------------------ | -------- |
-| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION           | every document           | use      |
-| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION     | tariff plan              | use      |
-| ETP-SEM-003 | UNKNOWN_TIME_ZONE                  | plan, snapshot, schedule | document |
-| ETP-SEM-004 | DUPLICATE_VERSION_ID               | tariff plan              | document |
-| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE              | tariff plan              | document |
-| ETP-SEM-006 | VERSION_OVERLAP                    | tariff plan              | document |
-| ETP-SEM-007 | DUPLICATE_GROUP_ID                 | tariff plan              | document |
-| ETP-SEM-008 | DUPLICATE_ELEMENT_ID               | tariff plan              | document |
-| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE       | tariff plan              | document |
-| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE         | tariff plan              | document |
-| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE             | tariff plan              | document |
-| ETP-SEM-012 | EMPTY_TIME_WINDOW                  | tariff plan, contract    | document |
-| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION        | tariff plan              | document |
-| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT     | tariff plan              | document |
-| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH             | contract with plan       | use      |
-| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH          | contract with plan       | use      |
-| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH      | snapshot                 | document |
-| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS       | snapshot                 | use      |
-| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH     | snapshot with plan       | use      |
-| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE          | snapshot with plan       | use      |
-| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED     | resolution               | use      |
-| ETP-SEM-022 | LOSSLESS_WITH_LOSS                 | conversion report        | document |
-| ETP-SEM-023 | STATUS_WITHOUT_FINDING             | conversion report        | document |
-| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER            | resolved schedule        | document |
-| ETP-SEM-025 | SCHEDULE_COVERAGE                  | resolved schedule        | document |
-| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES        | resolution               | use      |
-| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS    | tariff plan              | document |
-| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS             | resolved schedule        | document |
-| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan              | document |
-| ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
-| ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
-| ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
-| ETP-SEM-040 | DEMAND_OUTSIDE_SUM_GROUP           | tariff plan              | document |
-| ETP-SEM-041 | CONSUMPTION_TIER_BOUNDS            | tariff plan              | document |
-| ETP-SEM-045 | SCHEDULE_DIMENSION_MISMATCH        | resolved schedule        | use      |
-| ETP-SEM-051 | EMPTY_SUBSCRIPTION_PERIOD          | tariff plan              | document |
-| ETP-SEM-052 | SUBDIVISION_OF_ANOTHER_COUNTRY     | tariff plan              | document |
-| ETP-SEM-054 | DUPLICATE_CREDIT_ID                | tariff plan              | document |
-| ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule        | document |
+| Code        | Name                               | Applies to                         | Kind     |
+| ----------- | ---------------------------------- | ---------------------------------- | -------- |
+| ETP-SEM-001 | UNSUPPORTED_SPEC_VERSION           | every document                     | use      |
+| ETP-SEM-002 | UNSUPPORTED_REQUIRED_EXTENSION     | tariff plan                        | use      |
+| ETP-SEM-003 | UNKNOWN_TIME_ZONE                  | plan, snapshot, schedule           | document |
+| ETP-SEM-004 | DUPLICATE_VERSION_ID               | tariff plan                        | document |
+| ETP-SEM-005 | EMPTY_EFFECTIVE_RANGE              | tariff plan                        | document |
+| ETP-SEM-006 | VERSION_OVERLAP                    | tariff plan                        | document |
+| ETP-SEM-007 | DUPLICATE_GROUP_ID                 | tariff plan                        | document |
+| ETP-SEM-008 | DUPLICATE_ELEMENT_ID               | tariff plan                        | document |
+| ETP-SEM-009 | DUPLICATE_CALENDAR_REFERENCE       | tariff plan                        | document |
+| ETP-SEM-010 | UNKNOWN_CALENDAR_REFERENCE         | tariff plan                        | document |
+| ETP-SEM-011 | UNKNOWN_CALENDAR_VALUE             | tariff plan                        | document |
+| ETP-SEM-012 | EMPTY_TIME_WINDOW                  | tariff plan, contract              | document |
+| ETP-SEM-013 | SUBSCRIPTION_WITH_CONDITION        | tariff plan                        | document |
+| ETP-SEM-014 | DUPLICATE_DIMENSION_IN_ELEMENT     | tariff plan                        | document |
+| ETP-SEM-015 | CONTRACT_PLAN_MISMATCH             | contract with plan                 | use      |
+| ETP-SEM-016 | SUBSCRIBED_POWER_MISMATCH          | contract with plan                 | use      |
+| ETP-SEM-017 | OBSERVATION_CALENDAR_MISMATCH      | snapshot                           | document |
+| ETP-SEM-018 | CONFLICTING_DAY_OBSERVATIONS       | snapshot                           | use      |
+| ETP-SEM-019 | OBSERVATION_TIME_ZONE_MISMATCH     | snapshot with plan                 | use      |
+| ETP-SEM-020 | UNDECLARED_OBSERVED_VALUE          | snapshot with plan                 | use      |
+| ETP-SEM-021 | NON_CONFIRMED_OBSERVATION_USED     | resolution                         | use      |
+| ETP-SEM-022 | LOSSLESS_WITH_LOSS                 | conversion report                  | document |
+| ETP-SEM-023 | STATUS_WITHOUT_FINDING             | conversion report                  | document |
+| ETP-SEM-024 | SCHEDULE_INTERVAL_ORDER            | resolved schedule                  | document |
+| ETP-SEM-025 | SCHEDULE_COVERAGE                  | resolved schedule                  | document |
+| ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES        | resolution                         | use      |
+| ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS    | tariff plan                        | document |
+| ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS             | resolved schedule                  | document |
+| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan                        | document |
+| ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan                        | document |
+| ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar            | document |
+| ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan                        | document |
+| ETP-SEM-033 | COMPLEMENTARY_PLANS_MISMATCH       | contract with plans                | use      |
+| ETP-SEM-034 | INCOMPATIBLE_COMPLEMENTARY_PLAN    | plans composed                     | use      |
+| ETP-SEM-035 | OVERLAPPING_PRICE_SCOPE            | plans composed                     | use      |
+| ETP-SEM-036 | UNKNOWN_SCHEDULE_PLAN              | resolved schedule                  | document |
+| ETP-SEM-037 | REPEATED_PLAN                      | contract, schedule, plans composed | document |
+| ETP-SEM-040 | DEMAND_OUTSIDE_SUM_GROUP           | tariff plan                        | document |
+| ETP-SEM-041 | CONSUMPTION_TIER_BOUNDS            | tariff plan                        | document |
+| ETP-SEM-045 | SCHEDULE_DIMENSION_MISMATCH        | resolved schedule                  | use      |
+| ETP-SEM-051 | EMPTY_SUBSCRIPTION_PERIOD          | tariff plan                        | document |
+| ETP-SEM-052 | SUBDIVISION_OF_ANOTHER_COUNTRY     | tariff plan                        | document |
+| ETP-SEM-054 | DUPLICATE_CREDIT_ID                | tariff plan                        | document |
+| ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule                  | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1876,7 +2009,9 @@ marked withdrawn.
   resolution model has one calendar per resolution, which sets the period
   start (Section 7.1) and the single `calendarValue` of an interval
   (Section 7.5). It refuses the request and produces no schedule, as for
-  ETP-SEM-002 (Section 11). The rule constrains resolution, not the plan: such
+  ETP-SEM-002 (Section 11). The references of plans resolved together
+  (Section 7.6) count as one when they have the same `calendarId` and the same
+  `dayStartsAt`. The rule constrains resolution, not the plan: such
   a plan is a valid document, and a validator does not report this code for
   it.
 - **ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS.** An `EXCLUSIVE` group MUST NOT
@@ -1888,7 +2023,7 @@ marked withdrawn.
 - **ETP-SEM-028 SCHEDULE_SUBSCRIPTIONS.** In a resolved schedule, each entry of
   `subscriptions` and of `powerCharges` has `start` earlier than `end` and lies
   within `period`; the entries of each list are sorted by `start`; and no two of
-  them have the same `versionId`, `elementId` and, in `powerCharges`,
+  them have the same `tariffId`, `versionId`, `elementId` and, in `powerCharges`,
   `dimension`, whatever their `groupId`, since an element id is unique
   within a version (ETP-SEM-008). Reported at each offending entry.
 - **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
@@ -1905,6 +2040,29 @@ marked withdrawn.
   and in those of its `provider`, no two entries have the same `year`, and at
   most one has none. The two lists are checked apart. Reported at each later
   entry.
+- **ETP-SEM-033 COMPLEMENTARY_PLANS_MISMATCH.** When a contract is used with
+  complementary plans, or names some, the `id`s of the plans given MUST be those
+  of its `complementaryPlanIds`, in any order. A consumer refuses the request
+  when one is missing or is not named, and adds none by itself. Reported at the
+  contract's `/complementaryPlanIds`.
+- **ETP-SEM-034 INCOMPATIBLE_COMPLEMENTARY_PLAN.** Plans composed together MUST
+  have the same `currency`, the same `timeZone` and the same `priceBasis`; the
+  consumer refuses them otherwise (Section 7.6). Reported at the member of the
+  complementary plan that differs.
+- **ETP-SEM-035 OVERLAPPING_PRICE_SCOPE.** Every one of the plans composed
+  together MUST state its `priceScope`, and no part MUST appear in two of them;
+  the consumer refuses them otherwise (Section 9.6). Reported at the
+  `/priceScope` of the plan that repeats a part, or at the root of a plan that
+  has none.
+- **ETP-SEM-036 UNKNOWN_SCHEDULE_PLAN.** In a resolved schedule, the `tariffId`
+  of a contribution, of a subscription, of a power charge and of a conditional
+  credit MUST be one of the `complementaryPlanIds`. Reported at that `tariffId`.
+- **ETP-SEM-037 REPEATED_PLAN.** A plan is named once: no entry of
+  `complementaryPlanIds` equals the `tariffPlanId` of its contract or the
+  `tariffId` of its schedule. Plans composed together, with or without a
+  contract, MUST have distinct `id`s, even when they price different parts: a
+  schedule names each by its `id`. The consumer refuses them otherwise. Reported
+  at the repeated entry, or at the `/id` of the later plan.
 - **ETP-SEM-040 DEMAND_OUTSIDE_SUM_GROUP.** A component of dimension `DEMAND`
   MUST sit in a group whose `composition` is `SUM`. Reported at the component.
 - **ETP-SEM-041 CONSUMPTION_TIER_BOUNDS.** In `consumptionTiers.steps`, every step
@@ -1924,8 +2082,8 @@ marked withdrawn.
   entry.
 - **ETP-SEM-055 SCHEDULE_CREDITS.** In a resolved schedule, each entry of
   `conditionalCredits` has `start` earlier than `end` and lies within `period`; the
-  entries are sorted by `start`; and no two of them have the same `versionId` and
-  `credit.id`. Reported at each offending entry.
+  entries are sorted by `start`; and no two of them have the same `tariffId`,
+  `versionId` and `credit.id`. Reported at each offending entry.
 
 ## 14. Security and privacy considerations
 
@@ -1987,7 +2145,7 @@ Facts about OCPI are taken from
 | Public holidays                             | Absent                                               | `publicHoliday` on a named public holiday calendar        | OETM only         |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |
 | Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | OETM only         |
-| Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, no rate                           | Generalized       |
+| Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, optional `vatRatePercent`         | Generalized       |
 | Step size, minimum and maximum price        | Present                                              | Absent                                                    | Profile (Annex A) |
 | Time zone                                   | Carried by the location, not the tariff              | Carried by the plan                                       | Generalized       |
 | Unknown price                               | Not representable                                    | `null` price, `UNKNOWN_PRICE` gap                         | OETM only         |
@@ -2018,18 +2176,18 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 
 ## Annex E. Open questions
 
-| #    | Question                                                                                                               |
-| ---- | ---------------------------------------------------------------------------------------------------------------------- |
-| #21  | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated? |
-| #20  | How are off-peak windows sourced, dated and validated per delivery point?                                              |
-| #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                  |
-| #26  | How are index-based (dynamic) prices represented (Annex D)?                                                            |
-| #84  | How are taxes and levies represented as components with rates? Driven by the #63 and #65 sources.                      |
-| #238 | How are several subscribed powers, one per time class, priced?                                                         |
-| #239 | How is a charge for exceeding the subscribed power stated?                                                             |
-| #240 | May a tier bound depend on a quantity of the contract?                                                                 |
-| #241 | Do consumption tiers apply to injected energy?                                                                         |
-| #22  | Content-addressed identifiers beyond version hashes.                                                                   |
+| #    | Question                                                                                                                                                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #21  | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated?                                      |
+| #20  | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
+| #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
+| #26  | How are index-based (dynamic) prices represented (Annex D)?                                                                                                 |
+| #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
+| #238 | How are several subscribed powers, one per time class, priced?                                                                                              |
+| #239 | How is a charge for exceeding the subscribed power stated?                                                                                                  |
+| #240 | May a tier bound depend on a quantity of the contract?                                                                                                      |
+| #241 | Do consumption tiers apply to injected energy?                                                                                                              |
+| #22  | Content-addressed identifiers beyond version hashes.                                                                                                        |
 
 ## Annex F. References
 

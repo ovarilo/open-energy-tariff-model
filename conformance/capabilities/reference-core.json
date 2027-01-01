@@ -252,6 +252,15 @@
       "status": "SUPPORTED",
       "evidence": ["resolution/optional-extension-ignored"]
     },
+    "plan-composition": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/composed-fr-supply-network-levies",
+        "resolution/composed-dk-hourly-network",
+        "resolution/composed-missing-version",
+        "resolution/composed-subscription-only-plan"
+      ]
+    },
     "plan-versions": {
       "status": "SUPPORTED",
       "evidence": [
@@ -262,6 +271,14 @@
     "price-components": {
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/energy-with-period", "schema/invalid/empty-price-components"]
+    },
+    "price-scope": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/single-plan-price-scope",
+        "resolution/refused-overlapping-price-scope",
+        "schema/invalid/unknown-price-scope-part"
+      ]
     },
     "provisional-observation": {
       "status": "SUPPORTED",
@@ -385,6 +402,13 @@
     "tariff-plan": {
       "status": "SUPPORTED",
       "evidence": ["schema/valid/tariff-plan-minimal", "schema/invalid/extra-top-level-field"]
+    },
+    "tax-rates": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/composed-fr-supply-network-levies",
+        "schema/invalid/vat-rate-above-100"
+      ]
     },
     "tiered-pricing": {
       "status": "SUPPORTED",

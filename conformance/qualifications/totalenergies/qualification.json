@@ -263,17 +263,26 @@
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
+              "issues": [21]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -472,17 +481,26 @@
           "evidence": ["verte-sheet", "eco-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "priceBasis states one basis. A new tax-included price needs the rates, which are not carried",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
+              "issues": [21]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],

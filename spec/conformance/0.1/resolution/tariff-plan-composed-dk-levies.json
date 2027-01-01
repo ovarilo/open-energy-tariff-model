@@ -1,0 +1,66 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-levies",
+  "name": "synthetic-dk-levies",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["LEVIES"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-levies@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-04-02"
+      },
+      "componentGroups": [
+        {
+          "id": "duty",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "duty-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.720",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-dk-levies@2026-04-02",
+      "effective": {
+        "from": "2026-04-02"
+      },
+      "componentGroups": [
+        {
+          "id": "duty",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "duty-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.008",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-levies",
+    "licence": "CC0-1.0"
+  }
+}

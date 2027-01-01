@@ -1,4 +1,5 @@
 import type { SpecVersion } from '../../../domain/pivot-common.ts';
+import { COMPOSITION_RULES } from '../../../domain/plan-composition.ts';
 import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
 import type { PivotDocumentKind } from '../validate-document.ts';
 
@@ -36,6 +37,8 @@ export const SEMANTIC_RULE_NAMES = {
   'ETP-SEM-030': 'UNDECLARED_PUBLIC_HOLIDAY_CALENDAR',
   'ETP-SEM-031': 'PUBLIC_HOLIDAY_COVERAGE',
   'ETP-SEM-032': 'DUPLICATE_ENERGY_MIX_YEAR',
+  ...COMPOSITION_RULES,
+  'ETP-SEM-036': 'UNKNOWN_SCHEDULE_PLAN',
   'ETP-SEM-040': 'DEMAND_OUTSIDE_SUM_GROUP',
   'ETP-SEM-041': 'CONSUMPTION_TIER_BOUNDS',
   'ETP-SEM-045': 'SCHEDULE_DIMENSION_MISMATCH',

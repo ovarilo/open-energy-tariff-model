@@ -22,6 +22,7 @@ interface ResolutionCase {
   readonly input: {
     readonly tariffPlan: string;
     readonly contract?: string;
+    readonly complementaryPlans?: readonly string[];
     readonly observations: readonly string[];
     readonly publicHolidayCalendars?: readonly string[];
     readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
@@ -48,6 +49,7 @@ function load<K extends PivotDocumentKind>(kind: K, document: string) {
 const documentsOf = (c: ResolutionCase) => [
   c.input.tariffPlan,
   ...(c.input.contract === undefined ? [] : [c.input.contract]),
+  ...(c.input.complementaryPlans ?? []),
   ...c.input.observations,
   ...(c.input.publicHolidayCalendars ?? []),
   ...('schedule' in c.expect ? [c.expect.schedule] : []),

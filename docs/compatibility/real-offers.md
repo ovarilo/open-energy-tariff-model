@@ -25,7 +25,7 @@ republish ([go or no-go](qualification.md#go-or-no-go)).
 
 | Question | Answers, in offer families |
 | --- | --- |
-| Does the model carry the whole offer? | 2 yes, 3 partly, 24 no |
+| Does the model carry the whole offer? | 2 yes, 5 partly, 22 no |
 | Can it be proposed to a catalogue? | 0 GO, 29 NO_GO |
 
 ## By capability
@@ -42,9 +42,9 @@ The number of offer families where it changes the price, by answer.
 | Prices per unit of power, and reactive energy | 1 | 0 | 2 | [#230], [#238], [#239] |
 | Consumption tiers | 0 | 1 | 0 | [#240] |
 | Injected energy | 0 | 0 | 1 | [#240], [#241] |
-| Supplier and network parts | 0 | 0 | 7 | [#133] |
-| Taxes | 19 | 0 | 8 | [#84] |
-| Prices that follow another price | 0 | 5 | 5 | [#21], [#26], [#133] |
+| Supplier and network parts | 7 | 0 | 0 |  |
+| Taxes | 19 | 8 | 0 | [#21], [#84] |
+| Prices that follow another price | 0 | 5 | 5 | [#21], [#26], [#138], [#140] |
 | Credits and rewards | 1 | 0 | 1 | [#209] |
 | Conditions and eligibility | 4 | 2 | 7 | [#21], [#26], [#138] |
 | Dates, contract term and choices | 15 | 2 | 9 | [#21] |
@@ -65,27 +65,27 @@ decision is the one of the qualification record.
 | CRE history of French regulated residential tariffs | Regulated tariff, Tempo option | NO_GO | yes |  |  |  | yes | yes |  |  |  |  | yes |  |  |  | yes |  |
 | EDF market offers for households (Zen) | Lower price at weekends, with or without off-peak hours and a chosen weekday | NO_GO | partly |  | partly [#20] | yes |  | yes |  |  |  |  | yes |  |  | yes | partly [#21] |  |
 | EDF market offers for households (Zen) | Two day types announced the day before (Flex option) | NO_GO | no | yes |  |  | yes | yes |  |  |  |  | yes |  | no [#209] | yes |  |  |
-| EDF market offers for households (Zen) | Price fixed for three years, single price or off-peak hours | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] |  |  | yes | no [#21] |  |
+| EDF market offers for households (Zen) | Price fixed for three years, single price or off-peak hours | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] |  |  | yes | no [#21] |  |
 | French solar feed-in contract S21 (EDF OA) | Sale of the surplus of a solar installation up to 100 kWp | NO_GO | no |  |  |  |  |  |  |  | no [#240], [#241] |  |  | no [#21], [#26] |  | partly [#138] | no [#21] |  |
-| ENGIE offers for households | Off-peak discount for electric vehicle owners, indexed on the regulated tariff | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] | partly [#26] |  | (yes) | no [#21] |  |
-| ENGIE offers for households | Supply, network and obligation prices stated and revised apart | NO_GO | no | yes |  | yes |  | yes |  |  |  | no [#133] |  |  |  |  | no [#21] |  |
-| Mint Énergie offers for households | Price fixed for one or two years, conditional bill credits, automatic increase afterwards | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] |  | yes |  | no [#21] |  |
-| Mint Énergie offers for households | Price indexed on the regulated tariff with a percentage discount for one year | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] | partly [#26] |  |  | no [#21] |  |
+| ENGIE offers for households | Off-peak discount for electric vehicle owners, indexed on the regulated tariff | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] | partly [#26] |  | (yes) | no [#21] |  |
+| ENGIE offers for households | Supply, network and obligation prices stated and revised apart | NO_GO | no | yes |  | yes |  | yes |  |  |  | yes |  |  |  |  | no [#21] |  |
+| Mint Énergie offers for households | Price fixed for one or two years, conditional bill credits, automatic increase afterwards | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] |  | yes |  | no [#21] |  |
+| Mint Énergie offers for households | Price indexed on the regulated tariff with a percentage discount for one year | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] | partly [#26] |  |  | no [#21] |  |
 | MyElectricalData price scrapers | Single price, or peak and off-peak prices | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | yes |  |  | no [#21], [#26] | yes |  |
 | MyElectricalData price scrapers | Weekend prices | NO_GO | no |  |  | yes |  | yes |  |  |  |  | yes |  |  | no [#21], [#26] | partly [#21] |  |
 | MyElectricalData price scrapers | Two day types announced the day before | NO_GO | no |  |  |  | yes | yes |  |  |  |  | yes |  |  | no [#21], [#26] | yes |  |
 | MyElectricalData price scrapers | Three time bands | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | yes |  |  | no [#21], [#26] | yes |  |
-| Octopus Energy France offers for households | Winter and summer prices, single price or off-peak hours, fixed for two years | NO_GO | no |  | partly [#20] | yes |  | yes |  |  |  |  | no [#84] |  | (no) |  | no [#21] |  |
-| Octopus Energy France offers for households | Peak and off-peak prices fixed for two years (Go) | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] |  | (no) |  | no [#21] |  |
-| Ontario regulated price plans | Three prices by hour, with hours that change between winter and summer | NO_GO | no | yes |  | yes |  |  |  |  |  | no [#133] | yes | no [#133] |  | (partly [#138]) | yes |  |
-| Ontario regulated price plans | Four prices by hour, the lowest one overnight | NO_GO | no | yes |  | yes |  |  |  |  |  | no [#133] | yes | no [#133] |  | (partly [#138]) | yes |  |
-| Ontario regulated price plans | Two prices by monthly consumption | NO_GO | no |  |  |  |  |  |  | partly [#240] |  | no [#133] | yes | no [#133] |  | (partly [#138]) | yes |  |
-| TotalEnergies offers for households | Price fixed for three years, single price or off-peak hours | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] |  |  |  | no [#21] |  |
-| TotalEnergies offers for households | Price indexed on the regulated tariff, with a fixed difference per kWh | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | no [#84] | partly [#26] |  |  |  |  |
+| Octopus Energy France offers for households | Winter and summer prices, single price or off-peak hours, fixed for two years | NO_GO | no |  | partly [#20] | yes |  | yes |  |  |  |  | partly [#21], [#84] |  | (no) |  | no [#21] |  |
+| Octopus Energy France offers for households | Peak and off-peak prices fixed for two years (Go) | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] |  | (no) |  | no [#21] |  |
+| Ontario regulated price plans | Three prices by hour, with hours that change between winter and summer | NO_GO | no | yes |  | yes |  |  |  |  |  | yes | yes | no [#138], [#140] |  | (partly [#138]) | yes |  |
+| Ontario regulated price plans | Four prices by hour, the lowest one overnight | NO_GO | no | yes |  | yes |  |  |  |  |  | yes | yes | no [#138], [#140] |  | (partly [#138]) | yes |  |
+| Ontario regulated price plans | Two prices by monthly consumption | NO_GO | no |  |  |  |  |  |  | partly [#240] |  | yes | yes | no [#138], [#140] |  | (partly [#138]) | yes |  |
+| TotalEnergies offers for households | Price fixed for three years, single price or off-peak hours | NO_GO | no | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] |  |  |  | no [#21] |  |
+| TotalEnergies offers for households | Price indexed on the regulated tariff, with a fixed difference per kWh | NO_GO | partly | yes | partly [#20] |  |  | yes |  |  |  |  | partly [#21], [#84] | partly [#26] |  |  |  |  |
 | TotalEnergies offers for households | Three time bands for night charging | NO_GO | partly | yes | partly [#20] |  |  | yes |  |  |  |  | yes |  |  | yes |  |  |
-| French distribution network tariffs (TURPE 7) | Homes and small businesses, low voltage up to 36 kVA | NO_GO | no |  | partly [#20] | yes |  | yes | yes |  |  | no [#133] | yes |  |  | partly [#138] | yes |  |
-| French distribution network tariffs (TURPE 7) | Businesses, low voltage above 36 kVA | NO_GO | no |  | partly [#20] | yes |  | yes | no [#238], [#239] |  | (yes) | no [#133] | yes |  |  |  | yes |  |
-| French distribution network tariffs (TURPE 7) | Businesses, medium voltage (HTA) | NO_GO | no | yes | partly [#20] | yes | yes | yes | no [#230], [#238], [#239] |  | (yes) | no [#133] | yes |  |  |  | yes |  |
+| French distribution network tariffs (TURPE 7) | Homes and small businesses, low voltage up to 36 kVA | NO_GO | partly |  | partly [#20] | yes |  | yes | yes |  |  | yes | yes |  |  | partly [#138] | yes |  |
+| French distribution network tariffs (TURPE 7) | Businesses, low voltage above 36 kVA | NO_GO | no |  | partly [#20] | yes |  | yes | no [#238], [#239] |  | (yes) | yes | yes |  |  |  | yes |  |
+| French distribution network tariffs (TURPE 7) | Businesses, medium voltage (HTA) | NO_GO | no | yes | partly [#20] | yes | yes | yes | no [#230], [#238], [#239] |  | (yes) | yes | yes |  |  |  | yes |  |
 
 ## Limits by issue
 
@@ -94,12 +94,12 @@ With the number of offer families of each source.
 | Issue | What is missing | Changes the price of | Present without changing the price |
 | --- | --- | --- | --- |
 | [#20] | The contract has one list of off-peak windows, not one per season. The contract names off-peak windows only, no other band. | Boncourant weekly survey of French offers (1)<br>CRE history of French regulated residential tariffs (1)<br>EDF market offers for households (Zen) (2)<br>ENGIE offers for households (1)<br>Mint Énergie offers for households (2)<br>MyElectricalData price scrapers (2)<br>Octopus Energy France offers for households (2)<br>TotalEnergies offers for households (3)<br>French distribution network tariffs (TURPE 7) (3) |  |
-| [#21] | No increase counted from the start of the contract. No choice in the contract document, and no change of it over time. No date relative to the contract. No index or yearly rate that changes a price, and no date relative to the contract. No price relative to another tariff and no contract-relative term. No choice in the contract document. | Boncourant weekly survey of French offers (3)<br>EDF market offers for households (Zen) (2)<br>French solar feed-in contract S21 (EDF OA) (1)<br>ENGIE offers for households (2)<br>Mint Énergie offers for households (2)<br>MyElectricalData price scrapers (4)<br>Octopus Energy France offers for households (2)<br>TotalEnergies offers for households (1) |  |
+| [#21] | No increase counted from the start of the contract. No choice in the contract document, and no change of it over time. No date relative to the contract. A plan states no rule for a future change: each new rate or amount is a new version. No index or yearly rate that changes a price, and no date relative to the contract. No price relative to another tariff and no contract-relative term. No choice in the contract document. | Boncourant weekly survey of French offers (3)<br>EDF market offers for households (Zen) (2)<br>French solar feed-in contract S21 (EDF OA) (1)<br>ENGIE offers for households (2)<br>Mint Énergie offers for households (2)<br>MyElectricalData price scrapers (4)<br>Octopus Energy France offers for households (2)<br>TotalEnergies offers for households (2) |  |
 | [#26] | No price relative to another tariff. No market index. No index or yearly rate that changes a price, and no date relative to the contract. No price relative to another tariff and no contract-relative term. | Boncourant weekly survey of French offers (3)<br>French solar feed-in contract S21 (EDF OA) (1)<br>ENGIE offers for households (1)<br>Mint Énergie offers for households (1)<br>MyElectricalData price scrapers (4)<br>TotalEnergies offers for households (1) |  |
-| [#84] | No tax rate or tax component. | EDF market offers for households (Zen) (1)<br>ENGIE offers for households (1)<br>Mint Énergie offers for households (2)<br>Octopus Energy France offers for households (2)<br>TotalEnergies offers for households (2) | CRE history of French regulated residential tariffs (3)<br>French distribution network tariffs (TURPE 7) (3) |
+| [#84] | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried. | EDF market offers for households (Zen) (1)<br>ENGIE offers for households (1)<br>Mint Énergie offers for households (2)<br>Octopus Energy France offers for households (2)<br>TotalEnergies offers for households (2) | CRE history of French regulated residential tariffs (3)<br>French distribution network tariffs (TURPE 7) (3) |
 | [#95] | One provenance instant and source per plan. |  | Boncourant weekly survey of French offers (2) |
-| [#133] | No price scope and no composition of a supplier's plan with a network plan. No price scope and no composition with the network plan. No modifier of a whole bill, and no delivery line for it to reduce. | ENGIE offers for households (1)<br>Ontario regulated price plans (3)<br>French distribution network tariffs (TURPE 7) (3) |  |
-| [#138] | The date of the connection request and the installed power are text only. The type of site and earlier contracts are text only. Small business, farm and the choice of a retailer are text only. The age of the last meter reading is text only. | French solar feed-in contract S21 (EDF OA) (1)<br>French distribution network tariffs (TURPE 7) (1) | Ontario regulated price plans (3) |
+| [#138] | The date of the connection request and the installed power are text only. The type of site and earlier contracts are text only. applicability can restrict the plans to the customers who obtain the rebate, but a small business or a farm is text only, as for the eligibility of the plan. Small business, farm and the choice of a retailer are text only. The age of the last meter reading is text only. | French solar feed-in contract S21 (EDF OA) (1)<br>Ontario regulated price plans (3)<br>French distribution network tariffs (TURPE 7) (1) |  |
+| [#140] | Out of scope by decision: a plan has no relative price, and a conditional credit is a fixed amount, not a percentage of a bill (RFC §1.2, §4.9). | Ontario regulated price plans (3) |  |
 | [#209] | Out of scope: a reward that depends on past consumption is not tariff data. | EDF market offers for households (Zen) (1) |  |
 | [#230] | No dimension for reactive energy. | French distribution network tariffs (TURPE 7) (1) |  |
 | [#238] | No subscribed power per time class, and no price on the difference between two. | French distribution network tariffs (TURPE 7) (2) |  |
@@ -113,8 +113,8 @@ With the number of offer families of each source.
 [#26]: https://github.com/ovarilo/open-energy-tariff-model/issues/26
 [#84]: https://github.com/ovarilo/open-energy-tariff-model/issues/84
 [#95]: https://github.com/ovarilo/open-energy-tariff-model/issues/95
-[#133]: https://github.com/ovarilo/open-energy-tariff-model/issues/133
 [#138]: https://github.com/ovarilo/open-energy-tariff-model/issues/138
+[#140]: https://github.com/ovarilo/open-energy-tariff-model/issues/140
 [#209]: https://github.com/ovarilo/open-energy-tariff-model/issues/209
 [#230]: https://github.com/ovarilo/open-energy-tariff-model/issues/230
 [#238]: https://github.com/ovarilo/open-energy-tariff-model/issues/238

@@ -105,15 +105,15 @@ whose every warning is classified, ready for `toConversionReport`.
 
 mako envelope specifics:
 
-| Envelope field                                               | Reading                                                                                                                                                                                            |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `category` ≠ `STROM`                                         | refused: the unit of a preistyp depends on it.                                                                                                                                                     |
-| `dyn_source`                                                 | refused (`DYNAMIC_TARIFF`): § 41a EnWG exchange price.                                                                                                                                             |
-| `product_status` `VERTRAG`                                   | refused (`CONTRACT_PRICE`): one customer's price. `DRAFT`: `ASSUMPTION`.                                                                                                                           |
-| `einheit` / `bezugseinheit` on a position                    | ignored by billingd; if they contradict the implied unit, refused (`CONFLICTING_PRICE_UNIT`).                                                                                                      |
-| `abrechnung.block_tiers`, `seasonal_prices`, `indexed_price` | replace the Arbeitspreis (`energy-billing/src/tariff.rs:215`): energy price `null`, PARTIAL.                                                                                                       |
-| other `abrechnung` keys, `kundentyp`                         | `UNMAPPED_FIELD` (`stromsteuer_tarif`: `TAXES`).                                                                                                                                                   |
-| always                                                       | `MISSING_DATA`: billingd adds grid charges and electricity tax from other inputs (`providers.rs:484-505`), so the product holds the supplier's share only. Every mako import is therefore PARTIAL. |
+| Envelope field                                               | Reading                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `category` ≠ `STROM`                                         | refused: the unit of a preistyp depends on it.                                                                                                                                                                                                                           |
+| `dyn_source`                                                 | refused (`DYNAMIC_TARIFF`): § 41a EnWG exchange price.                                                                                                                                                                                                                   |
+| `product_status` `VERTRAG`                                   | refused (`CONTRACT_PRICE`): one customer's price. `DRAFT`: `ASSUMPTION`.                                                                                                                                                                                                 |
+| `einheit` / `bezugseinheit` on a position                    | ignored by billingd; if they contradict the implied unit, refused (`CONFLICTING_PRICE_UNIT`).                                                                                                                                                                            |
+| `abrechnung.block_tiers`, `seasonal_prices`, `indexed_price` | replace the Arbeitspreis (`energy-billing/src/tariff.rs:215`): energy price `null`, PARTIAL.                                                                                                                                                                             |
+| other `abrechnung` keys, `kundentyp`                         | `UNMAPPED_FIELD` (`stromsteuer_tarif`: `TAXES`).                                                                                                                                                                                                                         |
+| always                                                       | `priceScope: ["SUPPLY"]` and `ASSUMPTION` `MAKO_SUPPLY_PRICES`: billingd adds grid charges and electricity tax from other inputs (`providers.rs:484-505`), so the product holds the supplier's share only. The full price needs the plans of the other parts (RFC §7.6). |
 
 ## Tarif (standard BO4E)
 
@@ -139,23 +139,23 @@ mako envelope specifics:
 
 ## Feature compatibility
 
-| Feature                                                       | Representation                                                             | Status                                                                   |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Single-rate energy price + standing charge                    | all three                                                                  | LOSSLESS (standard); PARTIAL for mako (grid charges outside the product) |
-| HT/NT by meter register                                       | Tarifpreisblatt, mako                                                      | LOSSLESS via contract time bands                                         |
-| Clock-based time of use (weekday × time window)               | Tarif                                                                      | PARTIAL (offset switch times); `WERKTAGS`, `FEIERTAGS`, seasons refused  |
-| Metering and billing fees per period                          | Tarifpreisblatt                                                            | LOSSLESS as extra SUBSCRIPTION groups                                    |
-| Capacity / demand (Leistungspreis)                            | all                                                                        | PARTIAL, not carried (`POWER_BASED_CHARGE`)                              |
-| Consumption tiers (Staffeln, block tiers)                     | all                                                                        | PARTIAL, price `null`                                                    |
-| Seasonal month bands (mako `seasonal_prices`)                 | mako                                                                       | PARTIAL, price `null`                                                    |
-| Indexed and dynamic prices                                    | mako `indexed_price` / `dyn_source`, Tarif `dynamischePreispositionQuelle` | PARTIAL (`indexed_price`), UNSUPPORTED (dynamic)                         |
-| Regional prices                                               | Tarif                                                                      | PARTIAL (one region), UNSUPPORTED (several)                              |
-| Relative surcharges and discounts                             | Tarif `RelativePreisposition`, Tarifpreisblatt `tarifAufAbschlaege`        | PARTIAL, not carried                                                     |
-| Professional customer types, contract terms, price guarantees | all                                                                        | PARTIAL, `UNMAPPED_FIELD`                                                |
-| Billing periods (Abschlagszyklus)                             | `Vertragskonditionen`                                                      | PARTIAL, `UNMAPPED_FIELD`                                                |
-| Contracts (`Vertrag`, productd `VERTRAG` prices)              | BO4E, mako                                                                 | UNSUPPORTED (BO4E-GAP-019)                                               |
-| Gas, heat, feed-in                                            | all                                                                        | UNSUPPORTED (BO4E-GAP-020)                                               |
-| Grid price sheets                                             | BO4E `Preisblatt*`                                                         | UNSUPPORTED (BO4E-GAP-018)                                               |
+| Feature                                                       | Representation                                                             | Status                                                                  |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Single-rate energy price + standing charge                    | all three                                                                  | LOSSLESS (mako: supply prices only, stated by `priceScope`)             |
+| HT/NT by meter register                                       | Tarifpreisblatt, mako                                                      | LOSSLESS via contract time bands                                        |
+| Clock-based time of use (weekday × time window)               | Tarif                                                                      | PARTIAL (offset switch times); `WERKTAGS`, `FEIERTAGS`, seasons refused |
+| Metering and billing fees per period                          | Tarifpreisblatt                                                            | LOSSLESS as extra SUBSCRIPTION groups                                   |
+| Capacity / demand (Leistungspreis)                            | all                                                                        | PARTIAL, not carried (`POWER_BASED_CHARGE`)                             |
+| Consumption tiers (Staffeln, block tiers)                     | all                                                                        | PARTIAL, price `null`                                                   |
+| Seasonal month bands (mako `seasonal_prices`)                 | mako                                                                       | PARTIAL, price `null`                                                   |
+| Indexed and dynamic prices                                    | mako `indexed_price` / `dyn_source`, Tarif `dynamischePreispositionQuelle` | PARTIAL (`indexed_price`), UNSUPPORTED (dynamic)                        |
+| Regional prices                                               | Tarif                                                                      | PARTIAL (one region), UNSUPPORTED (several)                             |
+| Relative surcharges and discounts                             | Tarif `RelativePreisposition`, Tarifpreisblatt `tarifAufAbschlaege`        | PARTIAL, not carried                                                    |
+| Professional customer types, contract terms, price guarantees | all                                                                        | PARTIAL, `UNMAPPED_FIELD`                                               |
+| Billing periods (Abschlagszyklus)                             | `Vertragskonditionen`                                                      | PARTIAL, `UNMAPPED_FIELD`                                               |
+| Contracts (`Vertrag`, productd `VERTRAG` prices)              | BO4E, mako                                                                 | UNSUPPORTED (BO4E-GAP-019)                                              |
+| Gas, heat, feed-in                                            | all                                                                        | UNSUPPORTED (BO4E-GAP-020)                                              |
+| Grid price sheets                                             | BO4E `Preisblatt*`                                                         | UNSUPPORTED (BO4E-GAP-018)                                              |
 
 ## Limitations
 

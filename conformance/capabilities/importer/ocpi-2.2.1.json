@@ -126,6 +126,14 @@
         "conversion/validity-no-whole-day"
       ]
     },
+    "tax-rates": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/vat-rate-present",
+        "conversion/vat-rate-zero",
+        "conversion/vat-rate-different"
+      ]
+    },
     "time-windows": {
       "status": "SUPPORTED",
       "evidence": [

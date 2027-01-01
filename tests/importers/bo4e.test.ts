@@ -93,14 +93,15 @@ describe('importMakoProduct (hupe1980/mako productd product)', () => {
     expect(day(plan, '2026-03-02')).toEqual(['00:00-24:00 0.32']);
   });
 
-  test('is PARTIAL: grid charges and electricity tax come from other billingd inputs', () => {
+  test('states that it covers the supply only: billingd adds grid charges and electricity tax', () => {
     const result = importMakoProduct(strom, { planId: 'p' });
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('LOSSLESS');
+    expect(planOf(result).priceScope).toEqual(['SUPPLY']);
     expect(findings(result)).toEqual([
       'ASSUMPTION MAKO_PRICES_IN_CENTS',
       'ASSUMPTION MAKO_TIME_ZONE',
       'ASSUMPTION MAKO_NET_PRICES',
-      'MISSING_DATA OTHER',
+      'ASSUMPTION MAKO_SUPPLY_PRICES',
     ]);
   });
 
@@ -156,10 +157,10 @@ describe('importMakoProduct (hupe1980/mako productd product)', () => {
       'ASSUMPTION MAKO_PRICES_IN_CENTS',
       'ASSUMPTION MAKO_TIME_ZONE',
       'ASSUMPTION MAKO_NET_PRICES',
+      'ASSUMPTION MAKO_SUPPLY_PRICES',
       'DISPLAY_FIELD APPLICABILITY_AS_TEXT',
       'UNSUPPORTED_FEATURE OTHER',
       'UNMAPPED_FIELD PRICING_RESTRICTION',
-      'MISSING_DATA OTHER',
     ]);
   });
 
@@ -560,7 +561,7 @@ describe('caller provenance options (#146)', () => {
 describe('importBo4e (format detection)', () => {
   test('dispatches a mako product, a Tarif and a Tarifpreisblatt', () => {
     expect(importBo4e(fixture('mako-product-strom.synthetic.json'), { planId: 'p' }).status).toBe(
-      'PARTIAL',
+      'LOSSLESS',
     );
     expect(importBo4e(fixture('tarif-time-of-use.synthetic.json'), STANDARD).status).toBe(
       'PARTIAL',

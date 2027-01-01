@@ -75,7 +75,7 @@ manifest.
 `0.1/features.json` lists every feature a case may cite, with its `title`,
 `category`, the `specSections` that define it, and a `specStatus`:
 `SPECIFIED` when OETM 0.1 defines it, `NOT_SPECIFIED` when it does not define
-it yet (dynamic indexes, tax rates…), with at least one entry
+it yet (dynamic indexes…), with at least one entry
 in `issues` that tracks it. Its format is [`features.schema.json`](features.schema.json). The
 reference test suite checks that every feature a manifest cites is
 catalogued and that every `SPECIFIED` feature is cited by a case.
@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Four rules have no case:
+Seven rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -263,6 +263,11 @@ Four rules have no case:
   plan with several calendar references is a valid document, so a validator
   never reports the code. The resolution case
   `resolution/refused-several-calendar-references` shows it.
+- **ETP-SEM-033 COMPLEMENTARY_PLANS_MISMATCH, ETP-SEM-034
+  INCOMPATIBLE_COMPLEMENTARY_PLAN and ETP-SEM-035 OVERLAPPING_PRICE_SCOPE.** They
+  compare several plans, and a semantic case holds one. The resolution cases
+  `resolution/refused-complementary-…`, `resolution/refused-overlapping-price-scope`
+  and `resolution/refused-composition-without-price-scope` show them.
 - **ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH.** It constrains the consumer of a
   schedule: a feed-in schedule is a valid document. The OCPI export case
   `export/feed-in-schedule` shows the refusal.
@@ -271,7 +276,7 @@ The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the four above.
+of section 13 but the seven above.
 
 ## Resolution cases
 
@@ -298,6 +303,7 @@ resolver must refuse the request.
 | `id`                           | Unique, stable identifier: `resolution/<what the case shows>`.                                                                                                                                                                                                                |
 | `input.tariffPlan`             | Path of the plan to resolve, relative to `0.1/`.                                                                                                                                                                                                                              |
 | `input.contract`               | Optional. Path of the contract to resolve the plan with.                                                                                                                                                                                                                      |
+| `input.complementaryPlans`     | Optional. Paths of the plans resolved together with the plan (section 7.6), in any order; absent when there is none.                                                                                                                                                          |
 | `input.observations`           | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
 | `input.publicHolidayCalendars` | Optional. Paths of the public holiday calendars given to the resolver (section 6.4); absent when none is given.                                                                                                                                                               |
 | `input.dimension`              | Optional. `FEED_IN_ENERGY` to resolve the prices of injected energy; absent for consumed energy (section 7.5).                                                                                                                                                                |
@@ -500,9 +506,9 @@ passes when:
    normalisation of a resolution case, also when the export refused it;
 3. when `expect.output` is given, the emitted document equals it under JCS.
 
-The tax rate an exporter writes comes from its options, not from the source:
-for OCPI 2.2.1 the `vat` of the source is reported at import and the `vat`
-emitted is `exportOptions.vatRatePercent`. A semantic round-trip therefore
+The tax rate an exporter writes is the one the plan states, or
+`exportOptions.vatRatePercent` for a price that states none; the two never
+contradict each other (RFC section 9.3). A semantic round-trip therefore
 compares prices excluding VAT. A schedule with a gap keeps a span without a
 price: the export refuses it, and the expected schedule shows that no default
 or fallback price was put in its place.

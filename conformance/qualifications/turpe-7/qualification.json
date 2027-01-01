@@ -210,16 +210,22 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "priceScope TRANSMISSION, DISTRIBUTION and METERING; the contract adds the supplier plan and a levy plan",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         },
         {
           "id": "dated-versions",
@@ -273,17 +279,21 @@
           "evidence": ["brochure"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried; the plan states that its prices exclude tax",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan; the contribution on the fixed part as an amount only",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -439,16 +449,22 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "priceScope TRANSMISSION, DISTRIBUTION and METERING; the contract adds the supplier plan and a levy plan",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         },
         {
           "id": "injection-charge",
@@ -519,17 +535,21 @@
           "evidence": ["brochure"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried; the plan states that its prices exclude tax",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan; the contribution on the fixed part as an amount only",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
@@ -723,16 +743,22 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "mapping": "Not carried: no member says that the plan covers the network alone, and a supplier's plan does not refer to it",
-          "outcome": "UNSUPPORTED",
+          "feature": "price-scope",
+          "mapping": "priceScope TRANSMISSION, DISTRIBUTION and METERING; the contract adds the supplier plan and a levy plan",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price scope and no composition of a supplier's plan with a network plan.",
-              "issues": [133]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         },
         {
           "id": "injection-charge",
@@ -803,17 +829,21 @@
           "evidence": ["brochure"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried; the plan states that its prices exclude tax",
-          "outcome": "UNSUPPORTED",
+          "mapping": "vatRatePercent on each price, and the excise duty as an amount per kWh in a levy plan; the contribution on the fixed part as an amount only",
+          "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No tax rate or tax component.",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
               "issues": [84]
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/composed-fr-supply-network-levies"
+            }
+          ]
         }
       ],
       "importCases": [],
