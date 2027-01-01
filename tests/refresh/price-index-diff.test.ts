@@ -20,6 +20,8 @@ describe('diffPrices', () => {
     ['CONFIRMED', '80', 'CONFIRMED', '90', 'CORRECTED'],
     ['CONFIRMED', '80', 'PROVISIONAL', '80', 'CORRECTED'],
     ['CONFIRMED', '80', 'UNKNOWN', null, 'WITHDRAWN'],
+    ['PROVISIONAL', '80', 'UNKNOWN', null, 'WITHDRAWN'],
+    ['PROVISIONAL', '80', 'PROVISIONAL', '90', 'ESTIMATE_CHANGED'],
     ['FORECAST', '80', 'CONFIRMED', '80', 'PUBLISHED'],
     ['PROVISIONAL', '80', 'CONFIRMED', '90', 'PUBLISHED'],
     ['FORECAST', '80', 'FORECAST', '90', 'ESTIMATE_CHANGED'],
@@ -38,12 +40,15 @@ describe('diffPrices', () => {
     ]);
   });
 
-  test('a withdrawn price that leaves a forecast is withdrawn, not replaced', () => {
-    const before = [[day('FORECAST', '70')], [day('CONFIRMED', '80')]];
-    expect(
-      diffPrices(retained(...before), retained(...before, [day('UNKNOWN', null)])).changes,
-    ).toMatchObject([{ change: 'WITHDRAWN', current: { status: 'FORECAST', value: '70' } }]);
-  });
+  test.each(['CONFIRMED', 'PROVISIONAL'] as const)(
+    'a %s price that leaves a forecast is withdrawn',
+    (status) => {
+      const before = [[day('FORECAST', '70')], [day(status, '80')]];
+      expect(
+        diffPrices(retained(...before), retained(...before, [day('UNKNOWN', null)])).changes,
+      ).toMatchObject([{ change: 'WITHDRAWN', current: { status: 'FORECAST', value: '70' } }]);
+    },
+  );
 
   test('a first UNKNOWN is no change, a first forecast is an estimate', () => {
     expect(diffPrices([], retained([day('UNKNOWN', null)]))).toEqual({ changes: [] });

@@ -345,7 +345,7 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   | ------------------ | ---------------------------------------------------------------------------------------- |
   | `PUBLISHED`        | a price becomes `CONFIRMED`                                                              |
   | `CORRECTED`        | a `CONFIRMED` price becomes another one, or `PROVISIONAL`                                |
-  | `WITHDRAWN`        | a `CONFIRMED` price becomes `UNKNOWN`, or only a forecast is left                        |
+  | `WITHDRAWN`        | a `CONFIRMED` or `PROVISIONAL` price becomes `UNKNOWN`, or only a forecast is left       |
   | `ESTIMATE_CHANGED` | no `CONFIRMED` price before nor after, such as a forecast that replaces another forecast |
 
 - **Tariffs.** Only confirmed prices that have not expired at `now` are published. Otherwise the projection

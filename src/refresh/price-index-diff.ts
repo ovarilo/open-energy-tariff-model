@@ -6,9 +6,10 @@ import type { PriceValue } from '../domain/pivot-common.ts';
  * How the retained price of an interval changed (specification §6.5.4):
  * - `PUBLISHED`: it becomes `CONFIRMED`, from nothing, an estimate or `UNKNOWN`;
  * - `CORRECTED`: a `CONFIRMED` price becomes another one, or `PROVISIONAL`;
- * - `WITHDRAWN`: a `CONFIRMED` price becomes `UNKNOWN`, or only a forecast is left;
- * - `ESTIMATE_CHANGED`: no `CONFIRMED` price before nor after, such as a forecast
- *   that replaces another: nothing that was published changes.
+ * - `WITHDRAWN`: a `CONFIRMED` or `PROVISIONAL` price becomes `UNKNOWN`, or only a
+ *   forecast is left;
+ * - `ESTIMATE_CHANGED`: any other change, such as a forecast that replaces another:
+ *   no `CONFIRMED` price before nor after.
  */
 export type PriceChangeKind = 'PUBLISHED' | 'CORRECTED' | 'WITHDRAWN' | 'ESTIMATE_CHANGED';
 
@@ -46,11 +47,10 @@ function changeKind(
   previous: PriceStatement | undefined,
   current: PriceStatement,
 ): PriceChangeKind | undefined {
-  if (previous?.status === 'CONFIRMED') {
-    return current.status === 'CONFIRMED' || current.status === 'PROVISIONAL'
-      ? 'CORRECTED'
-      : 'WITHDRAWN';
-  }
+  const isStated = (price: PriceStatement | undefined) =>
+    price?.status === 'CONFIRMED' || price?.status === 'PROVISIONAL';
+  if (isStated(previous) && !isStated(current)) return 'WITHDRAWN';
+  if (previous?.status === 'CONFIRMED') return 'CORRECTED';
   if (current.status === 'CONFIRMED') return 'PUBLISHED';
   // No price before nor after: nothing to report.
   if (previous === undefined && current.status === 'UNKNOWN') return undefined;
