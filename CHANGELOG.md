@@ -53,6 +53,11 @@
 
 ### Added
 
+- Two conformance cases for a republisher that gives quarter hours before all of their prices are
+  available, `price-selection/republished-quarters-completed` and its replay. The rules do not change.
+  They come with a study of the rights on day-ahead prices, which finds no source ready for a live
+  provider ([docs/research/market-price-sources.md](docs/research/market-price-sources.md),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).

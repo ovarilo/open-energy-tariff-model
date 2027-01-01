@@ -6011,6 +6011,41 @@
       }
     },
     {
+      "id": "price-selection/republished-quarters-completed",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "A republisher gives quarters with no price yet, then all of them. It states no publication time, so none is given; zero and negative prices stay apart from the missing ones.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-republished-incomplete.json",
+          "price-selection/snapshot-republished-complete.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-republished-quarters-completed.json"
+      }
+    },
+    {
+      "id": "price-selection/replay-before-republished-quarters-completed",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "The same snapshots replayed before the second one was retrieved: the missing quarters are unknown, and the prices retrieved later are not used.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-republished-incomplete.json",
+          "price-selection/snapshot-republished-complete.json"
+        ],
+        "asOf": "2026-03-01T13:00:00+01:00"
+      },
+      "expect": {
+        "prices": "price-selection/prices-replay-before-republished-quarters-completed.json"
+      }
+    },
+    {
       "id": "price-selection/withdrawn-price",
       "kind": "price-selection",
       "category": "temporal-resolution",
