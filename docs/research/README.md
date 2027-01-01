@@ -19,6 +19,7 @@ the licences and `path:line` evidence. The cross-project comparison is in
 | [french-retail-offers.md](french-retail-offers.md) | Market offers of five French suppliers, Boncourant and MyElectricalData, against OETM | documents of 2026, read in December 2026; MyElectricalData `b911dbf` | MyElectricalData: Apache-2.0 in one metadata file, no LICENSE | Supplier documents: none stated; Boncourant: Licence Ouverte 2.0, upstream scope unknown |
 | [ocpi-tariffs.md](ocpi-tariffs.md) | OCPI 2.2.1 Tariffs module and the `ocpi-tariffs` crate | spec `v2.2.1-d2` (`d7d82b6`); crate `0.54.0` | crate: MIT OR Apache-2.0; OpenAPI repo: no licence | Spec: CC BY-ND 4.0 |
 | [evcc.md](evcc.md) | EV charging manager: reads an OETM resolved schedule as a custom tariff | `0.322.0` | MIT | n/a |
+| [market-price-sources.md](market-price-sources.md) | Day-ahead prices: Energy-Charts, SMARD, ENTSO-E, Energinet, RTE, EPEX SPOT | terms read on 2027-01-01 | n/a | Differs by source and by zone; no provider yet |
 
 ## Re-check of 2026-12-21
 
