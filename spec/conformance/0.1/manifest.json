@@ -2734,6 +2734,47 @@
       }
     },
     {
+      "id": "resolution/conflicting-sources-mirror-first",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["conflicting-observations", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "8.5"],
+      "description": "The same conflict with the mirror snapshot given first: the order of the snapshots settles nothing either, the schedule is the same.",
+      "input": {
+        "tariffPlan": "../../examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "observations": [
+          "resolution/calendar-observation-snapshot-mirror-conflict.json",
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-conflicting-sources.json"
+      }
+    },
+    {
+      "id": "resolution/undeclared-observed-value",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-references", "observation-use", "schedule-gaps"],
+      "specSections": ["6.3", "13"],
+      "description": "The calendar is observed CONFIRMED with a value the plan does not declare (ETP-SEM-020): the day is missing, a MISSING_CALENDAR_VALUE gap and not a NO_APPLICABLE_COMPONENT one.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-undeclared-value.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-undeclared-observed-value.json"
+      }
+    },
+    {
       "id": "resolution/first-match-missing-input-before-match",
       "kind": "resolution",
       "category": "component-composition",
