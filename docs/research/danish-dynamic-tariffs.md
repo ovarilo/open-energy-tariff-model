@@ -81,10 +81,11 @@ exchange produces, may be published again under these conditions is **not settle
 
 - **VAT.** The schedule is before VAT. Each contribution carries its rate, and no amount due is
   computed (RFC §9.3).
-- **Hourly prices on the date the clock goes back.** The price list says what the affected hour costs,
-  but OETM cannot place a change of price at 02:00 on that date, since it occurs twice: the date is a
-  gap (RFC §8.7, [#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)). A tariff whose
-  prices change at 00:00, 06:00, 17:00 and 21:00, as in the cases, is not affected.
+- **Hourly prices on the date the clock goes back.** How a change of price at 02:00 is read on that
+  date, where it occurs twice, is the general rule of RFC §8.7
+  ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)), not a Danish one. An adapter
+  compares it with what the price list says of the affected hour. The cases change price at 00:00,
+  06:00, 17:00 and 21:00 only, and do not depend on it.
 - **Reduced duty.** A lower duty for homes heated by electricity, above a yearly consumption, depends on
   the customer and on metered energy. Resolution leaves such a price a gap (RFC §4.7.2).
 - **System tariff.** Energinet charges a tariff for running the system next to the one for its grid. The

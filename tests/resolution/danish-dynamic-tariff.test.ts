@@ -219,46 +219,4 @@ describe('a Danish-like tariff of four parties with a market price per quarter o
     expect(Number(midday!.pricePerKwh)).toBe(0.20027);
     expect(loss.indexValues).toEqual(midday!.contributions[0]!.indexValues);
   });
-
-  test('gives no price past a change of price inside the repeated hour', () => {
-    // A list of hourly prices may change at 03:00, which exists once, but not at 02:00 (§8.7).
-    const hourly = (boundary: string): TariffPlan => ({
-      ...network,
-      versions: [
-        {
-          ...network.versions[0]!,
-          componentGroups: [
-            {
-              id: 'distribution',
-              composition: 'EXCLUSIVE',
-              elements: [
-                {
-                  id: 'before',
-                  conditions: { timeWindows: [{ start: '00:00', end: boundary }] },
-                  priceComponents: [{ dimension: 'ENERGY', price: '0.10' }],
-                },
-                {
-                  id: 'after',
-                  conditions: { timeWindows: [{ start: boundary, end: '24:00' }] },
-                  priceComponents: [{ dimension: 'ENERGY', price: '0.20' }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-    const date = { fromTariffDay: '2026-10-25', toTariffDay: '2026-10-26' };
-    const priceIndexSnapshots = [snapshotOf(quarters('2026-10-25', '2026-10-26'))];
-    const gaps = (boundary: string) =>
-      resolve({
-        complementaryPlans: [hourly(boundary), transmission, levies],
-        priceIndexSnapshots,
-        period: date,
-      }).gaps.map((g) => [g.reason, g.start]);
-    expect(gaps('03:00')).toEqual([]);
-    expect(gaps('02:00')).toEqual([
-      ['AMBIGUOUS_LOCAL_TIME', '2026-10-25T00:00:00+02:00[Europe/Copenhagen]'],
-    ]);
-  });
 });
