@@ -1,0 +1,325 @@
+{
+  "manifestVersion": "1.1.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "pivot"
+  },
+  "cases": [
+    {
+      "id": "resolution/consecutive-peak-days-on-a-weekend",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "time-windows",
+        "first-match-composition"
+      ],
+      "specSections": ["7.2", "8.3"],
+      "description": "Two peak days in a row, a Saturday and a Sunday: each has 18 peak hours, from 07:00 to 01:00 the next day, and the six hours between them have the normal price.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-01-10",
+          "toTariffDay": "2026-01-12"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/consecutive-peak-days-on-a-weekend.json"
+      }
+    },
+    {
+      "id": "resolution/peak-day-over-new-year",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "tariff-day-start", "time-windows"],
+      "specSections": ["8.3"],
+      "description": "The peak day of 31 December ends on 1 January at 01:00. No observation of 1 January is needed.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-12-31",
+          "toTariffDay": "2027-01-01"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/peak-day-over-new-year.json"
+      }
+    },
+    {
+      "id": "resolution/last-day-of-the-season",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "first-match-composition"
+      ],
+      "specSections": ["4.6", "7.2", "8.3"],
+      "description": "A peak day on 31 March ends on 1 April at 01:00, after the end of the season. From then on no peak day can occur: the plan prices 1 April without an observation.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-03-31",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/last-day-of-the-season.json"
+      }
+    },
+    {
+      "id": "resolution/first-day-of-the-season",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "first-match-composition"
+      ],
+      "specSections": ["4.6", "7.2", "8.3"],
+      "description": "1 November is a peak day from 07:00. Its first hour belongs to 31 October, which is outside the season: it is priced without an observation of that day.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/first-day-of-the-season.json"
+      }
+    },
+    {
+      "id": "resolution/price-change-inside-a-peak-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "effective-dates",
+        "version-change",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["8.1", "8.3"],
+      "description": "A new version starts on 1 February, inside the peak day of 31 January: the last peak hour has the peak price of the new version, since a version starts at 00:00 local time.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-01-31",
+          "toTariffDay": "2026-02-01"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/price-change-inside-a-peak-day.json"
+      }
+    },
+    {
+      "id": "resolution/peak-day-23-hours",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "time-windows",
+        "dst-transitions"
+      ],
+      "specSections": ["8.3", "8.7"],
+      "description": "The clock goes forward at 02:00 on 29 March, inside the day that started on 28 March at 07:00: the day lasts 23 hours, and its 18 peak hours are whole.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-03-29"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/peak-day-23-hours.json"
+      }
+    },
+    {
+      "id": "resolution/before-the-announcement",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["missing-observation", "schedule-gaps", "calendar-value-conditions"],
+      "specSections": ["6.3", "8.5"],
+      "description": "The next day is not announced yet: its 18 possible peak hours are gaps, never the normal price. The hours from 01:00 to 07:00 have the normal price whatever is announced.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-before-announcement.json"],
+        "period": {
+          "fromTariffDay": "2026-01-20",
+          "toTariffDay": "2026-01-22"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/before-the-announcement.json"
+      }
+    },
+    {
+      "id": "resolution/after-the-announcement",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "corrected-observation"],
+      "specSections": ["8.2", "8.5"],
+      "description": "The same plan and period with the snapshot read after the announcement: the gaps have the peak price. Resolved again with the earlier snapshot, the schedule is the earlier one.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-after-announcement.json"],
+        "period": {
+          "fromTariffDay": "2026-01-20",
+          "toTariffDay": "2026-01-22"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/after-the-announcement.json"
+      }
+    },
+    {
+      "id": "resolution/announcement-withdrawn",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "corrected-observation"],
+      "specSections": ["8.2", "8.5"],
+      "description": "The source corrects the day before it starts: the same plan and period have the normal price.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-corrected.json"],
+        "period": {
+          "fromTariffDay": "2026-01-20",
+          "toTariffDay": "2026-01-22"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/announcement-withdrawn.json"
+      }
+    },
+    {
+      "id": "resolution/day-absent-from-a-list-of-peak-days",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["missing-observation", "schedule-gaps", "calendar-references"],
+      "specSections": ["6.3"],
+      "description": "A snapshot that lists peak days only says nothing of the other days of the season: a day it leaves out is a gap, not a normal day.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-01-12",
+          "toTariffDay": "2026-01-13"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/day-absent-from-a-list-of-peak-days.json"
+      }
+    },
+    {
+      "id": "resolution/season-cut-short",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "yearly-period-conditions", "calendar-references"],
+      "specSections": ["6.3", "8.2"],
+      "description": "A season that ends with fewer peak days than planned: its last days are observed as normal days and priced so. The plan states no number of days, so nothing is missing.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp.json",
+        "observations": ["documents/calendar-observation-snapshot-season-cut-short.json"],
+        "period": {
+          "fromTariffDay": "2026-03-30",
+          "toTariffDay": "2026-04-01"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/season-cut-short.json"
+      }
+    },
+    {
+      "id": "resolution/four-periods-into-summer",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "time-windows",
+        "contract-time-bands",
+        "first-match-composition"
+      ],
+      "specSections": ["4.6", "7.2", "8.3"],
+      "description": "Four prices: mobile peak, other winter hours, and summer peak and off-peak hours of the contract. The peak day of 31 March keeps its price until 1 April 01:00, where the summer prices start.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp-four-periods.json",
+        "contract": "documents/contract-ejp-four-periods.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-03-31",
+          "toTariffDay": "2026-04-02"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/four-periods-into-summer.json"
+      }
+    },
+    {
+      "id": "resolution/four-periods-first-april-after-a-normal-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "time-windows",
+        "contract-time-bands",
+        "first-match-composition"
+      ],
+      "specSections": ["4.6", "7.2", "8.3"],
+      "description": "The same change of season after a normal day: the summer prices start at 1 April 00:00, since the winter ends on 31 March and no peak hour runs over.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp-four-periods.json",
+        "contract": "documents/contract-ejp-four-periods.json",
+        "observations": ["documents/calendar-observation-snapshot-season-cut-short.json"],
+        "period": {
+          "fromTariffDay": "2026-03-31",
+          "toTariffDay": "2026-04-01"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/four-periods-first-april-after-a-normal-day.json"
+      }
+    },
+    {
+      "id": "resolution/four-periods-into-winter",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "time-windows",
+        "contract-time-bands",
+        "first-match-composition"
+      ],
+      "specSections": ["4.6", "7.2", "8.3"],
+      "description": "The winter starts on 1 November at 00:00, the first possible peak hour at 07:00: the night between them has the winter price without an observation.",
+      "input": {
+        "tariffPlan": "documents/tariff-plan-ejp-four-periods.json",
+        "contract": "documents/contract-ejp-four-periods.json",
+        "observations": ["documents/calendar-observation-snapshot-season.json"],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/four-periods-into-winter.json"
+      }
+    }
+  ]
+}

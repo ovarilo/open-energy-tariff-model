@@ -19,7 +19,7 @@ import { exportResolved, stop } from './plan-to-ocpi.ts';
 /** The exporter a plan is projected with, and its options. */
 export interface PlanExporter extends Omit<
   OcpiTariffExportOptions,
-  'plan' | 'tariffId' | 'lastUpdated'
+  'plan' | 'tariffId' | 'lastUpdated' | 'acceptDisputedPrices'
 > {
   readonly format: 'OCPI_2_2_1';
 }
@@ -28,13 +28,21 @@ export interface PlanExporter extends Omit<
  * A projection of a tariff plan, whatever it was imported from: the plan, its
  * contract and what else its resolution reads, and the exporter to use. All of
  * it is hashed, so a corrected plan is projected again.
+ *
+ * It reads one source per price index: publishing a tariff from several ranked
+ * sources is not supported, and neither is accepting a disputed price.
  */
 export interface PlanProjectionSubscription
   extends
     RefreshSubscription,
     Omit<
       PlanResolutionRequest,
-      'observations' | 'period' | 'priceIndexSnapshots' | 'pricesUsedAt' | 'priceIndexView'
+      | 'observations'
+      | 'period'
+      | 'priceIndexSnapshots'
+      | 'pricesUsedAt'
+      | 'priceIndexView'
+      | 'priceIndexSources'
     > {
   readonly exporter: PlanExporter;
 }
@@ -53,12 +61,20 @@ export type RefreshPlanProjectionsInput = Omit<
  * A plan that follows indexes and references no calendar needs none. One with
  * neither needs confirmed days all the same, as nothing else dates it: project
  * it with `projectPlanToOcpi221` instead.
- * @throws RangeError before any call on an unknown exporter format.
+ * @throws RangeError before any call on an unknown exporter format, and on a
+ *   subscription that ranks price sources or accepts disputed prices.
  */
 export async function refreshPlanProjections(
   input: RefreshPlanProjectionsInput,
 ): Promise<RefreshProjectionsResult> {
-  for (const { projectionId, exporter } of input.subscriptions) {
+  for (const subscription of input.subscriptions) {
+    const { projectionId, exporter } = subscription;
+    // The types leave these out, but not for an untyped caller.
+    if ('priceIndexSources' in subscription || 'acceptDisputedPrices' in exporter) {
+      throw new RangeError(
+        `projection ${projectionId} ranks price sources or accepts disputed prices: a refresh reads one source per index.`,
+      );
+    }
     if (exporter.format !== 'OCPI_2_2_1') {
       throw new RangeError(
         `unknown exporter format ${JSON.stringify(exporter.format)} for projection ${projectionId}.`,
