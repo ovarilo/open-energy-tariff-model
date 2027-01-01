@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import { evccForecast, evccTariffYaml, type EvccRate } from '../../scripts/evcc/rates.ts';
 import type { ResolvedScheduleDocument } from '../../src/index.ts';
+import { indexArchive, indexedSchedule } from '../support/evcc-index-archive.ts';
 import { dailySchedule, tempoPlan, tempoSchedule } from '../support/evcc-schedules.ts';
 
 const bin = process.env.EVCC_BIN;
@@ -103,6 +104,15 @@ async function withEvcc<T>(
 const ratesInEvcc = (schedule: ResolvedScheduleDocument) =>
   withEvcc(schedule, ({ rates }) => until(rates));
 
+/** Waits until evcc holds exactly the prices of `schedule`. */
+const reaches = (rates: RunningEvcc['rates'], schedule: ResolvedScheduleDocument) =>
+  until(async () => {
+    const held = await rates();
+    if (held === undefined) return undefined;
+    const same = JSON.stringify(slotsOf(held)) === JSON.stringify(expectedSlots(schedule));
+    return same ? true : undefined;
+  });
+
 /** One price per quarter of an hour of the schedule, as evcc rounds it. */
 function expectedSlots({ intervals }: ResolvedScheduleDocument): [number, number][] {
   return intervals.flatMap(({ start, end, pricePerKwh }) => {
@@ -175,14 +185,6 @@ describe.skipIf(!bin)('evcc reads the rates of a resolved schedule', () => {
     const first = dailySchedule(nextWeek, spans, ['0.1', '0.2']);
     const corrected = dailySchedule(nextWeek, spans, ['0.1', '0.3']);
     const shortened = dailySchedule(nextWeek, ['00:00', '12:00'], ['0.1']);
-    const reaches = (rates: RunningEvcc['rates'], schedule: ResolvedScheduleDocument) =>
-      until(async () => {
-        const held = await rates();
-        if (held === undefined) return undefined;
-        const same = JSON.stringify(slotsOf(held)) === JSON.stringify(expectedSlots(schedule));
-        return same ? true : undefined;
-      });
-
     await withEvcc(
       first,
       async ({ serve, served, rates }) => {
@@ -201,4 +203,30 @@ describe.skipIf(!bin)('evcc reads the rates of a resolved schedule', () => {
       '3s',
     );
   }, 90_000);
+
+  test.each(transitions.map((at) => at.toPlainDate().toString()))(
+    'index prices over the clock change of %s, as they are published and corrected',
+    async (day) => {
+      const archive = indexArchive(day, paris.toInstant().toString());
+      const at = (instant: string) => indexedSchedule(archive, archive.snapshots, instant);
+      const servedOf = (schedule: ResolvedScheduleDocument): ResolvedScheduleDocument => {
+        const end = ms(schedule.gaps[0]?.start ?? schedule.period.end);
+        return { ...schedule, intervals: schedule.intervals.filter((i) => ms(i.start) < end) };
+      };
+
+      await withEvcc(
+        at(archive.forecast),
+        async ({ serve, rates }) => {
+          await reaches(rates, servedOf(at(archive.forecast)));
+          for (const instant of [archive.incomplete, archive.corrected, archive.forecast]) {
+            serve(evccForecast(at(instant)).data!.rates);
+            await reaches(rates, servedOf(at(instant)));
+          }
+        },
+        '3s',
+      );
+      expect(at(archive.corrected).gaps).toEqual([]);
+    },
+    60_000,
+  );
 });

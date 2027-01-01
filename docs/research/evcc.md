@@ -84,7 +84,25 @@ flag set. The adapter does not serve it yet.
 - negative, zero and 7-decimal feed-in prices;
 - an unknown Tempo day followed by a known one: no rate from the unknown day on;
 - prices next to a rounding midpoint, which the conversion to float64 moves onto it;
-- a failed refresh, then a corrected price, then a schedule that ends earlier.
+- a failed refresh, then a corrected price, then a schedule that ends earlier;
+- an index-based price over each clock change, as it is published, completed and corrected.
+
+### Index-based prices
+
+`tests/scripts/evcc-indexed.test.ts` follows an invented offer, 1.02 times a market price per
+quarter of an hour plus 0.01, through three stored snapshots. The adapter did not change.
+
+| Snapshot | What evcc is given |
+|---|---|
+| The first day is published, the second one forecast | The first day only, though the forecast is far cheaper |
+| The second day is published without one quarter | Everything up to the missing quarter |
+| That quarter arrives, and one price is corrected | Both days, with the new price |
+
+A schedule resolved from the planning view, which uses the forecast, is refused.
+
+Resolving again at a past instant gives the same rates, byte for byte: with the snapshots retrieved
+since, in any order, or with only those the schedule names. The bytes are pinned in the test. No
+amount due is computed: evcc gets prices per kWh, and what they leave out is reported.
 
 ## Failed refresh
 
@@ -105,12 +123,7 @@ on. An empty list does not, because evcc then keeps the rates it has (`tariff/he
 
 ## What is left
 
-- Dynamic, index-based prices, once observations
-  ([#185](https://github.com/ovarilo/open-energy-tariff-model/issues/185)) are resolved into a
-  schedule. The adapter reads a schedule, so it should not change. The cases to add: a day of 92,
-  96 and 100 quarter-hour prices, a missing quarter, a corrected price, a confirmed-only view that
-  leaves a forecast out, and the same rates, byte for byte, when a past instant is replayed from
-  the stored snapshots.
+- A real index source: every index price here is invented, and no provider retrieves one yet.
 - A way to withdraw every price, for example when today's becomes unknown after a correction. evcc
   has none for a custom tariff, so this must be settled before any unattended use.
 - Whether the adapter becomes an exporter of the package.
