@@ -670,6 +670,7 @@ export function importBo4eTarif(
         { path: '', record: tarif },
         { path: '/regionspreise/0', record: region },
       ],
+      findings,
     );
     return findings.result(plan);
   });

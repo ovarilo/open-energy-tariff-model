@@ -4,6 +4,7 @@ import {
   type PriceBasis,
   type TariffPlanProvenance,
 } from '../../domain/pivot-common.ts';
+import { canonicalJson } from '../../domain/identity.ts';
 import { contextFromCaller } from '../../domain/stated-context.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import type {
@@ -120,6 +121,7 @@ export function buildPlan(
   provenance: Omit<TariffPlanProvenance, 'licence' | 'uri' | 'retrievedAt'>,
   options: Bo4eImportOptions,
   eligibility: readonly StatedFields[],
+  findings: Findings,
 ): TariffPlan {
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
@@ -134,7 +136,7 @@ export function buildPlan(
     timeZone: context.timeZone,
     priceBasis: context.priceBasis,
     calendarReferences: [],
-    ...applicabilityAsText(eligibility),
+    ...applicabilityAsText(eligibility, findings),
     versions: sorted,
     provenance: {
       ...provenance,
@@ -159,18 +161,29 @@ const ELIGIBILITY_FIELDS = [
 ] as const;
 
 /**
- * The restrictions on customers and regions, which the importer reports but does
- * not map: as `OTHER` criteria, so that the plan does not pass for one open to
- * everyone (§4.9).
+ * The restrictions on customers and regions, which the importer does not map: as
+ * `OTHER` criteria with the value of the source, its object members sorted, so
+ * that the plan does not pass for one open to everyone and the reader can tell
+ * what it requires (§4.9).
  */
-function applicabilityAsText(objects: readonly StatedFields[]): {
-  readonly applicability?: Applicability;
-} {
+function applicabilityAsText(
+  objects: readonly StatedFields[],
+  findings: Findings,
+): { readonly applicability?: Applicability } {
   const requires = objects.flatMap(({ path, record }) =>
-    ELIGIBILITY_FIELDS.filter((field) => isSet(record[field])).map((field) => ({
-      type: 'OTHER' as const,
-      description: `As the source states in ${pointer(path, field)}, which is not mapped`,
-    })),
+    ELIGIBILITY_FIELDS.filter((field) => isSet(record[field])).map((field) => {
+      const at = pointer(path, field);
+      findings.warnings.push({
+        code: 'APPLICABILITY_AS_TEXT',
+        category: 'DISPLAY_FIELD',
+        path: at,
+        detail: 'The importer does not map this restriction: it is kept as an OTHER criterion.',
+      });
+      return {
+        type: 'OTHER' as const,
+        description: `As the source states in ${at}: ${canonicalJson(record[field])}`,
+      };
+    }),
   );
   return requires.length === 0 ? {} : { applicability: { requires } };
 }

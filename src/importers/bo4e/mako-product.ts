@@ -295,6 +295,7 @@ export function importMakoProduct(
         { path: '', record: product },
         { path: '/data', record: data },
       ],
+      findings,
     );
     return findings.result(plan);
   });
