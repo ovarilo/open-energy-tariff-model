@@ -29,13 +29,6 @@ export interface PriceChange {
   readonly current: PriceStatement;
 }
 
-export interface PriceIndexDiff {
-  /** In time order; adjacent intervals with the same change are one. */
-  readonly changes: readonly PriceChange[];
-  /** Latest `publishedAt`, else `retrievedAt`, of the prices that changed. */
-  readonly occurredAt?: string;
-}
-
 const epoch = (instant: string) => Temporal.Instant.from(instant).epochNanoseconds;
 
 const statementOf = ({ status, value }: PriceStatement): PriceStatement => ({ status, value });
@@ -60,15 +53,15 @@ function changeKind(
 /**
  * What changed from the prices retained before to those retained now, both as
  * `selectPriceObservations` gives them: sorted, without overlap. Only status
- * and value count: a price stated again by a later snapshot is no change.
+ * and value count: a price stated again by a later snapshot is no change. The
+ * changes are in time order, and adjacent intervals with the same change are one.
  */
 export function diffPrices(
   previous: readonly SelectedPrice[],
   current: readonly SelectedPrice[],
-): PriceIndexDiff {
+): readonly PriceChange[] {
   const before = previous.map((p) => ({ start: epoch(p.start), end: epoch(p.end), price: p }));
   const changes: PriceChange[] = [];
-  let latest: string | undefined;
   let first = 0;
   for (const price of current) {
     const end = epoch(price.end);
@@ -90,14 +83,12 @@ export function diffPrices(
           ...(old === undefined ? {} : { previous: statementOf(old) }),
           current: statementOf(price),
         });
-        const stated = price.publishedAt ?? price.retrievedAt;
-        if (latest === undefined || epoch(stated) > epoch(latest)) latest = stated;
       }
       if (covered && to === earlier.end) i += 1;
       at = to;
     }
   }
-  return { changes, ...(latest === undefined ? {} : { occurredAt: latest }) };
+  return changes;
 }
 
 const instant = (ns: bigint) => Temporal.Instant.fromEpochNanoseconds(ns).toString();

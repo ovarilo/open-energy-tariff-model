@@ -10,7 +10,8 @@ import {
   type RefreshProjectionsInput,
   type RefreshProjectionsResult,
 } from '../refresh/refresh.ts';
-import { priceIndexSnapshotHash } from '../domain/identity.ts';
+import { selectPriceObservations } from '../resolution/select-price-observations.ts';
+import { priceDates } from '../refresh/price-dates.ts';
 import { gaplessSchedule } from '../resolution/gapless-schedule.ts';
 import { resolvePlan, type PlanResolutionRequest } from '../resolution/resolve-tariff.ts';
 import { exportResolved, stop } from './plan-to-ocpi.ts';
@@ -123,40 +124,24 @@ const project: RefreshProjectionsInput<PlanProjectionSubscription>['project'] = 
   return { ...exportResolved(resolved, options221), lastUpdated };
 };
 
-/** `publishedAt`, else `retrievedAt`, of each price the schedule was computed with (§6.5.4). */
+/** The date of each price the schedule was computed with (see `priceDates`). */
 function datesOfPricesUsed(
   { intervals, subscriptions }: ResolvedSchedule,
   snapshots: readonly PriceIndexSnapshot[],
-): Iterable<string> {
-  const epoch = (instant: string) => Temporal.Instant.from(instant).epochMilliseconds;
-  // Observations of a snapshot are sorted and do not overlap.
-  const statements = new Map(
-    snapshots.map((snapshot) => [
-      priceIndexSnapshotHash(snapshot),
-      snapshot.observations.map(({ start, end, publishedAt }) => ({
-        start: epoch(start),
-        end: epoch(end),
-        statedAt: publishedAt ?? snapshot.retrievedAt,
-      })),
-    ]),
+): ReadonlySet<string> {
+  const datesByIndex = new Map(
+    [...Map.groupBy(snapshots, (s) => s.index.id)].map(([id, group]) => {
+      const selection = selectPriceObservations(group);
+      return [id, priceDates(selection.ok ? selection.prices : [], group)];
+    }),
   );
   const dates = new Set<string>();
   const addDates = (
     span: { readonly start: string; readonly end: string },
     indexValues: readonly ScheduleIndexValue[] = [],
   ) => {
-    if (indexValues.length === 0) return;
-    const start = epoch(span.start);
-    const end = epoch(span.end);
-    for (const snapshotId of new Set(indexValues.map((v) => v.snapshotId))) {
-      const all = statements.get(snapshotId) ?? [];
-      let low = 0;
-      for (let high = all.length; low < high;) {
-        const middle = (low + high) >> 1;
-        if (all[middle]!.end <= start) low = middle + 1;
-        else high = middle;
-      }
-      for (let i = low; i < all.length && all[i]!.start < end; i++) dates.add(all[i]!.statedAt);
+    for (const { indexId } of indexValues) {
+      for (const date of datesByIndex.get(indexId)?.within(span) ?? []) dates.add(date);
     }
   };
   for (const interval of intervals) {

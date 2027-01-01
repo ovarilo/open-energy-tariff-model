@@ -28,8 +28,8 @@ describe('diffPrices', () => {
     ['FORECAST', '80', 'PROVISIONAL', '90', 'ESTIMATE_CHANGED'],
   ] as const)('%s %s to %s %s is %s', (status, value, nextStatus, nextValue, change) => {
     const before = [day(status, value)];
-    const diff = diffPrices(retained(before), retained(before, [day(nextStatus, nextValue)]));
-    expect(diff.changes).toEqual([
+    const changes = diffPrices(retained(before), retained(before, [day(nextStatus, nextValue)]));
+    expect(changes).toEqual([
       {
         start: '2026-05-31T22:00:00Z',
         end: '2026-06-01T22:00:00Z',
@@ -45,17 +45,16 @@ describe('diffPrices', () => {
     (status) => {
       const before = [[day('FORECAST', '70')], [day(status, '80')]];
       expect(
-        diffPrices(retained(...before), retained(...before, [day('UNKNOWN', null)])).changes,
+        diffPrices(retained(...before), retained(...before, [day('UNKNOWN', null)])),
       ).toMatchObject([{ change: 'WITHDRAWN', current: { status: 'FORECAST', value: '70' } }]);
     },
   );
 
   test('a first UNKNOWN is no change, a first forecast is an estimate', () => {
-    expect(diffPrices([], retained([day('UNKNOWN', null)]))).toEqual({ changes: [] });
-    expect(diffPrices([], retained([day('FORECAST', '70')]))).toMatchObject({
-      changes: [{ change: 'ESTIMATE_CHANGED' }],
-      occurredAt: '2026-05-31T09:00:00Z',
-    });
+    expect(diffPrices([], retained([day('UNKNOWN', null)]))).toEqual([]);
+    expect(diffPrices([], retained([day('FORECAST', '70')]))).toMatchObject([
+      { change: 'ESTIMATE_CHANGED' },
+    ]);
   });
 
   test('a price stated again, cut otherwise and published later, is no change', () => {
@@ -65,11 +64,11 @@ describe('diffPrices', () => {
       ['06:00', '24:00', 'CONFIRMED', '80'],
     ];
     const prices = retained(before, again);
-    expect(diffPrices(retained(before), prices)).toEqual({ changes: [] });
+    expect(diffPrices(retained(before), prices)).toEqual([]);
     expect(retainedPricesRevision(prices)).toBe(retainedPricesRevision(retained(before)));
   });
 
-  test('reports only the hours that change, and dates them by the latest of them', () => {
+  test('reports only the hours that change', () => {
     const before: PriceSpec[] = [
       ['00:00', '06:00', 'CONFIRMED', '80'],
       ['06:00', '12:00', 'CONFIRMED', '90'],
@@ -78,13 +77,11 @@ describe('diffPrices', () => {
       ['05:00', '07:00', 'CONFIRMED', '85', '2026-05-31T09:30:00Z'],
       ['12:00', '13:00', 'CONFIRMED', '95'],
     ]);
-    const diff = diffPrices(retained(before), after);
-    expect(diff.changes.map((c) => [c.start, c.end, c.change, c.previous?.value])).toEqual([
+    const changes = diffPrices(retained(before), after);
+    expect(changes.map((c) => [c.start, c.end, c.change, c.previous?.value])).toEqual([
       ['2026-06-01T03:00:00Z', '2026-06-01T04:00:00Z', 'CORRECTED', '80'],
       ['2026-06-01T04:00:00Z', '2026-06-01T05:00:00Z', 'CORRECTED', '90'],
       ['2026-06-01T10:00:00Z', '2026-06-01T11:00:00Z', 'PUBLISHED', undefined],
     ]);
-    // The snapshot's retrieval dates the price without a publication date.
-    expect(diff.occurredAt).toBe('2026-05-31T11:00:00Z');
   });
 });

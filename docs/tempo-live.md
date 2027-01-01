@@ -353,8 +353,9 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
 
 - **Tariffs.** Only confirmed prices that have not expired at `now` are published. Otherwise the projection
   is `UNSUPPORTED` with reason `CONVERSION` and its recorded revision stays current. `last_updated` is the
-  latest `publishedAt`, else `retrievedAt`, of the prices really used and of the calendar days. Prices
-  stated again with another date only are no new revision. `acceptMirror` applies to these sources too.
+  latest date of the prices really used and of the calendar days. The date of a price is the `publishedAt`,
+  else the `retrievedAt`, of the first of the consecutive retrievals that gave it: a price only stated
+  again keeps its date, and makes no new revision. `acceptMirror` applies to these sources too.
 - **Replay.** A revision records `priceIndexSnapshotIds` and `pricesUsedAt`. Resolve the same plan over the
   same period with these snapshots of the archive and that instant, and with the revision's `lastUpdated`
   the exported tariff has the recorded content hash. The caller must keep the rest: the subscription (the
@@ -362,9 +363,8 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   generated from, since the refresh state replaces a corrected day. To replay a whole refresh, pass
   `sources: []`, `now` at the past instant, a state of its own, the same `acceptMirror`, and the calendar
   as it was.
-- **Without `publishedAt`**, a price is dated by its retrieval. If a refresh is lost before `commit()`, the
-  next one retrieves it again: `price-index.updated` keeps its id, but the tariff has a later
-  `last_updated`, and so another id.
+- **Lost commit.** The archive keeps the first retrieval, so a refresh done again with the same prices gives
+  the same events, dates and tariff ids, even when the source gives no `publishedAt`.
 
 Each refresh reads every snapshot of the indexes it follows, and a revision lists them all: use one
 archive per use rather than one for everything. An index has one source, since combining several is not
@@ -425,8 +425,10 @@ observed, about 365 entries a year; M0.1 does not prune it.
 Delivery is at least once, through an outbox commit (#53). `refreshTempoProjections` returns
 the events without saving the refresh state; the caller handles them (prints, forwards or
 persists them), then calls `commit()`, which saves it. A crash anywhere before the commit leaves
-the previous state in place, so the next run diffs against it and emits the same events again,
-with the same ids: deduplicate by id. A run after the commit emits nothing for those changes.
+the previous state in place, so the next run diffs against it and, if the sources still state the same
+values, emits the same events again, with the same ids: deduplicate by id. If a value changed in
+between, the events go from the last committed state to the new one and never name the revision whose
+commit was lost: a caller that must account for it keeps what it delivered. A run after the commit emits nothing for those changes.
 `tempo:refresh` commits after it prints each document.
 
 `commit()` is idempotent. It refuses (rejects with an `Error`) to save over a state that

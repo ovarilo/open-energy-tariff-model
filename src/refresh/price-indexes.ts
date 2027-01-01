@@ -10,6 +10,7 @@ import { selectPriceObservations } from '../resolution/select-price-observations
 import { validatePivotDocument } from '../validation/pivot/validate-document.ts';
 import { chained, lastEventIdOf } from './event-chain.ts';
 import { type PriceIndexUpdatedEvent, priceIndexUpdatedEvent } from './events.ts';
+import { priceDates } from './price-dates.ts';
 import { diffPrices, retainedPricesRevision } from './price-index-diff.ts';
 import type { PriceIndexSnapshotStore } from './price-index-store.ts';
 
@@ -129,8 +130,12 @@ export async function observePriceIndexes(
     // An archive filled by other means may hold snapshots that cannot be
     // combined: resolution refuses them and says why.
     if (previousPrices === undefined || prices === undefined) continue;
-    const { changes, occurredAt } = diffPrices(previousPrices, prices);
-    if (occurredAt === undefined) continue;
+    const changes = diffPrices(previousPrices, prices);
+    if (changes.length === 0) continue;
+    const dates = priceDates(prices, current);
+    const occurredAt = changes
+      .flatMap((change) => dates.within(change))
+      .reduce((a, b) => (Temporal.Instant.compare(a, b) >= 0 ? a : b));
     events.push(
       priceIndexUpdatedEvent({
         indexId,

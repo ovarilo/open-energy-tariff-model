@@ -158,7 +158,7 @@ export interface PriceIndexUpdatedEvent {
   /** In time order. Each says whether a published price or only an estimate changed. */
   readonly changes: readonly PriceChange[];
   readonly source: PriceIndexSource;
-  /** Latest `publishedAt`, else `retrievedAt`, of the prices that changed. */
+  /** Latest date of the prices that changed, the first time each was stated (see `priceDates`). */
   readonly occurredAt: string;
 }
 

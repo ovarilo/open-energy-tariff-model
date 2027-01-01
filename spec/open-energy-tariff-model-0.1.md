@@ -1287,7 +1287,8 @@ price published before that instant but retrieved after it was not known, so
 
 An output that needs the time of its data, such as the last update of an
 exported tariff, takes the `publishedAt` of the prices it uses and, where one is
-absent, its `retrievedAt`. It never reads a clock,
+absent, its `retrievedAt`. A price that consecutive snapshots state again without a
+change of status or value MAY keep the time of the first of them. It never reads a clock,
 so that a replay gives the same output.
 
 Selection and freshness are separate. Selection, with or without an instant to

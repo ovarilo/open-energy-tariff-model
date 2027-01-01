@@ -433,7 +433,6 @@ export {
   retainedPricesRevision,
   type PriceChange,
   type PriceChangeKind,
-  type PriceIndexDiff,
   type PriceStatement,
 } from './refresh/price-index-diff.ts';
 export {

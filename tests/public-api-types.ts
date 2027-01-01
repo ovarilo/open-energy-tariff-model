@@ -104,7 +104,6 @@ export type {
   PriceCoverage,
   PriceGap,
   PriceGapReason,
-  PriceIndexDiff,
   PriceIndexFailure,
   PriceIndexRefresh,
   PriceIndexSnapshotStore,

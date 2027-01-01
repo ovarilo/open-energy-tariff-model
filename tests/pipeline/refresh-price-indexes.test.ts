@@ -178,6 +178,36 @@ describe('refreshPlanProjections with price indexes', () => {
     expect((await refresh(snapshot)).events).toEqual([]);
   });
 
+  test.each([[undefined], ['2026-05-31T11:30:00Z']])(
+    'a lost commit, then the same prices retrieved again, gives the same events and tariff (%s)',
+    async (publishedAt) => {
+      const { refresh, state } = market();
+      const at = (retrievedAt: string, value: string, published = publishedAt) =>
+        priceSnapshot(retrievedAt, day(value, 'CONFIRMED', published));
+      for (const [lostAt, againAt, value] of [
+        ['2026-05-31T12:00:00Z', '2026-05-31T12:10:00Z', '80'],
+        ['2026-05-31T13:00:00Z', '2026-05-31T13:10:00Z', '90'],
+      ] as const) {
+        const lost = await refresh(at(lostAt, value), { commit: false });
+        expect(lost.projection.status).toBe('PUBLISHED');
+        // A source may also date again what it repeats.
+        const again = await refresh(at(againAt, value, publishedAt && '2026-05-31T11:59:00Z'));
+        expect(again.events).toEqual(lost.events);
+        expect(again.projection.tariff).toEqual(lost.projection.tariff);
+      }
+      expect((await state.load())?.projections['market']?.history).toHaveLength(1);
+    },
+  );
+
+  test('a value changed after a lost commit starts from the committed state', async () => {
+    const { refresh } = market();
+    const lost = await refresh(priceSnapshot('2026-05-31T12:00:00Z', day('80')), { commit: false });
+    const next = await refresh(priceSnapshot('2026-05-31T13:00:00Z', day('90')));
+    expect(summary(next.events)).toEqual(['PUBLISHED', 'projection.updated']);
+    expect(next.events[1]).not.toHaveProperty('previous');
+    expect(next.projection.tariffId).not.toBe(lost.projection.tariffId);
+  });
+
   test('an expired price publishes nothing, and its tariff returns with the source', async () => {
     const { refresh } = market();
     const until = (expiresAt: string) => ({ expiresAt });
