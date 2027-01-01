@@ -1,0 +1,80 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "CLP",
+  "timeZone": "America/Santiago",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-09-04T00:00:00-04:00[America/Santiago]",
+    "end": "2026-09-08T00:00:00-03:00[America/Santiago]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "week",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-09-04",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-09-04T00:00:00-04:00[America/Santiago]",
+      "end": "2026-09-05T00:00:00-04:00[America/Santiago]"
+    },
+    {
+      "pricePerKwh": "0.10",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "weekend",
+          "price": "0.10"
+        }
+      ],
+      "date": "2026-09-05",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-09-05T00:00:00-04:00[America/Santiago]",
+      "end": "2026-09-06T01:00:00-03:00[America/Santiago]"
+    },
+    {
+      "pricePerKwh": "0.10",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "weekend",
+          "price": "0.10"
+        }
+      ],
+      "date": "2026-09-06",
+      "startTime": "01:00",
+      "endTime": "24:00",
+      "start": "2026-09-06T01:00:00-03:00[America/Santiago]",
+      "end": "2026-09-07T00:00:00-03:00[America/Santiago]"
+    },
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "week",
+          "price": "0.20"
+        }
+      ],
+      "date": "2026-09-07",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-09-07T00:00:00-03:00[America/Santiago]",
+      "end": "2026-09-08T00:00:00-03:00[America/Santiago]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}

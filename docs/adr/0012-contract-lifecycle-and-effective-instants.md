@@ -81,10 +81,10 @@ expression language (RFC §1.2).
 
 ### Local times on a clock change
 
-13. A window, a date and a tariff day hold the instants at which the local clock shows a time inside
-    them ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)). This needs no choice
+13. A window holds the instants at which the local clock shows a time inside it ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)). This needs no choice
     between two instants: a window from 02:00 starts at 03:00 on the day 02:00 is skipped, and holds
-    both hours on the day 02:00 to 03:00 is repeated.
+    both hours on the day 02:00 to 03:00 is repeated. A date and a tariff day start once, at the first
+    instant at which the clock shows their start or later, and last until the next.
 
 ### Delivery
 

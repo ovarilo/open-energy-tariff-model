@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.1",
+  "calendar": "EXAMPLE",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "example",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic"
+  },
+  "retrievedAt": "2026-10-23T12:00:00Z",
+  "days": [
+    {
+      "calendar": "EXAMPLE",
+      "tariffDay": "2026-10-24",
+      "status": "CONFIRMED",
+      "value": "LOW",
+      "source": {
+        "id": "example",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "Synthetic"
+      },
+      "retrievedAt": "2026-10-23T12:00:00Z"
+    },
+    {
+      "calendar": "EXAMPLE",
+      "tariffDay": "2026-10-25",
+      "status": "CONFIRMED",
+      "value": "HIGH",
+      "source": {
+        "id": "example",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "Synthetic"
+      },
+      "retrievedAt": "2026-10-23T12:00:00Z"
+    }
+  ],
+  "findings": []
+}

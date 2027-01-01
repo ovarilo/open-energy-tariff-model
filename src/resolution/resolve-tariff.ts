@@ -8,6 +8,7 @@ import { addDecimalStrings, isDecimalString, isPercentage } from '../domain/deci
 import { energyPrices, misplacedTiers, tierOf } from '../domain/consumption-tiers.ts';
 import type { Contract, ContractTerms, ContractTimeWindow } from '../domain/contract.ts';
 import { choiceOf, declaresChoice, undeclaredChoices } from '../domain/contract-options.ts';
+import { clockRunsOf, firstInstantAt, instantInRun, minuteOfDay } from '../domain/local-clock.ts';
 import { overlappingWindows, windowHoldsOn, windowListsOf } from '../domain/contract-windows.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
@@ -662,16 +663,18 @@ function resolve(
     }
   }
 
-  const zoned = (date: Temporal.PlainDate, minute: number): string =>
-    zonedAt(date, minute, timeZone).toString();
+  const at = (instant: number) =>
+    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(timeZone);
+  // A tariff day starts once, also where the clock skips or repeats that time (§8.7).
+  const tariffDayStart = (date: Temporal.PlainDate) => firstInstantAt(date, dayStartsAt, timeZone);
 
   const intervals: ScheduleInterval[] = [];
   const gaps: ScheduleGap[] = [];
   const versionsUsed: TariffPlanVersion[] = [];
 
   const periodSpan = {
-    start: zonedAt(from, dayStartsAt, timeZone),
-    end: zonedAt(to, dayStartsAt, timeZone),
+    start: tariffDayStart(from).toZonedDateTimeISO(timeZone),
+    end: tariffDayStart(to).toZonedDateTimeISO(timeZone),
   };
   const effective = effectiveSpans(plans, periodSpan, subscription.range);
   for (const { terms, range } of subscription.dated) {
@@ -690,20 +693,20 @@ function resolve(
   const datedVersions = plans.map((p) => datedVersionsOf(p));
 
   for (let date = from; Temporal.PlainDate.compare(date, to) <= 0; date = date.add({ days: 1 })) {
-    const lower = date.equals(from) ? dayStartsAt : 0;
-    const upper = date.equals(to) ? dayStartsAt : MINUTES_PER_DAY;
-    if (lower >= upper) continue;
-
-    const covered: EpochRange = {
-      start: zonedAt(date, lower, timeZone).epochMilliseconds,
-      end: zonedAt(date, upper, timeZone).epochMilliseconds,
-    };
+    const dayStart = tariffDayStart(date).epochMilliseconds;
+    const runs = clockRunsOf(date, timeZone)
+      .map((run) => ({
+        ...run,
+        from: Math.max(run.start, periodSpan.start.epochMilliseconds),
+        to: Math.min(run.end, periodSpan.end.epochMilliseconds),
+      }))
+      .filter((run) => run.from < run.to);
+    if (runs.length === 0) continue;
+    const covered: EpochRange = { start: runs[0]!.from, end: runs.at(-1)!.to };
     // Several versions of a plan when one starts inside the date.
     const versionsOfDate = datedVersions.flat().filter(({ range }) => overlap(range, covered));
 
-    const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
-    // Only the windows that can select a price of the resolved dimension: a cut
-    // of the other direction at a skipped local time would be a gap in this one (§7.5).
+    // Only the windows that can select a price of the resolved dimension.
     const priced = versionsOfDate
       .flatMap(({ version }) => version.componentGroups)
       .flatMap((g) => g.elements)
@@ -715,36 +718,16 @@ function resolve(
         termsOfDate.flatMap(({ bands }) => bandSpans(bands.get(band), date) ?? []),
       ),
     ]);
-    // Where the prices or the contract change, which may be inside a span.
+    const minutes = spans.flatMap(({ start, end }) => [start, end]);
+    // Where the tariff day, the prices or the contract change, whatever the clock shows.
     const changes = [
+      dayStart,
       ...[...versionsOfDate, ...termsOfDate].flatMap(({ range }) => [range.start, range.end]),
       ...priced.flatMap(({ conditions }) => {
         const held = subscription.ageSpan(conditions?.contractAge);
         return held === undefined ? [] : [held.start, held.end];
       }),
     ];
-    for (const span of spans) cuts.add(span.start).add(span.end);
-    const points = [...cuts].filter((m) => m >= lower && m <= upper).sort((a, b) => a - b);
-
-    const unsafe = points
-      .map((minute) => ({ minute, kind: localTimeKind(date, minute, timeZone) }))
-      .find((p) => p.kind !== undefined);
-    if (unsafe !== undefined) {
-      const local = zonedLocal(date, unsafe.minute);
-      const tariffDay = unsafe.minute >= dayStartsAt ? date : date.subtract({ days: 1 });
-      gaps.push({
-        reason: 'AMBIGUOUS_LOCAL_TIME',
-        start: zoned(date, lower),
-        end: zoned(date, upper),
-        detail:
-          `Tariff day ${tariffDay}: boundary at local time ${local.toPlainDate()} ` +
-          `${formatTime(unsafe.minute % MINUTES_PER_DAY)} is ${unsafe.kind} in ${timeZone}; ` +
-          'OETM 0.1 defines no instant for it (Section 8.7), so the date is reported ' +
-          'as a gap instead of guessed. Place window boundaries outside the DST transition.',
-      });
-      continue;
-    }
-
     const publicHolidays = inputs.map((input) =>
       publicHolidayStatus(
         input.publicHolidayCalendars,
@@ -753,14 +736,15 @@ function resolve(
       ),
     );
     let previous: Outcome | undefined;
-    for (let k = 0; k + 1 < points.length; k++) {
-      const span: Span = { start: points[k]!, end: points[k + 1]! };
-      const tariffDay = span.start >= dayStartsAt ? date : date.subtract({ days: 1 });
-      const whole: Stretch = {
-        start: zonedAt(date, span.start, timeZone).epochMilliseconds,
-        end: zonedAt(date, span.end, timeZone).epochMilliseconds,
-      };
-      const stretches = cutAtChanges(whole, changes, timeZone).flatMap((piece) => {
+    for (const run of runs) {
+      const bounds = [...minutes.map((minute) => instantInRun(run, minute)), ...changes];
+      for (const piece of cutAt({ start: run.from, end: run.to }, bounds)) {
+        const tariffDay = piece.start >= dayStart ? date : date.subtract({ days: 1 });
+        const minute = minuteOfDay(at(piece.start));
+        const span: Span = {
+          start: minute,
+          end: minute + (piece.end - piece.start) / 60_000,
+        };
         const versions = datedVersions.map(
           (dated) =>
             dated.find(({ range }) => range.start <= piece.start && piece.start < range.end)
@@ -790,53 +774,48 @@ function resolve(
           selection.kind === 'gap'
             ? [piece]
             : cutAtIndexValues(piece, formulasOf(selection.matches), indexes);
-        return parts.map((stretch) => ({ stretch, selection, version: versions[0] }));
-      });
-      for (const { stretch, selection, version } of stretches) {
-        const outcome =
-          selection.kind === 'gap' ? selection : price(selection, { stretch, indexes });
-        // The bounds of the span are wall-clock times of the plan; those inside it are instants.
-        const startsSpan = stretch.start === whole.start;
-        const endsSpan = stretch.end === whole.end;
-        const at = (instant: number) =>
-          Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(timeZone);
-        const start = startsSpan ? zoned(date, span.start) : at(stretch.start).toString();
-        const end = endsSpan ? zoned(date, span.end) : at(stretch.end).toString();
-        if (outcome.kind === 'interval') {
-          const interval: ScheduleInterval = {
-            ...outcome.interval,
-            date: date.toString(),
-            startTime: formatTime(startsSpan ? span.start : minuteOfDay(at(stretch.start))),
-            // The time the last minute leads to, which a clock change at the end hides (§7.5).
-            endTime: formatTime(endsSpan ? span.end : minuteOfDay(at(stretch.end - 60_000)) + 1),
-            start,
-            end,
-          };
-          const last = intervals.at(-1);
-          if (last !== undefined && sameSlot(last, interval)) {
-            intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end };
-          } else {
-            intervals.push(interval);
-            if (version !== undefined && !versionsUsed.includes(version))
-              versionsUsed.push(version);
-          }
-        } else {
-          const sameAsPrevious =
-            previous?.kind === 'gap' &&
-            previous.reason === outcome.reason &&
-            previous.detail === outcome.detail;
-          if (sameAsPrevious) {
-            gaps[gaps.length - 1] = { ...gaps.at(-1)!, end };
-          } else {
-            gaps.push({
-              reason: outcome.reason,
+        const [version] = versions;
+        for (const stretch of parts) {
+          const outcome =
+            selection.kind === 'gap' ? selection : price(selection, { stretch, indexes });
+          const start = at(stretch.start).toString();
+          const end = at(stretch.end).toString();
+          if (outcome.kind === 'interval') {
+            const interval: ScheduleInterval = {
+              ...outcome.interval,
+              date: date.toString(),
+              startTime: formatTime(minuteOfDay(at(stretch.start))),
+              // The time the last minute leads to, which a clock change at the end hides (§7.5).
+              endTime: formatTime(minuteOfDay(at(stretch.end - 60_000)) + 1),
               start,
               end,
-              detail: `Tariff day ${tariffDay}: ${outcome.detail}`,
-            });
+            };
+            const last = intervals.at(-1);
+            if (last !== undefined && sameSlot(last, interval)) {
+              intervals[intervals.length - 1] = { ...last, endTime: interval.endTime, end };
+            } else {
+              intervals.push(interval);
+              if (version !== undefined && !versionsUsed.includes(version))
+                versionsUsed.push(version);
+            }
+          } else {
+            const sameAsPrevious =
+              previous?.kind === 'gap' &&
+              previous.reason === outcome.reason &&
+              previous.detail === outcome.detail;
+            if (sameAsPrevious) {
+              gaps[gaps.length - 1] = { ...gaps.at(-1)!, end };
+            } else {
+              gaps.push({
+                reason: outcome.reason,
+                start,
+                end,
+                detail: `Tariff day ${tariffDay}: ${outcome.detail}`,
+              });
+            }
           }
+          previous = outcome;
         }
-        previous = outcome;
       }
     }
   }
@@ -1032,23 +1011,10 @@ function readContract(contract: Contract | undefined, timeZone: string): Subscri
   return { given: true, range: contractRange(contract, timeZone), dated, ageSpan };
 }
 
-/**
- * The stretch, cut at the instants given. A stretch cut this way is also
- * cut at a clock change, so that the local times of each part run forward (§7.5).
- */
-function cutAtChanges(
-  { start, end }: Stretch,
-  instants: readonly number[],
-  timeZone: string,
-): Stretch[] {
-  const inside = (instant: number) => instant > start && instant < end;
-  const cuts = new Set(instants.filter(inside));
-  if (cuts.size === 0) return [{ start, end }];
-  const change = Temporal.Instant.fromEpochMilliseconds(start)
-    .toZonedDateTimeISO(timeZone)
-    .getTimeZoneTransition('next')?.epochMilliseconds;
-  if (change !== undefined && inside(change)) cuts.add(change);
-  const points = [start, ...[...cuts].sort((a, b) => a - b), end];
+/** The stretch, cut at the instants given that lie inside it. */
+function cutAt({ start, end }: Stretch, instants: readonly number[]): Stretch[] {
+  const inside = new Set(instants.filter((instant) => instant > start && instant < end));
+  const points = [start, ...[...inside].sort((a, b) => a - b), end];
   return points.slice(1).map((point, i) => ({ start: points[i]!, end: point }));
 }
 
@@ -1734,38 +1700,6 @@ function windowRefusal(fault: WindowFault, window: TimeWindow, kind: string, whe
 function formatTime(minutes: number): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-}
-
-/** Minutes from local midnight, as the clock shows them. */
-const minuteOfDay = ({ hour, minute }: Temporal.ZonedDateTime) => hour * 60 + minute;
-
-/** Local date-time of `date` at `minute` of the day; 1440 is 00:00 of the next date. */
-function zonedLocal(date: Temporal.PlainDate, minute: number): Temporal.PlainDateTime {
-  const day = minute === MINUTES_PER_DAY ? date.add({ days: 1 }) : date;
-  const m = minute % MINUTES_PER_DAY;
-  return day.toPlainDateTime(new Temporal.PlainTime(Math.floor(m / 60), m % 60));
-}
-
-/** Local `date` at `minute` of the day; 1440 is 00:00 of the next date. */
-function zonedAt(date: Temporal.PlainDate, minute: number, timeZone: string) {
-  return zonedLocal(date, minute).toZonedDateTime(timeZone, { disambiguation: 'compatible' });
-}
-
-/**
- * Whether the local date-time at `minute` of `date` does not exist (spring
- * gap) or occurs twice (autumn overlap) in `timeZone`; undefined when it maps
- * to exactly one instant.
- */
-function localTimeKind(
-  date: Temporal.PlainDate,
-  minute: number,
-  timeZone: string,
-): 'nonexistent' | 'repeated' | undefined {
-  const local = zonedLocal(date, minute);
-  const earlier = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' });
-  const later = local.toZonedDateTime(timeZone, { disambiguation: 'later' });
-  if (earlier.epochNanoseconds === later.epochNanoseconds) return undefined;
-  return earlier.toPlainDateTime().equals(local) ? 'repeated' : 'nonexistent';
 }
 
 function samePower(a: string, b: string): boolean {

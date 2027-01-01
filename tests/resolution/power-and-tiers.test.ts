@@ -140,7 +140,8 @@ describe('prices of power (§7.5)', () => {
       composition: 'SUM',
       elements: [{ id: 'both', conditions, priceComponents: [flat, demand('1')] }],
     });
-    expect(on(shared).data?.gaps.map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
+    // Read by an energy price too, it cuts at the clock change.
+    expect(on(shared).data?.intervals.length).toBeGreaterThan(1);
   });
 
   test('a plan without one has no powerCharges member', () => {

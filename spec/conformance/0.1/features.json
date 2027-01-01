@@ -220,11 +220,11 @@
     },
     {
       "id": "dst-boundary-rule",
-      "title": "Deterministic rule for nonexistent and repeated local boundaries",
+      "title": "Local times that a clock change skips or repeats",
       "category": "temporal-resolution",
-      "specSections": ["8.7", "E"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [71]
+      "specSections": ["4.6", "8.7"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "dst-transitions",

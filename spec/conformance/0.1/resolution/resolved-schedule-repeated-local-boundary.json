@@ -8,15 +8,73 @@
     "start": "2026-10-25T00:00:00+02:00[Europe/Paris]",
     "end": "2026-10-26T00:00:00+01:00[Europe/Paris]"
   },
-  "intervals": [],
-  "versionIds": [],
-  "subscriptions": [],
-  "gaps": [
+  "intervals": [
     {
-      "reason": "AMBIGUOUS_LOCAL_TIME",
+      "pricePerKwh": "0.1000",
+      "versionId": "boundary-in-dst-gap@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "night",
+          "price": "0.1000"
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "00:00",
+      "endTime": "02:30",
       "start": "2026-10-25T00:00:00+02:00[Europe/Paris]",
-      "end": "2026-10-26T00:00:00+01:00[Europe/Paris]",
-      "detail": "Tariff day 2026-10-25: boundary at local time 2026-10-25 02:30 is repeated in Europe/Paris; OETM 0.1 defines no instant for it (Section 8.7), so the date is reported as a gap instead of guessed. Place window boundaries outside the DST transition."
+      "end": "2026-10-25T02:30:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2000",
+      "versionId": "boundary-in-dst-gap@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "day",
+          "price": "0.2000"
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "02:30",
+      "endTime": "03:00",
+      "start": "2026-10-25T02:30:00+02:00[Europe/Paris]",
+      "end": "2026-10-25T02:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1000",
+      "versionId": "boundary-in-dst-gap@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "night",
+          "price": "0.1000"
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "02:00",
+      "endTime": "02:30",
+      "start": "2026-10-25T02:00:00+01:00[Europe/Paris]",
+      "end": "2026-10-25T02:30:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.2000",
+      "versionId": "boundary-in-dst-gap@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "day",
+          "price": "0.2000"
+        }
+      ],
+      "date": "2026-10-25",
+      "startTime": "02:30",
+      "endTime": "24:00",
+      "start": "2026-10-25T02:30:00+01:00[Europe/Paris]",
+      "end": "2026-10-26T00:00:00+01:00[Europe/Paris]"
     }
-  ]
+  ],
+  "versionIds": ["boundary-in-dst-gap@2026-01-01"],
+  "subscriptions": [],
+  "gaps": []
 }

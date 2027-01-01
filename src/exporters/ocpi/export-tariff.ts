@@ -229,8 +229,7 @@ export function exportOcpiTariff221(
   }
 
   const followedIndexes = indexDependencies(schedule);
-  const repeated =
-    followedIndexes.length === 0 ? undefined : repeatedLocalTime(intervals, hourlyOf);
+  const repeated = repeatedLocalTime(intervals, hourlyOf);
   if (repeated !== undefined) {
     return refused([
       {
@@ -597,8 +596,9 @@ const timeReachedAt = (at: Temporal.ZonedDateTime) =>
 
 /**
  * The first interval whose local times another one of the same date already
- * has at another price of energy or per hour: only a price that follows an
- * index changes inside the hour that a clock change repeats.
+ * has at another price of energy or per hour. A time window gives one price to
+ * both passages of a repeated time (§8.7); an index, a version or a contract
+ * may change between them.
  */
 function repeatedLocalTime(
   intervals: readonly ResolvedInterval[],
@@ -619,6 +619,42 @@ function repeatedLocalTime(
     sameDate.push({ interval, from, to });
   }
   return undefined;
+}
+
+/**
+ * The intervals as OCPI reads them, by local time alone: on a date whose clock
+ * goes back, those that hold the same local times are one. They have the same
+ * prices, which {@link repeatedLocalTime} has checked.
+ */
+function joinedOnClock(
+  intervals: readonly ResolvedInterval[],
+  hourlyOf: (interval: ResolvedInterval) => number | undefined,
+): readonly ResolvedInterval[] {
+  const joined: ResolvedInterval[] = [];
+  let firstOfDate = 0;
+  for (const interval of intervals) {
+    if (joined[firstOfDate]?.date !== interval.date) firstOfDate = joined.length;
+    const { from, to } = localReach(interval);
+    // `joined` keeps the reach of what it joined, which its own instants no longer tell.
+    const same = joined.findIndex(
+      (earlier, i) =>
+        i >= firstOfDate &&
+        from < earlier.endTime &&
+        earlier.startTime < to &&
+        earlier.pricePerKwh === interval.pricePerKwh &&
+        hourlyOf(earlier) === hourlyOf(interval),
+    );
+    const earlier = joined[same];
+    if (earlier === undefined) joined.push({ ...interval, startTime: from, endTime: to });
+    else {
+      joined[same] = {
+        ...earlier,
+        startTime: from < earlier.startTime ? from : earlier.startTime,
+        endTime: to > earlier.endTime ? to : earlier.endTime,
+      };
+    }
+  }
+  return joined;
 }
 
 interface LocalReach {
@@ -818,8 +854,9 @@ function elementsOf(
   hourlyDimensions: readonly TariffDimensionType[],
   vat: number,
 ): TariffElement[] {
+  const onClock = joinedOnClock(intervals, hourlyOf);
   const datesByKey = new Map<string, { interval: ResolvedInterval; dates: Set<LocalDate> }>();
-  for (const interval of intervals) {
+  for (const interval of onClock) {
     const key = JSON.stringify([
       interval.startTime,
       interval.endTime,

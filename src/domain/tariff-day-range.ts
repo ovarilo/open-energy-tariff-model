@@ -1,18 +1,22 @@
 import type { TariffDayRange } from './calendar-observation-provider.ts';
+import { firstInstantAt } from './local-clock.ts';
 import type { LocalDate, LocalTime } from './pivot-common.ts';
 
 /**
  * The tariff day that holds `instant` in `timeZone`, for a calendar whose days
  * start at `dayStartsAt` (`CalendarReference.dayStartsAt`): before that local
  * time, the instant belongs to the previous date, as in the resolver (Tempo:
- * 00:00-06:00 on date D carries the value of D-1).
+ * 00:00-06:00 on date D carries the value of D-1). A tariff day starts once,
+ * also on a date whose clock repeats that time (§8.7).
  * @throws RangeError when `instant` is not an ISO 8601 instant or
  * `dayStartsAt` is not a local time.
  */
 export function tariffDayAt(instant: string, timeZone: string, dayStartsAt: LocalTime): LocalDate {
   const local = Temporal.Instant.from(instant).toZonedDateTimeISO(timeZone);
   const date = local.toPlainDate();
-  return Temporal.PlainTime.compare(local.toPlainTime(), Temporal.PlainTime.from(dayStartsAt)) >= 0
+  const { hour, minute } = Temporal.PlainTime.from(dayStartsAt);
+  const start = firstInstantAt(date, hour * 60 + minute, timeZone);
+  return Temporal.Instant.compare(local.toInstant(), start) >= 0
     ? date.toString()
     : date.subtract({ days: 1 }).toString();
 }
