@@ -1673,10 +1673,16 @@ ETP-SEM-016, a **use** rule, to the versions effective during the requested
 period only, that is effective on a local date that the period covers, even in
 part, whether or not they price an interval: for this rule, a version outside the period neither prices nor
 refuses the request. A structural or **document** fault in that version still
-refuses it (Section 7.1). A validator given a
-contract and a plan but no period has no such bound, so it treats every version
-of the plan as effective, and may report a mismatch that a resolution over a given
-period would not meet.
+refuses it (Section 7.1).
+
+A validator MAY take a **usage period**, a range of tariff days like that of a
+resolution (Section 7.1). It then applies ETP-SEM-016 to the versions effective during
+it, as a resolver does, and ETP-SEM-018 and ETP-SEM-020 to the observations of its
+tariff days only. The **document** rules hold for the whole documents all the same. A validator
+MUST refuse a usage period that holds no tariff day, rather than find nothing to report. A
+validator given no period has no such bound: it treats every version of the plan as
+effective and every observation as used, and may report a fault that a resolution over a
+given period would not meet.
 
 ### 7.5 Resolved schedule
 
@@ -2503,8 +2509,8 @@ marked withdrawn.
   `parameters.subscribedPowerKva` is used with a version that has
   `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
   (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. A resolver
-  checks the versions effective during the requested period; a validator given no period
-  checks every version (Section 7.4). Reported at the contract's
+  checks the versions effective during the requested period, and a validator those effective
+  during its usage period; a validator given no period checks every version (Section 7.4). Reported at the contract's
   `/parameters/subscribedPowerKva`.
 - **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
   `calendar` equal to the snapshot's `calendar`. Reported at

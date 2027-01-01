@@ -16,6 +16,7 @@ import {
 } from '../domain/pivot-common.ts';
 import { contradictoryBounds, formulaDecimals, repeatedTerms } from '../domain/price-formula.ts';
 import { COMPOSITION_RULES, compositionViolations } from '../domain/plan-composition.ts';
+import { isEffectiveOn, versionsEffectiveDuring } from '../domain/effective-versions.ts';
 import { SELECTION_RULES, selectionViolations } from '../domain/plan-selection.ts';
 import type {
   IntervalContribution,
@@ -643,35 +644,30 @@ function resolve(
     }
   }
 
+  const power = terms?.subscribedPowerKva;
+  for (const version of power === undefined ? [] : versionsEffectiveDuring(plans, period).flat()) {
+    const versionPower = version.parameters?.subscribedPowerKva;
+    if (versionPower !== undefined && !samePower(versionPower, power!)) {
+      return refuse(
+        `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ` +
+          `${power} kVA differs from ${versionPower} kVA of version ${version.id}.`,
+      );
+    }
+  }
+
   const zoned = (date: Temporal.PlainDate, minute: number): string =>
     zonedAt(date, minute, timeZone).toString();
 
   const intervals: ScheduleInterval[] = [];
   const gaps: ScheduleGap[] = [];
   const versionsUsed: TariffPlanVersion[] = [];
-  const checkedPower = new Set<TariffPlanVersion>();
 
   for (let date = from; Temporal.PlainDate.compare(date, to) <= 0; date = date.add({ days: 1 })) {
     const lower = date.equals(from) ? dayStartsAt : 0;
     const upper = date.equals(to) ? dayStartsAt : MINUTES_PER_DAY;
     if (lower >= upper) continue;
 
-    const versions = plans.map((p) => effectiveVersion(p, date));
-    for (const version of versions) {
-      const versionPower = version?.parameters?.subscribedPowerKva;
-      if (version === undefined || terms?.subscribedPowerKva === undefined) continue;
-      if (!checkedPower.has(version)) {
-        checkedPower.add(version);
-        if (versionPower !== undefined && !samePower(versionPower, terms.subscribedPowerKva)) {
-          return refuse(
-            `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ` +
-              `${terms.subscribedPowerKva} kVA differs from ` +
-              `${versionPower} kVA of version ${version.id}.`,
-          );
-        }
-      }
-    }
-
+    const versions = plans.map((p) => p.versions.find((v) => isEffectiveOn(v, date)));
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
     // Only the windows that can select a price of the resolved dimension: a cut
     // of the other direction at a skipped local time would be a gap in this one (§7.5).
@@ -1342,18 +1338,6 @@ function evaluate(
 
 function gap(reason: ScheduleGap['reason'], detail: string): Gap {
   return { kind: 'gap', reason, detail };
-}
-
-function effectiveVersion(
-  plan: TariffPlan,
-  date: Temporal.PlainDate,
-): TariffPlanVersion | undefined {
-  return plan.versions.find(
-    (v) =>
-      Temporal.PlainDate.compare(Temporal.PlainDate.from(v.effective.from), date) <= 0 &&
-      (v.effective.to === undefined ||
-        Temporal.PlainDate.compare(date, Temporal.PlainDate.from(v.effective.to)) < 0),
-  );
 }
 
 function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {

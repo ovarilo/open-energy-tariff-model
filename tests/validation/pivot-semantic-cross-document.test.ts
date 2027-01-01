@@ -3,7 +3,7 @@
 // plan (ETP-SEM-019, -020). A "use" rule fires only when both documents are
 // given; each negative case asserts the whole list of findings.
 import { describe, expect, test } from 'vite-plus/test';
-import { validatePivotSemantics } from '../../src/index.ts';
+import { resolvePlan, validatePivotSemantics } from '../../src/index.ts';
 import { consumer, contract, edited, finding, plan, snapshot } from './pivot-semantic-fixtures.ts';
 
 describe('ETP-SEM-015 CONTRACT_PLAN_MISMATCH', () => {
@@ -53,6 +53,70 @@ describe('ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH', () => {
       if (power === undefined) delete c.parameters.subscribedPowerKva;
       else c.parameters.subscribedPowerKva = power;
     });
+
+  describe('with a usage period (§7.4)', () => {
+    /** 6 kVA until the first of July, 9 kVA from then on, tariff days starting at the given time. */
+    const changing = (dayStartsAt: string) =>
+      edited(powered('6', '9'), (p) => {
+        p.versions[0]!.effective = { from: '2026-01-01', to: '2026-07-01' };
+        p.calendarReferences.forEach((reference) => (reference.dayStartsAt = dayStartsAt));
+      });
+    const period = (fromTariffDay: string, toTariffDay: string) => ({ fromTariffDay, toTariffDay });
+
+    test.each([
+      ['00:00', period('2026-06-29', '2026-06-30'), false],
+      ['00:00', period('2026-06-30', '2026-07-01'), false],
+      ['00:00', period('2026-06-30', '2026-07-02'), true],
+      ['06:00', period('2026-06-29', '2026-06-30'), false],
+      ['06:00', period('2026-06-30', '2026-07-01'), true],
+      ['06:00', period('2026-07-01', '2026-07-02'), true],
+    ])('agrees with the resolver, days starting at %s, %o', (dayStartsAt, usagePeriod, differs) => {
+      const p = changing(dayStartsAt);
+      const c = withPower('6');
+
+      expect(validatePivotSemantics({ plan: p, contract: c, usagePeriod }, consumer)).toEqual(
+        differs ? [rule] : [],
+      );
+      const { warnings } = resolvePlan({
+        plan: p,
+        contract: c,
+        observations: [],
+        period: usagePeriod,
+      });
+      expect(warnings.some((w) => w.startsWith('ETP-SEM-016'))).toBe(differs);
+    });
+
+    test('the versions of a complementary plan are bounded too', () => {
+      const own = edited(changing('00:00'), (p) => {
+        p.priceScope = ['SUPPLY'];
+        p.versions.splice(1);
+      });
+      const other = edited(changing('00:00'), (p) => {
+        p.id = 'network';
+        p.priceScope = ['DISTRIBUTION'];
+      });
+      const c = edited(withPower('6'), (edit) => (edit.complementaryPlanIds = ['network']));
+      const input = { plan: own, complementaryPlans: [other], contract: c };
+
+      expect(validatePivotSemantics(input, consumer)).toEqual([rule]);
+      expect(
+        validatePivotSemantics(
+          { ...input, usagePeriod: period('2026-06-01', '2026-06-30') },
+          consumer,
+        ),
+      ).toEqual([]);
+    });
+
+    test.each([
+      period('2026-06-30', '2026-06-30'),
+      period('2026-07-01', '2026-06-30'),
+      period('2026-02-30', '2026-06-30'),
+    ])('refuses %o, which holds no tariff day, instead of finding nothing', (usagePeriod) => {
+      expect(() => validatePivotSemantics({ plan: plan(), usagePeriod }, consumer)).toThrow(
+        RangeError,
+      );
+    });
+  });
 
   test('numerically equal powers are accepted', () => {
     expect(

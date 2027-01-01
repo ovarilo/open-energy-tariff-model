@@ -75,6 +75,11 @@
 
 ### Added
 
+- Validate documents for the days they are used: `validatePivotSemantics` takes a `usagePeriod` and then
+  checks the subscribed power against the versions effective during it only, with the rule of
+  `resolvePlan`, and ignores the conflicting or undeclared observations of other days. Without a period
+  nothing changes. Semantic conformance cases have an optional `usagePeriod` (RFC §7.4,
+  [#82](https://github.com/ovarilo/open-energy-tariff-model/issues/82)).
 - Two conformance cases for a republisher that gives quarter hours before all of their prices are
   available, `price-selection/republished-quarters-completed` and its replay. The rules do not change.
   They come with a study of the rights on day-ahead prices, which finds no source ready for a live
