@@ -1,6 +1,8 @@
 import { Decimal } from 'decimal.js';
 import type {
   Applicability,
+  ApplicationArea,
+  Criterion,
   ComponentGroup,
   DayOfWeek,
   SubscriptionPeriod,
@@ -141,6 +143,8 @@ export interface TariffCoreVersion {
   /** Remarks for `provenance.notes`: values OETM has no member for and that price nothing. */
   readonly notes: readonly string[];
   readonly applicability: Applicability | undefined;
+  /** Paths of the fields that `applicability` holds as an `OTHER` criterion only. */
+  readonly applicabilityAsText: readonly string[];
   readonly groups: readonly ComponentGroup[];
 }
 
@@ -567,7 +571,7 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     networkTariffRef,
     source,
     notes,
-    applicability: applicabilityOf(obj),
+    ...applicabilityOf(obj, path),
     groups,
   };
 }
@@ -578,31 +582,56 @@ const CUSTOMER_TYPE = new Map<unknown, CustomerType>([
 ]);
 
 /**
- * Where and to whom the version is offered (§4.9). `region` and `customer_type`
- * also stay in the notes, verbatim: a `zone` has no member, and a value this
- * function does not know gives none.
+ * Where and to whom the version is offered (§4.9). What has no member, such as
+ * a `zone`, becomes an `OTHER` criterion: left out, the version would pass for
+ * one offered to more customers than it is. `planApplicability` reports it, since
+ * a network tariff that no version uses restricts nothing.
  */
-function applicabilityOf(obj: Record<string, unknown>): Applicability | undefined {
-  const customerType = CUSTOMER_TYPE.get(obj['customer_type']);
-  const region = obj['region'];
-  const country = isRecord(region) ? region['country'] : undefined;
-  const operator = isRecord(region) ? region['network'] : undefined;
-  const applicability: Applicability = {
-    ...(typeof country === 'string' && /^[A-Z]{2}$/.test(country)
-      ? {
-          areas: [
-            {
-              country,
-              ...(typeof operator === 'string' && operator !== ''
-                ? { networkOperators: [{ name: operator }] }
-                : {}),
-            },
-          ],
-        }
-      : {}),
-    ...(customerType === undefined ? {} : { customerTypes: [customerType] }),
+function applicabilityOf(
+  obj: Record<string, unknown>,
+  path: string,
+): Pick<TariffCoreVersion, 'applicability' | 'applicabilityAsText'> {
+  const requires: Criterion[] = [];
+  const applicabilityAsText: string[] = [];
+  const keepAsText = (field: string, value: unknown) => {
+    requires.push({
+      type: 'OTHER',
+      description: `As the source states in ${field}: ${JSON.stringify(value)}`,
+    });
+    applicabilityAsText.push(`${path}/${field}`);
   };
-  return Object.keys(applicability).length === 0 ? undefined : applicability;
+  const customerType = CUSTOMER_TYPE.get(obj['customer_type']);
+  if (present(obj, 'customer_type') && customerType === undefined)
+    keepAsText('customer_type', obj['customer_type']);
+
+  let area: ApplicationArea | undefined;
+  if (present(obj, 'region')) {
+    const region = obj['region'];
+    const stated = isRecord(region)
+      ? Object.entries(region).filter(([, value]) => value !== null && value !== undefined)
+      : [];
+    const { country, network } = Object.fromEntries(stated);
+    if (typeof country === 'string' && /^[A-Z]{2}$/.test(country)) {
+      const operator = typeof network === 'string' && network !== '' ? network : undefined;
+      area = {
+        country,
+        ...(operator === undefined ? {} : { networkOperators: [{ name: operator }] }),
+      };
+      const carried = new Set(['country', ...(operator === undefined ? [] : ['network'])]);
+      if (stated.some(([key]) => !carried.has(key))) keepAsText('region', region);
+    } else if (!isRecord(region) || stated.length > 0) {
+      keepAsText('region', region);
+    }
+  }
+  const applicability: Applicability = {
+    ...(area === undefined ? {} : { areas: [area] }),
+    ...(customerType === undefined ? {} : { customerTypes: [customerType] }),
+    ...(requires.length === 0 ? {} : { requires }),
+  };
+  return {
+    applicability: Object.keys(applicability).length === 0 ? undefined : applicability,
+    applicabilityAsText,
+  };
 }
 
 /** `code` defaults to `MISSING_<KEY>`; a context field uses its ADR 0004 code. */

@@ -83,6 +83,7 @@ export type {
   EnergyMix,
   EnergySource,
   GreenDeclaration,
+  GridArea,
   SupplierEnergyMix,
   OcpiTariffSource,
   OcpiValidationOptions,

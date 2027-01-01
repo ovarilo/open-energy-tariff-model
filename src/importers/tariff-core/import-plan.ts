@@ -7,7 +7,12 @@ import {
   type LocalDate,
   type TariffPlanProvenance,
 } from '../../domain/pivot-common.ts';
-import type { ComponentGroup, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
+import type {
+  ComponentGroup,
+  Criterion,
+  TariffPlan,
+  TariffPlanVersion,
+} from '../../domain/tariff-plan.ts';
 import { fail, Findings, guarded, malformed } from './findings.ts';
 import { readVersion, type TariffCoreVersion } from './plan-version.ts';
 
@@ -159,24 +164,53 @@ export function planOf(
     timeZone: first.timeZone,
     priceBasis: first.priceBasis,
     calendarReferences: [],
-    ...sharedApplicability(read),
+    ...planApplicability(read, used, findings),
     versions,
     provenance: provenance(first.planId, history, network),
   };
 }
 
 /**
- * The applicability every version states: a plan has one for all its versions
- * (§4.9), so when they differ it has none and each one's words stay in the notes.
+ * The applicability of the plan, which has one for all its versions (§4.9).
+ * Versions that differ, or a network tariff with a restriction of its own, add
+ * an `OTHER` criterion: who may hold the plan then depends on the version.
  */
-function sharedApplicability(
+function planApplicability(
   versions: readonly TariffCoreVersion[],
+  network: Iterable<TariffCoreVersion>,
+  findings: Findings,
 ): Pick<TariffPlan, 'applicability'> {
+  const requires: Criterion[] = [];
+  const keepAsText = (path: string, description: string) => {
+    if (requires.some((criterion) => criterion.description === description)) return;
+    requires.push({ type: 'OTHER', description });
+    findings.warn('APPLICABILITY_AS_TEXT', 'DISPLAY_FIELD', path, description);
+  };
+  for (const path of versions.flatMap(({ applicabilityAsText }) => applicabilityAsText)) {
+    findings.warn(
+      'APPLICABILITY_AS_TEXT',
+      'DISPLAY_FIELD',
+      path,
+      'No member of the applicability states this restriction: it is kept as an OTHER criterion.',
+    );
+  }
   const [first, ...others] = versions.map(({ applicability }) => applicability);
-  const stated = JSON.stringify(first);
-  return first !== undefined && others.every((other) => JSON.stringify(other) === stated)
-    ? { applicability: first }
-    : {};
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const shared = others.every((other) => same(first, other));
+  if (!shared) {
+    keepAsText(
+      versions[0]!.path,
+      'The versions of the plan do not state the same region and customer_type; see ' +
+        'provenance.notes',
+    );
+  }
+  for (const { applicability, id, planId, path } of network) {
+    if (applicability === undefined || (shared && same(applicability, first))) continue;
+    keepAsText(path, `Network tariff ${id ?? planId} applies to: ${JSON.stringify(applicability)}`);
+  }
+  const stated = shared ? first : undefined;
+  if (requires.length === 0) return stated === undefined ? {} : { applicability: stated };
+  return { applicability: { ...stated, requires: [...(stated?.requires ?? []), ...requires] } };
 }
 
 function sameHeader(

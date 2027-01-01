@@ -359,7 +359,8 @@ function importOrFail(
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
 
-  const applicability = applicabilityOf(meta);
+  const { applicability, findings: textOnly } = applicabilityOf(meta);
+  warnings.push(...textOnly);
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,
@@ -1113,50 +1114,133 @@ function provenance(
 }
 
 /** Countries whose state codes upstream writes as in ISO 3166-2, without the country. */
-const STATE_CODE: ReadonlyMap<string, RegExp> = new Map([
-  ['AU', /^(?:ACT|NSW|NT|QLD|SA|TAS|VIC|WA)$/],
-  ['CA', /^(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)$/],
-  ['US', /^[A-Z]{2}$/],
+const STATE_CODES: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries({
+    AU: 'ACT NSW NT QLD SA TAS VIC WA',
+    CA: 'AB BC MB NB NL NS NT NU ON PE QC SK YT',
+    US:
+      'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH ' +
+      'NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY',
+  }).map(([country, codes]) => [country, new Set(codes.split(' '))]),
+);
+
+/** Whole postal codes, of the countries whose prefixes can be told from them. */
+const POSTAL_CODE: ReadonlyMap<string, RegExp> = new Map([
+  ['AU', /^\d{4}$/],
+  ['CA', /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d$/],
+  ['FR', /^\d{5}$/],
+  ['US', /^\d{5}$/],
 ]);
-const POSTAL_CODE = /^[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/;
+
+/** The identifiers of grid areas in `coverage`, each of one country. */
+const GRID_AREAS = [
+  { field: 'gsp', country: 'GB', scheme: 'GB-GSP', value: /^_[A-P]$/ },
+  { field: 'utilityId', country: 'US', scheme: 'US-EIA', value: /^\d+$/ },
+] as const;
 
 /**
- * Where the entry says the plan is offered (§4.9). What cannot be read as an
- * area stays in the extension only, as do all these fields verbatim: a `region`
- * that is no ISO 3166-2 code, `gsp` and `utilityId`. `regions` mixes regions
- * and networks the plan also covers, so `region` and `distributor` would then
- * be too narrow.
+ * Where the entry says the plan is offered (§4.9). A restriction that no member
+ * of an area can state becomes an `OTHER` criterion, with a finding: left out,
+ * the plan would pass for one offered in the whole country.
  */
-function applicabilityOf(meta: Record<string, unknown>): Applicability | undefined {
-  const { country, region, distributor, coverage } = meta;
-  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) return undefined;
-  const severalRegions = meta.regions !== undefined;
-  const postcodes = isRecord(coverage) ? postalCodes(coverage.postcodes) : undefined;
-  const exclude = isRecord(coverage) ? postalCodes(coverage.exclude) : undefined;
-  return {
-    areas: [
-      {
-        country,
-        ...(!severalRegions && typeof region === 'string' && STATE_CODE.get(country)?.test(region)
-          ? { subdivisions: [`${country}-${region}`] }
-          : {}),
-        ...(postcodes === undefined ? {} : { postalCodes: postcodes }),
-        ...(exclude === undefined ? {} : { excludedPostalCodes: exclude }),
-        ...(!severalRegions && typeof distributor === 'string' && distributor !== ''
-          ? { networkOperators: [{ name: distributor }] }
-          : {}),
-      },
-    ],
-  };
-}
+function applicabilityOf(meta: Record<string, unknown>): {
+  readonly applicability?: Applicability;
+  readonly findings: readonly ConversionFinding[];
+} {
+  const unmapped: { readonly field: string; readonly value: string }[] = [];
+  const keepAsText = (field: string, value: unknown) =>
+    unmapped.push({
+      field,
+      // A list may hold thousands of codes, which the extension keeps.
+      value: Array.isArray(value) ? `a list of ${value.length}` : (JSON.stringify(value) ?? ''),
+    });
+  const { country, region, regions, distributor } = meta;
+  const known = typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : undefined;
+  if (country !== undefined && known === undefined) keepAsText('country', country);
 
-/** The whole list or nothing: a part of it would state another area. */
-function postalCodes(value: unknown): readonly string[] | undefined {
-  if (!Array.isArray(value) || value.length === 0) return undefined;
-  const codes: unknown[] = Array.from(value);
-  return codes.every((code): code is string => typeof code === 'string' && POSTAL_CODE.test(code))
-    ? [...new Set(codes)]
-    : undefined;
+  const subdivisions = new Set<string>();
+  const addRegions = (field: string, value: unknown, codes: readonly unknown[]) => {
+    const states = known === undefined ? undefined : STATE_CODES.get(known);
+    if (codes.length > 0 && codes.every((c) => typeof c === 'string' && states?.has(c) === true))
+      for (const code of codes) subdivisions.add(`${known}-${String(code)}`);
+    else keepAsText(field, value);
+  };
+  if (region !== undefined) addRegions('region', region, [region]);
+  if (regions !== undefined)
+    addRegions('regions', regions, Array.isArray(regions) ? Array.from(regions as unknown[]) : []);
+  // A list of regions may name networks: without it, the others are too narrow.
+  if (unmapped.some(({ field }) => field === 'regions')) {
+    if (subdivisions.size > 0) keepAsText('region', region);
+    subdivisions.clear();
+  }
+
+  let operator: string | undefined;
+  if (distributor !== undefined) {
+    // One network cannot stand for a plan that spans several regions.
+    if (known !== undefined && regions === undefined && typeof distributor === 'string')
+      operator = distributor === '' ? undefined : distributor;
+    if (operator === undefined) keepAsText('distributor', distributor);
+  }
+
+  const coverage = isRecord(meta.coverage) ? meta.coverage : {};
+  if (meta.coverage !== undefined && !isRecord(meta.coverage))
+    keepAsText('coverage', meta.coverage);
+  const codesOf = (field: 'postcodes' | 'exclude') => {
+    const value = coverage[field];
+    if (value === undefined) return {};
+    const pattern = known === undefined ? undefined : POSTAL_CODE.get(known);
+    const codes: unknown[] = Array.isArray(value) ? Array.from(value) : [];
+    if (codes.length === 0 || !codes.every((c) => typeof c === 'string' && pattern?.test(c))) {
+      keepAsText(`coverage/${field}`, value);
+      return {};
+    }
+    const member = field === 'postcodes' ? 'postalCodes' : 'excludedPostalCodes';
+    return { [member]: [...new Set(codes as string[])] };
+  };
+  const postalCodes = { ...codesOf('postcodes'), ...codesOf('exclude') };
+  const gridAreas = GRID_AREAS.flatMap(({ field, country: of, scheme, value: pattern }) => {
+    const value = coverage[field];
+    if (value === undefined) return [];
+    if (known === of && typeof value === 'string' && pattern.test(value))
+      return [{ scheme, value }];
+    keepAsText(`coverage/${field}`, value);
+    return [];
+  });
+
+  const applicability: Applicability = {
+    ...(known === undefined
+      ? {}
+      : {
+          areas: [
+            {
+              country: known,
+              ...(subdivisions.size === 0 ? {} : { subdivisions: [...subdivisions] }),
+              ...postalCodes,
+              ...(gridAreas.length === 0 ? {} : { gridAreas }),
+              ...(operator === undefined ? {} : { networkOperators: [{ name: operator }] }),
+            },
+          ],
+        }),
+    ...(unmapped.length === 0
+      ? {}
+      : {
+          requires: unmapped.map(({ field, value }) => ({
+            type: 'OTHER' as const,
+            description:
+              `${field === 'coverage/exclude' ? 'Outside' : 'In'} the area that the entry states ` +
+              `as meta/${field}: ${value}`,
+          })),
+        }),
+  };
+  return {
+    ...(Object.keys(applicability).length === 0 ? {} : { applicability }),
+    findings: unmapped.map(({ field }) => ({
+      code: 'APPLICABILITY_AS_TEXT',
+      category: 'DISPLAY_FIELD',
+      path: `/meta/${field}`,
+      detail: 'No member of an area states this restriction: it is kept as an OTHER criterion.',
+    })),
+  };
 }
 
 /** The entry's fields the pivot has no member for, verbatim. */

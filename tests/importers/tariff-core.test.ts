@@ -369,18 +369,26 @@ describe('importTariffCorePlan: applicability (§4.9)', () => {
     });
   });
 
-  test.each([
-    ['nothing stated', {}],
-    ['an unknown customer type', { customer_type: 'farm' }],
-    ['a region without a country', { region: { network: 'ergon' } }],
-  ])('%s: none, and the words stay in the notes', (_, change) => {
-    expect(applicabilityOf(change)).toBeUndefined();
+  test('has none when nothing is stated', () => {
+    expect(applicabilityOf({})).toBeUndefined();
   });
 
-  test('is that of the plan only when every version states it', () => {
+  test.each([
+    ['an unknown customer type', { customer_type: 'farm' }, undefined],
+    ['a region without a country', { region: { network: 'ergon' } }, undefined],
+    ['a zone', { region: { country: 'AU', zone: 'east' } }, [{ country: 'AU' }]],
+  ])('keeps %s as a criterion no program can decide', (_, change, areas) => {
+    const applicability = applicabilityOf(change);
+    expect(applicability?.areas).toEqual(areas);
+    expect(applicability?.requires?.map((c) => c.type)).toEqual(['OTHER']);
+  });
+
+  test('versions that differ leave the plan undecidable, never open to everyone', () => {
     const residential = { customer_type: 'residential' };
     expect(applicabilityOf(residential, residential)).toEqual({ customerTypes: ['RESIDENTIAL'] });
-    expect(applicabilityOf(residential, { customer_type: 'business' })).toBeUndefined();
+    const differing = applicabilityOf(residential, { customer_type: 'business' });
+    expect(differing?.customerTypes).toBeUndefined();
+    expect(differing?.requires?.map((c) => c.type)).toEqual(['OTHER']);
   });
 });
 
@@ -644,9 +652,12 @@ describe('importTariffCorePlan: network tariffs', () => {
     ]);
     expect(codes(result)).toEqual([
       'NETWORK_TARIFF_ADDED:ASSUMPTION:/network_tariff_ref',
+      // The network tariff restricts the plan to its own region (§4.9).
+      'APPLICABILITY_AS_TEXT:DISPLAY_FIELD:/networkTariffs/0',
       'OTHER:MISSING_DATA:/network_tariff_ref',
       'OTHER:MISSING_DATA:/network_tariff_ref',
     ]);
+    expect(plan.applicability?.requires?.map((c) => c.type)).toEqual(['OTHER']);
     const schedule = resolve(plan, '2026-08-03', '2026-08-04');
     expect(schedule.gaps).toEqual([]);
     expect(priceAt(schedule, '2026-08-03', '17:00')).toBe('0.20');

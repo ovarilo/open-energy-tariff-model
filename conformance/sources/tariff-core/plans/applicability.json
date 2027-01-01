@@ -17,7 +17,13 @@
         ]
       }
     ],
-    "customerTypes": ["BUSINESS"]
+    "customerTypes": ["BUSINESS"],
+    "requires": [
+      {
+        "type": "OTHER",
+        "description": "As the source states in region: {\"country\":\"AU\",\"network\":\"synthetic\",\"zone\":\"east\"}"
+      }
+    ]
   },
   "versions": [
     {

@@ -167,7 +167,9 @@
       },
       "expect": {
         "status": "LOSSLESS",
-        "findings": [],
+        "findings": [
+          { "code": "APPLICABILITY_AS_TEXT", "category": "DISPLAY_FIELD", "path": "/region" }
+        ],
         "output": "plans/applicability.json"
       }
     }

@@ -28,10 +28,12 @@
 - Say where, when and to whom a plan is offered: `applicability` takes areas (country, ISO 3166-2
   subdivisions, postal codes, grid areas, network operators), customer types, the dates on which a
   contract can be subscribed, and criteria the customer meets or not, such as an electric vehicle.
-  It never changes a price, and an absent member means "not stated" (ETP-SEM-051, ETP-SEM-052, RFC
-  §4.9). The open-energy-tariffs, tariff-core and Boncourant importers fill it with what their source
-  states, and the OCPI export reports it. A consumer of an earlier revision refuses a plan that uses
-  it ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+  It never changes a price, an absent member means "not stated", and a restriction that no member
+  holds is an `OTHER` criterion, so that the plan does not pass for open to everyone (ETP-SEM-051,
+  ETP-SEM-052, RFC §4.9). The open-energy-tariffs, tariff-core and Boncourant importers fill it with
+  what their source states, the BO4E importers as text only, and the OCPI export reports it. A
+  consumer of an earlier revision refuses a plan that uses it
+  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is

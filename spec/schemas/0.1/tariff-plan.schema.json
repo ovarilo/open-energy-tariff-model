@@ -165,7 +165,7 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "$ref": "common.schema.json#/$defs/organizationIdentifier"
+            "$ref": "#/$defs/gridArea"
           }
         },
         "networkOperators": {
@@ -194,6 +194,24 @@
         }
       },
       "required": ["country"],
+      "additionalProperties": false
+    },
+    "gridArea": {
+      "description": "A grid area or a service territory, in the scheme that names it.",
+      "type": "object",
+      "properties": {
+        "scheme": {
+          "description": "What issued the code, such as EIC or GB-GSP.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$"
+        },
+        "value": {
+          "description": "The code as the scheme writes it, without spaces.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        }
+      },
+      "required": ["scheme", "value"],
       "additionalProperties": false
     },
     "postalCodes": {

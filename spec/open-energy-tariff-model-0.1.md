@@ -583,13 +583,22 @@ member it has:
 | --------------------- | ---- | ----------------------------------------------------------------------- |
 | `country`             | yes  | Country of the delivery point.                                          |
 | `subdivisions`        | no   | ISO 3166-2 codes of that country (ETP-SEM-052).                         |
-| `postalCodes`         | no   | Whole postal codes, in capitals; a prefix is not one.                   |
+| `postalCodes`         | no   | Whole postal codes, in capitals, as the country writes them.            |
 | `excludedPostalCodes` | no   | Postal codes where the plan is not offered.                             |
-| `gridAreas`           | no   | Grid areas, as `{ scheme, value }` pairs, such as an `EIC` code.        |
+| `gridAreas`           | no   | Grid areas or service territories, as `{ scheme, value }` pairs.        |
 | `networkOperators`    | no   | Operators of the local network: `{ name, identifiers? }` (Section 4.1). |
 
 The delivery point matches one value of each list present, and none of
 `excludedPostalCodes`.
+
+A prefix is not a postal code: `K1A`, the first half of a Canadian code, stands
+for many codes such as `K1A 0B1`. The schema cannot tell them apart, so a
+producer MUST check the codes against the format of the country.
+
+The `scheme` of a grid area says what issued its code, and `value` is the code
+as the scheme writes it: `EIC`, `GB-GSP` for a group of grid supply points of
+Great Britain (`_B`), `US-EIA` for the territory of a utility of the United
+States.
 
 `subscriptionPeriod` is half-open and holds at least one date (ETP-SEM-051). It
 is not the effective range of a version, which says when prices apply: a plan
@@ -622,7 +631,14 @@ or the identifier of an offer. What was observed is not what is offered: prices
 read for one network or one postal code do not show that the plan is limited to
 it, nor that it is open elsewhere, so they belong to `provenance.notes`.
 
-A consumer that selects plans SHOULD tell apart a plan that matches, one that
+A restriction that the source states and that no other member can hold, such as
+a region known only by its name or a list of postal code prefixes, MUST NOT be
+left out: the plan would pass for one open to more customers than it is. The
+producer writes it as an `OTHER` criterion of `requires`, or of `excludes`, and a
+converter also reports it with a finding. A program cannot decide an `OTHER`
+criterion, so no such plan matches by itself.
+
+A consumer that selects plans MUST tell apart a plan that matches, one that
 does not, and one it cannot decide because it does not know whether a member
 holds. It MUST NOT present the last as open to the customer.
 

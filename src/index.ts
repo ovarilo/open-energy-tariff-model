@@ -101,6 +101,7 @@ export {
   type EnergyPriceComponent,
   type EnergySource,
   type GreenDeclaration,
+  type GridArea,
   type NetworkOperator,
   type OrganizationIdentifier,
   type PriceComponent,

@@ -291,6 +291,10 @@ export function importMakoProduct(
         ],
       },
       options,
+      [
+        { path: '', record: product },
+        { path: '/data', record: data },
+      ],
     );
     return findings.result(plan);
   });

@@ -182,8 +182,15 @@ export interface ApplicationArea {
   /** Whole postal codes, never prefixes. */
   readonly postalCodes?: readonly string[];
   readonly excludedPostalCodes?: readonly string[];
-  readonly gridAreas?: readonly OrganizationIdentifier[];
+  readonly gridAreas?: readonly GridArea[];
   readonly networkOperators?: readonly NetworkOperator[];
+}
+
+/** A grid area or a service territory, such as `{ scheme: 'GB-GSP', value: '_B' }` (§4.9). */
+export interface GridArea {
+  readonly scheme: string;
+  /** As the scheme writes it, without spaces. */
+  readonly value: string;
 }
 
 export interface NetworkOperator {
@@ -194,7 +201,8 @@ export interface NetworkOperator {
 /**
  * Who may hold the plan, as the supplier states it (§4.9): a customer meets
  * every member present. An absent member is a restriction not stated, which
- * does not mean that there is none.
+ * does not mean that there is none; one that no member can hold is an `OTHER`
+ * criterion, which a program cannot decide.
  */
 export interface Applicability {
   /** The delivery point is in one of them. */

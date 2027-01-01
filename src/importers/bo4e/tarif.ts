@@ -622,8 +622,8 @@ export function importBo4eTarif(
         'PRICING_RESTRICTION',
         'UNSUPPORTED_FEATURE',
         '/regionspreise/0/regionszeitscheiben',
-        'The price holds in named regions only, which the importer does not map to the ' +
-          'applicability of the plan.',
+        'The price holds in named regions only, which the plan states as text only, not ' +
+          'as areas.',
       );
     }
     reportUnread(
@@ -666,6 +666,10 @@ export function importBo4eTarif(
         ],
       },
       options,
+      [
+        { path: '', record: tarif },
+        { path: '/regionspreise/0', record: region },
+      ],
     );
     return findings.result(plan);
   });

@@ -7,6 +7,7 @@ import {
 import { contextFromCaller } from '../../domain/stated-context.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import type {
+  Applicability,
   TariffPlan,
   TariffPlanProvider,
   TariffPlanVersion,
@@ -118,6 +119,7 @@ export function buildPlan(
   versions: readonly TariffPlanVersion[],
   provenance: Omit<TariffPlanProvenance, 'licence' | 'uri' | 'retrievedAt'>,
   options: Bo4eImportOptions,
+  eligibility: readonly StatedFields[],
 ): TariffPlan {
   const violation = provenanceOptionViolation(options);
   if (violation !== undefined) fail([violation.code, violation.category], violation.detail);
@@ -132,6 +134,7 @@ export function buildPlan(
     timeZone: context.timeZone,
     priceBasis: context.priceBasis,
     calendarReferences: [],
+    ...applicabilityAsText(eligibility),
     versions: sorted,
     provenance: {
       ...provenance,
@@ -140,4 +143,34 @@ export function buildPlan(
       licence: options.licence ?? LICENCE_NOT_STATED,
     },
   };
+}
+
+/** An object of the source that may restrict who holds the offer, and where it is. */
+export interface StatedFields {
+  readonly path: string;
+  readonly record: Record<string, unknown>;
+}
+
+const ELIGIBILITY_FIELDS = [
+  'kundentyp',
+  'kundentypen',
+  'tarifeinschraenkung',
+  'regionszeitscheiben',
+] as const;
+
+/**
+ * The restrictions on customers and regions, which the importer reports but does
+ * not map: as `OTHER` criteria, so that the plan does not pass for one open to
+ * everyone (§4.9).
+ */
+function applicabilityAsText(objects: readonly StatedFields[]): {
+  readonly applicability?: Applicability;
+} {
+  const requires = objects.flatMap(({ path, record }) =>
+    ELIGIBILITY_FIELDS.filter((field) => isSet(record[field])).map((field) => ({
+      type: 'OTHER' as const,
+      description: `As the source states in ${pointer(path, field)}, which is not mapped`,
+    })),
+  );
+  return requires.length === 0 ? {} : { applicability: { requires } };
 }

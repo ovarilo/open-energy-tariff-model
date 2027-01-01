@@ -300,6 +300,10 @@ describe('importBo4eTarifpreisblatt (standard BO4E v202607)', () => {
       'UNSUPPORTED_FEATURE POWER_BASED_CHARGE',
       'UNMAPPED_FIELD PRICING_RESTRICTION',
     ]);
+    // §4.9: the plan must not pass for one open to every customer.
+    expect(planOf(result).applicability?.requires).toEqual([
+      { type: 'OTHER', description: 'As the source states in /kundentypen, which is not mapped' },
+    ]);
   });
 
   test('refuses a position without its unit', () => {
