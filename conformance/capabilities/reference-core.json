@@ -116,7 +116,9 @@
         "resolution/contract-age-without-commencement",
         "resolution/contract-age-standing-first-match",
         "resolution/refused-empty-contract-age",
-        "resolution/contract-age-indexed-discount"
+        "resolution/contract-age-indexed-discount",
+        "schema/invalid/contract-age-too-long",
+        "resolution/contract-age-longest"
       ]
     },
     "contract-dates": {
@@ -152,7 +154,11 @@
         "schema/valid/contract-options",
         "schema/invalid/contract-without-option",
         "schema/invalid/tariff-plan-contract-option-without-value",
-        "schema/invalid/tariff-plan-contract-option-repeated-value"
+        "schema/invalid/tariff-plan-contract-option-repeated-value",
+        "resolution/refused-contract-option-declared-twice",
+        "resolution/composed-independent-options",
+        "resolution/composed-shared-option",
+        "resolution/refused-composed-option-collision"
       ]
     },
     "contract-revisions": {
@@ -397,7 +403,9 @@
         "schema/valid/contract-seasonal-and-named-windows",
         "schema/invalid/contract-without-named-band",
         "schema/invalid/contract-named-band-without-window",
-        "schema/invalid/tariff-plan-empty-contract-time-bands"
+        "schema/invalid/tariff-plan-empty-contract-time-bands",
+        "resolution/refused-time-band-declared-twice",
+        "resolution/composed-shared-time-band"
       ]
     },
     "negative-price": {

@@ -124,4 +124,23 @@ describe('the windows of a contract', () => {
       ['12:00', '24:00', '0.30'],
     ]);
   });
+
+  test('are not needed on a date whose prices do not read them', () => {
+    const winterPeak = plan(
+      [
+        element('peak', '0.40', { namedTimeBand: 'peak', yearlyPeriods: [WINTER] }),
+        element('rest', '0.20'),
+      ],
+      ['peak'],
+    );
+    const timeBands = { peak: [window('18:00', '20:00', WINTER)] };
+    const summer = resolve(winterPeak, { timeBands });
+    expect(summer.data?.gaps).toEqual([]);
+    expect(prices(summer)).toEqual([['00:00', '24:00', '0.20']]);
+    expect(prices(resolve(winterPeak, { timeBands }, '2026-01-15'))).toEqual([
+      ['00:00', '18:00', '0.20'],
+      ['18:00', '20:00', '0.40'],
+      ['20:00', '24:00', '0.20'],
+    ]);
+  });
 });

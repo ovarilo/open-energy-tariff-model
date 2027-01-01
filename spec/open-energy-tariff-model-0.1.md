@@ -505,8 +505,9 @@ a `FIRST_MATCH` group: the weekend, then one element per weekday offered, each w
 
 `contractAge` prices a term that runs from the start of each customer's contract,
 such as a price fixed for two years or an increase after the first one. `from`
-and `to` are ages: `P` followed by a positive whole number of years (`P2Y`) or of
-months (`P18M`), `P1Y` and `P12M` being the same age. The range is half-open;
+and `to` are ages: `P` followed by a whole number of years (`P2Y`) or of
+months (`P18M`), from 1 to 9999, `P1Y` and `P12M` being the same age. The limit makes every
+anniversary a date that implementations can compute; a term without an end is written without `to`. The range is half-open;
 without `from` it starts at the commencement of the contract (Section 5.1), and
 without `to` it does not end. `to` MUST be a greater age than `from`
 (ETP-SEM-092).
@@ -1145,6 +1146,13 @@ the windows of each band that `namedTimeBand` reads. The windows of a band hold 
 every plan of the contract that declares its `id`; a band that no plan declares is
 not read.
 
+The plans of a contract therefore share the ids of their bands (Section 7.6): a supply
+plan and a network plan that declare the same `id` read the same hours, which is how
+a supplier prices the peak hours of the network. A band that has nothing to do with
+those of other plans needs an `id` that they would not use, such as one that begins
+with the name of its author. Nothing in the documents can show that two plans meant
+different hours by one `id`.
+
 What a contract does not state is unknown, never empty:
 
 - an absent `offPeakWindows`, or a band absent from `timeBands`, means that the
@@ -1171,9 +1179,16 @@ Hours that change on a given date, once, are not a season but a revision
 
 `options` states the choice for the `contractOptions` of the plans (Section 4.6), and
 holds for every plan of the contract that declares the option. The choice MUST be one
-of the `values` that such a plan declares (ETP-SEM-097); an option that no plan declares
-is not read. A change of choice is a revision (Section 5.1), from the date or the
+of the `values` that each of these plans declares (ETP-SEM-097); an option that no plan
+declares is not read. A change of choice is a revision (Section 5.1), from the date or the
 instant at which it takes effect, not that of the request.
+
+The plans of a contract share the ids of their options, as those of their bands
+(Section 5.2): one `id` is one choice, made once for all of them, such as the formula
+that a supplier and a network operator both price. An option that has nothing to do
+with those of other plans needs an `id` that they would not use, such as one that
+begins with the name of its author. Two plans that declare one `id` may offer different
+`values`: a choice that only one of them knows is refused, never ignored by the other.
 
 A choice that the contract leaves out is unknown. A plan MUST NOT be read as if it had a
 default: one that the offer grants to a customer who chooses nothing is a choice like
