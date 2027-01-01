@@ -18,9 +18,9 @@
     "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/schema/v1/tariff.schema.json#L83 (\"Omit = always\"); packages/sdk-js/index.mjs#L36 (sentinel '0000-01-01'). 10,283 of 10,951 entries have no validFrom.",
     "minimalExample": "fixtures/sources/open-energy-tariffs/upstream/ca-on-ontario-oeb-rpp-time-of-use-winter.json",
     "expectedSemantics": "The rates apply on every date until the entry changes.",
-    "currentOetm": "effective.from is required (RFC §4.3). The importer writes the sentinel 0001-01-01 with an ASSUMPTION finding VALID_FROM_NOT_STATED; the plan validates and resolves.",
-    "proposedSpecChange": "Either allow an open start (effective.from optional, meaning unbounded in the past) or name a normative sentinel so that consumers do not each invent one.",
-    "impact": "None on gladys or ocpi (both always have a start). The OCPI exporter projects a bounded resolved schedule (exportOcpiTariff221 takes a ResolvedSchedule), so the sentinel does not reach start_date there; a consumer that reads effective.from directly sees a version that predates any realistic session and cannot tell it from a real date.",
+    "currentOetm": "effective.from may be absent, which means that the prices have no start (RFC §8.1, ADR 0012); the importer leaves it out, without a finding.",
+    "proposedSpecChange": null,
+    "impact": "None left: 94 % of entries have no start and import without an assumption about it.",
     "severity": "major"
   },
   {

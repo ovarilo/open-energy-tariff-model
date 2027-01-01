@@ -1,7 +1,8 @@
 import type { Contract } from '../../domain/contract.ts';
 import type { ConversionResult } from '../../domain/conversion.ts';
+import { effectiveBoundAt, epochRange, isEmpty } from '../../domain/effective-range.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
-import { SPEC_VERSION, type LocalDate } from '../../domain/pivot-common.ts';
+import { SPEC_VERSION, type EffectiveBound } from '../../domain/pivot-common.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import { fail, Findings, guarded, malformed } from './findings.ts';
 import { planOf, type TariffCorePlanImportOptions } from './import-plan.ts';
@@ -12,25 +13,21 @@ import { isRecord } from './plan-version.ts';
  * one household is on, as segments `[from, to)` that each embed a frozen copy
  * of a plan version.
  *
- * OETM 0.1 has no contract segments (§5): a contract names one plan by id.
- * Each segment therefore becomes its own pair, the frozen plan version as a
- * one-version plan and a contract that names it, with the segment's dates
- * beside them. The segment dates are not written into the plan, which stays
- * the offer as published (§4.1); a caller prices a segment's plan over the
- * segment's dates only.
+ * The segments do not become revisions of one contract (§5.1), since a revision
+ * keeps its plans and each segment freezes a plan of its own. Each becomes its
+ * own pair: the frozen plan version as a one-version plan, and a contract that
+ * names it and is `effective` from the segment's start to its end. Nothing
+ * upstream is counted from that start, so no `commencement` is stated.
  *
  * The output is private (§5): never publish it, nor the plans built from a
  * `user:` plan.
  */
 
 export interface TariffCoreContractSegment {
-  /** First local date of the segment. */
-  readonly from: LocalDate;
-  /** First local date after it; absent when open-ended. */
-  readonly to?: LocalDate;
   /** The upstream `catalogue_ref`: the catalogue version the segment froze, if any. */
   readonly catalogueRef?: string;
   readonly plan: TariffPlan;
+  /** `effective` holds the bounds of the segment. */
   readonly contract: Contract;
 }
 
@@ -43,8 +40,7 @@ const SEGMENT_KEYS = new Set(['from', 'to', 'plan', 'overrides', 'catalogue_ref'
 
 /**
  * Imports a tariff-core contract. Never throws: input the importer cannot
- * represent gives an `UNSUPPORTED` result. Always `PARTIAL` at best, since
- * the segments themselves are not an OETM concept.
+ * represent gives an `UNSUPPORTED` result.
  */
 export function importTariffCoreContract(
   input: unknown,
@@ -92,26 +88,20 @@ export function importTariffCoreContract(
       fail('NO_SEGMENT', 'MISSING_DATA', '/segments', 'The contract has no segment.');
     }
     const segments = raw.map((value, index) => segment(value, index, options, findings));
-    segments.forEach((s, index) => {
-      const next = segments[index + 1];
+    segments.forEach(({ plan, contract }, index) => {
+      const next = segments[index + 1]?.contract.effective;
       if (next === undefined) return;
-      if (s.to === undefined || Temporal.PlainDate.compare(s.to, next.from) > 0) {
+      const own = contract.effective!;
+      if (epochRange(own, plan.timeZone).end > epochRange(next, plan.timeZone).start) {
         fail(
           'OVERLAPPING_SEGMENTS',
           'UNSUPPORTED_FEATURE',
           jsonPointer('segments', index, 'to'),
-          `Segment ${index} (from ${s.from}, to ${s.to ?? 'open'}) overlaps segment ${index + 1} ` +
-            `from ${next.from}; upstream active_segment would keep the first match.`,
+          `Segment ${index} (from ${own.from}, to ${own.to ?? 'open'}) overlaps segment ` +
+            `${index + 1} from ${next.from}; upstream active_segment would keep the first match.`,
         );
       }
     });
-    findings.drop(
-      'EFFECTIVE_DATES',
-      'UNSUPPORTED_FEATURE',
-      '/segments',
-      `The ${segments.length} contract segment(s) are returned beside the OETM documents: an OETM ` +
-        '0.1 contract names one plan and carries no dated segments (§5, open question #21).',
-    );
     return findings.result({ segments });
   });
 }
@@ -133,7 +123,9 @@ function segment(
     value['to'] === undefined || value['to'] === null
       ? undefined
       : boundary(value['to'], `${path}/to`, plan.timeZone);
-  if (to !== undefined && Temporal.PlainDate.compare(from, to) >= 0) {
+  const effective = to === undefined ? { from } : { from, to };
+  const held = epochRange(effective, plan.timeZone);
+  if (isEmpty(held)) {
     malformed(path, `Segment ${index} starts on ${from}, not before its end ${to}.`);
   }
   const overrides = value['overrides'] ?? [];
@@ -151,13 +143,8 @@ function segment(
   if (catalogueRef !== undefined && catalogueRef !== null && typeof catalogueRef !== 'string') {
     malformed(`${path}/catalogue_ref`, 'catalogue_ref is not a string.');
   }
-  const version = plan.versions[0]!;
-  const outside =
-    (version.effective.from !== undefined &&
-      Temporal.PlainDate.compare(from, version.effective.from) < 0) ||
-    (plan.versions.at(-1)!.effective.to !== undefined &&
-      (to === undefined ||
-        Temporal.PlainDate.compare(to, plan.versions.at(-1)!.effective.to!) > 0));
+  const versions = plan.versions.map((version) => epochRange(version.effective, plan.timeZone));
+  const outside = held.start < versions[0]!.start || held.end > versions.at(-1)!.end;
   if (outside) {
     findings.warn(
       'SEGMENT_OUTSIDE_PLAN_VERSION',
@@ -169,16 +156,14 @@ function segment(
     );
   }
   return {
-    from,
-    ...(to === undefined ? {} : { to }),
     ...(typeof catalogueRef === 'string' ? { catalogueRef } : {}),
     plan,
-    contract: { specVersion: SPEC_VERSION, tariffPlanId: plan.id, parameters: {} },
+    contract: { specVersion: SPEC_VERSION, tariffPlanId: plan.id, effective, parameters: {} },
   };
 }
 
-/** A segment bound: a local date, or an aware date-time at local midnight in the plan's zone. */
-function boundary(value: unknown, path: string, timeZone: string): LocalDate {
+/** A segment bound: a local date, or a date-time with an offset, which may cut a day. */
+function boundary(value: unknown, path: string, timeZone: string): EffectiveBound {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     try {
       return Temporal.PlainDate.from(value, { overflow: 'reject' }).toString();
@@ -186,21 +171,21 @@ function boundary(value: unknown, path: string, timeZone: string): LocalDate {
       malformed(path, `${value} is not a calendar date.`);
     }
   }
-  let local: Temporal.PlainDateTime;
+  let instant: Temporal.Instant;
   try {
     if (typeof value !== 'string') throw new TypeError('not a string');
-    local = Temporal.Instant.from(value).toZonedDateTimeISO(timeZone).toPlainDateTime();
+    instant = Temporal.Instant.from(value);
   } catch {
     malformed(path, `${JSON.stringify(value)} is neither a date nor a date-time with an offset.`);
   }
-  if (!local.toPlainTime().equals(Temporal.PlainTime.from('00:00'))) {
+  const bound = effectiveBoundAt(instant, timeZone);
+  if (bound === undefined) {
     fail(
-      'SEGMENT_BOUNDARY_NOT_A_DATE',
+      'SEGMENT_BOUND_NOT_ON_A_MINUTE',
       'UNSUPPORTED_FEATURE',
       path,
-      `Segment bound ${value} is ${local.toString()} in ${timeZone}, not a local midnight: OETM ` +
-        'effective ranges are local dates.',
+      `Segment bound ${String(value)} is not on a minute, and an OETM effective bound has no seconds.`,
     );
   }
-  return local.toPlainDate().toString();
+  return bound;
 }

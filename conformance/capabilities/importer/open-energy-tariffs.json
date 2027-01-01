@@ -64,6 +64,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou", "conversion/licence-not-open"]
     },
+    "open-effective-start": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/always"]
+    },
     "optional-extensions": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]

@@ -1230,9 +1230,9 @@
       "id": "round-trip/semantic/partial-day-validity",
       "kind": "round-trip",
       "category": "round-trip",
-      "features": ["effective-dates", "schedule-gaps"],
+      "features": ["effective-instants", "schedule-gaps"],
       "specSections": ["4.3", "7.5"],
-      "description": "The validity ends at noon on the second day: that day is left without a version, a gap the export refuses.",
+      "description": "The validity ends at noon on the second day: the afternoon has no version, a gap the export refuses.",
       "via": "semantic",
       "input": {
         "document": "round-trip/tariffs/partial-day-validity.json",
@@ -1256,11 +1256,6 @@
         "status": "UNSUPPORTED",
         "findings": [
           {
-            "code": "EFFECTIVE_DATES",
-            "category": "PRECISION_LOSS",
-            "path": "/end_date_time"
-          },
-          {
             "code": "SCHEDULE_GAP",
             "category": "MISSING_DATA",
             "path": "/gaps/0"
@@ -1277,9 +1272,9 @@
       "id": "round-trip/semantic/open-start",
       "kind": "round-trip",
       "category": "round-trip",
-      "features": ["effective-dates"],
+      "features": ["open-effective-start"],
       "specSections": ["4.3"],
-      "description": "Without start_date_time the pivot has no open lower bound (#94): the version starts on 1970-01-01, a loss reported at import.",
+      "description": "Without start_date_time the version has no start, and prices the resolved day without a loss.",
       "via": "semantic",
       "input": {
         "document": "round-trip/tariffs/open-start.json",
@@ -1300,12 +1295,8 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "OPEN_START_DATE",
-            "category": "UNSUPPORTED_FEATURE"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION"

@@ -269,8 +269,8 @@ export interface Effective {
 /**
  * Reads a BO4E `Zeitraum` as a half-open effective range. Both `startdatum`
  * and `enddatum` are inclusive (`com/Zeitraum.json`), so `to` is the day after
- * `enddatum`. A range bounded by times of day or by a duration has no 0.1
- * equivalent: versions take effect at local midnight (§4.3).
+ * `enddatum`. A range bounded by times of day or by a duration is refused:
+ * this importer does not read them.
  */
 export function effectiveOf(zeitraum: unknown, path: string, findings: Findings): Effective {
   const range = recordAt(zeitraum, path);
@@ -278,8 +278,8 @@ export function effectiveOf(zeitraum: unknown, path: string, findings: Findings)
     if (isSet(range[field])) {
       fail(
         ['VALIDITY_NOT_DATE_BOUNDED', 'UNSUPPORTED_FEATURE'],
-        `${path}/${field} bounds the validity by a time of day or a duration; a 0.1 version ` +
-          'takes effect over whole local dates.',
+        `${path}/${field} bounds the validity by a time of day or a duration, which this ` +
+          'importer does not read.',
         `${path}/${field}`,
       );
     }

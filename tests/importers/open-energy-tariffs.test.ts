@@ -181,10 +181,10 @@ describe('a CC0 Canadian time-of-use entry (upstream file, CAD)', () => {
 
   test('assumes the version applies since always, as upstream reads a missing validFrom', () => {
     expect(version(plan)).toMatchObject({
-      id: 'ca-on-ontario-oeb-rpp-time-of-use-winter@0001-01-01',
-      effective: { from: '0001-01-01' },
+      id: 'ca-on-ontario-oeb-rpp-time-of-use-winter@open',
+      effective: {},
     });
-    expect(codes(result)).toContain('ASSUMPTION:VALID_FROM_NOT_STATED');
+    expect(codes(result).filter((code) => code.includes('VALID_FROM'))).toEqual([]);
     expect(codes(result)).toContain('ASSUMPTION:PRICE_BASIS_FROM_CALLER');
   });
 
@@ -253,7 +253,6 @@ describe('a CC-BY-4.0 Danish network tariff (synthetic, mirrors the Cerius entry
     expect(plan.provenance.attribution).toContain('Synthetic Net');
     expect(plan.provenance.attribution).toContain('https://example.org/synthetic-net/nettarif-c');
     expect(codes(result)).toContain('LICENSING:ATTRIBUTION_REQUIRED');
-    expect(codes(result)).not.toContain('ASSUMPTION:VALID_FROM_NOT_STATED');
     const report = checked(danish(), result);
     expect(report.source).toEqual({
       format: OPEN_ENERGY_TARIFFS_V1_FORMAT,

@@ -78,9 +78,9 @@
     "evidence": "https://github.com/EnergieID/energy-cost/blob/860a497b3e92f9c34a4673ee05df4734e2feadeb/src/energy_cost/versioning.py#L17-L21; tests/test_tariff.py#L56-L79",
     "minimalExample": "[{\"start\": \"2025-01-01T00:00:00\", …}, {\"start\": \"2025-01-01T00:30:00\", …}]",
     "expectedSemantics": "A version applies from any instant (upstream's own test switches at 00:30); a start with a fixed offset such as +01:00 is an instant, local midnight only in the matching season.",
-    "currentOetm": "effective.from is a local date (Section 8.1). The importer refuses a start that is not local midnight in the plan's zone (VERSION_START_NOT_LOCAL_MIDNIGHT), e.g. 2026-07-01T00:00:00+01:00 in Europe/Brussels.",
+    "currentOetm": "effective.from may be an instant (RFC §3.3, ADR 0012), and the importer keeps a start within a day; it refuses one with seconds (BOUND_NOT_ON_A_MINUTE).",
     "proposedSpecChange": null,
-    "impact": "Minor: real Belgian data starts on 1 January or 1 November at +01:00, which is local midnight. Same question as #21 for sub-day effective times.",
+    "impact": "Real Belgian data starts on 1 January or 1 November at +01:00, which is local midnight.",
     "severity": "minor"
   },
   {

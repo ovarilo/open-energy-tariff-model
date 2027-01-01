@@ -24,14 +24,13 @@ below are relative to that revision.
   (`schedule.py` L34-65). OETM carries it as a `publicHoliday` condition on a
   named calendar (#135). `own_schedule` is refused when a price selects weekdays:
   the format has no member for that schedule.
-- **TARIFF-CORE-GAP-007, contract segments (missing-pivot-concept).** A
+- **TARIFF-CORE-GAP-007, contract segments (closed).** A
   tariff-core contract is a list of `[from, to)` segments, each embedding a
-  frozen plan version (`schema.md` L275-301, `contract.py` L25-52). An OETM 0.1
-  contract names one plan, no version and no dates (§5, open question #21).
-  The importer returns one (plan, contract) pair per segment with the dates
-  beside them (`EFFECTIVE_DATES`, `UNSUPPORTED_FEATURE`). The upstream
-  segment-split bill (`tests/test_bill.py` L281-318) has no OETM equivalent.
-  Proposal: dated contract segments pinning a version content identity.
+  frozen plan version (`schema.md` L275-301, `contract.py` L25-52). The
+  importer returns one (plan, contract) pair per segment, and the contract is
+  `effective` over the segment (#21, ADR 0012). No OETM case reproduces the
+  upstream segment-split bill (`tests/test_bill.py` L281-318), since OETM
+  computes no bill.
 - **TARIFF-CORE-GAP-009, corrections (missing-pivot-concept).** Two harvests of
   one plan starting on the same date with different prices are a correction,
   but neither tariff-core (only `source.retrieved_at`) nor OETM (§8.2, and

@@ -659,8 +659,8 @@ function checkFields({ value, path }: Row, priceFields: readonly string[]): void
 /**
  * The whole local days a row is effective, or `undefined` when it has none.
  * `valid_to` is the last second of the period (`23:59:59`) or, for a row
- * closed by hand, any instant. OETM versions change at local midnight only
- * (§4.3), so a day the row covers in part is left out and reported.
+ * closed by hand, any instant: that of the edit, not one at which the supplier
+ * changes its price, so a day the row covers in part is left out and reported.
  */
 function effectiveOf(
   { value, path }: Row,
@@ -711,7 +711,8 @@ function partialDay(path: string, kept: string | undefined): UnmappedFeature {
     source: 'valid_from, valid_to',
     path,
     detail:
-      'The row starts or ends within a local day, which a version cannot; ' +
+      'The row starts or ends within a local day, when it was edited rather than when its ' +
+      'price changed; ' +
       (kept === undefined
         ? 'it covers no whole day and gives no version.'
         : `only its whole days are kept (from ${kept}, end excluded).`),

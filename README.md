@@ -176,8 +176,7 @@ Live Tempo colours: `bun run tempo:live` and `bun run tempo:refresh`
   ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
 - Subscription charges are not projected to OCPI; the OCPI export needs a VAT rate, from
   the plan or from the caller.
-- OCPI 2.2.1 import: a tariff without `start_date_time` starts on 1970-01-01 with a reported
-  loss, `last_updated` is read as the publication instant, and a tariff handed over already
+- OCPI 2.2.1 import: `last_updated` is read as the publication instant, and a tariff handed over already
   parsed cannot reveal digits lost before the import
   ([round-trips and limitations](docs/sources/ocpi-2.2.1.md#round-trips-and-limitations)).
 - Gated suites (`test:*-release`, `test:jourtempo`, `test:rte` and others) need a local

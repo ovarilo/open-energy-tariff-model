@@ -28,6 +28,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-schedule"]
     },
+    "effective-instants": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/start-within-a-day"]
+    },
     "exclusive-composition": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-schedule"]
@@ -54,7 +58,7 @@
     },
     "source-refusal": {
       "status": "SUPPORTED",
-      "evidence": ["refusal/start-not-local-midnight", "refusal/versions-not-ordered"]
+      "evidence": ["refusal/start-within-a-minute", "refusal/versions-not-ordered"]
     },
     "subscription-component": {
       "status": "SUPPORTED",

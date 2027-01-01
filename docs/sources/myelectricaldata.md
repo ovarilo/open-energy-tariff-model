@@ -125,8 +125,8 @@ A row starts at midnight in Paris and ends at 23:59:59, the last second of its l
   [confirmed](https://github.com/MyElectricalData/myelectricaldata_new/issues/295#issuecomment-8217643504).
   It gives no version, with the `ASSUMPTION` `ROW_NEVER_EFFECTIVE`. A row that ends before it starts
   is refused (`MALFORMED_FIELD`);
-- a row closed during a day: OETM versions change at local midnight, so only the whole days are
-  kept and the result is `PARTIAL` with `EFFECTIVE_DATES`.
+- a row opened or closed during a day: the time is that of an edit of the database, not one at
+  which the supplier says its price changes, so only the whole days are kept and the result is `PARTIAL` with `EFFECTIVE_DATES`.
 
 An offer with no whole day left is refused (`NO_EFFECTIVE_VERSION`), and so are rows that overlap
 (`OVERLAPPING_VERSIONS`). A period no row covers stays a gap at resolution.

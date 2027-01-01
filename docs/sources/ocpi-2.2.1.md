@@ -162,19 +162,18 @@ Cases: `ocpi:export/energy-mix-complete`, `ocpi:export/energy-mix-partial`,
 
 ### `start_date_time`, `end_date_time`
 
-| Aspect      | Mapping                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| OCPI        | UTC instants that bound the period in which the tariff applies. Whether the end instant itself is included is not stated. OCPI allows, without requiring it, a tariff change in the middle of a session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Pivot       | One version whose `effective` range is reduced to the whole local days, in `timeZone`, that lie inside the validity. `from` is the local date of `start_date_time` when it falls on a local midnight, otherwise the next local date. `to` is the local date of `end_date_time` (it falls on its midnight, or the day it cuts is left out). The partial day at either end is covered by no version, so the resolver reports it as a `NO_EFFECTIVE_VERSION` gap (RFC §7.1, §8.1).                                                                                                                                                                                                                  |
-| Assumptions | An absent `end_date_time` leaves `to` absent. A boundary at a local midnight is mapped exactly and gives no finding.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Loss        | An absent `start_date_time` would leave the version open below, but the pivot has no open lower bound (#94): the version starts on `1970-01-01`, with `OPEN_START_DATE`, `UNSUPPORTED_FEATURE`, no path; the report is `PARTIAL`. A boundary that is not a local midnight: `EFFECTIVE_DATES`, `PRECISION_LOSS`, path `/start_date_time` or `/end_date_time`; the report is `PARTIAL`. Representing the exact instant is #21 (Confirm and represent the contractual tariff change instant). A validity that holds no whole local day (`from` not before `to`, which ETP-SEM-005 refuses) gives no plan: `NO_WHOLE_LOCAL_DAY`, `UNSUPPORTED_FEATURE`, path `/end_date_time`, status `UNSUPPORTED`. |
-| Native      | Kept, with the exact instants.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Cases       | `ocpi:conversion/validity-at-local-midnight`, `ocpi:conversion/validity-partial-day`, `ocpi:conversion/validity-missing`, `ocpi:conversion/validity-no-whole-day`, `ocpi:conversion/validity-dst-day`. Pivot side: `resolution/tempo-day-start-and-version-change`.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Aspect      | Mapping                                                                                                                                                                                                                                                                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI        | UTC instants that bound the period in which the tariff applies. Whether the end instant itself is included is not stated. OCPI allows, without requiring it, a tariff change in the middle of a session.                                                                                                                                                   |
+| Pivot       | One version, `effective` from `start_date_time` to `end_date_time`. A bound that is the first instant of a local date in `timeZone` is written as that date, any other as the instant with its offset (RFC §3.3).                                                                                                                                          |
+| Assumptions | None. An absent `start_date_time` leaves `from` absent, and an absent `end_date_time` leaves `to` absent: the prices have no start, or no end (RFC §8.1).                                                                                                                                                                                                  |
+| Loss        | A bound with seconds moves to the next whole minute inside the validity: `EFFECTIVE_DATES`, `PRECISION_LOSS`, path `/start_date_time` or `/end_date_time`; the report is `PARTIAL`. A validity that holds no whole minute, or ends before it starts, gives no plan: `NEVER_EFFECTIVE`, `UNSUPPORTED_FEATURE`, path `/end_date_time`, status `UNSUPPORTED`. |
+| Native      | Kept, seconds included.                                                                                                                                                                                                                                                                                                                                    |
+| Cases       | `ocpi:conversion/validity-at-local-midnight`, `ocpi:conversion/validity-partial-day`, `ocpi:conversion/validity-missing`, `ocpi:conversion/validity-within-a-day`, `ocpi:conversion/validity-within-a-minute`, `ocpi:conversion/validity-dst-day`.                                                                                                         |
 
-Why a gap rather than a rounded date: rounding the start down, as the
-importer did before PR3, applies the new price to hours where the old one still
-held; rounding it up applies the old price to hours of the new one. Both give
-a wrong price for that day. A gap gives none.
+An end such as 23:59:59 leaves the last minute of the day without a version. OCPI
+does not say whether the end instant is included, so the importer does not guess that
+the tariff was meant to end at midnight.
 
 ### `last_updated`
 
@@ -355,8 +354,8 @@ without any ENERGY component gives no plan: `NO_ENERGY_COMPONENT`,
 a free-of-charge tariff made of one unrestricted `FLAT` component at zero:
 it holds no ENERGY price, and the importer never turns an absent price into
 a zero one. An invalid time zone
-(`TIME_ZONE_INVALID`) and a validity without a whole local day
-(`NO_WHOLE_LOCAL_DAY`) also give no plan. A schema-invalid tariff is refused with classified
+(`TIME_ZONE_INVALID`) and a validity without a whole minute
+(`NEVER_EFFECTIVE`) also give no plan. A schema-invalid tariff is refused with classified
 findings before any mapping (validation of the OCPI protocol only; projection
 coverage stays with #35, Separate OCPI protocol validation from projection
 coverage validation). So is a DateTime that matches the schema pattern but
@@ -364,7 +363,7 @@ names no day of the calendar, such as 30 February: one `OCPI_SCHEMA_INVALID`
 finding per such field. Cases: `ocpi:conversion/free-of-charge-flat`,
 `ocpi:conversion/time-zone-missing`, `ocpi:conversion/time-zone-invalid-name`,
 `ocpi:conversion/time-zone-invalid-offset`,
-`ocpi:conversion/validity-no-whole-day`, `ocpi:conversion/invalid-document`,
+`ocpi:conversion/validity-within-a-minute`, `ocpi:conversion/invalid-document`,
 `ocpi:conversion/impossible-date-time`,
 `ocpi:conversion/invalid-json`.
 
@@ -378,8 +377,7 @@ The import is `LOSSLESS` when all of the following hold:
   midnight agree on every day (`WEEKDAY_AFTER_MIDNIGHT_AMBIGUOUS` otherwise);
 - some ENERGY element has no restriction, so the ENERGY coverage is total
   and `NO_MATCH_IS_FREE` is not emitted;
-- `start_date_time` falls on a local midnight, and `end_date_time` is
-  absent or falls on one (an absent start gives `OPEN_START_DATE`, a loss);
+- `start_date_time` and `end_date_time` are absent or fall on a minute;
 - every price is within the bounds of `PRICE_OUT_OF_RANGE`;
 - `type`, `min_price` and `max_price` are absent, since each gives a loss
   finding; `tariff_alt_text` and `tariff_alt_url` may be present, reported as
@@ -497,9 +495,10 @@ What the round-trips keep, and what they cannot show:
   has no source text, so a loss that happened before the import cannot be
   detected: the result is `LOSSLESS` with no byte-for-byte claim
   (`round-trip/object/parsed-input`).
-- **Absent `start_date_time`.** The pivot has no open lower bound (#94): the
-  version starts on 1970-01-01 and `OPEN_START_DATE` reports the loss
-  (`ocpi:conversion/validity-missing`, `round-trip/semantic/open-start`).
+- **Absent `start_date_time`.** The version has no start, without a loss
+  (`ocpi:conversion/validity-missing`). A new tariff written from a resolved
+  schedule starts where the resolved period does
+  (`round-trip/semantic/open-start`).
 - **`last_updated`** becomes `provenance.publishedAt` under the
   `LAST_UPDATED_AS_PUBLISHED_AT` assumption, which keeps a report `LOSSLESS`
   (`ocpi:conversion/multi-match-first-wins` compares the provenance; every
@@ -527,19 +526,19 @@ What the round-trips keep, and what they cannot show:
 | Elements always mapped to `EXCLUSIVE` with `ELEMENT_ORDER`                                       | Implementation defect     | Fixed by PR3 (`FIRST_MATCH`)                                                                            | —                                                                           |
 | Elements with a non-evaluable restriction dropped                                                | Implementation defect     | Fixed by PR3 (`price: null` element)                                                                    | —                                                                           |
 | Prices read through a JS number                                                                  | Implementation defect     | Fixed by PR3 (source lexeme)                                                                            | —                                                                           |
-| Validity floored to the local date                                                               | Implementation defect     | Fixed by PR3 (whole days, partial day as gap)                                                           | —                                                                           |
+| Validity floored to the local date                                                               | Implementation defect     | Fixed by PR3 (exact bounds)                                                                             | —                                                                           |
 | `timeZone` not validated; `last_updated` ignored; `start_time == end_time` gives an empty window | Implementation defect     | Fixed by PR3                                                                                            | —                                                                           |
 | Passthrough keeps a parsed copy, not the bytes                                                   | Implementation defect     | Fixed by PR3 when raw text is given                                                                     | —                                                                           |
 | Protocol validation mixed with projection coverage                                               | Implementation defect     | PR3 uses the protocol part only                                                                         | #35 Separate OCPI protocol validation from projection coverage validation   |
 | No applicable element means free                                                                 | Ambiguity                 | Gap plus `NO_MATCH_IS_FREE` on import                                                                   | #66 Extract a dedicated OCPI exporter from the reference core (export side) |
-| Validity boundary inside a local day                                                             | Ambiguity                 | Whole days, partial day as gap, `EFFECTIVE_DATES` / `PRECISION_LOSS`                                    | #21 Confirm and represent the contractual tariff change instant             |
+| Validity boundary inside a local day                                                             | Ambiguity                 | Kept as an instant; `EFFECTIVE_DATES` / `PRECISION_LOSS` only for seconds                               | —                                                                           |
 | `start_time` equal to `end_time`                                                                 | Ambiguity                 | `price: null` over the day, `PRICING_RESTRICTION`                                                       | —                                                                           |
 | End of a time window or of `end_date_time` included or not                                       | Ambiguity                 | Half-open windows and ranges, no finding                                                                | —                                                                           |
 | Window past midnight combined with `day_of_week` (which date the part after midnight belongs to) | Ambiguity                 | Known price only where both readings agree, `price: null` elsewhere, `WEEKDAY_AFTER_MIDNIGHT_AMBIGUOUS` | —                                                                           |
 | Two ENERGY components in one element                                                             | Ambiguity                 | One `price: null` candidate, `MULTIPLE_ENERGY_COMPONENTS`                                               | —                                                                           |
 | ENERGY component under a `reservation` restriction                                               | Ambiguity                 | `price: null` candidate, `PRICING_RESTRICTION`                                                          | —                                                                           |
 | Empty `day_of_week`                                                                              | Ambiguity                 | `price: null` candidate, `PRICING_RESTRICTION`                                                          | —                                                                           |
-| Validity that holds no whole local day (`from` would not precede `to`, ETP-SEM-005)              | Ambiguity                 | No plan, `NO_WHOLE_LOCAL_DAY`, `UNSUPPORTED`                                                            | #21 Confirm and represent the contractual tariff change instant             |
+| Validity that holds no whole minute (ETP-SEM-005)                                                | Ambiguity                 | No plan, `NEVER_EFFECTIVE`, `UNSUPPORTED`                                                               | —                                                                           |
 | Free-of-charge tariff (a single unrestricted `FLAT` at zero, no ENERGY)                          | Ambiguity                 | No plan, `NO_ENERGY_COMPONENT`, `UNSUPPORTED`                                                           | #85 Define an EV-charging profile extension namespace                       |
 | Price digits beyond binary64 in a parsed-object input                                            | Ambiguity                 | Shortest binary64 decimal, no finding; raw text keeps them                                              | —                                                                           |
 | Local times on DST transition days                                                               | Ambiguity                 | Read by the rule of RFC §8.7: a window holds the instants whose local time lies inside it               | —                                                                           |
@@ -561,7 +560,7 @@ What the importer did before PR3, and what `src/importers/ocpi/` does now:
 | Elements with a restriction other than time of day are dropped                          | ENERGY elements become `price: null` elements on their representable conditions                                                    |
 | `day_of_week` is a `PRICING_RESTRICTION` and drops the element                          | `daysOfWeek` condition, no finding                                                                                                 |
 | Prices go through `new Decimal(number)`                                                 | Source lexeme when raw text is given, at least 4 decimals (OCPI's declared scale); `PRICE_OUT_OF_RANGE` beyond the magnitude bound |
-| Validity floored to the local date, with `EFFECTIVE_DATES` / `PRECISION_LOSS`           | Whole local days; the partial day is a `NO_EFFECTIVE_VERSION` gap; same finding; `NO_WHOLE_LOCAL_DAY` when no day is whole         |
+| Validity floored to the local date, with `EFFECTIVE_DATES` / `PRECISION_LOSS`           | Exact bounds, as dates or instants; `NEVER_EFFECTIVE` when no whole minute is left                                                 |
 | `timeZone` used unvalidated                                                             | Required IANA zone name; `TIME_ZONE_INVALID` and no plan otherwise                                                                 |
 | `last_updated` ignored                                                                  | `provenance.publishedAt`                                                                                                           |
 | `start_time == end_time` gives an empty window (refused by ETP-SEM-012)                 | `price: null` element over the day, `PRICING_RESTRICTION`                                                                          |

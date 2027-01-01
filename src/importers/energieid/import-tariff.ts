@@ -13,7 +13,13 @@ import { jsonPointer } from '../../domain/json-pointer.ts';
 import { contextFromCaller } from '../../domain/stated-context.ts';
 import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import { isProvider, PROVIDER_RULE } from '../../domain/provider-options.ts';
-import { LICENCE_NOT_STATED, SPEC_VERSION, type PriceValue } from '../../domain/pivot-common.ts';
+import { effectiveBoundAt } from '../../domain/effective-range.ts';
+import {
+  type EffectiveBound,
+  LICENCE_NOT_STATED,
+  SPEC_VERSION,
+  type PriceValue,
+} from '../../domain/pivot-common.ts';
 import type {
   ComponentGroup,
   Composition,
@@ -106,7 +112,7 @@ class Refusal extends Error {
   }
 }
 
-function refuse(code: string, path: string, detail: string): never {
+export function refuse(code: string, path: string, detail: string): never {
   throw new Refusal({ code, category: 'UNSUPPORTED_FEATURE', path, detail });
 }
 
@@ -301,19 +307,19 @@ export function importOrRefuse(
   const ctx = new Context(options);
   const starts = tariff.map((version, i) => versionStart(version, `${base}/${i}`, timeZone));
   for (let i = 1; i < starts.length; i += 1) {
-    if (Temporal.PlainDate.compare(starts[i - 1]!, starts[i]!) >= 0) {
+    if (Temporal.Instant.compare(starts[i - 1]!.instant, starts[i]!.instant) >= 0) {
       refuse(
         'VERSIONS_NOT_ORDERED',
         `${base}/${i}/start`,
-        `Version ${i} starts on ${starts[i]!.toString()}, not after version ${i - 1} ` +
-          `(${starts[i - 1]!.toString()}); upstream requires versions sorted by start.`,
+        `Version ${i} starts on ${starts[i]!.bound}, not after version ${i - 1} ` +
+          `(${starts[i - 1]!.bound}); upstream requires versions sorted by start.`,
       );
     }
   }
   const versions: TariffPlanVersion[] = [];
   tariff.forEach((version: JsonObject, i) => {
-    const from = starts[i]!.toString();
-    const to = starts[i + 1]?.toString();
+    const from = starts[i]!.bound;
+    const to = starts[i + 1]?.bound;
     const groups = versionGroups(version, `${base}/${i}`, ctx);
     if (groups.length === 0) {
       ctx.lose(
@@ -384,8 +390,8 @@ export function importOrRefuse(
   );
 }
 
-/** The effective date of a version: its `start`, which must be local midnight. */
-function versionStart(version: unknown, path: string, timeZone: string): Temporal.PlainDate {
+/** The instant a version takes effect, and how a plan states it. */
+function versionStart(version: unknown, path: string, timeZone: string): SourceMoment {
   if (!isObject(version)) refuse('MALFORMED_VERSION', path, 'A tariff version is not an object.');
   if (version['end'] !== undefined && version['end'] !== null) {
     refuse(
@@ -394,37 +400,60 @@ function versionStart(version: unknown, path: string, timeZone: string): Tempora
       'A TariffVersion has no end date; upstream refuses one.',
     );
   }
-  const start = version['start'];
+  return sourceMoment(version['start'], `${path}/start`, timeZone, 'MALFORMED_VERSION');
+}
+
+export interface SourceMoment {
+  readonly instant: Temporal.Instant;
+  readonly bound: EffectiveBound;
+}
+
+/**
+ * A date-time of the source. Without an offset it is a local time of `timeZone`,
+ * read as `align_datetime_to_tz` does (resolution.py): the second passage of a
+ * time that the clock repeats, and the clock change for one that it skips.
+ */
+export function sourceMoment(
+  value: unknown,
+  path: string,
+  timeZone: string,
+  malformedCode: string,
+): SourceMoment {
   const match =
-    typeof start === 'string'
+    typeof value === 'string'
       ? /^([0-9]{4}-[0-9]{2}-[0-9]{2})[T ]([0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]+)?)?)(Z|[+-][0-9]{2}:?[0-9]{2})?$/.exec(
-          start,
+          value,
         )
       : null;
   if (match === null) {
-    refuse('MALFORMED_VERSION', `${path}/start`, `${JSON.stringify(start)} is not a date-time.`);
+    refuse(malformedCode, path, `${JSON.stringify(value)} is not a date-time.`);
   }
   const [, date, time, offset] = match;
-  let local: Temporal.PlainDateTime;
+  let instant: Temporal.Instant;
   try {
-    local =
+    instant =
       offset === undefined
-        ? Temporal.PlainDateTime.from(`${date}T${time}`)
-        : Temporal.Instant.from(`${date}T${time}${offset}`)
-            .toZonedDateTimeISO(timeZone)
-            .toPlainDateTime();
+        ? localInstant(Temporal.PlainDateTime.from(`${date}T${time}`), timeZone)
+        : Temporal.Instant.from(`${date}T${time}${offset}`);
   } catch {
-    refuse('MALFORMED_VERSION', `${path}/start`, `${JSON.stringify(start)} is not a date-time.`);
+    refuse(malformedCode, path, `${JSON.stringify(value)} is not a date-time.`);
   }
-  if (!local.toPlainTime().equals(Temporal.PlainTime.from('00:00'))) {
+  const bound = effectiveBoundAt(instant, timeZone);
+  if (bound === undefined) {
     refuse(
-      'VERSION_START_NOT_LOCAL_MIDNIGHT',
-      `${path}/start`,
-      `Version start ${String(start)} is ${local.toString()} in ${timeZone}, not local midnight; ` +
-        'OETM versions take effect on local dates.',
+      'BOUND_NOT_ON_A_MINUTE',
+      path,
+      `${String(value)} is not on a minute, and an OETM effective bound has no seconds.`,
     );
   }
-  return local.toPlainDate();
+  return { instant, bound };
+}
+
+function localInstant(local: Temporal.PlainDateTime, timeZone: string): Temporal.Instant {
+  const later = local.toZonedDateTime(timeZone, { disambiguation: 'later' });
+  if (later.toPlainDateTime().equals(local)) return later.toInstant();
+  const before = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' });
+  return before.getTimeZoneTransition('next')!.toInstant();
 }
 
 function versionGroups(version: JsonObject, path: string, ctx: Context): ComponentGroup[] {
