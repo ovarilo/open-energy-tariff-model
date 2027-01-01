@@ -53,6 +53,11 @@
 
 ### Added
 
+- Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
+  tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
+  change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
+  [#189](https://github.com/ovarilo/open-energy-tariff-model/issues/189)).
+
 - Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
   sells from the provider record given as `providerRecord`, with the company behind the brand
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).
