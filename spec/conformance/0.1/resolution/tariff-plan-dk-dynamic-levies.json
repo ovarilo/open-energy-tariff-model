@@ -1,0 +1,66 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-dynamic-levies",
+  "name": "Synthetic Danish electricity duty",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["LEVIES"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-dynamic-levies@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-10-03"
+      },
+      "componentGroups": [
+        {
+          "id": "duty",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "duty-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.008",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-dk-dynamic-levies@2026-10-03",
+      "effective": {
+        "from": "2026-10-03"
+      },
+      "componentGroups": [
+        {
+          "id": "duty",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "duty-energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0095",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-dynamic-levies",
+    "licence": "CC0-1.0"
+  }
+}

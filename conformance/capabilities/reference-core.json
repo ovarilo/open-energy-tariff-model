@@ -170,6 +170,10 @@
         "resolution/indexed-clock-goes-forward",
         "resolution/indexed-corrected-value",
         "resolution/indexed-feed-in",
+        "resolution/dk-dynamic-clock-goes-back",
+        "resolution/dk-dynamic-four-parties",
+        "resolution/dk-dynamic-missing-charges",
+        "resolution/dk-dynamic-missing-charges-planning",
         "resolution/indexed-market-price",
         "resolution/indexed-missing-values",
         "resolution/indexed-regulated-tariff",
@@ -291,6 +295,8 @@
       "evidence": [
         "resolution/composed-fr-supply-network-levies",
         "resolution/composed-dk-hourly-network",
+        "resolution/dk-dynamic-four-parties",
+        "resolution/dk-dynamic-missing-charges",
         "resolution/composed-missing-version",
         "resolution/composed-subscription-only-plan"
       ]

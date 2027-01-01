@@ -1,0 +1,1357 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-dk-dynamic-supply",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY", "TRANSMISSION", "DISTRIBUTION", "METERING", "LEVIES"],
+  "complementaryPlanIds": [
+    "synthetic-dk-dynamic-network",
+    "synthetic-dk-transmission",
+    "synthetic-dk-dynamic-levies"
+  ],
+  "period": {
+    "start": "2026-09-30T00:00:00+02:00[Europe/Copenhagen]",
+    "end": "2026-10-04T00:00:00+02:00[Europe/Copenhagen]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.67145",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.45235",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "412.35",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "summer-low",
+          "price": "0.0911",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-09-30",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-09-30T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-09-30T06:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.71705",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.45235",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "412.35",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "summer-high",
+          "price": "0.1367",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-09-30",
+      "startTime": "06:00",
+      "endTime": "17:00",
+      "start": "2026-09-30T06:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-09-30T17:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.93565",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.45235",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "412.35",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "summer-peak",
+          "price": "0.3553",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-09-30",
+      "startTime": "17:00",
+      "endTime": "21:00",
+      "start": "2026-09-30T17:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-09-30T21:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.71705",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.45235",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "412.35",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "summer-high",
+          "price": "0.1367",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-09-30",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2026-09-30T21:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T00:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.63920",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.42010",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "380.10",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-low",
+          "price": "0.0911",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-10-01T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T06:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.82140",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.42010",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "380.10",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "06:00",
+      "endTime": "16:00",
+      "start": "2026-10-01T06:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T16:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.96130",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.56000",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "520.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "16:00",
+      "endTime": "16:15",
+      "start": "2026-10-01T16:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T16:15:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.05170",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.65040",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "610.40",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "16:15",
+      "endTime": "16:30",
+      "start": "2026-10-01T16:15:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T16:30:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.14415",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.74285",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "702.85",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "16:30",
+      "endTime": "16:45",
+      "start": "2026-10-01T16:30:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T16:45:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.25630",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.85500",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "815.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "16:45",
+      "endTime": "17:00",
+      "start": "2026-10-01T16:45:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T17:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "2.19257",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "1.24467",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "1204.67",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "17:00",
+      "endTime": "17:15",
+      "start": "2026-10-01T17:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T17:15:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "2.17792",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "1.23002",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "1190.02",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "17:15",
+      "endTime": "17:30",
+      "start": "2026-10-01T17:15:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T17:30:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.96840",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "1.02050",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "980.50",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "17:30",
+      "endTime": "17:45",
+      "start": "2026-10-01T17:30:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T17:45:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.96315",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "1.01525",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "975.25",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "17:45",
+      "endTime": "18:00",
+      "start": "2026-10-01T17:45:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T18:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.43790",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.49000",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "450.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "18:00",
+      "endTime": "21:00",
+      "start": "2026-10-01T18:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-01T21:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.89130",
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.49000",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "450.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-01",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2026-10-01T21:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T00:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.36700",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.14790",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "95.40",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-low",
+          "price": "0.0911",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-10-02T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T06:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.54920",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.14790",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "95.40",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "06:00",
+      "endTime": "12:00",
+      "start": "2026-10-02T06:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T12:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.4538",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.0525",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "0",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "12:00",
+      "endTime": "12:15",
+      "start": "2026-10-02T12:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T12:15:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.20340",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "-0.19790",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "-250.40",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "12:15",
+      "endTime": "12:30",
+      "start": "2026-10-02T12:15:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T12:30:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.57380",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.17250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "120.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "12:30",
+      "endTime": "17:00",
+      "start": "2026-10-02T12:30:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T17:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.12040",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.17250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "120.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "17:00",
+      "endTime": "21:00",
+      "start": "2026-10-02T17:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T21:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.57380",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.17250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "120.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.008",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-01-01"
+        }
+      ],
+      "date": "2026-10-02",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2026-10-02T21:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-03T00:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.57310",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.35250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "300.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-low",
+          "price": "0.0911",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.0095",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-10-03"
+        }
+      ],
+      "date": "2026-10-03",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-10-03T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-03T06:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.75530",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.35250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "300.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.0095",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-10-03"
+        }
+      ],
+      "date": "2026-10-03",
+      "startTime": "06:00",
+      "endTime": "17:00",
+      "start": "2026-10-03T06:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-03T17:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "1.30190",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.35250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "300.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-peak",
+          "price": "0.8199",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.0095",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-10-03"
+        }
+      ],
+      "date": "2026-10-03",
+      "startTime": "17:00",
+      "endTime": "21:00",
+      "start": "2026-10-03T17:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-03T21:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "pricePerKwh": "0.75530",
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "contributions": [
+        {
+          "groupId": "supply",
+          "elementId": "spot-and-margin",
+          "price": "0.35250",
+          "indexValues": [
+            {
+              "indexId": "day-ahead-dk1",
+              "value": "300.00",
+              "snapshotId": "278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"
+            }
+          ],
+          "vatRatePercent": "25"
+        },
+        {
+          "groupId": "distribution",
+          "elementId": "winter-high",
+          "price": "0.2733",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-network",
+          "versionId": "synthetic-dk-dynamic-network@2026-01-01"
+        },
+        {
+          "groupId": "transmission",
+          "elementId": "transmission-energy",
+          "price": "0.12",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-transmission",
+          "versionId": "synthetic-dk-transmission@2026-01-01"
+        },
+        {
+          "groupId": "duty",
+          "elementId": "duty-energy",
+          "price": "0.0095",
+          "vatRatePercent": "25",
+          "tariffId": "synthetic-dk-dynamic-levies",
+          "versionId": "synthetic-dk-dynamic-levies@2026-10-03"
+        }
+      ],
+      "date": "2026-10-03",
+      "startTime": "21:00",
+      "endTime": "24:00",
+      "start": "2026-10-03T21:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-04T00:00:00+02:00[Europe/Copenhagen]"
+    }
+  ],
+  "versionIds": [
+    "synthetic-dk-dynamic-supply@2026-01-01",
+    "synthetic-dk-dynamic-supply@2026-10-02"
+  ],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-dk-dynamic-supply@2026-01-01",
+      "groupId": "supply-subscription",
+      "elementId": "supply-subscription",
+      "price": "29.00",
+      "vatRatePercent": "25",
+      "period": "MONTH",
+      "start": "2026-09-30T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-02T00:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "tariffId": "synthetic-dk-dynamic-network",
+      "versionId": "synthetic-dk-dynamic-network@2026-01-01",
+      "groupId": "grid-subscription",
+      "elementId": "grid-subscription",
+      "price": "48.50",
+      "vatRatePercent": "25",
+      "period": "MONTH",
+      "start": "2026-09-30T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-04T00:00:00+02:00[Europe/Copenhagen]"
+    },
+    {
+      "versionId": "synthetic-dk-dynamic-supply@2026-10-02",
+      "groupId": "supply-subscription",
+      "elementId": "supply-subscription",
+      "price": "29.00",
+      "vatRatePercent": "25",
+      "period": "MONTH",
+      "start": "2026-10-02T00:00:00+02:00[Europe/Copenhagen]",
+      "end": "2026-10-04T00:00:00+02:00[Europe/Copenhagen]"
+    }
+  ],
+  "priceIndexSnapshotIds": ["278865d33b03a8a5749eca9504f49f4c69909683f9fa323027c24bf7236a7dcd"],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
+  "gaps": []
+}

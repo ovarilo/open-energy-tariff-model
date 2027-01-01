@@ -97,7 +97,7 @@
     },
     "tax-rates": {
       "status": "SUPPORTED_WITH_LOSS",
-      "evidence": ["export/stated-vat-rate", "export/vat-rate-mixed"]
+      "evidence": ["export/stated-vat-rate", "export/dk-dynamic", "export/vat-rate-mixed"]
     },
     "time-windows": {
       "status": "SUPPORTED",
