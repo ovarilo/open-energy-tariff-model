@@ -20,6 +20,15 @@
   a `SUM` group or one group per charge. `resolvePlan` also refuses a subscription with a condition
   (ETP-SEM-013), which it used to ignore ([#136](https://github.com/ovarilo/open-energy-tariff-model/issues/136)).
 
+- **Breaking:** `resolvePlan` refuses an invalid plan or snapshot where it used to choose silently: two
+  versions that share a date or an id, or one without any date (ETP-SEM-004 to ETP-SEM-006); a
+  condition on a calendar or a value the plan does not declare (ETP-SEM-010, ETP-SEM-011); two prices
+  of one dimension in an element (ETP-SEM-014); and a snapshot with a day of another calendar, which
+  now names its rule (ETP-SEM-017). An impossible effective date is refused instead of thrown. A
+  resolver must now run these checks itself (RFC §7.1). Valid documents resolve as before; correct
+  the others, which `validatePivotSemantics` already reported
+  ([#19](https://github.com/ovarilo/open-energy-tariff-model/issues/19)).
+
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.

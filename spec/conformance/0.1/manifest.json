@@ -2578,6 +2578,146 @@
       }
     },
     {
+      "id": "resolution/refused-overlapping-versions",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["effective-dates", "plan-versions"],
+      "specSections": ["7.1", "13"],
+      "description": "Two versions share dates: a resolver that took the first one would choose a price silently.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-version-overlap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-006"
+      }
+    },
+    {
+      "id": "resolution/refused-duplicate-version-id",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-versions"],
+      "specSections": ["7.1", "13"],
+      "description": "Two versions have the same id, so a schedule could not say which one priced an interval.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-duplicate-version-id.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-004"
+      }
+    },
+    {
+      "id": "resolution/refused-empty-effective-range",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["effective-dates"],
+      "specSections": ["7.1", "13"],
+      "description": "The effective range of a version holds no date: the request is refused, not resolved as if the version were not there.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-empty-effective-range.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-005"
+      }
+    },
+    {
+      "id": "resolution/refused-unknown-calendar-reference",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["7.1", "13"],
+      "description": "A condition reads a calendar that the plan does not declare, so the start of its tariff day is unknown.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-unknown-calendar-reference.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-010"
+      }
+    },
+    {
+      "id": "resolution/refused-unknown-calendar-value",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-references", "calendar-value-conditions"],
+      "specSections": ["7.1", "13"],
+      "description": "A condition waits for a value that the calendar reference does not declare, and would never hold.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-unknown-calendar-value.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-011"
+      }
+    },
+    {
+      "id": "resolution/refused-duplicate-dimension-in-element",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["price-components"],
+      "specSections": ["7.1", "13"],
+      "description": "An element gives two prices for the same dimension: neither is chosen.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-duplicate-dimension-in-element.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-014"
+      }
+    },
+    {
+      "id": "resolution/refused-observation-of-another-calendar",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["calendar-observation-snapshot", "observation-use"],
+      "specSections": ["6.1", "7.1", "13"],
+      "description": "A snapshot holds a day of another calendar than its own.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-tempo-6-0-kva.json",
+        "observations": ["semantic/calendar-observation-snapshot-other-calendar.json"],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-017"
+      }
+    },
+    {
       "id": "resolution/refused-empty-plan-time-window",
       "kind": "resolution",
       "category": "semantic-validation",

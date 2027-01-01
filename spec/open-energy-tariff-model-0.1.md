@@ -1474,6 +1474,12 @@ NOT limit the checks it runs to the versions effective during the period: a pric
 not a decimal refuses the request even in a version the period never reaches.
 A resolver need not repeat every such check; full validity is established by
 validating the documents (Section 13), which a consumer does before use.
+It MUST however run the checks without which it would choose by itself, and refuse the
+request when one fails: that the versions of each plan have distinct ids and do not share a
+date, and that none is empty (ETP-SEM-004 to ETP-SEM-006); that each `calendarValue`
+condition names a declared calendar and one of its values (ETP-SEM-010, ETP-SEM-011); that
+no element has two prices for one dimension (ETP-SEM-014); and that each snapshot holds
+days of its own calendar only (ETP-SEM-017).
 Only a **use** rule of Section 13 that depends on the resolution context may be
 restricted to the versions effective during the period, as ETP-SEM-016 is
 (Section 7.4).
