@@ -34,3 +34,4 @@ rule, a licence, a normative source) and is not obvious from the code.
 | [0008](0008-price-scope-and-plan-composition.md)      | Price scope, composed plans and stated VAT rates                   | Accepted (experimental phase) |
 | [0009](0009-price-index-observations.md)              | Price index observations as immutable snapshots                    | Accepted (experimental phase) |
 | [0010](0010-price-formula-on-an-index.md)             | A fixed price formula on an observed index                         | Accepted (experimental phase) |
+| [0011](0011-several-price-sources.md)                 | Combining the sources of a price index                             | Accepted (experimental phase) |
