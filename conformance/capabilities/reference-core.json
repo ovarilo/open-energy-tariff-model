@@ -363,7 +363,9 @@
         "schema/valid/contract-seasonal-and-named-windows",
         "schema/invalid/contract-without-named-band",
         "schema/invalid/contract-named-band-without-window",
-        "schema/invalid/tariff-plan-empty-contract-time-bands"
+        "schema/invalid/tariff-plan-empty-contract-time-bands",
+        "resolution/refused-time-band-declared-twice",
+        "resolution/composed-shared-time-band"
       ]
     },
     "negative-price": {

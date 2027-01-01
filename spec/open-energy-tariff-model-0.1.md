@@ -1129,6 +1129,13 @@ the windows of each band that `namedTimeBand` reads. The windows of a band hold 
 every plan of the contract that declares its `id`; a band that no plan declares is
 not read.
 
+The plans of a contract therefore share the ids of their bands (Section 7.6): a supply
+plan and a network plan that declare the same `id` read the same hours, which is how
+a supplier prices the peak hours of the network. A band that has nothing to do with
+those of other plans needs an `id` that they would not use, such as one that begins
+with the name of its author. Nothing in the documents can show that two plans meant
+different hours by one `id`.
+
 What a contract does not state is unknown, never empty:
 
 - an absent `offPeakWindows`, or a band absent from `timeBands`, means that the

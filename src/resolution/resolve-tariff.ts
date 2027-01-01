@@ -493,6 +493,16 @@ function resolve(
   const subscription = readContract(contract, timeZone);
   if (typeof subscription === 'string') return refuse(subscription);
 
+  for (const { id, contractTimeBands = [] } of plans) {
+    const repeated = repeatedId(contractTimeBands);
+    if (repeated !== undefined) {
+      return refuse(
+        `ETP-SEM-095 DUPLICATE_CONTRACT_DECLARATION: plan ${id} declares the time band ` +
+          `${repeated} more than once.`,
+      );
+    }
+  }
+
   for (const { plan: owner, version } of plans.flatMap((p) =>
     p.versions.map((v) => ({ plan: p, version: v })),
   )) {
@@ -918,6 +928,10 @@ interface BandWindow {
 
 /** The key of the off-peak windows in the bands; the ids of plans are never empty. */
 const OFF_PEAK_BAND = '';
+
+/** The first id that a list of declarations holds twice, if any. */
+const repeatedId = (declared: readonly { readonly id: string }[]): string | undefined =>
+  declared.find(({ id }, i) => declared.findIndex((d) => d.id === id) < i)?.id;
 
 /** The bands of the contract that the conditions of an element read. */
 const bandsRead = ({ contractTimeBand, namedTimeBand }: TariffConditions = {}): string[] => [

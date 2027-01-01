@@ -1,0 +1,57 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "priceScope": ["SUPPLY"],
+  "contractTimeBands": [
+    {
+      "id": "network-peak"
+    }
+  ],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "supply-peak",
+              "conditions": {
+                "namedTimeBand": "network-peak"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "supply-rest",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.10"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

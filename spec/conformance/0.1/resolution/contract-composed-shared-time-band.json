@@ -1,0 +1,21 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "complementaryPlanIds": ["network"],
+  "parameters": {
+    "timeBands": {
+      "network-peak": [
+        {
+          "start": "08:00",
+          "end": "10:00"
+        }
+      ],
+      "network-evening": [
+        {
+          "start": "09:00",
+          "end": "20:00"
+        }
+      ]
+    }
+  }
+}

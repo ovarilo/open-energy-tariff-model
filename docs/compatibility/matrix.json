@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 502,
-        "passed": 502
+        "total": 504,
+        "passed": 504
       }
     }
   ],
@@ -3285,8 +3285,10 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/composed-shared-time-band",
             "resolution/named-time-band",
             "resolution/named-time-band-without-hours",
+            "resolution/refused-time-band-declared-twice",
             "resolution/refused-undeclared-time-band",
             "schema/invalid/contract-named-band-without-window",
             "schema/invalid/contract-without-named-band",

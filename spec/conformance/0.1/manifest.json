@@ -3248,6 +3248,48 @@
       }
     },
     {
+      "id": "resolution/refused-time-band-declared-twice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A band that the plan declares twice: which declaration a condition names is not known.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-time-band-declared-twice.json",
+        "contract": "resolution/contract-refused-time-band-declared-twice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-095"
+      }
+    },
+    {
+      "id": "resolution/composed-shared-time-band",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["named-time-bands", "plan-composition"],
+      "specSections": ["5.2", "7.6"],
+      "description": "Two plans that declare one band read the same hours of the contract; the other band is read only by the plan that declares it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-shared-time-band.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-shared-time-band-network.json"],
+        "contract": "resolution/contract-composed-shared-time-band.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-shared-time-band.json"
+      }
+    },
+    {
       "id": "resolution/contract-revision-power-outside-period",
       "kind": "resolution",
       "category": "temporal-resolution",
