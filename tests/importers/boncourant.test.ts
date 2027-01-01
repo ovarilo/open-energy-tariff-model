@@ -197,6 +197,12 @@ describe('prices', () => {
   });
 });
 
+test('a green claim the file does not define gives neither a declaration nor a share', () => {
+  const result = importBoncourantOffer(file({ offre_verte: 'true', part_verte_pct: '100' }), fixed);
+  expect(planOf(result)).not.toHaveProperty('energyMixes');
+  expect(codesOf(result)).toContainEqual(['GREEN_SHARE_NOT_CARRIED', '/0/offre_verte']);
+});
+
 describe('refusals', () => {
   const rowsWith = (row: Readonly<Record<string, string>>, over: object = {}) =>
     codesOf(importBoncourantOffer(file(row), { ...fixed, ...over }));

@@ -64,6 +64,40 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
     ]);
   });
 
+  const total = (stated: string, written?: string) => ({
+    code: 'ENERGY_MIX_TOTAL',
+    category: 'DISPLAY_FIELD',
+    path: '/energyMixes/0/shares',
+    detail:
+      `The stated shares add up to ${stated} %` +
+      (written === undefined ? '' : `, and to ${written} % once rounded`) +
+      '; OCPI expects 100 %. They are exported without adjustment, within the tolerance of 1 percentage point',
+  });
+
+  test.each<[string, EnergyMix['shares'] & object, ReturnType<typeof total> | undefined]>([
+    ['exactly 100', { NUCLEAR: '69.95', WATER: '30.05' }, undefined],
+    ['99', { NUCLEAR: '70', WATER: '29' }, total('99')],
+    ['just below 100', { NUCLEAR: '69.99', WATER: '30' }, total('99.99')],
+    ['101', { NUCLEAR: '70', WATER: '31' }, total('101')],
+    ['99.5 once merged', { NUCLEAR: '70', GENERAL_FOSSIL: '9.1', OIL: '20.4' }, total('99.5')],
+    // Exact as published: only the rounding of the export moves the total.
+    [
+      '100 before rounding',
+      { NUCLEAR: '33.33336', WATER: '33.33336', GAS: '33.33328' },
+      total('100', '100.0001'),
+    ],
+    ['100 only once rounded', { NUCLEAR: '70.00001', WATER: '30' }, total('100.00001', '100')],
+  ])('reports a total other than 100: %s', (_, shares, finding) => {
+    const mix: EnergyMix = { greenDeclaration: 'NOT_GREEN', shares };
+    const before = structuredClone(mix);
+    const result = exported([mix]);
+    expect(result.energyMix?.energy_sources).toBeDefined();
+    expect(result.findings.filter((f) => f.code === 'ENERGY_MIX_TOTAL')).toEqual(
+      finding === undefined ? [] : [finding],
+    );
+    expect(mix).toEqual(before);
+  });
+
   test.each<[EnergyMix['shares'] & object, boolean]>([
     [{ NUCLEAR: '2' }, false],
     [{ NUCLEAR: '98.9' }, false],
@@ -81,7 +115,9 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
       energy_product_name: 'Offer',
     });
     expect(result.energyMix?.energy_sources !== undefined).toBe(listed);
-    expect(paths(result)).toEqual(listed ? [] : ['/energyMixes/0/shares']);
+    expect(result.findings.map((f) => [f.code, f.path])).toEqual([
+      [listed ? 'ENERGY_MIX_TOTAL' : 'ENERGY_MIX', '/energyMixes/0/shares'],
+    ]);
   });
 
   test('exports the declaration of the publisher and reports that the figures contradict it', () => {
