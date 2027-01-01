@@ -108,7 +108,7 @@ export const PRICE_BASES = [
 
 /**
  * Parts of an electricity bill that plans of different parties may price
- * (§9.5). `LEVIES` holds every tax or contribution other than VAT.
+ * (§9.6). `LEVIES` holds every tax or contribution other than VAT.
  */
 export const PRICE_SCOPE_PARTS = [
   'SUPPLY',

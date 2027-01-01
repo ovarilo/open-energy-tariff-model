@@ -165,7 +165,7 @@
       "kind": "conversion",
       "category": "source-import",
       "features": ["conversion-report", "price-scope"],
-      "specSections": ["9.5", "12.2"],
+      "specSections": ["9.6", "12.2"],
       "description": "A mako productd product holds the supplier's share only: billingd adds grid charges and electricity tax from other inputs, so the plan states that it prices SUPPLY.",
       "input": {
         "document": "../../../fixtures/sources/bo4e/mako-product-strom.synthetic.json",

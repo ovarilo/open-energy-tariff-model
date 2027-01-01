@@ -6,7 +6,7 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
-import type { ProrationPolicy, SubscriptionPeriod } from './tariff-plan.ts';
+import type { ConditionalCredit, ProrationPolicy, SubscriptionPeriod } from './tariff-plan.ts';
 
 /**
  * Resolved schedule of the Open Energy Tariff Model 0.1
@@ -36,7 +36,7 @@ export interface ResolvedScheduleDocument {
   readonly currency: string;
   readonly timeZone: string;
   readonly priceBasis: PriceBasis;
-  /** Parts of the bill its plans cover together (§9.5); absent when the plan states none. */
+  /** Parts of the bill its plans cover together (§9.6); absent when the plan states none. */
   readonly priceScope?: readonly PriceScopePart[];
   /** Plans added to the resolved one, in the order they are added (§7.6). */
   readonly complementaryPlanIds?: readonly string[];
@@ -48,6 +48,8 @@ export interface ResolvedScheduleDocument {
   readonly versionIds: readonly string[];
   /** Subscription charges of the versions effective in the period, ordered by start; empty when the plan has none. */
   readonly subscriptions: readonly ScheduleSubscription[];
+  /** Conditional credits of the versions effective in the period, ordered by start; absent when there are none. */
+  readonly conditionalCredits?: readonly ScheduleConditionalCredit[];
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -105,6 +107,18 @@ export interface ScheduleSubscription {
   /** Subscribed power of the version, when it declares one. */
   readonly subscribedPowerKva?: DecimalString;
   /** Zoned date-times: the version's effective range, clipped to the schedule period. */
+  readonly start: string;
+  readonly end: string;
+}
+
+/** A credit offered while its version is in effect, neither granted nor deducted from a price. */
+export interface ScheduleConditionalCredit {
+  /** The complementary plan that offers the credit; absent for the resolved plan. */
+  readonly tariffId?: string;
+  readonly versionId: string;
+  /** As the version states it. */
+  readonly credit: ConditionalCredit;
+  /** Zoned date-times: the version's effective range, clipped to the schedule period. Not when the credit is due. */
   readonly start: string;
   readonly end: string;
 }

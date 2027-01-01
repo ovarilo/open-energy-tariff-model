@@ -5,7 +5,8 @@ import {
 } from '../../../domain/conversion-report.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
 import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
-import type { DocumentRule } from './finding.ts';
+import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
+import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 
 /**
@@ -203,48 +204,81 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
 };
 
 /**
- * ETP-SEM-028: each subscription starts before it ends, lies within the
- * period, is not sorted before the previous one, and is the only one of its
- * plan, version and element, whose id is unique across groups (ETP-SEM-008). Reported at each offending subscription.
+ * Entries that hold over part of the period: each starts before it ends, lies
+ * within the period, is not sorted before the previous one and is the only
+ * one with its key. Violations of `code` are reported at each offending entry.
  */
-export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
-  period,
-  subscriptions,
-}) => {
+function spanEntryViolations<T extends { readonly start: string; readonly end: string }>(
+  period: ResolvedScheduleDocument['period'],
+  entries: readonly T[],
+  {
+    code,
+    member,
+    key,
+    repeated,
+  }: {
+    readonly code: SemanticRuleCode;
+    readonly member: 'subscriptions' | 'conditionalCredits';
+    readonly key: (entry: T) => readonly string[];
+    readonly repeated: string;
+  },
+): RuleViolation[] {
   const span: Span = {
     start: Temporal.Instant.from(period.start),
     end: Temporal.Instant.from(period.end),
   };
   const seen = new Set<string>();
   let previous: Entry | undefined;
-  return subscriptions.flatMap((subscription, i) => {
-    const entry = toEntry('subscriptions', subscription, i);
-    const key = JSON.stringify([
-      subscription.tariffId,
-      subscription.versionId,
-      subscription.elementId,
-    ]);
+  return entries.flatMap((item, i) => {
+    const entry = toEntry(member, item, i);
+    const id = JSON.stringify(key(item));
     let reason: string | undefined;
     if (!before(entry.start, entry.end)) reason = 'its start is not earlier than its end';
     else if (outside(entry, span)) reason = 'it does not lie within the period';
-    else if (startsBefore(entry, previous)) reason = 'it starts before the previous subscription';
-    else if (seen.has(key)) reason = 'its plan, version and element are already listed';
-    seen.add(key);
+    else if (startsBefore(entry, previous)) reason = 'it starts before the previous entry';
+    else if (seen.has(id)) reason = repeated;
+    seen.add(id);
     previous = entry;
-    return reason === undefined
-      ? []
-      : [violation('ETP-SEM-028', entry.path, `subscriptions ${i}: ${reason}`)];
+    return reason === undefined ? [] : [violation(code, entry.path, `${member} ${i}: ${reason}`)];
   });
-};
+}
 
 /**
- * ETP-SEM-036: the plan that a contribution or a subscription names is one of
+ * ETP-SEM-028: the subscriptions are ordered spans of the period, one per
+ * plan, version and element, whose id is unique across groups (ETP-SEM-008).
+ */
+export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
+  period,
+  subscriptions,
+}) =>
+  spanEntryViolations(period, subscriptions, {
+    code: 'ETP-SEM-028',
+    member: 'subscriptions',
+    key: ({ tariffId = '', versionId, elementId }) => [tariffId, versionId, elementId],
+    repeated: 'its plan, version and element are already listed',
+  });
+
+/** ETP-SEM-055: the conditional credits are ordered spans of the period, one per plan, version and credit. */
+export const scheduleCreditRule: DocumentRule<ResolvedScheduleDocument> = ({
+  period,
+  conditionalCredits = [],
+}) =>
+  spanEntryViolations(period, conditionalCredits, {
+    code: 'ETP-SEM-055',
+    member: 'conditionalCredits',
+    key: ({ tariffId = '', versionId, credit }) => [tariffId, versionId, credit.id],
+    repeated: 'its plan, version and credit are already listed',
+  });
+
+/**
+ * ETP-SEM-036: the plan that a contribution, a subscription or a conditional credit names is one of
  * the schedule's complementary plans. Reported at the `tariffId`.
  */
 export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
   complementaryPlanIds = [],
   intervals,
   subscriptions,
+  conditionalCredits = [],
 }) =>
   [
     ...intervals.flatMap(({ contributions }, i) =>
@@ -254,6 +288,10 @@ export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
       })),
     ),
     ...subscriptions.map(({ tariffId }, i) => ({ tariffId, at: ['subscriptions', i, 'tariffId'] })),
+    ...conditionalCredits.map(({ tariffId }, i) => ({
+      tariffId,
+      at: ['conditionalCredits', i, 'tariffId'],
+    })),
   ].flatMap(({ tariffId, at }) =>
     tariffId === undefined || complementaryPlanIds.includes(tariffId)
       ? []

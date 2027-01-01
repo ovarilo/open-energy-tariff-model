@@ -294,13 +294,13 @@
           "material": false,
           "evidence": ["eco-base", "eco-peak", "cocon-base", "cocon-peak"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
+          "mapping": "Not carried: a credit of OETM is granted at most once per contract. Not material: a holder who refers nobody pays the same",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit outside energy and subscription.",
-              "issues": [208]
+              "detail": "No credit that can be earned repeatedly (RFC §4.9).",
+              "issues": []
             }
           ],
           "cases": []
@@ -500,13 +500,13 @@
           "material": false,
           "evidence": ["go-grid"],
           "evidenceGaps": [],
-          "mapping": "Not carried",
+          "mapping": "Not carried: a credit of OETM is granted at most once per contract. Not material: a holder who refers nobody pays the same",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit outside energy and subscription.",
-              "issues": [208]
+              "detail": "No credit that can be earned repeatedly (RFC §4.9).",
+              "issues": []
             }
           ],
           "cases": []

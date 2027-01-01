@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   type Contract,
   type PlanResolutionRequest,
+  type ResolvedScheduleDocument,
   resolvePlan,
   type TariffPlan,
   validatePivotSemantics,
@@ -93,6 +94,37 @@ describe('resolvePlan with complementary plans', () => {
     for (const reference of [calendar('FR_EJP', '06:00'), calendar('FR_TEMPO', '00:00')]) {
       expect(withNetwork(reference).warnings[0]).toContain('ETP-SEM-026');
     }
+  });
+
+  test('keeps the plan of a conditional credit, even when two plans use the same ids', () => {
+    const withCredit = (source: TariffPlan): TariffPlan => ({
+      ...source,
+      versions: source.versions.map((version) => ({
+        ...version,
+        id: `v-${version.effective.from}`,
+        conditionalCredits: [{ id: 'welcome', amount: '50', priceBasis: 'TAX_EXCLUDED' }],
+      })),
+    });
+    const { status, data } = resolve({
+      plan: withCredit(supply),
+      complementaryPlans: [withCredit(distribution)],
+      period: { fromTariffDay: '2026-03-31', toTariffDay: '2026-04-02' },
+    });
+    expect(status).toBe('LOSSLESS');
+    const credits = data?.conditionalCredits ?? [];
+    expect(new Set(credits.map(({ tariffId }) => tariffId))).toEqual(
+      new Set([undefined, distribution.id]),
+    );
+    const findings = (schedule: ResolvedScheduleDocument) =>
+      validatePivotSemantics(
+        { schedule },
+        { implementedSpecVersion: '0.1', implementedExtensions: [] },
+      ).map(({ code, path }) => [code, path]);
+    expect(findings(data!)).toEqual([]);
+    const unlisted = [{ ...credits[0]!, tariffId: 'unlisted' }];
+    expect(findings({ ...data!, conditionalCredits: unlisted })).toEqual([
+      ['ETP-SEM-036', '/conditionalCredits/0/tariffId'],
+    ]);
   });
 
   test('reads the public holiday calendar of each plan', () => {

@@ -17,8 +17,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/export/manifest.json",
       "cases": {
-        "total": 52,
-        "passed": 52
+        "total": 53,
+        "passed": 53
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 254,
-        "passed": 254
+        "total": 271,
+        "passed": 271
       }
     }
   ],
@@ -578,6 +578,89 @@
       }
     },
     {
+      "id": "conditional-credits",
+      "title": "Conditional bill credits",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.9",
+        "7.5"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [
+        208
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "UNSUPPORTED",
+          "evidence": [
+            "export/conditional-credit"
+          ]
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/conditional-credits",
+            "schema/invalid/conditional-credit-minimum-without-period",
+            "schema/invalid/conditional-credit-other-without-description",
+            "schema/invalid/conditional-credit-start-without-delay",
+            "schema/invalid/conditional-credit-two-duration-units",
+            "schema/invalid/conditional-credit-unknown-amount",
+            "schema/invalid/conditional-credit-unknown-condition-type",
+            "schema/invalid/conditional-credit-unknown-start",
+            "schema/invalid/conditional-credit-without-price-basis",
+            "schema/invalid/conditional-credit-zero-amount",
+            "schema/invalid/conditional-credits-empty",
+            "schema/valid/tariff-plan-conditional-credits",
+            "semantic/etp-sem-054-duplicate-credit-id",
+            "semantic/etp-sem-055-credit-beyond-period",
+            "semantic/etp-sem-055-credit-listed-twice",
+            "semantic/etp-sem-055-credits-not-ordered",
+            "semantic/valid-conditional-credits"
+          ]
+        }
+      }
+    },
+    {
       "id": "conflicting-observations",
       "title": "Conflicting calendar observations",
       "category": "temporal-resolution",
@@ -638,6 +721,69 @@
             "resolution/conflicting-day-observations",
             "resolution/conflicting-sources"
           ]
+        }
+      }
+    },
+    {
+      "id": "consumption-rewards",
+      "title": "Rewards computed from a customer's past consumption",
+      "category": "monetary-semantics",
+      "specSections": [
+        "1.2",
+        "4.9"
+      ],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [
+        209
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         }
       }
     },
@@ -3006,7 +3152,7 @@
       "category": "monetary-semantics",
       "specSections": [
         "4.1",
-        "9.5"
+        "9.6"
       ],
       "specStatus": "SPECIFIED",
       "issues": [
@@ -3286,6 +3432,69 @@
             "semantic/etp-sem-030-undeclared-public-holiday-calendar",
             "semantic/valid-public-holidays"
           ]
+        }
+      }
+    },
+    {
+      "id": "relative-price-modifiers",
+      "title": "Discounts and surcharges stated as a factor on other prices",
+      "category": "monetary-semantics",
+      "specSections": [
+        "1.2",
+        "9.5"
+      ],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [
+        140
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         }
       }
     },

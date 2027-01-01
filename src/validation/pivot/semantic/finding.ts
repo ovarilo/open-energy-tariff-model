@@ -39,6 +39,8 @@ export const SEMANTIC_RULE_NAMES = {
   'ETP-SEM-032': 'DUPLICATE_ENERGY_MIX_YEAR',
   ...COMPOSITION_RULES,
   'ETP-SEM-036': 'UNKNOWN_SCHEDULE_PLAN',
+  'ETP-SEM-054': 'DUPLICATE_CREDIT_ID',
+  'ETP-SEM-055': 'SCHEDULE_CREDITS',
 } as const satisfies Readonly<Record<SemanticRuleCode, string>>;
 
 /**

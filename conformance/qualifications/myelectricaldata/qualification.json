@@ -235,8 +235,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 208, 21]
+              "detail": "No price relative to another tariff and no contract-relative term.",
+              "issues": [26, 21]
             }
           ],
           "cases": []
@@ -420,8 +420,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 208, 21]
+              "detail": "No price relative to another tariff and no contract-relative term.",
+              "issues": [26, 21]
             }
           ],
           "cases": []
@@ -555,8 +555,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 208, 21]
+              "detail": "No price relative to another tariff and no contract-relative term.",
+              "issues": [26, 21]
             }
           ],
           "cases": []
@@ -738,8 +738,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No relative price, credit or contract-relative term.",
-              "issues": [140, 208, 21]
+              "detail": "No price relative to another tariff and no contract-relative term.",
+              "issues": [26, 21]
             }
           ],
           "cases": []

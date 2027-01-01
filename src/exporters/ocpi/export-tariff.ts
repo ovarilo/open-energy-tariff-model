@@ -249,7 +249,11 @@ export function exportOcpiTariff221(
     });
   }
   unmapped.push(...missingScope(schedule), ...calendarDependencies(schedule.intervals));
-  unmapped.push(...hourly.roundings, ...subscriptionCharges(schedule, spread));
+  unmapped.push(
+    ...hourly.roundings,
+    ...subscriptionCharges(schedule, spread),
+    ...conditionalCredits(schedule),
+  );
 
   const validation = validateOcpiTariff221(tariff, { timeZone: schedule.timeZone });
   if (!validation.valid) {
@@ -376,6 +380,21 @@ function hoursPerMonth(spread: unknown): Decimal | null {
 
 /** The convention of the estimate: a year of 365 days and 12 equal months. */
 const PERIODS_PER_YEAR = { DAY: 365, MONTH: 12, QUARTER: 4, HALF_YEAR: 2, YEAR: 1 } as const;
+
+/** One finding per conditional credit: it applies to a bill, and no price of a session may hold it. */
+const conditionalCredits = ({
+  conditionalCredits: credits = [],
+  currency,
+}: ResolvedSchedule): UnmappedFeature[] =>
+  credits.map(({ tariffId, versionId, credit }, i) => ({
+    code: 'CONDITIONAL_CREDIT',
+    category: 'UNSUPPORTED_FEATURE',
+    source: credit.id,
+    path: `/conditionalCredits/${i}`,
+    detail:
+      `Version ${versionId} ${tariffId === undefined ? '' : `of ${tariffId} `}offers a credit of ${credit.amount} ${currency} under conditions; ` +
+      'OCPI 2.2.1 has no credit, and the exported prices do not include it.',
+  }));
 
 interface HourlySubscriptions {
   /** 4-decimal OCPI price per hour of each set of charges that apply together, by `chargesKey`. */

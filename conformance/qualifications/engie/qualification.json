@@ -69,7 +69,7 @@
             {
               "layer": "SPECIFICATION",
               "detail": "No price relative to another tariff.",
-              "issues": [140, 26]
+              "issues": [26]
             }
           ],
           "cases": [
