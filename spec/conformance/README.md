@@ -22,7 +22,7 @@ validates every manifest against.
 
 ```json
 {
-  "manifestVersion": "1.0.0",
+  "manifestVersion": "1.1.0",
   "specVersion": "0.1",
   "scope": { "kind": "pivot" },
   "cases": [
@@ -60,7 +60,7 @@ Every case has these members; the others depend on its `kind`:
 | Member         | Meaning                                                                                                                                                                                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`           | Unique, stable identifier of the case. By convention the document path without its extension.                                                                                                                                                                                    |
-| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity`, `conversion` or `round-trip` (sections below).                                                                                                                                                             |
+| `kind`         | What the case checks: `schema`, `semantic`, `resolution`, `identity`, `price-selection`, `conversion` or `round-trip` (sections below).                                                                                                                                          |
 | `category`     | Optional. The area the case covers: `structural-validation`, `semantic-validation`, `temporal-resolution`, `monetary-semantics`, `component-composition`, `content-identity`, `extension-handling`, `source-import`, `format-conversion`, `native-preservation` or `round-trip`. |
 | `features`     | Optional. Identifiers (kebab case) of the features the case exercises.                                                                                                                                                                                                           |
 | `specSections` | Optional. Sections of the specification the case checks (`"7.2"`, or a letter for an appendix).                                                                                                                                                                                  |
@@ -88,7 +88,7 @@ positive claim on it. For any other feature, a capability claim of
 among its evidence, and `SUPPORTED_WITH_LOSS` one expecting `LOSSLESS` or
 `PARTIAL`; a case that passes by expecting `UNSUPPORTED` shows that the
 converter refuses honestly, not that it supports the feature. Pivot cases
-(schema, semantic, resolution, identity) demonstrate a feature whatever they
+(schema, semantic, resolution, identity, price selection) demonstrate a feature whatever they
 expect: an invalid document shows that the rule is enforced.
 
 ### Versioning
@@ -182,11 +182,11 @@ or validator.
 
 A schema case validates one document against one schema of `../schemas/0.1/`.
 
-| Member     | Meaning                                                                                                                                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `public-holiday-calendar`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
-| `document` | Path of the case document.                                                                                                                                                                                           |
-| `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }`, each error an `instancePath` (a JSON Pointer into the document) with an optional `keyword` hint.                                                      |
+| Member     | Meaning                                                                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`   | Document schema to validate against: `tariff-plan`, `contract`, `calendar-observation-snapshot`, `public-holiday-calendar`, `price-index-snapshot`, `resolved-schedule` or `conversion-report` (file `../schemas/0.1/<schema>.schema.json`). |
+| `document` | Path of the case document.                                                                                                                                                                                                                   |
+| `expect`   | `{ "valid": true }`, or `{ "valid": false, "errors": [...] }`, each error an `instancePath` (a JSON Pointer into the document) with an optional `keyword` hint.                                                                              |
 
 ### How a schema case is judged
 
@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Seven rules have no case:
+Nine rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -271,12 +271,15 @@ Seven rules have no case:
 - **ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH.** It constrains the consumer of a
   schedule: a feed-in schedule is a valid document. The OCPI export case
   `export/feed-in-schedule` shows the refusal.
+- **ETP-SEM-060 PRICE_INDEX_MISMATCH and ETP-SEM-061
+  SIMULTANEOUS_PRICE_STATEMENTS.** They compare several price index snapshots, and
+  a semantic case holds one. The cases `price-selection/refused-…` show them.
 
 The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the seven above.
+of section 13 but the nine above.
 
 ## Resolution cases
 
@@ -372,6 +375,28 @@ exactly the version ids it lists.
 Identity case documents live under `0.1/identity/`. The reference suite is
 [`tests/spec/conformance-identity.test.ts`](../../tests/spec/conformance-identity.test.ts);
 it also checks that every file of `0.1/identity/` is referenced by a case.
+
+## Price selection cases
+
+A price selection case checks section 6.5.4 of the specification: which prices a
+consumer retains from several snapshots of one price index. Manifest 1.1.0 adds
+the kind.
+
+| Member            | Meaning                                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input.snapshots` | Paths of the price index snapshots, in any order.                                                                                                                                         |
+| `input.asOf`      | Optional. The instant to replay: snapshots retrieved after it are not read.                                                                                                               |
+| `expect`          | `{ "prices": "<path>" }`, a JSON array of the intervals retained, in time order, with the members of section 6.5.4; or `{ "refused": true, "rule": "<code>" }`, as for a resolution case. |
+
+The runner validates every snapshot against its schema, then compares the
+intervals in order: `start`, `end` and `publishedAt` as instants, every other
+member as written. `snapshotId` is the content hash of section 10.1, so these
+cases check it too.
+
+Price selection documents live under `0.1/price-selection/`. The reference suite
+is
+[`tests/spec/conformance-price-selection.test.ts`](../../tests/spec/conformance-price-selection.test.ts);
+it also runs each case with its snapshots in reverse order.
 
 ## Conversion cases
 

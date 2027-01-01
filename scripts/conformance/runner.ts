@@ -91,6 +91,11 @@ export interface ConformanceImplementation {
   resolve(
     input: ResolutionInput,
   ): { readonly schedule: unknown } | { readonly refused: readonly string[] };
+  /** The prices retained from snapshots of one price index (§6.5.4), or the refusing rule code. */
+  selectPrices(input: {
+    readonly snapshots: readonly unknown[];
+    readonly asOf?: string;
+  }): { readonly prices: readonly unknown[] } | { readonly refused: readonly string[] };
   /** Content identity of a plan revision and of each version, keyed by version id (§10.1). */
   contentHashes(plan: unknown): {
     readonly planContentHash: string;
@@ -250,6 +255,7 @@ const JUDGES: Readonly<Record<string, Judge>> = {
   semantic: judgeSemantic,
   resolution: judgeResolution,
   identity: judgeIdentity,
+  'price-selection': judgePriceSelection,
   conversion: judgeConversion,
   'round-trip': judgeRoundTrip,
 };
@@ -395,6 +401,50 @@ function judgeIdentity(c: CaseMembers, context: RunContext): Judgement {
   )
     return { failure: `version hashes ${JSON.stringify(actual.versionContentHashes)}`, actual };
   return { actual };
+}
+
+// Price selection cases: the retained prices in order, bounds as instants, or a refusal.
+function judgePriceSelection(c: CaseMembers, context: RunContext): Judgement {
+  const input = c['input'] as { readonly snapshots: readonly string[]; readonly asOf?: string };
+  const expected = c['expect'] as { readonly prices: string } | { readonly rule: string };
+  const outcome = context.implementation.selectPrices({
+    ...input,
+    snapshots: input.snapshots.map((p) => load(context, 'price-index-snapshot', p)),
+  });
+  if ('rule' in expected) {
+    if ('prices' in outcome)
+      return {
+        failure: `selected prices, expected a refusal by ${expected.rule}`,
+        actual: outcome,
+      };
+    return outcome.refused.includes(expected.rule)
+      ? { actual: outcome }
+      : {
+          failure: `refused with [${outcome.refused}], expected ${expected.rule}`,
+          actual: outcome,
+        };
+  }
+  if (!('prices' in outcome))
+    return { failure: `refused with [${outcome.refused}], expected prices`, actual: outcome };
+  const normalised = (prices: readonly unknown[]) =>
+    jcsCanonicalJson(
+      (prices as readonly SelectedPriceEntry[]).map((p) => ({
+        ...p,
+        start: instant(p.start),
+        end: instant(p.end),
+        ...(p.publishedAt === undefined ? {} : { publishedAt: instant(p.publishedAt) }),
+      })),
+    );
+  return normalised(outcome.prices) ===
+    normalised(read(context, expected.prices) as readonly unknown[])
+    ? { actual: outcome.prices }
+    : { failure: 'prices differ from the expected ones', actual: outcome.prices };
+}
+
+interface SelectedPriceEntry {
+  readonly start: string;
+  readonly end: string;
+  readonly publishedAt?: string;
 }
 
 // Conversion cases: status, findings as a set, output under JCS; an import

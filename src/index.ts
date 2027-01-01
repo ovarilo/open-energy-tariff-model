@@ -175,8 +175,30 @@ export {
 } from './domain/conversion-report.ts';
 export { SEMANTIC_RULE_CODES, type SemanticRuleCode } from './domain/semantic-rules.ts';
 // The strict JCS serializer behind these hashes stays internal.
-export { planContentHash, versionContentHash } from './domain/identity.ts';
-export type { PriceIndexObservation, PriceIndexObservationProvider } from './domain/price-index.ts';
+export { planContentHash, priceIndexSnapshotHash, versionContentHash } from './domain/identity.ts';
+export {
+  PRICE_INDEX_FINDING_CODES,
+  PRICE_INDEX_UNITS,
+  PRICE_OBSERVATION_STATUSES,
+  PRICE_SOURCE_AUTHORITIES,
+  type PriceIndex,
+  type PriceIndexFinding,
+  type PriceIndexFindingCode,
+  type PriceIndexObservation,
+  type PriceIndexProvider,
+  type PriceIndexProviderResult,
+  type PriceIndexSnapshot,
+  type PriceIndexSource,
+  type PriceIndexUnit,
+  type PriceObservationStatus,
+  type PriceSourceAuthority,
+  type SelectedPrice,
+} from './domain/price-index.ts';
+export {
+  selectPriceObservations,
+  type PriceSelection,
+  type PriceSelectionOptions,
+} from './resolution/select-price-observations.ts';
 export {
   PIVOT_DOCUMENT_KINDS,
   validatePivotDocument,

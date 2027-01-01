@@ -1,5 +1,5 @@
 {
-  "manifestVersion": "1.0.0",
+  "manifestVersion": "1.1.0",
   "specVersion": "0.1",
   "scope": {
     "kind": "pivot"
@@ -5720,6 +5720,397 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-combined-feed-in.json"
+      }
+    },
+    {
+      "id": "schema/valid/price-index-snapshot-day-ahead",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "description": "Negative, zero and unknown prices, and intervals of 60, 45 and 15 minutes.",
+      "schema": "price-index-snapshot",
+      "document": "schema/valid/price-index-snapshot-day-ahead.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/price-index-snapshot-regulated-price",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "description": "A regulated price used as an index: no market, no zone, one interval of six months.",
+      "schema": "price-index-snapshot",
+      "document": "schema/valid/price-index-snapshot-regulated-price.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/price-index-snapshot-forecaster",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/valid/price-index-snapshot-forecaster.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-unknown-with-value",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-unknown-with-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/observations/0/value",
+            "keyword": "type"
+          },
+          {
+            "instancePath": "/observations/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-confirmed-without-value",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-confirmed-without-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/observations/0/value",
+            "keyword": "type"
+          },
+          {
+            "instancePath": "/observations/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-price-as-number",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-price-as-number.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/observations/0/value",
+            "keyword": "type"
+          },
+          {
+            "instancePath": "/observations/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-forecast-without-issue-time",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-forecast-without-issue-time.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/observations/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/observations/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-confirmed-by-forecaster",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "description": "A forecaster confirms nothing: its statements are forecasts or unknown.",
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-confirmed-by-forecaster.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/observations/0/status",
+            "keyword": "enum"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-without-price-basis",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-without-price-basis.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/index",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-zone-without-scheme",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "description": "A country is not a bidding zone: the code names what issued it.",
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-zone-without-scheme.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/index/zone",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-index-snapshot-local-start",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-index-snapshot"],
+      "specSections": ["6.5"],
+      "schema": "price-index-snapshot",
+      "document": "schema/invalid/price-index-snapshot-local-start.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/observations/0/start",
+            "keyword": "format"
+          }
+        ]
+      }
+    },
+    {
+      "id": "price-selection/as-published",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "One snapshot: negative, zero and unknown prices as the source states them; the unknown one is never zero.",
+      "input": {
+        "snapshots": ["schema/valid/price-index-snapshot-day-ahead.json"]
+      },
+      "expect": {
+        "prices": "price-selection/prices-as-published.json"
+      }
+    },
+    {
+      "id": "price-selection/corrected-publication",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "A later snapshot corrects one hour; the other prices keep their origin. The order of the snapshots does not matter.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-corrected-publication.json"
+      }
+    },
+    {
+      "id": "price-selection/replay-before-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "The same snapshots read as of 14:00, before the correction was retrieved.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "asOf": "2026-03-01T14:00:00+01:00"
+      },
+      "expect": {
+        "prices": "price-selection/prices-replay-before-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/replay-before-any-snapshot",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "Nothing was known yet: no price, and no default.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "asOf": "2026-03-01T12:00:00+01:00"
+      },
+      "expect": {
+        "prices": "price-selection/prices-replay-before-any-snapshot.json"
+      }
+    },
+    {
+      "id": "price-selection/correction-inside-an-hour",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "A corrected quarter of an hour cuts the hour it lies in; the rest of the hour keeps the price of the hour.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-quarter-hour-corrected.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-correction-inside-an-hour.json"
+      }
+    },
+    {
+      "id": "price-selection/withdrawn-price",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "8.5"],
+      "description": "A later snapshot withdraws a price: it is unknown, and the earlier value does not come back.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-withdrawn.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-withdrawn-price.json"
+      }
+    },
+    {
+      "id": "price-selection/own-forecast-replaced",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The publication replaces the forecast of the same source. Where it gives no value, the forecast remains, still marked as one.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-own-forecast.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-own-forecast-replaced.json"
+      }
+    },
+    {
+      "id": "price-selection/later-forecast-never-replaces-publication",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-later-forecast.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-later-forecast-never-replaces-publication.json"
+      }
+    },
+    {
+      "id": "price-selection/refused-other-zone",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "description": "The same index id with another bidding zone.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-other-zone.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-060"
+      }
+    },
+    {
+      "id": "price-selection/refused-other-currency",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-other-currency.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-060"
+      }
+    },
+    {
+      "id": "price-selection/refused-simultaneous-statements",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "description": "Two snapshots retrieved at the same instant give different prices: neither replaces the other.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-same-instant.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-061"
       }
     }
   ]

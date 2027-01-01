@@ -28,7 +28,11 @@ import {
   type ObservationStatus,
   PRICE_BASES,
   PRICE_DIMENSIONS,
+  PRICE_INDEX_FINDING_CODES,
+  PRICE_INDEX_UNITS,
+  PRICE_OBSERVATION_STATUSES,
   PRICE_SCOPE_PARTS,
+  PRICE_SOURCE_AUTHORITIES,
   PRORATION_POLICIES,
   PUBLIC_HOLIDAY_STATUSES,
   type PriceBasis,
@@ -102,6 +106,15 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'calendar-observation-snapshot.schema.json#/$defs/day/properties/status': OBSERVATION_STATUSES,
   'calendar-observation-snapshot.schema.json#/$defs/finding/properties/code':
     OBSERVATION_FINDING_CODES,
+  'price-index-snapshot.schema.json#/$defs/index/properties/unit': PRICE_INDEX_UNITS,
+  'price-index-snapshot.schema.json#/$defs/source/properties/authority': PRICE_SOURCE_AUTHORITIES,
+  'price-index-snapshot.schema.json#/$defs/observation/properties/status':
+    PRICE_OBSERVATION_STATUSES,
+  'price-index-snapshot.schema.json#/$defs/finding/properties/code': PRICE_INDEX_FINDING_CODES,
+  'price-index-snapshot.schema.json#/then/properties/observations/items/properties/status': [
+    'FORECAST',
+    'UNKNOWN',
+  ],
   'resolved-schedule.schema.json#/$defs/gap/properties/reason': GAP_REASONS,
   'conversion-report.schema.json#/properties/status': REPORT_STATUSES,
   'conversion-report.schema.json#/$defs/finding/properties/category': FINDING_CATEGORIES,

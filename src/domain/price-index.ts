@@ -1,34 +1,141 @@
 import type { ProviderFailure } from './calendar-observation-provider.ts';
-import type { DecimalString } from './pivot-common.ts';
+import type { DecimalString, PriceBasis, PriceValue, SpecVersion } from './pivot-common.ts';
 
 /**
- * EXPERIMENTAL, not part of the Open Energy Tariff Model 0.1. The specification
- * only reserves the name `PriceIndex` (Annex D) and defines no schema; dynamic
- * offers priced from a published index are designed in #26. This port exists
- * so that adapters can be sketched against a stable name; any member may
- * change or disappear in a later version.
+ * Price index snapshot of the Open Energy Tariff Model 0.1
+ * (`spec/schemas/0.1/price-index-snapshot.schema.json`, specification §6.5):
+ * what one source stated about one price index, retrieved once.
+ *
+ * Three identities are kept apart: `index.id` names what is priced,
+ * `source.id` who reports it, and the snapshot's content hash
+ * (`priceIndexSnapshotHash`) one immutable retrieval.
  */
+export interface PriceIndexSnapshot {
+  readonly specVersion: SpecVersion;
+  readonly index: PriceIndex;
+  readonly source: PriceIndexSource;
+  /** When the producer asked the source, RFC 3339 instant. */
+  readonly retrievedAt: string;
+  /** Instant after which the snapshot is stale. */
+  readonly expiresAt?: string;
+  /** In time order; what they leave uncovered is not known. */
+  readonly observations: readonly PriceIndexObservation[];
+  readonly findings: readonly PriceIndexFinding[];
+}
 
-/** @experimental One published value of a price index over `[start, end)`. */
-export interface PriceIndexObservation {
-  readonly indexId: string;
-  /** Start and end of the period the value covers, RFC 3339 instants with offset. */
+/** What a value of an index is the price of. */
+export const PRICE_INDEX_UNITS = [
+  'KWH',
+  'MWH',
+  'DAY',
+  'MONTH',
+  'QUARTER',
+  'HALF_YEAR',
+  'YEAR',
+] as const;
+export type PriceIndexUnit = (typeof PRICE_INDEX_UNITS)[number];
+
+/** What is priced, whoever reports it; one definition per `id` (ETP-SEM-060). */
+export interface PriceIndex {
+  readonly id: string;
+  /** Market that sets the price; absent when no market does. */
+  readonly market?: string;
+  readonly product?: string;
+  /** Zone the price is set for, such as a bidding zone; never replaced by a country. */
+  readonly zone?: { readonly scheme: string; readonly code: string };
+  readonly currency: string;
+  readonly unit: PriceIndexUnit;
+  readonly priceBasis: PriceBasis;
+}
+
+/**
+ * Whether the source publishes the index itself, republishes another source,
+ * or computes its own forecasts. It says nothing of how far a value is
+ * committed to: that is the status of each observation.
+ */
+export const PRICE_SOURCE_AUTHORITIES = ['AUTHORITATIVE', 'MIRROR', 'FORECASTER'] as const;
+export type PriceSourceAuthority = (typeof PRICE_SOURCE_AUTHORITIES)[number];
+
+export interface PriceIndexSource {
+  readonly id: string;
+  readonly authority: PriceSourceAuthority;
+  readonly uri?: string;
+  /** Same values as `Provenance.licence` (§3.6). */
+  readonly licence: string;
+  readonly attribution: string;
+}
+
+/** How far a source commits to a value. */
+export const PRICE_OBSERVATION_STATUSES = [
+  'CONFIRMED',
+  'PROVISIONAL',
+  'FORECAST',
+  'UNKNOWN',
+] as const;
+export type PriceObservationStatus = (typeof PRICE_OBSERVATION_STATUSES)[number];
+
+interface PriceIndexObservationBase {
+  /** Bounds of the half-open interval `[start, end)` the value is the price of. */
   readonly start: string;
   readonly end: string;
-  /** Published value, or `null` when the source states none: never defaulted. */
-  readonly value: DecimalString | null;
+  /** When the source published the value; for a forecast, when it was issued. */
   readonly publishedAt?: string;
-  readonly retrievedAt: string;
+  readonly sourceRevision?: string;
 }
 
-/** @experimental Port implemented by a price index source. */
-export interface PriceIndexObservationProvider {
-  /** Observations of `indexId` over the half-open period `[start, end)`. */
-  fetchObservations(
-    indexId: string,
-    period: { readonly start: string; readonly end: string },
-  ): Promise<
-    | { readonly ok: true; readonly observations: readonly PriceIndexObservation[] }
-    | { readonly ok: false; readonly failure: ProviderFailure }
-  >;
+/** One statement of a source; the value is `null` exactly when it is `UNKNOWN`. */
+export type PriceIndexObservation = PriceIndexObservationBase &
+  (
+    | { readonly status: 'CONFIRMED' | 'PROVISIONAL'; readonly value: DecimalString }
+    | { readonly status: 'FORECAST'; readonly value: DecimalString; readonly publishedAt: string }
+    | { readonly status: 'UNKNOWN'; readonly value: null }
+  );
+
+export const PRICE_INDEX_FINDING_CODES = [
+  'UNEXPECTED_VALUE',
+  'INCONSISTENT_INTERVAL',
+  'DUPLICATE_OBSERVATION',
+] as const;
+export type PriceIndexFindingCode = (typeof PRICE_INDEX_FINDING_CODES)[number];
+
+export interface PriceIndexFinding {
+  readonly code: PriceIndexFindingCode;
+  readonly start?: string;
+  readonly end?: string;
+  readonly detail: string;
 }
+
+/**
+ * One interval of the prices retained from a list of snapshots (§6.5.4), with
+ * the statement it comes from.
+ */
+export interface SelectedPrice {
+  /** UTC instants; a later snapshot may have cut the source's own interval. */
+  readonly start: string;
+  readonly end: string;
+  readonly status: PriceObservationStatus;
+  readonly value: PriceValue;
+  readonly publishedAt?: string;
+  readonly sourceId: string;
+  /** Content hash of the snapshot that holds the statement (§10.1). */
+  readonly snapshotId: string;
+}
+
+/**
+ * Port implemented by a price index source. Adapters live outside the domain
+ * and return failures as values, never as exceptions.
+ * @experimental No adapter implements it yet.
+ */
+export interface PriceIndexProvider {
+  readonly source: PriceIndexSource;
+  /** What the source states of the index over the half-open period `[start, end)`. */
+  fetchSnapshot(
+    index: PriceIndex,
+    period: { readonly start: string; readonly end: string },
+  ): Promise<PriceIndexProviderResult>;
+}
+
+/** @experimental */
+export type PriceIndexProviderResult =
+  | { readonly ok: true; readonly snapshot: PriceIndexSnapshot }
+  | { readonly ok: false; readonly failure: ProviderFailure };

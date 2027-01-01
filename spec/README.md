@@ -11,7 +11,7 @@ incompatibly.
 | Path                                                                 | Content                                                                     |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [`open-energy-tariff-model-0.1.md`](open-energy-tariff-model-0.1.md) | The RFC: normative prose of OETM 0.1, with the semantic rules (Section 13). |
-| [`schemas/0.1/`](schemas/0.1/)                                       | JSON Schemas (draft 2020-12) of the six document types and shared values.   |
+| [`schemas/0.1/`](schemas/0.1/)                                       | JSON Schemas (draft 2020-12) of the seven document types and shared values. |
 | [`examples/0.1/`](examples/0.1/)                                     | Synthetic worked examples, named `<schema>.<name>.json`.                    |
 | [`conformance/0.1/`](conformance/0.1/)                               | Language-independent conformance cases and their manifest.                  |
 | [`conformance/README.md`](conformance/README.md)                     | Manifest format and how a case is judged.                                   |
@@ -33,7 +33,7 @@ by #58.
 - **The JSON Schemas enforce structure**: required and allowed members, types,
   enumerations, string shapes (decimals, dates, times, zones, currencies) and
   the few conditional members a schema can express (`period` only on
-  `SUBSCRIPTION` components, `value` absent exactly when a day is `UNKNOWN`).
+  `SUBSCRIPTION` components, `value` absent or `null` exactly when an observation is `UNKNOWN`).
 - **Semantic rules** cover what a schema cannot express: uniqueness of
   identifiers, ordering of dates and windows, references between members, and
   rules that apply when documents are combined. Each has a stable `ETP-SEM-NNN`

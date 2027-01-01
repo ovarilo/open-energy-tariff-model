@@ -4,6 +4,10 @@
 
 ### Changed
 
+- **Breaking:** the experimental `PriceIndexObservation` type has a `status` and no longer names its
+  index or its retrieval, which the snapshot states once. `PriceIndexProvider`, which returns a
+  snapshot, replaces `PriceIndexObservationProvider`
+  ([#185](https://github.com/ovarilo/open-energy-tariff-model/issues/185)).
 - **Breaking:** require `subscriptions` in a resolved schedule, `[]` when the plan has none: one
   entry per fixed charge and version, with its price, period, proration, subscribed power and
   dates, never prorated nor added to the energy price (RFC §7.5). A schedule written by an earlier
@@ -45,6 +49,14 @@
 
 ### Added
 
+- Record the prices of an index, such as a day-ahead market price or a regulated tariff, in a new
+  document, `price-index-snapshot`: the index with its zone, currency, unit and tax basis, the source,
+  and one price per interval, confirmed, provisional, forecast or unknown (RFC §6.5,
+  [ADR 0009](docs/adr/0009-price-index-observations.md),
+  [#185](https://github.com/ovarilo/open-energy-tariff-model/issues/185)). `selectPriceObservations`
+  keeps the latest statement at every instant, or the one known at a past instant, and names the
+  snapshot it comes from. Snapshots that disagree on the index, or that contradict each other at the
+  same instant, are refused (ETP-SEM-060, ETP-SEM-061). Plans do not refer to an index yet.
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
