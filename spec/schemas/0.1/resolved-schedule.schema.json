@@ -134,6 +134,10 @@
           "description": "Energy price per kWh, summed over the component groups.",
           "$ref": "common.schema.json#/$defs/decimal"
         },
+        "priceStatus": {
+          "description": "Least certain status of the index prices that pricePerKwh is derived from; absent when none is an estimate. A consumer that bills or publishes prices refuses it (ETP-SEM-062).",
+          "enum": ["PROVISIONAL", "FORECAST"]
+        },
         "versionId": {
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },

@@ -470,6 +470,43 @@
               "description": "Replay instant: snapshots retrieved later are not read.",
               "type": "string",
               "format": "date-time"
+            },
+            "view": {
+              "description": "View of the retained prices to take; absent: all of them.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "CONFIRMED_ONLY"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": ["name", "at"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "PLANNING"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "maxForecastAgeSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["name", "at"],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "required": ["snapshots"]
@@ -480,7 +517,11 @@
               "type": "object",
               "properties": {
                 "prices": {
-                  "description": "Path of the array of prices retained, in time order.",
+                  "description": "Path of the array of prices retained, or used by the view, in time order.",
+                  "$ref": "#/$defs/path"
+                },
+                "excluded": {
+                  "description": "Path of the array of intervals the view excludes, in time order.",
                   "$ref": "#/$defs/path"
                 }
               },

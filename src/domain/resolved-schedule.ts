@@ -35,6 +35,10 @@ export const GAP_REASONS = [
 ] as const;
 export type GapReason = (typeof GAP_REASONS)[number];
 
+/** Statuses that keep the price of an interval from being confirmed, the least certain last. */
+export const ESTIMATED_PRICE_STATUSES = ['PROVISIONAL', 'FORECAST'] as const;
+export type EstimatedPriceStatus = (typeof ESTIMATED_PRICE_STATUSES)[number];
+
 export interface ResolvedScheduleDocument {
   readonly specVersion: SpecVersion;
   /** The resolved plan's id. */
@@ -79,6 +83,12 @@ export interface ScheduleInterval {
   readonly end: string;
   /** Price per kWh of the schedule's dimension, summed over the component groups. */
   readonly pricePerKwh: DecimalString;
+  /**
+   * Least certain status of the index prices `pricePerKwh` is derived from;
+   * absent when none is an estimate. Such an interval is for planning only
+   * (ETP-SEM-062).
+   */
+  readonly priceStatus?: EstimatedPriceStatus;
   readonly versionId: string;
   /** One entry per matching element, groups in document order. */
   readonly contributions: readonly IntervalContribution[];

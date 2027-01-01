@@ -1209,8 +1209,61 @@ instant it states, and MUST NOT use as current a price whose `expiresAt` that
 instant has passed, even if it is `CONFIRMED`. A replay judges freshness at the
 instant replayed, never at the present one.
 
+When new snapshots change a retained price, a consumer that reports the change
+MUST tell these apart:
+
+- a `PROVISIONAL`, `FORECAST` or `UNKNOWN` price becomes `CONFIRMED`: the price is
+  published;
+- a `CONFIRMED` price becomes another `CONFIRMED` one, or a `PROVISIONAL` one: the
+  price is corrected;
+- a `CONFIRMED` price becomes `UNKNOWN`: the price is withdrawn.
+
 OETM 0.1 does not yet say how the snapshots of several sources combine; a
 consumer MUST NOT combine them silently.
+
+#### 6.5.5 Views
+
+A consumer uses the retained prices through one of two views, and states which:
+
+- **Confirmed only**, to bill, to publish a tariff or to feed a reader that takes
+  every price as final. Only `CONFIRMED` prices are used.
+- **Planning**, to decide when to use energy. `CONFIRMED`, `PROVISIONAL` and
+  `FORECAST` prices are used, and each keeps its status.
+
+A view changes no value and no status. An interval whose price it does not use
+is excluded for one of these reasons:
+
+| Reason        | View           | Meaning                                                     |
+| ------------- | -------------- | ----------------------------------------------------------- |
+| `PROVISIONAL` | confirmed only | The source may still revise the price.                      |
+| `FORECAST`    | confirmed only | The price is an estimate.                                   |
+| `UNKNOWN`     | both           | No price is usable.                                         |
+| `STALE`       | both           | The price is too old at the instant it is used (see below). |
+
+An excluded interval has no price: neither zero, nor its neighbour's price, nor
+an earlier one. In particular, a `CONFIRMED` price that a `PROVISIONAL` one
+replaced does not come back. A time that no snapshot covers is in no list, and
+has no price either.
+
+Freshness is judged in both views at the instant the prices are used, which the
+caller gives. For a replay it is the instant replayed (Section 6.5.4). At that
+instant a price is stale:
+
+- when its snapshot has passed its `expiresAt`, whatever its status, except for a
+  `CONFIRMED` price of an interval that has already ended: it is history, not a
+  current price;
+- in the planning view, when it is a `FORECAST` issued (`publishedAt`) longer ago
+  than the limit the consumer sets, if it sets one.
+
+A stale price is excluded even when it is `CONFIRMED`; the consumer asks the
+source again.
+
+The horizon of a forecast is the time from its `publishedAt` to the `start` of
+its interval. It is computed, not stored.
+
+A flag on a price is not a substitute for the confirmed-only view: some readers
+ignore it and pick the cheapest hour, forecast or not. A producer that serves
+such a reader gives it a schedule resolved from the confirmed-only view.
 
 ## 7. Composition and resolution
 
@@ -1408,7 +1461,8 @@ adjacent spans with the same reason MAY be merged into one gap.
 
 Each interval gives its local `date`, `startTime`, `endTime` (`24:00` allowed),
 the same bounds as zoned date-times `start` and `end`, `pricePerKwh` (the
-summed price of the schedule's energy dimension), the `versionId`, its `contributions` and, when a
+summed price of the schedule's energy dimension), its `priceStatus` when that price
+is an estimate (see below), the `versionId`, its `contributions` and, when a
 calendar value selected it, `calendarValue { calendar, calendarDay, value }`.
 `contributions` lists every matching element that adds to `pricePerKwh`, as
 `{ groupId, elementId, price }`, groups in document order and, inside a `SUM`
@@ -1416,7 +1470,14 @@ group, elements in document order, with the component's `vatRatePercent` when it
 has one; it holds at least one entry, and the
 `price` values add up to `pricePerKwh`. A consumer that needs the total, such
 as the OCPI exporter, reads `pricePerKwh`. Adjacent spans with the same price,
-version, contributions and calendar value MAY be merged into one interval.
+`priceStatus`, version, contributions and calendar value MAY be merged into one interval.
+
+`priceStatus` is `PROVISIONAL` or `FORECAST` when `pricePerKwh` derives from an
+index price of that status (Section 6.5.5), and `FORECAST` when it derives from
+both. It is absent when no price it derives from is an estimate; a schedule
+resolved from the confirmed-only view never has one. A schedule that has one is
+valid, for planning only: a consumer that bills it or publishes its prices as
+a tariff MUST refuse it (ETP-SEM-062).
 
 Intervals are not contiguous in general: a span that could not be priced is
 absent from `intervals` and listed in `gaps` instead. Intervals and gaps
@@ -2064,6 +2125,7 @@ marked withdrawn.
 | ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule                  | document |
 | ETP-SEM-060 | PRICE_INDEX_MISMATCH               | price index snapshots combined     | use      |
 | ETP-SEM-061 | SIMULTANEOUS_PRICE_STATEMENTS      | price index snapshots combined     | use      |
+| ETP-SEM-062 | ESTIMATED_PRICE                    | resolved schedule                  | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2249,6 +2311,10 @@ marked withdrawn.
   source and the same `retrievedAt`, they MUST have the same `status` and the
   same `value`. The consumer refuses the snapshots otherwise. Reported at the
   observations that differ.
+- **ETP-SEM-062 ESTIMATED_PRICE.** A consumer that bills a schedule, or exports it
+  as a tariff whose prices are final, MUST refuse a schedule in which an
+  interval has a `priceStatus`. It MUST NOT drop the status, nor export the other
+  intervals alone. Reported at the first such `priceStatus`.
 
 ## 14. Security and privacy considerations
 

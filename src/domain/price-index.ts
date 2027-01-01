@@ -128,6 +128,15 @@ export interface SelectedPrice {
   readonly snapshotId: string;
 }
 
+/** Why a view leaves a retained price out (§6.5.5). */
+export const PRICE_VIEW_EXCLUSION_REASONS = [
+  'PROVISIONAL',
+  'FORECAST',
+  'UNKNOWN',
+  'STALE',
+] as const;
+export type PriceViewExclusionReason = (typeof PRICE_VIEW_EXCLUSION_REASONS)[number];
+
 /**
  * Port implemented by a price index source. Adapters live outside the domain
  * and return failures as values, never as exceptions.

@@ -452,6 +452,34 @@
       }
     },
     {
+      "id": "export/forecast-schedule",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["price-views", "source-refusal"],
+      "specSections": ["7.5", "13"],
+      "description": "A schedule with a forecast price is refused (ETP-SEM-062): an OCPI tariff has no place for the status, and would be billed.",
+      "input": {
+        "document": "schedules/forecast.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "ESTIMATED_PRICE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/intervals/1/priceStatus"
+          }
+        ]
+      }
+    },
+    {
       "id": "round-trip/semantic/flat",
       "kind": "round-trip",
       "category": "round-trip",

@@ -11,6 +11,8 @@ import {
   type PivotSemanticInput,
   planContentHash,
   resolvePlan,
+  priceView,
+  type PriceViewOptions,
   selectPriceObservations,
   SPEC_VERSION,
   type TariffPlan,
@@ -119,12 +121,15 @@ export function referenceImplementation(
         throw new Error(`${result.status} result without a schedule`);
       return { refused: refusalCodes(result.warnings) };
     },
-    selectPrices({ snapshots, ...options }) {
+    selectPrices({ snapshots, view, ...options }) {
       const result = selectPriceObservations(
         snapshots.map((s) => typed('price-index-snapshot', s)),
         options,
       );
-      return result.ok ? { prices: result.prices } : { refused: [result.rule] };
+      if (!result.ok) return { refused: [result.rule] };
+      return view === undefined
+        ? { prices: result.prices }
+        : priceView(result.prices, view as unknown as PriceViewOptions);
     },
     contentHashes(plan) {
       const p = plan as TariffPlan;

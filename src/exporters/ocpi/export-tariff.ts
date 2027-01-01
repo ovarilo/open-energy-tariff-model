@@ -130,6 +130,20 @@ export function exportOcpiTariff221(
       },
     ]);
   }
+  const estimated = schedule.intervals.findIndex((i) => i.priceStatus !== undefined);
+  if (estimated !== -1) {
+    const { start, priceStatus } = schedule.intervals[estimated]!;
+    return refused([
+      {
+        code: 'ESTIMATED_PRICE',
+        category: 'UNSUPPORTED_FEATURE',
+        path: `/intervals/${estimated}/priceStatus`,
+        detail:
+          `ETP-SEM-062 ESTIMATED_PRICE: the price from ${start} is ${priceStatus}, not confirmed; ` +
+          `an OCPI 2.2.1 tariff is billed as it is. Resolve the plan with the CONFIRMED_ONLY view`,
+      },
+    ]);
+  }
   if (schedule.intervals.length === 0) {
     return refused([
       missing('EMPTY_SCHEDULE', `Schedule of ${schedule.tariffId} has no interval to export`),

@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Nine rules have no case:
+Ten rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -271,6 +271,9 @@ Nine rules have no case:
 - **ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH.** It constrains the consumer of a
   schedule: a feed-in schedule is a valid document. The OCPI export case
   `export/feed-in-schedule` shows the refusal.
+- **ETP-SEM-062 ESTIMATED_PRICE.** It constrains the consumer of a schedule: a
+  schedule made for planning is a valid document. The OCPI export case
+  `export/forecast-schedule` shows the refusal.
 - **ETP-SEM-060 PRICE_INDEX_MISMATCH and ETP-SEM-061
   SIMULTANEOUS_PRICE_STATEMENTS.** They compare several price index snapshots, and
   a semantic case holds one. The cases `price-selection/refused-…` show them.
@@ -279,7 +282,7 @@ The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the nine above.
+of section 13 but the ten above.
 
 ## Resolution cases
 
@@ -378,15 +381,17 @@ it also checks that every file of `0.1/identity/` is referenced by a case.
 
 ## Price selection cases
 
-A price selection case checks section 6.5.4 of the specification: which prices a
-consumer retains from several snapshots of one price index. Manifest 1.1.0 adds
+A price selection case checks sections 6.5.4 and 6.5.5 of the specification: which
+prices a consumer retains from several snapshots of one price index, and which of
+them a view uses. Manifest 1.1.0 adds
 the kind.
 
-| Member            | Meaning                                                                                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input.snapshots` | Paths of the price index snapshots, in any order.                                                                                                                                         |
-| `input.asOf`      | Optional. The instant to replay: snapshots retrieved after it are not read.                                                                                                               |
-| `expect`          | `{ "prices": "<path>" }`, a JSON array of the intervals retained, in time order, with the members of section 6.5.4; or `{ "refused": true, "rule": "<code>" }`, as for a resolution case. |
+| Member            | Meaning                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `input.snapshots` | Paths of the price index snapshots, in any order.                                                                                                                                                                                                                                                                                                |
+| `input.asOf`      | Optional. The instant to replay: snapshots retrieved after it are not read.                                                                                                                                                                                                                                                                      |
+| `input.view`      | Optional. The view to take: `{ "name": "CONFIRMED_ONLY", "at": "<instant>" }`, or `"PLANNING"`, which takes an optional `maxForecastAgeSeconds`. Absent: every retained price is expected.                                                                                                                                                       |
+| `expect`          | `{ "prices": "<path>" }`, a JSON array of the intervals retained, or used by the view, in time order, with the members of section 6.5.4, and for a view `"excluded": "<path>"`, the array of the intervals it excludes, as `{ start, end, reason, sourceId, snapshotId }`; or `{ "refused": true, "rule": "<code>" }`, as for a resolution case. |
 
 The runner validates every snapshot against its schema, then compares the
 intervals in order: `start`, `end`, `publishedAt`, `retrievedAt` and `expiresAt` as instants, every other

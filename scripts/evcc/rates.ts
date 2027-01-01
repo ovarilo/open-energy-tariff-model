@@ -49,13 +49,25 @@ const heldByEvcc = (value: number): number =>
  * hole between two rates would count as free energy; a forecast that ends early
  * is a case it handles. What follows the hole is reported, never served.
  *
- * Refused: no price at the start of the period, an unreadable price, and a
+ * Refused: an estimated price, no price at the start of the period, an unreadable price, and a
  * price that changes off a quarter of an hour, which evcc cannot hold.
  */
 export function evccForecast(schedule: ResolvedScheduleDocument): ConversionResult<EvccForecast> {
   const { period, intervals, gaps, currency } = schedule;
   if (!isNonEmptyPeriod(period)) {
     return refused([missing('PERIOD_INVALID', '/period', 'The period of the schedule is empty.')]);
+  }
+  // The planner of evcc ignores `estimate`, so no flag keeps a forecast apart (§6.5.5).
+  const estimated = intervals.findIndex(({ priceStatus }) => priceStatus !== undefined);
+  if (estimated !== -1) {
+    return refused([
+      {
+        code: 'ESTIMATED_PRICE',
+        category: 'UNSUPPORTED_FEATURE',
+        path: `/intervals/${estimated}/priceStatus`,
+        detail: 'ETP-SEM-062 ESTIMATED_PRICE: evcc would plan on an estimate as on a final price.',
+      },
+    ]);
   }
   const [hole] = uncoveredSpans(period, intervals);
   const horizon = epoch(hole?.start ?? period.end);

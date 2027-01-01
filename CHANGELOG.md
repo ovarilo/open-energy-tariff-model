@@ -64,6 +64,11 @@
   behaviour, event ids, tariff ids and stored states. In TypeScript, a `RevisionPolicy` that reads the
   Gladys `input` or `ocpi` is now a `RevisionPolicy<ProjectionSubscription>`
   ([#70](https://github.com/ovarilo/open-energy-tariff-model/issues/70)).
+- Keep forecasts apart from confirmed prices: `priceView` takes the retained prices either confirmed
+  only, or for planning, where forecasts stay marked and stale ones are left out (RFC §6.5.5,
+  [#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)). An interval of a schedule
+  has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a schedule
+  (ETP-SEM-062). `resolvePlan` does not read index prices yet.
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
