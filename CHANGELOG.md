@@ -19,6 +19,8 @@
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.
+- Cut a date only at the time windows that energy prices read. A contract's off-peak window in the
+  hour a clock change skips no longer makes a gap of a plan that has no off-peak price (RFC §7.1).
 - Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
   finding is replaced by findings on the members that are not carried
   ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).

@@ -545,7 +545,8 @@ charge of its own, with its own peak, so it MUST sit in a `SUM` group
 the mean of twelve monthly peaks. `BILLING_PERIOD` is the span between two
 invoices, whatever its length. A member that is absent is not stated by the
 source, or does not exist in the offer; a consumer MUST NOT assume a usual value,
-such as 15 minutes, in its place.
+such as 15 minutes, in its place. Peak periods start and continue as the periods
+of consumption tiers do (Section 4.7.2).
 
 Other rules are not expressible: a power above which the charge starts, the mean
 of the highest peaks of one period, the highest peak of the last twelve months, a
@@ -590,6 +591,45 @@ other price (Section 9.4): a free first step is `"0"`.
 `ALL_ENERGY` counts all the energy withdrawn at the delivery point, whatever
 prices it, and `ELEMENT_ENERGY` only the energy withdrawn while the element
 applies.
+
+**When the count restarts.** `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` and `YEAR` are
+civil periods in the plan's `timeZone`: they start at 00:00 on, respectively, each
+local date, the 1st of each month, 1 January, April, July and October, 1 January
+and July, and 1 January. `BILLING_PERIOD` starts with each invoice. The count
+restarts at these instants and at no other, except that a contract which starts
+within a period counts from its own start; the bounds of the steps are not reduced
+for a period held in part.
+
+**What is counted together.** A change of version within a period does not restart
+the count: each kWh is priced by the steps in force when it is withdrawn, at the
+total reached since the period started. With `WHOLE_VOLUME`, the total of the whole
+period selects a step in each version, for the kWh withdrawn under it. With
+`ELEMENT_ENERGY`, each element has its own count, which the element of the same
+`id` in the next version continues; an `id` the version before does not have starts
+at zero. Two elements never share a count, so a producer MUST write a band that is
+counted as one in a single element.
+
+A source with another rule, such as a year that starts on the contract's
+anniversary, a count that a price change restarts, bounds reduced for a partial
+period or one count over several elements, is not expressible. A producer MUST NOT
+write its `period` or `counts` as if it were one of the above: it leaves the member
+out and reports the rule (`CONSUMPTION_TIERS`, Section 12.2).
+
+> **Example (non-normative).** `PROGRESSIVE`, `MONTH`, `ALL_ENERGY`, with steps up to
+> 100 kWh and beyond. Version A prices them 0.10 and 0.20, version B, from 15 March,
+> 0.11 and 0.22. A site withdraws 80 kWh from 1 to 14 March and 50 kWh from 15 to
+> 31 March.
+>
+> | Withdrawn         | Total reached  | Price of a kWh |
+> | ----------------- | -------------- | -------------- |
+> | 80 kWh, version A | 0 to 80 kWh    | 0.10           |
+> | 20 kWh, version B | 80 to 100 kWh  | 0.11           |
+> | 30 kWh, version B | 100 to 130 kWh | 0.22           |
+>
+> On 1 April the count is zero again. With `WHOLE_VOLUME`, the total of 130 kWh
+> selects the second step of both versions: 80 kWh at 0.20 and 50 kWh at 0.22. If a
+> price change did restart the count, the 50 kWh would all cost 0.11; such a source is
+> reported, not written this way.
 
 A member that is absent is not stated by the source. A producer MUST NOT fill it
 with a likely value, and a consumer MUST NOT assume one: the same steps give
@@ -813,10 +853,12 @@ calendar: a resolver MUST refuse to resolve a plan that declares more than one
 calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
 only. A resolver divides the period into spans: it cuts each local date at
-00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, at
-every boundary of every time window of the effective version and at every
-boundary of the contract's off-peak windows. Every condition is constant over a
-span.
+00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference and at
+every boundary of the time windows that the `ENERGY` elements of the effective
+version read: their own, and the contract's off-peak windows when one of them has
+a `contractTimeBand`. Every condition of an `ENERGY` element is constant over a
+span. The windows of the other elements MUST NOT cut a date: a boundary only a
+`DEMAND` reads never makes a gap of an energy price (Section 8.7).
 
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar

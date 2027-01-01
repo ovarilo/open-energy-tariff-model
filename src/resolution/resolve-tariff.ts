@@ -462,13 +462,13 @@ function resolve(
     }
 
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
+    // Only what an energy price reads: a bound of the others must not make a gap of it (§7.1).
     for (const element of version?.componentGroups.flatMap((g) => g.elements) ?? []) {
-      for (const window of element.conditions?.timeWindows ?? []) {
-        const span = spanOf(window);
-        cuts.add(span.start).add(span.end);
-      }
+      if (componentOf(element, 'ENERGY') === undefined) continue;
+      const { timeWindows = [], contractTimeBand } = element.conditions ?? {};
+      const read = contractTimeBand === undefined ? [] : (offPeakSpans ?? []);
+      for (const span of [...timeWindows.map(spanOf), ...read]) cuts.add(span.start).add(span.end);
     }
-    for (const span of offPeakSpans ?? []) cuts.add(span.start).add(span.end);
     const points = [...cuts].filter((m) => m >= lower && m <= upper).sort((a, b) => a - b);
 
     const unsafe = points

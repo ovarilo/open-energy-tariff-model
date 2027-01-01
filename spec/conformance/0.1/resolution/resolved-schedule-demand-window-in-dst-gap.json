@@ -1,0 +1,45 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "demand-window-in-dst-gap",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1500",
+      "versionId": "demand-window-in-dst-gap@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "flat",
+          "price": "0.1500"
+        }
+      ],
+      "date": "2026-03-29",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["demand-window-in-dst-gap@2026-01-01"],
+  "subscriptions": [],
+  "powerCharges": [
+    {
+      "dimension": "DEMAND",
+      "powerUnit": "KW",
+      "versionId": "demand-window-in-dst-gap@2026-01-01",
+      "groupId": "network",
+      "elementId": "night-peak",
+      "price": "1.20",
+      "period": "MONTH",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

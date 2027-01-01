@@ -114,7 +114,11 @@
     },
     "demand-charges": {
       "status": "SUPPORTED",
-      "evidence": ["resolution/power-charges", "semantic/etp-sem-040-demand-in-exclusive-group"]
+      "evidence": [
+        "resolution/power-charges",
+        "resolution/demand-window-in-dst-gap",
+        "semantic/etp-sem-040-demand-in-exclusive-group"
+      ]
     },
     "dst-transitions": {
       "status": "SUPPORTED",

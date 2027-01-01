@@ -112,6 +112,37 @@ describe('prices of power (§7.5)', () => {
     ]);
   });
 
+  test.each<[string, TariffConditions, Contract | undefined]>([
+    ['its own window', { timeWindows: [{ start: '02:30', end: '05:00' }] }, undefined],
+    [
+      'the off-peak windows of the contract',
+      { contractTimeBand: 'OFF_PEAK' },
+      {
+        ...contract('0'),
+        parameters: { offPeakWindows: [{ start: '02:30', end: '05:00' }] },
+      },
+    ],
+  ])('%s, read by a demand only, never cuts the energy price', (_, conditions, c) => {
+    // 02:30 does not exist on 2026-03-29 in Paris.
+    const on = (p: TariffPlan) =>
+      resolvePlan({
+        plan: p,
+        observations: [],
+        period: { fromTariffDay: '2026-03-29', toTariffDay: '2026-03-30' },
+        ...(c === undefined ? {} : { contract: c }),
+      });
+    const apart = on(one(energy, group('power', 'SUM', ['peak', demand('1'), conditions])));
+    expect(apart.status).toBe('LOSSLESS');
+    expect(apart.data?.intervals).toHaveLength(1);
+
+    const shared = one(energy, {
+      id: 'extra',
+      composition: 'SUM',
+      elements: [{ id: 'both', conditions, priceComponents: [flat, demand('1')] }],
+    });
+    expect(on(shared).data?.gaps.map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
+  });
+
   test('a plan without one has no powerCharges member', () => {
     expect(resolve(one(energy)).data).not.toHaveProperty('powerCharges');
   });

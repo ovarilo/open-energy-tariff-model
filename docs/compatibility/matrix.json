@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 256,
-        "passed": 256
+        "total": 257,
+        "passed": 257
       }
     }
   ],
@@ -1569,6 +1569,7 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/demand-window-in-dst-gap",
             "resolution/power-charges",
             "semantic/etp-sem-040-demand-in-exclusive-group"
           ]

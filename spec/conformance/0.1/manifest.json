@@ -4295,6 +4295,25 @@
       }
     },
     {
+      "id": "resolution/demand-window-in-dst-gap",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["demand-charges", "dst-transitions"],
+      "specSections": ["7.1", "8.7"],
+      "description": "A demand measured from 02:30, a local time the spring transition skips, leaves the flat energy price of that day whole: only the conditions of energy prices cut a date.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-demand-window-in-dst-gap.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-30"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-demand-window-in-dst-gap.json"
+      }
+    },
+    {
       "id": "resolution/unknown-capacity-price",
       "kind": "resolution",
       "category": "monetary-semantics",
