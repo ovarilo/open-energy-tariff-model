@@ -319,20 +319,24 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["no field for the day"],
-          "feature": "day-of-week-conditions",
-          "mapping": "The catalogue has one reduced price and no field for the day; one OETM plan per choice",
-          "outcome": "PARTIAL",
+          "feature": "contract-options",
+          "mapping": "An option of the plan, one element per value; the catalogue has one reduced price and no field for the day",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No choice in the contract document.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The catalogue does not say that a weekday is chosen.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/days-of-week-weekday-weekend"
+              "case": "resolution/contract-option-weekday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-option-changes"
             }
           ]
         },

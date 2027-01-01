@@ -55,6 +55,8 @@ export interface ContractTerms {
   readonly offPeakWindows?: readonly ContractTimeWindow[];
   /** Windows of the bands that the plans declare in `contractTimeBands`, by id. */
   readonly timeBands?: Readonly<Record<string, readonly ContractTimeWindow[]>>;
+  /** What the customer chose for the `contractOptions` of the plans, by option id. */
+  readonly options?: Readonly<Record<string, string>>;
 }
 
 /** A window of a delivery point, on every date or in some seasons. */

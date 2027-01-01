@@ -80,6 +80,17 @@
           "additionalProperties": {
             "$ref": "#/$defs/windows"
           }
+        },
+        "options": {
+          "description": "What the customer chose for the options that the plans declare in contractOptions, by option id.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          },
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          }
         }
       },
       "additionalProperties": false

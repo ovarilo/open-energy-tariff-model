@@ -187,20 +187,24 @@
           "material": true,
           "evidence": ["week-end-plus-sheet", "week-end-plus-grid"],
           "evidenceGaps": [],
-          "feature": "day-of-week-conditions",
-          "mapping": "One plan per choice, with that day in daysOfWeek; the choice and its changes are not carried",
-          "outcome": "PARTIAL",
+          "feature": "contract-options",
+          "mapping": "An option of the plan with three values, one element per value; the contract states the choice, and a revision its changes",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No choice in the contract document, and no change of it over time.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/days-of-week-weekday-weekend"
+              "case": "resolution/contract-option-weekday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-option-changes"
             }
           ]
         },
@@ -330,7 +334,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The weekend and national public holiday prices resolve. The weekday chosen by the customer, and its changes, are not carried."
+      "rationale": "The weekend and national public holiday prices, and the weekday chosen by the customer with its changes, resolve."
     },
     {
       "id": "flex",

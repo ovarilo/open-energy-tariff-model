@@ -7,6 +7,7 @@ import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
 import { addDecimalStrings, isDecimalString, isPercentage } from '../domain/decimal-string.ts';
 import { energyPrices, misplacedTiers, tierOf } from '../domain/consumption-tiers.ts';
 import type { Contract, ContractTerms, ContractTimeWindow } from '../domain/contract.ts';
+import { choiceOf, declaresChoice, undeclaredChoices } from '../domain/contract-options.ts';
 import { overlappingWindows, windowHoldsOn, windowListsOf } from '../domain/contract-windows.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
@@ -492,6 +493,18 @@ function resolve(
 
   const subscription = readContract(contract, timeZone);
   if (typeof subscription === 'string') return refuse(subscription);
+  const [unknownChoice] = plans.flatMap((p) =>
+    subscription.dated.flatMap(({ terms }) =>
+      undeclaredChoices(terms, p).map((choice) => ({ ...choice, planId: p.id })),
+    ),
+  );
+  if (unknownChoice !== undefined) {
+    const { planId, optionId, value } = unknownChoice;
+    return refuse(
+      `ETP-SEM-097 UNKNOWN_CONTRACT_CHOICE: the contract chooses ${JSON.stringify(value)} for ` +
+        `option ${optionId}, which is not one of its values in plan ${planId}.`,
+    );
+  }
 
   for (const { plan: owner, version } of plans.flatMap((p) =>
     p.versions.map((v) => ({ plan: p, version: v })),
@@ -629,7 +642,13 @@ function resolve(
         }
         const periodFault = yearlyPeriodFault(conditions.yearlyPeriods, where);
         if (periodFault !== undefined) return refuse(periodFault);
-        const { namedTimeBand } = conditions;
+        const { namedTimeBand, contractOption } = conditions;
+        if (contractOption !== undefined && !declaresChoice(owner, contractOption)) {
+          return refuse(
+            `ETP-SEM-096 UNDECLARED_CONTRACT_OPTION: the option ${contractOption.optionId} with ` +
+              `value ${contractOption.value} ${where} is not one of the plan's contractOptions.`,
+          );
+        }
         if (
           namedTimeBand !== undefined &&
           !(owner.contractTimeBands ?? []).some(({ id }) => id === namedTimeBand)
@@ -1120,29 +1139,32 @@ function chargesOf(
           const { dimension } = component;
           if (dimension === 'ENERGY' || dimension === 'FEED_IN_ENERGY') continue;
           const earlier = taken.get(dimension) ?? [];
-          const age = dimension === 'DEMAND' ? undefined : element.conditions?.contractAge;
-          const held = subscription.ageSpan(age);
-          const applies = intersection(range, held ?? range);
-          if (applies.start >= applies.end) continue;
-          const parts = remaining(applies, earlier);
-          if (group.composition === 'FIRST_MATCH' || held === undefined) {
-            if (group.composition !== 'SUM') taken.set(dimension, [...earlier, applies]);
+          // The conditions of a peak say which measurements count, not when it is charged (§4.7.1).
+          const standing = dimension === 'DEMAND' ? {} : element.conditions;
+          const applying = standingStretches(range, standing, subscription);
+          if (group.composition !== 'SUM') {
+            const taking =
+              group.composition === 'FIRST_MATCH' ? applying : applying.filter((s) => !s.isKnown);
+            taken.set(dimension, [...earlier, ...taking]);
           }
           const { vatRatePercent, period, proration } = component;
-          const charge: Omit<ScheduleSubscription, 'start' | 'end'> = {
+          const charge: Omit<ScheduleSubscription, 'start' | 'end' | 'price'> = {
             ...owner,
             versionId: version.id,
             groupId: group.id,
             elementId: element.id,
-            price: held === undefined ? null : (component.price ?? null),
             ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
             period,
             ...(proration === undefined ? {} : { proration }),
             ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
           };
-          for (const part of parts) {
-            const dated = { ...charge, ...zonedRange(part, timeZone) };
-            if (component.priceFormula !== undefined && held !== undefined) {
+          const parts = applying.flatMap(({ isKnown, ...stretch }) =>
+            remaining(stretch, earlier).map((part) => ({ part, isKnown })),
+          );
+          for (const { part, isKnown } of parts) {
+            const price = isKnown ? (component.price ?? null) : null;
+            const dated = { ...charge, price, ...zonedRange(part, timeZone) };
+            if (component.priceFormula !== undefined && isKnown) {
               subscriptions.push(...indexedCharges(dated, component.priceFormula, indexes));
             } else if (dimension === 'SUBSCRIPTION') subscriptions.push(dated);
             else powerCharges.push({ dimension, powerUnit: component.powerUnit, ...dated });
@@ -1159,6 +1181,44 @@ function chargesOf(
     subscriptions: subscriptions.toSorted(byStart),
     powerCharges: powerCharges.toSorted(byStart),
   };
+}
+
+interface StandingStretch extends EpochRange {
+  /** Whether the contract states all that the conditions read. */
+  readonly isKnown: boolean;
+}
+
+/**
+ * The parts of `range` in which the conditions of a standing charge hold, or
+ * may hold as far as the contract says. Parameters that change without
+ * changing the answer do not cut a part.
+ */
+function standingStretches(
+  range: EpochRange,
+  { contractAge, contractOption }: TariffConditions = {},
+  { dated, ageSpan }: Subscription,
+): StandingStretch[] {
+  const aged = ageSpan(contractAge);
+  const isAgeKnown = aged !== undefined;
+  const within = intersection(range, aged ?? range);
+  if (within.start >= within.end) return [];
+  if (contractOption === undefined) return [{ ...within, isKnown: isAgeKnown }];
+  const { optionId, value } = contractOption;
+  const choices =
+    dated.length === 0
+      ? [{ ...within, choice: undefined }]
+      : dated.map((d) => ({
+          ...intersection(within, d.range),
+          choice: choiceOf(d.terms, optionId),
+        }));
+  return choices.reduce<StandingStretch[]>((stretches, { start, end, choice }) => {
+    if (start >= end || (choice !== undefined && choice !== value)) return stretches;
+    const isKnown = isAgeKnown && choice !== undefined;
+    const last = stretches.at(-1);
+    return last !== undefined && last.end === start && last.isKnown === isKnown
+      ? [...stretches.slice(0, -1), { ...last, end }]
+      : [...stretches, { start, end, isKnown }];
+  }, []);
 }
 
 /** A charge cut where its index changes value, `null` where the index has none (§7.5). */
@@ -1465,8 +1525,8 @@ function select(
 
 /**
  * Tests an element's conditions in the order calendar value, yearly
- * periods, days of the week, time windows, public holiday, contract time band,
- * named time band, contract age (§7.2), stopping at the first that
+ * periods, days of the week, time windows, contract option, public holiday,
+ * contract time band, named time band, contract age (§7.2), stopping at the first that
  * does not hold (undefined). A missing input is a gap, never a false
  * condition. The season, the day of the week and the public holiday are those of the span's local
  * date, never of its tariff day (§4.6).
@@ -1480,6 +1540,7 @@ function evaluate(
     yearlyPeriods,
     daysOfWeek,
     timeWindows,
+    contractOption,
     publicHoliday,
     contractTimeBand,
     namedTimeBand,
@@ -1523,6 +1584,13 @@ function evaluate(
   }
   if (timeWindows !== undefined && !timeWindows.some((w) => covers([spanOf(w)], scope.span))) {
     return undefined;
+  }
+  if (contractOption !== undefined) {
+    const { optionId, value } = contractOption;
+    const choice = scope.terms && choiceOf(scope.terms.terms, optionId);
+    if (choice === undefined)
+      return missingParameter(element, `choice for option ${optionId}`, scope);
+    if (choice !== value) return undefined;
   }
   if (publicHoliday !== undefined) {
     if (typeof scope.publicHoliday === 'object') {

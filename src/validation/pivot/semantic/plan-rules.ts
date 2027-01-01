@@ -8,6 +8,7 @@ import {
   conditionsNotStanding,
   isEmptyAge,
 } from '../../../domain/standing-conditions.ts';
+import { declaresChoice } from '../../../domain/contract-options.ts';
 import { emptyTimeWindows, emptyYearlyPeriods } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { duplicateViolations, violation } from './helpers.ts';
@@ -201,7 +202,7 @@ const isStanding = (dimension: PriceDimension) =>
 
 /**
  * ETP-SEM-013: an element holding a SUBSCRIPTION or CAPACITY component has no
- * condition but `contractAge`. Any other member counts, so a condition added to
+ * condition but `contractAge` and `contractOption`. Any other member counts, so a condition added to
  * §4.6 later is covered without listing it here; `{}` is no condition.
  */
 export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
@@ -271,12 +272,38 @@ export const namedTimeBandRule: DocumentRule<TariffPlan> = (plan) => {
   });
 };
 
+/** ETP-SEM-096: a `contractOption` condition names an option that the plan declares, and one of its values. */
+export const contractOptionRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element: { conditions }, at }) => {
+    const chosen = conditions?.contractOption;
+    return chosen === undefined || declaresChoice(plan, chosen)
+      ? []
+      : [
+          violation(
+            'ETP-SEM-096',
+            [...at, 'conditions', 'contractOption'],
+            `option ${JSON.stringify(chosen.optionId)} with value ${JSON.stringify(chosen.value)} ` +
+              'is not declared in contractOptions',
+          ),
+        ];
+  });
+
 /** ETP-SEM-095: what a plan asks of its contracts is declared once. */
-export const contractDeclarationRule: DocumentRule<TariffPlan> = ({ contractTimeBands = [] }) =>
-  duplicateViolations(
-    contractTimeBands.map(({ id }, i) => ({ key: id, path: ['contractTimeBands', i, 'id'] })),
-    'ETP-SEM-095',
-    (id) => `band ${JSON.stringify(id)} is already declared`,
+export const contractDeclarationRule: DocumentRule<TariffPlan> = ({
+  contractTimeBands = [],
+  contractOptions = [],
+}) =>
+  (
+    [
+      ['contractTimeBands', 'band', contractTimeBands],
+      ['contractOptions', 'option', contractOptions],
+    ] as const
+  ).flatMap(([member, name, declared]) =>
+    duplicateViolations(
+      declared.map(({ id }, i) => ({ key: id, path: [member, i, 'id'] })),
+      'ETP-SEM-095',
+      (id) => `${name} ${JSON.stringify(id)} is already declared`,
+    ),
   );
 
 /** ETP-SEM-092: an age condition holds some age. */

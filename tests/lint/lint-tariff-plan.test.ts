@@ -806,3 +806,31 @@ describe('the named time bands', () => {
     ]);
   });
 });
+
+describe('the options of the customer', () => {
+  const choosing = (id: string, value: string) =>
+    element(id, { contractOption: { optionId: 'hours', value } });
+  const offering = (elements: TariffElement[], ...values: string[]) =>
+    planOf('EXCLUSIVE', elements, { contractOptions: [{ id: 'hours', values }] });
+
+  test('tell the elements of two choices apart', () => {
+    const elements = [choosing('a', 'SINGLE'), choosing('b', 'NIGHT')];
+    expect(lintTariffPlan(offering(elements, 'SINGLE', 'NIGHT'))).toEqual([]);
+  });
+
+  test('give an unpriced time and an unused value when one of them has no price', () => {
+    const findings = lintTariffPlan(offering([choosing('a', 'SINGLE')], 'SINGLE', 'NIGHT'));
+    expect(located(findings)).toEqual([
+      ['UNUSED_DECLARATION', '/contractOptions/0/values/1'],
+      ['UNPRICED_TIME', GROUP],
+    ]);
+    expect(findings[1]).toMatchObject({ example: { contractOptions: { hours: 'NIGHT' } } });
+    expect(findings[1]!.detail).toContain('with option hours NIGHT');
+  });
+
+  test('are reported when no element reads them', () => {
+    expect(located(lintTariffPlan(offering([element('flat')], 'SINGLE')))).toEqual([
+      ['UNUSED_DECLARATION', '/contractOptions/0'],
+    ]);
+  });
+});

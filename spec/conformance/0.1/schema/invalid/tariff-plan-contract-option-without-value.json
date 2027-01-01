@@ -1,0 +1,105 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "contractOptions": [
+    {
+      "id": "weekday",
+      "values": []
+    }
+  ],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "chosen-monday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY"],
+                "contractOption": {
+                  "optionId": "weekday",
+                  "value": "MONDAY"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "chosen-wednesday",
+              "conditions": {
+                "daysOfWeek": ["WEDNESDAY"],
+                "contractOption": {
+                  "optionId": "weekday",
+                  "value": "WEDNESDAY"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "chosen-friday",
+              "conditions": {
+                "daysOfWeek": ["FRIDAY"],
+                "contractOption": {
+                  "optionId": "weekday",
+                  "value": "FRIDAY"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "other-days",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

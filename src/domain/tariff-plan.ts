@@ -113,6 +113,8 @@ export interface TariffPlan {
   readonly publicHolidayCalendarId?: string;
   /** Bands whose windows each contract states, read by `namedTimeBand` conditions (§4.6). */
   readonly contractTimeBands?: readonly NamedTimeBand[];
+  /** Options the customer chooses, read by `contractOption` conditions (§4.6). */
+  readonly contractOptions?: readonly ContractOption[];
   /** Mixes of this offer, one per year (§4.8, ETP-SEM-032). */
   readonly energyMixes?: readonly EnergyMix[];
   /** Where, when and to whom the plan is offered (§4.10). Never read to price. */
@@ -363,6 +365,8 @@ export interface TariffConditions {
   readonly contractTimeBand?: ContractTimeBand;
   /** Id of a band of `contractTimeBands`; holds inside its windows. */
   readonly namedTimeBand?: string;
+  /** What the customer chose for an option of `contractOptions`. */
+  readonly contractOption?: ContractOptionValue;
   /** How long the contract has run, counted from its commencement. */
   readonly contractAge?: ContractAge;
 }
@@ -372,6 +376,21 @@ export interface NamedTimeBand {
   readonly id: string;
   /** For people to read. */
   readonly name?: string;
+}
+
+/** An option of the offer that each customer chooses, such as a weekday with a lower price. */
+export interface ContractOption {
+  readonly id: string;
+  /** For people to read. */
+  readonly name?: string;
+  /** Every value the customer may choose. */
+  readonly values: readonly string[];
+}
+
+/** One value of an option. */
+export interface ContractOptionValue {
+  readonly optionId: string;
+  readonly value: string;
 }
 
 /**

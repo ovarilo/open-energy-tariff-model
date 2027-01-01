@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 500,
-        "passed": 500
+        "total": 519,
+        "passed": 519
       }
     }
   ],
@@ -1202,6 +1202,88 @@
             "semantic/etp-sem-090-contract-before-commencement",
             "semantic/etp-sem-090-contract-without-duration",
             "semantic/valid-dated-contract"
+          ]
+        }
+      }
+    },
+    {
+      "id": "contract-options",
+      "title": "Options chosen by the customer",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.1",
+        "4.6",
+        "5.3"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/contract-option-changes",
+            "resolution/contract-option-not-stated",
+            "resolution/contract-option-single-price",
+            "resolution/contract-option-subscription-changes",
+            "resolution/contract-option-subscription-unknown",
+            "resolution/contract-option-weekday",
+            "resolution/refused-undeclared-contract-option",
+            "resolution/refused-unknown-contract-choice",
+            "schema/invalid/contract-without-option",
+            "schema/invalid/tariff-plan-contract-option-repeated-value",
+            "schema/invalid/tariff-plan-contract-option-without-value",
+            "schema/valid/contract-options",
+            "schema/valid/tariff-plan-contract-options",
+            "semantic/etp-sem-027-subscriptions-of-one-choice",
+            "semantic/etp-sem-095-contract-option-declared-twice",
+            "semantic/etp-sem-096-undeclared-contract-option",
+            "semantic/etp-sem-096-undeclared-value-of-contract-option",
+            "semantic/etp-sem-097-unknown-contract-choice",
+            "semantic/valid-contract-options"
           ]
         }
       }

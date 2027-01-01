@@ -131,6 +131,30 @@
         "resolution/refused-contract-before-commencement"
       ]
     },
+    "contract-options": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/contract-option-weekday",
+        "resolution/contract-option-changes",
+        "resolution/contract-option-not-stated",
+        "resolution/contract-option-single-price",
+        "resolution/contract-option-subscription-changes",
+        "resolution/contract-option-subscription-unknown",
+        "resolution/refused-undeclared-contract-option",
+        "resolution/refused-unknown-contract-choice",
+        "semantic/etp-sem-095-contract-option-declared-twice",
+        "semantic/etp-sem-096-undeclared-contract-option",
+        "semantic/etp-sem-096-undeclared-value-of-contract-option",
+        "semantic/etp-sem-097-unknown-contract-choice",
+        "semantic/etp-sem-027-subscriptions-of-one-choice",
+        "semantic/valid-contract-options",
+        "schema/valid/tariff-plan-contract-options",
+        "schema/valid/contract-options",
+        "schema/invalid/contract-without-option",
+        "schema/invalid/tariff-plan-contract-option-without-value",
+        "schema/invalid/tariff-plan-contract-option-repeated-value"
+      ]
+    },
     "contract-revisions": {
       "status": "SUPPORTED",
       "evidence": [

@@ -1,6 +1,7 @@
 import type { CalendarObservationSnapshotDocument } from '../../../domain/calendar-observation-snapshot.ts';
 import type { Contract } from '../../../domain/contract.ts';
 import { contractDateViolations, datedTerms } from '../../../domain/contract-dates.ts';
+import { undeclaredChoices } from '../../../domain/contract-options.ts';
 import { decimalStringsEqual } from '../../../domain/decimal-string.ts';
 import { overlap, versionRanges, zoneOf } from '../../../domain/effective-range.ts';
 import type { TariffPlan } from '../../../domain/tariff-plan.ts';
@@ -54,6 +55,18 @@ export const subscribedPowerRule: PairRule<Contract, TariffPlan> = (contract, pl
     });
   });
 };
+
+/** ETP-SEM-097: the contract chooses a value that the plan declares, for each option it declares. */
+export const contractChoiceRule: PairRule<Contract, TariffPlan> = (contract, plan) =>
+  datedTerms(contract, zoneOf(plan)).flatMap(({ terms, at }) =>
+    undeclaredChoices(terms, plan).map(({ optionId, value }) =>
+      violation(
+        'ETP-SEM-097',
+        [...at, 'options', optionId],
+        `${JSON.stringify(value)} is not a value of option ${JSON.stringify(optionId)}`,
+      ),
+    ),
+  );
 
 /** ETP-SEM-090 and ETP-SEM-091: the dates of a contract, which are those of its plan's zone. */
 export const contractDateRule: PairRule<Contract, TariffPlan> = (contract, plan) =>

@@ -109,6 +109,8 @@ export {
   type DemandMeasurement,
   type DemandPriceComponent,
   ENERGY_SOURCES,
+  type ContractOption,
+  type ContractOptionValue,
   type NamedTimeBand,
   type EnergyDimension,
   type EnergyMix,

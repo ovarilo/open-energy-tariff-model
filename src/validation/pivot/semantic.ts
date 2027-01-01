@@ -28,6 +28,7 @@ import {
   consumptionTierRule,
   contractAgeRule,
   contractDeclarationRule,
+  contractOptionRule,
   demandGroupRule,
   creditIdRule,
   effectiveRangeRule,
@@ -48,6 +49,7 @@ import {
   versionOverlapRule,
 } from './semantic/plan-rules.ts';
 import {
+  contractChoiceRule,
   contractDateRule,
   contractPlanRule,
   observationTimeZoneRule,
@@ -136,6 +138,7 @@ const DOCUMENT_RULES: {
     contractAgeRule,
     namedTimeBandRule,
     contractDeclarationRule,
+    contractOptionRule,
   ],
   contract: [
     specVersionRule,
@@ -175,6 +178,7 @@ const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
             ...contractPlanRule(contract, plan),
             ...subscribedPowerRule(contract, plan),
             ...contractDateRule(contract, plan),
+            ...contractChoiceRule(contract, plan),
           ]
         : [],
   },
@@ -202,7 +206,9 @@ const compositionFindings = ({
         ...complementaryPlans.flatMap((other) =>
           contract === undefined
             ? []
-            : subscribedPowerRule(contract, other).map((v) => toFinding('contract', v)),
+            : [...subscribedPowerRule(contract, other), ...contractChoiceRule(contract, other)].map(
+                (v) => toFinding('contract', v),
+              ),
         ),
         ...compositionViolations(plan, complementaryPlans, contract).map(
           ({ document, ...violation }) => toFinding(document, violation),

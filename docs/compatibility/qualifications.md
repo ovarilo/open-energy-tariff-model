@@ -22,7 +22,7 @@ The columns answer separate questions, and none stands for another:
 | CRE history of French regulated residential tariffs | Regulated tariff, Base option | LOSSLESS | 4 of 5 | none | UNVERIFIED | NO_GO |
 | CRE history of French regulated residential tariffs | Regulated tariff, peak and off-peak option | LOSSLESS | 4 of 6 | none | UNVERIFIED | NO_GO |
 | CRE history of French regulated residential tariffs | Regulated tariff, Tempo option | LOSSLESS | 6 of 7 | none | UNVERIFIED | NO_GO |
-| EDF market offers for households (Zen) | Lower price at weekends, with or without off-peak hours and a chosen weekday | PARTIAL | 3 of 9 | none | UNVERIFIED | NO_GO |
+| EDF market offers for households (Zen) | Lower price at weekends, with or without off-peak hours and a chosen weekday | LOSSLESS | 3 of 9 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Two day types announced the day before (Flex option) | UNSUPPORTED | 2 of 8 | none | UNVERIFIED | NO_GO |
 | EDF market offers for households (Zen) | Price fixed for three years, single price or off-peak hours | PARTIAL | 4 of 9 | none | UNVERIFIED | NO_GO |
 | French solar feed-in contract S21 (EDF OA) | Sale of the surplus of a solar installation up to 100 kWp | UNSUPPORTED | 0 of 5 | none | UNVERIFIED | NO_GO |
@@ -31,7 +31,7 @@ The columns answer separate questions, and none stands for another:
 | Mint Énergie offers for households | Price fixed for one or two years, conditional bill credits, automatic increase afterwards | PARTIAL | 3 of 9 | none | UNVERIFIED | NO_GO |
 | Mint Énergie offers for households | Price indexed on the regulated tariff with a percentage discount for one year | PARTIAL | 4 of 9 | none | UNVERIFIED | NO_GO |
 | MyElectricalData price scrapers | Single price, or peak and off-peak prices | LOSSLESS | 0 of 8 | none | UNVERIFIED | NO_GO |
-| MyElectricalData price scrapers | Weekend prices | PARTIAL | 0 of 8 | none | UNVERIFIED | NO_GO |
+| MyElectricalData price scrapers | Weekend prices | LOSSLESS | 0 of 8 | none | UNVERIFIED | NO_GO |
 | MyElectricalData price scrapers | Two day types announced the day before | LOSSLESS | 0 of 6 | none | UNVERIFIED | NO_GO |
 | MyElectricalData price scrapers | Three time bands | LOSSLESS | 0 of 7 | none | UNVERIFIED | NO_GO |
 | Octopus Energy France offers for households | Winter and summer prices, single price or off-peak hours, fixed for two years | PARTIAL | 3 of 8 | none | UNVERIFIED | NO_GO |
@@ -314,15 +314,14 @@ Assessed on 2027-01-01 (#195, #198).
 
 ### Lower price at weekends, with or without off-peak hours and a chosen weekday
 
-Suppliers: EDF. Decision: **NO_GO**. The weekend and national public holiday prices resolve. The weekday chosen by the customer, and its changes, are not carried.
+Suppliers: EDF. Decision: **NO_GO**. The weekend and national public holiday prices, and the weekday chosen by the customer with its changes, resolve.
 
-- What OETM can carry: **PARTIAL**
+- What OETM can carry: **LOSSLESS**
 - Mechanisms with complete primary evidence: 3 of 9
 - Tested import of this source: none
 
 Blockers:
 
-- semantics: chosen-weekday is PARTIAL
 - evidence: weekend-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: weekend-and-off-peak: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -338,7 +337,7 @@ Blockers:
 | `weekend-prices`: Lower energy price from Saturday 00:00 to Sunday 24:00 | yes | incomplete (week-end-sheet, week-end-grid) | daysOfWeek conditions on local dates (`day-of-week-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/days-of-week-weekday-weekend` |
 | `weekend-and-off-peak`: Peak and off-peak prices on weekdays combined with the weekend price | yes | incomplete (week-end-sheet, week-end-grid) | daysOfWeek and contractTimeBand conditions together (`contract-time-bands`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/weekend-and-off-peak-prices` |
 | `public-holidays`: The weekend price also applies on national public holidays | yes | complete (week-end-sheet, week-end-plus-sheet) | publicHoliday conditions with the national calendar FR, which leaves out the two holidays of Alsace-Moselle (`public-holiday-conditions`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/public-holidays-weekday-holiday`, `resolution/public-holidays-good-friday-national` |
-| `chosen-weekday`: The customer picks Monday, Wednesday or Friday for the lower price and may change it twice per contract year | yes | complete (week-end-plus-sheet, week-end-plus-grid) | One plan per choice, with that day in daysOfWeek; the choice and its changes are not carried (`day-of-week-conditions`) | PARTIAL | No choice in the contract document, and no change of it over time. (#21) | - | - | - | `resolution/days-of-week-weekday-weekend` |
+| `chosen-weekday`: The customer picks Monday, Wednesday or Friday for the lower price and may change it twice per contract year | yes | complete (week-end-plus-sheet, week-end-plus-grid) | An option of the plan with three values, one element per value; the contract states the choice, and a revision its changes (`contract-options`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/contract-option-weekday`, `resolution/contract-option-changes` |
 | `off-peak-hours`: Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter | yes | complete (week-end-plus-sheet, network-hours) | Off-peak windows of the contract document, with their seasons; the offer documents do not list them (`contract-time-bands`) | LOSSLESS | - | - | The hours must come from the contract or the meter. (#20) | - | `resolution/peak-off-peak`, `resolution/contract-seasonal-off-peak` |
 | `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (week-end-grid, week-end-plus-grid) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | No importer reads these documents. | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (week-end-grid, week-end-plus-grid) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/subscription-at-another-power` |
@@ -688,13 +687,12 @@ Blockers:
 
 Suppliers: EDF. Decision: **NO_GO**. The catalogue says neither that public holidays are priced as weekends nor which weekday the customer chose.
 
-- What OETM can carry: **PARTIAL**
+- What OETM can carry: **LOSSLESS**
 - Mechanisms with complete primary evidence: 0 of 8
 - Tested import of this source: none
 
 Blockers:
 
-- semantics: chosen-weekday is PARTIAL
 - evidence: weekend-prices: relies on secondary edf-rules
 - evidence: weekend-prices: not compared with a supplier document
 - evidence: weekend-prices: only the code and its documentation were read, not a catalogue
@@ -723,7 +721,7 @@ Blockers:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `weekend-prices`: Weekday and weekend prices, with or without off-peak hours | yes | incomplete (edf-rules) | daysOfWeek and contractTimeBand conditions (`day-of-week-conditions`) | LOSSLESS | - | - | The rows state no days; the importer applies the weekend prices on Saturday and Sunday and reports it. | - | `resolution/weekend-and-off-peak-prices` |
 | `public-holidays`: National holidays priced as weekends | yes | incomplete (edf-rules) | publicHoliday conditions when the caller names the holiday calendar (option weekendScope); the catalogue has no field for it (`public-holiday-conditions`) | LOSSLESS | - | - | The rows do not say whether the weekend prices apply on public holidays; without the option the import is PARTIAL. | - | `resolution/public-holidays-weekday-holiday`, `resolution/public-holidays-good-friday-national` |
-| `chosen-weekday`: The weekday picked by the customer | yes | incomplete (edf-rules) | The catalogue has one reduced price and no field for the day; one OETM plan per choice (`day-of-week-conditions`) | PARTIAL | No choice in the contract document. (#21) | - | - | - | `resolution/days-of-week-weekday-weekend` |
+| `chosen-weekday`: The weekday picked by the customer | yes | incomplete (edf-rules) | An option of the plan, one element per value; the catalogue has one reduced price and no field for the day (`contract-options`) | LOSSLESS | - | - | The catalogue does not say that a weekday is chosen. | - | `resolution/contract-option-weekday`, `resolution/contract-option-changes` |
 | `subscription`: Monthly fixed charge, one amount per subscribed power | yes | incomplete (edf-rules) | SUBSCRIPTION component, period MONTH, proration unstated (`resolved-subscriptions`) | LOSSLESS | - | - | - | OCPI 2.2.1 has no recurring charge; the export reports it. | `resolution/subscriptions-across-version-change` |
 | `contracted-power`: Subscription and, for some offers, energy price depend on the subscribed power | yes | incomplete (edf-rules) | One plan per power, version subscribedPowerKva (`subscribed-power`) | LOSSLESS | - | - | - | - | `resolution/subscription-at-another-power` |
 | `tax-basis`: Prices including tax only | yes | incomplete (edf-rules) | priceBasis | LOSSLESS | - | - | - | - | `resolution/base` |

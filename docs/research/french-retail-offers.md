@@ -50,7 +50,7 @@ grid can be written as a version, without the rule that gives the next one.
 | Supply, network and levies added | ENGIE | yes | `resolution/supply-network-and-levy-groups` in one plan, `resolution/composed-fr-supply-network-levies` with the plan of each party |
 | Price indexed on the regulated tariff | TotalEnergies, Mint, ENGIE | yes | `resolution/indexed-regulated-tariff`, and `resolution/contract-age-indexed-discount` for a discount that ends after the first year |
 | Winter and summer prices every year     | Octopus, ENGIE network options     | yes | `resolution/yearly-periods-next-year`                                                      |
-| Weekday chosen by the customer          | EDF                                | partly     | one plan per choice; no choice in the contract, #21                                                               |
+| Weekday chosen by the customer          | EDF                                | yes | `resolution/contract-option-weekday` |
 | Public holidays priced as weekends      | EDF                                | yes        | `resolution/public-holidays-weekday-holiday`                                                                                                              |
 | Term counted from the start of contract | EDF, TotalEnergies, Octopus, Mint, ENGIE | yes | `resolution/contract-age-guaranteed-term`, `resolution/contract-age-price-step` |
 | Tax changes during a guaranteed price | EDF, TotalEnergies, Octopus, Mint, ENGIE | partly | `resolution/composed-fr-supply-network-levies`: VAT rates and a levy plan change without the price, which keeps its `contractAge`; the CTA is a percentage of another charge, #84 |
