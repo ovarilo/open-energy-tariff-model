@@ -1,0 +1,112 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-holidays",
+  "name": "Conformance holidays as weekend",
+  "currency": "AUD",
+  "timeZone": "Australia/Brisbane",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "publicHolidayCalendarId": "AU-QLD",
+  "versions": [
+    {
+      "id": "conf-holidays@2026-01-01#abcd1234",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "usage-1-peak",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "16:00",
+                    "end": "21:00"
+                  }
+                ],
+                "publicHoliday": "NOT_HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3500"
+                }
+              ]
+            },
+            {
+              "id": "usage-2-1",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "timeWindows": [
+                  {
+                    "start": "09:00",
+                    "end": "18:00"
+                  }
+                ],
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            },
+            {
+              "id": "usage-2-2",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"],
+                "timeWindows": [
+                  {
+                    "start": "09:00",
+                    "end": "18:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1500"
+                }
+              ]
+            },
+            {
+              "id": "usage-3-off_peak",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2200"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "fixed-0-supply",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "1.10",
+                  "period": "DAY"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "tariff-core/plan-v1",
+    "sourceId": "conf-holidays",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}

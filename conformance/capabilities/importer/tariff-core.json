@@ -44,6 +44,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-peak", "conversion/json-number-rate"]
     },
+    "public-holiday-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/holidays-as-weekend"]
+    },
     "source-refusal": {
       "status": "SUPPORTED",
       "evidence": ["refusal/gas", "refusal/no-time-zone"]
@@ -75,6 +79,10 @@
     "unknown-price": {
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/consumption-blocks"]
+    },
+    "yearly-period-conditions": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/seasons-over-new-year"]
     }
   }
 }

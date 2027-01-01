@@ -75,6 +75,10 @@
     "time-zones": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
+    },
+    "yearly-period-conditions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/season-rates"]
     }
   }
 }

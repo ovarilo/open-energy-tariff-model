@@ -23,6 +23,7 @@ import {
   type LocalDate,
   type PriceBasis,
   type TariffPlanProvenance,
+  type YearlyPeriod,
 } from '../../domain/pivot-common.ts';
 import {
   DAYS_OF_WEEK,
@@ -170,7 +171,10 @@ class UnsupportedInput extends Error {
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 
 /** `ASSUMPTION` codes that set a price, so the result cannot be `LOSSLESS` (§12.3). */
-const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set(['EQUAL_BOUNDS_WHOLE_DAY']);
+const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
+  'EQUAL_BOUNDS_WHOLE_DAY',
+  'SEASON_END_MONTH_INCLUDED',
+]);
 
 function fail(
   [code, category]: readonly [string, FindingCategory],
@@ -182,8 +186,8 @@ function fail(
 
 /**
  * Imports one open-energy-tariffs v1 entry as an OETM 0.1 tariff plan. Never
- * throws: malformed input, or a feature that would misprice (seasonal rates,
- * consumption tiers), yields an `UNSUPPORTED` result. A plan is at best
+ * throws: malformed input, or a feature that would misprice (consumption
+ * tiers), yields an `UNSUPPORTED` result. A plan is at best
  * `PARTIAL`: the tax basis comes from the caller, an assumption that sets
  * every price (§12.3). Features dropped without changing an import price
  * (export, controlled load, demand) are reported as unmapped. Every warning is
@@ -226,6 +230,15 @@ export function openEnergyTariffsReportSource(
 
 interface Band {
   readonly id: string;
+  readonly rate: DecimalString;
+  /** Rates that replace `rate` in some months; empty when it applies all year. */
+  readonly seasonRates: readonly SeasonRate[];
+}
+
+interface SeasonRate {
+  readonly season: string;
+  /** 0-indexed months. */
+  readonly months: readonly number[];
   readonly rate: DecimalString;
 }
 
@@ -330,7 +343,14 @@ function importOrFail(
     });
   }
 
-  const { group: energy, calendar } = energyGroup(kind, tariff.import, calendars, warnings);
+  const seasons = seasonsOf(tariff.seasons);
+  const { group: energy, calendar } = energyGroup(
+    kind,
+    tariff.import,
+    calendars,
+    seasons ?? [],
+    warnings,
+  );
   if (calendar !== undefined) warnings.push(calendarIdentity(calendar));
   const groups: ComponentGroup[] = [energy];
   if (tariff.supply !== undefined) {
@@ -355,7 +375,6 @@ function importOrFail(
   }
 
   const unmapped = [...droppedFeatures(tariff), ...seasonVariant(id)];
-  const seasons = seasonsOf(tariff.seasons);
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
 
@@ -505,6 +524,7 @@ function energyGroup(
   kind: 'flat' | 'tou' | 'daytype',
   value: unknown,
   calendars: ReadonlyMap<string, Calendar>,
+  seasons: readonly Season[],
   warnings: ConversionFinding[],
 ): ImportStructure {
   const structure = record(value, '/tariff/import');
@@ -533,7 +553,26 @@ function energyGroup(
       `A ${kind} entry also carries a flat rate.`,
     );
   }
-  const bands = parseBands(structure.bands);
+  const bands = parseBands(structure.bands, seasonMonths(seasons));
+  const seasonal = [...bands.values()].findIndex((band) => band.seasonRates.length > 0);
+  if (seasonal !== -1) {
+    const path = `/tariff/import/bands/${seasonal}/seasonRates`;
+    if (kind === 'daytype') {
+      fail(
+        ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+        path,
+        'A daytype entry cannot have season rates (packages/sdk-js/daytype.mjs, dayTypeIssues).',
+      );
+    }
+    warnings.push({
+      code: 'SEASON_END_MONTH_INCLUDED',
+      category: 'ASSUMPTION',
+      path: '/tariff/seasons',
+      detail:
+        'The schema does not say whether a season includes its "to" month; it is read as ' +
+        'included, as in the Taipower entries of the catalogue, where 5 to 8 is June to September.',
+    });
+  }
   const calendar =
     kind === 'daytype' ? calendarOfSchedule(structure.schedule, calendars) : undefined;
   return {
@@ -594,7 +633,10 @@ function calendarOfSchedule(schedule: unknown, calendars: ReadonlyMap<string, Ca
   return used;
 }
 
-function parseBands(value: unknown): ReadonlyMap<string, Band> {
+function parseBands(
+  value: unknown,
+  seasons: ReadonlyMap<string, readonly number[]>,
+): ReadonlyMap<string, Band> {
   if (!Array.isArray(value) || value.length === 0) {
     fail(MALFORMED, '/tariff/import/bands', 'A banded entry needs a non-empty bands array.');
   }
@@ -612,21 +654,82 @@ function parseBands(value: unknown): ReadonlyMap<string, Band> {
         `Band ${id} prices by cumulative consumption tiers, which OETM 0.1 cannot express.`,
       );
     }
-    if (
-      band.seasonRates !== undefined &&
-      (!isRecord(band.seasonRates) || Object.keys(band.seasonRates).length > 0)
-    ) {
-      fail(
-        ['SEASONAL_RATES', 'UNSUPPORTED_FEATURE'],
-        `${path}/seasonRates`,
-        `Band ${id} has month-based season rates, which this importer does not map yet, and its ` +
-          'default rate would misprice the season.',
-      );
-    }
     if (bands.has(id)) fail(MALFORMED, `${path}/id`, `Band id ${id} is repeated.`);
-    bands.set(id, { id, rate: rate(band.rate, `${path}/rate`) });
+    bands.set(id, {
+      id,
+      rate: rate(band.rate, `${path}/rate`),
+      seasonRates: seasonRatesOf(band.seasonRates, `${path}/seasonRates`, seasons),
+    });
   });
   return bands;
+}
+
+/** The rates of a band by season, whose seasons must not share a month. */
+function seasonRatesOf(
+  value: unknown,
+  path: string,
+  seasons: ReadonlyMap<string, readonly number[]>,
+): SeasonRate[] {
+  if (value === undefined) return [];
+  const taken = new Map<number, string>();
+  return Object.entries(record(value, path)).map(([season, seasonRate]) => {
+    const where = path + jsonPointer(season);
+    const months = seasons.get(season);
+    if (months === undefined) {
+      fail(['UNKNOWN_SEASON', 'MISSING_DATA'], where, `No season has the id ${season}.`);
+    }
+    for (const month of months) {
+      const other = taken.get(month);
+      if (other !== undefined) {
+        fail(
+          ['OVERLAPPING_SEASONS', 'UNSUPPORTED_FEATURE'],
+          where,
+          `Seasons ${other} and ${season} share month ${month}, and the schema does not say ` +
+            'which rate applies.',
+        );
+      }
+      taken.set(month, season);
+    }
+    return { season, months, rate: rate(seasonRate, where) };
+  });
+}
+
+interface BandPrice {
+  /** Season of the price; absent for the default rate. */
+  readonly season?: string;
+  readonly yearlyPeriods?: readonly YearlyPeriod[];
+  readonly rate: DecimalString;
+}
+
+/** The prices of a band over the year: each season's, then the default in the other months. */
+function bandPrices({ rate: defaultRate, seasonRates }: Band): BandPrice[] {
+  if (seasonRates.length === 0) return [{ rate: defaultRate }];
+  const seasonal = new Set(seasonRates.flatMap((s) => s.months));
+  const others = MONTHS.filter((month) => !seasonal.has(month));
+  return [
+    ...seasonRates.map(({ season, months, rate: price }) => ({
+      season,
+      ...yearlyPeriodsOf(months),
+      rate: price,
+    })),
+    ...(others.length === 0 ? [] : [{ ...yearlyPeriodsOf(others), rate: defaultRate }]),
+  ];
+}
+
+const MONTHS: readonly number[] = Array.from({ length: 12 }, (_, month) => month);
+
+/** One yearly period per run of consecutive months; no condition for the whole year. */
+function yearlyPeriodsOf(months: readonly number[]): { yearlyPeriods?: YearlyPeriod[] } {
+  if (months.length === 12) return {};
+  const held = new Set(months);
+  const firstDay = (month: number) => `${String((month % 12) + 1).padStart(2, '0')}-01`;
+  return {
+    yearlyPeriods: MONTHS.filter((m) => held.has(m) && !held.has((m + 11) % 12)).map((from) => {
+      let to = from;
+      while (held.has(to % 12)) to++;
+      return { from: firstDay(from), to: firstDay(to) };
+    }),
+  };
 }
 
 interface PaintedElement {
@@ -735,33 +838,36 @@ function scheduleElements(
     });
   }
   const ids = new Set<string>();
-  return elements.map(({ band, value: calendarValue, days, windows }) => {
-    const id = ['import', band.id, calendarValue, dayKey(days)]
-      .filter((part) => part !== undefined)
-      .join('-');
-    if (ids.has(id)) {
-      fail(MALFORMED, '/tariff/import/bands', `Two sets of intervals give the element id ${id}.`);
-    }
-    ids.add(id);
-    return {
-      id,
-      conditions: {
-        ...(calendar === undefined || calendarValue === undefined
-          ? {}
-          : {
-              calendarValue: {
-                calendarId: calendar.reference.calendarId,
-                value: calendar.values.get(calendarValue)!,
-              },
-            }),
-        ...(days.length === 7
-          ? {}
-          : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
-        timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
-      },
-      priceComponents: [{ dimension: 'ENERGY', price: band.rate }],
-    };
-  });
+  return elements.flatMap(({ band, value: calendarValue, days, windows }) =>
+    bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => {
+      const id = ['import', band.id, calendarValue, season, dayKey(days)]
+        .filter((part) => part !== undefined)
+        .join('-');
+      if (ids.has(id)) {
+        fail(MALFORMED, '/tariff/import/bands', `Two sets of intervals give the element id ${id}.`);
+      }
+      ids.add(id);
+      return {
+        id,
+        conditions: {
+          ...(calendar === undefined || calendarValue === undefined
+            ? {}
+            : {
+                calendarValue: {
+                  calendarId: calendar.reference.calendarId,
+                  value: calendar.values.get(calendarValue)!,
+                },
+              }),
+          ...(yearlyPeriods === undefined ? {} : { yearlyPeriods }),
+          ...(days.length === 7
+            ? {}
+            : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
+          timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
+        },
+        priceComponents: [{ dimension: 'ENERGY' as const, price }],
+      };
+    }),
+  );
 }
 
 function regroup(bands: Iterable<PaintedBand>): PaintedElement[] {
@@ -989,7 +1095,7 @@ function seasonVariant(id: string): UnmappedFeature[] {
       path: '/meta/id',
       detail:
         `meta.id names the ${season} season, but the entry states no months; the plan ` +
-        'applies its schedule all year, and OETM 0.1 has no month condition to restrict it.',
+        'applies its schedule all year.',
     },
   ];
 }
@@ -1336,26 +1442,44 @@ function optionalRecords(value: unknown, path: string): Record<string, unknown>[
   return value.map((item: unknown, index) => record(item, `${path}/${index}`));
 }
 
-/**
- * The entry's season windows, checked against the closed v1 shape
- * (tariff.schema.json:111-124): string id and name, 0-indexed months.
- */
-function seasonsOf(value: unknown): Record<string, unknown>[] | undefined {
+/** A season window of the closed v1 shape: string id and name, 0-indexed months. */
+interface Season extends Record<string, unknown> {
+  readonly id: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+function seasonsOf(value: unknown): Season[] | undefined {
   if (value === undefined) return undefined;
-  const seasons = optionalRecords(value, '/tariff/seasons');
-  seasons.forEach((season, index) => {
+  return optionalRecords(value, '/tariff/seasons').map((season, index) => {
     const path = `/tariff/seasons/${index}`;
     closed(season, SEASON_FIELDS, path);
-    text(season, 'id', path);
     text(season, 'name', path);
-    for (const field of ['from', 'to']) {
-      const month = season[field];
-      if (typeof month !== 'number' || !Number.isInteger(month) || month < 0 || month > 11) {
-        fail(MALFORMED, `${path}/${field}`, `${JSON.stringify(month)} is not a month 0-11.`);
+    const month = (field: 'from' | 'to'): number => {
+      const number = season[field];
+      if (typeof number !== 'number' || !Number.isInteger(number) || number < 0 || number > 11) {
+        fail(MALFORMED, `${path}/${field}`, `${JSON.stringify(number)} is not a month 0-11.`);
       }
-    }
+      return number;
+    };
+    return { ...season, id: text(season, 'id', path), from: month('from'), to: month('to') };
   });
-  return seasons;
+}
+
+/** The months of each season, `to` included; a range may wrap the year. */
+function seasonMonths(seasons: readonly Season[]): ReadonlyMap<string, readonly number[]> {
+  const months = new Map<string, readonly number[]>();
+  seasons.forEach(({ id, from, to }, index) => {
+    if (months.has(id)) {
+      fail(MALFORMED, `/tariff/seasons/${index}/id`, `Season id ${id} is repeated.`);
+    }
+    const length = ((to - from + 12) % 12) + 1;
+    months.set(
+      id,
+      Array.from({ length }, (_, offset) => (from + offset) % 12),
+    );
+  });
+  return months;
 }
 
 /** The v1 schema is closed (`additionalProperties: false`): an unknown member is refused. */

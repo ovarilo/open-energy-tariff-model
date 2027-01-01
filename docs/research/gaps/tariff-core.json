@@ -6,8 +6,8 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/docs/schema.md#L99-L102 and #L126-L127; src/tariff_core/schedule.py#L20-L31",
     "minimalExample": "{\"seasons\":{\"summer\":{\"from\":\"11-01\",\"to\":\"04-01\"}},\"components\":[{\"kind\":\"usage\",\"season\":\"summer\",\"rate\":\"0.30\"}]}",
     "expectedSemantics": "A component applies only on local dates whose MM-DD lies in a half-open, possibly year-wrapping range, every year.",
-    "currentOetm": "No condition expresses it. Splitting versions by season works only for bounded versions and multiplies versions. The importer refuses the version (SEASONAL_COMPONENT, UNSUPPORTED_FEATURE).",
-    "proposedSpecChange": "Add a `dateRanges` (or `seasons`) condition of recurring MM-DD half-open ranges, evaluated on the civil local date like daysOfWeek.",
+    "currentOetm": "Carried since 0.1.0-alpha.3 by the yearlyPeriods condition (RFC §4.6). The importer maps the season of a usage component; it refuses a seasonal fixed charge (SEASONAL_COMPONENT), because a subscription has no condition (ETP-SEM-013).",
+    "proposedSpecChange": "None for energy prices: yearlyPeriods (#131).",
     "impact": "Gladys and OCPI importers unaffected. The OCPI exporter would need to expand seasons into dated restrictions; a rating engine is unaffected.",
     "severity": "major"
   },
@@ -54,8 +54,8 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/src/tariff_core/schedule.py#L34-L65; docs/schema.md#L94",
     "minimalExample": "{\"holidays\":{\"calendar\":\"AU-QLD\",\"treatment\":\"as_weekend\"},\"components\":[{\"kind\":\"usage\",\"schedule\":[{\"days\":\"weekdays\",\"time\":[\"16:00\",\"21:00\"]}],\"rate\":\"0.4\"}]}",
     "expectedSemantics": "Public holidays of a named calendar are priced as weekend days.",
-    "currentOetm": "Only expressible through a calendar reference whose observations mark every day, which turns every day into a possible MISSING_CALENDAR_VALUE gap. The importer refuses the version when a weekday-selective element exists (HOLIDAY_TREATMENT); without one, nothing is lost.",
-    "proposedSpecChange": "A `holidayCalendar` plan member and a `holiday: true|false` condition, with holiday sets as published calendar data rather than observations.",
+    "currentOetm": "Carried since 0.1.0-alpha.3 by the publicHoliday condition and publicHolidayCalendarId (RFC §4.6, §6.4). The importer maps as_weekend; it refuses own_schedule, for which the format has no schedule, when a price selects weekdays (HOLIDAY_TREATMENT).",
+    "proposedSpecChange": "None: publicHoliday (#135). A condition on the holiday of the day before is not expressible; the importer refuses a version whose prices need it (HOLIDAY_WINDOW_AFTER_MIDNIGHT).",
     "impact": "OCPI has no holiday restriction either; Gladys is unaffected.",
     "severity": "major"
   },

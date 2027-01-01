@@ -909,15 +909,125 @@ describe('upstream SDK test vector (packages/sdk-js/cost.test.mjs:25-31)', () =>
 
 const endHour = (i: { endTime: string }) => Number(i.endTime.slice(0, 2));
 
-describe('features that would misprice are refused', () => {
-  test('seasonal rates: UNSUPPORTED, the default rate is never used all year', () => {
-    const result = importEntry(synthetic('tw-seasonal-tou'));
-    expect(result.status).toBe('UNSUPPORTED');
-    expect(result.data).toBeUndefined();
-    expect(codes(result)).toEqual(['UNSUPPORTED_FEATURE:SEASONAL_RATES']);
-    expect(result.classifiedWarnings?.[0]?.path).toBe('/tariff/import/bands/0/seasonRates');
+describe('season rates (synthetic, shaped like the Taipower entries)', () => {
+  type SeasonTariff = {
+    kind: string;
+    seasons: unknown[];
+    import: { bands: { rate: number; seasonRates?: Record<string, number> }[] };
+  };
+  const importSeasonal = (edit: (tariff: SeasonTariff) => void = () => {}) => {
+    const entry = edited(synthetic('tw-seasonal-tou') as Entry, (e) => {
+      edit(e.tariff as unknown as SeasonTariff);
+    });
+    const result = importEntry(entry);
+    checked(entry, result);
+    return result;
+  };
+  const noon = (plan: TariffPlan, date: string) =>
+    resolvedData(
+      plan,
+      date,
+      Temporal.PlainDate.from(date).add({ days: 1 }).toString(),
+    ).intervals.find((i) => i.startTime <= '12:00' && '12:00' < i.endTime)?.pricePerKwh;
+
+  test('each rate holds in its months, the default one in the others', () => {
+    const result = importSeasonal();
+    expect(result.status).toBe('PARTIAL');
+    expect(codes(result)).toContain('ASSUMPTION:SEASON_END_MONTH_INCLUDED');
+    const plan = planOf(result);
+    const peak = version(plan).componentGroups[0]!.elements.filter((e) => e.id.includes('-peak-'));
+    expect(peak.map((e) => [e.id, e.conditions?.yearlyPeriods])).toEqual([
+      ['import-peak-summer-weekday', [{ from: '06-01', to: '10-01' }]],
+      ['import-peak-weekday', [{ from: '10-01', to: '06-01' }]],
+    ]);
+    // Friday 29 May, Monday 1 June, Wednesday 30 September and Thursday 1 October 2026.
+    expect(
+      ['2026-05-29', '2026-06-01', '2026-09-30', '2026-10-01'].map((d) => noon(plan, d)),
+    ).toEqual(['4.9', '5.2', '5.2', '4.9']);
   });
 
+  test('a southern summer runs over the new year, and seasons may fill the year', () => {
+    const plan = planOf(
+      importSeasonal((t) => {
+        t.seasons = [
+          { id: 'summer', name: 'Summer', from: 10, to: 2 },
+          { id: 'rest', name: 'Rest', from: 3, to: 9 },
+        ];
+        t.import.bands[0]!.seasonRates = { summer: 5.2, rest: 4.5 };
+      }),
+    );
+    const { elements } = version(plan).componentGroups[0]!;
+    const periods = Object.fromEntries(elements.map((e) => [e.id, e.conditions?.yearlyPeriods]));
+    expect(periods).toMatchObject({
+      'import-peak-summer-weekday': [{ from: '11-01', to: '04-01' }],
+      'import-peak-rest-weekday': [{ from: '04-01', to: '11-01' }],
+    });
+    expect(periods).not.toHaveProperty('import-peak-weekday');
+    expect(
+      ['2026-12-31', '2027-01-01', '2027-03-31', '2027-04-01'].map((d) => noon(plan, d)),
+    ).toEqual(['5.2', '5.2', '5.2', '4.5']);
+  });
+
+  test('the default rate may hold in several runs of months, or a season all year', () => {
+    const plan = planOf(
+      importSeasonal((t) => {
+        t.seasons = [
+          { id: 'january', name: 'January', from: 0, to: 0 },
+          { id: 'july', name: 'July', from: 6, to: 6 },
+          { id: 'always', name: 'Always', from: 3, to: 2 },
+        ];
+        t.import.bands[0]!.seasonRates = { january: 6, july: 7 };
+        t.import.bands[1]!.seasonRates = { always: 3 };
+      }),
+    );
+    const { elements } = version(plan).componentGroups[0]!;
+    expect(elements.find((e) => e.id === 'import-peak-weekday')?.conditions?.yearlyPeriods).toEqual(
+      [
+        { from: '02-01', to: '07-01' },
+        { from: '08-01', to: '01-01' },
+      ],
+    );
+    const offPeak = elements.filter((e) => e.id.startsWith('import-offpeak'));
+    expect(offPeak.every((e) => e.conditions?.yearlyPeriods === undefined)).toBe(true);
+    expect(offPeak.every((e) => e.id.includes('-always-'))).toBe(true);
+  });
+
+  test.each<[string, (t: SeasonTariff) => void, string]>([
+    [
+      'an unknown season',
+      (t) => (t.import.bands[0]!.seasonRates = { winter: 1 }),
+      'MISSING_DATA:UNKNOWN_SEASON',
+    ],
+    [
+      'seasons that share a month',
+      (t) => {
+        t.seasons.push({ id: 'autumn', name: 'Autumn', from: 8, to: 10 });
+        t.import.bands[0]!.seasonRates = { summer: 5.2, autumn: 5 };
+      },
+      'UNSUPPORTED_FEATURE:OVERLAPPING_SEASONS',
+    ],
+    [
+      'a repeated season id',
+      (t) => t.seasons.push({ id: 'summer', name: 'Summer', from: 0, to: 1 }),
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+    ],
+  ])('%s is refused', (_, edit, code) => {
+    const result = importSeasonal(edit);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(codes(result)).toEqual([code]);
+  });
+
+  test('a daytype entry with season rates is refused', () => {
+    const entry = edited(synthetic('fr-tempo-6-kva') as Entry, (e) => {
+      const tariff = e.tariff as unknown as SeasonTariff;
+      tariff.seasons = [{ id: 'summer', name: 'Summer', from: 5, to: 8 }];
+      tariff.import.bands[0]!.seasonRates = { summer: 1 };
+    });
+    expect(codes(importEntry(entry))).toEqual(['UNSUPPORTED_FEATURE:INCONSISTENT_KIND']);
+  });
+});
+
+describe('features that would misprice are refused', () => {
   test('consumption tiers (reserved for v1.1): UNSUPPORTED', () => {
     const entry = edited(danish() as Entry, (e) => {
       (e.tariff.import as { bands: Record<string, unknown>[] }).bands[0]!.tiers = [

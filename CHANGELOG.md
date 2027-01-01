@@ -41,6 +41,12 @@
   what their source states, the BO4E importers as text only, and the OCPI export reports it. A
   consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
+  seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
+  the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as
+  included (`PARTIAL`). A seasonal fixed charge is still refused: a subscription has no condition
+  ([#131](https://github.com/ovarilo/open-energy-tariff-model/issues/131),
+  [#135](https://github.com/ovarilo/open-energy-tariff-model/issues/135)).
 - Carry conditional bill credits: the optional `conditionalCredits` of a version states the amount of
   each credit, granted at most once per contract, its tax basis, the contract duration it needs and
   its other conditions. What the source leaves unclear, such as the start of that duration, stays
