@@ -3537,6 +3537,93 @@
       }
     },
     {
+      "id": "resolution/refused-contract-option-declared-twice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "An option that the plan declares twice: which values the customer may choose is not known.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-contract-option-declared-twice.json",
+        "contract": "resolution/contract-refused-contract-option-declared-twice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-095"
+      }
+    },
+    {
+      "id": "resolution/composed-independent-options",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "A supply plan and a network plan with an option each: the contract states both choices, and each plan reads its own.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-independent-options.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-independent-options-network.json"],
+        "contract": "resolution/contract-composed-independent-options.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-independent-options.json"
+      }
+    },
+    {
+      "id": "resolution/composed-shared-option",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "Two plans that declare one option read the same choice, made once.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-shared-option.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-shared-option-network.json"],
+        "contract": "resolution/contract-composed-shared-option.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-shared-option.json"
+      }
+    },
+    {
+      "id": "resolution/refused-composed-option-collision",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "Two plans use one id for options of their own: the choice of the first is not a value of the second, which refuses it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-composed-option-collision.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-refused-composed-option-collision-network.json"
+        ],
+        "contract": "resolution/contract-refused-composed-option-collision.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-097"
+      }
+    },
+    {
       "id": "resolution/refused-overlapping-contract-windows",
       "kind": "resolution",
       "category": "semantic-validation",

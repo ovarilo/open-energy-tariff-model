@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "priceScope": ["SUPPLY", "DISTRIBUTION"],
+  "complementaryPlanIds": ["network"],
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "supply-night",
+          "price": "0.12"
+        },
+        {
+          "groupId": "prices",
+          "elementId": "network-long",
+          "price": "0.03",
+          "tariffId": "network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}

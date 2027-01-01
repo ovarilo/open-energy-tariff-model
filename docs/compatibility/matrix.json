@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 523,
-        "passed": 523
+        "total": 527,
+        "passed": 527
       }
     }
   ],
@@ -1267,12 +1267,16 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/composed-independent-options",
+            "resolution/composed-shared-option",
             "resolution/contract-option-changes",
             "resolution/contract-option-not-stated",
             "resolution/contract-option-single-price",
             "resolution/contract-option-subscription-changes",
             "resolution/contract-option-subscription-unknown",
             "resolution/contract-option-weekday",
+            "resolution/refused-composed-option-collision",
+            "resolution/refused-contract-option-declared-twice",
             "resolution/refused-undeclared-contract-option",
             "resolution/refused-unknown-contract-choice",
             "schema/invalid/contract-without-option",

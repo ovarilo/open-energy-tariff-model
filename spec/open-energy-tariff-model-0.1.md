@@ -1179,9 +1179,16 @@ Hours that change on a given date, once, are not a season but a revision
 
 `options` states the choice for the `contractOptions` of the plans (Section 4.6), and
 holds for every plan of the contract that declares the option. The choice MUST be one
-of the `values` that such a plan declares (ETP-SEM-097); an option that no plan declares
-is not read. A change of choice is a revision (Section 5.1), from the date or the
+of the `values` that each of these plans declares (ETP-SEM-097); an option that no plan
+declares is not read. A change of choice is a revision (Section 5.1), from the date or the
 instant at which it takes effect, not that of the request.
+
+The plans of a contract share the ids of their options, as those of their bands
+(Section 5.2): one `id` is one choice, made once for all of them, such as the formula
+that a supplier and a network operator both price. An option that has nothing to do
+with those of other plans needs an `id` that they would not use, such as one that
+begins with the name of its author. Two plans that declare one `id` may offer different
+`values`: a choice that only one of them knows is refused, never ignored by the other.
 
 A choice that the contract leaves out is unknown. A plan MUST NOT be read as if it had a
 default: one that the offer grants to a customer who chooses nothing is a choice like

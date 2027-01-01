@@ -491,6 +491,21 @@ function resolve(
     return refuse(`Time zone ${timeZone} is not a known IANA time zone.`);
   }
 
+  for (const { id, contractTimeBands = [], contractOptions = [] } of plans) {
+    for (const [name, declared] of [
+      ['time band', contractTimeBands],
+      ['contract option', contractOptions],
+    ] as const) {
+      const repeated = repeatedId(declared);
+      if (repeated !== undefined) {
+        return refuse(
+          `ETP-SEM-095 DUPLICATE_CONTRACT_DECLARATION: plan ${id} declares the ${name} ` +
+            `${repeated} more than once.`,
+        );
+      }
+    }
+  }
+
   const subscription = readContract(contract, timeZone);
   if (typeof subscription === 'string') return refuse(subscription);
   const [unknownChoice] = plans.flatMap((p) =>
@@ -504,16 +519,6 @@ function resolve(
       `ETP-SEM-097 UNKNOWN_CONTRACT_CHOICE: the contract chooses ${JSON.stringify(value)} for ` +
         `option ${optionId}, which is not one of its values in plan ${planId}.`,
     );
-  }
-
-  for (const { id, contractTimeBands = [] } of plans) {
-    const repeated = repeatedId(contractTimeBands);
-    if (repeated !== undefined) {
-      return refuse(
-        `ETP-SEM-095 DUPLICATE_CONTRACT_DECLARATION: plan ${id} declares the time band ` +
-          `${repeated} more than once.`,
-      );
-    }
   }
 
   for (const { plan: owner, version } of plans.flatMap((p) =>

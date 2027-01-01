@@ -154,7 +154,11 @@
         "schema/valid/contract-options",
         "schema/invalid/contract-without-option",
         "schema/invalid/tariff-plan-contract-option-without-value",
-        "schema/invalid/tariff-plan-contract-option-repeated-value"
+        "schema/invalid/tariff-plan-contract-option-repeated-value",
+        "resolution/refused-contract-option-declared-twice",
+        "resolution/composed-independent-options",
+        "resolution/composed-shared-option",
+        "resolution/refused-composed-option-collision"
       ]
     },
     "contract-revisions": {
