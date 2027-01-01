@@ -114,4 +114,21 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
       '/name',
     ]);
   });
+
+  test('reports each member of the applicability, which OCPI cannot hold', () => {
+    const result = exportOfferDescription({
+      id: 'p',
+      name: 'Offer',
+      applicability: {
+        areas: [{ country: 'FR' }],
+        requires: [{ type: 'ELECTRIC_VEHICLE' }],
+      },
+    });
+    expect(result.findings.every((f) => f.category === 'DISPLAY_FIELD')).toBe(true);
+    expect(result.findings.map((f) => f.path)).toEqual([
+      '/name',
+      '/applicability/areas',
+      '/applicability/requires',
+    ]);
+  });
 });

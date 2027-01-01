@@ -1,10 +1,12 @@
 import { Decimal } from 'decimal.js';
 import type {
+  Applicability,
   ComponentGroup,
   DayOfWeek,
   SubscriptionPeriod,
   TariffConditions,
   TariffElement,
+  CustomerType,
 } from '../../domain/tariff-plan.ts';
 import { DAYS_OF_WEEK } from '../../domain/tariff-plan.ts';
 import type {
@@ -138,6 +140,7 @@ export interface TariffCoreVersion {
   readonly source: Readonly<Record<string, unknown>> | undefined;
   /** Remarks for `provenance.notes`: values OETM has no member for and that price nothing. */
   readonly notes: readonly string[];
+  readonly applicability: Applicability | undefined;
   readonly groups: readonly ComponentGroup[];
 }
 
@@ -564,8 +567,42 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
     networkTariffRef,
     source,
     notes,
+    applicability: applicabilityOf(obj),
     groups,
   };
+}
+
+const CUSTOMER_TYPE = new Map<unknown, CustomerType>([
+  ['residential', 'RESIDENTIAL'],
+  ['business', 'BUSINESS'],
+]);
+
+/**
+ * Where and to whom the version is offered (§4.9). `region` and `customer_type`
+ * also stay in the notes, verbatim: a `zone` has no member, and a value this
+ * function does not know gives none.
+ */
+function applicabilityOf(obj: Record<string, unknown>): Applicability | undefined {
+  const customerType = CUSTOMER_TYPE.get(obj['customer_type']);
+  const region = obj['region'];
+  const country = isRecord(region) ? region['country'] : undefined;
+  const operator = isRecord(region) ? region['network'] : undefined;
+  const applicability: Applicability = {
+    ...(typeof country === 'string' && /^[A-Z]{2}$/.test(country)
+      ? {
+          areas: [
+            {
+              country,
+              ...(typeof operator === 'string' && operator !== ''
+                ? { networkOperators: [{ name: operator }] }
+                : {}),
+            },
+          ],
+        }
+      : {}),
+    ...(customerType === undefined ? {} : { customerTypes: [customerType] }),
+  };
+  return Object.keys(applicability).length === 0 ? undefined : applicability;
 }
 
 /** `code` defaults to `MISSING_<KEY>`; a context field uses its ADR 0004 code. */

@@ -159,9 +159,24 @@ export function planOf(
     timeZone: first.timeZone,
     priceBasis: first.priceBasis,
     calendarReferences: [],
+    ...sharedApplicability(read),
     versions,
     provenance: provenance(first.planId, history, network),
   };
+}
+
+/**
+ * The applicability every version states: a plan has one for all its versions
+ * (§4.9), so when they differ it has none and each one's words stay in the notes.
+ */
+function sharedApplicability(
+  versions: readonly TariffCoreVersion[],
+): Pick<TariffPlan, 'applicability'> {
+  const [first, ...others] = versions.map(({ applicability }) => applicability);
+  const stated = JSON.stringify(first);
+  return first !== undefined && others.every((other) => JSON.stringify(other) === stated)
+    ? { applicability: first }
+    : {};
 }
 
 function sameHeader(

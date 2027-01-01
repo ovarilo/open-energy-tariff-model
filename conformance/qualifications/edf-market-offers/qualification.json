@@ -287,20 +287,14 @@
           "material": true,
           "evidence": ["week-end-sheet", "week-end-grid"],
           "evidenceGaps": ["which grid an existing customer has is not stated"],
-          "feature": "version-change",
-          "mapping": "One version per published grid. Which grid an existing customer has is not carried, nor stated in the documents read",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "No rule for who subscribed when.",
-              "issues": [138]
-            }
-          ],
+          "feature": "applicability",
+          "mapping": "One plan per grid, with the dates of subscription in applicability.subscriptionPeriod, if existing customers keep their grid; one version per grid if they move to the new one",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         }
@@ -479,20 +473,14 @@
           "material": true,
           "evidence": ["flex-sheet", "week-end-grid"],
           "evidenceGaps": ["which grid an existing customer has is not stated"],
-          "feature": "version-change",
-          "mapping": "One version per published grid. Which grid an existing customer has is not carried, nor stated in the documents read",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "No rule for who subscribed when.",
-              "issues": [138]
-            }
-          ],
+          "feature": "applicability",
+          "mapping": "One plan per grid, with the dates of subscription in applicability.subscriptionPeriod, if existing customers keep their grid; one version per grid if they move to the new one",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/applicability-customer-surcharge"
             }
           ]
         }
@@ -670,8 +658,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract, and no rule for who subscribed when.",
-              "issues": [21, 138]
+              "detail": "No date relative to the contract.",
+              "issues": [21]
             }
           ],
           "cases": []
@@ -700,21 +688,21 @@
           "material": true,
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
-          "mapping": "A fixed charge can be written, but not the condition on the customer",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "applicability",
+          "mapping": "One plan per case: the plan with the charge requires the criterion in applicability, the plan without it excludes it",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No condition on the customer or the meter.",
-              "issues": [138]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/applicability-customer-surcharge"
             }
-          ],
-          "cases": []
+          ]
         }
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The published prices resolve. The fixed term runs from each contract, taxes can change during it, and some customers pay a surcharge."
+      "rationale": "The published prices resolve. The fixed term runs from each contract, and taxes can change during it."
     }
   ]
 }

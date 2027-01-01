@@ -192,8 +192,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on the customer or the contract.",
-              "issues": [208, 138]
+              "detail": "No credit.",
+              "issues": [208]
             }
           ],
           "cases": []
@@ -369,8 +369,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on the customer or the contract.",
-              "issues": [208, 138]
+              "detail": "No credit.",
+              "issues": [208]
             }
           ],
           "cases": []
@@ -578,8 +578,8 @@
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No credit, and no condition on the customer or the contract.",
-              "issues": [208, 138]
+              "detail": "No credit.",
+              "issues": [208]
             }
           ],
           "cases": []

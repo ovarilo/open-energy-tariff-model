@@ -1306,3 +1306,48 @@ describe('stable identifiers and version changes', () => {
     expect(planContentHash(reverified)).not.toBe(planContentHash(before));
   });
 });
+
+describe('applicability (§4.9)', () => {
+  const areasOf = (meta: Record<string, unknown>) => {
+    const entry = structuredClone(ontario()) as { meta: Record<string, unknown> };
+    Object.assign(entry.meta, { region: undefined, coverage: undefined }, meta);
+    const result = importEntry(entry);
+    checked(entry, result);
+    return planOf(result).applicability?.areas;
+  };
+
+  test.each<[string, Record<string, unknown>, unknown]>([
+    ['a state code', { region: 'ON' }, [{ country: 'CA', subdivisions: ['CA-ON'] }]],
+    ['a region that is no ISO 3166-2 code', { region: 'East' }, [{ country: 'CA' }]],
+    [
+      'a country whose regions upstream does not write as codes',
+      { country: 'BR', region: 'SP' },
+      [{ country: 'BR' }],
+    ],
+    [
+      'several regions: one of them would be too narrow',
+      { region: 'ON', regions: ['ON', 'QC'], distributor: 'Grid' },
+      [{ country: 'CA' }],
+    ],
+    [
+      'repeated and excluded postal codes',
+      { coverage: { postcodes: ['K1A', 'K1B', 'K1A'], exclude: ['K1B'] }, distributor: 'Grid' },
+      [
+        {
+          country: 'CA',
+          postalCodes: ['K1A', 'K1B'],
+          excludedPostalCodes: ['K1B'],
+          networkOperators: [{ name: 'Grid' }],
+        },
+      ],
+    ],
+    [
+      'a list with one unreadable code: none of it',
+      { coverage: { postcodes: ['K1A', 7] } },
+      [{ country: 'CA' }],
+    ],
+    ['no country', { country: undefined, region: 'ON' }, undefined],
+  ])('%s', (_, meta, areas) => {
+    expect(areasOf(meta)).toEqual(areas);
+  });
+});

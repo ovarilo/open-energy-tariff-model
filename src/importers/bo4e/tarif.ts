@@ -622,7 +622,8 @@ export function importBo4eTarif(
         'PRICING_RESTRICTION',
         'UNSUPPORTED_FEATURE',
         '/regionspreise/0/regionszeitscheiben',
-        'The price holds in named regions only; a 0.1 plan cannot restrict where it applies.',
+        'The price holds in named regions only, which the importer does not map to the ' +
+          'applicability of the plan.',
       );
     }
     reportUnread(

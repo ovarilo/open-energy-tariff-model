@@ -6,6 +6,23 @@
   },
   "manifest": "spec/conformance/0.1/manifest.json",
   "claims": {
+    "applicability": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/applicability-customer-surcharge",
+        "schema/invalid/applicability-area-without-country",
+        "schema/invalid/applicability-empty",
+        "schema/invalid/applicability-other-criterion-without-description",
+        "schema/invalid/applicability-postal-code-prefix",
+        "schema/invalid/applicability-subdivision-without-country",
+        "schema/invalid/applicability-unknown-customer-type",
+        "schema/valid/tariff-plan-applicability",
+        "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+        "semantic/etp-sem-051-empty-subscription-period",
+        "semantic/etp-sem-052-subdivision-of-another-country",
+        "semantic/valid-applicability"
+      ]
+    },
     "arbitrary-precision": {
       "status": "SUPPORTED",
       "evidence": ["resolution/sum-long-decimals"]

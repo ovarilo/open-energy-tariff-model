@@ -15,11 +15,14 @@ import type {
 } from '../../ocpi/v221/types.ts';
 
 /**
- * What a plan says of its offer beside prices: its name, its supplier and
- * where its electricity comes from. OCPI 2.2.1 holds part of it, in the
+ * What a plan says of its offer beside prices: its name, its supplier, where
+ * its electricity comes from and who may hold it. OCPI 2.2.1 holds part of it, in the
  * `energy_mix` of the tariff; the rest is reported and never lowers the status.
  */
-export type OfferDescription = Pick<TariffPlan, 'id' | 'name' | 'provider' | 'energyMixes'>;
+export type OfferDescription = Pick<
+  TariffPlan,
+  'id' | 'name' | 'provider' | 'energyMixes' | 'applicability'
+>;
 
 export interface ExportedOfferDescription {
   readonly energyMix?: OcpiEnergyMix;
@@ -160,6 +163,14 @@ export function exportOfferDescription(
       'OFFER_FIELD',
       ['provider', member],
       `An OCPI tariff has no field for the ${member} of a supplier`,
+    );
+  }
+  for (const [member, value] of Object.entries(plan.applicability ?? {})) {
+    if (value === undefined) continue;
+    report(
+      'OFFER_FIELD',
+      ['applicability', member],
+      'An OCPI tariff applies where a location refers to it, and does not say who may hold it',
     );
   }
   return energyMix === undefined

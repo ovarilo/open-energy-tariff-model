@@ -347,6 +347,43 @@ describe('importTariffCorePlan: immutable versions and historical corrections', 
   });
 });
 
+describe('importTariffCorePlan: applicability (§4.9)', () => {
+  const applicabilityOf = (...changes: Record<string, unknown>[]) =>
+    valid(
+      importTariffCorePlan(
+        changes.map((change, i) => ({
+          ...history()[i],
+          region: undefined,
+          customer_type: undefined,
+          ...change,
+        })),
+      ),
+    ).applicability;
+
+  test('takes the country, the network and the customer type', () => {
+    expect(
+      applicabilityOf({ region: { country: 'AU', network: 'ergon' }, customer_type: 'business' }),
+    ).toEqual({
+      areas: [{ country: 'AU', networkOperators: [{ name: 'ergon' }] }],
+      customerTypes: ['BUSINESS'],
+    });
+  });
+
+  test.each([
+    ['nothing stated', {}],
+    ['an unknown customer type', { customer_type: 'farm' }],
+    ['a region without a country', { region: { network: 'ergon' } }],
+  ])('%s: none, and the words stay in the notes', (_, change) => {
+    expect(applicabilityOf(change)).toBeUndefined();
+  });
+
+  test('is that of the plan only when every version states it', () => {
+    const residential = { customer_type: 'residential' };
+    expect(applicabilityOf(residential, residential)).toEqual({ customerTypes: ['RESIDENTIAL'] });
+    expect(applicabilityOf(residential, { customer_type: 'business' })).toBeUndefined();
+  });
+});
+
 describe('importTariffCorePlan: missing fields are never defaulted', () => {
   const without = (key: string) => {
     const doc: Record<string, unknown> = { ...history()[0] };

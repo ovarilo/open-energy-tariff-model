@@ -30,6 +30,7 @@ import {
   type ComponentGroup,
   type DayOfWeek,
   type TariffElement,
+  type Applicability,
   type TariffPlan,
 } from '../../domain/tariff-plan.ts';
 
@@ -358,6 +359,7 @@ function importOrFail(
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
 
+  const applicability = applicabilityOf(meta);
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,
@@ -367,6 +369,7 @@ function importOrFail(
     timeZone,
     priceBasis,
     calendarReferences: calendar === undefined ? [] : [calendar.reference],
+    ...(applicability === undefined ? {} : { applicability }),
     versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
@@ -1107,6 +1110,53 @@ function provenance(
         : ['Upstream marks these rates as not verified against an authoritative source.']),
     ],
   };
+}
+
+/** Countries whose state codes upstream writes as in ISO 3166-2, without the country. */
+const STATE_CODE: ReadonlyMap<string, RegExp> = new Map([
+  ['AU', /^(?:ACT|NSW|NT|QLD|SA|TAS|VIC|WA)$/],
+  ['CA', /^(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)$/],
+  ['US', /^[A-Z]{2}$/],
+]);
+const POSTAL_CODE = /^[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/;
+
+/**
+ * Where the entry says the plan is offered (§4.9). What cannot be read as an
+ * area stays in the extension only, as do all these fields verbatim: a `region`
+ * that is no ISO 3166-2 code, `gsp` and `utilityId`. `regions` mixes regions
+ * and networks the plan also covers, so `region` and `distributor` would then
+ * be too narrow.
+ */
+function applicabilityOf(meta: Record<string, unknown>): Applicability | undefined {
+  const { country, region, distributor, coverage } = meta;
+  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) return undefined;
+  const severalRegions = meta.regions !== undefined;
+  const postcodes = isRecord(coverage) ? postalCodes(coverage.postcodes) : undefined;
+  const exclude = isRecord(coverage) ? postalCodes(coverage.exclude) : undefined;
+  return {
+    areas: [
+      {
+        country,
+        ...(!severalRegions && typeof region === 'string' && STATE_CODE.get(country)?.test(region)
+          ? { subdivisions: [`${country}-${region}`] }
+          : {}),
+        ...(postcodes === undefined ? {} : { postalCodes: postcodes }),
+        ...(exclude === undefined ? {} : { excludedPostalCodes: exclude }),
+        ...(!severalRegions && typeof distributor === 'string' && distributor !== ''
+          ? { networkOperators: [{ name: distributor }] }
+          : {}),
+      },
+    ],
+  };
+}
+
+/** The whole list or nothing: a part of it would state another area. */
+function postalCodes(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const codes: unknown[] = Array.from(value);
+  return codes.every((code): code is string => typeof code === 'string' && POSTAL_CODE.test(code))
+    ? [...new Set(codes)]
+    : undefined;
 }
 
 /** The entry's fields the pivot has no member for, verbatim. */
