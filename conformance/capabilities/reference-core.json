@@ -285,7 +285,8 @@
         "prices/repeated-hour-needed-twice",
         "prices/twenty-quarters-are-not-a-day",
         "prices/mixed-durations-with-hole",
-        "prices/zero-is-not-unknown"
+        "prices/zero-is-not-unknown",
+        "price-selection/refused-overlap-in-snapshot"
       ]
     },
     "price-index-snapshot": {
@@ -317,7 +318,8 @@
         "price-selection/later-forecast-never-replaces-publication",
         "price-selection/refused-other-zone",
         "price-selection/refused-other-currency",
-        "price-selection/refused-simultaneous-statements"
+        "price-selection/refused-simultaneous-statements",
+        "price-selection/refused-overlap-in-snapshot"
       ]
     },
     "price-resampling": {

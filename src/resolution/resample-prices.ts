@@ -1,4 +1,8 @@
-import { decimalStringsEqual, isDecimalString, weightedMean } from '../domain/decimal-string.ts';
+import {
+  checkFractionDigits,
+  decimalStringsEqual,
+  weightedMean,
+} from '../domain/decimal-string.ts';
 import { refused, withClassifiedWarnings, type ConversionResult } from '../domain/conversion.ts';
 import type { ConversionFinding } from '../domain/conversion-report.ts';
 import { jcsCanonicalJson } from '../domain/identity.ts';
@@ -8,6 +12,7 @@ import {
   instantRange,
   instantText,
   priceSeriesFaults,
+  spanFaults,
   type PriceGap,
   type PriceGapReason,
   type PriceSpan,
@@ -88,10 +93,12 @@ const WEAKNESS = { CONFIRMED: 0, PROVISIONAL: 1, FORECAST: 2 } as const;
  * series whose index definitions differ (ETP-SEM-073), and a mean that needs a
  * rounding the request does not state (ETP-SEM-074) are refused, without `data`.
  *
- * @throws RangeError when `fractionDigits` is not an integer from 0 to 18.
+ * @throws RangeError when `fractionDigits` is not an integer from 0 to 18, whether or
+ *   not a slot needs it.
  */
 export function resamplePrices(request: PriceResamplingRequest): ConversionResult<ResampledPrices> {
   const { series, slots, fractionDigits } = request;
+  checkFractionDigits(fractionDigits);
   const refusals = [...seriesRefusals(series), ...slotRefusals(slots)];
   if (refusals.length > 0) return refused(refusals);
 
@@ -220,24 +227,12 @@ function seriesRefusals(series: readonly PriceSeries[]): ConversionFinding[] {
         path: `/series/${s}/index/${member}`,
         detail: `${member} of ${index.id} is not that of the first series, ${reference!.id}.`,
       })),
-      ...priceSeriesFaults(observations).map(({ rule, index: o, detail }) => ({
-        code: rule,
+      ...priceSeriesFaults(observations).map(({ rule, code, index: o, detail }) => ({
+        code: rule ?? 'PRICE_INVALID',
         category: 'UNSUPPORTED_FEATURE' as const,
-        path: pointer({ series: s, observation: o }),
+        path: `${pointer({ series: s, observation: o })}${code === 'INVALID_VALUE' ? '/value' : ''}`,
         detail: `${detail}.`,
       })),
-      ...observations.flatMap(({ status, value }, o) =>
-        (value === null) === (status === 'UNKNOWN') && (value === null || isDecimalString(value))
-          ? []
-          : [
-              {
-                code: 'PRICE_INVALID',
-                category: 'UNSUPPORTED_FEATURE' as const,
-                path: `${pointer({ series: s, observation: o })}/value`,
-                detail: `Value ${JSON.stringify(value)} is not a price of status ${status}.`,
-              },
-            ],
-      ),
     ];
   });
 }
@@ -247,7 +242,7 @@ const valueOf = (index: PriceIndex, member: string): unknown =>
   index[member as keyof PriceIndex] ?? null;
 
 function slotRefusals(slots: readonly ScheduleSpan[]): ConversionFinding[] {
-  const faults = priceSeriesFaults(slots).map(({ index, detail }) => ({
+  const faults = spanFaults(slots).map(({ index, detail }) => ({
     path: `/slots/${index}`,
     detail: `Slot ${detail}.`,
   }));

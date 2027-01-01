@@ -2311,7 +2311,9 @@ marked withdrawn.
   observations MUST be sorted by `start`, and none starts before an earlier one
   ends; an observation stated twice is an overlap. The same holds for a list of
   observations taken from several snapshots: a consumer chooses one price per
-  instant (Section 6.5.4) before it reads the list, and refuses it otherwise. Reported at the later
+  instant (Section 6.5.4) before it reads the list, and refuses it otherwise. That
+  choice is made between snapshots: a consumer MUST refuse a snapshot that breaks
+  this rule or ETP-SEM-070, and not choose inside it. Reported at the later
   observation.
 - **ETP-SEM-072 INCOMPLETE_PRICE_MEAN.** A consumer MUST NOT give a mean price to a
   span that known prices do not cover entirely (Section 6.7).

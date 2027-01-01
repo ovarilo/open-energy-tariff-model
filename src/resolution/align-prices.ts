@@ -25,8 +25,8 @@ export interface AlignedSpan extends ScheduleSpan {
  * a series without a price over one says so. No price is added, converted or
  * compared here: each series keeps its own currency and unit.
  *
- * @throws RangeError when the period is empty or a series has faults
- *   (ETP-SEM-070, ETP-SEM-071).
+ * @throws RangeError when the period is empty or a series has faults: see
+ *   `priceSeriesFaults`.
  */
 export function alignPriceSeries(
   period: ScheduleSpan,
@@ -38,7 +38,7 @@ export function alignPriceSeries(
     const [fault] = priceSeriesFaults(observations);
     if (fault !== undefined)
       throw new RangeError(
-        `${fault.rule}: observation ${fault.index} of series ${s} ${fault.code}.`,
+        `${fault.rule ?? fault.code}: observation ${fault.index} of series ${s}: ${fault.detail}.`,
       );
     return observations.map(instantRange);
   });

@@ -60,7 +60,8 @@
 - Say whether price observations cover a period, by exact spans of instants and not by their number:
   `assessPriceCoverage` reports absent and unknown spans apart, and repeated, overlapping or unsorted
   observations. Durations of 15, 30 and 60 minutes may be mixed, and local days of 23 and 25 hours
-  count every instant (RFC §6.6, ETP-SEM-070 and 071,
+  count every instant. `selectPriceObservations` refuses a snapshot that overlaps itself instead of
+  choosing inside it (RFC §6.6, ETP-SEM-070 and 071,
   [#188](https://github.com/ovarilo/open-energy-tariff-model/issues/188)).
 - Price other spans than those observed: `resamplePrices` copies a price into the slots it covers,
   and gives the exact time-weighted mean of a slot that known prices cover entirely. A slot with a

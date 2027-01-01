@@ -6,6 +6,7 @@ import {
   localDatesPeriod,
   priceSeriesFaults,
   slotsOf,
+  spanFaults,
   type PriceSpan,
 } from '../../src/domain/price-coverage.ts';
 import type { ScheduleSpan } from '../../src/domain/schedule-coverage.ts';
@@ -21,7 +22,7 @@ const obs = (start: string, end: string, value?: string | null) =>
 const parisDay = (from: string, to: string) =>
   localDatesPeriod({ from, to, timeZone: 'Europe/Paris' });
 const codes = (spans: readonly ScheduleSpan[]) =>
-  priceSeriesFaults(spans).map(({ rule, code, index }) => [rule, code, index]);
+  spanFaults(spans).map(({ rule, code, index }) => [rule, code, index]);
 
 describe('local days as instants', () => {
   test.each([
@@ -150,6 +151,20 @@ describe('assessPriceCoverage', () => {
     });
   });
 
+  test.each([
+    ['UNKNOWN', '0'],
+    ['CONFIRMED', null],
+    ['CONFIRMED', '1e3'],
+  ] as const)('%s with the value %s is a fault and never a known price', (status, value) => {
+    const observations = [{ ...period, status, value }];
+    expect(priceSeriesFaults(observations)).toMatchObject([{ code: 'INVALID_VALUE', index: 0 }]);
+    expect(priceSeriesFaults(observations)[0]).not.toHaveProperty('rule');
+    expect(assessPriceCoverage(period, observations)).toMatchObject({
+      status: 'INVALID',
+      gaps: [{ ...period, reason: 'UNKNOWN' }],
+    });
+  });
+
   test('refuses an empty period', () => {
     expect(() => assessPriceCoverage({ start: at('01:00'), end: at('01:00') }, [])).toThrow(
       RangeError,
@@ -157,7 +172,7 @@ describe('assessPriceCoverage', () => {
   });
 });
 
-describe('priceSeriesFaults', () => {
+describe('spanFaults', () => {
   test('an ordered series without overlap has none, holes included', () => {
     expect(codes([obs('00:00', '00:15'), obs('00:15', '01:15'), obs('02:00', '03:00')])).toEqual(
       [],

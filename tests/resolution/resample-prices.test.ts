@@ -247,7 +247,29 @@ describe('resamplePrices', () => {
   });
 });
 
+describe('the number of fractional digits', () => {
+  test.each([-1, 1.5, Number.NaN, 19])(
+    '%s is refused whatever the slots need',
+    (fractionDigits) => {
+      for (const observations of [[obs('00:00', '01:00', '5')], []]) {
+        expect(() =>
+          resamplePrices({ series: [series(...observations)], slots: [hour], fractionDigits }),
+        ).toThrow(RangeError);
+      }
+    },
+  );
+});
+
 describe('alignPriceSeries', () => {
+  test('refuses a value that contradicts its status', () => {
+    for (const bad of [
+      obs('00:00', '01:00', '0', 'UNKNOWN'),
+      obs('00:00', '01:00', null, 'CONFIRMED'),
+    ]) {
+      expect(() => alignPriceSeries(hour, [[bad]])).toThrow('INVALID_VALUE');
+    }
+  });
+
   test('an hourly price meets a quarter-hour component without a mean', () => {
     const hourly = [obs('00:00', '01:00', '80')];
     const component = quarters('1', '2', null, '4').slice(0, 3);

@@ -64,7 +64,30 @@ describe('selectPriceObservations', () => {
     const { observations, ...rest } = example();
     const [first] = observations;
     const empty = { ...rest, observations: [{ ...first!, end: first!.start }] };
-    expect(() => selectPriceObservations([empty])).toThrow(RangeError);
+    expect(selectPriceObservations([empty])).toMatchObject({ ok: false, rule: 'ETP-SEM-070' });
+  });
+
+  test('refuses a snapshot that overlaps itself, instead of choosing its published price', () => {
+    const { observations, ...rest } = example();
+    const first = observations[0]!;
+    const forecast = {
+      start: first.start,
+      end: first.end,
+      status: 'FORECAST' as const,
+      value: '1',
+      publishedAt: rest.retrievedAt,
+    };
+    const overlapping = { ...rest, observations: [first, forecast] };
+    const unsorted = { ...rest, observations: [observations[1]!, first] };
+    for (const snapshot of [overlapping, unsorted]) {
+      const refused = { ok: false, rule: 'ETP-SEM-071' };
+      expect(selectPriceObservations([snapshot])).toMatchObject(refused);
+      expect(selectPriceObservations([example(), snapshot])).toMatchObject(refused);
+      // A replay that does not read the faulty snapshot is not stopped by it.
+      const later = { ...snapshot, retrievedAt: '2026-03-05T00:00:00Z' };
+      const asOf = '2026-03-02T00:00:00Z';
+      expect(selectPriceObservations([example(), later], { asOf })).toMatchObject({ ok: true });
+    }
   });
 });
 

@@ -6114,6 +6114,21 @@
       }
     },
     {
+      "id": "price-selection/refused-overlap-in-snapshot",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-coverage", "price-observation-revisions"],
+      "specSections": ["6.5", "6.6", "13"],
+      "description": "A published price and a forecast that overlap inside one snapshot: no choice is made between them.",
+      "input": {
+        "snapshots": ["price-selection/snapshot-overlapping-itself.json"]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-071"
+      }
+    },
+    {
       "id": "semantic/etp-sem-070-empty-price-observation",
       "kind": "semantic",
       "category": "semantic-validation",

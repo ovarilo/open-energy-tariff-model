@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 370,
-        "passed": 370
+        "total": 371,
+        "passed": 371
       }
     }
   ],
@@ -3423,6 +3423,7 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "price-selection/refused-overlap-in-snapshot",
             "prices/hour-with-missing-quarter",
             "prices/mixed-durations-with-hole",
             "prices/paris-23-hour-day",
@@ -3576,6 +3577,7 @@
             "price-selection/own-forecast-replaced",
             "price-selection/refused-other-currency",
             "price-selection/refused-other-zone",
+            "price-selection/refused-overlap-in-snapshot",
             "price-selection/refused-simultaneous-statements",
             "price-selection/replay-before-any-snapshot",
             "price-selection/replay-before-correction",

@@ -76,16 +76,7 @@ export function weightedMean(
   fractionDigits?: number,
 ): { readonly value: DecimalString; readonly rounded: boolean } | undefined {
   if (terms.length === 0) throw new RangeError('a mean needs at least one term');
-  if (
-    fractionDigits !== undefined &&
-    !(
-      Number.isSafeInteger(fractionDigits) &&
-      fractionDigits >= 0 &&
-      fractionDigits <= MAX_ROUNDING_DIGITS
-    )
-  ) {
-    throw new RangeError(`${fractionDigits} is not a number of fractional digits`);
-  }
+  checkFractionDigits(fractionDigits);
   const parsed = terms.map(({ value, weight }) => {
     if (weight <= 0n) throw new RangeError(`weight ${weight} is not positive`);
     return { ...scaledUnits(value), weight };
@@ -113,6 +104,20 @@ export function weightedMean(
   const divisor = total * 10n ** BigInt(scale);
   const units = (2n * dividend + divisor) / (2n * divisor);
   return { value: writeUnits(sum < 0n ? -units : units, fractionDigits), rounded: true };
+}
+
+/** @throws RangeError when `fractionDigits` is given and is not an integer from 0 to {@link MAX_ROUNDING_DIGITS}. */
+export function checkFractionDigits(fractionDigits: number | undefined): void {
+  if (
+    fractionDigits !== undefined &&
+    !(
+      Number.isSafeInteger(fractionDigits) &&
+      fractionDigits >= 0 &&
+      fractionDigits <= MAX_ROUNDING_DIGITS
+    )
+  ) {
+    throw new RangeError(`${fractionDigits} is not a number of fractional digits`);
+  }
 }
 
 const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));

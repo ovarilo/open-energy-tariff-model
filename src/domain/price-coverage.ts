@@ -1,3 +1,4 @@
+import { isDecimalString } from './decimal-string.ts';
 import type { PriceValue } from './pivot-common.ts';
 import type { PriceObservationStatus } from './price-index.ts';
 import type { ScheduleSpan } from './schedule-coverage.ts';
@@ -15,7 +16,10 @@ import { parseLocalDate } from './tariff-day-range.ts';
  */
 export interface PriceSpan extends ScheduleSpan {
   readonly status: PriceObservationStatus;
-  /** `null` when the price is `UNKNOWN`: never read as zero. */
+  /**
+   * `null` when the price is `UNKNOWN`, and only then: never read as zero. A
+   * value that contradicts its status is an `INVALID_VALUE` fault.
+   */
   readonly value: PriceValue;
 }
 
@@ -27,11 +31,17 @@ export interface PriceGap extends ScheduleSpan {
   readonly reason: PriceGapReason;
 }
 
-export type PriceSeriesFaultCode = 'INVALID_DURATION' | 'OUT_OF_ORDER' | 'DUPLICATE' | 'OVERLAP';
+export type PriceSeriesFaultCode =
+  | 'INVALID_VALUE'
+  | 'INVALID_DURATION'
+  | 'OUT_OF_ORDER'
+  | 'DUPLICATE'
+  | 'OVERLAP';
 
-/** A fault of the observation at `index`; the rule it breaks is in §13. */
+/** A fault of the observation at `index`. */
 export interface PriceSeriesFault {
-  readonly rule: 'ETP-SEM-070' | 'ETP-SEM-071';
+  /** The rule of §13 it breaks; absent for an `INVALID_VALUE`, which the schema refuses. */
+  readonly rule?: 'ETP-SEM-070' | 'ETP-SEM-071';
   readonly code: PriceSeriesFaultCode;
   readonly index: number;
   readonly detail: string;
@@ -65,18 +75,44 @@ export const instantRange = ({ start, end }: ScheduleSpan): InstantRange => ({
 export const instantText = (at: bigint): string => new Temporal.Instant(at).toString();
 
 /**
- * The faults of a list of observations: a span that does not last
- * (ETP-SEM-070), then one that starts before, repeats or overlaps an earlier
- * one (ETP-SEM-071). At most one fault per observation.
+ * The faults of a list of observations, by index: those of their spans
+ * ({@link spanFaults}), and a value that is not a decimal or that contradicts
+ * its status, such as `UNKNOWN` with `"0"`.
  */
-export function priceSeriesFaults(observations: readonly ScheduleSpan[]): PriceSeriesFault[] {
-  const faults: PriceSeriesFault[] = [];
+export function priceSeriesFaults(observations: readonly PriceSpan[]): PriceSeriesFault[] {
+  const values = observations.flatMap(({ status, value }, index): PriceSeriesFault[] =>
+    isValueOfStatus(status, value)
+      ? []
+      : [
+          {
+            code: 'INVALID_VALUE',
+            index,
+            detail: `value ${JSON.stringify(value)} is not a price of status ${status}`,
+          },
+        ],
+  );
+  return [...spanFaults(observations), ...values].sort((a, b) => a.index - b.index);
+}
+
+const isValueOfStatus = (status: PriceObservationStatus, value: PriceValue): boolean =>
+  status === 'UNKNOWN' ? value === null : value !== null && isDecimalString(value);
+
+/** A fault of a span, which always breaks a rule of §13 when the span is an observation. */
+export type SpanFault = PriceSeriesFault & Required<Pick<PriceSeriesFault, 'rule'>>;
+
+/**
+ * The faults of the spans of a list: one that does not last (ETP-SEM-070),
+ * then one that starts before, repeats or overlaps an earlier one
+ * (ETP-SEM-071). At most one per span.
+ */
+export function spanFaults(observations: readonly ScheduleSpan[]): SpanFault[] {
+  const faults: SpanFault[] = [];
   const seen = new Set<string>();
   let previousStart: bigint | undefined;
   let latestEnd: bigint | undefined;
   for (const [index, span] of observations.entries()) {
     const text = `[${span.start}, ${span.end})`;
-    const fault = (rule: PriceSeriesFault['rule'], code: PriceSeriesFaultCode, detail: string) =>
+    const fault = (rule: SpanFault['rule'], code: PriceSeriesFaultCode, detail: string) =>
       faults.push({ rule, code, index, detail: `${text} ${detail}` });
     let range: InstantRange;
     try {
@@ -122,7 +158,10 @@ export function assessPriceCoverage(
   );
   const ranges = observations
     .filter((_, index) => !unreadable.has(index))
-    .map((observation) => ({ ...instantRange(observation), known: observation.value !== null }))
+    .map((observation) => ({
+      ...instantRange(observation),
+      known: observation.value !== null && isValueOfStatus(observation.status, observation.value),
+    }))
     .filter((range) => range.to > from && range.from < to)
     .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   const gaps: { from: bigint; to: bigint; reason: PriceGapReason }[] = [];
