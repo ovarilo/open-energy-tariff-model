@@ -1,5 +1,10 @@
 import type { Contract } from '../../../domain/contract.ts';
-import { isImplementedSpecVersion, type TimeWindow } from '../../../domain/pivot-common.ts';
+import { contractWindowLists, overlappingWindows } from '../../../domain/contract-windows.ts';
+import {
+  isImplementedSpecVersion,
+  type TimeWindow,
+  type YearlyPeriod,
+} from '../../../domain/pivot-common.ts';
 import { isKnownTimeZone } from '../../../domain/tariff-day-range.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
@@ -56,13 +61,39 @@ export const emptyTimeWindows = (windows: readonly TimeWindow[], at: Tokens): Ru
         ],
   );
 
-/** ETP-SEM-012 on a contract's off-peak windows, those of its revisions included. */
-export const contractTimeWindowRule: DocumentRule<Contract> = ({ parameters, revisions = [] }) =>
-  [
-    { terms: parameters, at: ['parameters'] },
-    ...revisions.map((r, i) => ({ terms: r.parameters, at: ['revisions', i, 'parameters'] })),
-  ].flatMap(({ terms, at }) =>
-    emptyTimeWindows(terms.offPeakWindows ?? [], [...at, 'offPeakWindows']),
+/** ETP-SEM-029: the bounds of a yearly period differ; `at` locates the list of periods. */
+export const emptyYearlyPeriods = (periods: readonly YearlyPeriod[], at: Tokens): RuleViolation[] =>
+  periods.flatMap(({ from, to }, p) =>
+    from !== to
+      ? []
+      : [
+          violation(
+            'ETP-SEM-029',
+            [...at, p],
+            `yearly period ${from} to ${to} is empty: its bounds are the same day`,
+          ),
+        ],
+  );
+
+/** ETP-SEM-012 and ETP-SEM-029 on the windows of a contract, those of its revisions included. */
+export const contractTimeWindowRule: DocumentRule<Contract> = (contract) =>
+  contractWindowLists(contract).flatMap(({ windows, at }) => [
+    ...emptyTimeWindows(windows, at),
+    ...windows.flatMap(({ yearlyPeriods = [] }, w) =>
+      emptyYearlyPeriods(yearlyPeriods, [...at, w, 'yearlyPeriods']),
+    ),
+  ]);
+
+/** ETP-SEM-093: two windows of one band never hold at once. Reported at the later one. */
+export const contractWindowOverlapRule: DocumentRule<Contract> = (contract) =>
+  contractWindowLists(contract).flatMap(({ windows, at }) =>
+    overlappingWindows(windows).map(({ window, earlier }) =>
+      violation(
+        'ETP-SEM-093',
+        [...at, window],
+        `window ${windows[window]!.start}–${windows[window]!.end} overlaps window ${earlier}`,
+      ),
+    ),
   );
 
 /** ETP-SEM-037 on a contract or a schedule: its own plan is not one of the complementary ones. */

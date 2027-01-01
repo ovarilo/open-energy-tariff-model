@@ -111,6 +111,8 @@ export interface TariffPlan {
   readonly calendarReferences: readonly CalendarReference[];
   /** The public holiday calendar its `publicHoliday` conditions read (§4.1). */
   readonly publicHolidayCalendarId?: string;
+  /** Bands whose windows each contract states, read by `namedTimeBand` conditions (§4.6). */
+  readonly contractTimeBands?: readonly NamedTimeBand[];
   /** Mixes of this offer, one per year (§4.8, ETP-SEM-032). */
   readonly energyMixes?: readonly EnergyMix[];
   /** Where, when and to whom the plan is offered (§4.10). Never read to price. */
@@ -359,8 +361,17 @@ export interface TariffConditions {
   /** Status of the civil local date in the plan's public holiday calendar. */
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+  /** Id of a band of `contractTimeBands`; holds inside its windows. */
+  readonly namedTimeBand?: string;
   /** How long the contract has run, counted from its commencement. */
   readonly contractAge?: ContractAge;
+}
+
+/** A band that the offer defines and whose hours are set per delivery point. */
+export interface NamedTimeBand {
+  readonly id: string;
+  /** For people to read. */
+  readonly name?: string;
 }
 
 /**

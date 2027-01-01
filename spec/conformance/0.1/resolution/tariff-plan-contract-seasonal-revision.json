@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "peak",
+              "conditions": {
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            },
+            {
+              "id": "off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 478,
-        "passed": 478
+        "total": 500,
+        "passed": 500
       }
     }
   ],
@@ -1281,11 +1281,82 @@
       }
     },
     {
+      "id": "contract-seasonal-windows",
+      "title": "Hours of the delivery point that change with the season",
+      "category": "temporal-resolution",
+      "specSections": [
+        "5.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/contract-off-peak-more-in-summer",
+            "resolution/contract-off-peak-one-season-unknown",
+            "resolution/contract-seasonal-off-peak",
+            "resolution/contract-seasonal-revision",
+            "schema/invalid/contract-window-without-season",
+            "schema/valid/contract-seasonal-and-named-windows",
+            "semantic/etp-sem-029-empty-season-of-a-contract-window",
+            "semantic/etp-sem-093-overlapping-windows-in-part-of-a-season",
+            "semantic/valid-contract-windows"
+          ]
+        }
+      }
+    },
+    {
       "id": "contract-time-bands",
       "title": "Time bands set by the contract",
       "category": "temporal-resolution",
       "specSections": [
         "5",
+        "5.2",
         "7.4"
       ],
       "specStatus": "SPECIFIED",
@@ -1352,8 +1423,16 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/contract-off-peak-more-in-summer",
+            "resolution/contract-off-peak-one-season-unknown",
+            "resolution/contract-seasonal-off-peak",
+            "resolution/contract-seasonal-revision",
+            "resolution/named-time-band",
+            "resolution/refused-overlapping-contract-windows",
             "schema/invalid/contract-empty-off-peak-windows",
-            "semantic/etp-sem-012-empty-time-window"
+            "semantic/etp-sem-012-empty-time-window",
+            "semantic/etp-sem-093-overlapping-off-peak-windows",
+            "semantic/valid-contract-windows"
           ]
         }
       }
@@ -3141,6 +3220,82 @@
           "evidence": [
             "resolution/first-match-missing-input-before-match",
             "resolution/missing-observation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "named-time-bands",
+      "title": "Named time bands whose hours the contract states",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.1",
+        "4.6",
+        "5.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/named-time-band",
+            "resolution/named-time-band-without-hours",
+            "resolution/refused-undeclared-time-band",
+            "schema/invalid/contract-named-band-without-window",
+            "schema/invalid/contract-without-named-band",
+            "schema/invalid/tariff-plan-empty-contract-time-bands",
+            "schema/valid/contract-seasonal-and-named-windows",
+            "semantic/etp-sem-012-empty-window-of-a-named-band",
+            "semantic/etp-sem-013-subscription-in-named-band",
+            "semantic/etp-sem-093-overlapping-windows-of-a-revision",
+            "semantic/etp-sem-094-undeclared-time-band",
+            "semantic/etp-sem-095-time-band-declared-twice",
+            "semantic/valid-contract-windows"
           ]
         }
       }

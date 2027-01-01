@@ -130,10 +130,18 @@
       "issues": []
     },
     {
+      "id": "contract-seasonal-windows",
+      "title": "Hours of the delivery point that change with the season",
+      "category": "temporal-resolution",
+      "specSections": ["5.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "contract-time-bands",
       "title": "Time bands set by the contract",
       "category": "temporal-resolution",
-      "specSections": ["5", "7.4"],
+      "specSections": ["5", "5.2", "7.4"],
       "specStatus": "SPECIFIED",
       "issues": []
     },
@@ -328,6 +336,14 @@
       "title": "Missing calendar observations",
       "category": "temporal-resolution",
       "specSections": ["8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "named-time-bands",
+      "title": "Named time bands whose hours the contract states",
+      "category": "temporal-resolution",
+      "specSections": ["4.1", "4.6", "5.2"],
       "specStatus": "SPECIFIED",
       "issues": []
     },

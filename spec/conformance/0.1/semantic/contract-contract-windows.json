@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "parameters": {
+    "offPeakWindows": [
+      {
+        "start": "12:00",
+        "end": "14:00",
+        "yearlyPeriods": [
+          {
+            "from": "04-01",
+            "to": "11-01"
+          }
+        ]
+      },
+      {
+        "start": "14:00",
+        "end": "16:00",
+        "yearlyPeriods": [
+          {
+            "from": "04-01",
+            "to": "11-01"
+          }
+        ]
+      },
+      {
+        "start": "12:00",
+        "end": "15:00",
+        "yearlyPeriods": [
+          {
+            "from": "11-01",
+            "to": "04-01"
+          }
+        ]
+      }
+    ],
+    "timeBands": {
+      "local-peak": [
+        {
+          "start": "08:00",
+          "end": "10:00"
+        },
+        {
+          "start": "18:00",
+          "end": "20:00"
+        },
+        {
+          "start": "13:00",
+          "end": "14:00"
+        }
+      ]
+    }
+  }
+}

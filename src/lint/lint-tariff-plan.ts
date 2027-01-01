@@ -136,7 +136,7 @@ function datesOf({ start, end }: EpochRange, timeZone: string): LintDates {
   return { first, ...(last === undefined ? {} : { last }) };
 }
 
-/** UNUSED_DECLARATION: a calendar, one of its values or a holiday calendar no condition reads. */
+/** UNUSED_DECLARATION: a calendar, one of its values, a time band or a holiday calendar no condition reads. */
 function unusedDeclarations(plan: TariffPlan): LintFinding[] {
   const conditions = plan.versions.flatMap(({ componentGroups }) =>
     componentGroups.flatMap(({ elements }) => elements.map((element) => element.conditions ?? {})),
@@ -160,11 +160,23 @@ function unusedDeclarations(plan: TariffPlan): LintFinding[] {
           ],
     );
   });
+  const bands = (plan.contractTimeBands ?? []).flatMap(({ id }, i) =>
+    conditions.some((c) => c.namedTimeBand === id)
+      ? []
+      : [
+          warning(
+            'UNUSED_DECLARATION',
+            ['contractTimeBands', i],
+            `no element reads time band ${quoted(id)}`,
+          ),
+        ],
+  );
   const holidays = plan.publicHolidayCalendarId;
   return holidays === undefined || conditions.some((c) => c.publicHoliday !== undefined)
-    ? calendars
+    ? [...calendars, ...bands]
     : [
         ...calendars,
+        ...bands,
         warning(
           'UNUSED_DECLARATION',
           ['publicHolidayCalendarId'],
@@ -449,6 +461,7 @@ function described(spans: readonly HeldSpan[]): string {
     calendarValues = {},
     publicHoliday,
     contractTimeBand,
+    namedTimeBands = {},
     contractAge,
   } = spans[0]!.moment;
   const inputs = [
@@ -460,6 +473,9 @@ function described(spans: readonly HeldSpan[]): string {
     ),
     ...(publicHoliday === undefined ? [] : [`as ${publicHoliday}`]),
     ...(contractTimeBand === undefined ? [] : [`in contract band ${contractTimeBand}`]),
+    ...Object.entries(namedTimeBands).map(
+      ([id, inside]) => `${inside ? 'inside' : 'outside'} band ${quoted(id)}`,
+    ),
     ...(contractAge === undefined ? [] : [`with a contract aged ${describedAge(contractAge)}`]),
   ];
   return (

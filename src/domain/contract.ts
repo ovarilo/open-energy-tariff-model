@@ -4,6 +4,7 @@ import type {
   EffectiveRange,
   SpecVersion,
   TimeWindow,
+  YearlyPeriod,
 } from './pivot-common.ts';
 
 /**
@@ -47,6 +48,16 @@ export interface ContractTerms {
   readonly subscribedPowerKva?: DecimalString;
   /** Yearly consumption agreed with the supplier, in kWh: selects `DECLARED_ANNUAL` tiers (§4.7.2). */
   readonly declaredAnnualConsumptionKwh?: DecimalString;
-  /** Off-peak windows of the delivery point; peak is the complement. */
-  readonly offPeakWindows?: readonly TimeWindow[];
+  /**
+   * Off-peak windows of the delivery point; peak is the complement on a date
+   * that one of them holds on. On any other date the hours are not stated (§5.2).
+   */
+  readonly offPeakWindows?: readonly ContractTimeWindow[];
+  /** Windows of the bands that the plans declare in `contractTimeBands`, by id. */
+  readonly timeBands?: Readonly<Record<string, readonly ContractTimeWindow[]>>;
+}
+
+/** A window of a delivery point, on every date or in some seasons. */
+export interface ContractTimeWindow extends TimeWindow {
+  readonly yearlyPeriods?: readonly YearlyPeriod[];
 }

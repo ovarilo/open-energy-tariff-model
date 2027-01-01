@@ -42,6 +42,20 @@
       "description": "Identifier of the public holiday calendar the publicHoliday conditions read: the id of a public holiday calendar.",
       "$ref": "common.schema.json#/$defs/nonEmptyString"
     },
+    "contractTimeBands": {
+      "description": "Bands whose windows are set per delivery point and stated by the contract.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+          "name": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
     "energyMixes": {
       "description": "Energy mixes of this offer, not of its supplier as a whole.",
       "$ref": "common.schema.json#/$defs/energyMixes"
@@ -397,6 +411,10 @@
         "contractTimeBand": {
           "description": "Band whose windows the contract defines, not the plan.",
           "enum": ["PEAK", "OFF_PEAK"]
+        },
+        "namedTimeBand": {
+          "description": "Id of a band of contractTimeBands, whose windows the contract states.",
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "contractAge": {
           "description": "Half-open range of time since the commencement of the contract.",

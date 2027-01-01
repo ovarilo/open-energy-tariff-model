@@ -211,14 +211,9 @@
           "evidence": ["week-end-plus-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -229,6 +224,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -586,14 +585,9 @@
           "evidence": ["fixed-grid", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -604,6 +598,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -746,7 +744,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The published prices and the term that runs from each contract resolve. Off-peak hours that change with the season, and the levy set as a percentage of another charge, are not carried. No document was read with its hash."
+      "rationale": "The published prices and the term that runs from each contract resolve. The levy set as a percentage of another charge is not carried. No document was read with its hash."
     }
   ]
 }

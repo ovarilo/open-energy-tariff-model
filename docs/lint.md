@@ -33,7 +33,7 @@ findings on another plan mean nothing.
 | `NEAR_ZERO_PRICE`      | A price per kWh that is not zero but closer to it than 0.0001 per kWh. The sign does not count: `-0.05` is not reported, `-0.00000001` is. Zero and unknown (`null`) prices are not reported | The price                              |
 | `CHARGED_FEED_IN`      | A version whose feed-in prices charge the customer and never pay them. A price is what the customer pays (RFC Section 9.4), so a remuneration is negative                                    | The first positive price               |
 | `VERSION_GAP`          | Dates between two versions that neither covers. ETP-SEM-006 allows them                                                                                                                      | `effective.from` of the later version  |
-| `UNUSED_DECLARATION`   | A calendar, a calendar value or a public holiday calendar no element reads                                                                                                                   | The declaration                        |
+| `UNUSED_DECLARATION`   | A calendar, a calendar value, a contract time band or a public holiday calendar no element reads                                                                                             | The declaration                        |
 
 `ENERGY` and `FEED_IN_ENERGY` prices are checked apart: a consumption price and a feed-in price for the
 same moment do not overlap, and each dimension that a version prices has to cover every moment. A
@@ -78,7 +78,7 @@ independent:
   although there are none;
 - a public holiday may fall on any date, weekends included. RFC Section 4.6 shows how to write a
   holiday price that does not overlap the weekend price;
-- the contract's off-peak windows may be anywhere in the day;
+- the contract's off-peak windows, and those of each named band, may be anywhere in the day;
 - a contract may have any age on any date of the version. A price stated for a term and not after it
   is reported as `UNPRICED_TIME`, which is right when the supplier has not published what follows.
 

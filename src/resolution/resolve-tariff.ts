@@ -6,7 +6,8 @@ import type {
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
 import { addDecimalStrings, isDecimalString, isPercentage } from '../domain/decimal-string.ts';
 import { energyPrices, misplacedTiers, tierOf } from '../domain/consumption-tiers.ts';
-import type { Contract, ContractTerms } from '../domain/contract.ts';
+import type { Contract, ContractTerms, ContractTimeWindow } from '../domain/contract.ts';
+import { overlappingWindows, windowHoldsOn, windowListsOf } from '../domain/contract-windows.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
 import {
@@ -57,11 +58,18 @@ import type {
   PriceComponent,
   PriceDimension,
   PriceFormula,
+  TariffConditions,
   TariffElement,
   TariffPlan,
   TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
-import type { DecimalString, LocalDate, PriceValue, TimeWindow } from '../domain/pivot-common.ts';
+import type {
+  DecimalString,
+  LocalDate,
+  PriceValue,
+  TimeWindow,
+  YearlyPeriod,
+} from '../domain/pivot-common.ts';
 import type { PriceIndexSnapshot, PriceViewChoice } from '../domain/price-index.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 import { gapWarning } from './gap-warning.ts';
@@ -619,19 +627,17 @@ function resolve(
               `${where} needs the plan's publicHolidayCalendarId, and the plan has none.`,
           );
         }
-        for (const { from: first, to: end } of conditions.yearlyPeriods ?? []) {
-          if (!isMonthDay(first) || !isMonthDay(end)) {
-            return refuse(
-              `Yearly period ${first} to ${end} ${where} does not hold MM-DD days ` +
-                '(specification §3.3).',
-            );
-          }
-          if (first === end) {
-            return refuse(
-              `ETP-SEM-029 EMPTY_YEARLY_PERIOD: yearly period ${first} to ${end} ${where} is ` +
-                'empty: its bounds are the same day.',
-            );
-          }
+        const periodFault = yearlyPeriodFault(conditions.yearlyPeriods, where);
+        if (periodFault !== undefined) return refuse(periodFault);
+        const { namedTimeBand } = conditions;
+        if (
+          namedTimeBand !== undefined &&
+          !(owner.contractTimeBands ?? []).some(({ id }) => id === namedTimeBand)
+        ) {
+          return refuse(
+            `ETP-SEM-094 UNDECLARED_TIME_BAND: the named time band ${namedTimeBand} ${where} is ` +
+              "not one of the plan's contractTimeBands.",
+          );
         }
       }
     }
@@ -684,10 +690,11 @@ function resolve(
       .flatMap((g) => g.elements)
       .filter((element) => componentOf(element, dimension) !== undefined);
     const termsOfDate = subscription.dated.filter(({ range }) => overlap(range, covered));
-    const offPeakSpans = termsOfDate.flatMap((t) => t.offPeakSpans ?? []);
     const spans = priced.flatMap(({ conditions }) => [
       ...(conditions?.timeWindows ?? []).map(spanOf),
-      ...(conditions?.contractTimeBand === undefined ? [] : offPeakSpans),
+      ...bandsRead(conditions).flatMap((band) =>
+        termsOfDate.flatMap(({ bands }) => bandSpans(bands.get(band), date) ?? []),
+      ),
     ]);
     // Where the prices or the contract change, which may be inside a span.
     const changes = [
@@ -899,8 +906,37 @@ const datedVersionsOf = ({ versions, timeZone }: TariffPlan): DatedVersion[] =>
 interface SubscriptionTerms {
   readonly terms: ContractTerms;
   readonly range: EpochRange;
-  /** Absent when the contract does not state them. */
-  readonly offPeakSpans?: readonly Span[];
+  /** Windows by band; a band that the contract does not state is absent. */
+  readonly bands: ReadonlyMap<string, readonly BandWindow[]>;
+}
+
+/** A window of the contract, read. */
+interface BandWindow {
+  readonly window: ContractTimeWindow;
+  readonly span: Span;
+}
+
+/** The key of the off-peak windows in the bands; the ids of plans are never empty. */
+const OFF_PEAK_BAND = '';
+
+/** The bands of the contract that the conditions of an element read. */
+const bandsRead = ({ contractTimeBand, namedTimeBand }: TariffConditions = {}): string[] => [
+  ...(contractTimeBand === undefined ? [] : [OFF_PEAK_BAND]),
+  ...(namedTimeBand === undefined ? [] : [namedTimeBand]),
+];
+
+/**
+ * The windows of a band on a date, or `undefined` when the contract states none
+ * for it: a band without a window on a date is not a band without hours (§5.2).
+ */
+function bandSpans(
+  windows: readonly BandWindow[] | undefined,
+  date: Temporal.PlainDate,
+): Span[] | undefined {
+  const spans = (windows ?? [])
+    .filter(({ window }) => windowHoldsOn(window, date))
+    .map(({ span }) => span);
+  return spans.length === 0 ? undefined : spans;
 }
 
 /** What a resolution reads of a contract; without one, every parameter is unknown. */
@@ -946,11 +982,25 @@ function readContract(contract: Contract | undefined, timeZone: string): Subscri
   const dated: SubscriptionTerms[] = [];
   for (const { terms, range } of datedTerms(contract, timeZone)) {
     const declared = terms.declaredAnnualConsumptionKwh;
-    const offPeakSpans: Span[] = [];
-    for (const window of terms.offPeakWindows ?? []) {
-      const span = readWindow(window);
-      if (typeof span === 'string') return windowRefusal(span, window, 'contract off-peak');
-      offPeakSpans.push(span);
+    const bands = new Map<string, readonly BandWindow[]>();
+    for (const { name, windows, at } of windowListsOf(terms)) {
+      const read: BandWindow[] = [];
+      for (const window of windows) {
+        const span = readWindow(window);
+        if (typeof span === 'string') return windowRefusal(span, window, name);
+        const fault = yearlyPeriodFault(window.yearlyPeriods, `of a ${name} window`);
+        if (fault !== undefined) return fault;
+        read.push({ window, span });
+      }
+      const [overlapping] = overlappingWindows(windows);
+      if (overlapping !== undefined) {
+        const { start, end } = windows[overlapping.window]!;
+        return (
+          `ETP-SEM-093 OVERLAPPING_CONTRACT_WINDOWS: ${name} window ${start}–${end} overlaps ` +
+          'another window of the same band.'
+        );
+      }
+      bands.set(at.length === 1 ? OFF_PEAK_BAND : String(at[1]), read);
     }
     if (declared !== undefined && (!isDecimalString(declared) || declared.startsWith('-'))) {
       return (
@@ -958,7 +1008,7 @@ function readContract(contract: Contract | undefined, timeZone: string): Subscri
         '(specification §5).'
       );
     }
-    dated.push({ terms, range, ...(terms.offPeakWindows === undefined ? {} : { offPeakSpans }) });
+    dated.push({ terms, range, bands });
   }
   return { given: true, range: contractRange(contract, timeZone), dated, ageSpan };
 }
@@ -1416,7 +1466,7 @@ function select(
 /**
  * Tests an element's conditions in the order calendar value, yearly
  * periods, days of the week, time windows, public holiday, contract time band,
- * contract age (§7.2), stopping at the first that
+ * named time band, contract age (§7.2), stopping at the first that
  * does not hold (undefined). A missing input is a gap, never a false
  * condition. The season, the day of the week and the public holiday are those of the span's local
  * date, never of its tariff day (§4.6).
@@ -1432,6 +1482,7 @@ function evaluate(
     timeWindows,
     publicHoliday,
     contractTimeBand,
+    namedTimeBand,
     contractAge,
   } = element.conditions ?? {};
   let observed: CalendarValue | undefined;
@@ -1480,10 +1531,14 @@ function evaluate(
     if (publicHoliday !== scope.publicHoliday) return undefined;
   }
   if (contractTimeBand !== undefined) {
-    const offPeakSpans = scope.terms?.offPeakSpans;
-    if (offPeakSpans === undefined) return missingParameter(element, 'off-peak windows', scope);
-    const isOffPeak = covers(offPeakSpans, scope.span);
-    if ((contractTimeBand === 'OFF_PEAK') !== isOffPeak) return undefined;
+    const offPeak = bandSpans(scope.terms?.bands.get(OFF_PEAK_BAND), scope.date);
+    if (offPeak === undefined) return missingWindows(element, OFF_PEAK_BAND, scope);
+    if ((contractTimeBand === 'OFF_PEAK') !== covers(offPeak, scope.span)) return undefined;
+  }
+  if (namedTimeBand !== undefined) {
+    const band = bandSpans(scope.terms?.bands.get(namedTimeBand), scope.date);
+    if (band === undefined) return missingWindows(element, namedTimeBand, scope);
+    if (!covers(band, scope.span)) return undefined;
   }
   if (contractAge !== undefined) {
     const held = scope.subscription.ageSpan(contractAge);
@@ -1492,6 +1547,17 @@ function evaluate(
   }
   return observed === undefined ? {} : { calendarValue: observed };
 }
+
+/** The gap of a band the contract does not state, or states for other dates only. */
+const missingWindows = (element: TariffElement, band: string, scope: SelectionScope): Gap => {
+  const named = band === OFF_PEAK_BAND ? 'off-peak windows' : `windows of band ${band}`;
+  return scope.terms?.bands.has(band)
+    ? gap(
+        'MISSING_CONTRACT_PARAMETER',
+        `component ${element.id} needs the contract ${named}; none holds on ${scope.date}.`,
+      )
+    : missingParameter(element, named, scope);
+};
 
 /** The gap of a condition that reads what the contract does not state. */
 const missingParameter = (
@@ -1532,6 +1598,28 @@ function sameSlot(a: ScheduleInterval, b: ScheduleInterval): boolean {
     a.calendarValue?.calendarDay === b.calendarValue?.calendarDay &&
     a.calendarValue?.value === b.calendarValue?.value
   );
+}
+
+/** Why the yearly periods are refused, if they are; `where` locates them. */
+function yearlyPeriodFault(
+  periods: readonly YearlyPeriod[] | undefined,
+  where: string,
+): string | undefined {
+  for (const { from, to } of periods ?? []) {
+    if (!isMonthDay(from) || !isMonthDay(to)) {
+      return (
+        `Yearly period ${from} to ${to} ${where} does not hold MM-DD days ` +
+        '(specification §3.3).'
+      );
+    }
+    if (from === to) {
+      return (
+        `ETP-SEM-029 EMPTY_YEARLY_PERIOD: yearly period ${from} to ${to} ${where} is ` +
+        'empty: its bounds are the same day.'
+      );
+    }
+  }
+  return undefined;
 }
 
 /** Whether `value` is a `MM-DD` day of some year; 2000, a leap year, has them all. */

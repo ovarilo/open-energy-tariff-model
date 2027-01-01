@@ -109,6 +109,7 @@ export {
   type DemandMeasurement,
   type DemandPriceComponent,
   ENERGY_SOURCES,
+  type NamedTimeBand,
   type EnergyDimension,
   type EnergyMix,
   type EnergyPriceComponent,
@@ -154,7 +155,12 @@ export {
   type PublicHolidayCalendar,
   type PublicHolidayStatus,
 } from './domain/public-holiday-calendar.ts';
-export type { Contract, ContractRevision, ContractTerms } from './domain/contract.ts';
+export type {
+  Contract,
+  ContractRevision,
+  ContractTerms,
+  ContractTimeWindow,
+} from './domain/contract.ts';
 export {
   OBSERVATION_FINDING_CODES,
   OBSERVATION_STATUSES,

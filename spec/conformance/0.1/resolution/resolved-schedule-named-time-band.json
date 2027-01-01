@@ -1,0 +1,176 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-12-05T00:00:00+01:00[Europe/Paris]",
+    "end": "2026-12-07T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "off-peak",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-12-05T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-05T06:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "peak",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "06:00",
+      "endTime": "08:00",
+      "start": "2026-12-05T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-05T08:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.40",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "local-peak",
+          "price": "0.40"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "start": "2026-12-05T08:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-05T10:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "peak",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "10:00",
+      "endTime": "18:00",
+      "start": "2026-12-05T10:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-05T18:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.40",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "local-peak",
+          "price": "0.40"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "18:00",
+      "endTime": "20:00",
+      "start": "2026-12-05T18:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-05T20:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "peak",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "20:00",
+      "endTime": "22:00",
+      "start": "2026-12-05T20:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-05T22:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "off-peak",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-12-05",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-12-05T22:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-06T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "off-peak",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-12-06",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-12-06T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-06T06:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "peak",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-12-06",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-12-06T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-06T22:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "off-peak",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-12-06",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-12-06T22:00:00+01:00[Europe/Paris]",
+      "end": "2026-12-07T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}

@@ -4,6 +4,11 @@
 
 ### Changed
 
+- **Breaking:** two off-peak windows of a contract that overlap are refused (ETP-SEM-093). Write the
+  hours they cover once ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- **Breaking:** `namedTimeBand` joins the conditions of an element, and a window of a contract may hold
+  in some seasons only: a consumer that reads `offPeakWindows` without `yearlyPeriods` would apply
+  summer hours in winter ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
 - **Breaking:** `contractAge` joins the conditions of an element, `NO_EFFECTIVE_CONTRACT` the gap
   reasons, and a subscription or a capacity may have a condition: a consumer that lists the members of
   either type, or reads a subscription without its conditions, must handle them
@@ -63,6 +68,12 @@
 
 ### Added
 
+- State off-peak hours that change with the season: a window of a contract may have `yearlyPeriods`. A
+  date that no window holds on is a gap, never a day of peak hours (RFC §5.2)
+  ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- Name other time bands whose hours are set per delivery point: a plan declares them in
+  `contractTimeBands`, `namedTimeBand` reads one, and the contract states its windows in `timeBands`
+  (RFC §4.6) ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
 - Date a contract: its `commencement`, the range over which it is `effective`, and `revisions` that
   each give the complete parameters from a date or an instant on, such as new off-peak hours. Outside
   its range nothing is priced, with the new gap reason `NO_EFFECTIVE_CONTRACT` (RFC §5.1)

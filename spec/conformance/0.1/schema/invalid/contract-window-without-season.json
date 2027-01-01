@@ -1,0 +1,13 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "parameters": {
+    "offPeakWindows": [
+      {
+        "start": "12:00",
+        "end": "14:00",
+        "yearlyPeriods": []
+      }
+    ]
+  }
+}

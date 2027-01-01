@@ -1305,6 +1305,90 @@
       }
     },
     {
+      "id": "schema/valid/contract-seasonal-and-named-windows",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-seasonal-windows", "named-time-bands"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/valid/contract-seasonal-and-named-windows.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/contract-without-named-band",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-without-named-band.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/timeBands",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-named-band-without-window",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-named-band-without-window.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/timeBands/local-peak",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-window-without-season",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-seasonal-windows"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-window-without-season.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/offPeakWindows/0/yearlyPeriods",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tariff-plan-empty-contract-time-bands",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tariff-plan-empty-contract-time-bands.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/contractTimeBands",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/contract-without-revision",
       "kind": "schema",
       "category": "structural-validation",
@@ -1932,6 +2016,133 @@
       },
       "expect": {
         "codes": ["ETP-SEM-092"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-093-overlapping-off-peak-windows",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-time-bands"],
+      "specSections": ["5.2", "13"],
+      "description": "Two off-peak windows that share an hour.",
+      "documents": {
+        "contract": "semantic/contract-overlapping-off-peak-windows.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-093"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-093-overlapping-windows-in-part-of-a-season",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-seasonal-windows"],
+      "specSections": ["5.2", "13"],
+      "description": "Windows of two seasons that share the month of October.",
+      "documents": {
+        "contract": "semantic/contract-overlapping-windows-in-part-of-a-season.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-093"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-093-overlapping-windows-of-a-revision",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands", "contract-revisions"],
+      "specSections": ["5.1", "5.2", "13"],
+      "description": "Two windows of a named band that overlap, in a revision.",
+      "documents": {
+        "contract": "semantic/contract-overlapping-windows-of-a-revision.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-093"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-012-empty-window-of-a-named-band",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands", "time-windows"],
+      "specSections": ["5.2", "13"],
+      "description": "A window of a named band that ends where it starts.",
+      "documents": {
+        "contract": "semantic/contract-empty-window-of-a-named-band.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-012"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-029-empty-season-of-a-contract-window",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-seasonal-windows", "yearly-period-conditions"],
+      "specSections": ["5.2", "13"],
+      "description": "A season of a contract's window whose bounds are the same day.",
+      "documents": {
+        "contract": "semantic/contract-empty-season-of-a-contract-window.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-029"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-094-undeclared-time-band",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition that names a band the plan does not declare.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-time-band.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-094"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-095-time-band-declared-twice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A band that a plan declares twice.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-time-band-declared-twice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-095"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-in-named-band",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands", "resolved-subscriptions"],
+      "specSections": ["4.7", "13"],
+      "description": "A subscription that depends on the hours of a named band.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-in-named-band.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/valid-contract-windows",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-seasonal-windows", "named-time-bands", "contract-time-bands"],
+      "specSections": ["5.2"],
+      "description": "Seasonal windows at the same hours, windows that only meet, and bands that overlap each other.",
+      "documents": {
+        "contract": "semantic/contract-contract-windows.json",
+        "tariff-plan": "semantic/tariff-plan-contract-windows.json"
+      },
+      "expect": {
+        "codes": []
       }
     },
     {
@@ -2834,6 +3045,168 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-contract-revision-leaves-parameter-out.json"
+      }
+    },
+    {
+      "id": "resolution/contract-seasonal-off-peak",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands"],
+      "specSections": ["5.2", "7.1"],
+      "description": "Off-peak hours that differ between summer and winter, over the change of season.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-seasonal-off-peak.json",
+        "contract": "resolution/contract-contract-seasonal-off-peak.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-seasonal-off-peak.json"
+      }
+    },
+    {
+      "id": "resolution/contract-off-peak-more-in-summer",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands"],
+      "specSections": ["5.2"],
+      "description": "A window of every date and another of the summer only: on a winter date the first is enough.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-off-peak-more-in-summer.json",
+        "contract": "resolution/contract-contract-off-peak-more-in-summer.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-off-peak-more-in-summer.json"
+      }
+    },
+    {
+      "id": "resolution/contract-off-peak-one-season-unknown",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands", "schedule-gaps"],
+      "specSections": ["5.2", "7.2"],
+      "description": "A contract that states its winter hours only: the summer date is a gap, never a date of peak hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-off-peak-one-season-unknown.json",
+        "contract": "resolution/contract-contract-off-peak-one-season-unknown.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-off-peak-one-season-unknown.json"
+      }
+    },
+    {
+      "id": "resolution/contract-seasonal-revision",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands", "contract-revisions"],
+      "specSections": ["5.1", "5.2"],
+      "description": "Hours of every date, replaced by hours per season on a date known ahead.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-seasonal-revision.json",
+        "contract": "resolution/contract-contract-seasonal-revision.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-seasonal-revision.json"
+      }
+    },
+    {
+      "id": "resolution/named-time-band",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["named-time-bands", "contract-time-bands"],
+      "specSections": ["4.6", "5.2"],
+      "description": "Peak hours chosen locally, from December to February except on Sundays, before the peak and off-peak hours of the same contract.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-named-time-band.json",
+        "contract": "resolution/contract-named-time-band.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-12-05",
+          "toTariffDay": "2026-12-07"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-named-time-band.json"
+      }
+    },
+    {
+      "id": "resolution/named-time-band-without-hours",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["named-time-bands", "schedule-gaps"],
+      "specSections": ["5.2", "7.2"],
+      "description": "A contract that does not state the hours of a named band: a gap from the first date that reads the band, and none before.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-named-time-band-without-hours.json",
+        "contract": "resolution/contract-named-time-band-without-hours.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-11-30",
+          "toTariffDay": "2026-12-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-named-time-band-without-hours.json"
+      }
+    },
+    {
+      "id": "resolution/refused-overlapping-contract-windows",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-time-bands"],
+      "specSections": ["5.2", "13"],
+      "description": "Two off-peak windows of one contract that overlap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-overlapping-contract-windows.json",
+        "contract": "resolution/contract-refused-overlapping-contract-windows.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-093"
+      }
+    },
+    {
+      "id": "resolution/refused-undeclared-time-band",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition that names a band the plan does not declare.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-undeclared-time-band.json",
+        "contract": "resolution/contract-refused-undeclared-time-band.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-094"
       }
     },
     {
