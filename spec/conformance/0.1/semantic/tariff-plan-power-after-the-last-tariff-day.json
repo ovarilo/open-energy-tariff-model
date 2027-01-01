@@ -1,0 +1,75 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "fr-tempo",
+      "dayStartsAt": "06:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "a",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-09-01T06:00:00+02:00"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.20"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "effective": {
+        "from": "2026-09-01T06:00:00+02:00"
+      },
+      "parameters": {
+        "subscribedPowerKva": "9"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.20"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

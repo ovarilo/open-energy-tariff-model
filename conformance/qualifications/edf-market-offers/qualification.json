@@ -728,14 +728,20 @@
         },
         {
           "id": "customer-surcharges",
-          "description": "Annual surcharge for customers who produce and inject, and for some without a communicating meter",
+          "description": "Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its last reading is older than 12 months",
           "material": true,
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
           "feature": "applicability",
-          "mapping": "One plan per case: the plan with the charge requires the criterion in applicability, the plan without it excludes it",
-          "outcome": "LOSSLESS",
-          "limitations": [],
+          "mapping": "One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria",
+          "outcome": "PARTIAL",
+          "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The age of the last meter reading, and the reason why the meter was not replaced, are text only.",
+              "issues": [138]
+            }
+          ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",

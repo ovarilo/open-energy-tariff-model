@@ -224,10 +224,6 @@ describe('projectGladysTariffToOcpi221', () => {
   describe('pins whole results, warnings included, across the pivot migration (#58)', () => {
     const hphc = { gladysFile, key: 'synthetic-peak-off-peak', kva: '6', observations: [], ocpi };
     const wrap = [{ start: '22:00', end: '06:00' }];
-    const purple = calendarFixtureSnapshot({
-      ...tempoFixture,
-      days: { ...tempoFixture.days, '2026-03-28': 'PURPLE' },
-    });
     const missingDay = { fromTariffDay: '2026-03-24', toTariffDay: '2026-03-27' };
     // SHA-256 of JSON.stringify(result), recorded on the legacy resolver. The
     // only changes since: the plan's energy group is `energy-group`, not `energy`,
@@ -327,36 +323,69 @@ describe('projectGladysTariffToOcpi221', () => {
         { ...hphc, key: 'synthetic-base', period: june },
         'c4d51ae2d39045d51a4367997b2997896c3f95e49c2522d68f21154b3c3642e4',
       ],
-      [
-        'the first of two calendars with the same id',
-        { ...tempoInput, observations: [tempoCalendar, purple] },
-        'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0',
-      ],
-      [
-        'a calendar in another time zone',
-        { ...tempoInput, observations: [{ ...tempoCalendar, timeZone: 'UTC' }] },
-        'c32c5269e125928e0cdd627763b88a5028c318ae6a62dbf76bb2fa209daf3fa0',
-      ],
-      [
-        'a calendar value the plan does not declare',
-        { ...tempoInput, observations: [purple] },
-        '2aba357a62b1f8bf4bf0c6ff340260c429fe6f92bb0b881610432f44a3e840ae',
-      ],
     ])('%s', (_name, input, sha256) => {
       const result = projectGladysTariffToOcpi221(input);
       expect(createHash('sha256').update(legacyJson(result)).digest('hex')).toBe(sha256);
     });
+  });
 
-    test('a value the plan does not declare stays a NO_APPLICABLE_COMPONENT gap', () => {
-      const result = projectGladysTariffToOcpi221({ ...tempoInput, observations: [purple] });
+  describe('reads the observations by the rules of the specification (#104)', () => {
+    /** The Tempo calendar as another source reports it, with one day changed. */
+    const mirror = (tariffDay: string, value: string) => {
+      const snapshot = calendarFixtureSnapshot({
+        ...tempoFixture,
+        days: { ...tempoFixture.days, [tariffDay]: value },
+      });
+      const source = { ...snapshot.source, id: 'synthetic-mirror', authority: 'MIRROR' as const };
+      return { ...snapshot, source, days: snapshot.days.map((day) => ({ ...day, source })) };
+    };
+    const observed = (...observations: (typeof tempoCalendar)[]) =>
+      projectGladysTariffToOcpi221({ ...tempoInput, observations });
 
-      expect(result.warnings.slice(3, 5)).toEqual([
-        'Cannot resolve from 2026-03-28T06:00:00+01:00[Europe/Paris] (NO_APPLICABLE_COMPONENT). ' +
-          'Tariff day 2026-03-28: no energy component of synthetic-tempo/6kVA@2026-02-01 ' +
-          'applies. Shrink the period to end before this tariff day.',
-        expect.stringMatching(/^NO_APPLICABLE_COMPONENT at 2026-03-28T06:00:00\+01:00/),
-      ]);
-      expect(result.unmappedFeatures).toEqual([]);
+    test.each([
+      ['the authority first', [tempoCalendar, mirror('2026-03-28', 'RED')]],
+      ['the mirror first', [mirror('2026-03-28', 'RED'), tempoCalendar]],
+    ])('a day on which two sources disagree has no price, %s (§6.3)', (_, observations) => {
+      const result = observed(...observations);
+
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      const gaps = result.warnings.filter((w) => w.startsWith('MISSING_CALENDAR_VALUE at '));
+      expect(gaps.length).toBeGreaterThan(0);
+      for (const gap of gaps) {
+        expect(gap).toContain('Tariff day 2026-03-28');
+        expect(gap).toContain('SOURCE_CONFLICT');
+      }
+    });
+
+    test('two sources that agree give the tariff of one', () => {
+      const agreeing = mirror('2026-03-28', tempoFixture.days['2026-03-28']!);
+
+      expect(observed(tempoCalendar, agreeing)).toEqual(observed(tempoCalendar));
+      expect(observed(agreeing, tempoCalendar)).toEqual(observed(tempoCalendar));
+    });
+
+    test('a snapshot in another time zone is refused, whatever its place (ETP-SEM-019)', () => {
+      const utc = { ...tempoCalendar, timeZone: 'UTC' };
+      for (const observations of [[utc], [tempoCalendar, utc]]) {
+        const result = observed(...observations);
+
+        expect(result.status).toBe('UNSUPPORTED');
+        expect(result.data).toBeUndefined();
+        expect(result.warnings).toContainEqual(expect.stringContaining('ETP-SEM-019'));
+      }
+    });
+
+    test('a value the plan does not declare leaves the day without a price (ETP-SEM-020)', () => {
+      const result = observed(mirror('2026-03-28', 'PURPLE'));
+
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toContainEqual(
+        expect.stringMatching(
+          /^MISSING_CALENDAR_VALUE at 2026-03-28T06:00:00\+01:00.*"PURPLE".*ETP-SEM-020/,
+        ),
+      );
     });
   });
 
