@@ -901,3 +901,36 @@ describe('exportOcpiTariff221 rounds the VAT-extracted price exactly', () => {
     expect(rounding?.detail).toContain(`is exported as ${referenceVatExtracted(price, '20')} `);
   });
 });
+
+describe('the plan a schedule was resolved from', () => {
+  const plan = {
+    id: '',
+    name: 'Offer',
+    provider: { name: 'Brand' },
+    energyMixes: [{ shares: { NUCLEAR: '70' } }],
+  };
+  const charged = schedule(day('2026-03-02', ['00:00', '24:00', '0.2000']));
+
+  test('adds an energy mix and changes nothing else', () => {
+    const without = exportOcpiTariff221(charged, options);
+    const described = exportOcpiTariff221(charged, {
+      ...options,
+      plan: { ...plan, id: charged.tariffId },
+      planIsElectricityOffer: true,
+    });
+    const { energy_mix, ...rest } = described.data!;
+    expect(rest).toEqual(without.data);
+    expect(described.status).toBe(without.status);
+    expect(energy_mix).toEqual({
+      is_green_energy: false,
+      supplier_name: 'Brand',
+      energy_product_name: 'Offer',
+    });
+    expect(validateOcpiTariff221(described.data, { timeZone }).valid).toBe(true);
+  });
+
+  test('is refused when it is another plan', () => {
+    const refused = exportOcpiTariff221(charged, { ...options, plan: { ...plan, id: 'other' } });
+    expect(refused.status).toBe('UNSUPPORTED');
+  });
+});

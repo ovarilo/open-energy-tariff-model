@@ -19,6 +19,7 @@ import type {
   TariffRestrictions,
 } from '../../ocpi/v221/types.ts';
 import { validateOcpiTariff221 } from '../../validation/ocpi/validate-tariff.ts';
+import { exportOfferDescription, type OfferDescription } from './offer-description.ts';
 
 /**
  * Projects a resolved schedule onto one OCPI 2.2.1 tariff bounded by the
@@ -29,6 +30,8 @@ import { validateOcpiTariff221 } from '../../validation/ocpi/validate-tariff.ts'
  * before it is returned. Identifiers and `last_updated` come from the options:
  * the same inputs give byte-identical JSON.
  */
+
+export type { OfferDescription };
 
 export interface OcpiTariffExportOptions {
   readonly countryCode: string;
@@ -44,6 +47,29 @@ export interface OcpiTariffExportOptions {
    * out to export energy prices only.
    */
   readonly subscriptionSpread?: SubscriptionSpread;
+  /**
+   * The plan the schedule was resolved from, which the schedule only
+   * identifies. With it, the energy mix of the offer fills `energy_mix`, and
+   * what describes the offer or its supplier and has no OCPI field is reported
+   * as a `DISPLAY_FIELD`. Without it, the exporter cannot know them, and
+   * reports nothing about them.
+   */
+  readonly plan?: OfferDescription;
+  /**
+   * Whether `plan` is an electricity supply offer, such as that of a
+   * household, rather than a charging tariff. OCPI names the supplier and the
+   * product of the electricity, not those of the tariff: only then do the
+   * names of the provider and of the plan stand for them, when the mix names
+   * none. `false` by default.
+   */
+  readonly planIsElectricityOffer?: boolean;
+  /**
+   * Year of supply of the mix to export, such as `"2024"` for a past period;
+   * no mix is exported when the plan has none for it. By default the latest
+   * known mix is, whatever the dates of the schedule. Either way OCPI has no
+   * field for the year, and the mix is not measured over the exported period.
+   */
+  readonly energyMixYear?: string;
 }
 
 /** The time that bills the subscriptions, and the OCPI dimensions that measure it. */
@@ -89,6 +115,14 @@ export function exportOcpiTariff221(
   if (schedule.intervals.length === 0) {
     return refused([
       missing('EMPTY_SCHEDULE', `Schedule of ${schedule.tariffId} has no interval to export`),
+    ]);
+  }
+  if (options.plan !== undefined && options.plan.id !== schedule.tariffId) {
+    return refused([
+      missing(
+        'PLAN_MISMATCH',
+        `The schedule is that of tariff ${schedule.tariffId}, not of plan ${options.plan.id}`,
+      ),
     ]);
   }
   const rate = parseDecimal(options.vatRatePercent);
@@ -145,6 +179,8 @@ export function exportOcpiTariff221(
     );
   }
 
+  const description =
+    options.plan === undefined ? undefined : exportOfferDescription(options.plan, options);
   const tariff: Tariff221 = {
     country_code: options.countryCode,
     party_id: options.partyId,
@@ -171,6 +207,7 @@ export function exportOcpiTariff221(
     ),
     start_date_time: startDateTime,
     end_date_time: endDateTime,
+    ...(description?.energyMix === undefined ? {} : { energy_mix: description.energyMix }),
     last_updated: options.lastUpdated,
   };
 
@@ -200,7 +237,11 @@ export function exportOcpiTariff221(
     }));
     return withClassifiedWarnings((details) => unsupported(details, unmapped), rejections);
   }
-  return unmapped.length === 0 ? lossless(tariff) : partial(tariff, unmapped);
+  const described = description?.findings ?? [];
+  const build = (details: readonly string[]) =>
+    unmapped.length === 0 ? lossless(tariff, details) : partial(tariff, unmapped, details);
+  // Without a description, the result keeps its former shape.
+  return described.length === 0 ? build([]) : withClassifiedWarnings(build, described);
 }
 
 /**

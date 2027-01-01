@@ -32,6 +32,18 @@
       "status": "SUPPORTED",
       "evidence": ["export/dst-day"]
     },
+    "energy-mix": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": [
+        "export/energy-mix-charging-tariff",
+        "export/energy-mix-complete",
+        "export/energy-mix-incomplete-shares",
+        "export/energy-mix-long-names",
+        "export/energy-mix-names-of-unknown-role",
+        "export/energy-mix-partial",
+        "export/energy-mix-year"
+      ]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["export/rounded", "export/tax-included"]

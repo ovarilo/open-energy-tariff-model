@@ -106,13 +106,50 @@ that is all there is to say.
 
 ### `energy_mix`
 
-| Aspect | Mapping                                                                                                       |
-| ------ | ------------------------------------------------------------------------------------------------------------- |
-| OCPI   | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier). |
-| Pivot  | Not carried: it does not change a price.                                                                      |
-| Loss   | `OTHER`, `DISPLAY_FIELD` (RFC §12.1), path `/energy_mix`: reported, without lowering the status.              |
-| Native | Kept.                                                                                                         |
-| Cases  | `ocpi:conversion/descriptive-fields-unmapped`, `ocpi:conversion/display-fields-lossless`.                     |
+| Aspect     | Mapping                                                                                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCPI       | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier). Only the flag is required.                                                                                                                                                                          |
+| Pivot      | `energyMixes` of the plan (RFC §4.8): one mix, without a year, since OCPI does not date it. `energy_sources` become `shares`, `environ_impact` becomes `co2GramsPerKwh` and `nuclearWasteGramsPerKwh`, each kept without the others.                                                                              |
+| Green flag | `greenDeclaration`, always: it is what the publisher states, and gives no share. When the figures contradict it, both are kept and `GREEN_DECLARATION_CONTRADICTED` (`DISPLAY_FIELD`) says so.                                                                                                                    |
+| Names      | `supplierName` and `productName` of the mix. They name the electricity of the charge point, not the tariff, so they become neither the `provider` nor the name of the plan.                                                                                                                                       |
+| Loss       | `OTHER`, `DISPLAY_FIELD` (RFC §12.1), without lowering the status: all the shares when a source is listed twice or has too many digits, an impact in the same case, an empty name.                                                                                                                                |
+| Native     | Kept.                                                                                                                                                                                                                                                                                                             |
+| Cases      | `ocpi:conversion/energy-mix-complete`, `ocpi:conversion/energy-mix-partial`, `ocpi:conversion/energy-mix-without-shares`, `ocpi:conversion/energy-mix-declared-green`, `ocpi:conversion/energy-mix-declared-not-green`, `ocpi:conversion/energy-mix-contradictory`, `ocpi:conversion/energy-mix-repeated-source`. |
+
+On export, `exportOcpiTariff221` takes the plan as the `plan` option and writes
+one of its mixes. Every finding is a `DISPLAY_FIELD` one, whose path points into
+the plan.
+
+- **Year.** The latest known mix is exported, whatever the dates of the
+  schedule, or the mix of `energyMixYear` when the caller asks for one; if the
+  plan has none for that year, no mix is. A mix without a year is exported only
+  when no mix states one. OCPI has no field for the year, which is reported: the
+  mix is not one measured over the exported period.
+- **Green flag.** OCPI requires `is_green_energy`. The `greenDeclaration` is
+  exported as made, and reported when the figures contradict it. Without one,
+  the flag is `false` if a non-renewable share or an impact is above zero, and
+  `true` only if the renewable shares reach 100 % and both impacts are stated as
+  zero: the zero impacts OCPI mentions are required, not inferred from the
+  shares. Anything else, a total above 101 % included, settles nothing, and no
+  `energy_mix` is written.
+- **Sources.** OCPI wants `energy_sources` to total 100 %. Published shares are
+  rounded, so a total from 99 to 101 % is exported as stated. Any other total
+  leaves `energy_sources` out and is reported; the flag, the impacts and the
+  names stay. Shares are never scaled or completed.
+- **Categories.** OCPI has none for `OIL`, which joins `GENERAL_FOSSIL`, nor for
+  `BIOMASS` and `GEOTHERMAL`, which join `GENERAL_GREEN`.
+- **Names.** `supplier_name` and `energy_product_name` are those of the mix. The
+  names of the provider and of the plan stand for them only when the mix names
+  none and the caller says that the plan is an electricity offer
+  (`planIsElectricityOffer`), as the Gladys pipeline does; otherwise they are
+  reported. A name over 64 characters is left out, not cut.
+- The mix of everything a supplier sells (`provider.energyMixes`) is never
+  written as the mix of the offer.
+
+Cases: `ocpi:export/energy-mix-complete`, `ocpi:export/energy-mix-partial`,
+`ocpi:export/energy-mix-long-names`, `ocpi:export/energy-mix-charging-tariff`,
+`ocpi:export/energy-mix-names-of-unknown-role`,
+`ocpi:export/energy-mix-incomplete-shares`, `ocpi:export/energy-mix-year`.
 
 ### `start_date_time`, `end_date_time`
 
@@ -336,8 +373,8 @@ The import is `LOSSLESS` when all of the following hold:
   absent or falls on one (an absent start gives `OPEN_START_DATE`, a loss);
 - every price is within the bounds of `PRICE_OUT_OF_RANGE`;
 - `type`, `min_price` and `max_price` are absent, since each gives a loss
-  finding; `tariff_alt_text`, `tariff_alt_url` and `energy_mix` may be
-  present, reported as `DISPLAY_FIELD`.
+  finding; `tariff_alt_text` and `tariff_alt_url` may be present, reported as
+  `DISPLAY_FIELD`, and `energy_mix` never lowers the status.
 
 Case: `ocpi:conversion/lossless-time-of-day`.
 
@@ -479,7 +516,7 @@ What the round-trips keep, and what they cannot show:
 | `FLAT`, `TIME`, `PARKING_TIME`                                                                   | Charging profile          | `NON_ENERGY_DIMENSION`                                                                                  | #85 Define an EV-charging profile extension namespace                       |
 | `step_size` other than 1, `min_price`, `max_price`                                               | Charging profile          | `PRICING_RESTRICTION`, `OTHER`                                                                          | #85 Define an EV-charging profile extension namespace                       |
 | Session restrictions (kWh, current, power, duration) and reservation                             | Charging profile          | `price: null` element, `PRICING_RESTRICTION`                                                            | #85 Define an EV-charging profile extension namespace                       |
-| `type`, alternative text and URL, `energy_mix`                                                   | Unsupported (not a price) | `OTHER`: `UNMAPPED_FIELD` for `type`, `DISPLAY_FIELD` for the others; kept natively                     | —                                                                           |
+| `type`, alternative text and URL                                                                 | Unsupported (not a price) | `OTHER`: `UNMAPPED_FIELD` for `type`, `DISPLAY_FIELD` for the others; kept natively                     | —                                                                           |
 | OCPI 2.3.0 tariffs                                                                               | Deferred                  | Not accepted by this importer                                                                           | #86 Add an OCPI 2.3.0 importer adapter                                      |
 
 ## Current importer and what changes

@@ -259,3 +259,22 @@ export const componentDimensionRule: DocumentRule<TariffPlan> = (plan) =>
       (key) => `element ${JSON.stringify(element.id)} already has a ${key} component`,
     ),
   );
+
+/**
+ * ETP-SEM-032: the mixes of an offer, like those of its supplier, describe
+ * different years; at most one of each list states no year.
+ */
+export const energyMixYearRule: DocumentRule<TariffPlan> = ({ provider, energyMixes = [] }) =>
+  [
+    { mixes: provider?.energyMixes ?? [], at: ['provider', 'energyMixes'] },
+    { mixes: energyMixes, at: ['energyMixes'] },
+  ].flatMap(({ mixes, at }) =>
+    duplicateViolations(
+      mixes.map(({ year }, i) => ({ key: year ?? '', path: [...at, i] })),
+      'ETP-SEM-032',
+      (year) =>
+        year === ''
+          ? 'an earlier energy mix already states no year'
+          : `an earlier energy mix already describes ${year}`,
+    ),
+  );

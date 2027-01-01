@@ -361,7 +361,6 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
         ['OTHER', 'DISPLAY_FIELD', '/tariff_alt_url'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/min_price'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
-        ['OTHER', 'DISPLAY_FIELD', '/energy_mix'],
         ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
       ]),
     );

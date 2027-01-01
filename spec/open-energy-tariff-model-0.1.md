@@ -232,6 +232,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `priceBasis`              | yes  | `TAX_INCLUDED` or `TAX_EXCLUDED` (Section 9.3).                            |
 | `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
 | `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
+| `energyMixes`             | no   | Where the electricity of this offer comes from (Section 4.8).              |
 | `versions`                | yes  | At least one version (Section 4.3).                                        |
 | `provenance`              | yes  | Section 3.6.                                                               |
 | `extensions`              | no   | Extension data keyed by namespace URI (Section 11).                        |
@@ -248,6 +249,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `website`     | no   | Public website of the brand: an absolute `http` or `https` URI.               |
 | `logo`        | no   | Where the logo of the brand is served: an absolute `http` or `https` URI.     |
 | `identifiers` | no   | Official identifiers of the company: `{ scheme, value }` pairs, at least one. |
+| `energyMixes` | no   | Where the electricity of everything the supplier sells comes from (4.8).      |
 
 `name`, `website` and `logo` describe a brand; `legalName`, `country` and
 `identifiers` describe the company that sells under it. One company MAY sell
@@ -502,6 +504,59 @@ week or the calendar.
 
 Other dimensions are registered for later versions (Annex C) and are rejected
 by the 0.1 schema.
+
+### 4.8 Energy mix
+
+An energy mix says where the electricity supplied over a year comes from. Its
+place says what it describes: `energyMixes` on the plan is the mix of this
+offer, and `energyMixes` on `provider` is the mix of everything the supplier
+sells. Both are published, and they differ when a supplier sells offers of
+different origins. A producer MUST NOT write one as the other, and a consumer
+MUST NOT present a supplier's mix as that of an offer.
+
+| Field                     | Req. | Meaning                                                               |
+| ------------------------- | ---- | --------------------------------------------------------------------- |
+| `year`                    | no   | Calendar year of supply the mix describes: four digits, as a string.  |
+| `shares`                  | no   | Percentage of each source, from `"0"` to `"100"`, keyed by source.    |
+| `greenDeclaration`        | no   | `GREEN` or `NOT_GREEN`: what the publisher declares of the whole mix. |
+| `co2GramsPerKwh`          | no   | Carbon dioxide per kWh supplied, in grams.                            |
+| `nuclearWasteGramsPerKwh` | no   | Nuclear waste per kWh supplied, in grams.                             |
+| `supplierName`            | no   | Who supplies the electricity, when it is not the plan's `provider`.   |
+| `productName`             | no   | Electricity product supplied, when it is not the plan itself.         |
+| `uri`                     | no   | Where the mix is published: an absolute `http` or `https` URI.        |
+
+A mix states at least one of `shares`, `greenDeclaration`, `co2GramsPerKwh` and
+`nuclearWasteGramsPerKwh`: each may be published without the others.
+
+The sources are `NUCLEAR`; the fossil sources `COAL`, `GAS`, `OIL` and
+`GENERAL_FOSSIL`; and the renewable sources `SOLAR`, `WIND`, `WATER`, `BIOMASS`
+(biogas and the renewable part of waste included), `GEOTHERMAL` and
+`GENERAL_GREEN`. `GENERAL_FOSSIL` and `GENERAL_GREEN` hold only what the
+publisher does not break down: a share stated under a precise source MUST NOT
+be counted again there.
+
+Suppliers publish a mix every year. Each list holds at most one mix per year,
+and at most one without a year (ETP-SEM-032); a new year adds an entry and keeps
+the earlier ones. `year` is the year of supply, not the year of publication.
+
+What a mix leaves out is unknown. A consumer MUST NOT read a missing source or
+impact as zero, nor spread the missing share over the other sources. A producer
+keeps the published figures, which may add up to slightly more or less than 100
+because they are rounded.
+
+`greenDeclaration` records a statement the publisher makes, such as the
+`is_green_energy` of OCPI. A producer MUST NOT deduce it, or any share, from the
+other members or from a word such as "green" in the name of an offer, whose
+meaning depends on the country and on the certificates behind it. It may
+contradict the shares or the impacts: a producer keeps both as published, and a
+consumer SHOULD NOT present the declaration as a measured figure.
+
+`supplierName` and `productName` tell the electricity from the offer. The
+operator of a charging tariff buys its electricity from a supplier, which is not
+the `provider` of the plan; a household offer needs neither member. They MUST
+NOT appear in `provider.energyMixes`, which describe that supplier.
+
+A mix never affects a price.
 
 ## 5. Contract
 
@@ -1271,6 +1326,7 @@ marked withdrawn.
 | ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan              | document |
 | ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
 | ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
+| ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1395,6 +1451,10 @@ marked withdrawn.
 - **ETP-SEM-031 PUBLIC_HOLIDAY_COVERAGE.** `coverage.from` MUST precede
   `coverage.to`, every `holidays` date MUST lie in `[from, to)`, and each date
   MUST follow the one before it. Reported at `coverage` or at the date.
+- **ETP-SEM-032 DUPLICATE_ENERGY_MIX_YEAR.** In the `energyMixes` of a plan,
+  and in those of its `provider`, no two entries have the same `year`, and at
+  most one has none. The two lists are checked apart. Reported at each later
+  entry.
 
 ## 14. Security and privacy considerations
 
@@ -1458,6 +1518,7 @@ Facts about OCPI are taken from
 | Step size, minimum and maximum price        | Present                                              | Absent                                                    | Profile (Annex A) |
 | Time zone                                   | Carried by the location, not the tariff              | Carried by the plan                                       | Generalized       |
 | Unknown price                               | Not representable                                    | `null` price, `UNKNOWN_PRICE` gap                         | OETM only         |
+| Energy mix                                  | One per tariff, with a green flag and names          | `energyMixes` per year, of the offer or the supplier      | Generalized       |
 | Conversion loss reporting                   | Not part of the protocol                             | Conversion reports                                        | OETM only         |
 
 The OCPI exporter projects a resolved schedule onto OCPI tariff elements over

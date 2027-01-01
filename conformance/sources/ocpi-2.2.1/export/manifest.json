@@ -1293,6 +1293,395 @@
         ],
         "schedule": "round-trip/schedules/five-decimals.json"
       }
+    },
+    {
+      "id": "export/energy-mix-complete",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "The mix of the offer fills energy_mix with both names; OIL joins GENERAL_FOSSIL, and the year, the mix of the supplier and its other members are reported.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Example offer",
+            "provider": {
+              "id": "example-brand",
+              "name": "Example Brand",
+              "legalName": "EXAMPLE ENERGY SA",
+              "energyMixes": [
+                {
+                  "year": "2025",
+                  "shares": {
+                    "NUCLEAR": "70"
+                  }
+                }
+              ]
+            },
+            "energyMixes": [
+              {
+                "year": "2025",
+                "shares": {
+                  "NUCLEAR": "69.5",
+                  "WATER": "13.5",
+                  "GENERAL_GREEN": "12",
+                  "GAS": "4.2",
+                  "COAL": "0.3",
+                  "OIL": "0.4",
+                  "GENERAL_FOSSIL": "0.1"
+                },
+                "co2GramsPerKwh": "21.5",
+                "nuclearWasteGramsPerKwh": "0.0021"
+              }
+            ]
+          },
+          "planIsElectricityOffer": true
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/0/shares/OIL"
+          },
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/0/year"
+          },
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/energyMixes/0"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/id"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/legalName"
+          }
+        ],
+        "output": "expected/energy-mix-complete.json"
+      }
+    },
+    {
+      "id": "export/energy-mix-partial",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "Renewable shares short of 100 % settle no green flag: no energy_mix is written, and the mix and the names are reported.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Example offer",
+            "provider": {
+              "name": "Example Brand"
+            },
+            "energyMixes": [
+              {
+                "shares": {
+                  "GENERAL_GREEN": "40"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/0"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/name"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/name"
+          }
+        ],
+        "output": "expected/energy-mix-partial.json"
+      }
+    },
+    {
+      "id": "export/energy-mix-long-names",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "A name over the 64 characters of OCPI is reported and left out, never cut.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Example offer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "provider": {
+              "name": "Example Brand xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "energyMixes": [
+              {
+                "greenDeclaration": "GREEN",
+                "shares": {
+                  "WIND": "100"
+                }
+              }
+            ]
+          },
+          "planIsElectricityOffer": true
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/name"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/name"
+          }
+        ],
+        "output": "expected/energy-mix-long-names.json"
+      }
+    },
+    {
+      "id": "export/energy-mix-charging-tariff",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "A charging tariff names the supplier and the product of its electricity in the mix: they are exported, and the names of the operator and of the tariff are not taken for them.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Fast charging",
+            "provider": {
+              "name": "Example Charging"
+            },
+            "energyMixes": [
+              {
+                "greenDeclaration": "GREEN",
+                "supplierName": "Example Utility",
+                "productName": "Example Supply"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/name"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/name"
+          }
+        ],
+        "output": "expected/energy-mix-charging-tariff.json"
+      }
+    },
+    {
+      "id": "export/energy-mix-names-of-unknown-role",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "Nothing says that the plan is an electricity offer: its names are reported, not exported as those of the electricity.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Fast charging",
+            "provider": {
+              "name": "Example Charging"
+            },
+            "energyMixes": [
+              {
+                "greenDeclaration": "NOT_GREEN"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/provider/name"
+          },
+          {
+            "code": "OFFER_FIELD",
+            "category": "DISPLAY_FIELD",
+            "path": "/name"
+          }
+        ],
+        "output": "expected/energy-mix-names-of-unknown-role.json"
+      }
+    },
+    {
+      "id": "export/energy-mix-incomplete-shares",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "Shares that do not add up to 100 % are left out of energy_sources, while the flag they settle and the impact are kept.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Example offer",
+            "energyMixes": [
+              {
+                "shares": {
+                  "NUCLEAR": "2"
+                },
+                "co2GramsPerKwh": "15"
+              }
+            ]
+          },
+          "planIsElectricityOffer": true
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/0/shares"
+          }
+        ],
+        "output": "expected/energy-mix-incomplete-shares.json"
+      }
+    },
+    {
+      "id": "export/energy-mix-year",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.1", "4.8", "12.1"],
+      "description": "The caller asks for the mix of a past year: the others, a mix without a year included, are reported.",
+      "input": {
+        "document": "schedules/flat.json",
+        "options": {
+          "countryCode": "FR",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-07-01T00:00:00Z",
+          "vatRatePercent": "20",
+          "plan": {
+            "id": "synthetic-flat",
+            "name": "Example offer",
+            "energyMixes": [
+              {
+                "shares": {
+                  "NUCLEAR": "60",
+                  "WATER": "40"
+                }
+              },
+              {
+                "year": "2024",
+                "shares": {
+                  "NUCLEAR": "70",
+                  "WATER": "30"
+                }
+              },
+              {
+                "year": "2025",
+                "shares": {
+                  "NUCLEAR": "75",
+                  "WATER": "25"
+                }
+              }
+            ]
+          },
+          "planIsElectricityOffer": true,
+          "energyMixYear": "2024"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/0"
+          },
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/1/year"
+          },
+          {
+            "code": "ENERGY_MIX",
+            "category": "DISPLAY_FIELD",
+            "path": "/energyMixes/2"
+          }
+        ],
+        "output": "expected/energy-mix-year.json"
+      }
     }
   ]
 }

@@ -103,6 +103,15 @@ describe('projectGladysTariffToOcpi221', () => {
     expect(result.schedule?.intervals.length).toBeGreaterThan(0);
   });
 
+  test('exports the plan it resolved, whatever plan an untyped caller adds', () => {
+    const plan = { id: 'other', name: 'Other', energyMixes: [{ greenDeclaration: 'GREEN' }] };
+    const result = (extra: object) =>
+      projectGladysTariffToOcpi221({ ...tempoInput, ocpi: { ...tempoInput.ocpi, ...extra } });
+
+    expect(result({ plan, planIsElectricityOffer: false })).toEqual(result({}));
+    expect(result({ plan: undefined })).toEqual(result({}));
+  });
+
   test('stops with UNSUPPORTED on a missing Tempo colour and names the tariff day', () => {
     const result = projectGladysTariffToOcpi221({
       ...tempoInput,
@@ -231,7 +240,8 @@ describe('projectGladysTariffToOcpi221', () => {
     // reports the zone and basis the Gladys format fixes (ADR 0004, #141), and
     // the schedule lists its subscriptions, which the exporter reports after its
     // other findings where the resolver did before them (#174): `legacySubscriptions`
-    // drops the member and restores the former text and place.
+    // drops the member and restores the former text and place, and the exporter
+    // reports the names of the supplier and the offer, which no `energy_mix` holds (#224).
     type Projection = ReturnType<typeof projectGladysTariffToOcpi221>;
     const isCharge = (f: { code: string }) => f.code === 'FIXED_SUBSCRIPTION_CHARGE';
     const legacySubscriptions = (result: Projection) => ({
@@ -266,6 +276,7 @@ describe('projectGladysTariffToOcpi221', () => {
     const legacyJson = (result: Projection) =>
       JSON.stringify(legacySubscriptions(result))
         .replaceAll(formatContext, '')
+        .replaceAll(/,?"OCPI only names it in an energy_mix[^"]*"/g, '')
         .replaceAll('[,', '[')
         .replaceAll(
           /Source price (\S+) \/ (\S+) is exported as (\S+) \(\S+ × \S+ = \S+, delta \S+ on the source price\)/g,

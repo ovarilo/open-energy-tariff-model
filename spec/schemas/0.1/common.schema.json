@@ -19,6 +19,16 @@
       "type": "string",
       "pattern": "^(?:0*[1-9][0-9]*(?:\\.[0-9]+)?|0+\\.[0-9]*[1-9][0-9]*)$"
     },
+    "nonNegativeDecimal": {
+      "description": "Decimal number, zero or more, with neither a sign nor an exponent.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+    },
+    "percentage": {
+      "description": "Decimal percentage from 0 to 100.",
+      "type": "string",
+      "pattern": "^(?:[0-9]{1,2}(?:\\.[0-9]+)?|100(?:\\.0+)?)$"
+    },
     "price": {
       "description": "Decimal price, or null when the price is unknown. Never defaulted to zero.",
       "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }]
@@ -173,9 +183,90 @@
           "items": {
             "$ref": "#/$defs/organizationIdentifier"
           }
+        },
+        "energyMixes": {
+          "description": "Energy mixes of everything the supplier sells, not of one offer.",
+          "$ref": "#/$defs/energyMixes",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "supplierName": false, "productName": false }
+          }
         }
       },
       "required": ["name"],
+      "additionalProperties": false
+    },
+    "energyMixes": {
+      "description": "Energy mixes, one per year (ETP-SEM-032). Descriptive, never read to price anything.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/energyMix" }
+    },
+    "energyMix": {
+      "description": "Where the electricity supplied over a year comes from, as published. What is left out is unknown, never zero.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "description": "Calendar year of supply the mix describes, not the year it was published.",
+          "type": "string",
+          "pattern": "^[0-9]{4}$"
+        },
+        "shares": {
+          "description": "Percentage of the electricity that comes from each source.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "NUCLEAR",
+              "COAL",
+              "GAS",
+              "OIL",
+              "GENERAL_FOSSIL",
+              "SOLAR",
+              "WIND",
+              "WATER",
+              "BIOMASS",
+              "GEOTHERMAL",
+              "GENERAL_GREEN"
+            ]
+          },
+          "additionalProperties": { "$ref": "#/$defs/percentage" }
+        },
+        "greenDeclaration": {
+          "description": "What the publisher declares of the mix as a whole, never deduced from the other members.",
+          "enum": ["GREEN", "NOT_GREEN"]
+        },
+        "co2GramsPerKwh": {
+          "description": "Carbon dioxide emitted per kWh supplied, in grams.",
+          "$ref": "#/$defs/nonNegativeDecimal"
+        },
+        "nuclearWasteGramsPerKwh": {
+          "description": "Nuclear waste produced per kWh supplied, in grams.",
+          "$ref": "#/$defs/nonNegativeDecimal"
+        },
+        "supplierName": {
+          "description": "Who supplies the electricity, when it is not the provider of the plan.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "productName": {
+          "description": "Electricity product supplied, when it is not the plan itself.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "uri": {
+          "description": "Where the mix is published.",
+          "$ref": "#/$defs/webAddress"
+        }
+      },
+      "anyOf": [
+        { "properties": { "shares": true }, "required": ["shares"] },
+        { "properties": { "greenDeclaration": true }, "required": ["greenDeclaration"] },
+        { "properties": { "co2GramsPerKwh": true }, "required": ["co2GramsPerKwh"] },
+        {
+          "properties": { "nuclearWasteGramsPerKwh": true },
+          "required": ["nuclearWasteGramsPerKwh"]
+        }
+      ],
       "additionalProperties": false
     },
     "organizationIdentifier": {

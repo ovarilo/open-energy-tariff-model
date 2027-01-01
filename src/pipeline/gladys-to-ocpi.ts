@@ -35,7 +35,8 @@ export interface GladysToOcpiInput {
   readonly observations: readonly CalendarObservationSnapshot[];
   /** Half-open range of tariff days `[from, to)`. */
   readonly period: { readonly fromTariffDay: LocalDate; readonly toTariffDay: LocalDate };
-  readonly ocpi: OcpiTariffExportOptions;
+  /** The pipeline gives the exporter the plan it resolved, which is an electricity offer. */
+  readonly ocpi: Omit<OcpiTariffExportOptions, 'plan' | 'planIsElectricityOffer'>;
 }
 
 /** The exported tariff, plus the schedule it was projected from (for session splitting). */
@@ -59,7 +60,10 @@ export function projectGladysTariffToOcpi221(input: GladysToOcpiInput): GladysTo
   const schedule = resolved.data;
   if (resolved.status === 'UNSUPPORTED' || schedule === undefined) return stop(resolved);
 
-  const exported = withFindingsOf(resolved, exportOcpiTariff221(schedule, input.ocpi));
+  const exported = withFindingsOf(
+    resolved,
+    exportOcpiTariff221(schedule, { ...input.ocpi, plan, planIsElectricityOffer: true }),
+  );
   if (exported.status === 'UNSUPPORTED' || exported.data === undefined) return stop(exported);
   return { ...exported, schedule };
 }

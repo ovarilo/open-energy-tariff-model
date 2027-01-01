@@ -800,6 +800,208 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-energy-mix",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-energy-mix.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-energy-mix-without-shares",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-energy-mix-without-shares.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-unknown-source",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-unknown-source.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/shares",
+            "keyword": "propertyNames"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-share-above-100",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-share-above-100.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/shares/WIND",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-share-as-number",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-share-as-number.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/shares/WIND",
+            "keyword": "type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-without-figures",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-without-figures.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/energyMixes/0",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-boolean-declaration",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-boolean-declaration.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/greenDeclaration",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/provider-energy-mix-with-supplier-name",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/provider-energy-mix-with-supplier-name.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/provider/energyMixes/0/supplierName",
+            "keyword": "false schema"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-negative-co2",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-negative-co2.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/co2GramsPerKwh",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-year-as-date",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-year-as-date.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes/0/year",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/energy-mix-empty",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/energy-mix-empty.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/energyMixes",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/calendar-reference-empty-values",
       "kind": "schema",
       "category": "structural-validation",
@@ -3456,6 +3658,32 @@
       },
       "expect": {
         "codes": ["ETP-SEM-031"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-032-duplicate-energy-mix-year",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-duplicate-energy-mix-year.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-032"]
+      }
+    },
+    {
+      "id": "semantic/valid-energy-mix",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["energy-mix"],
+      "specSections": ["4.8", "13"],
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-energy-mix.json"
+      },
+      "expect": {
+        "codes": []
       }
     },
     {

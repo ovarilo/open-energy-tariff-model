@@ -71,6 +71,8 @@ export interface TariffPlan {
   readonly calendarReferences: readonly CalendarReference[];
   /** The public holiday calendar its `publicHoliday` conditions read (§4.1). */
   readonly publicHolidayCalendarId?: string;
+  /** Mixes of this offer, one per year (§4.8, ETP-SEM-032). */
+  readonly energyMixes?: readonly EnergyMix[];
   readonly versions: readonly TariffPlanVersion[];
   readonly provenance: TariffPlanProvenance;
   /** Extension data keyed by namespace URI (§11). Opaque to this model. */
@@ -97,7 +99,61 @@ export interface TariffPlanProvider {
   readonly logo?: string;
   /** At least one, no duplicates. */
   readonly identifiers?: readonly OrganizationIdentifier[];
+  /** Mixes of everything the supplier sells, one per year: never those of one offer (§4.8). */
+  readonly energyMixes?: readonly SupplierEnergyMix[];
 }
+
+/**
+ * Energy sources a mix may state (§4.8). `GENERAL_FOSSIL` and `GENERAL_GREEN`
+ * hold what the publisher does not break down further.
+ */
+export const ENERGY_SOURCES = [
+  'NUCLEAR',
+  'COAL',
+  'GAS',
+  'OIL',
+  'GENERAL_FOSSIL',
+  'SOLAR',
+  'WIND',
+  'WATER',
+  'BIOMASS',
+  'GEOTHERMAL',
+  'GENERAL_GREEN',
+] as const;
+export type EnergySource = (typeof ENERGY_SOURCES)[number];
+
+/** What a publisher declares of a mix as a whole (§4.8). */
+export const GREEN_DECLARATIONS = ['GREEN', 'NOT_GREEN'] as const;
+export type GreenDeclaration = (typeof GREEN_DECLARATIONS)[number];
+
+/**
+ * Where the electricity supplied over a year comes from, as published (§4.8).
+ * It states at least one of `shares`, `greenDeclaration`, `co2GramsPerKwh` and
+ * `nuclearWasteGramsPerKwh`. What is left out is unknown, never zero. Never
+ * read to price.
+ */
+export interface EnergyMix {
+  /** Calendar year of supply, `"2025"`; absent when the source does not say. */
+  readonly year?: string;
+  /** Percentage from 0 to 100 per source, at least one. */
+  readonly shares?: Readonly<Partial<Record<EnergySource, DecimalString>>>;
+  /** The publisher's own statement, kept as made: never deduced from the other members or a name. */
+  readonly greenDeclaration?: GreenDeclaration;
+  readonly co2GramsPerKwh?: DecimalString;
+  readonly nuclearWasteGramsPerKwh?: DecimalString;
+  /**
+   * Who supplies the electricity, and under which product, when that is not
+   * the plan's provider and the plan itself: a charging tariff is sold by an
+   * operator that buys its electricity from a supplier.
+   */
+  readonly supplierName?: string;
+  readonly productName?: string;
+  /** Where the mix is published: absolute `http` or `https` URI. */
+  readonly uri?: string;
+}
+
+/** A mix of everything a supplier sells, which names neither itself nor one product. */
+export type SupplierEnergyMix = Omit<EnergyMix, 'supplierName' | 'productName'>;
 
 /** An official identifier of a company, such as `FR-SIREN`, `LEI` or `EIC` (§4.1). */
 export interface OrganizationIdentifier {

@@ -22,6 +22,7 @@ import {
   componentDimensionRule,
   effectiveRangeRule,
   elementIdRule,
+  energyMixYearRule,
   exclusiveSubscriptionRule,
   groupIdRule,
   planTimeWindowRule,
@@ -100,6 +101,7 @@ const DOCUMENT_RULES: {
     componentDimensionRule,
     exclusiveSubscriptionRule,
     publicHolidayConditionRule,
+    energyMixYearRule,
   ],
   contract: [specVersionRule, contractTimeWindowRule],
   'calendar-observation-snapshot': [
