@@ -46,7 +46,11 @@ export const PRICE_DIMENSIONS = ['ENERGY', 'FEED_IN_ENERGY', 'SUBSCRIPTION'] as 
 export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
 
 /** The dimensions priced per kWh, which a schedule resolves one at a time (§7.5). */
-export type EnergyDimension = Exclude<PriceDimension, 'SUBSCRIPTION'>;
+export const ENERGY_DIMENSIONS = [
+  'ENERGY',
+  'FEED_IN_ENERGY',
+] as const satisfies readonly PriceDimension[];
+export type EnergyDimension = (typeof ENERGY_DIMENSIONS)[number];
 
 /** Periods of a SUBSCRIPTION price (§4.7). */
 export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'QUARTER', 'HALF_YEAR', 'YEAR'] as const;

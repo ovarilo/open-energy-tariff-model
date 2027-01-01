@@ -2,6 +2,7 @@ import { Decimal } from 'decimal.js';
 import { jsonPointer } from '../domain/json-pointer.ts';
 import {
   DAYS_OF_WEEK,
+  ENERGY_DIMENSIONS,
   type ComponentGroup,
   type EnergyDimension,
   type PriceDimension,
@@ -40,12 +41,6 @@ export interface LintFinding {
    */
   readonly example?: LintMoment;
 }
-
-/** The dimensions priced per kWh, each linted on its own as the resolver selects it (§7.2). */
-const ENERGY_DIMENSIONS = [
-  'ENERGY',
-  'FEED_IN_ENERGY',
-] as const satisfies readonly EnergyDimension[];
 
 /** A non-zero price per kWh closer to zero than this looks like a placeholder. */
 const NEAR_ZERO = new Decimal('0.0001');
@@ -157,6 +152,7 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
   const { from, to } = version.effective;
   if (to !== undefined && Temporal.PlainDate.compare(from, to) >= 0) return [];
 
+  // Each energy dimension on its own, as the resolver selects it (§7.2).
   const scopes = ENERGY_DIMENSIONS.map((dimension) => ({
     dimension,
     groups: version.componentGroups.map((group, g): GroupScope => {
@@ -329,7 +325,7 @@ function nearZeroPrices({ componentGroups }: TariffPlanVersion, at: Tokens): Lin
   return componentGroups.flatMap(({ elements }, g) =>
     elements.flatMap(({ priceComponents }, e) =>
       priceComponents.flatMap(({ dimension, price }, c) => {
-        if (dimension === 'SUBSCRIPTION' || price === null) return [];
+        if (!isEnergy(dimension) || price === null) return [];
         const value = new Decimal(price);
         return value.isZero() || value.abs().gte(NEAR_ZERO)
           ? []
@@ -372,6 +368,9 @@ function chargedFeedIn({ componentGroups }: TariffPlanVersion, at: Tokens): Lint
     ),
   ];
 }
+
+const isEnergy = (dimension: PriceDimension) =>
+  (ENERGY_DIMENSIONS as readonly PriceDimension[]).includes(dimension);
 
 const quoted = (id: string) => JSON.stringify(id);
 

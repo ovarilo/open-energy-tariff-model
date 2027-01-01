@@ -4012,6 +4012,25 @@
       }
     },
     {
+      "id": "resolution/feed-in-window-skipped-hour",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["feed-in-energy", "dst-transitions"],
+      "specSections": ["7.1", "7.5", "8.7"],
+      "description": "A feed-in window that starts at a skipped local time cuts no span of the consumption prices, so their schedule has no gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-feed-in-window-skipped-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-30"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-feed-in-window-skipped-hour.json"
+      }
+    },
+    {
       "id": "resolution/feed-in-zero-and-unknown",
       "kind": "resolution",
       "category": "monetary-semantics",

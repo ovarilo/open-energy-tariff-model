@@ -101,7 +101,8 @@ Sections and annexes marked "non-normative" contain no requirement.
 - **Observation**: what one source reported for one tariff day of one calendar,
   with a status.
 - **Span**: a half-open stretch of local wall-clock time `[start, end)` within
-  one local date, over which every condition of every element is constant.
+  one local date, over which every condition that selects the resolved prices is
+  constant.
 - **Gap**: a span that a resolver could not price, with a reason.
 - **Local date**, **local time**: a calendar date or wall-clock time in the
   plan's time zone, without an offset.
@@ -735,9 +736,12 @@ calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
 only. A resolver divides the period into spans: it cuts each local date at
 00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, at
-every boundary of every time window of the effective version and at every
-boundary of the contract's off-peak windows. Every condition is constant over a
-span.
+every boundary of every time window of the effective version's elements that
+price the resolved energy dimension (Section 7.5) and, when one of them has a
+`contractTimeBand`, at every boundary of the contract's off-peak windows. Every
+condition of those elements is constant over a span. A window that only selects
+another dimension cuts nothing, so a boundary of it that does not exist on a
+daylight saving date (Section 8.7) is no gap here.
 
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar

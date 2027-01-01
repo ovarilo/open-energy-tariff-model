@@ -23,7 +23,7 @@ import {
   type PublicHolidayCalendar,
 } from '../domain/public-holiday-calendar.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
-import { DAYS_OF_WEEK } from '../domain/tariff-plan.ts';
+import { DAYS_OF_WEEK, ENERGY_DIMENSIONS } from '../domain/tariff-plan.ts';
 import type {
   ComponentGroup,
   EnergyDimension,
@@ -159,7 +159,7 @@ type Resolution =
  */
 export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResult {
   const { plan, contract, implementedExtensions = [], dimension = 'ENERGY' } = request;
-  if (dimension !== 'ENERGY' && dimension !== 'FEED_IN_ENERGY') {
+  if (!ENERGY_DIMENSIONS.includes(dimension)) {
     return unsupported([
       `Dimension ${JSON.stringify(dimension)} is not ENERGY or FEED_IN_ENERGY (specification §7.5).`,
     ]);
@@ -435,13 +435,16 @@ function resolve(
     }
 
     const cuts = new Set([0, dayStartsAt, MINUTES_PER_DAY, lower, upper]);
-    for (const element of version?.componentGroups.flatMap((g) => g.elements) ?? []) {
-      for (const window of element.conditions?.timeWindows ?? []) {
-        const span = spanOf(window);
-        cuts.add(span.start).add(span.end);
-      }
-    }
-    for (const span of offPeakSpans ?? []) cuts.add(span.start).add(span.end);
+    // Only the windows that can select a price of the resolved dimension: a cut
+    // of the other direction at a skipped local time would be a gap in this one (§7.5).
+    const priced = (version?.componentGroups.flatMap((g) => g.elements) ?? []).filter((element) =>
+      element.priceComponents.some((c) => c.dimension === dimension),
+    );
+    const spans = priced.flatMap(({ conditions }) => [
+      ...(conditions?.timeWindows ?? []).map(spanOf),
+      ...(conditions?.contractTimeBand === undefined ? [] : (offPeakSpans ?? [])),
+    ]);
+    for (const span of spans) cuts.add(span.start).add(span.end);
     const points = [...cuts].filter((m) => m >= lower && m <= upper).sort((a, b) => a - b);
 
     const unsafe = points
