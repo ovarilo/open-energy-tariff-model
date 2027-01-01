@@ -39,6 +39,30 @@ test.each<[string, PriceSpec[][], string[]]>([
   expect(datesOf('00:00', '24:00', ...lists)).toEqual(dates);
 });
 
+test('dates by the snapshot that selection retains among those retrieved together', () => {
+  const together = ['07', '08', '09'].map((hour) =>
+    priceSnapshot('2026-05-31T10:00:00Z', [
+      ['00:00', '24:00', 'CONFIRMED', '80', `2026-05-31T${hour}:00:00Z`],
+    ]),
+  );
+  const [day] = together[0]!.observations;
+  const retained = (snapshots: typeof together) => {
+    const selection = selectPriceObservations(snapshots);
+    if (!selection.ok) throw new Error(selection.detail);
+    return selection.prices;
+  };
+  const expected = [retained(together)[0]!.publishedAt];
+  const again = priceSnapshot('2026-05-31T11:00:00Z', [at('80')]);
+  const all = [...together, again];
+  // Every rotation, and its reverse: each snapshot is once the last one read.
+  for (const i of all.keys()) {
+    const order = [...all.slice(i), ...all.slice(0, i)];
+    for (const list of [order, order.toReversed()]) {
+      expect(priceDates(retained(list), list).within(day!)).toEqual(expected);
+    }
+  }
+});
+
 test('dates each part of a price by its own statements', () => {
   const lists = [
     [at('80', 'CONFIRMED', '00:00', '06:00'), at('90', 'CONFIRMED', '06:00', '12:00')],

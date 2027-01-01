@@ -1,3 +1,4 @@
+import { priceIndexSnapshotHash } from '../domain/identity.ts';
 import type { PriceIndexSnapshot, SelectedPrice } from '../domain/price-index.ts';
 
 /** `[start, end)` in epoch nanoseconds, and since when its retained price is stated. */
@@ -40,7 +41,9 @@ export function priceDates(
   snapshots: readonly PriceIndexSnapshot[],
 ): PriceDates {
   const latestFirst = snapshots
-    .map(({ retrievedAt, observations }) => ({
+    .map((snapshot) => ({ ...snapshot, id: priceIndexSnapshotHash(snapshot) }))
+    .map(({ id, retrievedAt, observations }) => ({
+      id,
       retrieved: epoch(retrievedAt),
       statements: observations.map((o) => ({
         start: epoch(o.start),
@@ -50,7 +53,11 @@ export function priceDates(
         statedAt: o.publishedAt ?? retrievedAt,
       })),
     }))
-    .sort((a, b) => (a.retrieved > b.retrieved ? -1 : a.retrieved < b.retrieved ? 1 : 0));
+    // The walk below keeps the date it meets last. Among snapshots retrieved together,
+    // that is the smallest hash: the one selection retains.
+    .sort((a, b) =>
+      a.retrieved !== b.retrieved ? (a.retrieved > b.retrieved ? -1 : 1) : a.id > b.id ? -1 : 1,
+    );
 
   const dated: DatedSpan[] = [];
   for (const price of prices) {

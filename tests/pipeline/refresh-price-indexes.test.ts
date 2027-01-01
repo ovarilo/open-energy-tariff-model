@@ -199,6 +199,52 @@ describe('refreshPlanProjections with price indexes', () => {
     },
   );
 
+  test('the order of the archive does not change what a lost commit gives again', async () => {
+    const t1 = '2026-05-31T12:00:00Z';
+    const together = ['10', '11'].map((hour) =>
+      priceSnapshot(t1, day('80', 'CONFIRMED', `2026-05-31T${hour}:00:00Z`)),
+    );
+    const again = priceSnapshot('2026-05-31T12:10:00Z', day('80'));
+    const outcomes = [];
+    for (const snapshots of [together, together.toReversed()]) {
+      const archive = new MemoryPriceIndexSnapshotStore(snapshots);
+      const prices = (answer: PriceIndexSnapshot | undefined, now: string) => ({
+        priceIndexes: {
+          sources: answer === undefined ? [] : [{ index, provider: priceProvider(answer) }],
+          period: { start: '2026-05-31T22:00:00Z', end: '2026-06-01T22:00:00Z' },
+          archive,
+          now: () => now,
+        },
+      });
+      const lost = await market(prices(undefined, t1)).refresh(undefined);
+      const retry = await market(prices(again, again.retrievedAt)).refresh(undefined);
+      for (const { events, projection } of [lost, retry]) {
+        expect(projection.status).toBe('PUBLISHED');
+        outcomes.push({ events, tariff: projection.tariff });
+      }
+    }
+    for (const outcome of outcomes) expect(outcome).toEqual(outcomes[0]);
+  });
+
+  test('a late first retrieval dates the price earlier, unless its tariff is committed', async () => {
+    const now = '2026-05-31T12:00:00Z';
+    const late = priceSnapshot('2026-05-31T11:00:00Z', day('80'));
+    for (const commit of [false, true]) {
+      const { refresh, archive } = market();
+      const first = await refresh(priceSnapshot(now, day('80')), { commit });
+      const next = await refresh(late, { now });
+      expect(await archive.list('day-ahead')).toHaveLength(2);
+      if (commit) {
+        expect(next.events).toEqual([]);
+        expect(next.projection.tariffId).toBe(first.projection.tariffId);
+      } else {
+        expect(next.events[0]!.id).toBe(first.events[0]!.id);
+        expect(next.projection.tariff?.last_updated).toBe(late.retrievedAt);
+        expect(next.projection.tariffId).not.toBe(first.projection.tariffId);
+      }
+    }
+  });
+
   test('a value changed after a lost commit starts from the committed state', async () => {
     const { refresh } = market();
     const lost = await refresh(priceSnapshot('2026-05-31T12:00:00Z', day('80')), { commit: false });

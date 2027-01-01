@@ -365,7 +365,9 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   `sources: []`, `now` at the past instant, a state of its own, the same `acceptMirror`, and the calendar
   as it was.
 - **Lost commit.** The archive keeps the first retrieval, so a refresh done again with the same prices gives
-  the same events, dates and tariff ids, even when the source gives no `publishedAt`.
+  the same events, dates and tariff ids, even when the source gives no `publishedAt`. One exception: if an
+  older retrieval of the same price reaches the archive in between, the price is dated earlier and the
+  tariff has another id. Once committed, a revision keeps its date.
 
 Each refresh reads every snapshot of the indexes it follows, and a revision lists them all: use one
 archive per use rather than one for everything. An index has one source, since combining several is not

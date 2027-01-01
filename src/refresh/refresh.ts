@@ -259,7 +259,8 @@ export interface RefreshProjectionsResult<T extends ProjectedTariff = Tariff221>
    * Saves the refresh state once the caller has handled `events` (an outbox
    * commit). Until then the state is untouched, so a crash before the commit
    * makes the next refresh emit the same event ids again, as long as the
-   * sources still state the same values: delivery is at least once, and the
+   * sources still state the same values and no older price index snapshot
+   * was archived late, which can date a price earlier: delivery is at least once, and the
    * content-derived ids let a consumer drop duplicates. When a value changed in
    * between, the events go from the last committed state to the new one, and
    * never name the revision whose commit was lost: a caller that must account
