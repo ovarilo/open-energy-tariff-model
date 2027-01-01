@@ -3,7 +3,10 @@
 const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** Minutes from local midnight, as the clock shows them. */
-export const minuteOfDay = ({ hour, minute }: Temporal.ZonedDateTime): number => hour * 60 + minute;
+export const minuteOfDay = ({
+  hour,
+  minute,
+}: Pick<Temporal.PlainTime, 'hour' | 'minute'>): number => hour * 60 + minute;
 
 /** A part of a local date, `[start, end)` in epoch milliseconds, in which the clock runs forward. */
 export interface ClockRun {

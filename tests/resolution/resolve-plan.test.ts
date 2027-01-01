@@ -344,7 +344,13 @@ describe('prices outside the decimal grammar (§3.2)', () => {
       componentGroups: [group('g', 'EXCLUSIVE', element('bad', '1e3'))],
     };
     const result = resolvePlan({
-      plan: { ...p, versions: [...p.versions, later] },
+      plan: {
+        ...p,
+        versions: [
+          { ...p.versions[0]!, effective: { from: '2026-01-01', to: '2027-01-01' } },
+          later,
+        ],
+      },
       observations: [],
       period: DAY,
     });
@@ -649,6 +655,66 @@ describe('refused requests', () => {
       ]);
     },
   );
+
+  describe('what would leave a silent choice (#19)', () => {
+    const version = (id: string, from: string, to?: string) => ({
+      ...p.versions[0]!,
+      id,
+      effective: { from, ...(to === undefined ? {} : { to }) },
+    });
+    const refusal = (versions: TariffPlan['versions']) => {
+      const result = resolvePlan({ plan: { ...p, versions }, observations: [], period: DAY });
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(result.data).toBeUndefined();
+      return result.warnings;
+    };
+
+    test('versions that overlap long after the period are refused, in either order', () => {
+      const used = version('used', '2026-01-01', '2027-01-01');
+      const a = version('a', '2027-01-01', '2028-02-01');
+      const b = version('b', '2028-01-01');
+      for (const versions of [
+        [used, a, b],
+        [b, a, used],
+      ]) {
+        expect(refusal(versions)).toEqual([expect.stringMatching(/^ETP-SEM-006 VERSION_OVERLAP/)]);
+      }
+    });
+
+    test('versions that follow each other on one date are not an overlap', () => {
+      const versions = [version('a', '2026-01-01', '2026-08-01'), version('b', '2026-08-01')];
+      const result = resolvePlan({ plan: { ...p, versions }, observations: [], period: DAY });
+      expect(result.status).toBe('LOSSLESS');
+      expect(result.data?.versionIds).toEqual(['b']);
+    });
+
+    test.each([
+      ['from', version('a', '2026-02-30')],
+      ['to', version('a', '2026-01-01', '2026-13-01')],
+    ])('an impossible effective %s is refused, not thrown', (_, v) => {
+      expect(refusal([v])).toEqual([expect.stringContaining('is neither a local date')]);
+    });
+
+    test('a complementary plan is checked too', () => {
+      const scoped = { ...p, priceScope: ['SUPPLY'] as const };
+      const network = {
+        ...p,
+        id: 'network',
+        priceScope: ['TRANSMISSION'] as const,
+        versions: [version('a', '2026-01-01'), version('b', '2026-02-01')],
+      };
+      const result = resolvePlan({
+        plan: scoped,
+        complementaryPlans: [network],
+        observations: [],
+        period: DAY,
+      });
+      expect(result.data).toBeUndefined();
+      expect(result.warnings).toEqual([
+        expect.stringMatching(/^ETP-SEM-006 VERSION_OVERLAP: plan network, /),
+      ]);
+    });
+  });
 
   test.each(['0.0', '0.1'])('resolves a plan of implemented specVersion %s', (specVersion) => {
     const result = resolvePlan({

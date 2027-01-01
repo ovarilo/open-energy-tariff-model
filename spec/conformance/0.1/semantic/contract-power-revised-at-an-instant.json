@@ -1,0 +1,15 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "revisions": [
+    {
+      "from": "2026-08-01T10:00:00+02:00",
+      "parameters": {
+        "subscribedPowerKva": "9"
+      }
+    }
+  ],
+  "parameters": {
+    "subscribedPowerKva": "6"
+  }
+}

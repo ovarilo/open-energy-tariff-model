@@ -352,6 +352,9 @@
           },
           "minProperties": 1
         },
+        "usagePeriod": {
+          "$ref": "#/$defs/period"
+        },
         "consumer": {
           "$ref": "#/$defs/consumer"
         },
@@ -440,6 +443,26 @@
                 }
               ]
             },
+            "priceIndexSources": {
+              "description": "How to combine the sources of the indexes; absent when each index has one.",
+              "type": "object",
+              "properties": {
+                "ranking": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "onConflict": {
+                  "enum": ["EXCLUDE", "PREFER_RANK"]
+                }
+              },
+              "required": ["ranking", "onConflict"],
+              "additionalProperties": false
+            },
             "period": {
               "$ref": "#/$defs/period"
             },
@@ -523,6 +546,26 @@
               "type": "string",
               "format": "date-time"
             },
+            "sources": {
+              "description": "How to combine the snapshots of several sources; absent when they all come from one.",
+              "type": "object",
+              "properties": {
+                "ranking": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "onConflict": {
+                  "enum": ["EXCLUDE", "PREFER_RANK"]
+                }
+              },
+              "required": ["ranking", "onConflict"],
+              "additionalProperties": false
+            },
             "view": {
               "description": "View of the retained prices to take; absent: all of them.",
               "oneOf": [
@@ -581,6 +624,10 @@
                 },
                 "excluded": {
                   "description": "Path of the array of intervals the view excludes, in time order.",
+                  "$ref": "#/$defs/path"
+                },
+                "conflicts": {
+                  "description": "Path of the array of intervals the sources disagree on, in time order.",
                   "$ref": "#/$defs/path"
                 }
               },

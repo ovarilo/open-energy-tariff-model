@@ -1,5 +1,7 @@
+import { decimalStringsEqual, isDecimalString } from './decimal-string.ts';
+import type { UsedVersion } from './effective-versions.ts';
 import type { Contract, ContractTerms } from './contract.ts';
-import { boundInstant, type EpochRange, epochRange, isEmpty } from './effective-range.ts';
+import { boundInstant, type EpochRange, epochRange, isEmpty, overlap } from './effective-range.ts';
 import type { EffectiveBound } from './pivot-common.ts';
 import { parseLocalDate } from './tariff-day-range.ts';
 
@@ -48,6 +50,39 @@ export function datedTerms(contract: Contract, timeZone: string): DatedTerms[] {
     range: { start: from, end: stated[i + 1]?.start ?? end },
   }));
 }
+
+/** A version whose subscribed power is not that of the contract while both hold. */
+export interface PowerMismatch {
+  /** Reference tokens of the parameters in the contract. */
+  readonly at: DatedTerms['at'];
+  readonly power: string;
+  readonly versionId: string;
+  readonly declared: string;
+}
+
+/** Equal as decimals; the resolver may meet powers that are not, which are then compared as text. */
+const samePower = (a: string, b: string): boolean =>
+  a === b || (isDecimalString(a) && isDecimalString(b) && decimalStringsEqual(a, b));
+
+/**
+ * ETP-SEM-016: the versions used that declare another power than the contract
+ * at an instant that they share with the parameters stating it (§7.4).
+ */
+export const powerMismatches = (
+  contract: Contract,
+  versions: readonly UsedVersion[],
+  timeZone: string,
+): PowerMismatch[] =>
+  datedTerms(contract, timeZone).flatMap(({ terms, range, at }) => {
+    const power = terms.subscribedPowerKva;
+    if (power === undefined) return [];
+    return versions.flatMap(({ version: { id, parameters }, range: used }) => {
+      const declared = parameters?.subscribedPowerKva;
+      return declared === undefined || !overlap(range, used) || samePower(declared, power)
+        ? []
+        : [{ at, power, versionId: id, declared }];
+    });
+  });
 
 /** Names of the rules on the dates of a contract (§13). */
 export const CONTRACT_DATE_RULES = {

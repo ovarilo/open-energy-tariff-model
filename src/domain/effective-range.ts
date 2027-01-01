@@ -54,6 +54,12 @@ export const isEmpty = ({ start, end }: EpochRange): boolean => start >= end;
 export const overlap = (a: EpochRange, b: EpochRange): boolean =>
   !isEmpty(a) && !isEmpty(b) && a.start < b.end && b.start < a.end;
 
+/** The instants that two ranges share, an empty range when there are none. */
+export const intersection = (a: EpochRange, b: EpochRange): EpochRange => ({
+  start: Math.max(a.start, b.start),
+  end: Math.min(a.end, b.end),
+});
+
 /** The zone to compare the dates of a plan in: UTC when its own is unknown, which breaks ETP-SEM-003. */
 export const zoneOf = ({ timeZone }: Pick<TariffPlan, 'timeZone'>): string =>
   isKnownTimeZone(timeZone) ? timeZone : 'UTC';
