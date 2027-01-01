@@ -16,6 +16,7 @@ import {
 } from '../domain/pivot-common.ts';
 import { contradictoryBounds, formulaDecimals, repeatedTerms } from '../domain/price-formula.ts';
 import { COMPOSITION_RULES, compositionViolations } from '../domain/plan-composition.ts';
+import { SELECTION_RULES, selectionViolations } from '../domain/plan-selection.ts';
 import type {
   IntervalContribution,
   ResolvedScheduleDocument,
@@ -213,8 +214,9 @@ type Resolution =
  * computed. An energy price by tiers of metered consumption is a gap: the
  * quantity consumed is not an input (§4.7.2).
  *
- * Intrinsic checks (the decimal grammar of every price, and every plan and
- * contract time window under ETP-SEM-012) cover the whole plan, every version
+ * Intrinsic checks (the decimal grammar of every price, every plan and
+ * contract time window under ETP-SEM-012, and the rules of `SELECTION_RULES`,
+ * without which a price would be chosen silently) cover the whole plan, every version
  * and dimension whatever the period; only context-dependent rules such as
  * ETP-SEM-016 are limited to the versions effective during the period (§7.1,
  * §7.4). This is not a full validation: use `validatePivotSemantics`.
@@ -295,6 +297,14 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     return unsupported([
       `ETP-SEM-019 OBSERVATION_TIME_ZONE_MISMATCH: the ${otherZone.calendar} snapshot is in ` +
         `${otherZone.timeZone}, the plan ${plan.id} in ${plan.timeZone}.`,
+    ]);
+  }
+  for (const { calendar, days } of request.observations) {
+    const other = days.find((day) => day.calendar !== calendar);
+    if (other === undefined) continue;
+    return unsupported([
+      `ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH: the ${calendar} snapshot holds a day of ` +
+        `${other.calendar} (${other.tariffDay}).`,
     ]);
   }
   const publicHolidayCalendars = (request.publicHolidayCalendars ?? []).filter(({ id }) =>
@@ -451,6 +461,24 @@ function resolve(
         `${several.calendarReferences.length} calendar references; OETM 0.1 resolves a plan with ` +
         'at most one (one period start, one calendar value per interval).',
     );
+  }
+  for (const p of plans) {
+    for (const { id, effective } of p.versions) {
+      const bad = [effective.from, effective.to].find(
+        (date) => date !== undefined && parseLocalDate(date) === undefined,
+      );
+      if (bad !== undefined) {
+        return refuse(
+          `Effective date ${bad} of version ${id} of plan ${p.id} is not a valid local date ` +
+            '(specification §3.3).',
+        );
+      }
+    }
+    const [choice] = selectionViolations(p);
+    if (choice !== undefined) {
+      const { code, path, detail } = choice;
+      return refuse(`${code} ${SELECTION_RULES[code]}: plan ${p.id}, ${path}: ${detail}.`);
+    }
   }
   const [reference, ...others] = plans.flatMap((p) => p.calendarReferences);
   const otherReference = others.find(

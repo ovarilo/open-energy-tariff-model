@@ -5,6 +5,13 @@ import type { PriceIndexSnapshot } from '../../domain/price-index.ts';
 import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import { compositionViolations } from '../../domain/plan-composition.ts';
+import {
+  duplicateDimensions,
+  duplicateVersionIds,
+  emptyEffectiveRanges,
+  overlappingVersions,
+  unknownCalendarValues,
+} from '../../domain/plan-selection.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
   contractRepeatedPlanRule,
@@ -22,12 +29,9 @@ import {
 } from './semantic/finding.ts';
 import {
   calendarReferenceIdRule,
-  calendarValueRule,
-  componentDimensionRule,
   consumptionTierRule,
   demandGroupRule,
   creditIdRule,
-  effectiveRangeRule,
   elementIdRule,
   energyMixYearRule,
   exclusiveSubscriptionRule,
@@ -40,8 +44,6 @@ import {
   subdivisionCountryRule,
   subscriptionConditionRule,
   subscriptionPeriodRule,
-  versionIdRule,
-  versionOverlapRule,
 } from './semantic/plan-rules.ts';
 import {
   contractPlanRule,
@@ -109,17 +111,17 @@ const DOCUMENT_RULES: {
     specVersionRule,
     requiredExtensionsRule,
     timeZoneRule,
-    versionIdRule,
-    effectiveRangeRule,
-    versionOverlapRule,
+    duplicateVersionIds,
+    emptyEffectiveRanges,
+    overlappingVersions,
     groupIdRule,
     elementIdRule,
     calendarReferenceIdRule,
-    calendarValueRule,
+    unknownCalendarValues,
     planTimeWindowRule,
     planYearlyPeriodRule,
     subscriptionConditionRule,
-    componentDimensionRule,
+    duplicateDimensions,
     exclusiveSubscriptionRule,
     publicHolidayConditionRule,
     energyMixYearRule,

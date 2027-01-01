@@ -214,6 +214,8 @@ export type {
   ResolvedScheduleDocument,
   RetryPolicy,
   RevisionPolicy,
+  RteTempoCalendarsOptions,
+  RteTempoCalendarsResult,
   RteTempoProviderOptions,
   ScheduleGap,
   ScheduleIndexValue,
