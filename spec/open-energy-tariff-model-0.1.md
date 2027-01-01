@@ -1302,11 +1302,13 @@ instant replayed, never at the present one.
 When new snapshots change a retained price, a consumer that reports the change
 MUST tell these apart:
 
-- a `PROVISIONAL`, `FORECAST` or `UNKNOWN` price becomes `CONFIRMED`: the price is
-  published;
+- a price that was `PROVISIONAL`, `FORECAST`, `UNKNOWN` or not stated becomes
+  `CONFIRMED`: the price is published;
 - a `CONFIRMED` price becomes another `CONFIRMED` one, or a `PROVISIONAL` one: the
   price is corrected;
-- a `CONFIRMED` price becomes `UNKNOWN`: the price is withdrawn.
+- a `CONFIRMED` or `PROVISIONAL` price becomes `UNKNOWN`, or a `FORECAST` because
+  an earlier forecast is retained in its place: the price is withdrawn, and the
+  forecast does not replace it as a published price.
 
 OETM 0.1 does not yet say how the snapshots of several sources combine; a
 consumer MUST NOT combine them silently.
