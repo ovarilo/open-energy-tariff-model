@@ -4,12 +4,14 @@ import calendarObservationSnapshotSchema from '../../../spec/schemas/0.1/calenda
 import commonSchema from '../../../spec/schemas/0.1/common.schema.json' with { type: 'json' };
 import contractSchema from '../../../spec/schemas/0.1/contract.schema.json' with { type: 'json' };
 import conversionReportSchema from '../../../spec/schemas/0.1/conversion-report.schema.json' with { type: 'json' };
+import priceIndexSnapshotSchema from '../../../spec/schemas/0.1/price-index-snapshot.schema.json' with { type: 'json' };
 import publicHolidayCalendarSchema from '../../../spec/schemas/0.1/public-holiday-calendar.schema.json' with { type: 'json' };
 import resolvedScheduleSchema from '../../../spec/schemas/0.1/resolved-schedule.schema.json' with { type: 'json' };
 import tariffPlanSchema from '../../../spec/schemas/0.1/tariff-plan.schema.json' with { type: 'json' };
 import type { CalendarObservationSnapshotDocument } from '../../domain/calendar-observation-snapshot.ts';
 import type { Contract } from '../../domain/contract.ts';
 import type { ConversionReport } from '../../domain/conversion-report.ts';
+import type { PriceIndexSnapshot } from '../../domain/price-index.ts';
 import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
@@ -26,6 +28,7 @@ export const PIVOT_DOCUMENT_KINDS = [
   'contract',
   'calendar-observation-snapshot',
   'public-holiday-calendar',
+  'price-index-snapshot',
   'resolved-schedule',
   'conversion-report',
 ] as const;
@@ -37,6 +40,7 @@ export interface PivotDocuments {
   readonly contract: Contract;
   readonly 'calendar-observation-snapshot': CalendarObservationSnapshotDocument;
   readonly 'public-holiday-calendar': PublicHolidayCalendar;
+  readonly 'price-index-snapshot': PriceIndexSnapshot;
   readonly 'resolved-schedule': ResolvedScheduleDocument;
   readonly 'conversion-report': ConversionReport;
 }
@@ -64,6 +68,7 @@ ajv.addSchema([
   contractSchema,
   calendarObservationSnapshotSchema,
   publicHolidayCalendarSchema,
+  priceIndexSnapshotSchema,
   resolvedScheduleSchema,
   conversionReportSchema,
 ]);

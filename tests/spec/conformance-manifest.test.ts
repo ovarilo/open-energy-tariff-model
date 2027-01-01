@@ -296,7 +296,7 @@ describe('conformance manifest schema', () => {
 
 describe('pivot conformance manifest', () => {
   test('is the pivot scope of manifest format 1', () => {
-    expect(pivotManifest).toMatchObject({ manifestVersion: '1.0.0', scope: { kind: 'pivot' } });
+    expect(pivotManifest).toMatchObject({ manifestVersion: '1.1.0', scope: { kind: 'pivot' } });
   });
 
   test('classifies every case with a category, features and specification sections', () => {

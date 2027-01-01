@@ -34,18 +34,19 @@ schema `$id`s moved to the new name, in revision `0.1.0-alpha.2` (Section 10.4).
 
 ### 1.1 Scope
 
-OETM 0.1 defines six document types:
+OETM 0.1 defines seven document types:
 
-| Document                      | Schema                                      | Purpose                                                           |
-| ----------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
-| Tariff plan                   | `tariff-plan.schema.json`                   | A public offer with its immutable versions.                       |
-| Contract                      | `contract.schema.json`                      | Private parameters of one subscription to a plan.                 |
-| Calendar observation snapshot | `calendar-observation-snapshot.schema.json` | Observed per-day values of an external calendar, from one source. |
-| Public holiday calendar       | `public-holiday-calendar.schema.json`       | The public holidays of one named set, over the dates it covers.   |
-| Resolved schedule             | `resolved-schedule.schema.json`             | Energy prices of a plan over a bounded period, with gaps.         |
-| Conversion report             | `conversion-report.schema.json`             | Outcome of an import or export, with every loss or assumption.    |
+| Document                      | Schema                                      | Purpose                                                             |
+| ----------------------------- | ------------------------------------------- | ------------------------------------------------------------------- |
+| Tariff plan                   | `tariff-plan.schema.json`                   | A public offer with its immutable versions.                         |
+| Contract                      | `contract.schema.json`                      | Private parameters of one subscription to a plan.                   |
+| Calendar observation snapshot | `calendar-observation-snapshot.schema.json` | Observed per-day values of an external calendar, from one source.   |
+| Public holiday calendar       | `public-holiday-calendar.schema.json`       | The public holidays of one named set, over the dates it covers.     |
+| Price index snapshot          | `price-index-snapshot.schema.json`          | Prices that one source states for one index, each over an interval. |
+| Resolved schedule             | `resolved-schedule.schema.json`             | Energy prices of a plan over a bounded period, with gaps.           |
+| Conversion report             | `conversion-report.schema.json`             | Outcome of an import or export, with every loss or assumption.      |
 
-`common.schema.json` holds value shapes shared by the six schemas; it is not a
+`common.schema.json` holds value shapes shared by the seven schemas; it is not a
 document schema.
 
 ### 1.2 Non-goals
@@ -104,8 +105,11 @@ Sections and annexes marked "non-normative" contain no requirement.
 - **Tariff day**: the calendar day to which a calendar value applies. It starts
   at the calendar's `dayStartsAt` local time and lasts until the same local time
   on the next date.
-- **Observation**: what one source reported for one tariff day of one calendar,
-  with a status.
+- **Price index**: a price that someone else sets and publishes, such as a
+  day-ahead market price or a regulated tariff, from which an offer may derive
+  its own.
+- **Observation**: what one source reported, with a status: the value of one
+  tariff day of one calendar, or the price of one interval of one price index.
 - **Span**: a half-open stretch of local wall-clock time `[start, end)` within
   one local date, over which every condition that selects the resolved prices is
   constant.
@@ -223,7 +227,7 @@ consumer MUST NOT read the third form as permission to reuse or redistribute
 the data.
 
 The same rules apply to `source.licence` in a calendar observation snapshot
-(Section 6) and in a conversion report (Section 12.1).
+(Section 6), in a price index snapshot (Section 6.5) and in a conversion report (Section 12.1).
 
 ## 4. Tariff plan
 
@@ -1061,6 +1065,153 @@ set is not read in place of a missing local one.
 - A consumer MUST NOT read an uncovered date as an ordinary day, nor extend a
   calendar to another year by a rule of its own.
 
+### 6.5 Price index snapshot
+
+A price index snapshot holds what one source stated about one price index, as
+retrieved once. It is an input to a price, not a tariff: plans and contracts
+never carry observations, and a new observation never creates a plan version.
+How a plan derives a price from an index is not defined here (Annex D).
+
+| Field          | Req. | Meaning                                                                |
+| -------------- | ---- | ---------------------------------------------------------------------- |
+| `specVersion`  | yes  | `"0.1"`.                                                               |
+| `index`        | yes  | What is priced (Section 6.5.1).                                        |
+| `source`       | yes  | Who states it (Section 6.5.2).                                         |
+| `retrievedAt`  | yes  | Instant at which the producer asked the source.                        |
+| `expiresAt`    | no   | Instant after which the snapshot is stale.                             |
+| `observations` | yes  | Statements of the source (Section 6.5.3), in time order; may be empty. |
+| `findings`     | yes  | Problems the producer met: `{ code, start?, end?, detail }`.           |
+
+Three identities are kept apart: `index.id` names what is priced, `source.id`
+names who reports it, and the content identity of the document (Section 10.1)
+names one immutable snapshot.
+
+A finding has the code `UNEXPECTED_VALUE` (the source gave something that is not
+a price), `INCONSISTENT_INTERVAL` (its dates or durations contradict each other)
+or `DUPLICATE_OBSERVATION` (it gave one interval twice with different content).
+A producer that cannot tell which price is right writes the interval as
+`UNKNOWN`; it MUST NOT choose one silently.
+
+#### 6.5.1 Index
+
+| Field        | Req. | Meaning                                                                                       |
+| ------------ | ---- | --------------------------------------------------------------------------------------------- |
+| `id`         | yes  | Identifier of the index, compared as an exact string.                                         |
+| `market`     | no   | Market that sets the price; absent when no market does.                                       |
+| `product`    | no   | What is priced there, such as the day-ahead auction.                                          |
+| `zone`       | no   | `{ scheme, code }`: the zone the price is set for, such as an `EIC` code.                     |
+| `currency`   | yes  | Currency of the values.                                                                       |
+| `unit`       | yes  | What a value is the price of: `KWH`, `MWH`, `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. |
+| `priceBasis` | yes  | `TAX_INCLUDED` or `TAX_EXCLUDED` (Section 9.3).                                               |
+
+`KWH` and `MWH` price energy, the other units a fixed charge per period. A
+regulated tariff is an index like another: it has no market, and its values last
+for months.
+
+An index whose price differs by zone MUST state its `zone`. A country is not a
+bidding zone: Italy has several, and one covers Germany and Luxembourg. A
+producer whose source gives a national average MUST give that average an `id` of
+its own, and a consumer MUST NOT read it in place of a zonal price.
+
+Everything that changes what a value means makes another index: another zone,
+another auction, another averaging period. Snapshots that state the same
+`index.id` MUST state the same definition, member for member (ETP-SEM-060). `id`
+SHOULD name the publisher, the product and the zone, as in
+`SYNTHETIC-DAY-AHEAD-FR`.
+
+#### 6.5.2 Source
+
+`source` is `{ id, authority, uri?, licence, attribution }`, with `licence` as in
+Section 3.6. `authority` says what the source is for this index:
+
+- `AUTHORITATIVE`: it sets the price or is its official publisher.
+- `MIRROR`: it republishes the values of another source.
+- `FORECASTER`: it computes its own forecasts. It confirms nothing, so all its
+  observations are `FORECAST` or `UNKNOWN`.
+
+Authority does not say how far a value is committed to, which is the status of
+each observation: an official publisher may forecast too. Neither says whether
+the snapshot is fresh.
+
+#### 6.5.3 Price observation
+
+| Field            | Req.           | Meaning                                                                 |
+| ---------------- | -------------- | ----------------------------------------------------------------------- |
+| `start`, `end`   | yes            | Instants that bound the half-open interval `[start, end)`.              |
+| `status`         | yes            | `CONFIRMED`, `PROVISIONAL`, `FORECAST` or `UNKNOWN`.                    |
+| `value`          | yes            | Decimal price, or `null` if and only if the status is `UNKNOWN`.        |
+| `publishedAt`    | for `FORECAST` | When the source published or updated the value, or issued the forecast. |
+| `sourceRevision` | no             | Opaque revision label given by the source.                              |
+
+`value` is the price over the whole interval, not a reading at one instant. It
+may be zero or negative, and keeps the digits of the source (Section 9.2).
+Intervals of different lengths may follow each other in one snapshot; no
+resolution is stated, and none may be assumed.
+
+- `CONFIRMED`: the source commits to the price.
+- `PROVISIONAL`: the source has published the price and may still revise it.
+- `FORECAST`: an estimate of a price that is not published.
+- `UNKNOWN`: the interval is known to have a price, but none is usable.
+
+A time that no observation covers is not known either; a producer writes nothing
+for it. An observation always has an `end`. When a price holds until further
+notice, as regulated prices do, the producer ends the interval where the source
+stops stating the price, and a later snapshot extends it. A consumer MUST NOT
+carry a price past its `end`.
+
+#### 6.5.4 Revisions and replay
+
+A snapshot is immutable. A corrected price is a new snapshot of the same source
+with a later `retrievedAt`, and the earlier one is kept. From the snapshots of
+one index and one source, a consumer retains at every instant:
+
+1. the statement retrieved last among those that are not a `FORECAST`, when it
+   has a value;
+2. otherwise the `FORECAST` retrieved last, which remains a `FORECAST`;
+3. otherwise the `UNKNOWN` statement retrieved last, or nothing when no
+   statement covers the instant.
+
+So a correction replaces only the time it covers, a forecast never replaces a
+published price, and a withdrawn price is not replaced by its earlier value.
+When two statements retrieved at the same instant compete and differ in status
+or value, the consumer MUST refuse the snapshots (ETP-SEM-061). Forecasts compete
+only where no published price is retained: where one is, forecasts that differ
+change nothing and are not refused.
+
+The result is a list of intervals, sorted and without overlap:
+
+| Field                            | Meaning                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `start`, `end`                   | Bounds as instants. A later snapshot may have cut the interval of the source. |
+| `status`, `value`, `publishedAt` | As in the statement retained.                                                 |
+| `retrievedAt`                    | `retrievedAt` of the snapshot that holds the statement.                       |
+| `expiresAt`                      | `expiresAt` of that snapshot; absent when it has none.                        |
+| `sourceId`                       | `source.id` of the snapshot that holds the statement.                         |
+| `snapshotId`                     | Content identity of that snapshot.                                            |
+
+To replay a past decision, a consumer reads only the snapshots whose
+`retrievedAt` is not later than the instant replayed. The same snapshots and the
+same instant always give the same result, in whatever order they are given. A
+price published before that instant but retrieved after it was not known, so
+`publishedAt` plays no part.
+
+An output that needs the time of its data, such as the last update of an
+exported tariff, takes the `publishedAt` of the prices it uses and, where one is
+absent, its `retrievedAt`. It never reads a clock,
+so that a replay gives the same output.
+
+Selection and freshness are separate. Selection, with or without an instant to
+replay, retains a price whatever its `expiresAt`, and reports it: an archived
+price remains what the source had stated. So a `CONFIRMED` price is not
+necessarily a fresh one. A consumer that uses prices for a current decision, such
+as a tariff it publishes or bills from now on, MUST judge their freshness at an
+instant it states, and MUST NOT use as current a price whose `expiresAt` that
+instant has passed, even if it is `CONFIRMED`. A replay judges freshness at the
+instant replayed, never at the present one.
+
+OETM 0.1 does not yet say how the snapshots of several sources combine; a
+consumer MUST NOT combine them silently.
+
 ## 7. Composition and resolution
 
 ### 7.1 Resolution model
@@ -1495,7 +1646,8 @@ A missing value is never defaulted (Section 6.3). A provisional value is never
 used for pricing. A corrected value (a CONFIRMED observation that replaces an
 earlier one for the same tariff day) replaces it for every later resolution; a
 consumer that already exported a schedule built on the earlier value SHOULD
-detect the change and re-export.
+detect the change and re-export. Corrected prices of an index follow
+Section 6.5.4.
 
 ### 8.6 Time zones and local time
 
@@ -1668,7 +1820,9 @@ The content identity of a version is the lowercase hexadecimal SHA-256 digest
 [FIPS 180-4] of the UTF-8 bytes of the version object serialised with the JSON
 Canonicalization Scheme [RFC8785]. The version object is taken exactly as it
 appears in the plan, every member included. The content identity of a plan
-revision is computed the same way over the whole plan document.
+revision is computed the same way over the whole plan document, and that of a
+price index snapshot over the whole snapshot, `retrievedAt` included: the same
+prices retrieved twice are two snapshots.
 
 Outside extension data, OETM 0.1 documents hold only strings, `null`, objects
 and arrays, so the canonical form is: no insignificant whitespace, object
@@ -1908,6 +2062,8 @@ marked withdrawn.
 | ETP-SEM-052 | SUBDIVISION_OF_ANOTHER_COUNTRY     | tariff plan                        | document |
 | ETP-SEM-054 | DUPLICATE_CREDIT_ID                | tariff plan                        | document |
 | ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule                  | document |
+| ETP-SEM-060 | PRICE_INDEX_MISMATCH               | price index snapshots combined     | use      |
+| ETP-SEM-061 | SIMULTANEOUS_PRICE_STATEMENTS      | price index snapshots combined     | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2084,11 +2240,21 @@ marked withdrawn.
   `conditionalCredits` has `start` earlier than `end` and lies within `period`; the
   entries are sorted by `start`; and no two of them have the same `tariffId`,
   `versionId` and `credit.id`. Reported at each offending entry.
+- **ETP-SEM-060 PRICE_INDEX_MISMATCH.** Price index snapshots read together as
+  one index MUST have equal `index` objects, compared in their canonical form
+  (Section 10.1). The consumer refuses them otherwise. Reported at the `/index`
+  that differs.
+- **ETP-SEM-061 SIMULTANEOUS_PRICE_STATEMENTS.** When the statement to retain at
+  an instant (Section 6.5.4) is to be chosen between several with the same
+  source and the same `retrievedAt`, they MUST have the same `status` and the
+  same `value`. The consumer refuses the snapshots otherwise. Reported at the
+  observations that differ.
 
 ## 14. Security and privacy considerations
 
 A contract, combined with a delivery point, is personal data (Section 5);
-plans, snapshots and public holiday calendars are public. A consumer MUST validate a document against
+plans, snapshots and public holiday calendars are public, within the licence of
+each source. A consumer MUST validate a document against
 its schema and Section 13 before use, and SHOULD bound the periods it resolves.
 
 ## 15. Conformance
@@ -2096,7 +2262,7 @@ its schema and Section 13 before use, and SHOULD bound the periods it resolves.
 A **conforming document** validates against its schema and violates no
 **document** rule of Section 13. A **conforming consumer** refuses
 non-conforming documents, applies the **use** rules and, when it resolves
-plans, follows Sections 6.3, 6.4, 7 and 8.
+plans, follows Sections 6.3 to 6.5, 7 and 8.
 
 Language-independent cases are described in
 [`conformance/README.md`](conformance/README.md). OETM 0.1 ships schema,
@@ -2168,11 +2334,12 @@ schema rejects them (Section 4.7), so no 0.1 document holds them.
 | `TIME`            | A price per unit of elapsed time while a service is used.      |
 | `REACTIVE_ENERGY` | A price per kvarh of reactive energy beyond an allowance.      |
 
-## Annex D. PriceIndex (reserved, non-normative)
+## Annex D. Prices derived from an index (non-normative)
 
 Dynamic offers derive prices from a published index (a day-ahead market price
-plus a margin, say). The name `PriceIndex` is reserved for that future object;
-0.1 defines nothing under it. Design work is tracked in #26.
+plus a margin, say). Section 6.5 defines the index and its observations. 0.1 does
+not yet define how a plan refers to an index nor how it computes a price from
+one. Design work is tracked in #26.
 
 ## Annex E. Open questions
 
@@ -2181,7 +2348,7 @@ plus a margin, say). The name `PriceIndex` is reserved for that future object;
 | #21  | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated?                                      |
 | #20  | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
 | #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
-| #26  | How are index-based (dynamic) prices represented (Annex D)?                                                                                                 |
+| #26  | How does a plan derive its prices from an index (Annex D)?                                                                                                  |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
 | #238 | How are several subscribed powers, one per time class, priced?                                                                                              |
 | #239 | How is a charge for exceeding the subscribed power stated?                                                                                                  |

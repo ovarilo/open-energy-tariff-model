@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovarilo.github.io/open-energy-tariff-model/spec/0.1/price-index-snapshot.schema.json",
+  "$comment": "OETM revision 0.1.0-alpha.3. Documents carry specVersion 0.1, not this label; the exact schemas of a revision are those of its git tag (spec/README.md, Versioning).",
+  "title": "Open Energy Tariff Model 0.1 price index snapshot",
+  "description": "What one source stated about one price index, retrieved once. Immutable, and kept separate from tariff plans: a new observation never creates a plan version.",
+  "type": "object",
+  "properties": {
+    "specVersion": { "$ref": "common.schema.json#/$defs/specVersion" },
+    "index": { "$ref": "#/$defs/index" },
+    "source": { "$ref": "#/$defs/source" },
+    "retrievedAt": {
+      "description": "When the producer asked the source. A later snapshot of the same source replaces an earlier one where both state a price.",
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "expiresAt": {
+      "description": "Instant after which the snapshot is stale.",
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "observations": {
+      "description": "Statements of the source, in time order. What they leave uncovered is not known.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/observation" }
+    },
+    "findings": {
+      "description": "Problems the producer met while reading the source.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "required": ["specVersion", "index", "source", "retrievedAt", "observations", "findings"],
+  "additionalProperties": false,
+  "if": {
+    "type": "object",
+    "properties": {
+      "source": {
+        "type": "object",
+        "properties": { "authority": { "const": "FORECASTER" } },
+        "required": ["authority"]
+      }
+    },
+    "required": ["source"]
+  },
+  "then": {
+    "type": "object",
+    "properties": {
+      "observations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": { "status": { "enum": ["FORECAST", "UNKNOWN"] } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "index": {
+      "description": "What is priced, whoever reports it. Two snapshots with the same id hold the same definition (ETP-SEM-060).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Identifier of the index, compared as an exact string.",
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "market": {
+          "description": "Market that sets the price. Absent when no market does.",
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "product": {
+          "description": "What is priced on that market or by that authority.",
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "zone": {
+          "description": "Zone the price is set for, such as a bidding zone. Absent when the price has none; never replaced by a country.",
+          "type": "object",
+          "properties": {
+            "scheme": {
+              "description": "What issued the code, such as EIC.",
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$"
+            },
+            "code": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+          },
+          "required": ["scheme", "code"],
+          "additionalProperties": false
+        },
+        "currency": { "$ref": "common.schema.json#/$defs/currency" },
+        "unit": {
+          "description": "What a value is the price of: a quantity of energy, or a period for an index of fixed charges.",
+          "enum": ["KWH", "MWH", "DAY", "MONTH", "QUARTER", "HALF_YEAR", "YEAR"]
+        },
+        "priceBasis": { "$ref": "common.schema.json#/$defs/priceBasis" }
+      },
+      "required": ["id", "currency", "unit", "priceBasis"],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "authority": {
+          "description": "Whether the source sets or publishes the index itself, republishes the values of another source, or computes its own forecasts of it.",
+          "enum": ["AUTHORITATIVE", "MIRROR", "FORECASTER"]
+        },
+        "uri": { "type": "string", "format": "uri" },
+        "licence": { "$ref": "common.schema.json#/$defs/licence" },
+        "attribution": { "type": "string" }
+      },
+      "required": ["id", "authority", "licence", "attribution"],
+      "additionalProperties": false
+    },
+    "observation": {
+      "description": "One statement of the source: the price over the whole of [start, end), not a reading at one instant.",
+      "type": "object",
+      "properties": {
+        "start": { "$ref": "common.schema.json#/$defs/instant" },
+        "end": { "$ref": "common.schema.json#/$defs/instant" },
+        "status": { "enum": ["CONFIRMED", "PROVISIONAL", "FORECAST", "UNKNOWN"] },
+        "value": {
+          "description": "Price in the currency and unit of the index; null if and only if the status is UNKNOWN.",
+          "$ref": "common.schema.json#/$defs/price"
+        },
+        "publishedAt": {
+          "description": "When the source published or last updated the value; for a forecast, when it was issued.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "sourceRevision": {
+          "description": "Opaque revision label given by the source.",
+          "type": "string"
+        }
+      },
+      "required": ["start", "end", "status", "value"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "status": { "const": "UNKNOWN" } },
+            "required": ["status"]
+          },
+          "then": { "properties": { "value": { "type": "null" } } },
+          "else": { "properties": { "value": { "type": "string" } } }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "status": { "const": "FORECAST" } },
+            "required": ["status"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "publishedAt": true },
+            "required": ["publishedAt"]
+          }
+        }
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": ["UNEXPECTED_VALUE", "INCONSISTENT_INTERVAL", "DUPLICATE_OBSERVATION"]
+        },
+        "start": { "$ref": "common.schema.json#/$defs/instant" },
+        "end": { "$ref": "common.schema.json#/$defs/instant" },
+        "detail": { "type": "string" }
+      },
+      "required": ["code", "detail"],
+      "additionalProperties": false
+    }
+  }
+}

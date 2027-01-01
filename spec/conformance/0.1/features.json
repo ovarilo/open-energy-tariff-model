@@ -364,6 +364,22 @@
       "issues": []
     },
     {
+      "id": "price-index-snapshot",
+      "title": "Observations of a price index",
+      "category": "structural-validation",
+      "specSections": ["6.5", "10.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "price-observation-revisions",
+      "title": "Corrected price observations and historical replay",
+      "category": "temporal-resolution",
+      "specSections": ["6.5", "8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "price-scope",
       "title": "Parts of the bill a plan prices",
       "category": "monetary-semantics",

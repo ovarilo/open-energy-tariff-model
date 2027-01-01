@@ -125,6 +125,7 @@
         "contract",
         "calendar-observation-snapshot",
         "public-holiday-calendar",
+        "price-index-snapshot",
         "resolved-schedule",
         "conversion-report"
       ]
@@ -231,6 +232,19 @@
           },
           "then": {
             "$ref": "#/$defs/identityCase"
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "price-selection"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/priceSelectionCase"
           }
         },
         {
@@ -439,6 +453,55 @@
         }
       },
       "required": ["document", "expect"]
+    },
+    "priceSelectionCase": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "snapshots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/path"
+              }
+            },
+            "asOf": {
+              "description": "Replay instant: snapshots retrieved later are not read.",
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": ["snapshots"]
+        },
+        "expect": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "prices": {
+                  "description": "Path of the array of prices retained, in time order.",
+                  "$ref": "#/$defs/path"
+                }
+              },
+              "required": ["prices"]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "refused": {
+                  "const": true
+                },
+                "rule": {
+                  "$ref": "#/$defs/ruleCode"
+                }
+              },
+              "required": ["refused", "rule"]
+            }
+          ]
+        }
+      },
+      "required": ["input", "expect"]
     },
     "findings": {
       "description": "Expected conversion findings, compared as a set on code, category and, when given, path.",

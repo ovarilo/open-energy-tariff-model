@@ -1,6 +1,7 @@
 import type { CalendarObservationSnapshotDocument } from '../../domain/calendar-observation-snapshot.ts';
 import type { Contract } from '../../domain/contract.ts';
 import type { ConversionReport } from '../../domain/conversion-report.ts';
+import type { PriceIndexSnapshot } from '../../domain/price-index.ts';
 import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import { compositionViolations } from '../../domain/plan-composition.ts';
@@ -85,6 +86,7 @@ export interface PivotSemanticInput {
   readonly contract?: Contract;
   readonly snapshot?: CalendarObservationSnapshotDocument;
   readonly publicHolidayCalendar?: PublicHolidayCalendar;
+  readonly priceIndexSnapshot?: PriceIndexSnapshot;
   readonly schedule?: ResolvedScheduleDocument;
   readonly report?: ConversionReport;
 }
@@ -131,6 +133,7 @@ const DOCUMENT_RULES: {
     conflictingDayRule,
   ],
   'public-holiday-calendar': [specVersionRule, publicHolidayCoverageRule],
+  'price-index-snapshot': [specVersionRule],
   'resolved-schedule': [
     specVersionRule,
     timeZoneRule,
@@ -199,7 +202,7 @@ const checkDocument = <K extends PivotDocumentKind>(
 /**
  * Checks the given documents against the semantic rules. Returns every
  * violation, documents in the order plan, contract, snapshot, public
- * holiday calendar, schedule, report, then the cross-document rules; an empty list means none.
+ * holiday calendar, price index snapshot, schedule, report, then the cross-document rules; an empty list means none.
  *
  * No usage period is given, so a rule about the versions effective during a period checks every
  * version of the plan: ETP-SEM-016 may report a version that `resolvePlan`,
@@ -215,6 +218,7 @@ export function validatePivotSemantics(
     ...checkDocument('contract', input.contract, options),
     ...checkDocument('calendar-observation-snapshot', input.snapshot, options),
     ...checkDocument('public-holiday-calendar', input.publicHolidayCalendar, options),
+    ...checkDocument('price-index-snapshot', input.priceIndexSnapshot, options),
     ...checkDocument('resolved-schedule', input.schedule, options),
     ...checkDocument('conversion-report', input.report, options),
     ...CROSS_DOCUMENT_RULES.flatMap(({ document, run }) =>

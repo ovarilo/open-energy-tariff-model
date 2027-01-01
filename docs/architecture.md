@@ -233,6 +233,9 @@ provider (Jour Tempo, RTE, static) ──> CalendarObservationSnapshot ──> c
 - Only `CONFIRMED` days are projected, mirror days only with an explicit `acceptMirror`. Every
   other day is listed as excluded and stays absent, so the resolver reports
   `MISSING_CALENDAR_VALUE`; a provisional or unknown colour is never billed.
+- Price index observations follow the same split (RFC §6.5,
+  [ADR 0009](adr/0009-price-index-observations.md)): one immutable snapshot per retrieval, and
+  `selectPriceObservations` retains one statement per instant, each with the snapshot it comes from.
 - Calendar observations stay separate from tariff definitions: a new Tempo colour is an
   observation, not a new plan version.
 - Several providers can feed one cache: on a day both answer, the authoritative source wins and

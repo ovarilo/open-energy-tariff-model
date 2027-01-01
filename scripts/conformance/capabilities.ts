@@ -64,7 +64,13 @@ export function outcomesOf(status: CapabilityStatus): readonly string[] {
 }
 
 /** Case kinds that check the pivot alone and expect no conversion status. */
-const PIVOT_KINDS: ReadonlySet<string> = new Set(['schema', 'semantic', 'resolution', 'identity']);
+const PIVOT_KINDS: ReadonlySet<string> = new Set([
+  'schema',
+  'semantic',
+  'resolution',
+  'identity',
+  'price-selection',
+]);
 
 /**
  * Whether a passing case demonstrates a positive claim: a pivot case (schema,

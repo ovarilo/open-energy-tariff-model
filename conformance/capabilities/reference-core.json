@@ -272,6 +272,42 @@
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/energy-with-period", "schema/invalid/empty-price-components"]
     },
+    "price-index-snapshot": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/price-index-snapshot-day-ahead",
+        "schema/valid/price-index-snapshot-regulated-price",
+        "schema/valid/price-index-snapshot-forecaster",
+        "schema/invalid/price-index-snapshot-unknown-with-value",
+        "schema/invalid/price-index-snapshot-confirmed-without-value",
+        "schema/invalid/price-index-snapshot-price-as-number",
+        "schema/invalid/price-index-snapshot-forecast-without-issue-time",
+        "schema/invalid/price-index-snapshot-confirmed-by-forecaster",
+        "schema/invalid/price-index-snapshot-without-price-basis",
+        "schema/invalid/price-index-snapshot-zone-without-scheme",
+        "schema/invalid/price-index-snapshot-local-start"
+      ]
+    },
+    "price-observation-revisions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/as-published",
+        "price-selection/corrected-publication",
+        "price-selection/replay-before-correction",
+        "price-selection/replay-before-any-snapshot",
+        "price-selection/correction-inside-an-hour",
+        "price-selection/withdrawn-price",
+        "price-selection/own-forecast-replaced",
+        "price-selection/later-forecast-never-replaces-publication",
+        "price-selection/refused-other-zone",
+        "price-selection/refused-other-currency",
+        "price-selection/refused-simultaneous-statements",
+        "price-selection/conflicting-forecasts-behind-publication",
+        "price-selection/refused-conflicting-forecasts",
+        "price-selection/refused-conflicting-forecasts-behind-unknown",
+        "price-selection/expired-snapshot"
+      ]
+    },
     "price-scope": {
       "status": "SUPPORTED",
       "evidence": [

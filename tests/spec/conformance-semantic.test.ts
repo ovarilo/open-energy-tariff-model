@@ -30,6 +30,8 @@ const RULES_WITHOUT_CASE = [
   'ETP-SEM-034',
   'ETP-SEM-035',
   'ETP-SEM-045',
+  'ETP-SEM-060',
+  'ETP-SEM-061',
 ];
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {

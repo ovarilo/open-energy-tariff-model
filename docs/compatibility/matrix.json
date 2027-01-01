@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 327,
-        "passed": 327
+        "total": 353,
+        "passed": 353
       }
     }
   ],
@@ -3360,6 +3360,156 @@
           "evidence": [
             "schema/invalid/empty-price-components",
             "schema/invalid/energy-with-period"
+          ]
+        }
+      }
+    },
+    {
+      "id": "price-index-snapshot",
+      "title": "Observations of a price index",
+      "category": "structural-validation",
+      "specSections": [
+        "6.5",
+        "10.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "schema/invalid/price-index-snapshot-confirmed-by-forecaster",
+            "schema/invalid/price-index-snapshot-confirmed-without-value",
+            "schema/invalid/price-index-snapshot-forecast-without-issue-time",
+            "schema/invalid/price-index-snapshot-local-start",
+            "schema/invalid/price-index-snapshot-price-as-number",
+            "schema/invalid/price-index-snapshot-unknown-with-value",
+            "schema/invalid/price-index-snapshot-without-price-basis",
+            "schema/invalid/price-index-snapshot-zone-without-scheme",
+            "schema/valid/price-index-snapshot-day-ahead",
+            "schema/valid/price-index-snapshot-forecaster",
+            "schema/valid/price-index-snapshot-regulated-price"
+          ]
+        }
+      }
+    },
+    {
+      "id": "price-observation-revisions",
+      "title": "Corrected price observations and historical replay",
+      "category": "temporal-resolution",
+      "specSections": [
+        "6.5",
+        "8.5"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "price-selection/as-published",
+            "price-selection/conflicting-forecasts-behind-publication",
+            "price-selection/corrected-publication",
+            "price-selection/correction-inside-an-hour",
+            "price-selection/expired-snapshot",
+            "price-selection/later-forecast-never-replaces-publication",
+            "price-selection/own-forecast-replaced",
+            "price-selection/refused-conflicting-forecasts",
+            "price-selection/refused-conflicting-forecasts-behind-unknown",
+            "price-selection/refused-other-currency",
+            "price-selection/refused-other-zone",
+            "price-selection/refused-simultaneous-statements",
+            "price-selection/replay-before-any-snapshot",
+            "price-selection/replay-before-correction",
+            "price-selection/withdrawn-price"
           ]
         }
       }

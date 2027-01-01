@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { PriceIndexSnapshot } from './price-index.ts';
 import type { TariffPlan, TariffPlanVersion } from './tariff-plan.ts';
 
 /**
@@ -80,6 +81,14 @@ export function versionContentHash(version: TariffPlanVersion): string {
  */
 export function planContentHash(plan: TariffPlan): string {
   return jcsHash(plan);
+}
+
+/**
+ * Content identity of a price index snapshot (OETM 0.1 §10.1): as
+ * {@link versionContentHash}, over the whole document.
+ */
+export function priceIndexSnapshotHash(snapshot: PriceIndexSnapshot): string {
+  return jcsHash(snapshot);
 }
 
 function jcsHash(value: unknown): string {

@@ -32,13 +32,14 @@ silently (a missing Tempo colour read as a blue day, a missing price read as zer
 
 ## Scope
 
-OETM describes **prices**, not bills. Version 0.1 defines six JSON document types:
+OETM describes **prices**, not bills. Version 0.1 defines seven JSON document types:
 
 | Document                      | Content                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | Tariff plan                   | A public offer, its successive immutable versions and their price components             |
 | Contract                      | The private parameters of one subscription (subscribed power, off-peak windows)          |
 | Calendar observation snapshot | Observed values of an external calendar, such as Tempo colours, with their provenance    |
+| Price index snapshot          | Prices that one source states for an index, such as a day-ahead market price             |
 | Resolved schedule             | The prices that apply over a bounded period, with explicit gaps where a value is unknown |
 | Conversion report             | What a converter kept, lost, assumed or refused (`LOSSLESS`, `PARTIAL`, `UNSUPPORTED`)   |
 
