@@ -70,12 +70,15 @@ writes the plan states its `priceScope`, and lists a part only when the plan cov
 
 ### Terms
 
-Energinet publishes
-[conditions of use](https://www.energidataservice.dk/Conditions_for_use_of_Danish_public_sector_data-License_for_use_of_data_in_ED.pdf):
-a free, worldwide, non-exclusive licence to copy, publish, adapt and combine the data, commercially or
-not, without suggesting that Energinet endorses the result. They name no exception for data that comes
-from third parties, and neither description repeats a licence. Whether the market prices, which a power
-exchange produces, may be published again under these conditions is **not settled here**.
+The [terms of the site](https://www.energidataservice.dk/terms-and-conditions) put its data under
+CC BY 4.0, **except** five datasets, `DayAheadPrices` and `Elspotprices` among them. The network charges
+and the duty of `DatahubPricelist` may therefore be read from there with attribution. The market price
+may not be taken from there without other terms:
+[market-price-sources.md](market-price-sources.md) studies the possible sources and finds none ready.
+
+An older document of the same site,
+[Conditions for use of Danish public-sector data](https://www.energidataservice.dk/Conditions_for_use_of_Danish_public_sector_data-License_for_use_of_data_in_ED.pdf),
+grants a free licence and names no exception. It is not a reason to ignore the exclusion above.
 
 ## Limits
 
@@ -95,7 +98,7 @@ exchange produces, may be published again under these conditions is **not settle
 
 1. Read real rows: whether `ValidTo` is the last date or the day after, how an open end is written, how
    a price is corrected, and which steps `ResolutionDuration` holds.
-2. Settle the republication of market prices, with the person or body that grants it.
+2. Find a source of market prices whose terms allow the use.
 3. Choose, with a source for each choice, the codes that make up the household tariff of a grid company.
 4. Write a [qualification record](../compatibility/qualification.md). These cases qualify no source and no
    offer: they show what the model can carry.

@@ -147,9 +147,9 @@ ResolvedSchedule ──> exporters/ocpi ──> OCPI 2.2.1 Tariff <── export
   choosing between sources, or between a forecast and a published price, comes before.
 - **Export.** `exportOcpiTariff221` reads the interval totals; the projection rules are below.
 - **Pipeline.** `projectGladysTariffToOcpi221` (`src/pipeline/gladys-to-ocpi.ts`) chains the
-  three steps for a Gladys contract. It keeps the behaviour it had before the pivot model: the
-  first snapshot of a calendar wins and is read in the plan's time zone, and every gap stops the
-  export through `gaplessSchedule`.
+  three steps for a Gladys contract. It gives the observations to `resolvePlan` unchanged, so sources
+  that disagree on a day leave a gap (RFC §6.3) and a snapshot in another time zone is refused
+  (ETP-SEM-019). Every gap stops the export through `gaplessSchedule`.
 
 ### Conversion reports
 
