@@ -1,4 +1,5 @@
 import type { ProviderFailure } from '../domain/calendar-observation-provider.ts';
+import { SPEC_VERSION } from '../domain/pivot-common.ts';
 import { jcsCanonicalJson } from '../domain/identity.ts';
 import type {
   PriceIndex,
@@ -6,6 +7,7 @@ import type {
   PriceIndexSnapshot,
   PriceIndexSource,
 } from '../domain/price-index.ts';
+import { validatePivotSemantics } from '../validation/pivot/semantic.ts';
 import { validatePivotDocument } from '../validation/pivot/validate-document.ts';
 
 export interface FetchedPriceSnapshots {
@@ -21,10 +23,12 @@ export interface FetchedPriceSnapshots {
  * with those it already has, and `combinePriceSources` ranks them. So a source
  * that fails now and answers on a later call takes the place its rank gives it.
  *
- * An answer is an `invalid_response` when it does not follow the schema, is
+ * An answer is an `invalid_response` when it does not follow the schema, holds
+ * empty or overlapping observations (ETP-SEM-070, 071), is
  * about another index (another zone, currency or unit), or does not describe its
  * source exactly as the provider does. The authority of a source settles
- * conflicts: it is what the caller configured, never what an answer claims.
+ * conflicts: it is what the caller configured, never what an answer claims. Once
+ * stored, one such snapshot would have those of every other source refused.
  * @experimental No adapter implements `PriceIndexProvider` yet.
  */
 export async function fetchPriceSnapshots(
@@ -70,7 +74,14 @@ function answerFault(
   if (jcsCanonicalJson(snapshot.index) !== jcsCanonicalJson(index)) {
     return `the answer of ${source.id} does not hold the definition asked for of ${index.id}.`;
   }
-  return jcsCanonicalJson(snapshot.source) === jcsCanonicalJson(source)
+  if (jcsCanonicalJson(snapshot.source) !== jcsCanonicalJson(source)) {
+    return `the answer of ${source.id} does not describe its source as the provider does.`;
+  }
+  const [violation] = validatePivotSemantics(
+    { priceIndexSnapshot: snapshot },
+    { implementedSpecVersion: SPEC_VERSION, implementedExtensions: [] },
+  );
+  return violation === undefined
     ? undefined
-    : `the answer of ${source.id} does not describe its source as the provider does.`;
+    : `the answer of ${source.id} breaks ${violation.code} at ${violation.path}: ${violation.detail}`;
 }

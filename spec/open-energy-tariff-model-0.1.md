@@ -1379,7 +1379,9 @@ a product sold by quarter of an hour: each is another index.
 names: all snapshots of one source MUST state the same (ETP-SEM-064). A source
 whose role changes takes another `id`, and the consumer ranks it again. A consumer that asks a source
 MUST check that the answer states the `source` it configured, member for member: a
-mirror MUST NOT become an authority by its own word.
+mirror MUST NOT become an authority by its own word. It MUST also refuse an answer that breaks
+ETP-SEM-070 or ETP-SEM-071 before it stores it, or that snapshot would have those of
+every other source refused with it.
 
 Each source is first read on its own (Section 6.5.4). At every instant the
 consumer then retains the first of these that exists, in ranking order:

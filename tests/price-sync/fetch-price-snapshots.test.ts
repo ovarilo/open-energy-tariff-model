@@ -4,6 +4,7 @@ import {
   type PriceIndexProvider,
   type PriceIndexProviderResult,
   type PriceIndexSnapshot,
+  combinePriceSources,
   fetchPriceSnapshots,
 } from '../../src/index.ts';
 
@@ -77,4 +78,48 @@ test.each<[string, PriceIndexSnapshot]>([
   expect(fetched.failures).toMatchObject([
     { sourceId: 'source', failure: { code: 'invalid_response' } },
   ]);
+});
+
+const observed = (start: string, end: string, value: string) =>
+  ({ start, end, status: 'CONFIRMED', value }) as const;
+
+test.each([
+  [
+    'ETP-SEM-070',
+    'an empty observation',
+    [observed('2026-03-02T01:00:00Z', '2026-03-02T01:00:00Z', '1')],
+  ],
+  [
+    'ETP-SEM-071',
+    'overlapping observations',
+    [
+      observed('2026-03-02T00:00:00Z', '2026-03-02T02:00:00Z', '1'),
+      observed('2026-03-02T01:00:00Z', '2026-03-02T03:00:00Z', '2'),
+    ],
+  ],
+])('%s: %s of one source does not disable the other', async (rule, _what, observations) => {
+  const healthy: PriceIndexSnapshot = {
+    ...snapshotOf('healthy'),
+    observations: [observed('2026-03-02T00:00:00Z', '2026-03-02T03:00:00Z', '60')],
+  };
+  const fetched = await fetchPriceSnapshots(
+    [
+      provider('broken', { ok: true, snapshot: { ...snapshotOf('broken'), observations } }),
+      provider('healthy', { ok: true, snapshot: healthy }),
+    ],
+    index,
+    period,
+  );
+  expect(fetched.snapshots).toEqual([healthy]);
+  expect(fetched.failures).toMatchObject([
+    {
+      sourceId: 'broken',
+      failure: { code: 'invalid_response', message: expect.stringContaining(rule) },
+    },
+  ]);
+  const combined = combinePriceSources(fetched.snapshots, {
+    ranking: ['broken', 'healthy'],
+    onConflict: 'EXCLUDE',
+  });
+  expect(combined).toMatchObject({ ok: true, prices: [{ sourceId: 'healthy', value: '60' }] });
 });
