@@ -1,0 +1,40 @@
+{
+  "specVersion": "0.1",
+  "id": "FR-ETP-CONF-WITHOUT-SHAR",
+  "name": "Conformance offer",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "FR-ETP-CONF-WITHOUT-SHAR@2027-01-01",
+      "effective": {
+        "from": "2027-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "elements[0].price_components[0]",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3100"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "ocpi/2.2.1/tariff",
+    "sourceId": "FR-ETP-CONF-WITHOUT-SHAR",
+    "publishedAt": "2026-12-01T09:00:00Z",
+    "licence": "No licence stated by the source; no reuse right is implied"
+  }
+}

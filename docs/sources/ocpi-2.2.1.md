@@ -106,13 +106,32 @@ that is all there is to say.
 
 ### `energy_mix`
 
-| Aspect | Mapping                                                                                                       |
-| ------ | ------------------------------------------------------------------------------------------------------------- |
-| OCPI   | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier). |
-| Pivot  | Not carried: it does not change a price.                                                                      |
-| Loss   | `OTHER`, `DISPLAY_FIELD` (RFC §12.1), path `/energy_mix`: reported, without lowering the status.              |
-| Native | Kept.                                                                                                         |
-| Cases  | `ocpi:conversion/descriptive-fields-unmapped`, `ocpi:conversion/display-fields-lossless`.                     |
+| Aspect     | Mapping                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OCPI       | Information on the origin of the supplied energy (green flag, source shares, environmental impact, supplier).                                                                                          |
+| Pivot      | `energyMixes` of the plan (RFC §4.8): one mix, without a year, since OCPI does not date it. `energy_sources` become `shares`, `environ_impact` becomes `co2GramsPerKwh` and `nuclearWasteGramsPerKwh`. |
+| Green flag | Not stored when the shares settle it. Alone and true, it is read as 100 % `GENERAL_GREEN`, reported as `GREEN_FLAG_AS_SHARE` (`ASSUMPTION`). Otherwise reported as a display field.                    |
+| Loss       | `OTHER`, `DISPLAY_FIELD` (RFC §12.1) on each member not carried: a repeated or out-of-range source, an impact without shares, `supplier_name` and `energy_product_name`. None lowers the status.       |
+| Names      | `supplier_name` is who supplies the energy of the charge point, not who publishes the tariff, so it does not become the `provider` of the plan.                                                        |
+| Native     | Kept.                                                                                                                                                                                                  |
+| Cases      | `ocpi:conversion/energy-mix-complete`, `ocpi:conversion/energy-mix-partial`, `ocpi:conversion/energy-mix-without-shares`, `ocpi:conversion/display-fields-lossless`.                                   |
+
+On export, `exportOcpiTariff221` takes the plan as the `plan` option and writes
+its most recent mix, with the name of the supplier (`supplier_name`) and of the
+offer (`energy_product_name`). Every finding is a `DISPLAY_FIELD` one, whose
+path points into the plan:
+
+- OCPI has no category for `OIL`, which joins `GENERAL_FOSSIL`, nor for
+  `BIOMASS` and `GEOTHERMAL`, which join `GENERAL_GREEN`.
+- `is_green_energy` is required. When the stated shares do not settle it, no
+  `energy_mix` is written, rather than a guessed flag.
+- The mix of everything a supplier sells (`provider.energyMixes`) is never
+  written as the mix of the offer.
+- A name over 64 characters is left out, not cut.
+- The year, the link and the other members of `provider` have no field.
+
+Cases: `ocpi:export/energy-mix-complete`,
+`ocpi:export/energy-mix-partial`, `ocpi:export/energy-mix-long-names`.
 
 ### `start_date_time`, `end_date_time`
 
@@ -336,8 +355,8 @@ The import is `LOSSLESS` when all of the following hold:
   absent or falls on one (an absent start gives `OPEN_START_DATE`, a loss);
 - every price is within the bounds of `PRICE_OUT_OF_RANGE`;
 - `type`, `min_price` and `max_price` are absent, since each gives a loss
-  finding; `tariff_alt_text`, `tariff_alt_url` and `energy_mix` may be
-  present, reported as `DISPLAY_FIELD`.
+  finding; `tariff_alt_text` and `tariff_alt_url` may be present, reported as
+  `DISPLAY_FIELD`, and `energy_mix` never lowers the status.
 
 Case: `ocpi:conversion/lossless-time-of-day`.
 
@@ -479,7 +498,7 @@ What the round-trips keep, and what they cannot show:
 | `FLAT`, `TIME`, `PARKING_TIME`                                                                   | Charging profile          | `NON_ENERGY_DIMENSION`                                                                                  | #85 Define an EV-charging profile extension namespace                       |
 | `step_size` other than 1, `min_price`, `max_price`                                               | Charging profile          | `PRICING_RESTRICTION`, `OTHER`                                                                          | #85 Define an EV-charging profile extension namespace                       |
 | Session restrictions (kWh, current, power, duration) and reservation                             | Charging profile          | `price: null` element, `PRICING_RESTRICTION`                                                            | #85 Define an EV-charging profile extension namespace                       |
-| `type`, alternative text and URL, `energy_mix`                                                   | Unsupported (not a price) | `OTHER`: `UNMAPPED_FIELD` for `type`, `DISPLAY_FIELD` for the others; kept natively                     | —                                                                           |
+| `type`, alternative text and URL                                                                 | Unsupported (not a price) | `OTHER`: `UNMAPPED_FIELD` for `type`, `DISPLAY_FIELD` for the others; kept natively                     | —                                                                           |
 | OCPI 2.3.0 tariffs                                                                               | Deferred                  | Not accepted by this importer                                                                           | #86 Add an OCPI 2.3.0 importer adapter                                      |
 
 ## Current importer and what changes

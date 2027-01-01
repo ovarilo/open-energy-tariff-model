@@ -59,7 +59,7 @@ export function projectGladysTariffToOcpi221(input: GladysToOcpiInput): GladysTo
   const schedule = resolved.data;
   if (resolved.status === 'UNSUPPORTED' || schedule === undefined) return stop(resolved);
 
-  const exported = withFindingsOf(resolved, exportOcpiTariff221(schedule, input.ocpi));
+  const exported = withFindingsOf(resolved, exportOcpiTariff221(schedule, { plan, ...input.ocpi }));
   if (exported.status === 'UNSUPPORTED' || exported.data === undefined) return stop(exported);
   return { ...exported, schedule };
 }

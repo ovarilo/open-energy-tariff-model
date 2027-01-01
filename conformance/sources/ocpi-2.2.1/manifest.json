@@ -584,7 +584,7 @@
       "category": "source-import",
       "features": ["conversion-report", "finding-categories"],
       "specSections": ["12.1", "12.2"],
-      "description": "The tariff type decides which drivers the tariff applies to and is an unmapped field; the alternative text and URL and the energy mix change no price and are display fields.",
+      "description": "The tariff type decides which drivers the tariff applies to and is an unmapped field; the alternative text and URL change no price and are display fields; the green flag alone is read as a share.",
       "input": {
         "document": "tariffs/descriptive-fields-unmapped.json",
         "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
@@ -594,7 +594,11 @@
         "findings": [
           { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_text" },
           { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_url" },
-          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/energy_mix" },
+          {
+            "code": "GREEN_FLAG_AS_SHARE",
+            "category": "ASSUMPTION",
+            "path": "/energy_mix/is_green_energy"
+          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
@@ -610,7 +614,7 @@
       "category": "source-import",
       "features": ["conversion-report", "finding-categories"],
       "specSections": ["12.1", "12.2", "12.3"],
-      "description": "Display fields alone (alternative texts in two languages, URL, energy mix) are reported and keep the import LOSSLESS.",
+      "description": "Display fields alone (alternative texts in two languages, URL) are reported and keep the import LOSSLESS.",
       "input": {
         "document": "tariffs/display-fields-lossless.json",
         "options": { "timeZone": "Europe/Paris", "offer": "Conformance offer" }
@@ -620,13 +624,120 @@
         "findings": [
           { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_text" },
           { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/tariff_alt_url" },
-          { "code": "OTHER", "category": "DISPLAY_FIELD", "path": "/energy_mix" },
+          {
+            "code": "GREEN_FLAG_AS_SHARE",
+            "category": "ASSUMPTION",
+            "path": "/energy_mix/is_green_energy"
+          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
             "path": "/last_updated"
           }
         ]
+      }
+    },
+    {
+      "id": "conversion/energy-mix-complete",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.8", "12.2"],
+      "description": "Shares and impacts become the mix of the plan, without a year; the green flag follows from them and is not reported.",
+      "input": {
+        "document": "tariffs/energy-mix-complete.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
+        "output": "plans/energy-mix-complete.json"
+      }
+    },
+    {
+      "id": "conversion/energy-mix-partial",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.8", "12.2"],
+      "description": "A share alone does not say that the rest is green: the flag is reported, as are the names of the energy supplier and its product, which are not the offer of the plan.",
+      "input": {
+        "document": "tariffs/energy-mix-partial.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "OTHER",
+            "category": "DISPLAY_FIELD",
+            "path": "/energy_mix/is_green_energy"
+          },
+          {
+            "code": "OTHER",
+            "category": "DISPLAY_FIELD",
+            "path": "/energy_mix/supplier_name"
+          },
+          {
+            "code": "OTHER",
+            "category": "DISPLAY_FIELD",
+            "path": "/energy_mix/energy_product_name"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
+        "output": "plans/energy-mix-partial.json"
+      }
+    },
+    {
+      "id": "conversion/energy-mix-without-shares",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["energy-mix", "finding-categories"],
+      "specSections": ["4.8", "12.2"],
+      "description": "Without shares there is no mix: the impact and the flag are reported and no share is invented.",
+      "input": {
+        "document": "tariffs/energy-mix-without-shares.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "OTHER",
+            "category": "DISPLAY_FIELD",
+            "path": "/energy_mix/environ_impact/0"
+          },
+          {
+            "code": "OTHER",
+            "category": "DISPLAY_FIELD",
+            "path": "/energy_mix/is_green_energy"
+          },
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
+        "output": "plans/energy-mix-without-shares.json"
       }
     },
     {

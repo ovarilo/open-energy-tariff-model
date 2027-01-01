@@ -12,6 +12,7 @@ import {
   type ContractTimeBand,
   type ConversionStatus,
   DAYS_OF_WEEK,
+  ENERGY_SOURCES,
   FINDING_CATEGORIES,
   GAP_REASONS,
   OBSERVATION_FINDING_CODES,
@@ -57,6 +58,7 @@ const schemaEnums = new Map([...schemas].flatMap(([file, schema]) => enumsOf(fil
 
 const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/priceBasis': PRICE_BASES,
+  'common.schema.json#/$defs/energyMix/properties/shares/propertyNames': ENERGY_SOURCES,
   'common.schema.json#/$defs/licence/not': REFUSED_LICENCE_KEYWORDS,
   'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,

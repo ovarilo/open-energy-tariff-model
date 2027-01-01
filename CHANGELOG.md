@@ -19,9 +19,20 @@
 - Export a price that returns on the same weekdays as one OCPI element with `day_of_week`, instead of
   one element per run of dates: a year of weekend prices takes 2 elements instead of 105. The prices
   do not change, and those that follow announced days, such as Tempo, keep their date ranges.
+- Import the OCPI `energy_mix` into the plan instead of reporting it as a whole: the `/energy_mix`
+  finding is replaced by findings on the members that are not carried
+  ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 
 ### Added
 
+- Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
+  `provider` for the mix of everything the supplier sells, one entry per year with the share of each
+  source, CO2, nuclear waste and a link. A missing share is unknown, not zero, and a year appears
+  once (ETP-SEM-032, RFC §4.8). A consumer of an earlier revision refuses a plan that uses it
+  ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
+- Export the mix, the supplier name and the offer name to the OCPI `energy_mix`, with the new `plan`
+  option of `exportOcpiTariff221`; what OCPI cannot hold is reported and never lowers the status
+  ([#224](https://github.com/ovarilo/open-energy-tariff-model/issues/224)).
 - Describe the supplier of a plan: `provider` takes an optional `legalName`, `country`, `website`,
   `logo` and `identifiers`, a list of `{ scheme, value }` pairs such as `FR-SIREN`, `LEI` or `EIC`.
   The brand and the company behind it stay apart, since one company may sell under several brands

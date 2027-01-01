@@ -36,6 +36,7 @@ import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { DECIMAL_FROM_JSON_NUMBER, decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
+import { importedEnergyMix } from './energy-mix.ts';
 import { ocpiDateTimeFindings, ocpiInstant } from './protocol.ts';
 
 /**
@@ -72,8 +73,8 @@ const UNEVALUABLE_RESTRICTIONS = [
 /**
  * Tariff fields the plan does not carry, with their finding category: price
  * bounds change what is billed, so the plan cannot express them; the type
- * decides which drivers the tariff applies to; the texts, the link and the
- * energy mix price nothing (RFC §12.1, `DISPLAY_FIELD`).
+ * decides which drivers the tariff applies to; the texts and the link price
+ * nothing (RFC §12.1, `DISPLAY_FIELD`).
  */
 const OTHER_FIELDS = [
   ['type', 'UNMAPPED_FIELD'],
@@ -81,7 +82,6 @@ const OTHER_FIELDS = [
   ['tariff_alt_url', 'DISPLAY_FIELD'],
   ['min_price', 'UNSUPPORTED_FEATURE'],
   ['max_price', 'UNSUPPORTED_FEATURE'],
-  ['energy_mix', 'DISPLAY_FIELD'],
 ] as const satisfies readonly (readonly [keyof Tariff221, FindingCategory])[];
 
 const OPEN_START: LocalDate = '1970-01-01';
@@ -296,6 +296,15 @@ export function nativeOcpiToTariffPlan(
     });
   }
 
+  const energyMix = importedEnergyMix(native);
+  if (
+    energyMix.parsedNumberAt !== undefined &&
+    !warnings.some((w) => w.code === DECIMAL_FROM_JSON_NUMBER)
+  ) {
+    warnings.push(decimalFromJsonNumber('OCPI', energyMix.parsedNumberAt));
+  }
+  warnings.push(...energyMix.findings);
+
   const effective = effectiveDates(tariff, timeZone, unmapped, warnings);
   if (elements.length === 0) {
     warnings.push({
@@ -334,6 +343,7 @@ export function nativeOcpiToTariffPlan(
     timeZone,
     priceBasis: 'TAX_EXCLUDED',
     calendarReferences: [],
+    ...(energyMix.mix === undefined ? {} : { energyMixes: [energyMix.mix] }),
     versions: [
       {
         id: `${id}@${effective.from}`,

@@ -129,6 +129,7 @@ describe('capability declarations', () => {
       'decimal-scale': 'SUPPORTED',
       'decimal-values': 'SUPPORTED',
       'dst-transitions': 'SUPPORTED',
+      'energy-mix': 'SUPPORTED_WITH_LOSS',
       'finding-categories': 'SUPPORTED',
       'local-dates-and-times': 'SUPPORTED',
       'lossless-rule': 'SUPPORTED',

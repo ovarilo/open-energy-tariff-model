@@ -55,6 +55,14 @@
         "conversion/validity-partial-day"
       ]
     },
+    "energy-mix": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "conversion/energy-mix-complete",
+        "conversion/energy-mix-partial",
+        "conversion/energy-mix-without-shares"
+      ]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["conversion/descriptive-fields-unmapped", "conversion/validity-missing"]

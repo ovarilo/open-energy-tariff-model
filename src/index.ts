@@ -80,6 +80,7 @@ export {
   COMPOSITIONS,
   CONTRACT_TIME_BANDS,
   DAYS_OF_WEEK,
+  ENERGY_SOURCES,
   PRICE_DIMENSIONS,
   PRORATION_POLICIES,
   SUBSCRIPTION_PERIODS,
@@ -88,7 +89,9 @@ export {
   type Composition,
   type ContractTimeBand,
   type DayOfWeek,
+  type EnergyMix,
   type EnergyPriceComponent,
+  type EnergySource,
   type OrganizationIdentifier,
   type PriceComponent,
   type PriceDimension,
@@ -249,6 +252,7 @@ export {
   exportedOcpiEnergyPrice,
   exportOcpiTariff221,
   type OcpiTariffExportOptions,
+  type OfferDescription,
   type SubscriptionSpread,
 } from './exporters/ocpi/export-tariff.ts';
 export {
