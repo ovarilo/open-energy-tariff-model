@@ -53,12 +53,14 @@ document schema.
 
 - OETM is not a rating or billing engine, and not a tariff catalogue: the
   examples and conformance cases are synthetic.
-- OETM 0.1 has no expression language and no dynamic prices (Annex D).
+- OETM 0.1 has no expression language. A price that follows an index has one fixed
+  form, a constant plus factors times indexes (Section 4.7.3); OETM neither
+  computes an index nor forecasts one.
 - OETM computes no tax. It carries the VAT rates a source states (Section 9.3)
   and the amounts of the other levies it publishes (Section 9.6); a levy set as
   a percentage of another charge has no rate member.
-- OETM 0.1 has no relative prices: a discount or a surcharge is written into the
-  prices it changes (Section 9.5). It does not say whether a customer obtains a
+- OETM 0.1 has no price relative to another price of the same plan: a discount or a
+  surcharge is written into the prices it changes (Section 9.5). It does not say whether a customer obtains a
   conditional credit (Section 4.9), and carries no reward computed from a
   customer's past consumption (Section 4.9).
 
@@ -469,16 +471,17 @@ element prices, the contract says when each band applies.
 
 ### 4.7 Price component
 
-| Field              | Req.                           | Meaning                                                                                                                                      |
-| ------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dimension`        | yes                            | `ENERGY`, `FEED_IN_ENERGY`, `SUBSCRIPTION`, `CAPACITY` or `DEMAND`.                                                                          |
-| `price`            | yes, unless `consumptionTiers` | Decimal string, or `null` when unknown (Section 9.4).                                                                                        |
-| `consumptionTiers` | `ENERGY` only                  | Prices that depend on the quantity consumed, instead of `price` (Section 4.7.2).                                                             |
-| `vatRatePercent`   | no                             | VAT rate of this price, or of every price of its `consumptionTiers`, as its source states it: a decimal from `"0"` to `"100"` (Section 9.3). |
-| `period`           | all but the energy dimensions  | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for the energy dimensions.                                                       |
-| `proration`        | no                             | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for the energy dimensions.                                                          |
-| `powerUnit`        | `CAPACITY` and `DEMAND`        | `KW` or `KVA` (Section 4.7.1). Forbidden for the others.                                                                                     |
-| `measurement`      | no                             | How a peak is measured (Section 4.7.1). `DEMAND` only.                                                                                       |
+| Field              | Req.                                          | Meaning                                                                                                                                      |
+| ------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dimension`        | yes                                           | `ENERGY`, `FEED_IN_ENERGY`, `SUBSCRIPTION`, `CAPACITY` or `DEMAND`.                                                                          |
+| `price`            | yes, unless one of the next two               | Decimal string, or `null` when unknown (Section 9.4).                                                                                        |
+| `consumptionTiers` | `ENERGY` only                                 | Prices that depend on the quantity consumed, instead of `price` (Section 4.7.2).                                                             |
+| `priceFormula`     | the energy dimensions and `SUBSCRIPTION` only | How the price follows an index, instead of `price` (Section 4.7.3).                                                                          |
+| `vatRatePercent`   | no                                            | VAT rate of this price, or of every price of its `consumptionTiers`, as its source states it: a decimal from `"0"` to `"100"` (Section 9.3). |
+| `period`           | all but the energy dimensions                 | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for the energy dimensions.                                                       |
+| `proration`        | no                                            | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for the energy dimensions.                                                          |
+| `powerUnit`        | `CAPACITY` and `DEMAND`                       | `KW` or `KVA` (Section 4.7.1). Forbidden for the others.                                                                                     |
+| `measurement`      | no                                            | How a peak is measured (Section 4.7.1). `DEMAND` only.                                                                                       |
 
 Units and measurement of each dimension:
 
@@ -699,6 +702,89 @@ The energy thresholds of a charging session are another thing (Annex A).
 > ([clients.rs](https://github.com/hupe1980/mako/blob/8ddaf4f1c703b2074b300f0a9815a9dacbe08e04/services/billingd/src/clients.rs#L310-L343)).
 > The BO4E description of its step bound reads as both included and excluded; a
 > producer that has to choose reports an `ASSUMPTION`.
+
+#### 4.7.3 Indexed prices
+
+`priceFormula` replaces `price` in an `ENERGY`, `FEED_IN_ENERGY` or `SUBSCRIPTION`
+component whose price follows an index: a market price, its monthly average, or
+the price of a regulated tariff. The plan states the formula. The values of the
+index are observations (Section 6.5), which change without a new version of the
+plan.
+
+| Field      | Req. | Meaning                                                                        |
+| ---------- | ---- | ------------------------------------------------------------------------------ |
+| `constant` | yes  | Signed decimal added to the terms; `"0"` when the source adds none.            |
+| `terms`    | yes  | At least one `{ indexId, factor }`, each index once (ETP-SEM-075).             |
+| `minimum`  | no   | The price is never below this signed decimal.                                  |
+| `maximum`  | no   | The price is never above this one, which is not below `minimum` (ETP-SEM-076). |
+
+The price is `constant` plus the sum, over the terms, of `factor` times the value
+of the index. When that is below `minimum` or above `maximum`, the price is that
+bound. There is no other operation.
+
+- `indexId` is the `index.id` of a price index snapshot, compared as an exact
+  string.
+- `constant`, `minimum` and `maximum` have the unit, the currency and the
+  `priceBasis` of any price of the component.
+- `factor` is a decimal other than zero, without unit: `"1"` is the index itself,
+  `"0.89"` the index less 11 %. It applies to the value of the index brought to the
+  unit of the price, which for an index per MWh is its value divided by 1000. A
+  producer whose source mixes units, such as `0.102 × index + 1` in cents per kWh
+  from an index in euros per MWh, writes the factor without them: `"1.02"`, and the
+  constant `"0.01"`.
+- An index MUST have the currency and the price basis of the plan, and the unit of
+  the price: per kWh or per MWh for the energy dimensions, per `period` for a
+  `SUBSCRIPTION` (ETP-SEM-077). Nothing else is converted: neither a currency, nor a
+  tax basis, nor a yearly amount to a monthly one.
+
+A `FEED_IN_ENERGY` price is what the customer pays (Section 4.7), so a producer
+changes the sign of the whole formula: a remuneration of the index less 0.01188
+has the factor `"-1"` and the constant `"0.01188"`, and a guaranteed least
+remuneration is a `maximum`.
+
+Conditions select an indexed component as any other. A peak surcharge is
+therefore an element of its own with a larger `constant`, and an offer that changes
+the peak and the off-peak price of a regulated tariff by two amounts has two elements,
+each with its own index.
+
+A producer writes a formula only when the source states the index, every factor
+and amount, and whether they apply before or after taxes, and when it holds for
+every customer of the plan over the whole effective range of the version, as
+Section 9.5 requires of a discount. Otherwise the price is `null` and the
+indexation is reported as a loss. A label such as "indexed" is not a formula. A
+producer MUST NOT write the last known value of an index as the `price` of an
+open-ended version.
+
+The values come from observations only. A resolver MUST refuse a price index snapshot
+that breaks ETP-SEM-070 or ETP-SEM-071, before it selects any value from it. A
+value is used at an instant that the caller gives, the instant replayed for a replay:
+
+- a snapshot retrieved after it is not used;
+- a `CONFIRMED` value whose `expiresAt` it has passed gives no price, unless its
+  interval has already ended at that instant: it is then history, not a current price;
+- a value whose interval does not start and end on a whole minute, as exact instants, is
+  refused: a schedule holds whole minutes, and no bound is rounded;
+- without that instant, a value that has an `expiresAt` MUST NOT be used
+  (ETP-SEM-079). A resolver never reads a clock in its place.
+
+What an index averages or weights, when its
+values are published and to which hours each applies belong to the index, not to the
+formula: a day-ahead price and its monthly average are two indexes. A formula with
+an operation that is not above, such as a factor that depends on the sign of the
+index, a bound over a billing period, a rounding of the result or a price set on
+the anniversary of the contract (#21), is not expressible and is reported.
+
+> **Example (non-normative).** Formulas published by suppliers, read in December 2026
+> and January 2027. Prices before tax, per kWh.
+>
+> | Offer                                                                                                                                                    | Stated as                                | `factor` | `constant` | Other                    |
+> | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------- | ---------- | ------------------------ |
+> | [Eneco Power Dynamic](https://cdn.eneco.be/downloads/fr/general/tk/BC_032_012609_FR_ENECO_POWER_DYNAMIC.pdf) (BE)                                        | 0.102 × BELPEX-H + 1 c€                  | `1.02`   | `0.01`     | VAT 6 %, stated apart    |
+> | Same, energy injected                                                                                                                                    | receives 0.1 × BELPEX-H − 1.188 c€       | `-1`     | `0.01188`  |                          |
+> | [aWATTar HOURLY](https://www.awattar.at/tariffs/hourly) (AT)                                                                                             | EPEX Spot AT + 1.5 c€                    | `1`      | `0.015`    | VAT 20 %                 |
+> | [Octopus Agile](https://octopus.energy/blog/agile-pricing-explained/) (GB), London, 16:00 to 19:00                                                       | min(2.00 × W + 12, 95) pence             | `2.00`   | `0.12`     | `maximum` `0.95`         |
+> | [TotalEnergies Online](https://www.totalenergies.fr/fileadmin/Digital/Documents-contractuels/GT/grille-tarifaire-online-particuliers.pdf) (FR), off-peak | regulated off-peak price less 11.7 €/MWh | `1`      | `-0.0117`  |                          |
+> | [Mint Online & Green](https://www.mint-energie.com/wp-content/uploads/2026/07/MINT_ENERGIE_Fiche_Tarifs_21912_ONLINE_GREEN.pdf) (FR)                     | regulated price less 11 %                | `0.89`   | `0`        | subscription: factor `1` |
 
 ### 4.8 Energy mix
 
@@ -1070,7 +1156,7 @@ set is not read in place of a missing local one.
 A price index snapshot holds what one source stated about one price index, as
 retrieved once. It is an input to a price, not a tariff: plans and contracts
 never carry observations, and a new observation never creates a plan version.
-How a plan derives a price from an index is not defined here (Annex D).
+How a plan derives a price from an index is defined in Section 4.7.3.
 
 | Field          | Req. | Meaning                                                                |
 | -------------- | ---- | ---------------------------------------------------------------------- |
@@ -1174,7 +1260,11 @@ one index and one source, a consumer retains at every instant:
 So a correction replaces only the time it covers, a forecast never replaces a
 published price, and a withdrawn price is not replaced by its earlier value.
 When two statements retrieved at the same instant compete and differ in status
-or value, the consumer MUST refuse the snapshots (ETP-SEM-061). Forecasts compete
+or value, the consumer MUST refuse the snapshots (ETP-SEM-061). The same holds
+when they state the same price and their snapshots differ in `expiresAt`, compared as
+instants, or when only one has it: nothing says until when the price may be used.
+An `UNKNOWN` statement has no price to expire. Statements that agree count as
+one, and the snapshot with the smallest content identity is kept. Forecasts compete
 only where no published price is retained: where one is, forecasts that differ
 change nothing and are not refused.
 
@@ -1295,6 +1385,11 @@ condition of those elements is constant over a span. A window that only selects
 another dimension, `DEMAND` included, cuts nothing, so a boundary of it that does not exist on a
 daylight saving date (Section 8.7) is no gap here.
 
+A span whose selected prices have a `priceFormula` is cut again wherever one of their
+indexes changes value or stops having one. These cuts are instants, given with their
+offset by the observations, so they are never nonexistent or repeated local times and
+Section 8.7 does not apply to them.
+
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar
 reference, or at 00:00 for a plan without calendar reference, and ends on local
@@ -1405,7 +1500,11 @@ has no price that resolution can know, the span is a gap too:
 - `MISSING_CONTRACT_PARAMETER` when its tiers are `DECLARED_ANNUAL` and no
   contract gives `declaredAnnualConsumptionKwh`;
 - `PRICE_DEPENDS_ON_CONSUMPTION` when it has any other `consumptionTiers`
-  (Section 4.7.2).
+  (Section 4.7.2);
+- `MISSING_INDEX_VALUE` when it has a `priceFormula` and one of its indexes has no
+  `CONFIRMED` value for the span (Section 6.5). The rest of the formula is never
+  used alone, and no earlier value is carried forward, even when a `minimum` or a
+  `maximum` would bound the price.
 
 When several gap reasons apply to one span, the resolver reports the first one
 met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
@@ -1413,7 +1512,7 @@ groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_PUBLIC_HOLIDAY_CALENDAR`, `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
 `AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
 contributed, then the reason of the first selected component, in document order,
-whose price is one of the three above. Within one group, a missing input
+whose price is one of the four above. Within one group, a missing input
 (`MISSING_CALENDAR_VALUE`, `MISSING_PUBLIC_HOLIDAY_CALENDAR` or
 `MISSING_CONTRACT_PARAMETER`) on any candidate the
 group evaluates (Section 7.2) wins over `NO_APPLICABLE_COMPONENT` and
@@ -1504,6 +1603,28 @@ Two field names of the schedule follow the reference implementation rather
 than the plan: `tariffId` holds the plan's `id`, and `calendarValue.calendar`
 holds the `calendarId` of a calendar reference (Section 4.2).
 
+A value of an index may change at any instant, also inside the hour that a clock
+change repeats or next to the one it skips. `endTime` is then the local time one
+minute after the last minute of the interval: on the date the clock goes back at 03:00,
+the quarter that starts at the first 02:45 ends at `03:00`, and the next one starts at
+`02:00`. Two intervals of that date may have the same local times, and `start` and `end`
+tell them apart.
+
+A contribution whose price comes from a `priceFormula` also has `indexValues`: one
+`{ indexId, value, snapshotId }` per term, in the order of the formula, with the value
+as the snapshot writes it and the content identity of that snapshot (Section 10.1).
+A price the plan states itself has no `indexValues`. Spans that read different values are not
+merged, even at the same price.
+
+`priceIndexSnapshotIds` lists the content identity (Section 10.1) of every price index
+snapshot the resolver was given for an index that one of the plans follows, each once,
+sorted. It also lists the snapshots that gave no price: one may have withdrawn a price,
+and without it an earlier price would come back. A resolver given the same plans,
+contract, period and other observations, and the snapshots listed here and no other,
+gives the same schedule, gaps included, provided it uses them at the same instant:
+`pricesUsedAt` states it (Section 4.7.3), and is absent when the caller gave none. The member is absent when no plan has a
+`priceFormula`, and `[]` when no snapshot was given (ETP-SEM-078).
+
 `contributions` is new in 0.1 and replaces the single element that earlier
 resolved intervals named. Each interval of the reference implementation
 carries its `contributions` as `{ groupId, elementId, price }` entries next to
@@ -1516,7 +1637,7 @@ an interval: a missing calendar value leaves an energy gap, not a doubt about
 the subscription. A `FIRST_MATCH` group selects its first such component, and
 an `EXCLUSIVE` or `SUM` group all of them (an `EXCLUSIVE` group has at most
 one, ETP-SEM-027). The two schedules of a plan list the same charges: a
-consumer that reads both counts each `tariffId`, `versionId` and `elementId` once. Each
+consumer that reads both counts each `tariffId`, `versionId`, `elementId` and `start` once. Each
 entry gives:
 
 | Field                               | Req. | Meaning                                                                                                  |
@@ -1526,9 +1647,14 @@ entry gives:
 | `period`                            | yes  | The component's `period`.                                                                                |
 | `proration`                         | no   | The component's `proration`; absent exactly when the component has none.                                 |
 | `vatRatePercent`                    | no   | The component's `vatRatePercent`; absent exactly when the component has none.                            |
+| `indexValues`                       | no   | As in a contribution, for a price that comes from a `priceFormula`.                                      |
 | `tariffId`                          | no   | The complementary plan that makes the charge (Section 7.6); absent for the resolved plan's own.          |
 | `subscribedPowerKva`                | no   | The version's `subscribedPowerKva`; absent exactly when the version has none.                            |
 | `start`, `end`                      | yes  | Zoned date-times of the version's effective range (Section 8.1), clipped to the schedule's `period`.     |
+
+A `SUBSCRIPTION` with a `priceFormula` gives one entry for each part of that span over
+which its indexes keep their values, and one with a `null` price for each part where
+one of them has no `CONFIRMED` value.
 
 Entries are ordered by `start`, then in document order; entries of two versions
 are never merged, even at the same price. They are prices with the span they
@@ -1577,6 +1703,7 @@ Gap reasons:
 | `AMBIGUOUS_LOCAL_TIME`            | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
 | `UNKNOWN_PRICE`                   | The selected price is `null` (Section 9.4).                                                                                            |
 | `PRICE_DEPENDS_ON_CONSUMPTION`    | The selected price depends on a metered consumption (Section 4.7.2).                                                                   |
+| `MISSING_INDEX_VALUE`             | The selected price follows an index that has no CONFIRMED value for the span (Section 4.7.3).                                          |
 
 A schedule with at least one gap is not a complete projection: a consumer MUST
 NOT bill or export the gapped spans, and SHOULD NOT export a schedule with gaps
@@ -1821,8 +1948,9 @@ component it knows exists without knowing its price.
 
 ### 9.5 Discounts and surcharges
 
-OETM has no component that multiplies another: every price of a plan is written
-as an amount, after the discounts it includes. A surcharge or a discount stated as an
+OETM has no component that multiplies another: a price of a plan is written as an
+amount, after the discounts it includes, or as a formula on an index that is observed
+outside the plan (Section 4.7.3). A surcharge or a discount stated as an
 amount per kWh or per period is a component of its own, in a group that adds
 (Section 7.3). A factor or a percentage is applied by the producer, which MAY
 write the resulting prices only when the source states all of:
@@ -1844,7 +1972,11 @@ as the source states them and reports the modifier with a category that marks a
 loss (Section 12.2), so the result is not `LOSSLESS`. This is the case of a discount that lasts for a time
 counted from the start of the contract (#21), of a discount reserved to some
 customers when the plan does not stand for them alone, and of a price relative to
-another tariff whose value is not known (Annex D).
+another tariff when the source does not say which price of it, or by how much.
+
+A percentage off a regulated tariff is not a modifier in this sense when the source
+names the price it applies to: that price is an index, and the discount the `factor` of
+a formula.
 
 ### 9.6 Price scope
 
@@ -2132,6 +2264,11 @@ marked withdrawn.
 | ETP-SEM-072 | INCOMPLETE_PRICE_MEAN              | price index snapshots              | use      |
 | ETP-SEM-073 | INCOMPATIBLE_PRICES                | price index snapshots              | use      |
 | ETP-SEM-074 | UNSTATED_ROUNDING                  | price index snapshots              | use      |
+| ETP-SEM-075 | REPEATED_INDEX_TERM                | tariff plan                        | document |
+| ETP-SEM-076 | CONTRADICTORY_PRICE_BOUNDS         | tariff plan                        | document |
+| ETP-SEM-077 | INDEX_MISMATCH                     | price index snapshot with plan     | use      |
+| ETP-SEM-078 | UNLISTED_PRICE_INDEX_SNAPSHOT      | resolved schedule                  | document |
+| ETP-SEM-079 | UNSTATED_PRICE_USE_INSTANT         | price index snapshot with plan     | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2249,7 +2386,9 @@ marked withdrawn.
   within `period`; the entries of each list are sorted by `start`; and no two of
   them have the same `tariffId`, `versionId`, `elementId` and, in `powerCharges`,
   `dimension`, whatever their `groupId`, since an element id is unique
-  within a version (ETP-SEM-008). Reported at each offending entry.
+  within a version (ETP-SEM-008). Entries of `subscriptions` that follow an
+  index, which have `indexValues` or a `null` price, MAY share these members
+  when they do not overlap. Reported at each offending entry.
 - **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
   `conditions.yearlyPeriods`, `from` MUST differ from `to`. Equal bounds could
   mean no date or every date; an element that applies all year has no
@@ -2314,8 +2453,8 @@ marked withdrawn.
   that differs.
 - **ETP-SEM-061 SIMULTANEOUS_PRICE_STATEMENTS.** When the statement to retain at
   an instant (Section 6.5.4) is to be chosen between several with the same
-  source and the same `retrievedAt`, they MUST have the same `status` and the
-  same `value`. The consumer refuses the snapshots otherwise. Reported at the
+  source and the same `retrievedAt`, they MUST have the same `status`, the
+  same `value` and, unless that status is `UNKNOWN`, the same `expiresAt` of their snapshots. The consumer refuses the snapshots otherwise. Reported at the
   observations that differ.
 - **ETP-SEM-070 EMPTY_PRICE_OBSERVATION.** In a price index snapshot, the `start`
   of every observation MUST be earlier than its `end`, as instants. Reported at the
@@ -2335,6 +2474,24 @@ marked withdrawn.
   and converts none by itself.
 - **ETP-SEM-074 UNSTATED_ROUNDING.** A consumer MUST refuse a mean that no finite
   decimal writes, unless its caller states a number of fractional digits.
+- **ETP-SEM-075 REPEATED_INDEX_TERM.** In the `terms` of a `priceFormula`, no two
+  entries have the same `indexId`: a producer adds their factors. Reported at the
+  `indexId` of each later entry.
+- **ETP-SEM-076 CONTRADICTORY_PRICE_BOUNDS.** When a `priceFormula` has both, its
+  `minimum` MUST NOT be numerically greater than its `maximum`. Reported at the
+  `minimum`.
+- **ETP-SEM-077 INDEX_MISMATCH.** An index that a `priceFormula` reads MUST have the
+  `currency` and the `priceBasis` of the plan, and the unit of the price: `KWH` or `MWH`
+  for an energy dimension, the `period` of the component for a `SUBSCRIPTION`. The
+  consumer refuses the request otherwise (Section 4.7.3). Reported at the member of the
+  snapshot's `/index` that differs.
+- **ETP-SEM-078 UNLISTED_PRICE_INDEX_SNAPSHOT.** In a resolved schedule, every
+  `snapshotId` of an `indexValues` MUST be in `priceIndexSnapshotIds`, which MUST be
+  present when a gap has the reason `MISSING_INDEX_VALUE`. Reported at the `snapshotId`,
+  or at the gap.
+- **ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT.** A consumer MUST NOT price a plan with an
+  index value that has an `expiresAt` unless it states the instant it uses the value
+  at (Section 4.7.3). Reported at the snapshot's `/expiresAt`.
 
 ## 14. Security and privacy considerations
 
@@ -2396,6 +2553,7 @@ Facts about OCPI are taken from
 | Reservation restriction                     | Present                                              | Absent                                                    | Profile (Annex A) |
 | Public holidays                             | Absent                                               | `publicHoliday` on a named public holiday calendar        | OETM only         |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |
+| Price that follows an index                 | Absent                                               | `priceFormula`; the exporter writes the observed values   | OETM only         |
 | Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | OETM only         |
 | Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, optional `vatRatePercent`         | Generalized       |
 | Step size, minimum and maximum price        | Present                                              | Absent                                                    | Profile (Annex A) |
@@ -2420,12 +2578,37 @@ schema rejects them (Section 4.7), so no 0.1 document holds them.
 | `TIME`            | A price per unit of elapsed time while a service is used.      |
 | `REACTIVE_ENERGY` | A price per kvarh of reactive energy beyond an allowance.      |
 
-## Annex D. Prices derived from an index (non-normative)
+## Annex D. Prices derived from an index: an example (non-normative)
 
-Dynamic offers derive prices from a published index (a day-ahead market price
-plus a margin, say). Section 6.5 defines the index and its observations. 0.1 does
-not yet define how a plan refers to an index nor how it computes a price from
-one. Design work is tracked in #26.
+A supplier sells at the day-ahead price plus 2 %, plus 0.01 EUR/kWh. The plan
+holds the formula (Section 4.7.3):
+
+```json
+{
+  "dimension": "ENERGY",
+  "priceFormula": {
+    "constant": "0.01",
+    "terms": [{ "indexId": "day-ahead-fr", "factor": "1.02" }]
+  }
+}
+```
+
+A snapshot of `day-ahead-fr`, in euros per MWh, states `85.40` from 12:00 to 12:15
+(Section 6.5). The resolved price is 0.01 + 1.02 × 85.40 / 1000 = `0.0971080`, and the
+contribution of the interval names the value and the snapshot:
+
+```json
+{
+  "groupId": "energy",
+  "elementId": "energy",
+  "price": "0.0971080",
+  "indexValues": [{ "indexId": "day-ahead-fr", "value": "85.40", "snapshotId": "…" }]
+}
+```
+
+The schedule also lists every snapshot it was resolved from, in `priceIndexSnapshotIds`.
+Nobody has to know how the market sets its price, and a schedule of the past is computed
+again from the plan and these snapshots.
 
 ## Annex E. Open questions
 
@@ -2434,7 +2617,6 @@ one. Design work is tracked in #26.
 | #21  | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated?                                      |
 | #20  | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
 | #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
-| #26  | How does a plan derive its prices from an index (Annex D)?                                                                                                  |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
 | #238 | How are several subscribed powers, one per time class, priced?                                                                                              |
 | #239 | How is a charge for exceeding the subscribed power stated?                                                                                                  |

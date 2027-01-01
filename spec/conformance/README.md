@@ -251,7 +251,7 @@ reported, and no other code is. Paths and counts of findings are not compared.
 Each case document is the smallest schema-valid document that shows its rule,
 so a case fails for the reason it states and no other.
 
-Twelve rules have no case:
+Fourteen rules have no case:
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** The schemas fix `specVersion` to
   `"0.1"`, so a schema-valid document never carries a version a 0.1 consumer
@@ -277,12 +277,17 @@ Twelve rules have no case:
 - **ETP-SEM-072 INCOMPLETE_PRICE_MEAN, ETP-SEM-073 INCOMPATIBLE_PRICES and
   ETP-SEM-074 UNSTATED_ROUNDING.** They constrain a consumer that averages prices.
   The price resampling cases show them.
+- **ETP-SEM-077 INDEX_MISMATCH.** It compares a price index snapshot with a plan
+  that follows the index. The case `resolution/refused-index-of-another-basis`
+  shows it.
+- **ETP-SEM-079 UNSTATED_PRICE_USE_INSTANT.** It constrains a resolver. The case
+  `resolution/refused-expiring-price-without-instant` shows it.
 
 The reference runner is
 [`tests/spec/conformance-semantic.test.ts`](../../tests/spec/conformance-semantic.test.ts).
 It also checks that every file of `0.1/semantic/` is referenced by a case, that
 every referenced document exists, and that the cases together show every rule
-of section 13 but the twelve above.
+of section 13 but the fourteen above.
 
 ## Resolution cases
 
@@ -312,6 +317,7 @@ resolver must refuse the request.
 | `input.complementaryPlans`     | Optional. Paths of the plans resolved together with the plan (section 7.6), in any order; absent when there is none.                                                                                                                                                          |
 | `input.observations`           | Paths of the calendar observation snapshots, combined as section 6.3 describes; `[]` when the plan references no calendar or none is given.                                                                                                                                   |
 | `input.publicHolidayCalendars` | Optional. Paths of the public holiday calendars given to the resolver (section 6.4); absent when none is given.                                                                                                                                                               |
+| `input.priceIndexSnapshots`    | Optional, added by manifest 1.1.0. Paths of the price index snapshots given to the resolver (sections 4.7.3 and 6.5), in any order; absent when none is given.                                                                                                                |
 | `input.dimension`              | Optional. `FEED_IN_ENERGY` to resolve the prices of injected energy; absent for consumed energy (section 7.5).                                                                                                                                                                |
 | `input.period`                 | The half-open range of tariff days `[fromTariffDay, toTariffDay)` to resolve (section 7.1): from `fromTariffDay` at the day start of the plan's calendar reference, or at 00:00 without one, to `toTariffDay` at that time.                                                   |
 | `consumer`                     | Optional. What the resolver under test implements: `implementedExtensions`, the extension namespace URIs (default: none), as for a semantic case.                                                                                                                             |

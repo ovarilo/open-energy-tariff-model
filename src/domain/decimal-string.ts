@@ -15,6 +15,45 @@ export const isDecimalString = (value: string): boolean => DECIMAL.test(value);
 export const isPercentage = (value: string): boolean =>
   /^(?:[0-9]{1,2}(?:\.[0-9]+)?|100(?:\.0+)?)$/.test(value);
 
+/** A decimal string as an integer over a power of ten, so that no digit count limits a result. */
+interface Scaled {
+  readonly units: bigint;
+  readonly scale: number;
+}
+
+/** @throws RangeError when `value` is outside the decimal grammar. */
+function scaledUnits(value: DecimalString): Scaled {
+  const match = DECIMAL.exec(value);
+  if (match === null) throw new RangeError(`${value} is not a decimal string`);
+  const [, sign, integer, fraction = ''] = match;
+  const units = BigInt(`${integer}${fraction}`);
+  return { units: sign === '-' ? -units : units, scale: fraction.length };
+}
+
+/** Writes `units` of `10 ** -scale` with exactly `scale` fractional digits; zero has no sign. */
+function writeUnits(units: bigint, scale: number): DecimalString {
+  const digits = (units < 0n ? -units : units).toString().padStart(scale + 1, '0');
+  const sign = units < 0n ? '-' : '';
+  if (scale === 0) return `${sign}${digits}`;
+  return `${sign}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+}
+
+/**
+ * The exact product of two decimal strings, divided by ten to the power of
+ * `shift`, never rounded: it has the fractional digits of both factors, plus
+ * `shift` (specification §4.7.3): `1.02 × 85.40`, shifted by 3, is `0.0871080`.
+ *
+ * @throws RangeError when a factor is not a decimal string.
+ */
+export function multiplyDecimalStrings(
+  a: DecimalString,
+  b: DecimalString,
+  shift = 0,
+): DecimalString {
+  const [x, y] = [scaledUnits(a), scaledUnits(b)];
+  return writeUnits(x.units * y.units, x.scale + y.scale + shift);
+}
+
 /**
  * The exact sum of decimal strings, written with the largest number of
  * fractional digits among its terms and never rounded (specification §9.2):
@@ -32,27 +71,8 @@ export function addDecimalStrings(terms: readonly DecimalString[]): DecimalStrin
   if (terms.length === 0) throw new RangeError('a sum needs at least one term');
   const parsed = terms.map(scaledUnits);
   const scale = Math.max(...parsed.map((p) => p.scale));
-  return writeUnits(
-    parsed.reduce((acc, p) => acc + p.units * 10n ** BigInt(scale - p.scale), 0n),
-    scale,
-  );
-}
-
-/** A decimal as an integer number of units of `10 ** -scale`. */
-function scaledUnits(term: DecimalString): { readonly units: bigint; readonly scale: number } {
-  const match = DECIMAL.exec(term);
-  if (match === null) throw new RangeError(`${term} is not a decimal string`);
-  const [, sign, integer, fraction = ''] = match;
-  const units = BigInt(`${integer}${fraction}`);
-  return { units: sign === '-' ? -units : units, scale: fraction.length };
-}
-
-/** Writes `units` of `10 ** -scale` with exactly `scale` fractional digits; zero has no sign. */
-function writeUnits(units: bigint, scale: number): DecimalString {
-  const digits = (units < 0n ? -units : units).toString().padStart(scale + 1, '0');
-  const sign = units < 0n ? '-' : '';
-  if (scale === 0) return `${sign}${digits}`;
-  return `${sign}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+  const units = parsed.reduce((acc, p) => acc + p.units * 10n ** BigInt(scale - p.scale), 0n);
+  return writeUnits(units, scale);
 }
 
 /** Largest `fractionDigits` a caller may ask for. */

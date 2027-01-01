@@ -6784,6 +6784,574 @@
         "refused": true,
         "rule": "ETP-SEM-071"
       }
+    },
+    {
+      "id": "schema/valid/tariff-plan-price-formula",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "description": "Prices that follow an index: two bounds, two indexes, a negative factor, injected energy and a subscription.",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-price-formula.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/price-formula-with-price",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "description": "A last known price never stands beside the formula.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/price-formula-with-price.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/price",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-formula-without-constant",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "description": "A producer whose source adds nothing writes \"0\".",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/price-formula-without-constant.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/priceFormula",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-formula-without-term",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "description": "A price that follows no index is a price.",
+      "schema": "tariff-plan",
+      "document": "schema/invalid/price-formula-without-term.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/priceFormula/terms",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-formula-zero-factor",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/price-formula-zero-factor.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/priceFormula/terms/0/factor",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-formula-number-factor",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/price-formula-number-factor.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/priceFormula/terms/0/factor",
+            "keyword": "type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/price-formula-on-capacity",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/price-formula-on-capacity.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0/priceFormula",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/priceComponents/0",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-075-repeated-index-term",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-repeated-index-term.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-075"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-076-contradictory-price-bounds",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "13"],
+      "description": "Compared as numbers, not as text.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contradictory-price-bounds.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-076"]
+      }
+    },
+    {
+      "id": "semantic/valid-equal-price-bounds",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "13"],
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-equal-price-bounds.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-indexed-subscription-twice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes", "resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "description": "One entry per value of the index, then one where it has none.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-indexed-subscription-twice.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-028-indexed-subscription-overlap",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes", "resolved-subscriptions"],
+      "specSections": ["7.5", "13"],
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-indexed-subscription-overlap.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-028"]
+      }
+    },
+    {
+      "id": "resolution/indexed-market-price",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "A constant and a factor on a price per MWh, added to a network price by time of day. The price is free, negative or very high for a quarter of an hour: each has its own interval, and the minimum and the maximum bound the formula, not the sum.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market.json"],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-market-price.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-missing-values",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "Nothing stated, then UNKNOWN, then PROVISIONAL: three gaps of one reason, whatever the minimum. The value of the morning is not carried forward.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-holes.json"],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-missing-values.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-without-snapshot",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "No snapshot is given: the whole day is a gap, and the plan is not refused.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-without-snapshot.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-corrected-value",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-observation-revisions"],
+      "specSections": ["4.7", "6.5", "7.5", "8.5"],
+      "description": "The same day after the source corrected one value: that quarter names the later snapshot, the others the first one. With the first snapshot alone, the schedule is that of indexed-market-price again.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-corrected.json",
+          "resolution/price-index-snapshot-market.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-corrected-value.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-regulated-tariff",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "resolved-subscriptions"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "An amount above the regulated peak price, 11 % under the off-peak one, and the regulated subscription. The regulated tariff changes at 2026-08-01, inside one version of the plan: the energy and the subscription change with it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-regulated.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-regulated-peak.json",
+          "resolution/price-index-snapshot-regulated-off-peak.json",
+          "resolution/price-index-snapshot-regulated-fee.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-regulated-tariff.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-subscription-without-value",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "resolved-subscriptions"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The index of the subscription has no value from 2026-08-01: its price is unknown from there, and the energy stays priced.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-regulated.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-regulated-peak.json",
+          "resolution/price-index-snapshot-regulated-off-peak.json",
+          "resolution/price-index-snapshot-regulated-fee-ended.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-subscription-without-value.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-feed-in",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "feed-in-energy"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The customer receives the index less 0.01188, so the formula has the opposite sign. Below 11.88 EUR/MWh, the customer pays to inject.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-feed-in.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-feed-in.json"],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        },
+        "dimension": "FEED_IN_ENERGY"
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-feed-in.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-clock-goes-back",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "dst-transitions"],
+      "specSections": ["4.7", "6.5", "7.5", "8.7"],
+      "description": "The hour that the clock repeats has four prices, each at a local time that comes twice. No boundary is ambiguous, since values are bounded by instants.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-spot.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-clock-goes-back.json"],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-clock-goes-back.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-clock-goes-forward",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "dst-transitions"],
+      "specSections": ["4.7", "6.5", "7.5", "8.7"],
+      "description": "No hour is missing on the date the clock skips one: the value that ends at 02:00 is followed by the one that starts at 03:00.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-spot.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-clock-goes-forward.json"],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-30"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-clock-goes-forward.json"
+      }
+    },
+    {
+      "id": "resolution/refused-index-of-another-basis",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "13"],
+      "description": "The index includes taxes and the plan does not: nothing is converted.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-spot.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-tax-included.json"],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-077"
+      }
+    },
+    {
+      "id": "semantic/etp-sem-078-unlisted-snapshot",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["7.5", "13"],
+      "description": "A subscription was read from a snapshot the schedule does not list.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-unlisted-snapshot.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-078"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-078-missing-value-without-snapshots",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["7.5", "13"],
+      "description": "An index has no value, and the schedule does not say what it was resolved from.",
+      "documents": {
+        "resolved-schedule": "semantic/resolved-schedule-missing-value-without-snapshots.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-078"]
+      }
+    },
+    {
+      "id": "resolution/indexed-withdrawn-value",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-observation-revisions"],
+      "specSections": ["4.7", "6.5", "7.5", "8.5"],
+      "description": "A later snapshot withdraws the prices of the afternoon. It gives no price, and the schedule lists it: resolved again with the listed snapshots only, the afternoon stays a gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market.json",
+          "resolution/price-index-snapshot-market-withdrawn.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-withdrawn-value.json"
+      }
+    },
+    {
+      "id": "resolution/refused-overlapping-observations",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.6", "13"],
+      "description": "The snapshot states two prices, equal ones, for the same two hours: it is refused, not sorted out.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-overlapping.json"],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-071"
+      }
+    },
+    {
+      "id": "resolution/indexed-fresh-value",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.5", "7.5"],
+      "description": "The snapshot expires after the instant the prices are used at: the whole day is priced.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-expiring.json"],
+        "pricesUsedAt": "2026-06-01T10:00:00Z",
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-fresh-value.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-expired-value",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.5", "7.5"],
+      "description": "The snapshot has expired at the instant the prices are used at: a confirmed price of a time not ended is stale and leaves a gap, one of a time already ended is history and remains.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-expiring.json"],
+        "pricesUsedAt": "2026-06-01T11:00:00Z",
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-expired-value.json"
+      }
+    },
+    {
+      "id": "resolution/refused-expiring-price-without-instant",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "The confirmed prices expire, and the request does not say when they are used.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-expiring.json"],
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-079"
+      }
+    },
+    {
+      "id": "price-selection/refused-simultaneous-expiry",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "description": "Two snapshots retrieved at the same instant give the same price and expire at different instants: no hash decides until when it may be used.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-expiring.json",
+          "price-selection/snapshot-same-instant-other-expiry.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-061"
+      }
     }
   ]
 }

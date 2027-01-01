@@ -199,7 +199,11 @@ export function exportOcpiTariff221(
   if (hours !== undefined && divisor?.isZero()) {
     return refused([missing('VAT_RATE_INVALID', 'A VAT rate of -100 % has no price before VAT')]);
   }
-  const hourly = hourlySubscriptions(schedule, hours, divisor);
+  const intervals =
+    hours === undefined
+      ? schedule.intervals
+      : cutAtSubscriptionValues(schedule.intervals, schedule.subscriptions);
+  const hourly = hourlySubscriptions({ ...schedule, intervals }, hours, divisor);
   const hourlyOf = (interval: ResolvedInterval) =>
     hourly.byCharges.get(chargesKey(chargesOn(schedule.subscriptions, interval)));
   if (hourly.invalid.length > 0) {
@@ -208,6 +212,23 @@ export function exportOcpiTariff221(
         missing('PRICE_INVALID', `Subscription price "${price}" is not a decimal number`),
       ),
     );
+  }
+
+  const followedIndexes = indexDependencies(schedule);
+  const repeated =
+    followedIndexes.length === 0 ? undefined : repeatedLocalTime(intervals, hourlyOf);
+  if (repeated !== undefined) {
+    return refused([
+      {
+        code: 'REPEATED_LOCAL_TIME',
+        category: 'UNSUPPORTED_FEATURE',
+        path: `/intervals/${repeated.index}`,
+        detail:
+          `On ${repeated.interval.date} the clock goes back, and ${repeated.interval.startTime} ` +
+          'comes twice with two prices: OCPI restricts a price by local time and cannot tell ' +
+          'them apart. Export the periods before and after that date.',
+      },
+    ]);
   }
 
   const description =
@@ -233,9 +254,12 @@ export function exportOcpiTariff221(
       },
     ],
     elements: elementsOf(
-      schedule.intervals,
+      intervals,
       prices.byPrice,
       hourlyOf,
+      (interval) =>
+        isObserved(interval) ||
+        (hours !== undefined && chargesOn(schedule.subscriptions, interval).some(isIndexed)),
       spread === undefined ? [] : SPREAD_DIMENSIONS[spread.basis],
       vat,
     ),
@@ -260,7 +284,11 @@ export function exportOcpiTariff221(
         'not the CRE tax-excluded (HT) price.',
     });
   }
-  unmapped.push(...missingScope(schedule), ...calendarDependencies(schedule.intervals));
+  unmapped.push(
+    ...missingScope(schedule),
+    ...calendarDependencies(schedule.intervals),
+    ...followedIndexes,
+  );
   unmapped.push(
     ...hourly.roundings,
     ...subscriptionCharges(schedule, spread),
@@ -433,18 +461,20 @@ interface HourlySubscriptions {
 }
 
 /**
- * The charges with a known price that apply over an interval: those of its
- * version, and those of each complementary plan over their own dates, which
- * the interval does not name. An interval lies within one local date, and a
- * charge covers whole ones.
+ * The charges with a known price that apply when an interval starts: those of
+ * its version, and those of each complementary plan, whose version the
+ * interval does not name, and of an index, over their own dates.
  */
 const chargesOn = (
   subscriptions: readonly ScheduleSubscription[],
   interval: ResolvedInterval,
 ): readonly ScheduleSubscription[] =>
-  subscriptions.filter(({ tariffId, versionId, price, start, end }) => {
+  subscriptions.filter(({ tariffId, versionId, price, indexValues, start, end }) => {
     if (price === null) return false;
-    if (tariffId === undefined) return versionId === interval.versionId;
+    if (tariffId === undefined) {
+      if (versionId !== interval.versionId) return false;
+      if (indexValues === undefined) return true;
+    }
     const at = epochOf(interval.start);
     return epochOf(start) <= at && at < epochOf(end);
   });
@@ -453,7 +483,12 @@ const epochOf = (zoned: string) => Temporal.Instant.from(zoned).epochMillisecond
 
 const chargesKey = (charges: readonly ScheduleSubscription[]) =>
   JSON.stringify(
-    charges.map(({ tariffId, versionId, elementId }) => [tariffId, versionId, elementId]),
+    charges.map(({ tariffId, versionId, elementId, start }) => [
+      tariffId,
+      versionId,
+      elementId,
+      start,
+    ]),
   );
 
 /** The subscriptions that apply together, added up over a year and spread over `hours` per month. */
@@ -509,6 +544,87 @@ function parseDecimal(value: string): Decimal | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The intervals, cut where a subscription that follows an index changes, or
+ * stops having a value: energy prices do not change there, and its price per
+ * hour does.
+ */
+function cutAtSubscriptionValues(
+  intervals: readonly ResolvedInterval[],
+  subscriptions: readonly ScheduleSubscription[],
+): readonly ResolvedInterval[] {
+  const indexed = subscriptions.filter((s) => isIndexed(s) || s.price === null);
+  if (!indexed.some(isIndexed)) return intervals;
+  const bounds = [...new Set(indexed.flatMap(({ start, end }) => [epochOf(start), epochOf(end)]))];
+  return intervals.flatMap((interval) => {
+    const [from, to] = [epochOf(interval.start), epochOf(interval.end)];
+    const cuts = bounds.filter((at) => from < at && at < to).sort((a, b) => a - b);
+    if (cuts.length === 0) return [interval];
+    const zone = Temporal.ZonedDateTime.from(interval.start);
+    const at = (epoch: number) => zone.add({ milliseconds: epoch - from });
+    const points = [from, ...cuts, to];
+    return cuts.concat(to).map((end, i) => ({
+      ...interval,
+      ...(i === 0
+        ? {}
+        : { start: at(points[i]!).toString(), startTime: localTime(at(points[i]!).toPlainTime()) }),
+      ...(end === to ? {} : { end: at(end).toString(), endTime: timeReachedAt(at(end)) }),
+    }));
+  });
+}
+
+const localTime = (at: Temporal.PlainTime) => at.toString({ smallestUnit: 'minute' });
+
+/** The local time the minute before an instant leads to, which a clock change there would hide. */
+const timeReachedAt = (at: Temporal.ZonedDateTime) =>
+  localTime(at.subtract({ minutes: 1 }).toPlainTime().add({ minutes: 1 }));
+
+/**
+ * The first interval whose local times another one of the same date already
+ * has at another price of energy or per hour: only a price that follows an
+ * index changes inside the hour that a clock change repeats.
+ */
+function repeatedLocalTime(
+  intervals: readonly ResolvedInterval[],
+  hourlyOf: (interval: ResolvedInterval) => number | undefined,
+): { readonly index: number; readonly interval: ResolvedInterval } | undefined {
+  let sameDate: (LocalReach & { readonly interval: ResolvedInterval })[] = [];
+  for (const [index, interval] of intervals.entries()) {
+    if (sameDate[0]?.interval.date !== interval.date) sameDate = [];
+    const { from, to } = localReach(interval);
+    const clashes = sameDate.some(
+      (earlier) =>
+        from < earlier.to &&
+        earlier.from < to &&
+        (interval.pricePerKwh !== earlier.interval.pricePerKwh ||
+          hourlyOf(interval) !== hourlyOf(earlier.interval)),
+    );
+    if (clashes) return { index, interval };
+    sameDate.push({ interval, from, to });
+  }
+  return undefined;
+}
+
+interface LocalReach {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** The local times an interval holds: beyond its own bounds when the clock goes back within it. */
+function localReach(interval: ResolvedInterval): LocalReach {
+  const { start, end, startTime, endTime } = interval;
+  const bounds = { from: startTime, to: endTime };
+  const change = Temporal.ZonedDateTime.from(start).getTimeZoneTransition('next');
+  if (change === null || change.epochMilliseconds >= epochOf(end)) return bounds;
+  const after = localTime(change.toPlainTime());
+  const before = timeReachedAt(change);
+  if (before < after) return bounds;
+  return {
+    from: after < startTime ? after : startTime,
+    to: before > endTime ? before : endTime,
+  };
 }
 
 /** ISO zoned date-time, with or without a `[Zone]` annotation, to an OCPI UTC DateTime. */
@@ -665,18 +781,26 @@ interface ElementRun {
   readonly daysOfWeek?: readonly DayOfWeek[];
 }
 
+/** Whether the price of an interval comes from an observation rather than from the plan alone. */
+const isObserved = ({ calendarValue, contributions }: ResolvedInterval) =>
+  calendarValue !== undefined || contributions.some(isIndexed);
+
+const isIndexed = ({ indexValues }: Pick<ScheduleSubscription, 'indexValues'>) =>
+  indexValues !== undefined;
+
 /**
  * The fewest elements that carry each start time, end time and prices on
  * exactly their dates: a date range, limited to some weekdays when the dates
  * repeat every week. No two elements apply at the same time, so their order
- * does not matter. A price that follows announced days keeps plain ranges:
- * days that happen to repeat are no rule, and the next announcement would
+ * does not matter. A price that follows announced days or an index keeps plain
+ * ranges: days that happen to repeat are no rule, and the next announcement would
  * rewrite the elements already sent.
  */
 function elementsOf(
   intervals: readonly ResolvedInterval[],
   prices: ReadonlyMap<DecimalString, number>,
   hourlyOf: (interval: ResolvedInterval) => number | undefined,
+  followsObservation: (interval: ResolvedInterval) => boolean,
   hourlyDimensions: readonly TariffDimensionType[],
   vat: number,
 ): TariffElement[] {
@@ -686,7 +810,7 @@ function elementsOf(
       interval.startTime,
       interval.endTime,
       interval.pricePerKwh,
-      interval.calendarValue !== undefined,
+      followsObservation(interval),
       hourlyOf(interval),
     ]);
     const entry = datesByKey.get(key) ?? { interval, dates: new Set<LocalDate>() };
@@ -696,7 +820,7 @@ function elementsOf(
 
   const runs: ElementRun[] = [];
   for (const { interval, dates } of datesByKey.values()) {
-    for (const range of dateRanges(dates, interval.calendarValue === undefined)) {
+    for (const range of dateRanges(dates, !followsObservation(interval))) {
       runs.push({
         startTime: interval.startTime,
         endTime: interval.endTime,
@@ -805,3 +929,20 @@ function calendarDependencies(intervals: readonly ResolvedInterval[]): UnmappedF
       'valid only for its period, and new observations require a new export.',
   }));
 }
+
+/** One finding per index that a price or a charge follows: the export holds its values, not the link. */
+const indexDependencies = ({ intervals, subscriptions }: ResolvedSchedule): UnmappedFeature[] =>
+  [
+    ...new Set(
+      [...intervals.flatMap(({ contributions }) => contributions), ...subscriptions].flatMap(
+        ({ indexValues = [] }) => indexValues.map(({ indexId }) => indexId),
+      ),
+    ),
+  ].map((indexId) => ({
+    code: 'EXTERNAL_INDEX_DEPENDENCY',
+    category: 'UNSUPPORTED_FEATURE',
+    source: indexId,
+    detail:
+      `Prices or charges follow the values of index ${indexId}; the tariff is valid only for its period, ` +
+      'and new values require a new export.',
+  }));

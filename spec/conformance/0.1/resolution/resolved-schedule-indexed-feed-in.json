@@ -1,0 +1,64 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-feed-in",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "dimension": "FEED_IN_ENERGY",
+  "period": {
+    "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "-0.03812",
+      "versionId": "indexed-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "injected",
+          "elementId": "injected",
+          "price": "-0.03812",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "50.00",
+              "snapshotId": "9db5453b23d0b238c11caf931f25b7f2c1ee001147038fae21d7aa4376f2e9cd"
+            }
+          ]
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "00:00",
+      "endTime": "12:00",
+      "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T12:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.00188",
+      "versionId": "indexed-feed-in@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "injected",
+          "elementId": "injected",
+          "price": "0.00188",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "10.00",
+              "snapshotId": "9db5453b23d0b238c11caf931f25b7f2c1ee001147038fae21d7aa4376f2e9cd"
+            }
+          ]
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "12:00",
+      "endTime": "24:00",
+      "start": "2026-06-01T12:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["indexed-feed-in@2026-01-01"],
+  "subscriptions": [],
+  "priceIndexSnapshotIds": ["9db5453b23d0b238c11caf931f25b7f2c1ee001147038fae21d7aa4376f2e9cd"],
+  "gaps": []
+}

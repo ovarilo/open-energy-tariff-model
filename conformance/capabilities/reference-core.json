@@ -163,6 +163,40 @@
       "status": "SUPPORTED",
       "evidence": ["resolution/boundary-in-dst-gap", "resolution/tempo-23-hour-tariff-day"]
     },
+    "dynamic-price-indexes": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/indexed-clock-goes-back",
+        "resolution/indexed-clock-goes-forward",
+        "resolution/indexed-corrected-value",
+        "resolution/indexed-feed-in",
+        "resolution/indexed-market-price",
+        "resolution/indexed-missing-values",
+        "resolution/indexed-regulated-tariff",
+        "resolution/indexed-subscription-without-value",
+        "resolution/indexed-withdrawn-value",
+        "resolution/indexed-without-snapshot",
+        "resolution/refused-index-of-another-basis",
+        "resolution/refused-overlapping-observations",
+        "schema/invalid/price-formula-number-factor",
+        "schema/invalid/price-formula-on-capacity",
+        "schema/invalid/price-formula-with-price",
+        "schema/invalid/price-formula-without-constant",
+        "schema/invalid/price-formula-without-term",
+        "schema/invalid/price-formula-zero-factor",
+        "schema/valid/tariff-plan-price-formula",
+        "semantic/etp-sem-028-indexed-subscription-overlap",
+        "semantic/etp-sem-075-repeated-index-term",
+        "semantic/etp-sem-076-contradictory-price-bounds",
+        "semantic/etp-sem-078-missing-value-without-snapshots",
+        "semantic/etp-sem-078-unlisted-snapshot",
+        "semantic/valid-equal-price-bounds",
+        "semantic/valid-indexed-subscription-twice",
+        "resolution/indexed-fresh-value",
+        "resolution/indexed-expired-value",
+        "resolution/refused-expiring-price-without-instant"
+      ]
+    },
     "effective-dates": {
       "status": "SUPPORTED",
       "evidence": [
@@ -302,7 +336,8 @@
         "schema/invalid/price-index-snapshot-confirmed-by-forecaster",
         "schema/invalid/price-index-snapshot-without-price-basis",
         "schema/invalid/price-index-snapshot-zone-without-scheme",
-        "schema/invalid/price-index-snapshot-local-start"
+        "schema/invalid/price-index-snapshot-local-start",
+        "price-selection/refused-simultaneous-expiry"
       ]
     },
     "price-observation-revisions": {
@@ -323,7 +358,8 @@
         "price-selection/refused-conflicting-forecasts",
         "price-selection/refused-conflicting-forecasts-behind-unknown",
         "price-selection/expired-snapshot",
-        "price-selection/refused-overlap-in-snapshot"
+        "price-selection/refused-overlap-in-snapshot",
+        "price-selection/refused-simultaneous-expiry"
       ]
     },
     "price-resampling": {

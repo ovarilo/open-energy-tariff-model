@@ -41,6 +41,9 @@ export interface ResolutionInput {
   readonly complementaryPlans: readonly unknown[];
   readonly observations: readonly unknown[];
   readonly publicHolidayCalendars: readonly unknown[];
+  readonly priceIndexSnapshots: readonly unknown[];
+  /** The instant the index values are used at. */
+  readonly pricesUsedAt?: string;
   /** The energy to price; absent for `ENERGY`. */
   readonly dimension?: 'FEED_IN_ENERGY';
   readonly period: { readonly fromTariffDay: string; readonly toTariffDay: string };
@@ -352,6 +355,8 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     readonly complementaryPlans?: readonly string[];
     readonly observations: readonly string[];
     readonly publicHolidayCalendars?: readonly string[];
+    readonly priceIndexSnapshots?: readonly string[];
+    readonly pricesUsedAt?: string;
     readonly dimension?: 'FEED_IN_ENERGY';
     readonly period: ResolutionInput['period'];
   };
@@ -368,6 +373,10 @@ function judgeResolution(c: CaseMembers, context: RunContext): Judgement {
     publicHolidayCalendars: (input.publicHolidayCalendars ?? []).map((p) =>
       load(context, 'public-holiday-calendar', p),
     ),
+    priceIndexSnapshots: (input.priceIndexSnapshots ?? []).map((p) =>
+      load(context, 'price-index-snapshot', p),
+    ),
+    ...(input.pricesUsedAt === undefined ? {} : { pricesUsedAt: input.pricesUsedAt }),
     period: input.period,
     ...(input.dimension === undefined ? {} : { dimension: input.dimension }),
     consumer: consumerOf(c),

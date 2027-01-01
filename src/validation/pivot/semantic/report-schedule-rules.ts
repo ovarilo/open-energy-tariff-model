@@ -3,7 +3,10 @@ import {
   isFindingCategory,
   marksLoss,
 } from '../../../domain/conversion-report.ts';
-import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
+import type {
+  ResolvedScheduleDocument,
+  ScheduleIndexValue,
+} from '../../../domain/resolved-schedule.ts';
 import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
 import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
@@ -206,7 +209,9 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
 /**
  * Entries that hold over part of the period: each starts before it ends, lies
  * within the period, is not sorted before the previous one and is the only
- * one with its key. Violations of `code` are reported at each offending entry.
+ * one with its key. Entries that all satisfy `mayRecur` may share a key as
+ * long as they do not overlap. Violations of `code` are reported at each
+ * offending entry.
  */
 function spanEntryViolations<T extends { readonly start: string; readonly end: string }>(
   period: ResolvedScheduleDocument['period'],
@@ -216,28 +221,32 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
     member,
     key,
     repeated,
+    mayRecur = () => false,
   }: {
     readonly code: SemanticRuleCode;
     readonly member: 'subscriptions' | 'powerCharges' | 'conditionalCredits';
     readonly key: (entry: T) => readonly string[];
     readonly repeated: string;
+    readonly mayRecur?: (entry: T) => boolean;
   },
 ): RuleViolation[] {
   const span: Span = {
     start: Temporal.Instant.from(period.start),
     end: Temporal.Instant.from(period.end),
   };
-  const seen = new Set<string>();
+  const seen = new Map<string, { readonly end: Temporal.Instant; readonly recurs: boolean }>();
   let previous: Entry | undefined;
   return entries.flatMap((item, i) => {
     const entry = toEntry(member, item, i);
     const id = JSON.stringify(key(item));
+    const same = seen.get(id);
+    const recurs = mayRecur(item) && (same === undefined || same.recurs);
     let reason: string | undefined;
     if (!before(entry.start, entry.end)) reason = 'its start is not earlier than its end';
     else if (outside(entry, span)) reason = 'it does not lie within the period';
     else if (startsBefore(entry, previous)) reason = 'it starts before the previous entry';
-    else if (seen.has(id)) reason = repeated;
-    seen.add(id);
+    else if (same !== undefined && (!recurs || before(entry.start, same.end))) reason = repeated;
+    seen.set(id, { end: entry.end, recurs });
     previous = entry;
     return reason === undefined ? [] : [violation(code, entry.path, `${member} ${i}: ${reason}`)];
   });
@@ -245,7 +254,8 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
 
 /**
  * ETP-SEM-028: the subscriptions, and the power charges, are ordered spans of
- * the period, one per plan, version, element and dimension. An element id is unique
+ * the period, one per plan, version, element and dimension; a subscription that
+ * follows an index has one per value, one after the other. An element id is unique
  * across groups (ETP-SEM-008).
  */
 export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = ({
@@ -258,6 +268,8 @@ export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = 
     member: 'subscriptions',
     key: ({ tariffId = '', versionId, elementId }) => [tariffId, versionId, elementId],
     repeated: 'its plan, version and element are already listed',
+    // A formula has one price per value of its index, unknown where there is none.
+    mayRecur: ({ price, indexValues }) => indexValues !== undefined || price === null,
   }),
   ...spanEntryViolations(period, powerCharges, {
     code: 'ETP-SEM-028',
@@ -319,3 +331,46 @@ export const schedulePlanRule: DocumentRule<ResolvedScheduleDocument> = ({
           ),
         ],
   );
+
+/**
+ * ETP-SEM-078: every snapshot a price was read from is listed, and a schedule
+ * with an index without value says which snapshots it was resolved from.
+ */
+export const scheduleSnapshotRule: DocumentRule<ResolvedScheduleDocument> = ({
+  priceIndexSnapshotIds,
+  intervals,
+  subscriptions,
+  gaps,
+}) => {
+  const listed = new Set(priceIndexSnapshotIds);
+  const unlisted = (
+    values: readonly ScheduleIndexValue[] = [],
+    path: readonly (string | number)[],
+  ) =>
+    values.flatMap(({ snapshotId }, i) =>
+      listed.has(snapshotId)
+        ? []
+        : [
+            violation(
+              'ETP-SEM-078',
+              [...path, 'indexValues', i, 'snapshotId'],
+              `snapshot ${snapshotId} is not in priceIndexSnapshotIds`,
+            ),
+          ],
+    );
+  return [
+    ...intervals.flatMap(({ contributions }, i) =>
+      contributions.flatMap((c, j) =>
+        unlisted(c.indexValues, ['intervals', i, 'contributions', j]),
+      ),
+    ),
+    ...subscriptions.flatMap((s, i) => unlisted(s.indexValues, ['subscriptions', i])),
+    ...(priceIndexSnapshotIds === undefined
+      ? gaps.flatMap(({ reason }, i) =>
+          reason === 'MISSING_INDEX_VALUE'
+            ? [violation('ETP-SEM-078', ['gaps', i], 'priceIndexSnapshotIds is absent')]
+            : [],
+        )
+      : []),
+  ];
+};

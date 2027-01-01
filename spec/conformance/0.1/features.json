@@ -206,9 +206,9 @@
       "id": "dynamic-price-indexes",
       "title": "Prices derived from a dynamic index or market price",
       "category": "monetary-semantics",
-      "specSections": ["1.2", "D"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [26]
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "effective-dates",

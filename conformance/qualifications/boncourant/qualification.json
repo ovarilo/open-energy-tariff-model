@@ -173,20 +173,20 @@
             "no formula, term or reference tariff",
             "the label is empty in every row read"
           ],
-          "feature": "version-change",
-          "mapping": "A nullable label; no formula, no term, no reference tariff",
+          "feature": "dynamic-price-indexes",
+          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold the formula, as a priceFormula, when the offer gives it",
           "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to another tariff.",
-              "issues": [26]
+              "detail": "No term counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/indexed-regulated-tariff"
             }
           ]
         },
@@ -356,20 +356,20 @@
             "no formula, term or reference tariff",
             "the label is empty in every row read"
           ],
-          "feature": "version-change",
-          "mapping": "A nullable label; no formula, no term, no reference tariff",
+          "feature": "dynamic-price-indexes",
+          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold the formula, as a priceFormula, when the offer gives it",
           "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to another tariff.",
-              "issues": [26]
+              "detail": "No term counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/indexed-regulated-tariff"
             }
           ]
         },
@@ -509,17 +509,21 @@
           "evidence": ["dataset-page"],
           "evidenceGaps": ["the index is not named"],
           "feature": "dynamic-price-indexes",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried: a flag without the index",
-          "outcome": "UNSUPPORTED",
+          "mapping": "priceFormula on the market index, when the offer names it. The flag alone gives no price",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No market index.",
-              "issues": [26]
+              "layer": "IMPORTER",
+              "detail": "The file has no market index.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/indexed-market-price"
+            }
+          ]
         },
         {
           "id": "tax-basis",
@@ -566,20 +570,20 @@
           "material": true,
           "evidence": ["dataset-page"],
           "evidenceGaps": ["no formula, term or reference tariff"],
-          "feature": "version-change",
-          "mapping": "A nullable label; no formula, no term, no reference tariff",
+          "feature": "dynamic-price-indexes",
+          "mapping": "A nullable label; no formula, no term, no reference tariff. A plan can hold the formula, as a priceFormula, when the offer gives it",
           "outcome": "PARTIAL",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No price relative to another tariff.",
-              "issues": [26]
+              "detail": "No term counted from the start of the contract.",
+              "issues": [21]
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/indexed-regulated-tariff"
             }
           ]
         },

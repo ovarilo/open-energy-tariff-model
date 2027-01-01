@@ -7,16 +7,21 @@ import type {
   PriceComponent,
 } from './tariff-plan.ts';
 
-/** Every price per kWh of an energy component, with its reference tokens within the component. */
+/**
+ * Every price per kWh an energy component states, with its reference tokens
+ * within the component; none when a formula gives it (§4.7.3).
+ */
 export const energyPrices = (
   component: Extract<PriceComponent, { dimension: EnergyDimension }>,
 ): { readonly price: PriceValue; readonly path: readonly (string | number)[] }[] =>
-  component.consumptionTiers === undefined
-    ? [{ price: component.price, path: ['price'] }]
-    : component.consumptionTiers.steps.map(({ price }, i) => ({
-        price,
-        path: ['consumptionTiers', 'steps', i, 'price'],
-      }));
+  component.priceFormula !== undefined
+    ? []
+    : component.consumptionTiers === undefined
+      ? [{ price: component.price, path: ['price'] }]
+      : component.consumptionTiers.steps.map(({ price }, i) => ({
+          price,
+          path: ['consumptionTiers', 'steps', i, 'price'],
+        }));
 
 /** The steps that break the order of ETP-SEM-041: increasing bounds, none on the last step only. */
 export function misplacedTiers({

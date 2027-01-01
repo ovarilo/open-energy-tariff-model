@@ -300,20 +300,20 @@
           "material": true,
           "evidence": ["online-grid", "verte-sheet", "eco-sheet"],
           "evidenceGaps": [],
-          "feature": "version-change",
-          "mapping": "The resulting prices can be written, one version per change of the regulated tariff. The formula, and so any price after the last published grid, is not carried",
-          "outcome": "PARTIAL",
+          "feature": "dynamic-price-indexes",
+          "mapping": "priceFormula: the regulated price as an index, factor 1, with the difference per kWh as the constant, one element for peak and one for off-peak hours",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No price relative to another tariff.",
-              "issues": [26]
+              "layer": "IMPORTER",
+              "detail": "No importer reads these documents.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/subscriptions-across-version-change"
+              "case": "resolution/indexed-regulated-tariff"
             }
           ]
         },

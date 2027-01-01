@@ -1,0 +1,43 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "day-ahead",
+    "currency": "EUR",
+    "unit": "MWH",
+    "priceBasis": "TAX_EXCLUDED"
+  },
+  "source": {
+    "id": "oetm-conformance",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic values"
+  },
+  "retrievedAt": "2026-01-01T12:00:00Z",
+  "observations": [
+    {
+      "start": "2026-10-24T22:00:00Z",
+      "end": "2026-10-25T00:30:00Z",
+      "status": "CONFIRMED",
+      "value": "10"
+    },
+    {
+      "start": "2026-10-25T00:30:00Z",
+      "end": "2026-10-25T01:00:00Z",
+      "status": "CONFIRMED",
+      "value": "20"
+    },
+    {
+      "start": "2026-10-25T01:00:00Z",
+      "end": "2026-10-25T01:30:00Z",
+      "status": "CONFIRMED",
+      "value": "30"
+    },
+    {
+      "start": "2026-10-25T01:30:00Z",
+      "end": "2026-10-25T23:00:00Z",
+      "status": "CONFIRMED",
+      "value": "40"
+    }
+  ],
+  "findings": []
+}

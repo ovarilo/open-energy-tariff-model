@@ -240,6 +240,8 @@ provider (Jour Tempo, RTE, static) ──> CalendarObservationSnapshot ──> c
 - Price index observations follow the same split (RFC §6.5,
   [ADR 0009](adr/0009-price-index-observations.md)): one immutable snapshot per retrieval, and
   `selectPriceObservations` retains one statement per instant, each with the snapshot it comes from.
+  A plan holds a formula on the index, never a value, and the schedule names the values it read
+  ([ADR 0010](adr/0010-price-formula-on-an-index.md)).
 - Calendar observations stay separate from tariff definitions: a new Tempo colour is an
   observation, not a new plan version.
 - Several providers can feed one cache: on a day both answer, the authoritative source wins and

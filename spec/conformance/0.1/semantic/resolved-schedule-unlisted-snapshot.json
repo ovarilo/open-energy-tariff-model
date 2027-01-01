@@ -1,0 +1,49 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-subscription",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "subscriptions": [
+    {
+      "versionId": "v",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": "12.50",
+      "period": "MONTH",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "indexValues": [
+        {
+          "indexId": "regulated-fee",
+          "value": "12.50",
+          "snapshotId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "versionId": "v",
+      "groupId": "fixed",
+      "elementId": "fixed",
+      "price": null,
+      "period": "MONTH",
+      "start": "2026-08-02T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "gaps": [
+    {
+      "reason": "NO_APPLICABLE_COMPONENT",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "detail": "No energy price."
+    }
+  ],
+  "priceIndexSnapshotIds": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+}

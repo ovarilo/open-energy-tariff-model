@@ -426,6 +426,9 @@
         "consumptionTiers": {
           "$ref": "#/$defs/consumptionTiers"
         },
+        "priceFormula": {
+          "$ref": "#/$defs/priceFormula"
+        },
         "powerUnit": {
           "$ref": "common.schema.json#/$defs/powerUnit"
         },
@@ -444,14 +447,32 @@
       "allOf": [
         {
           "if": {
-            "type": "object",
-            "properties": { "dimension": { "const": "ENERGY" }, "consumptionTiers": true },
-            "required": ["dimension", "consumptionTiers"]
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "dimension": { "const": "ENERGY" }, "consumptionTiers": true },
+                "required": ["dimension", "consumptionTiers"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "dimension": { "enum": ["ENERGY", "FEED_IN_ENERGY", "SUBSCRIPTION"] },
+                  "priceFormula": true
+                },
+                "required": ["dimension", "priceFormula"]
+              }
+            ]
           },
-          "then": { "properties": { "price": false } },
+          "then": {
+            "type": "object",
+            "properties": { "price": false },
+            "dependentSchemas": {
+              "priceFormula": { "properties": { "consumptionTiers": false } }
+            }
+          },
           "else": {
             "type": "object",
-            "properties": { "price": true, "consumptionTiers": false },
+            "properties": { "price": true, "consumptionTiers": false, "priceFormula": false },
             "required": ["price"]
           }
         },
@@ -533,6 +554,46 @@
         "required": ["selection"]
       },
       "then": { "properties": { "period": false, "counts": false } }
+    },
+    "priceFormula": {
+      "description": "A price that follows indexes published apart from the plan (Section 4.7.3): constant + the sum of factor x index, held between minimum and maximum. Amounts have the unit, currency and price basis of the component's price. The values of the indexes are observations, never part of a plan.",
+      "type": "object",
+      "properties": {
+        "constant": {
+          "description": "Amount added to the terms, \"0\" when the source adds none.",
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "terms": {
+          "description": "Each index once (ETP-SEM-075).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "indexId": {
+                "description": "The index.id of a price index snapshot.",
+                "$ref": "common.schema.json#/$defs/nonEmptyString"
+              },
+              "factor": {
+                "description": "Number without unit, applied to the value of the index in the unit of the price.",
+                "$ref": "common.schema.json#/$defs/nonZeroDecimal"
+              }
+            },
+            "required": ["indexId", "factor"],
+            "additionalProperties": false
+          }
+        },
+        "minimum": {
+          "description": "The price is never below.",
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "maximum": {
+          "description": "The price is never above; not below minimum (ETP-SEM-076).",
+          "$ref": "common.schema.json#/$defs/decimal"
+        }
+      },
+      "required": ["constant", "terms"],
+      "additionalProperties": false
     },
     "demandMeasurement": {
       "description": "How the billed peak power is measured (Section 4.7.1). What the source does not state is absent.",

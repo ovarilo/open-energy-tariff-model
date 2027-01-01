@@ -401,6 +401,16 @@
                 "$ref": "#/$defs/path"
               }
             },
+            "priceIndexSnapshots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/path"
+              }
+            },
+            "pricesUsedAt": {
+              "description": "The instant the index values are used at.",
+              "$ref": "#/$defs/instant"
+            },
             "period": {
               "$ref": "#/$defs/period"
             },
