@@ -366,6 +366,44 @@ describe('refreshPlanProjections with price indexes', () => {
     expect((await replay.refresh(undefined)).events).toEqual(first.events);
   });
 
+  test('never publishes an estimate, even when asked for the planning view', async () => {
+    const planning = {
+      ...subscription,
+      priceIndexView: { name: 'PLANNING' },
+    } as PlanProjectionSubscription;
+    const { refresh } = market({ subscriptions: [planning] });
+    const issued = '2026-05-31T06:00:00Z';
+    const morning: PriceSpec = ['00:00', '12:00', 'CONFIRMED', '80'];
+    for (const [retrievedAt, estimate] of [
+      ['2026-05-31T08:00:00Z', ['12:00', '24:00', 'FORECAST', '70', issued]],
+      ['2026-05-31T09:00:00Z', ['12:00', '24:00', 'PROVISIONAL', '75']],
+    ] as const) {
+      const { projection, events } = await refresh(priceSnapshot(retrievedAt, [morning, estimate]));
+      expect(projection).toMatchObject({ status: 'UNSUPPORTED', reason: 'CONVERSION' });
+      expect(projection).not.toHaveProperty('tariff');
+      expect(summary(events)).not.toContain('projection.updated');
+    }
+
+    const settled = await refresh(good);
+    expect(settled.projection).toMatchObject({
+      status: 'PUBLISHED',
+      schedule: { priceIndexView: { name: 'CONFIRMED_ONLY' } },
+    });
+  });
+
+  test('refuses a forecast retrieved with the same one issued at another time', async () => {
+    const { refresh, archive } = market();
+    const at = '2026-05-31T08:00:00Z';
+    await refresh(priceSnapshot(at, day('70', 'FORECAST', '2026-05-31T06:00:00Z')));
+    await refresh(good);
+    const late = await refresh(priceSnapshot(at, day('70', 'FORECAST', '2026-05-31T07:00:00Z')), {
+      now: good.retrievedAt,
+    });
+    expect(late.report.priceIndexFailures![0]!.detail).toContain('ETP-SEM-061');
+    expect(await archive.list('day-ahead')).toHaveLength(2);
+    expect(late.projection.status).toBe('UNCHANGED');
+  });
+
   test('a forecast cannot contradict another behind a published price', async () => {
     const { refresh, archive } = market();
     const issued = '2026-05-31T06:00:00Z';

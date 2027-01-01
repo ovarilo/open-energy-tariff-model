@@ -1,0 +1,89 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-energy-mix",
+  "provider": {
+    "id": "fr-conformance-energy",
+    "name": "Conformance Energy",
+    "legalName": "Conformance Energy SA",
+    "country": "FR",
+    "identifiers": [
+      {
+        "scheme": "FR-SIREN",
+        "value": "000000000"
+      }
+    ],
+    "energyMixes": [
+      {
+        "year": "2025",
+        "shares": {
+          "NUCLEAR": "70",
+          "GENERAL_FOSSIL": "10"
+        },
+        "co2GramsPerKwh": "14.99",
+        "uri": "https://example.org/mix"
+      }
+    ]
+  },
+  "name": "Conformance mix",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "energyMixes": [
+    {
+      "shares": {
+        "WIND": "60.5",
+        "GENERAL_GREEN": "39.5"
+      },
+      "uri": "https://example.org/plan"
+    }
+  ],
+  "applicability": {
+    "customerTypes": ["RESIDENTIAL"]
+  },
+  "versions": [
+    {
+      "id": "conf-oet-energy-mix@2026-09-01",
+      "effective": {
+        "from": "2026-09-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-energy-mix",
+    "licence": "CC0-1.0",
+    "notes": [
+      "Upstream marks these rates as not verified against an authoritative source.",
+      "The provider's details and energy mix come from the record fr-conformance-energy of the same catalogue, which states no licence; the licence here is that of the entry."
+    ]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2026-08-15",
+        "sourceUrl": "https://example.org/plan"
+      }
+    }
+  }
+}

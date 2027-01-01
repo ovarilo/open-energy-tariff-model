@@ -9,6 +9,7 @@ import {
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
 import type { ConversionFinding } from '../../domain/conversion-report.ts';
+import { firstEstimatedPrice } from '../../domain/estimated-price.ts';
 import type { ResolvedInterval, ResolvedSchedule } from '../../domain/schedule.ts';
 import { PRICE_SCOPE_PARTS } from '../../domain/pivot-common.ts';
 import type { DecimalString, LocalDate } from '../../domain/pivot-common.ts';
@@ -127,6 +128,19 @@ export function exportOcpiTariff221(
         detail:
           `ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH: the schedule of ${schedule.tariffId} prices ` +
           `${schedule.dimension}, energy injected into the grid; OCPI 2.2.1 prices consumed energy only`,
+      },
+    ]);
+  }
+  const estimated = firstEstimatedPrice(schedule);
+  if (estimated !== undefined) {
+    return refused([
+      {
+        code: 'ESTIMATED_PRICE',
+        category: 'UNSUPPORTED_FEATURE',
+        path: estimated.path,
+        detail:
+          `ETP-SEM-062 ESTIMATED_PRICE: the price from ${estimated.start} is ${estimated.status}, not confirmed; ` +
+          `an OCPI 2.2.1 tariff is billed as it is. Resolve the plan with the CONFIRMED_ONLY view`,
       },
     ]);
   }

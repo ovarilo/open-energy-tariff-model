@@ -11,7 +11,7 @@ statuses and how to register a source.
 
 | Component | Scope | Manifest | Cases passed |
 | --- | --- | --- | --- |
-| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 54/54 |
+| `exporter/ocpi-2.2.1` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/export/manifest.json` | 56/56 |
 | `exporter/ocpi-2.2.1-native` | export ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/native/manifest.json` | 21/21 |
 | `importer/bo4e` | import bo4e | `conformance/sources/bo4e/manifest.json` | 8/8 |
 | `importer/boncourant` | import boncourant | `conformance/sources/boncourant/manifest.json` | 7/7 |
@@ -20,9 +20,9 @@ statuses and how to register a source.
 | `importer/gladys-contracts-v2` | import gladys-contracts-v2 | `conformance/sources/gladys-contracts-v2/manifest.json` | 8/8 |
 | `importer/myelectricaldata` | import myelectricaldata | `conformance/sources/myelectricaldata/manifest.json` | 17/17 |
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
-| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 11/11 |
+| `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 14/14 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 405/405 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 436/436 |
 
 ## component-composition
 
@@ -105,7 +105,7 @@ statuses and how to register a source.
 | `conversion-report` | Conversion report | SPECIFIED | 12.1 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `currency` | Currency | SPECIFIED | 3.5 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `data-licence` | Data licence, including a source that states none | SPECIFIED | 3.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
-| `energy-mix` | Energy mix of an offer or a supplier | SPECIFIED | 4.8 |  | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `energy-mix` | Energy mix of an offer or a supplier | SPECIFIED | 4.8 |  | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `finding-categories` | Finding categories | SPECIFIED | 12.2 |  | SUPPORTED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `local-dates-and-times` | Local dates and times | SPECIFIED | 3.3 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `observation-status` | Status of a day observation | SPECIFIED | 6.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
@@ -127,7 +127,7 @@ statuses and how to register a source.
 | `calendar-value-conditions` | Conditions on a calendar value | SPECIFIED | 4.6, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `conflicting-observations` | Conflicting calendar observations | SPECIFIED | 6.3, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
-| `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
@@ -138,6 +138,7 @@ statuses and how to register a source.
 | `price-coverage` | Coverage of price observations by exact spans | SPECIFIED | 6.6 | #188 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-observation-revisions` | Corrected price observations and historical replay | SPECIFIED | 6.5, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-resampling` | Prices over other spans than those observed | SPECIFIED | 6.7 | #186 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `price-views` | Confirmed-only and planning prices | SPECIFIED | 6.5, 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `provisional-observation` | Provisional calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `public-holiday-conditions` | Conditions on public holidays | SPECIFIED | 4.1, 4.6, 6.4, 7.2 | #135 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED |
 | `resolved-schedule` | Resolved schedule | SPECIFIED | 7.5 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

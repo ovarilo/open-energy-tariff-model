@@ -6169,6 +6169,59 @@
       }
     },
     {
+      "id": "price-selection/refused-forecasts-issued-apart",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5", "13"],
+      "description": "Two forecasts retrieved at the same instant give the same price, issued half an hour apart: their age differs, and no hash decides which one holds.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-own-forecast.json",
+          "price-selection/snapshot-same-instant-forecast-issued-earlier.json"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-061"
+      }
+    },
+    {
+      "id": "price-selection/forecasts-issued-at-one-instant",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The same forecast twice, its issue written with two offsets: one instant, one statement.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-own-forecast.json",
+          "price-selection/snapshot-same-instant-forecast-issued-in-utc.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-forecasts-issued-at-one-instant.json"
+      }
+    },
+    {
+      "id": "price-selection/forecasts-issued-apart-behind-publication",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The two forecasts issued apart, for an hour that has a published price: they do not compete.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-own-forecast.json",
+          "price-selection/snapshot-same-instant-forecast-issued-earlier.json"
+        ]
+      },
+      "expect": {
+        "prices": "price-selection/prices-forecasts-issued-apart-behind-publication.json"
+      }
+    },
+    {
       "id": "price-selection/expired-snapshot",
       "kind": "price-selection",
       "category": "temporal-resolution",
@@ -7336,6 +7389,210 @@
       }
     },
     {
+      "id": "resolution/indexed-planning",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "Confirmed, provisional and forecast prices of one value: each keeps its status, so they are three intervals. The unknown hour and the hours nobody states are gaps in this view too.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-estimates.json"],
+        "pricesUsedAt": "2026-06-01T06:00:00Z",
+        "priceIndexView": {
+          "name": "PLANNING"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-planning.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-confirmed-only",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The same snapshot for a reader that bills: every estimate is a gap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-estimates.json"],
+        "pricesUsedAt": "2026-06-01T06:00:00Z",
+        "priceIndexView": {
+          "name": "CONFIRMED_ONLY"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-confirmed-only.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-planning-stale-forecast",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The forecasts were issued two hours before the plan is made, and one hour is the limit.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-estimates.json"],
+        "pricesUsedAt": "2026-06-01T06:00:00Z",
+        "priceIndexView": {
+          "name": "PLANNING",
+          "maxForecastAgeSeconds": 3600
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-planning-stale-forecast.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-planning-before-publication",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views", "price-observation-revisions"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "A price published later is given too, and the plan is replayed before its retrieval: the forecast remains, and the later snapshot is not listed.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-estimates-published.json",
+          "resolution/price-index-snapshot-market-estimates.json"
+        ],
+        "pricesUsedAt": "2026-06-01T06:00:00Z",
+        "priceIndexView": {
+          "name": "PLANNING"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-planning.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-planning-after-publication",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views", "price-observation-revisions"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The same plan once the price is published: it replaces the forecast, with no status.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-market-estimates-published.json",
+          "resolution/price-index-snapshot-market-estimates.json"
+        ],
+        "pricesUsedAt": "2026-06-01T11:00:00Z",
+        "priceIndexView": {
+          "name": "PLANNING"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-planning-after-publication.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-planning-subscription",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views", "resolved-subscriptions"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The regulated subscription from 2026-08-01 is a forecast, the prices per kWh are confirmed: the status is on the subscription.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-regulated.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-regulated-peak.json",
+          "resolution/price-index-snapshot-regulated-off-peak.json",
+          "resolution/price-index-snapshot-regulated-fee-forecast.json"
+        ],
+        "pricesUsedAt": "2026-07-21T00:00:00Z",
+        "priceIndexView": {
+          "name": "PLANNING"
+        },
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-planning-subscription.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-confirmed-only-subscription",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views", "resolved-subscriptions"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The same request without a view, hence confirmed only: the subscription is unknown from 2026-08-01.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-regulated.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-regulated-peak.json",
+          "resolution/price-index-snapshot-regulated-off-peak.json",
+          "resolution/price-index-snapshot-regulated-fee-forecast.json"
+        ],
+        "pricesUsedAt": "2026-07-21T00:00:00Z",
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-confirmed-only-subscription.json"
+      }
+    },
+    {
+      "id": "resolution/refused-planning-without-instant",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-views"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "The planning view judges the age of prices, and the request does not say when they are used.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market.json",
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-market-estimates.json"],
+        "priceIndexView": {
+          "name": "PLANNING"
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-079"
+      }
+    },
+    {
       "id": "price-selection/refused-simultaneous-expiry",
       "kind": "price-selection",
       "category": "temporal-resolution",
@@ -7351,6 +7608,439 @@
       "expect": {
         "refused": true,
         "rule": "ETP-SEM-061"
+      }
+    },
+    {
+      "id": "price-selection/planning-published-and-forecast",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "Today's publication and the next day's forecast: each keeps its status. The unknown price and the hour nobody states stay without one.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-next-day-forecast.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T14:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-planning-published-and-forecast.json",
+        "excluded": "price-selection/excluded-planning-published-and-forecast.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-published-and-forecast",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The same snapshots for a reader that bills: no forecast, and no other value in its place.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-next-day-forecast.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T14:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-published-and-forecast.json",
+        "excluded": "price-selection/excluded-confirmed-only-published-and-forecast.json"
+      }
+    },
+    {
+      "id": "price-selection/planning-stale-forecast",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The forecast was issued 5 h 15 min before the plan is made, and 5 h is the limit. Published prices have no age limit.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-next-day-forecast.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T14:00:00+01:00",
+          "maxForecastAgeSeconds": 18000
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-planning-stale-forecast.json",
+        "excluded": "price-selection/excluded-planning-stale-forecast.json"
+      }
+    },
+    {
+      "id": "price-selection/planning-expired-snapshot",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The snapshot of the forecast has expired when the plan is made.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-next-day-forecast.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-02T13:30:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-planning-expired-snapshot.json",
+        "excluded": "price-selection/excluded-planning-expired-snapshot.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-provisional-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "A provisional price replaces a confirmed one: the earlier value does not come back.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-provisional.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T18:30:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-provisional-correction.json",
+        "excluded": "price-selection/excluded-confirmed-only-provisional-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/planning-provisional-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The same provisional price is used for a plan, still marked as provisional.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-provisional.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T18:30:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-planning-provisional-correction.json",
+        "excluded": "price-selection/excluded-planning-provisional-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-forecast-superseded",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "Where the publication replaces the forecast its price is used; where the publication has no value, the forecast is not.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-own-forecast.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T14:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-forecast-superseded.json",
+        "excluded": "price-selection/excluded-confirmed-only-forecast-superseded.json"
+      }
+    },
+    {
+      "id": "schema/valid/resolved-schedule-forecast",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "An interval whose price derives from a forecast says so.",
+      "schema": "resolved-schedule",
+      "document": "schema/valid/resolved-schedule-forecast.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-price-status-confirmed",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "A confirmed price has no status, so that there is one way to write it.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-price-status-confirmed.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/0/priceStatus",
+            "keyword": "enum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-planning-without-instant",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "The planning view judges the age of prices, and nothing says when: the schedule cannot be replayed.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-planning-without-instant.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "",
+            "keyword": "required"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-confirmed-only-with-estimate",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "The confirmed-only view uses no forecast, so none of its prices is one.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-confirmed-only-with-estimate.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/1/priceStatus",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-confirmed-only-with-estimated-subscription",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "The same for a subscription.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-confirmed-only-with-estimated-subscription.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/subscriptions/1/priceStatus",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/resolved-schedule-estimate-without-view",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["price-views"],
+      "specSections": ["7.5"],
+      "description": "An estimated price without the view, the instant and the snapshots it comes from.",
+      "schema": "resolved-schedule",
+      "document": "schema/invalid/resolved-schedule-estimate-without-view.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/intervals/1/priceStatus",
+            "keyword": "false schema"
+          },
+          {
+            "instancePath": "",
+            "keyword": "if"
+          }
+        ]
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-expired",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "A confirmed price of an expired snapshot is not used for an hour to come: its status does not make it fresh.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-expiring.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T15:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-expired.json",
+        "excluded": "price-selection/excluded-confirmed-only-expired.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-expired-past-hour",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views"],
+      "specSections": ["6.5"],
+      "description": "The same price once its hour has ended: what was confirmed then remains.",
+      "input": {
+        "snapshots": [
+          "schema/valid/price-index-snapshot-day-ahead.json",
+          "price-selection/snapshot-expiring.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-02T02:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-expired-past-hour.json",
+        "excluded": "price-selection/excluded-confirmed-only-expired-past-hour.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-before-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The correction was retrieved after the instant the prices are used at: the price it corrects is used, and the correction is not.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T14:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-before-correction.json",
+        "excluded": "price-selection/excluded-confirmed-only-before-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-at-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The same view at the instant the correction is retrieved: the corrected price.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T15:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-at-correction.json",
+        "excluded": "price-selection/excluded-confirmed-only-at-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/planning-before-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The correction was retrieved after the instant the prices are used at: the price it corrects is used, and the correction is not.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T14:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-planning-before-correction.json",
+        "excluded": "price-selection/excluded-planning-before-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/planning-at-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "The same view at the instant the correction is retrieved: the corrected price.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-corrected.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "view": {
+          "name": "PLANNING",
+          "at": "2026-03-01T15:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-planning-at-correction.json",
+        "excluded": "price-selection/excluded-planning-at-correction.json"
+      }
+    },
+    {
+      "id": "price-selection/confirmed-only-before-provisional-correction",
+      "kind": "price-selection",
+      "category": "temporal-resolution",
+      "features": ["price-index-snapshot", "price-views", "price-observation-revisions"],
+      "specSections": ["6.5"],
+      "description": "A provisional correction retrieved later does not take the confirmed price away from a replay before it.",
+      "input": {
+        "snapshots": [
+          "price-selection/snapshot-provisional.json",
+          "schema/valid/price-index-snapshot-day-ahead.json"
+        ],
+        "view": {
+          "name": "CONFIRMED_ONLY",
+          "at": "2026-03-01T14:00:00+01:00"
+        }
+      },
+      "expect": {
+        "prices": "price-selection/prices-confirmed-only-before-provisional-correction.json",
+        "excluded": "price-selection/excluded-confirmed-only-before-provisional-correction.json"
       }
     }
   ]

@@ -60,5 +60,8 @@
   "versionIds": ["indexed-feed-in@2026-01-01"],
   "subscriptions": [],
   "priceIndexSnapshotIds": ["9db5453b23d0b238c11caf931f25b7f2c1ee001147038fae21d7aa4376f2e9cd"],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": []
 }

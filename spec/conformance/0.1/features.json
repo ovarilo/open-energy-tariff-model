@@ -404,6 +404,14 @@
       "issues": [133]
     },
     {
+      "id": "price-views",
+      "title": "Confirmed-only and planning prices",
+      "category": "temporal-resolution",
+      "specSections": ["6.5", "7.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "provisional-observation",
       "title": "Provisional calendar observations",
       "category": "temporal-resolution",

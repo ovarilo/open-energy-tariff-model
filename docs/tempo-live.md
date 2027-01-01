@@ -351,7 +351,8 @@ No provider ships with the package yet: `PriceIndexProvider` is the port to impl
   | `WITHDRAWN`        | a `CONFIRMED` or `PROVISIONAL` price becomes `UNKNOWN`, or only a forecast is left       |
   | `ESTIMATE_CHANGED` | no `CONFIRMED` price before nor after, such as a forecast that replaces another forecast |
 
-- **Tariffs.** Only confirmed prices that have not expired at `now` are published. Otherwise the projection
+- **Tariffs.** Only confirmed prices that have not expired at `now` are published: the view is always
+  `CONFIRMED_ONLY` (RFC §6.5.5). Otherwise the projection
   is `UNSUPPORTED` with reason `CONVERSION` and its recorded revision stays current. `last_updated` is the
   latest date of the prices really used and of the calendar days. The date of a price is the `publishedAt`,
   else the `retrievedAt`, of the first of the consecutive retrievals that gave it: a price only stated

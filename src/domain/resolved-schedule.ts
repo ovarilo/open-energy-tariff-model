@@ -6,6 +6,7 @@ import type {
   PriceValue,
   SpecVersion,
 } from './pivot-common.ts';
+import type { PriceViewChoice } from './price-index.ts';
 import type {
   ConditionalCredit,
   PowerUnit,
@@ -35,6 +36,10 @@ export const GAP_REASONS = [
   'MISSING_INDEX_VALUE',
 ] as const;
 export type GapReason = (typeof GAP_REASONS)[number];
+
+/** Statuses that keep the price of an interval from being confirmed, the least certain last. */
+export const ESTIMATED_PRICE_STATUSES = ['PROVISIONAL', 'FORECAST'] as const;
+export type EstimatedPriceStatus = (typeof ESTIMATED_PRICE_STATUSES)[number];
 
 export interface ResolvedScheduleDocument {
   readonly specVersion: SpecVersion;
@@ -78,6 +83,11 @@ export interface ResolvedScheduleDocument {
    * caller gave none.
    */
   readonly pricesUsedAt?: string;
+  /**
+   * The view the index prices were taken through (§6.5.5). Absent exactly when
+   * `priceIndexSnapshotIds` is.
+   */
+  readonly priceIndexView?: PriceViewChoice;
   /** Unresolved spans, half-open, ordered by start. */
   readonly gaps: readonly ScheduleGap[];
 }
@@ -93,6 +103,12 @@ export interface ScheduleInterval {
   readonly end: string;
   /** Price per kWh of the schedule's dimension, summed over the component groups. */
   readonly pricePerKwh: DecimalString;
+  /**
+   * Least certain status of the index prices `pricePerKwh` is derived from;
+   * absent when none is an estimate. Such an interval is for planning only
+   * (ETP-SEM-062).
+   */
+  readonly priceStatus?: EstimatedPriceStatus;
   readonly versionId: string;
   /** One entry per matching element, groups in document order. */
   readonly contributions: readonly IntervalContribution[];
@@ -140,6 +156,8 @@ export interface ScheduleSubscription {
   readonly price: PriceValue;
   /** As for an {@link IntervalContribution}. */
   readonly indexValues?: readonly ScheduleIndexValue[];
+  /** As for a {@link ScheduleInterval}: an estimated charge is for planning only (ETP-SEM-062). */
+  readonly priceStatus?: EstimatedPriceStatus;
   /** VAT rate the element states for this price, if any. */
   readonly vatRatePercent?: DecimalString;
   readonly period: SubscriptionPeriod;

@@ -5,6 +5,7 @@ import type {
   ScheduleSubscription,
 } from './resolved-schedule.ts';
 import type { PriceBasis, PriceScopePart } from './pivot-common.ts';
+import type { PriceViewChoice } from './price-index.ts';
 
 /**
  * Energy prices and subscription charges of a tariff resolved over a bounded period: the output of
@@ -47,6 +48,8 @@ export interface ResolvedSchedule {
   readonly priceIndexSnapshotIds?: readonly string[];
   /** The instant the index values were used at, when the caller gave it. */
   readonly pricesUsedAt?: string;
+  /** The view the index prices were taken through (§6.5.5). */
+  readonly priceIndexView?: PriceViewChoice;
 }
 
 /** A priced interval: summed `pricePerKwh` plus the `contributions` that add up to it. */

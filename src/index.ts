@@ -159,7 +159,9 @@ export {
   type CalendarObservationSnapshotDocument,
 } from './domain/calendar-observation-snapshot.ts';
 export {
+  ESTIMATED_PRICE_STATUSES,
   GAP_REASONS,
+  type EstimatedPriceStatus,
   type GapReason,
   type IntervalContribution,
   type ResolvedScheduleDocument,
@@ -187,6 +189,7 @@ export {
   PRICE_INDEX_UNITS,
   PRICE_OBSERVATION_STATUSES,
   PRICE_SOURCE_AUTHORITIES,
+  PRICE_VIEW_EXCLUSION_REASONS,
   type PriceIndex,
   type PriceIndexFinding,
   type PriceIndexFindingCode,
@@ -198,8 +201,18 @@ export {
   type PriceIndexUnit,
   type PriceObservationStatus,
   type PriceSourceAuthority,
+  type PriceViewChoice,
+  type PriceViewExclusionReason,
   type SelectedPrice,
 } from './domain/price-index.ts';
+export {
+  priceView,
+  viewPriceObservations,
+  type ExcludedPrice,
+  type PriceView,
+  type PriceViewOptions,
+  type PriceViewResult,
+} from './resolution/price-view.ts';
 export {
   selectPriceObservations,
   type PriceSelection,

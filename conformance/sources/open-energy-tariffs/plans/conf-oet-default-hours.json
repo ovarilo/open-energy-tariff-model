@@ -1,0 +1,96 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-default-hours",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance default hours",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-oet-default-hours@2026-09-01",
+      "effective": {
+        "from": "2026-09-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-offpeak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18"
+                }
+              ]
+            },
+            {
+              "id": "import-peak",
+              "conditions": {
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-default-hours",
+    "licence": "CC0-1.0",
+    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2026-08-15"
+      },
+      "importBands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "role": "peak",
+          "rate": 0.25
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "role": "offpeak",
+          "rate": 0.18
+        }
+      ],
+      "defaultImportSchedule": [
+        {
+          "days": "all",
+          "from": "22:00",
+          "to": "06:00",
+          "band": "offpeak"
+        },
+        {
+          "days": "all",
+          "from": "06:00",
+          "to": "22:00",
+          "band": "peak"
+        }
+      ]
+    }
+  }
+}

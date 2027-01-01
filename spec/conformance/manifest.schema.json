@@ -411,6 +411,35 @@
               "description": "The instant the index values are used at.",
               "$ref": "#/$defs/instant"
             },
+            "priceIndexView": {
+              "description": "The view the index values are taken through; absent: confirmed only.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "CONFIRMED_ONLY"
+                    }
+                  },
+                  "required": ["name"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "PLANNING"
+                    },
+                    "maxForecastAgeSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["name"],
+                  "additionalProperties": false
+                }
+              ]
+            },
             "period": {
               "$ref": "#/$defs/period"
             },
@@ -490,12 +519,56 @@
               }
             },
             "asOf": {
-              "description": "Replay instant: snapshots retrieved later are not read.",
+              "description": "Replay instant: snapshots retrieved later are not read. Never with a view, whose `at` is that instant.",
               "type": "string",
               "format": "date-time"
+            },
+            "view": {
+              "description": "View of the retained prices to take; absent: all of them.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "CONFIRMED_ONLY"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": ["name", "at"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "PLANNING"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "maxForecastAgeSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["name", "at"],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
-          "required": ["snapshots"]
+          "required": ["snapshots"],
+          "not": {
+            "properties": {
+              "asOf": true,
+              "view": true
+            },
+            "required": ["asOf", "view"]
+          }
         },
         "expect": {
           "oneOf": [
@@ -503,7 +576,11 @@
               "type": "object",
               "properties": {
                 "prices": {
-                  "description": "Path of the array of prices retained, in time order.",
+                  "description": "Path of the array of prices retained, or used by the view, in time order.",
+                  "$ref": "#/$defs/path"
+                },
+                "excluded": {
+                  "description": "Path of the array of intervals the view excludes, in time order.",
                   "$ref": "#/$defs/path"
                 }
               },

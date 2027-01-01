@@ -34,7 +34,7 @@ export interface PlanProjectionSubscription
     RefreshSubscription,
     Omit<
       PlanResolutionRequest,
-      'observations' | 'period' | 'priceIndexSnapshots' | 'pricesUsedAt'
+      'observations' | 'period' | 'priceIndexSnapshots' | 'pricesUsedAt' | 'priceIndexView'
     > {
   readonly exporter: PlanExporter;
 }
@@ -104,6 +104,8 @@ const project: RefreshProjectionsInput<PlanProjectionSubscription>['project'] = 
     resolvePlan({
       ...request,
       observations,
+      // A published tariff is billed as it is, whatever an untyped caller asks for.
+      priceIndexView: { name: 'CONFIRMED_ONLY' },
       ...(pricesUsedAt === undefined ? {} : { priceIndexSnapshots, pricesUsedAt }),
     }),
   );

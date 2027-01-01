@@ -102,6 +102,36 @@
       "description": "The instant the index values were used at, which judged their freshness (RFC Section 4.7.3). Absent when no plan follows an index, or when it was not given.",
       "$ref": "common.schema.json#/$defs/instant"
     },
+    "priceIndexView": {
+      "description": "The view the index values were taken through (RFC Section 6.5.5). Absent exactly when priceIndexSnapshotIds is.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "const": "CONFIRMED_ONLY"
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "const": "PLANNING"
+            },
+            "maxForecastAgeSeconds": {
+              "description": "Age beyond which a forecast was not used; absent when there was no limit.",
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        }
+      ]
+    },
     "gaps": {
       "description": "Spans that could not be resolved, half-open, ordered by start. Together with the intervals they never overlap, lie within the period (ETP-SEM-024) and cover it (ETP-SEM-025).",
       "type": "array",
@@ -122,6 +152,54 @@
     "subscriptions",
     "gaps"
   ],
+  "dependentRequired": {
+    "priceIndexSnapshotIds": ["priceIndexView"],
+    "priceIndexView": ["priceIndexSnapshotIds"]
+  },
+  "if": {
+    "properties": {
+      "priceIndexView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "const": "PLANNING"
+          }
+        },
+        "required": ["name"]
+      }
+    },
+    "required": ["priceIndexView"]
+  },
+  "then": {
+    "$comment": "The planning view is taken at an instant (ETP-SEM-079).",
+    "properties": {
+      "pricesUsedAt": true
+    },
+    "required": ["pricesUsedAt"]
+  },
+  "else": {
+    "$comment": "Only the planning view gives estimated prices (RFC Section 7.5).",
+    "properties": {
+      "intervals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "priceStatus": false
+          }
+        }
+      },
+      "subscriptions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "priceStatus": false
+          }
+        }
+      }
+    }
+  },
   "additionalProperties": false,
   "$defs": {
     "priceIndexSnapshotId": {
@@ -150,6 +228,9 @@
         "pricePerKwh": {
           "description": "Energy price per kWh, summed over the component groups.",
           "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "priceStatus": {
+          "$ref": "#/$defs/priceStatus"
         },
         "versionId": {
           "$ref": "common.schema.json#/$defs/nonEmptyString"
@@ -274,6 +355,9 @@
         },
         "indexValues": {
           "$ref": "#/$defs/indexValues"
+        },
+        "priceStatus": {
+          "$ref": "#/$defs/priceStatus"
         },
         "vatRatePercent": {
           "$ref": "common.schema.json#/$defs/vatRatePercent"
@@ -410,6 +494,10 @@
       },
       "required": ["reason", "start", "end", "detail"],
       "additionalProperties": false
+    },
+    "priceStatus": {
+      "description": "Least certain status of the index prices the price is derived from; absent when none is an estimate. A consumer that bills or publishes prices refuses it (ETP-SEM-062).",
+      "enum": ["PROVISIONAL", "FORECAST"]
     }
   }
 }

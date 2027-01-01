@@ -7,7 +7,7 @@
 // "other". Only the importer's outcome is checked: every entry gives a valid
 // report, every plan is schema- and semantically valid, and every refusal is
 // one the mapping documents (docs/sources/open-energy-tariffs.md).
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
 import {
@@ -58,6 +58,21 @@ function entries(directory: string): string[] {
     .map((name) => join(directory, name));
 }
 
+/** A basis for the entries that state none: one that contradicts an entry is refused. */
+function statedBasis(entry: unknown): { priceBasis?: 'TAX_INCLUDED' } {
+  const { taxBasis } = (entry as { meta: { taxBasis?: string } }).meta;
+  return taxBasis === undefined ? { priceBasis: 'TAX_INCLUDED' } : {};
+}
+
+/** The record an entry names, or nothing when it names none. */
+function providerRecord(entry: unknown): { providerRecord?: unknown } {
+  const id = (entry as { meta: { providerId?: string } }).meta.providerId;
+  if (id === undefined) return {};
+  const file = join(checkout!, 'providers', id.slice(0, 2).toUpperCase(), `${id.slice(3)}.json`);
+  expect(existsSync(file), file).toBe(true);
+  return { providerRecord: JSON.parse(readFileSync(file, 'utf8')) };
+}
+
 describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
   // The body of a skipped describe still runs while tests are collected.
   const files = checkout === undefined ? [] : entries(join(checkout, 'tariffs'));
@@ -68,9 +83,13 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     const codes: Record<string, number> = {};
     const refusals: Record<string, number> = {};
     const lint: Record<string, number> = {};
+    const mixes = { plan: 0, provider: 0 };
     for (const file of files) {
       const entry: unknown = JSON.parse(readFileSync(file, 'utf8'));
-      const result = importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_INCLUDED' });
+      const result = importOpenEnergyTariffsEntry(entry, {
+        ...statedBasis(entry),
+        ...providerRecord(entry),
+      });
       const report = toConversionReport(result, openEnergyTariffsReportSource(entry));
       schemaValid('conversion-report', report);
       statuses[result.status] = (statuses[result.status] ?? 0) + 1;
@@ -88,19 +107,23 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       }
       schemaValid('tariff-plan', result.data);
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
+      if (result.data.energyMixes !== undefined) mixes.plan += 1;
+      if (result.data.provider?.energyMixes !== undefined) mixes.provider += 1;
       for (const code of new Set(lintTariffPlan(result.data).map((f) => f.code))) {
         lint[code] = (lint[code] ?? 0) + 1;
       }
     }
-    console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint }));
-    // Measured at the pinned revision 3d2dafd202e3285ffa4f2dc8ffda46b38aa9d84d
+    console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint, mixes }));
+    // Measured at the pinned revision 3db020c89f6c8fd72bd7b87846823349bdcd547e
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
-    expect({ entries: files.length, statuses, refusals, lint }).toEqual({
-      entries: 11_407,
-      statuses: { LOSSLESS: 5_817, PARTIAL: 5_555, UNSUPPORTED: 35 },
+    expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
+      entries: 18_395,
+      statuses: { LOSSLESS: 6_983, PARTIAL: 11_377, UNSUPPORTED: 35 },
       refusals: { TIME_ZONE_NOT_STATED: 35 },
       // Plans per linter rule (docs/lint.md).
-      lint: { NEAR_ZERO_PRICE: 76, UNPRICED_TIME: 3 },
+      lint: {},
+      // Plans that carry their own mix, or that of their supplier.
+      mixes: { plan: 20, provider: 22 },
     });
   }, 120_000);
 
@@ -108,7 +131,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     const results = files
       .map((file) => JSON.parse(readFileSync(file, 'utf8')) as { tariff: { kind: string } })
       .filter((entry) => entry.tariff.kind === 'daytype')
-      .map((entry) => importOpenEnergyTariffsEntry(entry, { priceBasis: 'TAX_INCLUDED' }));
+      .map((entry) => importOpenEnergyTariffsEntry(entry, statedBasis(entry)));
     expect(results.map((r) => r.data?.id).sort()).toEqual(Object.keys(TEMPO_SUPPLY).sort());
     for (const { status, data } of results) {
       const plan = data!;

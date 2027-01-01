@@ -72,12 +72,15 @@
     "4168eb37878b7fbcf5da328b46c712207c4c9b2d737c291205b55397ed8dce36",
     "57c7448702a1be879dd9424c83aac390dabdf5d04948bbafdc655918990aa9a5"
   ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": [
     {
       "reason": "MISSING_INDEX_VALUE",
       "start": "2026-06-01T12:00:00+02:00[Europe/Paris]",
       "end": "2026-06-02T00:00:00+02:00[Europe/Paris]",
-      "detail": "Tariff day 2026-06-01: element energy of indexed-market@2026-01-01 follows index day-ahead, which has no CONFIRMED value to use."
+      "detail": "Tariff day 2026-06-01: element energy of indexed-market@2026-01-01 follows index day-ahead, which has no value to use."
     }
   ]
 }

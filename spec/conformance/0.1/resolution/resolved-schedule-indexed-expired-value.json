@@ -182,12 +182,15 @@
   "subscriptions": [],
   "priceIndexSnapshotIds": ["2e66f7fc7b4d77767aff9a05c1a3335ee4788f7d605d7961ba15bbc6b292067b"],
   "pricesUsedAt": "2026-06-01T11:00:00Z",
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
   "gaps": [
     {
       "reason": "MISSING_INDEX_VALUE",
       "start": "2026-06-01T13:00:00+02:00[Europe/Paris]",
       "end": "2026-06-02T00:00:00+02:00[Europe/Paris]",
-      "detail": "Tariff day 2026-06-01: element energy of indexed-market@2026-01-01 follows index day-ahead, which has no CONFIRMED value to use."
+      "detail": "Tariff day 2026-06-01: element energy of indexed-market@2026-01-01 follows index day-ahead, which has no value to use."
     }
   ]
 }

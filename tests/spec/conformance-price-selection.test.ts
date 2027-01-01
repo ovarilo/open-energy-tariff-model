@@ -9,7 +9,9 @@ import { conformanceDir, jsonFilesIn, readJson } from '../support/fixtures.ts';
 
 type PriceSelectionCase = ManifestCase & {
   readonly input: { readonly snapshots: readonly string[] };
-  readonly expect: { readonly prices: string } | { readonly rule: string };
+  readonly expect:
+    | { readonly prices: string; readonly excluded?: string }
+    | { readonly rule: string };
 };
 
 const manifest = readJson(join(conformanceDir, 'manifest.json')) as {
@@ -21,7 +23,7 @@ describe('pivot v0.1 price selection conformance manifest', () => {
   test('references every price selection file', () => {
     const referenced = cases.flatMap((c) => [
       ...c.input.snapshots,
-      ...('prices' in c.expect ? [c.expect.prices] : []),
+      ...('prices' in c.expect ? [c.expect.prices, c.expect.excluded ?? []].flat() : []),
     ]);
     const onDisk = jsonFilesIn(join(conformanceDir, 'price-selection')).map((path) =>
       relative(conformanceDir, path),

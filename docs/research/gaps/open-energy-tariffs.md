@@ -103,19 +103,22 @@ entries carry a `validFrom` later than their `updated` date (CH rates from
 2027-01-01): the file holds only those rates, so resolving an earlier date
 finds no version. The importer maps one entry to one version
 (`<meta.id>@<validFrom>`): a new `validFrom` is a new version id, an in-place
-correction keeps the id and changes the content hash (RFC §8.2). `history[]` is
-refused as `UNKNOWN_MEMBER`; the experimental fixture
+correction keeps the id and changes the content hash (RFC §8.2). `history[]` was
+refused as `UNKNOWN_MEMBER`. Since 2026-12-30 the schema accepts it, and the importer reports it
+without carrying it; the experimental fixture
 `fixtures/sources/open-energy-tariffs/gaps/history-snapshots.experimental.json`
 shows its shape.
 
 **French off-peak windows (GAP-012).** The CRE importer upstream writes the
 national default 22:00–06:00 because the real windows are per delivery point.
 The entry does not mark them as a default, so the importer maps fixed windows,
-where the Gladys import of the same offer uses `contractTimeBand`.
+where the Gladys import of the same offer uses `contractTimeBand`. Since 2026-12-30 an entry
+can say so with `scheduleIsDefault`, and the importer then uses `contractTimeBand` too.
 
 ## Source data and licences
 
-**Tax basis (GAP-001).** No member says whether rates include taxes; the
+**Tax basis (GAP-001).** Closed upstream on 2027-01-01 by `meta.taxBasis`, which the importer reads.
+Before it, no member says whether rates include taxes; the
 caller supplies `priceBasis`, otherwise the import is `UNSUPPORTED`. The
 caller's basis sets every price, so an imported plan is `PARTIAL` at best
 (RFC §12.3): no entry of the catalogue can be `LOSSLESS`.

@@ -46,8 +46,16 @@
   An option that contradicts them, prices with different rates and a rate OCPI cannot hold exactly
   are refused
   ([#84](https://github.com/ovarilo/open-energy-tariff-model/issues/84)).
+- Read the tax basis that an open-energy-tariffs entry now states. The `priceBasis` option is only
+  needed for the entries that state none, and one that contradicts the entry is refused,
+  `PRICE_BASIS_CONFLICT`, as ADR 0004 says
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ### Added
+
+- Import the energy mixes of open-energy-tariffs: that of a plan, and that of everything its supplier
+  sells from the provider record given as `providerRecord`, with the company behind the brand
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#energy-mix)).
 
 - Record the prices of an index, such as a day-ahead market price or a regulated tariff, in a new
   document, `price-index-snapshot`: the index with its zone, currency, unit and tax basis, the source,
@@ -71,7 +79,7 @@
   [#186](https://github.com/ovarilo/open-energy-tariff-model/issues/186)).
 - State a price that follows an index: `priceFormula` replaces `price` in an energy or subscription
   component with a constant, factors on one or more indexes, and an optional minimum and maximum.
-  `resolvePlan` takes the `priceIndexSnapshots`, prices only confirmed values, and names in
+  `resolvePlan` takes the `priceIndexSnapshots` and names in
   `indexValues` each value and the snapshot it comes from. `priceIndexSnapshotIds` lists every snapshot
   read, so that the schedule can be computed again, gaps and withdrawn prices included.
   A value that expires is used only at a stated instant, `pricesUsedAt`, and gives no price once stale. A
@@ -96,6 +104,14 @@
   generated again. A refresh needs a calendar, in its `calendar` member, only for plans that read one
   ([docs/tempo-live.md](docs/tempo-live.md#refresh-on-price-indexes))
   ([#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
+- Keep forecasts apart from confirmed prices: `viewPriceObservations` takes the prices known at an
+  instant either confirmed only, or for planning, where forecasts stay marked and stale ones are left
+  out. `priceView` does it for prices already selected, and refuses one retrieved later (RFC §6.5.5,
+  [#184](https://github.com/ovarilo/open-energy-tariff-model/issues/184)). `resolvePlan` takes the
+  `priceIndexView`, confirmed only by default, and the schedule names it. A view of any other name is refused. An interval or a
+  subscription has a `priceStatus` when its price is an estimate, and the OCPI export refuses such a
+  schedule (ETP-SEM-062). Two forecasts retrieved together and issued at different instants are refused
+  (ETP-SEM-061).
 - Add the prices of a supplier, a network operator and the state: a contract names the
   `complementaryPlanIds` of its delivery point, and `resolvePlan` takes them as `complementaryPlans`.
   Each plan keeps its own versions; a date one of them does not cover is a gap, never a smaller price.
@@ -245,6 +261,15 @@
 - Import the `daytype` entries of open-energy-tariffs, such as the French Tempo tariffs: their day
   calendar becomes a calendar reference, Tempo being read as `FR_TEMPO` so that existing colour
   observations resolve it ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#day-calendars)).
+
+### Fixed
+
+- Import open-energy-tariffs entries again: the catalogue gained `providerId`, `customerType`,
+  `taxBasis`, `energyMixes`, `sourceSha256`, `scheduleIsDefault` and `history`, and every entry with
+  one of them was refused, 18,336 of 18,395 on 2027-01-01. Hours that an entry
+  marks as a default become contract bands, which need the customer's own off-peak hours. Earlier
+  prices, which the importer does not map yet, make the import `PARTIAL`
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md)).
 
 ## [0.1.0-alpha.2] - 2026-12-21
 
