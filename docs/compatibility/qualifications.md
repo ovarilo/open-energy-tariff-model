@@ -406,6 +406,7 @@ Blockers:
 - semantics: off-peak-hours is PARTIAL
 - semantics: price-term is UNSUPPORTED
 - semantics: tax-pass-through is PARTIAL
+- semantics: customer-surcharges is PARTIAL
 - evidence: energy-price: read as extracted text, so the layout of the price table is not checked
 - evidence: peak-off-peak-prices: read as extracted text, so the layout of the price table is not checked
 - evidence: subscription: read as extracted text, so the layout of the price table is not checked
@@ -425,7 +426,7 @@ Blockers:
 | `tax-basis`: Grid amounts include tax | yes | incomplete (fixed-grid) | priceBasis TAX_INCLUDED | LOSSLESS | - | - | No importer reads these documents. | - | `resolution/base` |
 | `price-term`: Energy price excluding tax fixed for three years; the grid is for new subscriptions | yes | complete (fixed-grid) | Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried (`contract-segments`) | UNSUPPORTED | No date relative to the contract. (#21) | - | - | - | - |
 | `tax-pass-through`: The price excluding tax is guaranteed; a tax change reaches the customer at once | yes | complete (fixed-grid) | vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays (`tax-rates`) | PARTIAL | A plan states no rule for a future change: each new rate or amount is a new version. (#21); A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried. (#84) | - | - | - | `resolution/composed-fr-supply-network-levies` |
-| `customer-surcharges`: Annual surcharge for customers who produce and inject, and for some without a communicating meter | yes | complete (fixed-grid) | One plan per case: the plan with the charge requires the criterion in applicability, the plan without it excludes it (`applicability`) | LOSSLESS | - | - | - | - | `resolution/applicability-customer-surcharge` |
+| `customer-surcharges`: Yearly surcharges for customers who inject electricity, and for a meter that does not communicate, higher when its last reading is older than 12 months | yes | complete (fixed-grid) | One plan per case: applicability requires or excludes GRID_INJECTION and COMMUNICATING_METER; the age of the reading, and a meter that cannot be replaced for a technical reason, are OTHER criteria (`applicability`) | PARTIAL | The age of the last meter reading, and the reason why the meter was not replaced, are text only. (#138) | - | - | - | `resolution/applicability-customer-surcharge` |
 
 ## French solar feed-in contract S21 (EDF OA)
 
