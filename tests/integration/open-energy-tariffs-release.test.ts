@@ -98,7 +98,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint }).toEqual({
       entries: 11_407,
-      statuses: { LOSSLESS: 1_343, PARTIAL: 10_027, UNSUPPORTED: 37 },
+      statuses: { LOSSLESS: 5_817, PARTIAL: 5_553, UNSUPPORTED: 37 },
       refusals: { TIME_ZONE_NOT_STATED: 35, SEASONAL_RATES: 2 },
       // Plans per linter rule (docs/lint.md).
       lint: { NEAR_ZERO_PRICE: 76, UNPRICED_TIME: 3 },

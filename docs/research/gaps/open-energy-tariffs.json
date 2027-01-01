@@ -42,7 +42,7 @@
     "evidence": "https://github.com/botts7/open-energy-tariffs/blob/2c18d5bfc0e0cfdf7d0882b05e1f07e1265c42b7/schema/v1/tariff.schema.json#L92-L95; 9,300 entries carry tariff.export.",
     "minimalExample": "fixtures/sources/open-energy-tariffs/synthetic/au-cdr-business-tou.synthetic.json (\"export\": { \"flatRate\": 0.05 })",
     "expectedSemantics": "A price per kWh injected into the grid, paid to the customer.",
-    "currentOetm": "OETM 0.1 prices consumed energy only; FEED_IN_ENERGY is registered for later versions (Annex C). The importer drops tariff.export with an unmapped feature NON_ENERGY_DIMENSION (UNSUPPORTED_FEATURE): PARTIAL, import prices unchanged.",
+    "currentOetm": "Closed in 0.1.0-alpha.3 (#137): tariff.export gives FEED_IN_ENERGY prices with the sign changed (§4.7, §9.4).",
     "proposedSpecChange": "Specify the registered FEED_IN_ENERGY dimension.",
     "impact": "None on gladys or ocpi, nor on EV-charging consumers, which only price consumption.",
     "severity": "minor"

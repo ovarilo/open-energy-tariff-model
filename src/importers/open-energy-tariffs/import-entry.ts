@@ -29,6 +29,7 @@ import {
   type CalendarReference,
   type ComponentGroup,
   type DayOfWeek,
+  type EnergyDimension,
   type TariffElement,
   type TariffPlan,
 } from '../../domain/tariff-plan.ts';
@@ -185,7 +186,7 @@ function fail(
  * consumption tiers), yields an `UNSUPPORTED` result. A plan is at best
  * `PARTIAL`: the tax basis comes from the caller, an assumption that sets
  * every price (§12.3). Features dropped without changing an import price
- * (export, controlled load, demand) are reported as unmapped. Every warning is
+ * (controlled load, demand, an export structure it cannot map) are reported as unmapped. Every warning is
  * classified.
  */
 export function importOpenEnergyTariffsEntry(
@@ -329,7 +330,7 @@ function importOrFail(
     });
   }
 
-  const { group: energy, calendar } = energyGroup(kind, tariff.import, calendars, warnings);
+  const { group: energy, calendar } = energyGroup(IMPORT, kind, tariff.import, calendars, warnings);
   if (calendar !== undefined) warnings.push(calendarIdentity(calendar));
   const groups: ComponentGroup[] = [energy];
   if (tariff.supply !== undefined) {
@@ -353,7 +354,10 @@ function importOrFail(
     });
   }
 
-  const unmapped = [...droppedFeatures(tariff), ...seasonVariant(id)];
+  const feedIn = feedInGroup(tariff, calendars, calendar, warnings);
+  if (feedIn.group !== undefined) groups.push(feedIn.group);
+
+  const unmapped = [...feedIn.dropped, ...droppedFeatures(tariff), ...seasonVariant(id)];
   const seasons = seasonsOf(tariff.seasons);
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
@@ -491,52 +495,89 @@ function slugs(value: unknown, path: string): string[] {
   return value;
 }
 
-/** The energy group, and the calendar its elements read, if any. */
-interface ImportStructure {
+/** One of the two rate structures of an entry, and how its prices are written. */
+interface Side {
+  readonly path: string;
+  readonly groupId: string;
+  /** First part of every element id. */
+  readonly prefix: string;
+  readonly dimension: EnergyDimension;
+  /** The OETM price of an upstream rate. */
+  readonly price: (rate: DecimalString) => DecimalString;
+}
+
+const IMPORT: Side = {
+  path: '/tariff/import',
+  groupId: 'energy-group',
+  prefix: 'import',
+  dimension: 'ENERGY',
+  price: (rate) => rate,
+};
+
+/**
+ * Upstream sells the exported energy at a non-negative rate; an OETM price is
+ * what the customer pays (§9.4), so the remuneration is negative. Zero has no sign.
+ */
+const EXPORT: Side = {
+  path: '/tariff/export',
+  groupId: 'feed-in-group',
+  prefix: 'export',
+  dimension: 'FEED_IN_ENERGY',
+  price: (rate) => (new Decimal(rate).isZero() ? rate : `-${rate}`),
+};
+
+/** The group of a rate structure, and the calendar its elements read, if any. */
+interface MappedStructure {
   readonly group: ComponentGroup;
   readonly calendar?: Calendar;
 }
 
 function energyGroup(
+  side: Side,
   kind: 'flat' | 'tou' | 'daytype',
   value: unknown,
   calendars: ReadonlyMap<string, Calendar>,
   warnings: ConversionFinding[],
-): ImportStructure {
-  const structure = record(value, '/tariff/import');
-  closed(structure, RATE_STRUCTURE_FIELDS, '/tariff/import');
+): MappedStructure {
+  const structure = record(value, side.path);
+  closed(structure, RATE_STRUCTURE_FIELDS, side.path);
   if (kind === 'flat') {
     if (structure.bands !== undefined || structure.schedule !== undefined) {
       fail(
         ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
-        '/tariff/import',
+        side.path,
         'A flat entry also carries bands or a schedule.',
       );
     }
-    const price = rate(structure.flatRate, '/tariff/import/flatRate');
+    const price = rate(structure.flatRate, `${side.path}/flatRate`);
     return {
       group: {
-        id: 'energy-group',
+        id: side.groupId,
         composition: 'EXCLUSIVE',
-        elements: [{ id: 'import-flat', priceComponents: [{ dimension: 'ENERGY', price }] }],
+        elements: [
+          {
+            id: `${side.prefix}-flat`,
+            priceComponents: [{ dimension: side.dimension, price: side.price(price) }],
+          },
+        ],
       },
     };
   }
   if (structure.flatRate !== undefined) {
     fail(
       ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
-      '/tariff/import/flatRate',
+      `${side.path}/flatRate`,
       `A ${kind} entry also carries a flat rate.`,
     );
   }
-  const bands = parseBands(structure.bands);
+  const bands = parseBands(side, structure.bands);
   const calendar =
-    kind === 'daytype' ? calendarOfSchedule(structure.schedule, calendars) : undefined;
+    kind === 'daytype' ? calendarOfSchedule(side, structure.schedule, calendars) : undefined;
   return {
     group: {
-      id: 'energy-group',
+      id: side.groupId,
       composition: 'EXCLUSIVE',
-      elements: scheduleElements(structure.schedule, bands, calendar, warnings),
+      elements: scheduleElements(side, structure.schedule, bands, calendar, warnings),
     },
     ...(calendar === undefined ? {} : { calendar }),
   };
@@ -547,11 +588,15 @@ function energyGroup(
  * supports one per plan (packages/sdk-js/daytype.mjs, `dayTypeIssues`), and
  * so does a 0.1 resolver (ETP-SEM-026).
  */
-function calendarOfSchedule(schedule: unknown, calendars: ReadonlyMap<string, Calendar>): Calendar {
+function calendarOfSchedule(
+  side: Side,
+  schedule: unknown,
+  calendars: ReadonlyMap<string, Calendar>,
+): Calendar {
   let used: Calendar | undefined;
   (Array.isArray(schedule) ? schedule : []).forEach((interval: unknown, index) => {
     if (!isRecord(interval) || interval.dayType === undefined) return;
-    const path = `/tariff/import/schedule/${index}/dayType`;
+    const path = `${side.path}/schedule/${index}/dayType`;
     const dayType = record(interval.dayType, path);
     closed(dayType, DAY_TYPE_FIELDS, path);
     const id = text(dayType, 'calendar', path);
@@ -574,7 +619,7 @@ function calendarOfSchedule(schedule: unknown, calendars: ReadonlyMap<string, Ca
     if (used !== undefined && used !== calendar) {
       fail(
         ['MULTIPLE_CALENDARS', 'UNSUPPORTED_FEATURE'],
-        '/tariff/import/schedule',
+        `${side.path}/schedule`,
         `The schedule reads the calendars ${used.id} and ${id}; OETM 0.1 resolves one per plan.`,
       );
     }
@@ -583,20 +628,20 @@ function calendarOfSchedule(schedule: unknown, calendars: ReadonlyMap<string, Ca
   if (used === undefined) {
     fail(
       ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
-      '/tariff/import/schedule',
+      `${side.path}/schedule`,
       'No interval of a daytype entry has a dayType.',
     );
   }
   return used;
 }
 
-function parseBands(value: unknown): ReadonlyMap<string, Band> {
+function parseBands(side: Side, value: unknown): ReadonlyMap<string, Band> {
   if (!Array.isArray(value) || value.length === 0) {
-    fail(MALFORMED, '/tariff/import/bands', 'A banded entry needs a non-empty bands array.');
+    fail(MALFORMED, `${side.path}/bands`, 'A banded entry needs a non-empty bands array.');
   }
   const bands = new Map<string, Band>();
   value.forEach((item: unknown, index) => {
-    const path = `/tariff/import/bands/${index}`;
+    const path = `${side.path}/bands/${index}`;
     const band = record(item, path);
     closed(band, BAND_FIELDS, path);
     const id = text(band, 'id', path);
@@ -654,17 +699,18 @@ interface PaintedBand {
  * without `dayType` gives an element without a calendar condition.
  */
 function scheduleElements(
+  side: Side,
   value: unknown,
   bands: ReadonlyMap<string, Band>,
   calendar: Calendar | undefined,
   warnings: ConversionFinding[],
 ): TariffElement[] {
   if (!Array.isArray(value) || value.length === 0) {
-    fail(MALFORMED, '/tariff/import/schedule', 'A banded entry needs a non-empty schedule.');
+    fail(MALFORMED, `${side.path}/schedule`, 'A banded entry needs a non-empty schedule.');
   }
   const painted = new Map<string, PaintedBand>();
   value.forEach((item: unknown, index) => {
-    const path = `/tariff/import/schedule/${index}`;
+    const path = `${side.path}/schedule/${index}`;
     const interval = record(item, path);
     closed(interval, INTERVAL_FIELDS, path);
     const bandId = text(interval, 'band', path);
@@ -718,12 +764,12 @@ function scheduleElements(
   });
 
   const elements = regroup(painted.values());
-  checkCoverage(elements, calendar, warnings);
+  checkCoverage(side, elements, calendar, warnings);
   if (calendar !== undefined && elements.some((e) => e.value === undefined)) {
     warnings.push({
       code: 'UNCONDITIONAL_PRICE_NEEDS_CALENDAR',
       category: 'UNSUPPORTED_FEATURE',
-      path: '/tariff/import/schedule',
+      path: `${side.path}/schedule`,
       detail:
         `Intervals without dayType are priced upstream whatever the value of ${calendar.id}; in ` +
         'OETM 0.1 a day whose value is missing or undeclared leaves its whole group unpriced ' +
@@ -732,11 +778,11 @@ function scheduleElements(
   }
   const ids = new Set<string>();
   return elements.map(({ band, value: calendarValue, days, windows }) => {
-    const id = ['import', band.id, calendarValue, dayKey(days)]
+    const id = [side.prefix, band.id, calendarValue, dayKey(days)]
       .filter((part) => part !== undefined)
       .join('-');
     if (ids.has(id)) {
-      fail(MALFORMED, '/tariff/import/bands', `Two sets of intervals give the element id ${id}.`);
+      fail(MALFORMED, `${side.path}/bands`, `Two sets of intervals give the element id ${id}.`);
     }
     ids.add(id);
     return {
@@ -755,7 +801,7 @@ function scheduleElements(
           : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
         timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
       },
-      priceComponents: [{ dimension: 'ENERGY', price: band.rate }],
+      priceComponents: [{ dimension: side.dimension, price: side.price(band.rate) }],
     };
   });
 }
@@ -808,6 +854,7 @@ interface Coverage {
  * `NO_APPLICABLE_COMPONENT` gap).
  */
 function checkCoverage(
+  side: Side,
   elements: readonly PaintedElement[],
   calendar: Calendar | undefined,
   warnings: ConversionFinding[],
@@ -824,7 +871,7 @@ function checkCoverage(
     warnings.push({
       code: 'OVERLAPPING_INTERVALS',
       category: 'UNSUPPORTED_FEATURE',
-      path: '/tariff/import/schedule',
+      path: `${side.path}/schedule`,
       detail:
         `Intervals of different bands overlap (first at ${overlap}); the upstream SDK lets the ` +
         'last one win, an order the EXCLUSIVE group does not carry.',
@@ -834,7 +881,7 @@ function checkCoverage(
     warnings.push({
       code: 'SCHEDULE_NOT_COVERED',
       category: 'MISSING_DATA',
-      path: '/tariff/import/schedule',
+      path: `${side.path}/schedule`,
       detail: `The schedule prices no band over ${holes.join('; ')}; these spans stay unpriced.`,
     });
   }
@@ -923,25 +970,65 @@ function clock(total: number): string {
 }
 
 /**
+ * The group of the feed-in (export) structure. `tariff.kind` describes the
+ * import one: an export structure is flat when it states a `flatRate`. One
+ * this importer cannot map is dropped with the reason, and the import prices
+ * are kept; only a value that is not an object refuses the entry.
+ */
+function feedInGroup(
+  tariff: Record<string, unknown>,
+  calendars: ReadonlyMap<string, Calendar>,
+  importCalendar: Calendar | undefined,
+  warnings: ConversionFinding[],
+): { readonly group?: ComponentGroup; readonly dropped: readonly UnmappedFeature[] } {
+  if (tariff.export === undefined) return { dropped: [] };
+  const structure = record(tariff.export, EXPORT.path);
+  const intervals: unknown[] = Array.isArray(structure.schedule) ? structure.schedule : [];
+  const kind =
+    structure.flatRate !== undefined
+      ? 'flat'
+      : intervals.some((i) => isRecord(i) && i.dayType !== undefined)
+        ? 'daytype'
+        : 'tou';
+  // Those of a structure that ends up dropped speak of nothing in the plan.
+  const own: ConversionFinding[] = [];
+  try {
+    const { group, calendar } = energyGroup(EXPORT, kind, structure, calendars, own);
+    if (calendar !== undefined && calendar !== importCalendar) {
+      fail(
+        ['MULTIPLE_CALENDARS', 'UNSUPPORTED_FEATURE'],
+        `${EXPORT.path}/schedule`,
+        `The export schedule reads the calendar ${calendar.id}, which the import schedule does ` +
+          'not; OETM 0.1 resolves one calendar per plan.',
+      );
+    }
+    warnings.push(...own);
+    return { group, dropped: [] };
+  } catch (error) {
+    if (!(error instanceof UnsupportedInput)) throw error;
+    const { code, path, detail } = error.finding;
+    return {
+      dropped: [
+        {
+          code: 'OTHER',
+          category: 'UNSUPPORTED_FEATURE',
+          source: 'tariff.export',
+          path: path ?? EXPORT.path,
+          detail: `The feed-in (export) rate structure is not carried (${code}): ${detail}`,
+        },
+      ],
+    };
+  }
+}
+
+/**
  * Features dropped without changing an import price. A member that is present
  * but malformed is refused: reading it as absent would drop it silently.
  */
 function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
   const dropped: UnmappedFeature[] = [];
-  if (tariff.export !== undefined) record(tariff.export, '/tariff/export');
   const controlledLoad = optionalRecords(tariff.controlledLoad, '/tariff/controlledLoad');
   const demand = optionalRecords(tariff.demand, '/tariff/demand');
-  if (tariff.export !== undefined) {
-    dropped.push({
-      code: 'NON_ENERGY_DIMENSION',
-      category: 'UNSUPPORTED_FEATURE',
-      source: 'tariff.export',
-      path: '/tariff/export',
-      detail:
-        'The feed-in (export) rate structure is not carried: OETM 0.1 prices consumed energy ' +
-        'only (FEED_IN_ENERGY is registered for later versions, Annex C).',
-    });
-  }
   if (controlledLoad.length > 0) {
     dropped.push({
       code: 'OTHER',
@@ -1119,6 +1206,9 @@ function extension(
   return {
     meta: Object.fromEntries(Object.entries(meta).filter(([key]) => !MAPPED_META.has(key))),
     ...(structure.bands === undefined ? {} : { importBands: structure.bands }),
+    ...(isRecord(tariff.export) && tariff.export.bands !== undefined
+      ? { exportBands: tariff.export.bands }
+      : {}),
     ...(seasons === undefined ? {} : { seasons }),
     ...(tariff.calendars === undefined ? {} : { calendars: tariff.calendars }),
   };

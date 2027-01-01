@@ -40,6 +40,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
     },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/feed-in"]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["conversion/schedule-hole", "refusal/no-price-basis"]

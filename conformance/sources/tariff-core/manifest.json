@@ -36,6 +36,22 @@
       }
     },
     {
+      "id": "conversion/two-way-feed-in",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["feed-in-energy", "negative-price"],
+      "specSections": ["4.7", "7.3", "9.4"],
+      "description": "Export usage becomes FEED_IN_ENERGY prices with the sign of the source: a credit is negative, the charge of a two-way tariff positive.",
+      "input": {
+        "document": "documents/two-way-feed-in.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [],
+        "output": "plans/conf-feed-in.json"
+      }
+    },
+    {
       "id": "conversion/quarterly-charge",
       "kind": "conversion",
       "category": "source-import",

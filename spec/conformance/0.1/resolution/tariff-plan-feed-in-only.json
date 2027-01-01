@@ -1,0 +1,64 @@
+{
+  "specVersion": "0.1",
+  "id": "feed-in-only",
+  "name": "feed-in-only",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "feed-in-only@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "feed-in",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "morning",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "12:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": "0"
+                }
+              ]
+            },
+            {
+              "id": "afternoon",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "12:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "price": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "feed-in-only",
+    "licence": "CC0-1.0"
+  }
+}

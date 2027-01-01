@@ -48,6 +48,35 @@
       }
     },
     {
+      "id": "conversion/feed-in",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["feed-in-energy", "negative-price", "zero-price"],
+      "specSections": ["4.7", "9.4"],
+      "description": "The export structure becomes FEED_IN_ENERGY prices: a rate paid to the customer is a negative price, and zero stays zero.",
+      "input": {
+        "document": "documents/feed-in.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/conf-oet-feed-in.json"
+      }
+    },
+    {
       "id": "conversion/tempo-daytype",
       "kind": "conversion",
       "category": "source-import",

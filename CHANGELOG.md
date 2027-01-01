@@ -25,6 +25,17 @@
 
 ### Added
 
+- Price the energy a customer injects into the grid, with the new `FEED_IN_ENERGY` dimension. Every
+  price is what the customer pays, so a remuneration is negative and an injection charge positive;
+  a plan without such a price says nothing about injection (RFC §4.7, §9.4). `resolvePlan` resolves
+  it with `dimension: 'FEED_IN_ENERGY'`, into a schedule that carries that `dimension` and that a
+  consumer of consumption prices, such as the OCPI export, refuses (ETP-SEM-045, RFC §7.5). A
+  consumer of an earlier revision refuses a plan that uses it
+  ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
+- Import the feed-in prices of tariff-core, EnergieID and open-energy-tariffs instead of dropping
+  them ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
+- Warn of a feed-in price that charges the customer, likely a wrong sign: `CHARGED_FEED_IN` in
+  `lintTariffPlan` ([#137](https://github.com/ovarilo/open-energy-tariff-model/issues/137)).
 - Say where the electricity comes from: `energyMixes` on a plan for the mix of the offer, and on its
   `provider` for the mix of everything the supplier sells, one entry per year with the share of each
   source, CO2, nuclear waste, the publisher's own green declaration and a link. What is missing is

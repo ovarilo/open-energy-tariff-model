@@ -5,7 +5,7 @@
 | Status   | **Experimental draft — not stable, not community-approved**                        |
 | Version  | 0.1 (`specVersion: "0.1"`)                                                         |
 | Revision | `0.1.0-alpha.3`, in preparation, not tagged (Section 10.3)                         |
-| Date     | 2026-12-30                                                                         |
+| Date     | 2027-01-01                                                                         |
 | Tracking | [#23](https://github.com/ovarilo/open-energy-tariff-model/issues/23)               |
 | Licence  | This document: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)           |
 | Schemas  | [`schemas/0.1/`](schemas/0.1/) (Apache-2.0)                                        |
@@ -18,7 +18,8 @@ contributors. This draft may change incompatibly in any 0.x release.
 
 The Open Energy Tariff Model (OETM) is a neutral, JSON-based representation of
 electricity supply tariffs: a public offer, its successive versions, the price
-components of each version and the external calendars (such as the French
+components of each version, for the energy consumed and the energy fed into the
+grid, and the external calendars (such as the French
 Tempo day colours) that select among them. It is designed as an interchange
 format between tariff sources (supplier catalogues, regulated price lists,
 community databases) and tariff consumers (OCPI exporters, bill estimators,
@@ -454,21 +455,51 @@ element prices, the contract says when each band applies.
 
 ### 4.7 Price component
 
-| Field       | Req.                | Meaning                                                                   |
-| ----------- | ------------------- | ------------------------------------------------------------------------- |
-| `dimension` | yes                 | `ENERGY` or `SUBSCRIPTION`.                                               |
-| `price`     | yes                 | Decimal string, or `null` when unknown (Section 9.4).                     |
-| `period`    | `SUBSCRIPTION` only | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for `ENERGY`. |
-| `proration` | no                  | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for `ENERGY`.    |
+| Field       | Req.                | Meaning                                                                                |
+| ----------- | ------------------- | -------------------------------------------------------------------------------------- |
+| `dimension` | yes                 | `ENERGY`, `FEED_IN_ENERGY` or `SUBSCRIPTION`.                                          |
+| `price`     | yes                 | Decimal string, or `null` when unknown (Section 9.4).                                  |
+| `period`    | `SUBSCRIPTION` only | `DAY`, `MONTH`, `QUARTER`, `HALF_YEAR` or `YEAR`. Forbidden for the energy dimensions. |
+| `proration` | no                  | `PER_STARTED_PERIOD` or `PRO_RATA`, see below. Forbidden for the energy dimensions.    |
 
 Units and measurement of each dimension:
 
-| Dimension      | Measured quantity                                        | Unit of price           | Aggregation                                                        | Billing period |
-| -------------- | -------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ | -------------- |
-| `ENERGY`       | Active energy consumed (withdrawn) at the delivery point | `currency` per kWh      | Energy of each span times the price that applies over it           | Not applicable |
-| `SUBSCRIPTION` | Time the subscription is held                            | `currency` per `period` | One charge per `period`; a period held in part follows `proration` | `period`       |
+| Dimension        | Measured quantity                                          | Unit of price           | Aggregation                                                        | Billing period |
+| ---------------- | ---------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ | -------------- |
+| `ENERGY`         | Active energy consumed (withdrawn) at the delivery point   | `currency` per kWh      | Energy of each span times the price that applies over it           | Not applicable |
+| `FEED_IN_ENERGY` | Active energy injected into the grid at the delivery point | `currency` per kWh      | Energy of each span times the price that applies over it           | Not applicable |
+| `SUBSCRIPTION`   | Time the subscription is held                              | `currency` per `period` | One charge per `period`; a period held in part follows `proration` | `period`       |
 
-Both prices follow the plan's `priceBasis`.
+All prices follow the plan's `priceBasis`.
+
+**Sign.** Every price, whatever its dimension, is what the customer pays. A
+`FEED_IN_ENERGY` price is therefore negative when the customer is paid for the
+energy injected and positive when injecting it is charged. `"0"` means that the
+energy is injected without payment, and `null` that a price exists but is not
+known (Section 9.4). A producer whose source states what the customer receives
+MUST change its sign.
+
+`FEED_IN_ENERGY` prices the energy the meter records as injected, not the
+energy produced: what the customer consumes on site is neither withdrawn nor
+injected. It takes the same conditions as `ENERGY`, and its windows need not be
+the same. The two dimensions are independent. A plan without a
+`FEED_IN_ENERGY` component says nothing about injected energy: a consumer MUST
+NOT read that as zero, nor as the `ENERGY` price, and the reverse holds for a
+plan that prices only injected energy.
+
+OETM 0.1 does not say how injected energy is measured or offset against
+consumed energy (net metering), nor carries a quantity above which a feed-in
+price changes or stops (Section 1.2). A producer that reads such a limit
+reports it as a loss.
+
+_Note (non-normative)._ One dimension with a sign covers purchase contracts
+(France, Belgium), free surplus, and the two-way network tariffs of Australia,
+which charge injection around midday and reward it in the evening
+([Ausgrid](https://cdn.ausgrid.com.au/Your-Energy-Use/Understanding-tariffs/Two-way-solar-pricing)).
+A price paid per kWh injected is not a price of consumed energy that became
+negative: both may apply in the same hour, to two different quantities. Among
+the formats studied, tariff-core and EnergieID already use this sign;
+open-energy-tariffs states the amount received.
 
 A `SUBSCRIPTION` price is stated for the period its source uses. A producer
 MUST NOT convert it to another period: 30 per quarter is not written as 10 per
@@ -783,10 +814,11 @@ makes it a gap; and each interval lists exactly the elements that contributed
 (Section 7.5), so an addition that did not apply is visible by its absence.
 
 A group contributing nothing is fine as long as another group contributes. When
-no group of the version contributes any `ENERGY` component to a span, for
+no group of the version contributes any component of _d_ to a span, for
 instance because its only group is a `SUM` group with no match, the span is a
 `NO_APPLICABLE_COMPONENT` gap (Section 7.3): the absence of any energy price
-is never read as a zero price.
+is never read as a zero price. A plan that prices consumed
+energy only gives such gaps when it is resolved for `FEED_IN_ENERGY`.
 
 A missing input only matters for the candidates that are evaluated:
 
@@ -845,9 +877,17 @@ period would not meet.
 
 ### 7.5 Resolved schedule
 
-A resolved schedule records the `ENERGY` prices of a plan over a period, and
-its `SUBSCRIPTION` charges. It
-names the plan (`tariffId`), copies its `currency`, `timeZone` and
+A resolved schedule records the prices of one energy dimension of a plan over a
+period, and the plan's `SUBSCRIPTION` charges. Its optional `dimension` is
+`FEED_IN_ENERGY` when the intervals price the energy injected; it is absent
+when they price the energy consumed (`ENERGY`). A schedule never mixes the two
+directions: a plan that prices both gives two schedules, each with its own
+intervals and gaps, and a price missing in one does not affect the other. A
+consumer MUST NOT read a schedule of one direction as the other (ETP-SEM-045).
+A schedule of consumed energy does not report the feed-in prices of its plan,
+and the reverse: a caller that needs both resolves the plan for both.
+
+A schedule names the plan (`tariffId`), copies its `currency`, `timeZone` and
 `priceBasis`, gives the requested `period` `[start, end)` as zoned date-times,
 and lists the priced `intervals` (ETP-SEM-024), the `versionIds`, the
 `subscriptions` (ETP-SEM-028) and the
@@ -863,7 +903,7 @@ adjacent spans with the same reason MAY be merged into one gap.
 
 Each interval gives its local `date`, `startTime`, `endTime` (`24:00` allowed),
 the same bounds as zoned date-times `start` and `end`, `pricePerKwh` (the
-summed `ENERGY` price), the `versionId`, its `contributions` and, when a
+summed price of the schedule's energy dimension), the `versionId`, its `contributions` and, when a
 calendar value selected it, `calendarValue { calendar, calendarDay, value }`.
 `contributions` lists every matching element that adds to `pricePerKwh`, as
 `{ groupId, elementId, price }`, groups in document order and, inside a `SUM`
@@ -906,7 +946,9 @@ effective during the period (Section 7.4), whether or not that version prices
 an interval: a missing calendar value leaves an energy gap, not a doubt about
 the subscription. A `FIRST_MATCH` group selects its first such component, and
 an `EXCLUSIVE` or `SUM` group all of them (an `EXCLUSIVE` group has at most
-one, ETP-SEM-027). Each entry gives:
+one, ETP-SEM-027). The two schedules of a plan list the same charges: a
+consumer that reads both counts each `versionId` and `elementId` once. Each
+entry gives:
 
 | Field                               | Req. | Meaning                                                                                                  |
 | ----------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
@@ -1077,16 +1119,19 @@ interval with one contribution, is copied as written: `007.50` stays `007.50`.
 and no tax component. A consumer MUST NOT infer a tax rate, convert a price
 from one basis to the other with an assumed rate, or relabel the basis. A
 conversion that needs a rate the source does not state reports it as
-`MISSING_DATA`.
+`MISSING_DATA`. `priceBasis` holds for `FEED_IN_ENERGY` too; a feed-in price to
+which no tax applies is the same number in both bases.
 
 ### 9.4 Zero, negative and unknown prices
 
 `"0"` is a valid price meaning "free". A negative `ENERGY` price is valid and
-means the consumer is paid for consumption. Neither is a placeholder.
+means the customer is paid for consumption. A negative `FEED_IN_ENERGY` price is
+the ordinary case: the customer is paid for injection (Section 4.7). None is a
+placeholder.
 
 `price: null` means the price exists but is not known to the producer. It MUST
 NOT be read as zero, and a consumer MUST NOT fill it from another version,
-another element or a default. A span whose selected `ENERGY` component has a
+another element or a default. A span whose selected energy component has a
 `null` price is an `UNKNOWN_PRICE` gap; a `SUBSCRIPTION` with a `null` price
 stays in the schedule as `null` (Section 7.5). A producer MUST use `null` rather than omit a
 component it knows exists without knowing its price.
@@ -1327,6 +1372,7 @@ marked withdrawn.
 | ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan              | document |
 | ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar  | document |
 | ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan              | document |
+| ETP-SEM-045 | SCHEDULE_DIMENSION_MISMATCH        | resolved schedule        | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -1455,6 +1501,10 @@ marked withdrawn.
   and in those of its `provider`, no two entries have the same `year`, and at
   most one has none. The two lists are checked apart. Reported at each later
   entry.
+- **ETP-SEM-045 SCHEDULE_DIMENSION_MISMATCH.** A consumer that prices consumed
+  energy MUST refuse a schedule whose `dimension` is `FEED_IN_ENERGY`, and a
+  consumer that prices injected energy MUST refuse one without it. Reported at
+  `/dimension`.
 
 ## 14. Security and privacy considerations
 
@@ -1504,6 +1554,7 @@ Facts about OCPI are taken from
 | Combination of elements                     | First matching element per dimension, dimensions add | `EXCLUSIVE`, `FIRST_MATCH` or `SUM` per group, groups add | Generalized       |
 | No matching element                         | The dimension costs nothing                          | `NO_APPLICABLE_COMPONENT` gap, except in a `SUM` group    | Generalized       |
 | Energy price per kWh                        | Energy dimension                                     | `ENERGY`                                                  | Retained          |
+| Price of energy injected into the grid      | Absent                                               | `FEED_IN_ENERGY`, refused by the exporter                 | OETM only         |
 | Session fee, time, parking time             | Flat, time and parking-time dimensions               | Not in core                                               | Profile (Annex A) |
 | Standing subscription charge                | Absent                                               | `SUBSCRIPTION` per day, month, quarter, half-year or year | OETM only         |
 | Time-of-day restriction                     | Start and end time in the location's zone            | `timeWindows` in the plan's zone, `24:00` allowed         | Retained          |
@@ -1538,7 +1589,6 @@ schema rejects them (Section 4.7), so no 0.1 document holds them.
 | `CAPACITY`        | A price per unit of subscribed or contracted capacity per period. |
 | `DEMAND`          | A price per unit of measured peak power over a billing period.    |
 | `REACTIVE_ENERGY` | A price per kvarh of reactive energy beyond an allowance.         |
-| `FEED_IN_ENERGY`  | A price per kWh of energy injected into the grid.                 |
 
 ## Annex D. PriceIndex (reserved, non-normative)
 

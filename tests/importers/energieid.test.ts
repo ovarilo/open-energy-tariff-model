@@ -222,13 +222,8 @@ describe('importEnergieIdTariff: scheduled (time-of-use) prices', () => {
 describe('importEnergieIdTariff: versions, cost types and subscriptions', () => {
   test('maps examples/tariffs/fixed.yml: versions, energy and monthly subscription', () => {
     const result = importEnergieIdTariff(fixedExample, options());
-    expect(result.status).toBe('PARTIAL');
-    // Injection prices are the only loss.
-    expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
-      ['NON_ENERGY_DIMENSION', '/0/injection'],
-      ['NON_ENERGY_DIMENSION', '/1/injection'],
-      ['NON_ENERGY_DIMENSION', '/2/injection'],
-    ]);
+    expect(result.status).toBe('LOSSLESS');
+    expect(result.unmappedFeatures).toEqual([]);
     const plan = planOf(result);
     expect(plan.versions.map((v) => [v.id, v.effective])).toEqual([
       ['2024-01-01', { from: '2024-01-01', to: '2025-01-01' }],
@@ -243,6 +238,17 @@ describe('importEnergieIdTariff: versions, cost types and subscriptions', () => 
           {
             id: 'consumption.total.1',
             priceComponents: [{ dimension: 'ENERGY', price: '0.09' }],
+          },
+        ],
+      },
+      {
+        id: 'injection.total',
+        composition: 'EXCLUSIVE',
+        elements: [
+          {
+            id: 'injection.total.1',
+            // A cost of the customer in both models: -15 €/MWh is paid to them.
+            priceComponents: [{ dimension: 'FEED_IN_ENERGY', price: '-0.015' }],
           },
         ],
       },
@@ -454,16 +460,41 @@ describe('importEnergieIdTariff: features OETM 0.1 cannot carry', () => {
     ]);
   });
 
+  test('an injection price it cannot state is unknown, and a periodic charge there is reported', () => {
+    const result = importEnergieIdTariff(
+      tariff([
+        {
+          consumption: { constant_cost: 10 },
+          injection: {
+            market: { constant_cost: 5, variable_costs: [{ index: 'spot', scalar: -1 }] },
+            fee: { period: 'P1M', constant_cost: 2 },
+          },
+        },
+      ]),
+      options(),
+    );
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toContainEqual([
+      'FIXED_SUBSCRIPTION_CHARGE',
+      '/0/injection/fee',
+    ]);
+    const groups = planOf(result).versions[0]!.componentGroups;
+    expect(groups.map((g) => [g.id, g.elements[0]!.priceComponents])).toEqual([
+      ['consumption.total', [{ dimension: 'ENERGY', price: '0.01' }]],
+      ['injection.market', [{ dimension: 'FEED_IN_ENERGY', price: null }]],
+    ]);
+  });
+
   test('a version with nothing the pivot can carry leaves its dates without a version', () => {
     const result = importEnergieIdTariff(
       [
         { start: '2026-01-01T00:00:00+01:00', consumption: { constant_cost: 10 } },
-        { start: '2026-02-01T00:00:00+01:00', injection: { constant_cost: -5 } },
+        { start: '2026-02-01T00:00:00+01:00', capacity: { period: 'P1M', constant_cost: 5 } },
       ],
       options(),
     );
     expect(result.unmappedFeatures.map((f) => [f.code, f.path])).toEqual([
-      ['NON_ENERGY_DIMENSION', '/1/injection'],
+      ['POWER_BASED_CHARGE', '/1/capacity'],
       ['OTHER', '/1'],
     ]);
     const plan = planOf(result);
@@ -632,8 +663,7 @@ describe('importEnergieIdContract', () => {
       { supplier: fixedExample, timezone: 'Europe/Brussels' },
       { id: 'c', name: 'c', sourceId: 'contract.json' },
     );
-    expect(result.status).toBe('PARTIAL');
-    expect(result.unmappedFeatures[0]!.path).toBe('/supplier/0/injection');
+    expect(result.status).toBe('LOSSLESS');
     expect(planOf(result).timeZone).toBe('Europe/Brussels');
   });
 

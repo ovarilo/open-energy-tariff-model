@@ -137,6 +137,10 @@
       "status": "SUPPORTED",
       "evidence": ["resolution/exclusive-overlap"]
     },
+    "feed-in-energy": {
+      "status": "SUPPORTED",
+      "evidence": ["resolution/feed-in-two-way", "resolution/feed-in-not-stated"]
+    },
     "finding-categories": {
       "status": "SUPPORTED",
       "evidence": ["schema/invalid/unknown-finding-category"]

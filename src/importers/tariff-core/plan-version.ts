@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js';
 import type {
   ComponentGroup,
+  EnergyDimension,
   DayOfWeek,
   SubscriptionPeriod,
   TariffConditions,
@@ -395,6 +396,7 @@ function elements(
 }
 
 interface UsageCandidate {
+  readonly dimension: EnergyDimension;
   readonly index: number;
   readonly scheduled: boolean;
   readonly elements: TariffElement[];
@@ -621,10 +623,12 @@ function readUpstreamLosses(
 }
 
 /**
- * Maps the components into up to three groups: `energy` (`FIRST_MATCH`, the
+ * Maps the components into up to five groups: `energy` (`FIRST_MATCH`, the
  * non-stacked import usage of the general register, most specific first),
- * `energy-stack` (`SUM`, `stack: true` usage) and `fixed` (`SUM`, standing
- * charges).
+ * `energy-stack` (`SUM`, `stack: true` usage), `feed-in` and `feed-in-stack`
+ * (the same for export usage) and `fixed` (`SUM`, standing charges). Upstream
+ * and OETM share the sign of a rate: what the customer pays per unit, so a
+ * feed-in credit is negative (docs/schema.md, "Sign convention").
  */
 function mapComponents(
   obj: Record<string, unknown>,
@@ -637,6 +641,8 @@ function mapComponents(
   if (!Array.isArray(components)) malformed(at('components'), 'components is not a list.');
   const usage: UsageCandidate[] = [];
   const stacked: TariffElement[] = [];
+  const feedIn: UsageCandidate[] = [];
+  const feedInStacked: TariffElement[] = [];
   const fixed: TariffElement[] = [];
 
   components.forEach((value, index) => {
@@ -666,8 +672,10 @@ function mapComponents(
       case 'usage': {
         const mapped = usageElements(component, path, index, named, findings);
         if (mapped === undefined) return;
-        if (component['stack'] === true) stacked.push(...mapped.elements);
-        else usage.push(mapped);
+        const [selected, added] =
+          mapped.dimension === 'ENERGY' ? [usage, stacked] : [feedIn, feedInStacked];
+        if (component['stack'] === true) added.push(...mapped.elements);
+        else selected.push(mapped);
         return;
       }
       case 'demand':
@@ -706,22 +714,25 @@ function mapComponents(
     );
   }
   // upstream select_component: max over (has_schedule, has_season), first on ties.
-  const ordered = [...usage].sort(
-    (a, b) => Number(b.scheduled) - Number(a.scheduled) || a.index - b.index,
-  );
-  return [
-    ...(usage.length === 0
+  const selection = (id: string, candidates: readonly UsageCandidate[]): ComponentGroup[] =>
+    candidates.length === 0
       ? []
       : [
           {
-            id: 'energy',
-            composition: 'FIRST_MATCH' as const,
-            elements: ordered.flatMap((c) => c.elements),
+            id,
+            composition: 'FIRST_MATCH',
+            elements: [...candidates]
+              .sort((a, b) => Number(b.scheduled) - Number(a.scheduled) || a.index - b.index)
+              .flatMap((c) => c.elements),
           },
-        ]),
-    ...(stacked.length === 0
-      ? []
-      : [{ id: 'energy-stack', composition: 'SUM' as const, elements: stacked }]),
+        ];
+  const stack = (id: string, added: readonly TariffElement[]): ComponentGroup[] =>
+    added.length === 0 ? [] : [{ id, composition: 'SUM', elements: added }];
+  return [
+    ...selection('energy', usage),
+    ...stack('energy-stack', stacked),
+    ...selection('feed-in', feedIn),
+    ...stack('feed-in-stack', feedInStacked),
     ...(fixed.length === 0 ? [] : [{ id: 'fixed', composition: 'SUM' as const, elements: fixed }]),
   ];
 }
@@ -777,23 +788,13 @@ function usageElements(
         'active energy only.',
     );
   }
-  if (direction === 'export') {
-    findings.drop(
-      'NON_ENERGY_DIMENSION',
-      'UNSUPPORTED_FEATURE',
-      path,
-      `Export usage ${index} (feed-in, register ${register}) is not carried: OETM 0.1 prices ` +
-        'consumed energy only (FEED_IN_ENERGY, Annex C).',
-    );
-    return undefined;
-  }
   if (register !== 'general') {
     findings.drop(
       'OTHER',
       'UNSUPPORTED_FEATURE',
       path,
       `Usage ${index} prices register ${register}, a separately metered circuit: OETM 0.1 prices ` +
-        'one consumption per delivery point.',
+        'one consumption and one injection per delivery point.',
     );
     return undefined;
   }
@@ -816,10 +817,12 @@ function usageElements(
     neverApplies(`${path}/schedule`, 'has no window');
   }
   const id = `usage-${index}${present(component, 'period') ? `-${String(component['period'])}` : ''}`;
+  const dimension = direction === 'export' ? 'FEED_IN_ENERGY' : 'ENERGY';
   return {
+    dimension,
     index,
     scheduled: present(component, 'schedule'),
-    elements: elements(id, conditions, [{ dimension: 'ENERGY', price }]),
+    elements: elements(id, conditions, [{ dimension, price }]),
   };
 }
 

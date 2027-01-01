@@ -517,6 +517,60 @@ describe('UNREACHABLE_ELEMENT', () => {
   });
 });
 
+describe('feed-in prices', () => {
+  const feedIn = (
+    id: string,
+    price: string | null,
+    conditions?: TariffConditions,
+  ): TariffElement => ({
+    id,
+    ...(conditions === undefined ? {} : { conditions }),
+    priceComponents: [{ dimension: 'FEED_IN_ENERGY', price }],
+  });
+  const noon = { timeWindows: [{ start: '12:00', end: '14:00' }] };
+
+  test('are checked apart from the consumption prices', () => {
+    const consumption = element('base');
+    // The same moments, two quantities: no overlap.
+    const fine = planOf('EXCLUSIVE', [consumption, feedIn('paid', '-0.04')]);
+    expect(lintTariffPlan(fine)).toEqual([]);
+    expect(lintTariffPlan(planOf('EXCLUSIVE', [feedIn('only', '-0.04')]))).toEqual([]);
+
+    const overlap = planOf('EXCLUSIVE', [
+      consumption,
+      feedIn('paid', '-0.04'),
+      feedIn('noon', '-0.01', noon),
+    ]);
+    expect(located(lintTariffPlan(overlap))).toEqual([
+      ['OVERLAPPING_ELEMENTS', `${GROUP}/elements/2`],
+    ]);
+    const hole = lintTariffPlan(planOf('EXCLUSIVE', [consumption, feedIn('noon', '-0.01', noon)]));
+    expect(located(hole)).toEqual([['UNPRICED_TIME', GROUP]]);
+    expect(hole[0]!.detail).toContain('a FEED_IN_ENERGY price');
+    expect(
+      located(
+        lintTariffPlan(
+          planOf('FIRST_MATCH', [consumption, feedIn('all', '-0.04'), feedIn('masked', '-0.01')]),
+        ),
+      ),
+    ).toEqual([['UNREACHABLE_ELEMENT', `${GROUP}/elements/2`]]);
+  });
+
+  test('CHARGED_FEED_IN: a charge alone, not zero, unknown, paid or two-way', () => {
+    const codes = (...prices: (string | null)[]) =>
+      located(
+        lintTariffPlan(
+          planOf('SUM', [element('base'), ...prices.map((p, i) => feedIn(`f${i}`, p))]),
+        ),
+      );
+    expect(codes('0', '0.04')).toEqual([
+      ['CHARGED_FEED_IN', `${GROUP}/elements/2/priceComponents/0/price`],
+    ]);
+    for (const prices of [['0'], [null], ['-0.04'], ['0.012', '-0.04']])
+      expect(codes(...prices)).toEqual([]);
+  });
+});
+
 test('NEAR_ZERO_PRICE: a placeholder, not a free, negative, unknown or low price', () => {
   const windows = (price: string | null, hour: number) =>
     element(

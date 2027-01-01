@@ -302,6 +302,11 @@ function versionId(version: TariffCoreVersion, findings: Findings): string {
   return id;
 }
 
+const pricesFeedIn = ({ elements }: ComponentGroup): boolean =>
+  elements.some(({ priceComponents }) =>
+    priceComponents.some(({ dimension }) => dimension === 'FEED_IN_ENERGY'),
+  );
+
 /**
  * One OETM version for a bundled version; for a `pass_through` version, one
  * per effective range of its network tariff, whose groups are added as
@@ -393,7 +398,13 @@ function withNetwork(
           elements: [
             {
               id: 'network-energy-unknown',
-              priceComponents: [{ dimension: 'ENERGY', price: null }],
+              // A network tariff may also charge or pay the energy injected (two-way tariff).
+              priceComponents: [
+                { dimension: 'ENERGY', price: null },
+                ...(version.groups.some(pricesFeedIn)
+                  ? [{ dimension: 'FEED_IN_ENERGY' as const, price: null }]
+                  : []),
+              ],
             },
           ],
         },

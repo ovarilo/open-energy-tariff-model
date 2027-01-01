@@ -22,6 +22,10 @@
     "priceBasis": {
       "$ref": "common.schema.json#/$defs/priceBasis"
     },
+    "dimension": {
+      "description": "FEED_IN_ENERGY when the intervals price energy injected into the grid; absent when they price energy consumed (RFC Section 7.5, ETP-SEM-045).",
+      "const": "FEED_IN_ENERGY"
+    },
     "period": {
       "description": "Requested period, half-open.",
       "type": "object",
@@ -105,7 +109,7 @@
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "contributions": {
-          "description": "Every tariff element whose ENERGY price adds up to pricePerKwh, one entry per matching element, groups in document order.",
+          "description": "Every tariff element whose price adds up to pricePerKwh, one entry per matching element, groups in document order.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -155,7 +159,7 @@
           "$ref": "common.schema.json#/$defs/nonEmptyString"
         },
         "price": {
-          "description": "ENERGY price per kWh this element adds to the interval.",
+          "description": "Price per kWh this element adds to the interval.",
           "$ref": "common.schema.json#/$defs/decimal"
         }
       },

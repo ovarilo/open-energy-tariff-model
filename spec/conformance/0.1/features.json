@@ -211,6 +211,14 @@
       "issues": []
     },
     {
+      "id": "feed-in-energy",
+      "title": "Price of energy injected into the grid",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "7.5", "9.4"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "finding-categories",
       "title": "Finding categories",
       "category": "structural-validation",

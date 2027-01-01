@@ -242,7 +242,7 @@
       "type": "object",
       "properties": {
         "dimension": {
-          "enum": ["ENERGY", "SUBSCRIPTION"]
+          "enum": ["ENERGY", "FEED_IN_ENERGY", "SUBSCRIPTION"]
         },
         "price": {
           "$ref": "common.schema.json#/$defs/price"

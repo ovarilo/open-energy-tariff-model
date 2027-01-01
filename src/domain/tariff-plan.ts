@@ -42,8 +42,11 @@ export const DAYS_OF_WEEK = [
 export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
 
 /** Dimensions a price component may price in 0.1 (§4.7). */
-export const PRICE_DIMENSIONS = ['ENERGY', 'SUBSCRIPTION'] as const;
+export const PRICE_DIMENSIONS = ['ENERGY', 'FEED_IN_ENERGY', 'SUBSCRIPTION'] as const;
 export type PriceDimension = (typeof PRICE_DIMENSIONS)[number];
+
+/** The dimensions priced per kWh, which a schedule resolves one at a time (§7.5). */
+export type EnergyDimension = Exclude<PriceDimension, 'SUBSCRIPTION'>;
 
 /** Periods of a SUBSCRIPTION price (§4.7). */
 export const SUBSCRIPTION_PERIODS = ['DAY', 'MONTH', 'QUARTER', 'HALF_YEAR', 'YEAR'] as const;
@@ -204,11 +207,24 @@ export interface TariffConditions {
   readonly contractTimeBand?: ContractTimeBand;
 }
 
-export type PriceComponent = EnergyPriceComponent | SubscriptionPriceComponent;
+export type PriceComponent =
+  | EnergyPriceComponent
+  | FeedInEnergyPriceComponent
+  | SubscriptionPriceComponent;
 
 /** Price per kWh of measured active energy consumed. */
 export interface EnergyPriceComponent {
   readonly dimension: 'ENERGY';
+  readonly price: PriceValue;
+}
+
+/**
+ * Price per kWh of active energy injected into the grid at the delivery
+ * point (§4.7). Like every price it is what the customer pays: a
+ * remuneration is negative, a charge for injecting positive (§9.4).
+ */
+export interface FeedInEnergyPriceComponent {
+  readonly dimension: 'FEED_IN_ENERGY';
   readonly price: PriceValue;
 }
 

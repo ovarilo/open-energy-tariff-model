@@ -401,6 +401,44 @@ describe('context-dependent rules apply to the versions used (§7.4)', () => {
   });
 });
 
+describe('feed-in energy (§7.5)', () => {
+  const feedIn = (id: string, price: PriceValue, conditions?: TariffConditions): TariffElement => ({
+    ...element(id, price, conditions),
+    priceComponents: [{ dimension: 'FEED_IN_ENERGY', price }],
+  });
+  const both = local(
+    group('energy', 'EXCLUSIVE', element('use', '0.20')),
+    group('feed-in', 'EXCLUSIVE', feedIn('solar', '-0.04', MORNING)),
+  );
+
+  test('each direction has its own schedule: a hole in one is no gap in the other', () => {
+    const consumed = resolve(both);
+    expect(consumed).not.toHaveProperty('dimension');
+    expect(rows(consumed)).toEqual(['00:00-24:00 0.20 energy/use=0.20']);
+    expect(gaps(consumed)).toEqual([]);
+
+    const injected = resolve(both, { dimension: 'FEED_IN_ENERGY' });
+    expect(injected.dimension).toBe('FEED_IN_ENERGY');
+    expect(rows(injected)).toEqual(['00:00-12:00 -0.04 feed-in/solar=-0.04']);
+    expect(gaps(injected)).toEqual(['NO_APPLICABLE_COMPONENT 12:00-00:00']);
+  });
+
+  test('asking for ENERGY is the default', () => {
+    expect(resolve(both, { dimension: 'ENERGY' })).toEqual(resolve(both));
+  });
+
+  test('another dimension is refused, never resolved as consumption', () => {
+    const result = resolvePlan({
+      plan: both,
+      observations: [],
+      period: DAY,
+      dimension: 'SUBSCRIPTION' as never,
+    });
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(result.data).toBeUndefined();
+  });
+});
+
 describe('unknown prices', () => {
   test('a selected null price is an UNKNOWN_PRICE gap, never a zero', () => {
     const s = resolve(
