@@ -495,7 +495,16 @@ describe('importTariffCorePlan: features OETM 0.1 cannot express', () => {
     ]);
 
     const holidays = (value: object) =>
-      codes(importTariffCorePlan({ ...history()[0], holidays: value }));
+      codes(
+        importTariffCorePlan({
+          ...withComponents({
+            kind: 'usage',
+            rate: '0.4',
+            schedule: [{ days: 'weekdays', time: ['16:00', '21:00'] }],
+          }),
+          holidays: value,
+        }),
+      );
     expect(holidays({ calendar: 'GB-ENG', treatment: 'own_schedule' })).toEqual([
       'HOLIDAY_TREATMENT:UNSUPPORTED_FEATURE:/holidays/treatment',
     ]);
@@ -766,28 +775,63 @@ describe('importTariffCorePlan: seasons and public holidays', () => {
     expect(prices(plan, sunday, ['12:00'])).toEqual(['0.20']);
   });
 
-  test('after midnight, a window keeps the weekday it started on (assumed, PARTIAL)', () => {
+  test.each([
+    ['weekdays', 'weekdays'],
+    ['Saturday only', ['sat']],
+  ])('a window past midnight on some days (%s) is refused', (_, days) => {
     const result = importTariffCorePlan(
       version({
         holidays: asWeekend,
         components: [
-          {
-            kind: 'usage',
-            rate: '0.10',
-            schedule: [{ days: 'weekdays', time: ['22:00', '07:00'] }],
-          },
+          { kind: 'usage', rate: '0.10', schedule: [{ days, time: ['22:00', '02:00'] }] },
           { kind: 'usage', rate: '0.25' },
         ],
       }),
     );
-    expect(result.status).toBe('PARTIAL');
+    expect(result.status).toBe('UNSUPPORTED');
     expect(codes(result)).toEqual([
-      'HOLIDAY_WINDOW_AFTER_MIDNIGHT:ASSUMPTION:/components/0/schedule',
+      'HOLIDAY_WINDOW_AFTER_MIDNIGHT:UNSUPPORTED_FEATURE:/components/0/schedule',
     ]);
-    const plan = valid(result);
-    const wednesday = [queensland(['2026-07-15'])];
-    expect(prices(plan, '2026-07-15', ['06:00', '23:00'], wednesday)).toEqual(['0.10', '0.25']);
-    expect(prices(plan, '2026-07-16', ['06:00', '23:00'], wednesday)).toEqual(['0.10', '0.10']);
+  });
+
+  // Oracle of docs/schema.md L120-129 at 28e9335: a window belongs to the day it starts on, and
+  // a holiday is a Saturday; the season is that of the date being priced.
+  test('matches the documented rules after a holiday, on the eve of a season', () => {
+    const summer = { from: '10-31', to: '04-01' };
+    const nights = [
+      { days: 'weekdays', time: ['22:00', '02:00'] },
+      { days: 'weekends', time: ['19:00', '02:00'] },
+    ];
+    const plan = valid(
+      importTariffCorePlan(
+        version({
+          holidays: asWeekend,
+          seasons: { summer, other: { from: '04-01', to: '10-31' } },
+          components: [
+            { kind: 'usage', rate: '0.10', schedule: nights },
+            { kind: 'usage', rate: '0.15', schedule: nights, season: 'summer' },
+            { kind: 'usage', rate: '0.25' },
+            { kind: 'usage', rate: '0.30', season: 'summer' },
+          ],
+        }),
+      ),
+    );
+    const friday = '2026-10-30';
+    const isWeekend = (date: Temporal.PlainDate) =>
+      date.dayOfWeek >= 6 || date.toString() === friday;
+    const expected = (date: Temporal.PlainDate, hour: number) => {
+      const night = hour < 2 || hour >= (isWeekend(date) ? 19 : 22);
+      const inSummer = date.toString() >= '2026-10-31';
+      return night ? (inSummer ? '0.15' : '0.10') : inSummer ? '0.30' : '0.25';
+    };
+    const hours = Array.from({ length: 24 }, (_, hour) => hour);
+    for (let offset = 0; offset < 6; offset++) {
+      const date = Temporal.PlainDate.from('2026-10-28').add({ days: offset });
+      const times = hours.map((hour) => `${String(hour).padStart(2, '0')}:00`);
+      expect(prices(plan, date.toString(), times, [queensland([friday])]), date.toString()).toEqual(
+        hours.map((hour) => expected(date, hour)),
+      );
+    }
   });
 
   test('the calendar is named only when a price depends on it, and one plan reads one', () => {

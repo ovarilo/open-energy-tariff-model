@@ -352,8 +352,8 @@ const SATURDAY = 5;
  * With `holidaysAsWeekend`, a public holiday takes the windows that start on a
  * Saturday (`_weekday`), and a weekday whose minutes then differ gets one
  * condition for holidays and one for other dates. The part of a window after
- * midnight follows the weekday it started on, holiday or not, as the upstream
- * engine reads it ({@link wrapsFromHoliday}).
+ * midnight must not depend on the holiday of the day before
+ * ({@link dependsOnHolidayEve}).
  */
 export function scheduleConditions(
   windows: readonly Window[],
@@ -417,17 +417,18 @@ export function scheduleConditions(
 }
 
 /**
- * Whether a window runs past midnight from a public holiday that changes its
- * days. OETM reads the holiday of the local date being priced, never that of
- * the day before.
+ * Whether the hours after midnight change when the day before is a public
+ * holiday: some day's windows then run on differently from a Saturday's. OETM
+ * reads the holiday of the local date being priced, never that of the day before.
  */
-function wrapsFromHoliday(windows: readonly Window[]): boolean {
-  return windows.some(
-    ({ days: dayList, start, end }) =>
-      start > end &&
-      end > 0 &&
-      DAY_NAMES.some((_, day) => dayList.includes(day) !== dayList.includes(SATURDAY)),
+function dependsOnHolidayEve(windows: readonly Window[]): boolean {
+  const after = DAY_NAMES.map((_, day) =>
+    Math.max(
+      0,
+      ...windows.filter((w) => w.days.includes(day) && w.start > w.end).map((w) => w.end),
+    ),
   );
+  return after.some((end) => end !== after[SATURDAY]);
 }
 
 const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -971,13 +972,14 @@ function usageElements(
   if (windows !== undefined && conditions.length === 0) {
     neverApplies(`${path}/schedule`, 'has no window');
   }
-  if (context.holidaysAsWeekend && windows !== undefined && wrapsFromHoliday(windows)) {
-    findings.assumePrice(
+  if (context.holidaysAsWeekend && windows !== undefined && dependsOnHolidayEve(windows)) {
+    fail(
       'HOLIDAY_WINDOW_AFTER_MIDNIGHT',
+      'UNSUPPORTED_FEATURE',
       `${path}/schedule`,
-      `Usage ${index} has a window that runs past midnight on some days only. After a public ` +
-        'holiday, its part after midnight follows the weekday of the holiday, as the tariff-core ' +
-        'engine reads it, although the format gives it to the day the window starts on.',
+      `Usage ${index} runs past midnight on some days only, and a window belongs to the day it ` +
+        'starts on: its price after midnight depends on whether the day before is a public ' +
+        'holiday, which no OETM 0.1 condition reads.',
     );
   }
   const seasonal: readonly TariffConditions[] =

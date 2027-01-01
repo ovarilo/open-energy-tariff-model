@@ -55,7 +55,7 @@
     "minimalExample": "{\"holidays\":{\"calendar\":\"AU-QLD\",\"treatment\":\"as_weekend\"},\"components\":[{\"kind\":\"usage\",\"schedule\":[{\"days\":\"weekdays\",\"time\":[\"16:00\",\"21:00\"]}],\"rate\":\"0.4\"}]}",
     "expectedSemantics": "Public holidays of a named calendar are priced as weekend days.",
     "currentOetm": "Carried since 0.1.0-alpha.3 by the publicHoliday condition and publicHolidayCalendarId (RFC §4.6, §6.4). The importer maps as_weekend; it refuses own_schedule, for which the format has no schedule, when a price selects weekdays (HOLIDAY_TREATMENT).",
-    "proposedSpecChange": "None: publicHoliday (#135). A condition on the holiday of the day before is not expressible; the importer reports it (HOLIDAY_WINDOW_AFTER_MIDNIGHT).",
+    "proposedSpecChange": "None: publicHoliday (#135). A condition on the holiday of the day before is not expressible; the importer refuses a version whose prices need it (HOLIDAY_WINDOW_AFTER_MIDNIGHT).",
     "impact": "OCPI has no holiday restriction either; Gladys is unaffected.",
     "severity": "major"
   },

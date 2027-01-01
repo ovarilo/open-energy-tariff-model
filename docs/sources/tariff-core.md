@@ -75,12 +75,17 @@ components first, seasonal before year-round ones in each half, then document or
 **Public holidays.** With `as_weekend`, upstream reads a holiday as a Saturday
 (`schedule.py` `_weekday`). A weekday whose hours differ from those of a
 Saturday gets one element for holidays and one for other dates; a date the
-holiday calendar does not cover is a gap, never an ordinary day. A window that
-runs past midnight belongs to the day it starts on, but the upstream engine only
-looks up the holidays of the date being priced (`engine/bill.py` L530), so its part
-after midnight follows the weekday of the day before, holiday or not. The
-importer reads it the same way and says so (`HOLIDAY_WINDOW_AFTER_MIDNIGHT`,
-PARTIAL).
+holiday calendar does not cover is a gap, never an ordinary day.
+
+A window that runs past midnight belongs to the day it starts on
+(`schedule.py`, `matches_schedule`), so after a holiday its last hours are those
+of a Saturday window. No OETM condition reads the holiday of the day before. When
+every day runs on to the same hour, nothing depends on it; otherwise the version
+is refused (`HOLIDAY_WINDOW_AFTER_MIDNIGHT`) rather than given a price that may be
+wrong. The pinned engine is no reference for these hours: `holiday_dates` starts at
+the date being priced (`engine/rates.py` L132, `engine/bill.py` L530), so a lookup
+after midnight misses the holiday of the day before, while a lookahead that
+started on that day finds it.
 
 **Windows.** A window `{days, time: [s, e]}` is half-open; `s == e` is the
 whole day and `24:00` ends the day. A window wrapping midnight belongs to the
