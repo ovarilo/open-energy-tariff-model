@@ -126,7 +126,7 @@
       "category": "source-import",
       "features": ["effective-dates"],
       "specSections": ["4.3", "12.3"],
-      "description": "An offer missing from one reading, whose price type is first empty, then indexed: a version on each side of the missing reading, and the unstated price evolution reported.",
+      "description": "An offer missing from one reading, whose price type is first empty, then indexed: a version on each side of the missing reading, and the unstated price evolution reported. The row claims 100 % green electricity without defining it: the claim is reported, and the plan gets no energy mix.",
       "input": {
         "document": "../../../fixtures/sources/boncourant/offres-particuliers.synthetic.csv",
         "options": {

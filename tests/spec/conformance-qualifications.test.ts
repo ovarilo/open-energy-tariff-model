@@ -257,11 +257,61 @@ describe('qualificationProblems', () => {
       { feature: 'future', cases: cites('other') },
       'LOSSLESS for future, which the specification does not define',
     ],
+    [
+      'a material limitation that no issue tracks',
+      {
+        outcome: 'UNSUPPORTED',
+        feature: 'future',
+        featureStatus: 'NOT_SPECIFIED',
+        cases: [],
+        limitations: [{ ...limitation('SPECIFICATION'), issues: [] }],
+      },
+      'a limitation of a material mechanism names no issue',
+    ],
+    [
+      'a missing feature that the specification now defines',
+      {
+        outcome: 'UNSUPPORTED',
+        featureStatus: 'NOT_SPECIFIED',
+        cases: [],
+        limitations: [limitation('SPECIFICATION')],
+      },
+      'assessed while known was NOT_SPECIFIED, now SPECIFIED: assess it again',
+    ],
+    [
+      'a missing feature without the status it was assessed with',
+      { outcome: 'UNSUPPORTED', cases: [], limitations: [limitation('SPECIFICATION')] },
+      'no featureStatus: state whether known was specified when it was assessed',
+    ],
   ])('refuses %s', (_name, change, problem) => {
     const refused = record([family([mechanism(change)], { decision: 'NO_GO' })]);
     expect(qualificationProblems(refused, context)).toEqual([
       `qualification example: flat/flat-price: ${problem}`,
     ]);
+  });
+
+  describe('a mechanism that a specified feature leaves out', () => {
+    const residual = (issues: number[]) =>
+      mechanism({
+        id: 'subtype',
+        outcome: 'UNSUPPORTED',
+        featureStatus: 'SPECIFIED',
+        cases: [],
+        limitations: [{ ...limitation('SPECIFICATION'), issues }],
+      });
+
+    test('stays unsupported when it was assessed against that feature', () => {
+      const assessed = record([family([residual([1])], { decision: 'NO_GO', importCases: [] })]);
+      expect(validate(assessed)).toBe(true);
+      expect(qualificationProblems(assessed, context)).toEqual([]);
+    });
+
+    test('needs an issue, even when it changes no price', () => {
+      const untracked = record([family([mechanism(), { ...residual([]), material: false }])]);
+      expect(qualificationProblems(untracked, context)).toEqual([
+        'qualification example: flat/subtype: no issue tracks what the specified known leaves out',
+      ]);
+    });
   });
 
   test('discloses importer and exporter limitations without lowering the outcome', () => {
@@ -358,6 +408,8 @@ describe('go/no-go gate', () => {
       ],
     });
   const unsupported = mechanism({
+    feature: 'future',
+    featureStatus: 'NOT_SPECIFIED',
     outcome: 'UNSUPPORTED',
     limitations: [limitation('SPECIFICATION')],
     cases: [],

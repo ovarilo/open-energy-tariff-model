@@ -359,7 +359,9 @@ function findingsOf(
       code: 'GREEN_SHARE_NOT_CARRIED',
       category: 'DISPLAY_FIELD',
       path: at('offre_verte'),
-      detail: 'offre_verte and part_verte_pct describe the energy, not its price.',
+      detail:
+        'The file does not define offre_verte and part_verte_pct, which state no impact: they are ' +
+        'read neither as a greenDeclaration nor as a share of an energy mix.',
     },
     {
       code: 'REGULATED_COMPARISON_NOT_CARRIED',

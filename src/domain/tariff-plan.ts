@@ -125,7 +125,12 @@ export const ENERGY_SOURCES = [
 ] as const;
 export type EnergySource = (typeof ENERGY_SOURCES)[number];
 
-/** What a publisher declares of a mix as a whole (§4.8). */
+/**
+ * What a publisher declares of a mix as a whole (§4.8), in the sense of the
+ * OCPI `is_green_energy`. `GREEN`: all the electricity is renewable, with no
+ * carbon dioxide and no nuclear waste. `NOT_GREEN`: it is not, which says
+ * nothing of how much of it is renewable.
+ */
 export const GREEN_DECLARATIONS = ['GREEN', 'NOT_GREEN'] as const;
 export type GreenDeclaration = (typeof GREEN_DECLARATIONS)[number];
 
@@ -140,7 +145,11 @@ export interface EnergyMix {
   readonly year?: string;
   /** Percentage from 0 to 100 per source, at least one. */
   readonly shares?: Readonly<Partial<Record<EnergySource, DecimalString>>>;
-  /** The publisher's own statement, kept as made: never deduced from the other members or a name. */
+  /**
+   * The publisher's own statement, kept as made; absent when unknown. A green
+   * label, a guarantee of origin or a renewable percentage is not one, and it
+   * is never deduced from the other members.
+   */
   readonly greenDeclaration?: GreenDeclaration;
   readonly co2GramsPerKwh?: DecimalString;
   readonly nuclearWasteGramsPerKwh?: DecimalString;

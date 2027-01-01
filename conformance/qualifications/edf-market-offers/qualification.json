@@ -71,6 +71,15 @@
       "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Prix/grille-prix-zen-fixe50.pdf",
       "revision": "new subscriptions from 2026-10-21; read as extracted text, no file hash",
       "retrievedOn": "2026-12-29"
+    },
+    {
+      "id": "network-hours",
+      "kind": "PRIMARY",
+      "title": "Decision 2025-78 on the TURPE 7 HTA-BT network tariff",
+      "uri": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/250313_2025-78_Post-CSE_TURPE_7_HTA-BT.pdf",
+      "revision": "2025-03-13",
+      "sha256": "7f43f5a03496706d39691e831a125585e6fe531110c433a442f8ec4fefcc36bc",
+      "retrievedOn": "2027-01-01"
     }
   ],
   "families": [
@@ -181,14 +190,19 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours set by the network operator for each delivery point",
+          "description": "Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["week-end-plus-sheet"],
+          "evidence": ["week-end-plus-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "LOSSLESS",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -558,14 +572,19 @@
         },
         {
           "id": "off-peak-hours",
-          "description": "Off-peak hours set by the network operator for each delivery point",
+          "description": "Off-peak hours set by the network operator for each delivery point; for some customers they differ between summer and winter",
           "material": true,
-          "evidence": ["fixed-grid"],
-          "evidenceGaps": ["who sets the hours is not stated"],
+          "evidence": ["fixed-grid", "network-hours"],
+          "evidenceGaps": [],
           "feature": "contract-time-bands",
           "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "LOSSLESS",
+          "outcome": "PARTIAL",
           "limitations": [
+            {
+              "layer": "SPECIFICATION",
+              "detail": "The contract has one list of off-peak windows, not one per season.",
+              "issues": [20]
+            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -665,6 +684,7 @@
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
           "feature": "contract-segments",
+          "featureStatus": "NOT_SPECIFIED",
           "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
           "outcome": "UNSUPPORTED",
           "limitations": [
@@ -690,6 +710,11 @@
               "layer": "SPECIFICATION",
               "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
               "issues": [21]
+            },
+            {
+              "layer": "SPECIFICATION",
+              "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
+              "issues": [84]
             }
           ],
           "cases": [

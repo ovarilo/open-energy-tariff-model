@@ -519,16 +519,16 @@ sells. Both are published, and they differ when a supplier sells offers of
 different origins. A producer MUST NOT write one as the other, and a consumer
 MUST NOT present a supplier's mix as that of an offer.
 
-| Field                     | Req. | Meaning                                                               |
-| ------------------------- | ---- | --------------------------------------------------------------------- |
-| `year`                    | no   | Calendar year of supply the mix describes: four digits, as a string.  |
-| `shares`                  | no   | Percentage of each source, from `"0"` to `"100"`, keyed by source.    |
-| `greenDeclaration`        | no   | `GREEN` or `NOT_GREEN`: what the publisher declares of the whole mix. |
-| `co2GramsPerKwh`          | no   | Carbon dioxide per kWh supplied, in grams.                            |
-| `nuclearWasteGramsPerKwh` | no   | Nuclear waste per kWh supplied, in grams.                             |
-| `supplierName`            | no   | Who supplies the electricity, when it is not the plan's `provider`.   |
-| `productName`             | no   | Electricity product supplied, when it is not the plan itself.         |
-| `uri`                     | no   | Where the mix is published: an absolute `http` or `https` URI.        |
+| Field                     | Req. | Meaning                                                              |
+| ------------------------- | ---- | -------------------------------------------------------------------- |
+| `year`                    | no   | Calendar year of supply the mix describes: four digits, as a string. |
+| `shares`                  | no   | Percentage of each source, from `"0"` to `"100"`, keyed by source.   |
+| `greenDeclaration`        | no   | `GREEN` or `NOT_GREEN`, as the publisher declares it (see below).    |
+| `co2GramsPerKwh`          | no   | Carbon dioxide per kWh supplied, in grams.                           |
+| `nuclearWasteGramsPerKwh` | no   | Nuclear waste per kWh supplied, in grams.                            |
+| `supplierName`            | no   | Who supplies the electricity, when it is not the plan's `provider`.  |
+| `productName`             | no   | Electricity product supplied, when it is not the plan itself.        |
+| `uri`                     | no   | Where the mix is published: an absolute `http` or `https` URI.       |
 
 A mix states at least one of `shares`, `greenDeclaration`, `co2GramsPerKwh` and
 `nuclearWasteGramsPerKwh`: each may be published without the others.
@@ -549,12 +549,34 @@ impact as zero, nor spread the missing share over the other sources. A producer
 keeps the published figures, which may add up to slightly more or less than 100
 because they are rounded.
 
-`greenDeclaration` records a statement the publisher makes, such as the
-`is_green_energy` of OCPI. A producer MUST NOT deduce it, or any share, from the
-other members or from a word such as "green" in the name of an offer, whose
-meaning depends on the country and on the certificates behind it. It may
-contradict the shares or the impacts: a producer keeps both as published, and a
-consumer SHOULD NOT present the declaration as a measured figure.
+`greenDeclaration` records the answer of the publisher to one question: does all
+the electricity come from renewable sources, with no carbon dioxide and no
+nuclear waste? It is the question `is_green_energy` answers in OCPI.
+
+- `GREEN`: the publisher declares that it does, impacts included.
+- `NOT_GREEN`: the publisher declares that it does not. This says nothing of how
+  much of it is renewable.
+- Absent: the publisher does not answer, or answers another question. This is
+  unknown, not `NOT_GREEN`.
+
+Most claims answer another question. A producer MUST NOT turn any of these into
+a `greenDeclaration`, nor deduce a share from them:
+
+- a "green" or "renewable" label, flag or offer name that the source does not
+  define, or defines without the impacts;
+- guarantees of origin or other certificates, which attribute renewable
+  production to a consumption and state no impact;
+- a quality label awarded to an offer;
+- a percentage of "green" electricity the source does not define, even of 100.
+
+A producer SHOULD report such a claim as not carried. A percentage the source
+states as renewable electricity supplied belongs in `shares`, and is not a
+declaration either, even at 100.
+
+A producer MUST NOT deduce the declaration from `shares` and the impacts: a
+consumer can do that itself, and has to tell the two apart. The declaration may
+contradict the figures: a producer keeps both as published, and a consumer
+SHOULD NOT present the declaration as a measured figure.
 
 `supplierName` and `productName` tell the electricity from the offer. The
 operator of a charging tariff buys its electricity from a supplier, which is not
