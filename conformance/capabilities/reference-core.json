@@ -116,7 +116,9 @@
         "resolution/contract-age-without-commencement",
         "resolution/contract-age-standing-first-match",
         "resolution/refused-empty-contract-age",
-        "resolution/contract-age-indexed-discount"
+        "resolution/contract-age-indexed-discount",
+        "schema/invalid/contract-age-too-long",
+        "resolution/contract-age-longest"
       ]
     },
     "contract-dates": {

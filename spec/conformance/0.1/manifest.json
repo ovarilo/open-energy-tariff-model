@@ -1287,6 +1287,24 @@
       }
     },
     {
+      "id": "schema/invalid/contract-age-too-long",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/contract-age-too-long.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/contractAge/to",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/contract-revision-without-parameters",
       "kind": "schema",
       "category": "structural-validation",
@@ -2694,6 +2712,26 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-contract-age-end-of-month.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-longest",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "description": "The longest age, 9999 years, is still counted: the price of the term holds and the one after it never does.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-longest.json",
+        "contract": "resolution/contract-contract-age-longest.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-longest.json"
       }
     },
     {

@@ -2,9 +2,10 @@ import type { ContractAge, TariffConditions } from './tariff-plan.ts';
 
 /** The conditions that depend on how long a contract has run (§4.6). */
 
-const AGE = /^P([1-9][0-9]*)([YM])$/;
+/** At most four digits, as in the schema: every anniversary of a four-digit year is then a date. */
+const AGE = /^P([1-9][0-9]{0,3})([YM])$/;
 
-/** An age in months, `P2Y` being 24; `undefined` when it is not whole years or months. */
+/** An age in months, `P2Y` being 24; `undefined` when it is not 1 to 9999 whole years or months. */
 export function ageInMonths(age: string): number | undefined {
   const [, count, unit] = AGE.exec(age) ?? [];
   return count === undefined ? undefined : Number(count) * (unit === 'Y' ? 12 : 1);
