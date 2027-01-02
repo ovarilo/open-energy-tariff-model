@@ -1758,15 +1758,28 @@ describe('restrictions (§4.10)', () => {
       { ...kwh('max-consumption', 5000), description: 'At off-peak hours' },
     ]);
     expect(applicability).toEqual({
-      annualConsumptionKwh: { max: '5000', maxIncluded: true },
       requires: [
         { type: 'OTHER', description: 'Subscribed power of at least 3 kW' },
         { type: 'OTHER', description: 'Subscribed power of at most 36 kVA: Single-phase' },
         { type: 'OTHER', description: 'Equipment: Solar panels' },
-        { type: 'OTHER', description: 'Yearly consumption: At off-peak hours' },
+        { type: 'OTHER', description: 'Consumption of at most 5000 kWh/year: At off-peak hours' },
       ],
     });
     expect(asText(findings)).toEqual([0, 1, 2, 3].map((i) => `/meta/restrictions/${i}`));
+  });
+
+  test('a described limit does not narrow the one on the whole consumption', () => {
+    const { applicability, findings } = importRestrictions([
+      kwh('max-consumption', 9000),
+      { ...kwh('max-consumption', 5000), description: 'At off-peak hours' },
+    ]);
+    expect(applicability).toEqual({
+      annualConsumptionKwh: { max: '9000', maxIncluded: true },
+      requires: [
+        { type: 'OTHER', description: 'Consumption of at most 5000 kWh/year: At off-peak hours' },
+      ],
+    });
+    expect(asText(findings)).toEqual(['/meta/restrictions/1']);
   });
 
   test('joins the restrictions of the area, each criterion once', () => {
