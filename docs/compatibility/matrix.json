@@ -147,8 +147,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 15,
-        "passed": 15
+        "total": 20,
+        "passed": 20
       }
     },
     {
@@ -234,7 +234,8 @@
         "importer/open-energy-tariffs": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/applicability"
+            "conversion/applicability",
+            "conversion/restrictions"
           ]
         },
         "importer/tariff-core": {
@@ -1615,9 +1616,10 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
-            "conversion/default-hours"
+            "conversion/default-hours",
+            "conversion/default-hours-by-day"
           ]
         },
         "importer/tariff-core": {
@@ -2481,8 +2483,10 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/indexed-prices"
+          ]
         },
         "importer/tariff-core": {
           "status": "NOT_EVALUATED",
@@ -4680,8 +4684,11 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/network-prices",
+            "conversion/restrictions"
+          ]
         },
         "importer/tariff-core": {
           "status": "NOT_EVALUATED",
@@ -5595,6 +5602,7 @@
         "importer/open-energy-tariffs": {
           "status": "SUPPORTED",
           "evidence": [
+            "refusal/indexed-prices-with-taxes",
             "refusal/no-price-basis",
             "refusal/no-time-zone"
           ]

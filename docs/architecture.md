@@ -10,15 +10,15 @@ dependency rules).
 
 ## Responsibilities
 
-| #   | Responsibility                                                                            | Owner                                                                                                                      |
-| --- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Tariff directory: suppliers, offers, versions, contract parameters, provenance, licensing | Existing catalogues (Gladys energy-contracts, open-energy-tariffs, tariff-catalogue…). This repo only keeps test fixtures. |
-| 2   | Tariff representation: the OETM specification, its schemas and conformance cases          | **This repo** (`spec/`)                                                                                                    |
-| 3   | Tariff resolution: applicable prices from contractual rules, dates and calendars          | **This repo** (lightweight, bounded periods)                                                                               |
-| 4   | Tariff conversion: import/export between representations, including OCPI                  | **This repo**                                                                                                              |
-| 5   | Rating: amounts from measured consumption                                                 | An OCPI rating engine, such as one built on [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs)                        |
-| 6   | Billing: evidence, invoicing, payments, reimbursement                                     | The billing system                                                                                                         |
-| 7   | Protocol transport: OCPI credentials, synchronisation, routing                            | OCPI Gateway                                                                                                               |
+| #   | Responsibility                                                                            | Owner                                                                                                                                                                                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Tariff directory: suppliers, offers, versions, contract parameters, provenance, licensing | Existing catalogues (Gladys energy-contracts, open-energy-tariffs, tariff-catalogue…). This repo only keeps test fixtures.                                                                                                                                                        |
+| 2   | Tariff representation: the OETM specification, its schemas and conformance cases          | **This repo** (`spec/`)                                                                                                                                                                                                                                                           |
+| 3   | Tariff resolution: applicable prices from contractual rules, dates and calendars          | **This repo** (lightweight, bounded periods)                                                                                                                                                                                                                                      |
+| 4   | Tariff conversion: import/export between representations, including OCPI                  | **This repo**                                                                                                                                                                                                                                                                     |
+| 5   | Rating: amounts from measured consumption                                                 | A consumer, such as an OCPI rating engine built on [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs). `examples/consumption-cost/` is a reference one for the energy charge, outside the core and the package ([ADR 0015](adr/0015-reference-consumption-cost-consumer.md)) |
+| 6   | Billing: evidence, invoicing, payments, reimbursement                                     | The billing system                                                                                                                                                                                                                                                                |
+| 7   | Protocol transport: OCPI credentials, synchronisation, routing                            | OCPI Gateway                                                                                                                                                                                                                                                                      |
 
 The resolver produces prices per span of time; it never computes an amount.
 
@@ -78,8 +78,9 @@ src/calendar-sync/ observation cache, its stores (memory, JSON file) and the sta
 src/price-sync/    asks several price index providers, one snapshot each
 src/refresh/       calendar and price index diffs, refresh events, projection revisions, their state
                    stores and the archive of price index snapshots
-src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
-                   downloaded public holiday file
+src/integrations/  network code: http/, jourtempo/, rte/; and etalab/ and selectra/, which
+                   read the text of a downloaded file: public holidays, EJP days
+examples/          consumption-cost: a consumer of the public API that prices measured energy (ADR 0015)
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
                    reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components

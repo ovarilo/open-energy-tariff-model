@@ -1,0 +1,29 @@
+{
+  "description": "One reading over two days with the same price: 20.5 x 0.18, whatever the load was.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+  "period": {
+    "fromTariffDay": "2026-07-01",
+    "toTariffDay": "2026-07-03"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-01T00:00:00+02:00",
+      "end": "2026-07-03T00:00:00+02:00",
+      "quantityKwh": "20.5"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "20.5",
+    "total": "3.69",
+    "lines": [
+      {
+        "pricePerKwh": "0.18",
+        "amount": "3.69",
+        "versionIds": ["synthetic-base/6kVA@2026-02-01"]
+      }
+    ]
+  }
+}
