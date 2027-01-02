@@ -1,0 +1,89 @@
+{
+  "component": "importer/cre-trve",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "source",
+    "source": "cre-trve",
+    "direction": "import"
+  },
+  "manifest": "conformance/sources/cre-trve/manifest.json",
+  "claims": {
+    "applicability": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "conversion-report": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "currency": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "data-licence": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "decimal-values": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded", "conversion/base-tax-included"]
+    },
+    "effective-dates": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "finding-categories": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "local-dates-and-times": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "lossless-rule": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "plan-versions": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "price-scope": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded", "conversion/base-tax-included"]
+    },
+    "source-refusal": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "refusal/conflicting-rows",
+        "refusal/no-energy-price",
+        "refusal/power-not-found",
+        "refusal/other-columns"
+      ]
+    },
+    "subscribed-power": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "subscription-component": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "subscription-periods": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "tariff-plan": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    },
+    "unknown-price": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/unknown-price"]
+    },
+    "version-change": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/base-tax-excluded"]
+    }
+  }
+}

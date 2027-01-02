@@ -89,7 +89,8 @@ replace the supplier documents:
 
 ## Other open issues seen in these documents
 
-- #61: no importer reads the CRE files or a supplier document.
+- #61, #300, #301: the CRE importer reads the Base option only; no importer reads a
+  supplier document.
 - #94: no French document needed an open start. Each grid has a first day.
 - #95: some documents carry an edition date and others an application date; one
   provenance instant cannot hold both.
