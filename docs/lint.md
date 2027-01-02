@@ -78,7 +78,9 @@ independent:
   although there are none;
 - a public holiday may fall on any date, weekends included. RFC Section 4.6 shows how to write a
   holiday price that does not overlap the weekend price;
-- the contract's off-peak windows may be anywhere in the day.
+- the contract's off-peak windows may be anywhere in the day;
+- a contract may have any age on any date of the version. A price stated for a term and not after it
+  is reported as `UNPRICED_TIME`, which is right when the supplier has not published what follows.
 
 ## What it was measured on
 

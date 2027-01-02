@@ -4,6 +4,7 @@ import {
   type PublicHolidayStatus,
 } from '../domain/public-holiday-calendar.ts';
 import {
+  type ContractAge,
   CONTRACT_TIME_BANDS,
   DAYS_OF_WEEK,
   type CalendarReference,
@@ -11,6 +12,7 @@ import {
   type TariffConditions,
   type TariffElement,
 } from '../domain/tariff-plan.ts';
+import { ageRange } from '../domain/standing-conditions.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 
 /**
@@ -34,6 +36,8 @@ export interface LintMoment {
   readonly calendarValues?: Readonly<Record<string, LintCalendarValue>>;
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+  /** How long the contract has run, from `from` and before `to`, an absent one being open. */
+  readonly contractAge?: ContractAge;
 }
 
 /** An assumed calendar value and the day whose observation would carry it. */
@@ -59,7 +63,10 @@ export const holdsElement = (set: ElementSet, index: number): boolean =>
   ((set >> BigInt(index)) & 1n) === 1n;
 
 /** The other inputs than the time of day, all chosen. */
-interface Context extends Pick<LintMoment, 'date' | 'publicHoliday' | 'contractTimeBand'> {
+interface Context extends Pick<
+  LintMoment,
+  'date' | 'publicHoliday' | 'contractTimeBand' | 'contractAge'
+> {
   readonly calendarValues?: Readonly<Record<string, string>>;
 }
 
@@ -256,6 +263,29 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
           })),
           (context, contractTimeBand) => ({ ...context, contractTimeBand }),
         ),
+  contractAge: (contexts, elements) => {
+    const ages = elements.flatMap((e) => conditionsOf(e).contractAge ?? []);
+    if (ages.length === 0) return contexts;
+    const bounds = new Map(
+      ages
+        .flatMap(({ from, to }) => [from, to])
+        .flatMap((age) =>
+          age === undefined ? [] : [[ageRange({ from: age }).from, age] as const],
+        ),
+    );
+    const ordered = [...bounds].sort(([a], [b]) => a - b);
+    const points = [[0, undefined] as const, ...ordered].map(([months, from], i) => {
+      const to = ordered[i]?.[1];
+      return {
+        value: { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) },
+        held: holding(elements, 'contractAge', (age) => {
+          const range = ageRange(age);
+          return range.from <= months && months < range.to;
+        }),
+      };
+    });
+    return crossed(contexts, points, (context, contractAge) => ({ ...context, contractAge }));
+  },
 };
 
 /**

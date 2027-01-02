@@ -56,9 +56,14 @@ export const emptyTimeWindows = (windows: readonly TimeWindow[], at: Tokens): Ru
         ],
   );
 
-/** ETP-SEM-012 on a contract's off-peak windows. */
-export const contractTimeWindowRule: DocumentRule<Contract> = ({ parameters }) =>
-  emptyTimeWindows(parameters.offPeakWindows ?? [], ['parameters', 'offPeakWindows']);
+/** ETP-SEM-012 on a contract's off-peak windows, those of its revisions included. */
+export const contractTimeWindowRule: DocumentRule<Contract> = ({ parameters, revisions = [] }) =>
+  [
+    { terms: parameters, at: ['parameters'] },
+    ...revisions.map((r, i) => ({ terms: r.parameters, at: ['revisions', i, 'parameters'] })),
+  ].flatMap(({ terms, at }) =>
+    emptyTimeWindows(terms.offPeakWindows ?? [], [...at, 'offPeakWindows']),
+  );
 
 /** ETP-SEM-037 on a contract or a schedule: its own plan is not one of the complementary ones. */
 const repeatedPlan = (planId: string, complementaryPlanIds: readonly string[] = []) =>

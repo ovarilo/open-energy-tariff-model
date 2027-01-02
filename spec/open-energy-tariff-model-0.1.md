@@ -373,6 +373,7 @@ separate elements.
 | `timeWindows`      | The span lies inside one of the listed windows (at least one window).                                                                |
 | `publicHoliday`    | `HOLIDAY`: the span lies on a holiday of the plan's public holiday calendar; `NOT_HOLIDAY`: on another date it covers (Section 6.4). |
 | `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.                                      |
+| `contractAge`      | At every instant of the span, the contract has run for at least `from` and for less than `to` (at least one of them).                |
 
 `calendarValue.calendarId` MUST name a declared calendar reference
 (ETP-SEM-010) and `calendarValue.value` MUST be one of its `values`
@@ -475,6 +476,29 @@ set is not stated.
 set per delivery point rather than by the offer: the plan says which band an
 element prices, the contract says when each band applies.
 
+`contractAge` prices a term that runs from the start of each customer's contract,
+such as a price fixed for two years or an increase after the first one. `from`
+and `to` are ages: `P` followed by a whole number of years (`P2Y`) or of
+months (`P18M`), from 1 to 9999, `P1Y` and `P12M` being the same age. The limit makes every
+anniversary a date that implementations can compute; a term without an end is written without `to`. The range is half-open;
+without `from` it starts at the commencement of the contract (Section 5.1), and
+without `to` it does not end. `to` MUST be a greater age than `from`
+(ETP-SEM-092).
+
+A contract reaches an age at an **anniversary**: the local date of its
+commencement plus the years or months, at the start of that date, or at the same
+local time when the commencement is an instant. An anniversary whose day does not
+exist falls on the last day of its month. Each one is counted from the
+commencement, never from the one before: a commencement on 31 January gives 28
+February, then 31 March. A skipped or repeated local time at an anniversary is
+read as RFC 5545 does: a skipped one moves later by the length of the gap, and the
+first of two repeated ones is taken.
+
+A plan states these ages because they are part of the offer; the date they are
+counted from is private and stays in the contract. After the last age that a plan
+prices, the span is a gap. A producer MUST NOT extend a price past the term for
+which the source guarantees it.
+
 ### 4.7 Price component
 
 | Field              | Req.                                          | Meaning                                                                                                                                      |
@@ -560,9 +584,10 @@ power, gives one plan per power, each version declaring its
 plan never share an instant (ETP-SEM-006). A charge proportional to the power is a
 `CAPACITY` component, and one plan then covers every power.
 
-A `SUBSCRIPTION` or `CAPACITY` component MUST sit in an element without
-conditions (ETP-SEM-013): a standing charge does not depend on the hour, the day
-of the week or the calendar.
+A `SUBSCRIPTION` or `CAPACITY` component MUST sit in an element whose only
+condition, if any, is `contractAge` (ETP-SEM-013): a standing charge does not
+depend on the hour, the day of the week or the calendar, but it may change on an
+anniversary of the contract.
 
 Other dimensions are registered for later versions (Annex C) and are rejected
 by the 0.1 schema.
@@ -777,8 +802,10 @@ What an index averages or weights, when its
 values are published and to which hours each applies belong to the index, not to the
 formula: a day-ahead price and its monthly average are two indexes. A formula with
 an operation that is not above, such as a factor that depends on the sign of the
-index, a bound over a billing period, a rounding of the result or a price set on
-the anniversary of the contract (#21), is not expressible and is reported.
+index, a bound over a billing period, a rounding of the result or a value of the
+index that is taken on an anniversary and kept for a year, is not expressible and
+is reported. Two formulas that follow each other at an anniversary are two elements
+with a `contractAge` condition.
 
 > **Example (non-normative).** Formulas published by suppliers, read in December 2026
 > and January 2027. Prices before tax, per kWh.
@@ -921,8 +948,8 @@ depends on the contract and on the consumption, which a plan does not know:
   granted, or a cost that deducts it, without showing its conditions.
 
 The credit is offered over the effective range of its version. Whether a customer who
-subscribed under an earlier version keeps its credits is a matter of contract
-(#21, Annex E). A condition on who may subscribe to the offer is part of its
+subscribed under an earlier version keeps its credits is a matter of contract,
+which OETM does not state. A condition on who may subscribe to the offer is part of its
 applicability (Section 4.10), not a condition of a credit.
 
 Some offers also reward a customer for using less, or more, than usual on days the
@@ -978,8 +1005,8 @@ is not the effective range of a version, which says when prices apply: a plan
 closed to new customers has a `to` in the past while its versions go on. When
 each price grid stays with the customers who subscribed under it, each grid is a
 plan of its own with its own `subscriptionPeriod`. When a new grid applies to
-existing customers too, it is a new version of the same plan. A period counted
-from the start of a contract is not expressed (open question #21).
+existing customers too, it is a new version of the same plan. The time for which a
+customer keeps a price is not stated here but by `contractAge` (Section 4.6).
 
 A criterion is `{ type, description? }`:
 
@@ -1024,7 +1051,10 @@ A contract completes a plan with the parameters of one subscription.
 | `specVersion`                             | yes  | `"0.1"`.                                                                                                                                                                      |
 | `tariffPlanId`                            | yes  | `id` of the plan the contract subscribes to (ETP-SEM-015).                                                                                                                    |
 | `complementaryPlanIds`                    | no   | `id`s of the plans that price the parts of the bill the subscribed plan leaves out (Section 7.6; ETP-SEM-033). At least one when present, each once.                          |
-| `parameters`                              | yes  | Contract parameters; may be an empty object.                                                                                                                                  |
+| `commencement`                            | no   | Effective bound (Section 3.3) at which the terms of the offer start to run, usually the start of supply (Section 5.1).                                                        |
+| `effective`                               | no   | `{ from?, to? }`: when this document holds (Section 5.1; ETP-SEM-090).                                                                                                        |
+| `revisions`                               | no   | `[{ from, parameters }]`: later parameters under the same plans, at least one when present (Section 5.1; ETP-SEM-091).                                                        |
+| `parameters`                              | yes  | Contract parameters; may be an empty object. They hold until the first revision.                                                                                              |
 | `parameters.subscribedPowerKva`           | no   | Subscribed power in kVA, a positive decimal (Section 3.2; ETP-SEM-016).                                                                                                       |
 | `parameters.declaredAnnualConsumptionKwh` | no   | Yearly consumption agreed with the supplier, in kWh: a decimal of zero or more, without a sign. It selects `DECLARED_ANNUAL` tiers (Section 4.7.2), and is not a measurement. |
 | `parameters.offPeakWindows`               | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. At least one window when present.                           |
@@ -1040,9 +1070,35 @@ point has no off-peak hours.
 A contract is private data. Producers and consumers MUST NOT publish it with
 the plan or in a public catalogue.
 
-OETM 0.1 has no contract segments: a change of subscribed power or off-peak
-windows during a contract is represented by a new contract document. How such
-a change is dated is open question #21 (Annex E).
+### 5.1 Dates and revisions
+
+Every date of a contract is an effective bound (Section 3.3) in the zone of its
+plan.
+
+`commencement` is the bound from which the terms of the offer are counted
+(`contractAge`, Section 4.6). It is stated by the contract, and is not the date of
+its signature nor that of its first bill. A producer that does not know it omits
+it.
+
+`effective` says when this document holds. Without `from` it holds from the
+commencement, or has no start when the contract states none; without `to` it has
+no end. It holds at one instant at least, and never before the commencement
+(ETP-SEM-090). Outside its range a resolver prices nothing and lists no charge
+(`NO_EFFECTIVE_CONTRACT`, Section 7.5). `effective.to` is the end of this document, not
+of a commitment: a contract that goes on after its first term has no `to`.
+
+`parameters` hold until the first entry of `revisions`, and the parameters of each
+revision from its `from` until the next. The entries are in time order, and each
+starts after the parameters before it and before the end of the contract
+(ETP-SEM-091). A revision gives the **complete** parameters: one that it leaves out
+is unknown from then on, and a consumer MUST NOT read the earlier value in its
+place. A change that only takes effect later, such as new off-peak hours that the
+network operator announces, is a revision as soon as its date is known.
+
+A revision never changes the plans. A customer who moves to another plan, such as
+that of another subscribed power, has a second contract document with its own
+`effective` range. It keeps the `commencement` of the first when the terms of the
+offer go on, and has a new one when they start again.
 
 ## 6. Calendar observation snapshot
 
@@ -1517,7 +1573,9 @@ calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
 only. A resolver divides the period into spans: it cuts each local date at
 00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, where
-one version replaces another or stops (Section 8.1), at
+one version replaces another or stops (Section 8.1), where the contract starts,
+stops or changes its parameters (Section 5.1), at each anniversary that a
+`contractAge` of those elements names, at
 every boundary of every time window of the effective version's elements that
 price the resolved energy dimension (Section 7.5) and, when one of them has a
 `contractTimeBand`, at every boundary of the contract's off-peak windows. Every
@@ -1539,10 +1597,12 @@ as its `period` (Section 7.5).
 
 For each span, the resolver determines:
 
-1. the version effective over the span (Section 8.1); none gives a
+1. that the contract, when one is given, holds over the span (Section 5.1); if it
+   does not, the span is a `NO_EFFECTIVE_CONTRACT` gap;
+2. the version effective over the span (Section 8.1); none gives a
    `NO_EFFECTIVE_VERSION` gap;
-2. for each dimension, the contribution of each group (Section 7.2);
-3. the price of the span for that dimension: the sum of the groups'
+3. for each dimension, the contribution of each group (Section 7.2);
+4. the price of the span for that dimension: the sum of the groups'
    contributions (Section 7.3).
 
 What a resolver refuses depends on the kind of constraint. Structural
@@ -1573,7 +1633,7 @@ error.
 
 Each candidate is evaluated in document order. Its conditions are tested in
 the order `calendarValue`, `yearlyPeriods`, `daysOfWeek`, `timeWindows`,
-`publicHoliday`, `contractTimeBand`; evaluation of the element stops at the first condition that
+`publicHoliday`, `contractTimeBand`, `contractAge`; evaluation of the element stops at the first condition that
 does not hold. `yearlyPeriods`, `daysOfWeek` and `timeWindows` have no input
 that can be missing. Testing them after `calendarValue` keeps a missing
 calendar value a gap even on a day the element does not select; testing them
@@ -1585,7 +1645,7 @@ input is missing does not evaluate to false: it makes the whole span a gap,
 `MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3),
 `MISSING_PUBLIC_HOLIDAY_CALENDAR` for a public holiday (Section 6.4) or
 `MISSING_CONTRACT_PARAMETER` for a contract time band without contract
-off-peak windows.
+off-peak windows and for a contract age without `commencement`.
 
 The **matching** candidates are those whose conditions all hold. Then:
 
@@ -1654,7 +1714,8 @@ has no price that resolution can know, the span is a gap too:
   `maximum` would bound the price.
 
 When several gap reasons apply to one span, the resolver reports the first one
-met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_VERSION`, then the
+met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_CONTRACT`,
+`NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_PUBLIC_HOLIDAY_CALENDAR`, `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
 `AMBIGUOUS_COMPONENTS` as found, then `NO_APPLICABLE_COMPONENT` when no group
@@ -1672,8 +1733,8 @@ document order whose evaluation meets one gives the reason.
 
 When a contract is given, its `tariffPlanId` MUST equal the plan's `id`
 (ETP-SEM-015), and its `subscribedPowerKva`, when present, MUST be numerically
-equal to the `subscribedPowerKva` of every version effective during the
-requested period that declares one (ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
+equal to the `subscribedPowerKva` of every version that declares one and is
+effective during the requested period while those parameters hold (ETP-SEM-016). A resolver refuses the request otherwise; it does not pick the
 nearest power.
 
 Which versions are checked depends on what the check knows. A resolver applies
@@ -1688,7 +1749,8 @@ it, as a resolver does, and ETP-SEM-018 and ETP-SEM-020 to the observations of i
 tariff days only. The **document** rules hold for the whole documents all the same. A validator
 MUST refuse a usage period that holds no tariff day, rather than find nothing to report. A
 validator given no period has no such bound: it treats every version of the plan as
-effective and every observation as used, and may report a fault that a resolution over a
+effective and every observation as used, checks each version against the parameters that hold
+while it is effective (Section 5.1), and may report a fault that a resolution over a
 given period would not meet.
 
 ### 7.5 Resolved schedule
@@ -1826,21 +1888,26 @@ effective during the period (Section 7.4), whether or not that version prices
 an interval: a missing calendar value leaves an energy gap, not a doubt about
 the subscription. A `FIRST_MATCH` group selects its first such component, and
 an `EXCLUSIVE` or `SUM` group all of them (an `EXCLUSIVE` group has at most
-one, ETP-SEM-027). The two schedules of a plan list the same charges: a
+one at a time, ETP-SEM-027). Only the time during which the contract holds counts
+(Section 5.1). A component whose element has a `contractAge` is listed over the time
+during which the contract has that age, and not at all when that time is outside
+the period. When the contract does not state its `commencement`, whether such a
+component applies is unknown: the resolver lists it with a `null` price, and in an
+`EXCLUSIVE` or `FIRST_MATCH` group only the first one, in place of those after it. The two schedules of a plan list the same charges: a
 consumer that reads both counts each `tariffId`, `versionId`, `elementId` and `start` once. Each
 entry gives:
 
-| Field                               | Req. | Meaning                                                                                                  |
-| ----------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
-| `versionId`, `groupId`, `elementId` | yes  | Where the charge comes from in the plan.                                                                 |
-| `price`                             | yes  | The component's price as written, or `null` when unknown, in the schedule's `currency` and `priceBasis`. |
-| `period`                            | yes  | The component's `period`.                                                                                |
-| `proration`                         | no   | The component's `proration`; absent exactly when the component has none.                                 |
-| `vatRatePercent`                    | no   | The component's `vatRatePercent`; absent exactly when the component has none.                            |
-| `indexValues`                       | no   | As in a contribution, for a price that comes from a `priceFormula`.                                      |
-| `tariffId`                          | no   | The complementary plan that makes the charge (Section 7.6); absent for the resolved plan's own.          |
-| `subscribedPowerKva`                | no   | The version's `subscribedPowerKva`; absent exactly when the version has none.                            |
-| `start`, `end`                      | yes  | Zoned date-times of the version's effective range (Section 8.1), clipped to the schedule's `period`.     |
+| Field                               | Req. | Meaning                                                                                                                                                           |
+| ----------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `versionId`, `groupId`, `elementId` | yes  | Where the charge comes from in the plan.                                                                                                                          |
+| `price`                             | yes  | The component's price as written, or `null` when unknown, in the schedule's `currency` and `priceBasis`.                                                          |
+| `period`                            | yes  | The component's `period`.                                                                                                                                         |
+| `proration`                         | no   | The component's `proration`; absent exactly when the component has none.                                                                                          |
+| `vatRatePercent`                    | no   | The component's `vatRatePercent`; absent exactly when the component has none.                                                                                     |
+| `indexValues`                       | no   | As in a contribution, for a price that comes from a `priceFormula`.                                                                                               |
+| `tariffId`                          | no   | The complementary plan that makes the charge (Section 7.6); absent for the resolved plan's own.                                                                   |
+| `subscribedPowerKva`                | no   | The version's `subscribedPowerKva`; absent exactly when the version has none.                                                                                     |
+| `start`, `end`                      | yes  | Zoned date-times of the time during which the version is effective (Section 8.1), the contract holds and the element applies, clipped to the schedule's `period`. |
 
 A `SUBSCRIPTION` with a `priceFormula` gives one entry for each part of that span over
 which its indexes keep their values, and one with a `null` price for each part where
@@ -1886,6 +1953,7 @@ Gap reasons:
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `MISSING_CALENDAR_VALUE`          | No CONFIRMED observation for a tariff day a condition needs.                                                                           |
 | `MISSING_PUBLIC_HOLIDAY_CALENDAR` | No public holiday calendar covers a date a condition needs, or two disagree on it (Section 6.4).                                       |
+| `NO_EFFECTIVE_CONTRACT`           | The contract given does not hold at that time (Section 5.1).                                                                           |
 | `NO_EFFECTIVE_VERSION`            | No version of the plan covers the local date.                                                                                          |
 | `NO_APPLICABLE_COMPONENT`         | An `EXCLUSIVE` or `FIRST_MATCH` group prices the dimension but none of its elements applies, or no group contributes to the dimension. |
 | `AMBIGUOUS_COMPONENTS`            | Several elements of an `EXCLUSIVE` group apply.                                                                                        |
@@ -2172,8 +2240,9 @@ obtained is lost.
 
 When one of these is missing, the producer MUST NOT guess it. It leaves the prices
 as the source states them and reports the modifier with a category that marks a
-loss (Section 12.2), so the result is not `LOSSLESS`. This is the case of a discount that lasts for a time
-counted from the start of the contract (#21), of a discount reserved to some
+loss (Section 12.2), so the result is not `LOSSLESS`. A discount that lasts for a time
+counted from the start of the contract is a price with a `contractAge`
+(Section 4.6). A loss is the case of a discount reserved to some
 customers when the plan does not stand for them alone, and of a price relative to
 another tariff when the source does not say which price of it, or by how much.
 
@@ -2478,6 +2547,9 @@ marked withdrawn.
 | ETP-SEM-078 | UNLISTED_PRICE_INDEX_SNAPSHOT      | resolved schedule                  | document |
 | ETP-SEM-079 | UNSTATED_PRICE_USE_INSTANT         | price index snapshot with plan     | use      |
 | ETP-SEM-080 | SCHEDULE_LOCAL_TIME_MISMATCH       | resolved schedule                  | document |
+| ETP-SEM-090 | CONTRACT_RANGE                     | contract with plan                 | use      |
+| ETP-SEM-091 | CONTRACT_REVISION_ORDER            | contract with plan                 | use      |
+| ETP-SEM-092 | EMPTY_CONTRACT_AGE                 | tariff plan                        | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2515,12 +2587,14 @@ marked withdrawn.
   condition's `value`. Not reported when ETP-SEM-010 already applies to the same
   condition.
 - **ETP-SEM-012 EMPTY_TIME_WINDOW.** In every time window of a plan
-  (`conditions.timeWindows`) and of a contract (`parameters.offPeakWindows`),
+  (`conditions.timeWindows`) and of a contract (`offPeakWindows`, in `parameters`
+  and in every revision),
   `start` MUST be earlier than `end`, with `24:00` read as the end of the date.
   Reported at the window.
 - **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
   dimension `SUBSCRIPTION` or `CAPACITY` MUST NOT have a `calendarValue`, `yearlyPeriods`,
-  `daysOfWeek`, `timeWindows`, `publicHoliday` or `contractTimeBand` condition. Reported at the element's
+  `daysOfWeek`, `timeWindows`, `publicHoliday` or `contractTimeBand` condition. It MAY
+  have a `contractAge`. Reported at the element's
   `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
   element have the same `dimension`. Reported at the second component.
@@ -2530,10 +2604,11 @@ marked withdrawn.
 - **ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH.** When a contract with
   `parameters.subscribedPowerKva` is used with a version that has
   `parameters.subscribedPowerKva`, the two decimals MUST be numerically equal
-  (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. A resolver
-  checks the versions effective during the requested period, and a validator those effective
-  during its usage period; a validator given no period checks every version (Section 7.4). Reported at the contract's
-  `/parameters/subscribedPowerKva`.
+  (`"6"` equals `"6.0"`); the consumer refuses the pair otherwise. Only the versions
+  effective at an instant at which those parameters hold (Section 5.1) are checked. A resolver
+  checks the instants of the requested period only, and a validator those of its usage period; a
+  validator given no period checks them all (Section 7.4). Reported at the
+  `subscribedPowerKva` of the contract's `parameters` or of the revision.
 - **ETP-SEM-017 OBSERVATION_CALENDAR_MISMATCH.** Every entry of `days` has a
   `calendar` equal to the snapshot's `calendar`. Reported at
   `/days/<i>/calendar`.
@@ -2587,11 +2662,12 @@ marked withdrawn.
   a plan is a valid document, and a validator does not report this code for
   it.
 - **ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS.** An `EXCLUSIVE` group MUST NOT
-  hold more than one element with a component of dimension `SUBSCRIPTION`, nor
-  more than one with a component of dimension `CAPACITY`: such
-  elements have no conditions (ETP-SEM-013), so all of them would always apply.
+  hold two elements with a component of dimension `SUBSCRIPTION`, nor two with a
+  component of dimension `CAPACITY`, that can apply at one age of a contract: an
+  element without `contractAge` applies at every age, and no other condition is
+  allowed there (ETP-SEM-013).
   Charges that add up go in a `SUM` group or in separate groups. Reported at
-  each such element after the first.
+  each such element that meets an earlier one.
 - **ETP-SEM-028 SCHEDULE_SUBSCRIPTIONS.** In a resolved schedule, each entry of
   `subscriptions` and of `powerCharges` has `start` earlier than `end` and lies
   within `period`; the entries of each list are sorted by `start`; and no two of
@@ -2599,7 +2675,8 @@ marked withdrawn.
   `dimension`, whatever their `groupId`, since an element id is unique
   within a version (ETP-SEM-008). Entries of `subscriptions` that follow an
   index, which have `indexValues` or a `null` price, MAY share these members
-  when they do not overlap. Reported at each offending entry.
+  when they do not overlap, and any two entries MAY when some time lies between them:
+  a charge whose `contractAge` condition stops holding may be replaced and come back. Reported at each offending entry.
 - **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
   `conditions.yearlyPeriods`, `from` MUST differ from `to`. Equal bounds could
   mean no date or every date; an element that applies all year has no
@@ -2733,6 +2810,15 @@ marked withdrawn.
   the same `date`, that the last minute before its `end` leads to (Section 7.5).
   Reported at each zoned date-time, `date`, `startTime` or `endTime` that disagrees. Not
   checked for a `timeZone` that breaks ETP-SEM-003.
+- **ETP-SEM-090 CONTRACT_RANGE.** A contract used with a plan MUST hold at one instant
+  at least, and at none before its `commencement`. Its bounds are read in the plan's
+  zone (Section 5.1). Reported at the contract's `/effective`, or at its `from`.
+- **ETP-SEM-091 CONTRACT_REVISION_ORDER.** Each entry of a contract's `revisions` MUST
+  start after the parameters that it replaces, and before the end of the contract
+  (Section 5.1). Reported at the entry's `from`.
+- **ETP-SEM-092 EMPTY_CONTRACT_AGE.** When a `contractAge` condition has both bounds,
+  `to` MUST be a greater age than `from`, one year being twelve months. Reported at the
+  condition.
 
 ## 14. Security and privacy considerations
 
@@ -2855,7 +2941,7 @@ again from the plan and these snapshots.
 
 | #    | Question                                                                                                                                                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #21  | How are contract changes (segments) dated?                                                                                                                  |
+| #21  | At which hour does a price of a French regulated tariff change? How is a price stated that is set again from an index on each anniversary of a contract?    |
 | #20  | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
 | #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |

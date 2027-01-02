@@ -4,6 +4,7 @@ import {
   DAYS_OF_WEEK,
   ENERGY_DIMENSIONS,
   type ComponentGroup,
+  type ContractAge,
   type EnergyDimension,
   type PriceDimension,
   type TariffElement,
@@ -221,7 +222,10 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
     },
   );
   const unreached = version.componentGroups.flatMap((_, g) =>
-    unreachable(scopes.map(({ groups }) => groups[g]!)),
+    unreachable(
+      scopes.map(({ groups }) => groups[g]!),
+      dates,
+    ),
   );
   return [...findings, ...unreached, ...nearZeroPrices(version, at), ...chargedFeedIn(version, at)];
 }
@@ -299,7 +303,7 @@ function unpriced(
  * masks. The resolver selects per dimension (§7.2), so an element with two
  * prices can lose only one of them: that price is reported instead.
  */
-function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
+function unreachable(scopes: readonly GroupScope[], dates: LintDates): LintFinding[] {
   const { group, at } = scopes[0]!;
   const firstMatch = group.composition === 'FIRST_MATCH';
   const held = new Set<number>();
@@ -317,14 +321,27 @@ function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
       for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied[dimension].add(e);
     }
   }
-  // A subscription or a capacity has no condition (ETP-SEM-013): it always holds. The conditions
-  // of a demand select measurements (§4.7.1) and are not checked here.
-  for (const dimension of ['SUBSCRIPTION', 'CAPACITY', 'DEMAND'] as const) {
+  for (const dimension of ['SUBSCRIPTION', 'CAPACITY'] as const) {
     const standing = group.elements.flatMap((element, e) =>
-      prices(element, dimension) ? [e] : [],
+      prices(element, dimension) ? [{ element, e }] : [],
     );
-    for (const e of standing) held.add(e);
-    for (const e of firstMatch ? standing.slice(0, 1) : standing) applied[dimension].add(e);
+    // Their conditions depend on the contract alone (ETP-SEM-013), so any date shows them all.
+    const spans = heldSpans(
+      standing.map(({ element }) => element),
+      dates,
+      [],
+    );
+    for (const { held: set } of spans) {
+      const indexes = standing.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
+      for (const e of indexes) held.add(e);
+      for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied[dimension].add(e);
+    }
+  }
+  // The conditions of a demand select measurements (§4.7.1) and are not checked here.
+  for (const [e, element] of group.elements.entries()) {
+    if (!prices(element, 'DEMAND')) continue;
+    held.add(e);
+    if (!firstMatch || applied.DEMAND.size === 0) applied.DEMAND.add(e);
   }
 
   return group.elements.flatMap((element, e) => {
@@ -415,6 +432,11 @@ const lastsOneMinute = ({ startTime, endTime }: LintMoment) =>
   minutes(endTime) - minutes(startTime) === 1;
 
 /** The hours of the spans, adjacent ones joined, and the other inputs of the first. */
+const describedAge = ({ from, to }: ContractAge): string =>
+  from === undefined
+    ? `less than ${to}`
+    : `${from} or more${to === undefined ? '' : `, less than ${to}`}`;
+
 function described(spans: readonly HeldSpan[]): string {
   const hours: { start: string; end: string }[] = [];
   for (const { moment } of spans) {
@@ -422,7 +444,13 @@ function described(spans: readonly HeldSpan[]): string {
     if (last !== undefined && moment.startTime <= last.end) last.end = moment.endTime;
     else hours.push({ start: moment.startTime, end: moment.endTime });
   }
-  const { date, calendarValues = {}, publicHoliday, contractTimeBand } = spans[0]!.moment;
+  const {
+    date,
+    calendarValues = {},
+    publicHoliday,
+    contractTimeBand,
+    contractAge,
+  } = spans[0]!.moment;
   const inputs = [
     `on ${DAYS_OF_WEEK[Temporal.PlainDate.from(date).dayOfWeek - 1]} ${date}`,
     ...Object.entries(calendarValues).map(([calendar, { tariffDay, value }]) =>
@@ -432,6 +460,7 @@ function described(spans: readonly HeldSpan[]): string {
     ),
     ...(publicHoliday === undefined ? [] : [`as ${publicHoliday}`]),
     ...(contractTimeBand === undefined ? [] : [`in contract band ${contractTimeBand}`]),
+    ...(contractAge === undefined ? [] : [`with a contract aged ${describedAge(contractAge)}`]),
   ];
   return (
     `at ${hours.map(({ start, end }) => `${start}-${end}`).join(', ')}; ` +

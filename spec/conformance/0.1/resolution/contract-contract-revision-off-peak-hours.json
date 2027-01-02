@@ -1,0 +1,38 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "commencement": "2026-01-01",
+  "revisions": [
+    {
+      "from": "2026-08-02",
+      "parameters": {
+        "offPeakWindows": [
+          {
+            "start": "23:00",
+            "end": "24:00"
+          },
+          {
+            "start": "02:00",
+            "end": "07:00"
+          },
+          {
+            "start": "12:00",
+            "end": "14:00"
+          }
+        ]
+      }
+    }
+  ],
+  "parameters": {
+    "offPeakWindows": [
+      {
+        "start": "22:00",
+        "end": "24:00"
+      },
+      {
+        "start": "00:00",
+        "end": "06:00"
+      }
+    ]
+  }
+}

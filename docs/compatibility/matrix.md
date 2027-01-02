@@ -22,7 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 14/14 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 507/507 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 547/547 |
 
 ## component-composition
 
@@ -62,6 +62,7 @@ statuses and how to register a source.
 | `demand-charges` | Prices per unit of measured peak power | SPECIFIED | 4.7, 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `dynamic-price-indexes` | Prices derived from a dynamic index or market price | SPECIFIED | 4.7, 6.5, 7.3, 7.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `feed-in-energy` | Price of energy injected into the grid | SPECIFIED | 4.7, 7.5, 9.4 |  | UNSUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED | SUPPORTED |
+| `index-on-anniversary` | Index value taken on an anniversary of the contract | NOT_SPECIFIED | 4.7, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
 | `negative-price` | Negative prices | SPECIFIED | 9.4 |  | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-scope` | Parts of the bill a plan prices | SPECIFIED | 4.1, 9.6 | #133 | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `relative-price-modifiers` | Discounts and surcharges stated as a factor on other prices | NOT_SPECIFIED | 1.2, 9.5 | #140 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
@@ -126,7 +127,9 @@ statuses and how to register a source.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `calendar-value-conditions` | Conditions on a calendar value | SPECIFIED | 4.6, 8.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `conflicting-observations` | Conflicting calendar observations | SPECIFIED | 6.3, 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `contract-segments` | Contract segments over time | NOT_SPECIFIED | 5, E | #21 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
+| `contract-age-conditions` | Prices by age of the contract | SPECIFIED | 4.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `contract-dates` | Commencement and range of a contract | SPECIFIED | 5.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `contract-revisions` | Parameters of a contract that change over time | SPECIFIED | 5.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |

@@ -230,16 +230,26 @@
           "material": true,
           "evidence": ["offer-guide"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
@@ -415,16 +425,26 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
@@ -550,16 +570,26 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
@@ -733,16 +763,26 @@
           "material": true,
           "evidence": ["totalenergies-rules"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],

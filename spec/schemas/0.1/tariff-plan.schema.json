@@ -397,6 +397,20 @@
         "contractTimeBand": {
           "description": "Band whose windows the contract defines, not the plan.",
           "enum": ["PEAK", "OFF_PEAK"]
+        },
+        "contractAge": {
+          "description": "Half-open range of time since the commencement of the contract.",
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "from": {
+              "$ref": "common.schema.json#/$defs/contractAge"
+            },
+            "to": {
+              "$ref": "common.schema.json#/$defs/contractAge"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

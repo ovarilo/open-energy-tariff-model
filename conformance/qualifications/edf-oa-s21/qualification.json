@@ -95,18 +95,18 @@
           "material": true,
           "evidence": ["booklet"],
           "evidenceGaps": ["the formula of the index is not given"],
-          "mapping": "Not carried: a priceFormula follows its index at once, and this price is set again on each anniversary of the contract. Once the index of a year is published, the resulting price is an amount (RFC §9.5), but its date depends on the contract",
+          "mapping": "Not carried: a priceFormula follows its index at once, and this price keeps for a year the value that the index has on an anniversary. Once the index of a year is published, the resulting price is an amount (RFC §9.5) in an element with a contractAge, for contracts that started on one date only",
           "outcome": "UNSUPPORTED",
           "limitations": [
             {
               "layer": "SPECIFICATION",
-              "detail": "No change of price counted from the start of the contract.",
+              "detail": "No value of an index taken on an anniversary of the contract and kept until the next.",
               "issues": [21]
             }
           ],
           "cases": [],
-          "feature": "dynamic-price-indexes",
-          "featureStatus": "SPECIFIED"
+          "feature": "index-on-anniversary",
+          "featureStatus": "NOT_SPECIFIED"
         },
         {
           "id": "price-by-request-date",
@@ -137,18 +137,16 @@
           "material": true,
           "evidence": ["booklet"],
           "evidenceGaps": [],
-          "feature": "contract-segments",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Not carried",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "contract-age-conditions",
+          "mapping": "contractAge to P20Y in the plan; the end of a shorter contract is the effective.to of that contract",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract.",
-              "issues": [21]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-guaranteed-term"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "eligibility",
@@ -176,7 +174,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The price per kWh injected resolves. The yearly ceiling, the indexation and the terms that run from each contract are not carried."
+      "rationale": "The price per kWh injected and its term resolve. The yearly ceiling and the indexation on each anniversary of the contract are not carried."
     }
   ]
 }

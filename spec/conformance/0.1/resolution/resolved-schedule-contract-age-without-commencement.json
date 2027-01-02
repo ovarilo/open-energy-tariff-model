@@ -1,0 +1,32 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2027-03-14T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-03-15T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [],
+  "versionIds": [],
+  "subscriptions": [
+    {
+      "versionId": "v1",
+      "groupId": "prices",
+      "elementId": "first-year",
+      "price": null,
+      "period": "MONTH",
+      "start": "2027-03-14T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-15T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "gaps": [
+    {
+      "reason": "MISSING_CONTRACT_PARAMETER",
+      "start": "2027-03-14T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-15T00:00:00+01:00[Europe/Paris]",
+      "detail": "Tariff day 2027-03-14: component first-year needs the contract commencement; none given."
+    }
+  ]
+}

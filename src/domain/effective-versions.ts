@@ -1,5 +1,11 @@
 import type { TariffDayRange } from './calendar-observation-provider.ts';
-import { type EpochRange, isEmpty, versionRanges, zoneOf } from './effective-range.ts';
+import {
+  type EpochRange,
+  intersection,
+  isEmpty,
+  versionRanges,
+  zoneOf,
+} from './effective-range.ts';
 import { parseLocalDate } from './tariff-day-range.ts';
 import type { TariffPlan, TariffPlanVersion } from './tariff-plan.ts';
 
@@ -8,11 +14,6 @@ export interface UsedVersion {
   readonly version: TariffPlanVersion;
   readonly range: EpochRange;
 }
-
-const intersection = (a: EpochRange, b: EpochRange): EpochRange => ({
-  start: Math.max(a.start, b.start),
-  end: Math.min(a.end, b.end),
-});
 
 /**
  * The instants of a period of tariff days (§7.1), which start at the

@@ -98,6 +98,65 @@
       "status": "SUPPORTED",
       "evidence": ["schema/valid/contract-minimal", "semantic/valid-all-documents-together"]
     },
+    "contract-age-conditions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-contract-age",
+        "schema/invalid/contract-age-without-bound",
+        "schema/invalid/contract-age-years-and-months",
+        "schema/invalid/contract-age-zero",
+        "semantic/etp-sem-013-subscription-condition-beside-contract-age",
+        "semantic/etp-sem-027-exclusive-subscriptions-at-one-age",
+        "semantic/etp-sem-092-empty-contract-age",
+        "semantic/valid-dated-contract",
+        "resolution/contract-age-price-step",
+        "resolution/contract-age-guaranteed-term",
+        "resolution/contract-age-end-of-month",
+        "resolution/contract-age-from-instant",
+        "resolution/contract-age-without-commencement",
+        "resolution/contract-age-standing-first-match",
+        "resolution/refused-empty-contract-age",
+        "resolution/contract-age-indexed-discount",
+        "schema/invalid/contract-age-too-long",
+        "resolution/contract-age-longest"
+      ]
+    },
+    "contract-dates": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/contract-dated",
+        "semantic/etp-sem-090-contract-without-duration",
+        "semantic/etp-sem-090-contract-before-commencement",
+        "semantic/valid-dated-contract",
+        "resolution/contract-age-price-step",
+        "resolution/contract-range-inside-period",
+        "resolution/refused-contract-before-commencement",
+        "semantic/valid-power-after-the-contract-ends"
+      ]
+    },
+    "contract-revisions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/contract-dated",
+        "schema/invalid/contract-revision-without-parameters",
+        "schema/invalid/contract-without-revision",
+        "semantic/etp-sem-091-contract-revision-at-commencement",
+        "semantic/etp-sem-091-contract-revision-after-end",
+        "semantic/etp-sem-012-empty-off-peak-window-in-revision",
+        "semantic/valid-dated-contract",
+        "resolution/contract-revision-off-peak-hours",
+        "resolution/contract-revision-inside-day",
+        "resolution/contract-revision-leaves-parameter-out",
+        "resolution/contract-revision-power-outside-period",
+        "resolution/refused-revision-power-mismatch",
+        "resolution/refused-contract-revisions-not-ordered",
+        "semantic/valid-power-revised-at-an-instant",
+        "semantic/etp-sem-016-power-revised-an-hour-late",
+        "semantic/valid-power-revised-outside-the-period",
+        "resolution/power-revised-at-an-instant",
+        "resolution/refused-power-revised-an-hour-late"
+      ]
+    },
     "contract-time-bands": {
       "status": "SUPPORTED",
       "evidence": [

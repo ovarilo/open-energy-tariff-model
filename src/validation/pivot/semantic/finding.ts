@@ -1,3 +1,4 @@
+import { CONTRACT_DATE_RULES } from '../../../domain/contract-dates.ts';
 import type { SpecVersion } from '../../../domain/pivot-common.ts';
 import { COMPOSITION_RULES } from '../../../domain/plan-composition.ts';
 import { SELECTION_RULES } from '../../../domain/plan-selection.ts';
@@ -60,6 +61,8 @@ export const SEMANTIC_RULE_NAMES = {
   'ETP-SEM-078': 'UNLISTED_PRICE_INDEX_SNAPSHOT',
   'ETP-SEM-079': 'UNSTATED_PRICE_USE_INSTANT',
   'ETP-SEM-080': 'SCHEDULE_LOCAL_TIME_MISMATCH',
+  ...CONTRACT_DATE_RULES,
+  'ETP-SEM-092': 'EMPTY_CONTRACT_AGE',
 } as const satisfies Readonly<Record<SemanticRuleCode, string>>;
 
 /**

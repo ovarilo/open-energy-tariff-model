@@ -91,6 +91,7 @@ export {
   type ConditionalCredit,
   type ConsumptionTier,
   type ConsumptionTiers,
+  type ContractAge,
   CONTRACT_TIME_BANDS,
   type ContractTimeBand,
   CREDIT_CONDITION_TYPES,
@@ -153,7 +154,7 @@ export {
   type PublicHolidayCalendar,
   type PublicHolidayStatus,
 } from './domain/public-holiday-calendar.ts';
-export type { Contract, ContractTerms } from './domain/contract.ts';
+export type { Contract, ContractRevision, ContractTerms } from './domain/contract.ts';
 export {
   OBSERVATION_FINDING_CODES,
   OBSERVATION_STATUSES,

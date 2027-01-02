@@ -1,4 +1,3 @@
-import { Decimal } from 'decimal.js';
 import type {
   CalendarObservationSnapshot,
   ObservationStatus,
@@ -6,7 +5,7 @@ import type {
 import { mergeObservationSnapshots } from '../domain/calendar-observation.ts';
 import { addDecimalStrings, isDecimalString, isPercentage } from '../domain/decimal-string.ts';
 import { energyPrices, misplacedTiers, tierOf } from '../domain/consumption-tiers.ts';
-import type { Contract } from '../domain/contract.ts';
+import type { Contract, ContractTerms } from '../domain/contract.ts';
 import { lossless, partial, unsupported } from '../domain/conversion.ts';
 import type { ConversionResult, UnmappedFeature } from '../domain/conversion.ts';
 import {
@@ -34,12 +33,36 @@ import {
   publicHolidayStatus,
   type PublicHolidayCalendar,
 } from '../domain/public-holiday-calendar.ts';
-import { boundInstant, type EpochRange, overlap, zoneOf } from '../domain/effective-range.ts';
+import {
+  anniversary,
+  CONTRACT_DATE_RULES,
+  contractBounds,
+  contractDateViolations,
+  contractRange,
+  powerMismatches,
+  datedTerms,
+} from '../domain/contract-dates.ts';
+import {
+  ageInMonths,
+  ageRange,
+  canStandTogether,
+  conditionsNotStanding,
+  isEmptyAge,
+} from '../domain/standing-conditions.ts';
+import {
+  boundInstant,
+  type EpochRange,
+  intersection,
+  isEmpty,
+  overlap,
+  zoneOf,
+} from '../domain/effective-range.ts';
 import { parseLocalDate } from '../domain/tariff-day-range.ts';
 import { DAYS_OF_WEEK, ENERGY_DIMENSIONS } from '../domain/tariff-plan.ts';
 import type {
   ComponentGroup,
   ConsumptionTiers,
+  ContractAge,
   EnergyDimension,
   PriceComponent,
   PriceDimension,
@@ -511,42 +534,54 @@ function resolve(
     return refuse(`Time zone ${timeZone} is not a known IANA time zone.`);
   }
 
-  const terms = contract?.parameters;
-  const offPeakSpans: Span[] | undefined = terms?.offPeakWindows === undefined ? undefined : [];
-  for (const window of terms?.offPeakWindows ?? []) {
-    const span = readWindow(window);
-    if (typeof span === 'string') return refuse(windowRefusal(span, window, 'contract off-peak'));
-    offPeakSpans?.push(span);
-  }
-  const declared = terms?.declaredAnnualConsumptionKwh;
-  if (declared !== undefined && (!isDecimalString(declared) || declared.startsWith('-'))) {
-    return refuse(
-      `Contract declared annual consumption ${declared} is not a decimal string of zero or more ` +
-        '(specification §5).',
-    );
-  }
+  const subscription = readContract(contract, timeZone);
+  if (typeof subscription === 'string') return refuse(subscription);
 
   for (const { plan: owner, version } of plans.flatMap((p) =>
     p.versions.map((v) => ({ plan: p, version: v })),
   )) {
     for (const group of version.componentGroups) {
-      const repeated = (['SUBSCRIPTION', 'CAPACITY'] as const).find(
-        (dimension) => group.elements.filter((e) => componentOf(e, dimension)).length > 1,
-      );
+      for (const { id, conditions: { contractAge } = {} } of group.elements) {
+        if (contractAge === undefined) continue;
+        const where = `of element ${id} in group ${group.id} of version ${version.id}`;
+        const malformed = [contractAge.from, contractAge.to].find(
+          (age) => age !== undefined && ageInMonths(age) === undefined,
+        );
+        if (malformed !== undefined) {
+          return refuse(
+            `Contract age ${malformed} ${where} is not 1 to 9999 whole years or months (specification §4.6).`,
+          );
+        }
+        if (isEmptyAge(ageRange(contractAge))) {
+          return refuse(
+            `ETP-SEM-092 EMPTY_CONTRACT_AGE: the contract age from ${contractAge.from} to ` +
+              `${contractAge.to} ${where} is empty.`,
+          );
+        }
+      }
+      const repeated = (['SUBSCRIPTION', 'CAPACITY'] as const).find((dimension) => {
+        const standing = group.elements.filter((e) => componentOf(e, dimension));
+        return standing.some((element, i) =>
+          standing
+            .slice(0, i)
+            .some((earlier) => canStandTogether(earlier.conditions, element.conditions)),
+        );
+      });
       if (group.composition === 'EXCLUSIVE' && repeated !== undefined) {
         return refuse(
           `ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS: group ${group.id} of version ` +
-            `${version.id} is EXCLUSIVE and holds several ${repeated} components.`,
+            `${version.id} is EXCLUSIVE and holds several ${repeated} components that apply together.`,
         );
       }
       for (const element of group.elements) {
         const where = `of element ${element.id} in group ${group.id} of version ${version.id}`;
         const { conditions = {} } = element;
         const standing = componentOf(element, 'SUBSCRIPTION') ?? componentOf(element, 'CAPACITY');
-        if (standing !== undefined && Object.values(conditions).some((c) => c !== undefined)) {
+        const [refused] = conditionsNotStanding(conditions);
+        if (standing !== undefined && refused !== undefined) {
           return refuse(
             `ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION: the ${standing.dimension} ${where} has ` +
-              'conditions.',
+              `a ${refused} condition.`,
           );
         }
         if (group.composition !== 'SUM' && componentOf(element, 'DEMAND') !== undefined) {
@@ -645,16 +680,13 @@ function resolve(
     }
   }
 
-  const power = terms?.subscribedPowerKva;
   const used = versionsUsedDuring(plans, period);
-  for (const { version } of power === undefined ? [] : used.flat()) {
-    const versionPower = version.parameters?.subscribedPowerKva;
-    if (versionPower !== undefined && !samePower(versionPower, power!)) {
-      return refuse(
-        `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ` +
-          `${power} kVA differs from ${versionPower} kVA of version ${version.id}.`,
-      );
-    }
+  const [mismatch] = contract === undefined ? [] : powerMismatches(contract, used.flat(), timeZone);
+  if (mismatch !== undefined) {
+    return refuse(
+      `ETP-SEM-016 SUBSCRIBED_POWER_MISMATCH: contract subscribed power ${mismatch.power} kVA ` +
+        `differs from ${mismatch.declared} kVA of version ${mismatch.versionId}.`,
+    );
   }
 
   const zoned = (date: Temporal.PlainDate, minute: number): string =>
@@ -688,10 +720,20 @@ function resolve(
       .flatMap(({ version }) => version.componentGroups)
       .flatMap((g) => g.elements)
       .filter((element) => componentOf(element, dimension) !== undefined);
+    const termsOfDate = subscription.dated.filter(({ range }) => overlap(range, covered));
+    const offPeakSpans = termsOfDate.flatMap((t) => t.offPeakSpans ?? []);
     const spans = priced.flatMap(({ conditions }) => [
       ...(conditions?.timeWindows ?? []).map(spanOf),
-      ...(conditions?.contractTimeBand === undefined ? [] : (offPeakSpans ?? [])),
+      ...(conditions?.contractTimeBand === undefined ? [] : offPeakSpans),
     ]);
+    // Where the prices or the contract change, which may be inside a span.
+    const changes = [
+      ...[...versionsOfDate, ...termsOfDate].flatMap(({ range }) => [range.start, range.end]),
+      ...priced.flatMap(({ conditions }) => {
+        const held = subscription.ageSpan(conditions?.contractAge);
+        return held === undefined ? [] : [held.start, held.end];
+      }),
+    ];
     for (const span of spans) cuts.add(span.start).add(span.end);
     const points = [...cuts].filter((m) => m >= lower && m <= upper).sort((a, b) => a - b);
 
@@ -729,11 +771,14 @@ function resolve(
         start: zonedAt(date, span.start, timeZone).epochMilliseconds,
         end: zonedAt(date, span.end, timeZone).epochMilliseconds,
       };
-      const stretches = cutAtVersions(whole, versionsOfDate, timeZone).flatMap((piece) => {
+      const stretches = cutAtChanges(whole, changes, timeZone).flatMap((piece) => {
         const versions = used.map(
           (dated) =>
             dated.find(({ range }) => range.start <= piece.start && piece.start < range.end)
               ?.version,
+        );
+        const terms = subscription.dated.find(
+          ({ range }) => range.start <= piece.start && piece.start < range.end,
         );
         const selection = selectAll(
           inputs.map((input, p) => ({
@@ -745,8 +790,9 @@ function resolve(
               tariffDay: tariffDay.toString(),
               confirmed: input.confirmed,
               publicHoliday: publicHolidays[p]!,
-              contract,
-              offPeakSpans,
+              subscription,
+              terms,
+              instant: piece.start,
               dimension,
             },
           })),
@@ -807,8 +853,8 @@ function resolve(
   }
 
   const priceIndexConflicts = conflictsIn(periodSpan, conflicts);
-  const effective = effectiveSpans(plans, used, timeZone);
-  const { subscriptions, powerCharges } = chargesOf(effective, indexes);
+  const effective = effectiveSpans(plans, used, subscription.range, timeZone);
+  const { subscriptions, powerCharges } = chargesOf(effective, subscription, indexes);
   const conditionalCredits = creditsOf(effective);
   const complementaryPlanIds = plans.slice(1).map(({ id }) => id);
   const covered = plans.filter((p) => speaksOf(p, dimension)).flatMap((p) => p.priceScope ?? []);
@@ -899,21 +945,89 @@ interface EffectiveSpan {
   /** The id of the version's plan, when it is a complementary one (§7.6). */
   readonly owner: { readonly tariffId?: string };
   readonly version: TariffPlanVersion;
-  readonly start: string;
-  readonly end: string;
+  readonly range: EpochRange;
+  readonly timeZone: string;
+}
+
+/** The parameters of a contract over a range, its windows read as spans. */
+interface SubscriptionTerms {
+  readonly terms: ContractTerms;
+  readonly range: EpochRange;
+  /** Absent when the contract does not state them. */
+  readonly offPeakSpans?: readonly Span[];
+}
+
+/** What a resolution reads of a contract; without one, every parameter is unknown. */
+interface Subscription {
+  readonly given: boolean;
+  /** When it holds; always, without a contract. */
+  readonly range: EpochRange;
+  readonly dated: readonly SubscriptionTerms[];
+  /**
+   * When an age condition holds, or `undefined` when the contract states no
+   * commencement to count from. Without a condition, always.
+   */
+  readonly ageSpan: (age: ContractAge | undefined) => EpochRange | undefined;
+}
+
+const ALWAYS: EpochRange = { start: -Infinity, end: Infinity };
+
+/** Reads a contract in the zone of its plan, or says why it is refused. */
+function readContract(contract: Contract | undefined, timeZone: string): Subscription | string {
+  const commencement = contract?.commencement;
+  const ageSpan: Subscription['ageSpan'] = (age) => {
+    if (age === undefined) return ALWAYS;
+    if (commencement === undefined) return undefined;
+    const { from, to } = ageRange(age);
+    return {
+      start: anniversary(commencement, from, timeZone),
+      end: to === Infinity ? Infinity : anniversary(commencement, to, timeZone),
+    };
+  };
+  if (contract === undefined) return { given: false, range: ALWAYS, dated: [], ageSpan };
+  const malformed = contractBounds(contract).find((b) => boundInstant(b, timeZone) === undefined);
+  if (malformed !== undefined) {
+    return (
+      `Contract date ${malformed} is neither a local date nor an instant to the minute with its ` +
+      'offset (specification §3.3).'
+    );
+  }
+  const [violation] = contractDateViolations(contract, timeZone);
+  if (violation !== undefined) {
+    const { code, detail } = violation;
+    return `${code} ${CONTRACT_DATE_RULES[code]}: ${detail}.`;
+  }
+  const dated: SubscriptionTerms[] = [];
+  for (const { terms, range } of datedTerms(contract, timeZone)) {
+    const declared = terms.declaredAnnualConsumptionKwh;
+    const offPeakSpans: Span[] = [];
+    for (const window of terms.offPeakWindows ?? []) {
+      const span = readWindow(window);
+      if (typeof span === 'string') return windowRefusal(span, window, 'contract off-peak');
+      offPeakSpans.push(span);
+    }
+    if (declared !== undefined && (!isDecimalString(declared) || declared.startsWith('-'))) {
+      return (
+        `Contract declared annual consumption ${declared} is not a decimal string of zero or more ` +
+        '(specification §5).'
+      );
+    }
+    dated.push({ terms, range, ...(terms.offPeakWindows === undefined ? {} : { offPeakSpans }) });
+  }
+  return { given: true, range: contractRange(contract, timeZone), dated, ageSpan };
 }
 
 /**
- * The stretch, cut where a version starts or ends. A stretch cut this way is also
+ * The stretch, cut at the instants given. A stretch cut this way is also
  * cut at a clock change, so that the local times of each part run forward (§7.5).
  */
-function cutAtVersions(
+function cutAtChanges(
   { start, end }: Stretch,
-  versions: readonly UsedVersion[],
+  instants: readonly number[],
   timeZone: string,
 ): Stretch[] {
   const inside = (instant: number) => instant > start && instant < end;
-  const cuts = new Set(versions.flatMap(({ range }) => [range.start, range.end]).filter(inside));
+  const cuts = new Set(instants.filter(inside));
   if (cuts.size === 0) return [{ start, end }];
   const change = Temporal.Instant.fromEpochMilliseconds(start)
     .toZonedDateTimeISO(timeZone)
@@ -924,8 +1038,8 @@ function cutAtVersions(
 }
 
 /**
- * Every version effective in the period, over the part of its effective
- * range that the period covers, ordered by start (§7.5). A version starts at
+ * Every version effective in the period while the contract holds, over the
+ * part of its effective range that both cover, ordered by start (§7.5). A version starts at
  * its own bound, as for energy, whatever the calendar's day start (§8.1),
  * and counts even when its energy could not be priced. The versions of a
  * complementary plan, after the first, carry its id (§7.6).
@@ -933,71 +1047,110 @@ function cutAtVersions(
 function effectiveSpans(
   plans: readonly TariffPlan[],
   used: readonly (readonly UsedVersion[])[],
+  contract: EpochRange,
   timeZone: string,
 ): EffectiveSpan[] {
-  const zoned = (instant: number) =>
-    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(timeZone).toString();
   return used
     .flatMap((versions, p) =>
-      versions.map((v) => ({ ...v, owner: p === 0 ? {} : { tariffId: plans[p]!.id } })),
+      versions.map(({ version, range }) => ({
+        version,
+        owner: p === 0 ? {} : { tariffId: plans[p]!.id },
+        range: intersection(range, contract),
+        timeZone,
+      })),
     )
-    .sort((a, b) => a.range.start - b.range.start)
-    .map(({ version, owner, range: { start, end } }) => ({
-      version,
-      owner,
-      start: zoned(start),
-      end: zoned(end),
-    }));
+    .filter(({ range }) => !isEmpty(range))
+    .sort((a, b) => a.range.start - b.range.start);
 }
+
+/** The parts of `range` that none of `taken` covers, in order. */
+const remaining = (range: EpochRange, taken: readonly EpochRange[]): EpochRange[] =>
+  taken.reduce<EpochRange[]>(
+    (left, other) =>
+      left.flatMap((part) =>
+        !overlap(part, other)
+          ? [part]
+          : [
+              { start: part.start, end: other.start },
+              { start: other.end, end: part.end },
+            ].filter(({ start, end }) => start < end),
+      ),
+    [range],
+  );
+
+/** A range of a schedule, as the zoned date-times it writes. */
+const zonedRange = ({ start, end }: EpochRange, timeZone: string) => {
+  const at = (instant: number) =>
+    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(timeZone).toString();
+  return { start: at(start), end: at(end) };
+};
 
 /**
  * The SUBSCRIPTION charges of the period, and its CAPACITY and DEMAND prices
- * (§7.5), in document order within a version. The conditions of §7.2 do not
- * matter: a subscription or a capacity has none (ETP-SEM-013), and those of a
- * demand select its measurements (§4.7.1). So a `FIRST_MATCH` group gives its
- * first component of a dimension and the others all of theirs. A subscription
- * that follows an index gives one charge per value, in time order.
+ * (§7.5), in time order, then in document order. Each is listed over the time
+ * its conditions hold, all of which depend on the contract (ETP-SEM-013); the
+ * conditions of a demand select its measurements (§4.7.1) and are not read. A
+ * `FIRST_MATCH` group gives its first component of a dimension at each instant
+ * and the others all of theirs. When the contract does not say what a condition
+ * needs, the charge is listed with an unknown price, once in a group of which one
+ * element at most applies. A subscription that follows an index gives one charge
+ * per value, in time order.
  */
-function chargesOf(spans: readonly EffectiveSpan[], indexes: IndexSeriesById) {
+function chargesOf(
+  spans: readonly EffectiveSpan[],
+  subscription: Subscription,
+  indexes: IndexSeriesById,
+) {
   const subscriptions: ScheduleSubscription[] = [];
   const powerCharges: SchedulePowerCharge[] = [];
-  for (const { version, owner, start, end } of spans) {
+  for (const { version, owner, range, timeZone } of spans) {
     const subscribedPowerKva = version.parameters?.subscribedPowerKva;
     for (const group of version.componentGroups) {
-      const selected = new Set<PriceDimension>();
+      const taken = new Map<PriceDimension, EpochRange[]>();
       for (const element of group.elements) {
         for (const component of element.priceComponents) {
           const { dimension } = component;
           if (dimension === 'ENERGY' || dimension === 'FEED_IN_ENERGY') continue;
-          if (group.composition === 'FIRST_MATCH' && selected.has(dimension)) continue;
-          selected.add(dimension);
+          const earlier = taken.get(dimension) ?? [];
+          const age = dimension === 'DEMAND' ? undefined : element.conditions?.contractAge;
+          const held = subscription.ageSpan(age);
+          const applies = intersection(range, held ?? range);
+          if (applies.start >= applies.end) continue;
+          const parts = remaining(applies, earlier);
+          if (group.composition === 'FIRST_MATCH' || held === undefined) {
+            if (group.composition !== 'SUM') taken.set(dimension, [...earlier, applies]);
+          }
           const { vatRatePercent, period, proration } = component;
-          const charge: ScheduleSubscription = {
+          const charge: Omit<ScheduleSubscription, 'start' | 'end'> = {
             ...owner,
             versionId: version.id,
             groupId: group.id,
             elementId: element.id,
-            price: component.price ?? null,
+            price: held === undefined ? null : (component.price ?? null),
             ...(vatRatePercent === undefined ? {} : { vatRatePercent }),
             period,
             ...(proration === undefined ? {} : { proration }),
             ...(subscribedPowerKva === undefined ? {} : { subscribedPowerKva }),
-            start,
-            end,
           };
-          if (component.priceFormula !== undefined) {
-            subscriptions.push(...indexedCharges(charge, component.priceFormula, indexes));
-          } else if (dimension === 'SUBSCRIPTION') subscriptions.push(charge);
-          else powerCharges.push({ dimension, powerUnit: component.powerUnit, ...charge });
+          for (const part of parts) {
+            const dated = { ...charge, ...zonedRange(part, timeZone) };
+            if (component.priceFormula !== undefined && held !== undefined) {
+              subscriptions.push(...indexedCharges(dated, component.priceFormula, indexes));
+            } else if (dimension === 'SUBSCRIPTION') subscriptions.push(dated);
+            else powerCharges.push({ dimension, powerUnit: component.powerUnit, ...dated });
+          }
         }
       }
     }
   }
-  // Several values of an index within one version would break the order by start (ETP-SEM-028).
-  const ordered = subscriptions.toSorted((a, b) =>
-    Temporal.ZonedDateTime.compare(a.start, b.start),
-  );
-  return { subscriptions: ordered, powerCharges };
+  // Several values of an index, or ages of the contract, within one version would break the order
+  // by start (ETP-SEM-028).
+  const byStart = (a: { readonly start: string }, b: { readonly start: string }) =>
+    Temporal.ZonedDateTime.compare(a.start, b.start);
+  return {
+    subscriptions: subscriptions.toSorted(byStart),
+    powerCharges: powerCharges.toSorted(byStart),
+  };
 }
 
 /** A charge cut where its index changes value, `null` where the index has none (§7.5). */
@@ -1035,13 +1188,12 @@ function indexedCharges(
 
 /** The conditional credits of the versions, as written: whether one is granted is not known here (§4.9). */
 const creditsOf = (spans: readonly EffectiveSpan[]): ScheduleConditionalCredit[] =>
-  spans.flatMap(({ version, owner, start, end }) =>
+  spans.flatMap(({ version, owner, range, timeZone }) =>
     (version.conditionalCredits ?? []).map((credit) => ({
       ...owner,
       versionId: version.id,
       credit,
-      start,
-      end,
+      ...zonedRange(range, timeZone),
     })),
   );
 
@@ -1083,8 +1235,11 @@ interface SelectionScope {
   readonly confirmed: ConfirmedValue;
   /** Status of `date` in the plan's public holiday calendar, or why it is unknown. */
   readonly publicHoliday: ReturnType<typeof publicHolidayStatus>;
-  readonly contract: Contract | undefined;
-  readonly offPeakSpans: readonly Span[] | undefined;
+  readonly subscription: Subscription;
+  /** The parameters that hold at `instant`, `undefined` when none is given for it. */
+  readonly terms: SubscriptionTerms | undefined;
+  /** The first instant priced: no condition changes after it. */
+  readonly instant: number;
   readonly dimension: EnergyDimension;
 }
 
@@ -1114,7 +1269,7 @@ interface Selection {
   readonly matches: readonly OwnedMatch[];
   /** The version of the resolved plan. */
   readonly version: TariffPlanVersion;
-  readonly contract: Contract | undefined;
+  readonly terms: ContractTerms | undefined;
   readonly dimension: EnergyDimension;
 }
 
@@ -1127,6 +1282,10 @@ interface Selection {
  */
 function selectAll(priced: readonly PricedPlan[]): Selection | Gap {
   const effective: (PricedPlan & { readonly version: TariffPlanVersion })[] = [];
+  const { subscription, terms, date } = priced[0]!.scope;
+  if (subscription.given && terms === undefined) {
+    return gap('NO_EFFECTIVE_CONTRACT', `the contract does not hold on ${date}.`);
+  }
   for (const { plan, version, scope } of priced) {
     if (version === undefined) {
       return gap('NO_EFFECTIVE_VERSION', `No version of ${plan.id} is effective on ${scope.date}.`);
@@ -1153,8 +1312,10 @@ function selectAll(priced: readonly PricedPlan[]): Selection | Gap {
       matches.push(...selected.map((m) => ({ ...m, ...owner, version, groupId: group.id })));
     }
   }
-  const { version, scope } = effective[0]!;
-  const { contract, dimension } = scope;
+  const {
+    version,
+    scope: { dimension },
+  } = effective[0]!;
   if (matches.length === 0) {
     const ids = effective.map(({ version: v }) => v.id).join(', ');
     return gap(
@@ -1162,7 +1323,7 @@ function selectAll(priced: readonly PricedPlan[]): Selection | Gap {
       `no ${ENERGY_NAMES[dimension]} component of ${ids} applies.`,
     );
   }
-  return { kind: 'selection', matches, version, contract, dimension };
+  return { kind: 'selection', matches, version, terms: terms?.terms, dimension };
 }
 
 const isFormula = (price: Match['price']): price is PriceFormula =>
@@ -1177,7 +1338,7 @@ const formulasOf = (matches: readonly Match[]): PriceFormula[] =>
  * order, that is not known (§7.3).
  */
 function price(
-  { matches, version: first, contract, dimension }: Selection,
+  { matches, version: first, terms, dimension }: Selection,
   { stretch, indexes }: { readonly stretch: Stretch; readonly indexes: IndexSeriesById },
 ): Outcome {
   const contributions: IntervalContribution[] = [];
@@ -1190,7 +1351,7 @@ function price(
       : {
           price:
             stated !== null && typeof stated === 'object'
-              ? tierPrice(stated, contract, where)
+              ? tierPrice(stated, terms, where)
               : stated,
         };
     if ('missing' in priced) {
@@ -1234,7 +1395,7 @@ function price(
  */
 function tierPrice(
   tiers: ConsumptionTiers,
-  contract: Contract | undefined,
+  terms: ContractTerms | undefined,
   where: string,
 ): PriceValue | Gap {
   if (tiers.selection !== 'DECLARED_ANNUAL') {
@@ -1243,7 +1404,7 @@ function tierPrice(
       `${where} is priced by tiers of metered consumption.`,
     );
   }
-  const declared = contract?.parameters.declaredAnnualConsumptionKwh;
+  const declared = terms?.declaredAnnualConsumptionKwh;
   return declared === undefined
     ? gap(
         'MISSING_CONTRACT_PARAMETER',
@@ -1296,8 +1457,8 @@ function select(
 
 /**
  * Tests an element's conditions in the order calendar value, yearly
- * periods, days of the week, time windows, public holiday, contract time band
- * (§7.2), stopping at the first that
+ * periods, days of the week, time windows, public holiday, contract time band,
+ * contract age (§7.2), stopping at the first that
  * does not hold (undefined). A missing input is a gap, never a false
  * condition. The season, the day of the week and the public holiday are those of the span's local
  * date, never of its tariff day (§4.6).
@@ -1306,8 +1467,15 @@ function evaluate(
   element: TariffElement,
   scope: SelectionScope,
 ): { readonly calendarValue?: CalendarValue } | Gap | undefined {
-  const { calendarValue, yearlyPeriods, daysOfWeek, timeWindows, publicHoliday, contractTimeBand } =
-    element.conditions ?? {};
+  const {
+    calendarValue,
+    yearlyPeriods,
+    daysOfWeek,
+    timeWindows,
+    publicHoliday,
+    contractTimeBand,
+    contractAge,
+  } = element.conditions ?? {};
   let observed: CalendarValue | undefined;
   if (calendarValue !== undefined) {
     const day = scope.tariffDay;
@@ -1354,19 +1522,30 @@ function evaluate(
     if (publicHoliday !== scope.publicHoliday) return undefined;
   }
   if (contractTimeBand !== undefined) {
-    if (scope.offPeakSpans === undefined) {
-      return gap(
-        'MISSING_CONTRACT_PARAMETER',
-        scope.contract === undefined
-          ? `component ${element.id} needs the contract off-peak windows; no contract given.`
-          : `component ${element.id} needs the contract off-peak windows; none given.`,
-      );
-    }
-    const isOffPeak = covers(scope.offPeakSpans, scope.span);
+    const offPeakSpans = scope.terms?.offPeakSpans;
+    if (offPeakSpans === undefined) return missingParameter(element, 'off-peak windows', scope);
+    const isOffPeak = covers(offPeakSpans, scope.span);
     if ((contractTimeBand === 'OFF_PEAK') !== isOffPeak) return undefined;
+  }
+  if (contractAge !== undefined) {
+    const held = scope.subscription.ageSpan(contractAge);
+    if (held === undefined) return missingParameter(element, 'commencement', scope);
+    if (scope.instant < held.start || scope.instant >= held.end) return undefined;
   }
   return observed === undefined ? {} : { calendarValue: observed };
 }
+
+/** The gap of a condition that reads what the contract does not state. */
+const missingParameter = (
+  { id }: TariffElement,
+  parameter: string,
+  { subscription }: SelectionScope,
+): Gap =>
+  gap(
+    'MISSING_CONTRACT_PARAMETER',
+    `component ${id} needs the contract ${parameter}; ` +
+      `${subscription.given ? 'none' : 'no contract'} given.`,
+  );
 
 function gap(reason: ScheduleGap['reason'], detail: string): Gap {
   return { kind: 'gap', reason, detail };
@@ -1473,12 +1652,4 @@ function localTimeKind(
   const later = local.toZonedDateTime(timeZone, { disambiguation: 'later' });
   if (earlier.epochNanoseconds === later.epochNanoseconds) return undefined;
   return earlier.toPlainDateTime().equals(local) ? 'repeated' : 'nonexistent';
-}
-
-function samePower(a: string, b: string): boolean {
-  try {
-    return new Decimal(a).equals(new Decimal(b));
-  } catch {
-    return a === b;
-  }
 }
