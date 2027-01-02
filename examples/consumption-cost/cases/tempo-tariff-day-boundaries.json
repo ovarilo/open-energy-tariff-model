@@ -1,0 +1,173 @@
+{
+  "description": "Short readings around 22:00, midnight and 06:00, from a red Friday to a white Saturday. Saturday is still red until 06:00, and midnight changes nothing: (7 + 0.5) x 0.60 + (0.4 + 0.2 + 1 + 0.3) x 0.156 + (0.6 + 5) x 0.185 + 2 x 0.144.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+  "calendars": ["calendars/calendar-observation-snapshot.synthetic-tempo-year.json"],
+  "period": {
+    "fromTariffDay": "2026-02-13",
+    "toTariffDay": "2026-02-15"
+  },
+  "measurements": [
+    {
+      "start": "2026-02-13T06:00:00+01:00",
+      "end": "2026-02-13T21:30:00+01:00",
+      "quantityKwh": "7"
+    },
+    {
+      "start": "2026-02-13T21:30:00+01:00",
+      "end": "2026-02-13T22:00:00+01:00",
+      "quantityKwh": "0.5"
+    },
+    {
+      "start": "2026-02-13T22:00:00+01:00",
+      "end": "2026-02-13T23:30:00+01:00",
+      "quantityKwh": "0.4"
+    },
+    {
+      "start": "2026-02-13T23:30:00+01:00",
+      "end": "2026-02-14T00:30:00+01:00",
+      "quantityKwh": "0.2"
+    },
+    {
+      "start": "2026-02-14T00:30:00+01:00",
+      "end": "2026-02-14T05:30:00+01:00",
+      "quantityKwh": "1"
+    },
+    {
+      "start": "2026-02-14T05:30:00+01:00",
+      "end": "2026-02-14T06:00:00+01:00",
+      "quantityKwh": "0.3"
+    },
+    {
+      "start": "2026-02-14T06:00:00+01:00",
+      "end": "2026-02-14T06:30:00+01:00",
+      "quantityKwh": "0.6"
+    },
+    {
+      "start": "2026-02-14T06:30:00+01:00",
+      "end": "2026-02-14T22:00:00+01:00",
+      "quantityKwh": "5"
+    },
+    {
+      "start": "2026-02-14T22:00:00+01:00",
+      "end": "2026-02-15T06:00:00+01:00",
+      "quantityKwh": "2"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "17",
+    "total": "6.1204",
+    "lines": [
+      {
+        "pricePerKwh": "0.6",
+        "amount": "4.2",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-13",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.6",
+        "amount": "0.3",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-13",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.156",
+        "amount": "0.0624",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-13",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.156",
+        "amount": "0.0312",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-13",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.156",
+        "amount": "0.156",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-13",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.156",
+        "amount": "0.0468",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-13",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.185",
+        "amount": "0.111",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-14",
+            "value": "WHITE",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.185",
+        "amount": "0.925",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-14",
+            "value": "WHITE",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.144",
+        "amount": "0.288",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-02-14",
+            "value": "WHITE",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      }
+    ]
+  }
+}

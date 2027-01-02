@@ -22,6 +22,55 @@ mise exec -- bun run cost:demo -- --plan plan.json --contract contract.json --ca
 one excluded: where a tariff day starts at 06:00, so does the period. `--json` prints the whole result.
 The command exits with 1 when there is no total, and with 2 and a message when a document cannot be used.
 
+### Tempo
+
+Six prices: a colour for each tariff day, from 06:00 to 06:00, and peak hours from 06:00 to 22:00. This prices
+a blue, a white and a red day, offline, from a saved snapshot of the colours:
+
+```sh
+cases=examples/consumption-cost/cases
+node -p 'JSON.stringify(require(process.argv[1]).measurements)' "./$cases/tempo-six-prices.json" > measurements.json
+mise exec -- bun run cost:demo -- --plan spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json \
+  --calendar $cases/calendars/calendar-observation-snapshot.synthetic-tempo-year.json \
+  --from 2026-02-08 --to 2026-02-11 --measurements measurements.json
+```
+
+- A reading must not cross 06:00 or 22:00 when the price changes there. Hourly readings fit.
+- The night that follows a red day is red until 06:00, and needs the colour of that day.
+- Each line names the observation behind its colour: the day, the source and when it was read.
+- To apply a correction, give the later snapshot **instead of** the earlier one. The two together disagree, and
+  the day then has no price. The earlier snapshot still gives the earlier total.
+- The colours of a [live provider](../../docs/tempo-live.md#providers), saved to a file, work the same way.
+- A price change applies at 00:00, as the plan says. Whether a supplier bills it so is an assumption.
+
+The prices here are synthetic. This does not check the bill of a supplier.
+
+## EJP contracts
+
+The `ejp-*` cases price the residential EJP option of EDF, from the synthetic plan and days of its
+[qualification record](../../docs/research/edf-ejp.md). A tariff day starts at 07:00. On a peak day, the peak
+hours run from 07:00 to 01:00 on the next day.
+
+- **Where the days come from.** The public history of the days is a mirror: `readSelectraEjpHistory` makes a
+  snapshot of it ([selectra-ejp.md](../../docs/sources/selectra-ejp.md)). Save
+  `{ specVersion: SPEC_VERSION, ...snapshot }` as JSON and pass it with `--calendar`. Without `--accept-mirror`,
+  the hours that may be peak hours have no price. With it, the total rests on the mirror, not on a document of EDF.
+- **Which normal days to trust.** The history writes the same 0 for a normal day and for a day not announced yet.
+  `normalDaysBefore` is the caller's choice, and the safest one is the end of a past season. From that day on, a 0
+  gives no price, even with the mirror accepted.
+- **What to keep for a replay.** The downloaded file, with its hash in `sourceRevision`, the options of the reader,
+  and the snapshot. The evidence of the result holds the hash of the snapshot and the choice made, not
+  `normalDaysBefore`.
+- **A withdrawn announcement.** Each snapshot gives its own total: the earlier one replays the earlier total, the
+  later one gives the corrected total. Given both, the disputed day has no price.
+- **An assumption on the last peak hour.** When prices change at midnight after a peak day, such as on 1 February,
+  the hour from 00:00 to 01:00 has the new price, as plan versions start at 00:00. No document read so far says what
+  EDF bills for that hour.
+- **What stays open.** The plan is synthetic, and the real offer stays `NO_GO` in the qualification record. No
+  document of EDF with past days was found, the conditions of some meter surcharges are text only
+  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)), and the right to restructure the prices
+  of the CRE is not established. A total of this example is not evidence of what EDF bills.
+
 ## Measurements
 
 ```json
@@ -63,34 +112,9 @@ necessarily what the supplier bills.
 
 Amounts are exact: rounding is a rule of a bill.
 
-## EJP contracts
-
-The `ejp-*` cases price the residential EJP option of EDF, from the synthetic plan and days of its
-[qualification record](../../docs/research/edf-ejp.md). A tariff day starts at 07:00. On a peak day, the peak
-hours run from 07:00 to 01:00 on the next day.
-
-- **Where the days come from.** The public history of the days is a mirror: `readSelectraEjpHistory` makes a
-  snapshot of it ([selectra-ejp.md](../../docs/sources/selectra-ejp.md)). Save
-  `{ specVersion: SPEC_VERSION, ...snapshot }` as JSON and pass it with `--calendar`. Without `--accept-mirror`,
-  the hours that may be peak hours have no price. With it, the total rests on the mirror, not on a document of EDF.
-- **Which normal days to trust.** The history writes the same 0 for a normal day and for a day not announced yet.
-  `normalDaysBefore` is the caller's choice, and the safest one is the end of a past season. From that day on, a 0
-  gives no price, even with the mirror accepted.
-- **What to keep for a replay.** The downloaded file, with its hash in `sourceRevision`, the options of the reader,
-  and the snapshot. The evidence of the result holds the hash of the snapshot and the choice made, not
-  `normalDaysBefore`.
-- **A withdrawn announcement.** Each snapshot gives its own total: the earlier one replays the earlier total, the
-  later one gives the corrected total. Given both, the disputed day has no price.
-- **An assumption on the last peak hour.** When prices change at midnight after a peak day, such as on 1 February,
-  the hour from 00:00 to 01:00 has the new price, as plan versions start at 00:00. No document read so far says what
-  EDF bills for that hour.
-- **What stays open.** The plan is synthetic, and the real offer stays `NO_GO` in the qualification record. No
-  document of EDF with past days was found, the conditions of some meter surcharges are text only
-  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)), and the right to restructure the prices
-  of the CRE is not established. A total of this example is not evidence of what EDF bills.
-
 ## Cases
 
 Each file of [`cases/`](cases/) holds the input and a total computed by hand, whose calculation is in its
-description. They do not depend on a language. `versionIds` are the plan versions behind each line, and the
+description. They do not depend on a language. `versionIds` are the plan versions behind each line,
+`calendarValues` the observations behind its price, and the
 bounds of a finding are compared as instants. Every document is synthetic, under CC0-1.0.

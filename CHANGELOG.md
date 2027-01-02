@@ -114,7 +114,9 @@
   energy charge, exact and traced to its plan versions. It gives no total when a price or a quantity is
   unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not
   shipped in the package
-  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)).
+  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)). Each line names the
+  observation behind its calendar value, and cases cover the six Tempo prices
+  ([#298](https://github.com/ovarilo/open-energy-tariff-model/issues/298)).
 - Cost cases for the residential EJP option of EDF in that example: peak hours over midnight, the bounds of
   the season, clock changes, a withdrawn announcement and the days of a mirror
   ([#299](https://github.com/ovarilo/open-energy-tariff-model/issues/299)).

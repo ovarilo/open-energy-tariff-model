@@ -312,6 +312,57 @@ describe('evidence', () => {
     }
   });
 
+  describe('of a corrected colour', () => {
+    const tempo = (name: string): CostRequest => {
+      const document = JSON.parse(readFileSync(path(`${name}.json`), 'utf8')) as CostCase;
+      return {
+        ...document,
+        plan: path(document.plan),
+        calendars: document.calendars!.map(path),
+      };
+    };
+    const before = tempo('tempo-before-correction');
+    const after = tempo('tempo-colour-corrected');
+
+    test('each line names the observation it used', () => {
+      const observed = (request: CostRequest) => {
+        const cost = costOf(request);
+        return cost.status === 'REFUSED' ? [] : cost.lines.at(-1)!.calendarValues;
+      };
+      const day = {
+        calendar: 'FR_TEMPO',
+        calendarDay: '2026-02-17',
+        sourceId: 'synthetic-tempo-authority',
+        authority: 'AUTHORITATIVE',
+      };
+
+      expect(observed(before)).toEqual([
+        { ...day, value: 'WHITE', retrievedAt: '2026-02-18T12:00:00+01:00' },
+      ]);
+      expect(observed(after)).toEqual([
+        { ...day, value: 'RED', retrievedAt: '2026-02-19T12:00:00+01:00' },
+      ]);
+    });
+
+    test('the two cases differ by their snapshot only', () => {
+      const [first, second] = [costOf(before).evidence, costOf(after).evidence];
+
+      expect(before.measurements).toEqual(after.measurements);
+      expect(second.calendars[0]!.contentHash).not.toBe(first.calendars[0]!.contentHash);
+      expect({ ...second, calendars: first.calendars, schedule: first.schedule }).toEqual(first);
+    });
+
+    test('both snapshots together give no total', () => {
+      const calendars = [...before.calendars!, ...after.calendars!];
+
+      expect(costOf({ ...after, calendars })).toMatchObject({
+        status: 'REFUSED',
+        // One per civil date of the tariff day, from 06:00 to 06:00.
+        findings: [{ code: 'PRICE_MISSING' }, { code: 'PRICE_MISSING' }],
+      });
+    });
+  });
+
   test('a day that a later snapshot withdraws has no price', () => {
     const folder = mkdtempSync(join(tmpdir(), 'oetm-cost-'));
     try {
