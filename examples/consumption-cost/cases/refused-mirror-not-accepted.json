@@ -1,0 +1,36 @@
+{
+  "description": "The colours are confirmed, but by a mirror: without the explicit choice to accept it, both days have no price.",
+  "plan": "plans/tariff-plan.synthetic-two-colours.json",
+  "calendars": ["calendars/calendar-observation-snapshot.synthetic-mirror.json"],
+  "period": {
+    "fromTariffDay": "2026-07-01",
+    "toTariffDay": "2026-07-03"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-01T00:00:00+02:00",
+      "end": "2026-07-02T00:00:00+02:00",
+      "quantityKwh": "10"
+    },
+    {
+      "start": "2026-07-02T00:00:00+02:00",
+      "end": "2026-07-03T00:00:00+02:00",
+      "quantityKwh": "4"
+    }
+  ],
+  "expect": {
+    "status": "REFUSED",
+    "findings": [
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-07-01T00:00:00+02:00",
+        "end": "2026-07-02T00:00:00+02:00"
+      },
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-07-02T00:00:00+02:00",
+        "end": "2026-07-03T00:00:00+02:00"
+      }
+    ]
+  }
+}

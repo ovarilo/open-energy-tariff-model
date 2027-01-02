@@ -180,6 +180,30 @@ describe('module boundaries', () => {
   });
 });
 
+// ADR 0015: the example is a consumer. `src` cannot reach it, for its modules have no rule above.
+describe('the consumption-cost example', () => {
+  const folder = 'examples/consumption-cost';
+  const files = readdirSync(join(repositoryRoot, folder)).filter((name) => name.endsWith('.ts'));
+
+  test('imports the public API only', () => {
+    const outside = files.flatMap((name) =>
+      specifiersOf(readFileSync(join(repositoryRoot, folder, name), 'utf8')).filter((specifier) =>
+        specifier.startsWith('../'),
+      ),
+    );
+
+    expect(outside.length).toBeGreaterThan(0);
+    expect(new Set(outside)).toEqual(new Set(['../../src/index.ts']));
+  });
+
+  test('is out of reach of src', () => {
+    const source =
+      "import { energyCost } from '../../examples/consumption-cost/consumption-cost.ts';";
+
+    expect(checkBoundaries([{ path: 'src/resolution/x.ts', source }])).toHaveLength(1);
+  });
+});
+
 describe('boundary checker', () => {
   test('reads import, export and side-effect specifiers, multi-line included', () => {
     const source = [

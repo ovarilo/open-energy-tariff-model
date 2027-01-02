@@ -1,0 +1,25 @@
+{
+  "description": "The reading goes on for a day after the period.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+  "period": {
+    "fromTariffDay": "2026-07-01",
+    "toTariffDay": "2026-07-02"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-01T00:00:00+02:00",
+      "end": "2026-07-03T00:00:00+02:00",
+      "quantityKwh": "3"
+    }
+  ],
+  "expect": {
+    "status": "REFUSED",
+    "findings": [
+      {
+        "code": "MEASUREMENT_OUTSIDE_PERIOD",
+        "start": "2026-07-01T00:00:00+02:00",
+        "end": "2026-07-03T00:00:00+02:00"
+      }
+    ]
+  }
+}

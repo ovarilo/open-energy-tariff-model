@@ -1,0 +1,59 @@
+{
+  "description": "The day that repeats an hour, with one reading for each 02:00 to 03:00: (0.4 + 0.3 + 0.5 + 1.8) x 0.20.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+  "period": {
+    "fromTariffDay": "2026-10-25",
+    "toTariffDay": "2026-10-26"
+  },
+  "measurements": [
+    {
+      "start": "2026-10-25T00:00:00+02:00",
+      "end": "2026-10-25T02:00:00+02:00",
+      "quantityKwh": "0.4"
+    },
+    {
+      "start": "2026-10-25T02:00:00+02:00",
+      "end": "2026-10-25T02:00:00+01:00",
+      "quantityKwh": "0.3"
+    },
+    {
+      "start": "2026-10-25T02:00:00+01:00",
+      "end": "2026-10-25T03:00:00+01:00",
+      "quantityKwh": "0.5"
+    },
+    {
+      "start": "2026-10-25T03:00:00+01:00",
+      "end": "2026-10-26T00:00:00+01:00",
+      "quantityKwh": "1.8"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "3",
+    "total": "0.6",
+    "lines": [
+      {
+        "pricePerKwh": "0.2",
+        "amount": "0.08",
+        "versionIds": ["synthetic-base/6kVA@2026-08-01"]
+      },
+      {
+        "pricePerKwh": "0.2",
+        "amount": "0.06",
+        "versionIds": ["synthetic-base/6kVA@2026-08-01"]
+      },
+      {
+        "pricePerKwh": "0.2",
+        "amount": "0.1",
+        "versionIds": ["synthetic-base/6kVA@2026-08-01"]
+      },
+      {
+        "pricePerKwh": "0.2",
+        "amount": "0.36",
+        "versionIds": ["synthetic-base/6kVA@2026-08-01"]
+      }
+    ]
+  }
+}
