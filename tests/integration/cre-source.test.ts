@@ -203,10 +203,27 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
         period,
       });
       expect(result.status, result.warnings.join('\n')).toBe('LOSSLESS');
+      expect(result.data!.gaps).toEqual([]);
+      // The hours of the period by the clock alone: both passages of a repeated hour, no skipped one.
+      const startOf = (day: string) =>
+        Temporal.PlainDate.from(day).toZonedDateTime({
+          timeZone: 'Europe/Paris',
+          plainTime: '06:00',
+        });
+      const expectedHours: string[] = [];
+      const last = startOf(period.toTariffDay);
+      for (
+        let at = startOf(period.fromTariffDay);
+        Temporal.ZonedDateTime.compare(at, last) < 0;
+        at = at.add({ hours: 1 })
+      ) {
+        expectedHours.push(at.toString());
+      }
+      expect(expectedHours).toHaveLength(hours);
       // The expected price of an hour comes from the clock, the colours and the
       // CSV row in force, never from the plan.
       const seen = new Set<string>();
-      let count = 0;
+      const visited: string[] = [];
       for (const interval of result.data!.intervals) {
         const end = Temporal.ZonedDateTime.from(interval.end);
         let at = Temporal.ZonedDateTime.from(interval.start);
@@ -219,11 +236,11 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
             euros(row[`${band}_TTC`]).toString(),
           );
           seen.add(band);
-          count += 1;
+          visited.push(at.toString());
         }
       }
       expect(seen.size).toBe(bands);
-      expect(count).toBe(hours);
+      expect(visited).toEqual(expectedHours);
     },
   );
 

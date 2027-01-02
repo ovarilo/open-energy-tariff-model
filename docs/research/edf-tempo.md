@@ -95,7 +95,13 @@ same schedule. It exits with 2 when a span has no price.
 - **Contract.** The plan's `id` and the subscribed power. Keep it private.
 - **Colours.** A snapshot of confirmed days. A [live provider](../tempo-live.md#providers) returns one:
   save `{ specVersion: '0.1', ...snapshot }` as JSON, and the live run can be replayed offline. The
-  command shows the source and its authority. It does not refuse a mirror.
+  days of a mirror, such as Jour Tempo, have no price without `--accept-mirror`.
+
+`--json` prints `{ inputs, schedule }`. The schedule names the colour of a day and not who stated it,
+so `inputs` keeps the hash of each document, the sources used, whether a mirror was accepted, and the
+days left out with the reason. Keep both together: two runs with the same hashes and the same policy
+give the same schedule. These prices follow the published colours and the 00:00 assumption. They are
+not proof of what EDF billed.
 
 ### Towards a consumption cost, without OCPI
 
@@ -106,7 +112,7 @@ The schedule is all that a calculation needs from OETM. For each measured interv
    change has two prices, and its energy cannot be shared between them without an estimate;
 3. when it touches a gap, there is no cost for it, and no total for the period;
 4. keep the `versionId` and the `calendarValue` of the schedule interval with the result, and the
-   snapshot they come from.
+   `inputs` they come from.
 
 Amounts are not calculated here. [#296](https://github.com/ovarilo/open-energy-tariff-model/issues/296)
 decides where they are, and #298 does it for Tempo.
@@ -125,7 +131,8 @@ decides where they are, and #298 does it for Tempo.
 The first four rows are the
 [synthetic cases of the record](../../conformance/qualifications/cre-trve/manifest.json). Their
 expected schedules were written from the rules above by a separate script, not by the resolver. The
-opt-in test takes each expected price from the CRE file, the clock and the colours, not from the plan.
+opt-in test takes each expected hour and price from the CRE file, the clock and the colours, not from
+the plan.
 
 ## Ready and not ready
 

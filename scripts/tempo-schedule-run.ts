@@ -5,8 +5,12 @@
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+  confirmedCalendarObservations,
+  contentHash,
+  type ExcludedObservation,
   type PivotDocumentKind,
   type PivotDocuments,
+  planContentHash,
   resolvePlan,
   type ResolvedScheduleDocument,
   SPEC_VERSION,
@@ -39,7 +43,11 @@ Options:
   --observations <file>  OETM calendar observation snapshot
   --from <YYYY-MM-DD>    first tariff day
   --to <YYYY-MM-DD>      tariff day after the last one
-  --json                 print the resolved schedule document
+  --accept-mirror        use the days of a source that republishes the colours;
+                         without it, they have no price
+  --json                 print { inputs, schedule }: the hash of each document,
+                         the sources of the colours, the mirror policy and the
+                         days left out, then the resolved schedule document
   -h, --help             print this help
 
 Give the five values together, or none.
@@ -73,6 +81,7 @@ function parse(argv: readonly string[]) {
         observations: text,
         from: text,
         to: text,
+        'accept-mirror': flag,
         json: flag,
         help: { ...flag, short: 'h' },
       },
@@ -80,6 +89,30 @@ function parse(argv: readonly string[]) {
   } catch (error) {
     throw new InputError((error as Error).message);
   }
+}
+
+/**
+ * What the schedule was resolved from. The schedule names the colour of a day,
+ * not who stated it: a mirror would otherwise look like the authority.
+ */
+export interface TempoScheduleInputs {
+  readonly plan: { readonly id: string; readonly contentHash: string };
+  readonly contract: { readonly contentHash: string };
+  readonly observations: {
+    readonly contentHash: string;
+    readonly retrievedAt: string;
+    /** Sources of the days used, each once. */
+    readonly sources: readonly { readonly id: string; readonly authority: string }[];
+    readonly acceptMirror: boolean;
+    /** Days of the snapshot that give no price, and why. */
+    readonly excluded: readonly ExcludedObservation[];
+  };
+}
+
+interface Resolved {
+  readonly json: boolean;
+  readonly inputs: TempoScheduleInputs;
+  readonly schedule: ResolvedScheduleDocument;
 }
 
 /** Real files mixed with the example's would resolve to prices of neither. */
@@ -114,10 +147,7 @@ function load<K extends PivotDocumentKind>(
   throw new InputError(`${path} is not a valid ${kind}: ${errors.join('; ')}`);
 }
 
-function resolve(
-  argv: readonly string[],
-  deps: TempoScheduleDeps,
-): { readonly json: boolean; readonly schedule: ResolvedScheduleDocument } | 'help' {
+function resolve(argv: readonly string[], deps: TempoScheduleDeps): Resolved | 'help' {
   const values = parse(argv);
   if (values.help) return 'help';
   const { from, to, ...files } = inputsOf(values);
@@ -125,8 +155,13 @@ function resolve(
   const contract = load('contract', files.contract, deps.readJson);
   const snapshot = load('calendar-observation-snapshot', files.observations, deps.readJson);
   const period = { fromTariffDay: from, toTariffDay: to };
+  const acceptMirror = values['accept-mirror'];
+  const confirmed = confirmedCalendarObservations(snapshot, {
+    acceptMirror,
+    freshness: { mode: 'historical-replay' },
+  });
   // The resolver refuses an invalid range by a result; the validator throws.
-  const resolution = resolvePlan({ plan, contract, observations: [snapshot], period });
+  const resolution = resolvePlan({ plan, contract, observations: [confirmed.snapshot], period });
   if (resolution.data === undefined) throw new InputError(resolution.warnings.join('\n'));
   const findings = validatePivotSemantics(
     { plan, contract, snapshot, usagePeriod: period },
@@ -135,12 +170,37 @@ function resolve(
   if (findings.length > 0) {
     throw new InputError(findings.map((f) => `${f.code} ${f.name}: ${f.detail}`).join('\n'));
   }
-  if (!values.json) {
-    const { source, retrievedAt } = snapshot;
-    deps.out(`${plan.id}, ${plan.priceBasis}`);
-    deps.out(`colours: ${source.id} (${source.authority}), retrieved at ${retrievedAt}`);
-  }
-  return { json: values.json, schedule: resolution.data };
+  const sources = new Map(
+    confirmed.snapshot.days.map(({ source: { id, authority } }) => [
+      `${authority} ${id}`,
+      { id, authority },
+    ]),
+  );
+  return {
+    json: values.json,
+    inputs: {
+      plan: { id: plan.id, contentHash: planContentHash(plan) },
+      contract: { contentHash: contentHash(contract) },
+      observations: {
+        contentHash: contentHash(snapshot),
+        retrievedAt: snapshot.retrievedAt,
+        sources: [...sources.values()],
+        acceptMirror,
+        excluded: confirmed.excluded,
+      },
+    },
+    schedule: resolution.data,
+  };
+}
+
+function header({ inputs, schedule }: Resolved): string[] {
+  const { sources, retrievedAt, excluded } = inputs.observations;
+  const names = sources.map(({ id, authority }) => `${id} (${authority})`);
+  return [
+    `${inputs.plan.id}, ${schedule.priceBasis}`,
+    `colours: ${names.join(', ') || 'none used'}, retrieved at ${retrievedAt}`,
+    ...excluded.map(({ tariffDay, reason }) => `not used: ${tariffDay}, ${reason}`),
+  ];
 }
 
 /** `2026-02-08 06:00`, with the offset that tells the two passages of a repeated hour apart. */
@@ -177,9 +237,9 @@ export function mainTempoSchedule(argv: readonly string[], deps: TempoScheduleDe
       deps.out(TEMPO_SCHEDULE_USAGE);
       return 0;
     }
-    const { json, schedule } = result;
-    if (json) deps.out(JSON.stringify(schedule, null, 2));
-    else for (const line of lines(schedule)) deps.out(line);
+    const { json, inputs, schedule } = result;
+    if (json) deps.out(JSON.stringify({ inputs, schedule }, null, 2));
+    else for (const line of [...header(result), ...lines(schedule)]) deps.out(line);
     return schedule.gaps.length === 0 ? 0 : 2;
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
