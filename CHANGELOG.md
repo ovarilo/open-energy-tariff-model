@@ -107,6 +107,9 @@
 
 ### Added
 
+- The `cost:demo` example prices consumption from a downloaded CRE table (`--cre-table`), Base or Tempo. Each
+  assumption of the import that decides a price must be accepted by name, and the result keeps the receipt
+  of the import ([#315](https://github.com/ovarilo/open-energy-tariff-model/issues/315)).
 - Resolve a Tempo plan, a contract and a saved colour snapshot offline with `bun run tempo:schedule`.
   The Tempo prices of 2026 are checked against the CRE schedules and the EDF grid, with six synthetic
   cases and an opt-in test on the real prices. Tempo stays `NO_GO` for a catalogue

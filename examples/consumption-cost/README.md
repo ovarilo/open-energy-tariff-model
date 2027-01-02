@@ -60,6 +60,28 @@ The prices here are synthetic. This does not check the bill of a supplier.
 Each bound has an offset, so that the hour repeated in autumn is not ambiguous. Quantities are decimal strings.
 The measurements cover the whole period, without a hole or an overlap, in any order.
 
+## With the prices of the CRE
+
+The French energy regulator publishes the history of the regulated tariffs. `--cre-table` imports one power
+from a downloaded table ([how to get the files](../../fixtures/README.md#cre-regulated-tariff-history-bun-run-testcre-source),
+[how they are read](../../docs/sources/cre-trve.md)), instead of `--plan`:
+
+```sh
+mise exec -- bun run cost:demo -- --cre-table Option_Base.csv --option BASE --power 6 --price-basis TAX_INCLUDED \
+  --accept PRICE_CHANGE_ASSUMED_AT_MIDNIGHT --accept CUSTOMERS_NARROWED_BY_IMPORTER \
+  --from 2026-07-31 --to 2026-08-02 --measurements measurements.json
+```
+
+**This is the energy charge at the reference prices of the regulator, not the invoice of a supplier.**
+
+- **Each assumption that decides a price is accepted by name.** Without `--accept`, the command refuses, and says
+  what each one means. Accepting `CUSTOMERS_NARROWED_BY_IMPORTER` says that the customer has a communicating
+  meter, injects nothing into the grid and takes no part in collective self-consumption.
+- **Tempo** takes `--option TEMPO`, the colours with `--calendar`, and a third assumption,
+  `TEMPO_NEW_PRICE_BEFORE_NEW_COLOUR`.
+- **The result keeps the receipt.** `evidence.import` holds the selection, every finding of the import, the SHA-256 of the
+  file, and the codes accepted. Keep the file too: the CRE replaces it under the same address.
+
 ## What the result can be trusted for
 
 The total is exact **for the chosen plan, its assumptions and the accepted observations**. It is not
@@ -82,6 +104,7 @@ necessarily what the supplier bills.
 | `MEASUREMENT_MISSING`, `MEASUREMENT_OVERLAP`, `MEASUREMENT_OUTSIDE_PERIOD` | The measurements do not match the period                                               |
 | `MEASUREMENT_INVALID`                                                      | The list, a bound or a quantity cannot be read, or the quantity is negative            |
 | `PRICE_CHANGES_INSIDE_MEASUREMENT`                                         | The price changes during one measurement, which does not say how its energy splits     |
+| `ASSUMPTION_NOT_ACCEPTED`                                                  | The price rests on an assumption of the import that nobody accepted                    |
 | `SCHEDULE_UNSUPPORTED`                                                     | The plan cannot be resolved, or its schedule prices injected energy                    |
 
 Amounts are exact: rounding is a rule of a bill.

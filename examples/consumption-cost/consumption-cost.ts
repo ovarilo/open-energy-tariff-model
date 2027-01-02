@@ -18,6 +18,7 @@ export interface Measurement {
 }
 
 export const COST_FINDING_CODES = [
+  'ASSUMPTION_NOT_ACCEPTED',
   'SCHEDULE_UNSUPPORTED',
   'PRICE_MISSING',
   'PRICE_NOT_CONFIRMED',
