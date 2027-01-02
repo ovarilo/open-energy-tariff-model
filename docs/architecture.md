@@ -77,8 +77,8 @@ src/calendar-sync/ observation cache, its stores (memory, JSON file) and the sta
 src/price-sync/    asks several price index providers, one snapshot each
 src/refresh/       calendar and price index diffs, refresh events, projection revisions, their state
                    stores and the archive of price index snapshots
-src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
-                   downloaded public holiday file
+src/integrations/  network code: http/, jourtempo/, rte/; and etalab/ and selectra/, which
+                   read the text of a downloaded file: public holidays, EJP days
 examples/          consumption-cost: a consumer of the public API that prices measured energy (ADR 0015)
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
                    reference bindings, compatibility matrix generator)

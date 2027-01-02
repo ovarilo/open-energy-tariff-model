@@ -453,6 +453,12 @@ export {
   type RteTempoProviderOptions,
 } from './integrations/rte/tempo-provider.ts';
 export {
+  SELECTRA_EJP_SOURCE,
+  readSelectraEjpHistory,
+  type SelectraEjpHistoryOptions,
+  type SelectraEjpHistoryResult,
+} from './integrations/selectra/ejp-history.ts';
+export {
   calendarUpdatedEvent,
   canonicalJson,
   contentHash,

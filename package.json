@@ -63,6 +63,7 @@
     "test:myelectricaldata-release": "MYELECTRICALDATA_OFFERS_JSON=${MYELECTRICALDATA_OFFERS_JSON:?set MYELECTRICALDATA_OFFERS_JSON to a downloaded answer of /api/energy/offers?include_history=true} vp test run tests/integration/myelectricaldata-release.test.ts",
     "test:open-energy-tariffs-release": "OPEN_ENERGY_TARIFFS_DIR=${OPEN_ENERGY_TARIFFS_DIR:?set OPEN_ENERGY_TARIFFS_DIR to a clone of botts7/open-energy-tariffs} vp test run tests/integration/open-energy-tariffs-release.test.ts",
     "test:rte": "RTE_LIVE=1 RTE_CLIENT_ID=${RTE_CLIENT_ID:?set RTE_CLIENT_ID and RTE_CLIENT_SECRET of an application subscribed to the RTE Tempo API} RTE_CLIENT_SECRET=${RTE_CLIENT_SECRET:?set RTE_CLIENT_SECRET} vp test run tests/integration/rte-tempo.test.ts",
+    "test:selectra-ejp": "SELECTRA_EJP_CSV=${SELECTRA_EJP_CSV:?set SELECTRA_EJP_CSV to a downloaded calendrier-ejp-quotidien.csv} vp test run tests/integration/selectra-ejp-history.test.ts",
     "test:tariff-core-release": "TARIFF_CORE_PLAN_JSON=${TARIFF_CORE_PLAN_JSON:?set TARIFF_CORE_PLAN_JSON to a downloaded tariff-core src/tariff_core/data/origin_ergon.json} vp test run tests/integration/tariff-core-release.test.ts"
   },
   "dependencies": {

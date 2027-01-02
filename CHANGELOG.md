@@ -107,6 +107,9 @@
 
 ### Added
 
+- Read the history of EDF's EJP days from a downloaded file of Selectra with `readSelectraEjpHistory`.
+  The days are those of a mirror, so they need `acceptMirror`, and the caller says from which day a 0
+  may only mean that nothing is announced yet ([docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md))
 - An example, `bun run cost:demo`, that applies measured consumption to a resolved schedule and gives the
   energy charge, exact and traced to its plan versions. It gives no total when a price or a quantity is
   unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not

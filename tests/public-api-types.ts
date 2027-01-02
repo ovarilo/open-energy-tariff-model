@@ -233,6 +233,8 @@ export type {
   ScheduleIndexValue,
   ScheduleInterval,
   ScheduleSubscription,
+  SelectraEjpHistoryOptions,
+  SelectraEjpHistoryResult,
   SemanticFinding,
   SemanticRuleCode,
   SourceAuthority,
