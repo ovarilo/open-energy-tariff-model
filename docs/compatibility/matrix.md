@@ -22,7 +22,7 @@ statuses and how to register a source.
 | `importer/ocpi-2.2.1` | import ocpi-2.2.1 | `conformance/sources/ocpi-2.2.1/manifest.json` | 47/47 |
 | `importer/open-energy-tariffs` | import open-energy-tariffs | `conformance/sources/open-energy-tariffs/manifest.json` | 14/14 |
 | `importer/tariff-core` | import tariff-core | `conformance/sources/tariff-core/manifest.json` | 11/11 |
-| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 547/547 |
+| `reference-core` | pivot | `spec/conformance/0.1/manifest.json` | 571/571 |
 
 ## component-composition
 
@@ -130,7 +130,8 @@ statuses and how to register a source.
 | `contract-age-conditions` | Prices by age of the contract | SPECIFIED | 4.6 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `contract-dates` | Commencement and range of a contract | SPECIFIED | 5.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `contract-revisions` | Parameters of a contract that change over time | SPECIFIED | 5.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
-| `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
+| `contract-seasonal-windows` | Hours of the delivery point that change with the season | SPECIFIED | 5.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `contract-time-bands` | Time bands set by the contract | SPECIFIED | 5, 5.2, 7.4 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED |
 | `corrected-observation` | Corrected calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `day-of-week-conditions` | Conditions on the day of the week | SPECIFIED | 4.6, 7.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | NOT_EVALUATED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED | SUPPORTED |
 | `dst-boundary-rule` | Deterministic rule for nonexistent and repeated local boundaries | NOT_SPECIFIED | 8.7, E | #71 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED |
@@ -138,6 +139,7 @@ statuses and how to register a source.
 | `effective-dates` | Effective dates of plan versions | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED | SUPPORTED | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | SUPPORTED_WITH_LOSS | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `effective-instants` | Effective bounds stated as instants | SPECIFIED | 3.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `missing-observation` | Missing calendar observations | SPECIFIED | 8.5 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
+| `named-time-bands` | Named time bands whose hours the contract states | SPECIFIED | 4.1, 4.6, 5.2 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `observation-use` | Use of observations in resolution | SPECIFIED | 6.3 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `open-effective-start` | Versions whose prices have no start | SPECIFIED | 4.3, 8.1 |  | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |
 | `price-coverage` | Coverage of price observations by exact spans | SPECIFIED | 6.6 | #188 | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | NOT_EVALUATED | SUPPORTED |

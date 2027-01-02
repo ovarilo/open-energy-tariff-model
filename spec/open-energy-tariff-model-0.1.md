@@ -252,6 +252,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `priceScope`              | no   | Parts of the electricity bill the prices cover in full (Section 9.6).      |
 | `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
 | `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
+| `contractTimeBands`       | no   | Bands whose hours each contract states: `[{ id, name? }]` (Section 4.6).   |
 | `energyMixes`             | no   | Where the electricity of this offer comes from (Section 4.8).              |
 | `applicability`           | no   | Where, when and to whom the plan is offered (Section 4.10).                |
 | `versions`                | yes  | At least one version (Section 4.3).                                        |
@@ -373,6 +374,7 @@ separate elements.
 | `timeWindows`      | The span lies inside one of the listed windows (at least one window).                                                                |
 | `publicHoliday`    | `HOLIDAY`: the span lies on a holiday of the plan's public holiday calendar; `NOT_HOLIDAY`: on another date it covers (Section 6.4). |
 | `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.                                      |
+| `namedTimeBand`    | The span lies inside the contract's windows of this band, one of the plan's `contractTimeBands`.                                     |
 | `contractAge`      | At every instant of the span, the contract has run for at least `from` and for less than `to` (at least one of them).                |
 
 `calendarValue.calendarId` MUST name a declared calendar reference
@@ -474,7 +476,16 @@ set is not stated.
 
 `contractTimeBand` lets a plan price peak and off-peak hours whose windows are
 set per delivery point rather than by the offer: the plan says which band an
-element prices, the contract says when each band applies.
+element prices, the contract says when each band applies (Section 5.2).
+
+`namedTimeBand` does the same for any other band whose hours are set per delivery
+point, such as the peak hours that a network operator chooses locally. The plan
+declares the band once in `contractTimeBands`, with an `id` of its own
+(ETP-SEM-095) and a `name` for people to read, and a condition names it by that
+`id` (ETP-SEM-094). The name of a band gives it no meaning: what it costs is in the
+elements that read it. Hours that the offer itself fixes are `timeWindows`, not a
+band. There is no condition for "outside a named band": an element that applies the
+rest of the time follows it in a `FIRST_MATCH` group (Section 7.2).
 
 `contractAge` prices a term that runs from the start of each customer's contract,
 such as a price fixed for two years or an increase after the first one. `from`
@@ -1057,15 +1068,12 @@ A contract completes a plan with the parameters of one subscription.
 | `parameters`                              | yes  | Contract parameters; may be an empty object. They hold until the first revision.                                                                                              |
 | `parameters.subscribedPowerKva`           | no   | Subscribed power in kVA, a positive decimal (Section 3.2; ETP-SEM-016).                                                                                                       |
 | `parameters.declaredAnnualConsumptionKwh` | no   | Yearly consumption agreed with the supplier, in kWh: a decimal of zero or more, without a sign. It selects `DECLARED_ANNUAL` tiers (Section 4.7.2), and is not a measurement. |
-| `parameters.offPeakWindows`               | no   | Off-peak windows of the delivery point, in the plan's local time; peak is their complement within the local date. At least one window when present.                           |
+| `parameters.offPeakWindows`               | no   | Off-peak windows of the delivery point (Section 5.2). At least one window when present.                                                                                       |
+| `parameters.timeBands`                    | no   | Windows of the named bands of the plans: an object whose members are band `id`s, each with at least one window (Section 5.2).                                                 |
 
 `complementaryPlanIds` names plans of other parties that bill the same delivery
 point, such as its network tariff. The parameters describe the delivery point,
 so they hold for every plan of the contract.
-
-An absent `offPeakWindows` means the contract does not provide its off-peak
-windows. An empty list is invalid: it is not a way to say that a delivery
-point has no off-peak hours.
 
 A contract is private data. Producers and consumers MUST NOT publish it with
 the plan or in a public catalogue.
@@ -1099,6 +1107,56 @@ A revision never changes the plans. A customer who moves to another plan, such a
 that of another subscribed power, has a second contract document with its own
 `effective` range. It keeps the `commencement` of the first when the terms of the
 offer go on, and has a new one when they start again.
+
+### 5.2 Hours of the delivery point
+
+A window of a contract is `{ start, end, yearlyPeriods? }`: a time window
+(Section 3.3) in the plan's local time, and the yearly periods it holds in. Without
+`yearlyPeriods` it holds on every date. The season of a window is that of the local
+date, as for the condition of the same name (Section 4.6). Off-peak hours that
+differ between summer and winter are two windows or more:
+
+| `start` | `end`   | `yearlyPeriods`                    |
+| ------- | ------- | ---------------------------------- |
+| `23:00` | `24:00` | `[{ from: "11-01", to: "04-01" }]` |
+| `00:00` | `07:00` | `[{ from: "11-01", to: "04-01" }]` |
+| `02:00` | `06:00` | `[{ from: "04-01", to: "11-01" }]` |
+| `12:00` | `16:00` | `[{ from: "04-01", to: "11-01" }]` |
+
+`offPeakWindows` are the off-peak hours that `contractTimeBand` reads; on a date
+that one of them holds on, peak is every other hour of that date. `timeBands` gives
+the windows of each band that `namedTimeBand` reads. The windows of a band hold for
+every plan of the contract that declares its `id`; a band that no plan declares is
+not read.
+
+The plans of a contract therefore share the ids of their bands (Section 7.6): a supply
+plan and a network plan that declare the same `id` read the same hours, which is how
+a supplier prices the peak hours of the network. A band that has nothing to do with
+those of other plans needs an `id` that they would not use, such as one that begins
+with the name of its author. Nothing in the documents can show that two plans meant
+different hours by one `id`.
+
+What a contract does not state is unknown, never empty:
+
+- an absent `offPeakWindows`, or a band absent from `timeBands`, means that the
+  contract does not provide these hours. An empty list is invalid: it is not a way
+  to say that a delivery point has no off-peak hours;
+- on a date that no window of a band holds on, its hours are unknown too. A contract that
+  states winter hours only says nothing of the summer, and a resolver MUST NOT
+  price a summer date as if it had peak hours only.
+
+Two windows of one band MUST NOT overlap (ETP-SEM-093); windows of different bands
+may, and the order of the plan's elements says which price is taken. A window of the whole date, `00:00–24:00`, is
+valid. The number of hours that a tariff promises, such as eight a day, is a rule of
+the offer that OETM does not check.
+
+Hours that change on a given date, once, are not a season but a revision
+(Section 5.1).
+
+> **Note (non-normative).** From 2026, the off-peak hours of some French customers
+> differ between the summer, from 1 April to 31 October, and the winter
+> (CRE decision 2025-78, [network-hours](../conformance/qualifications/turpe-7/qualification.json)). The operator announces the new hours
+> of a delivery point ahead, which makes a revision with seasonal windows.
 
 ## 6. Calendar observation snapshot
 
@@ -1578,7 +1636,8 @@ stops or changes its parameters (Section 5.1), at each anniversary that a
 `contractAge` of those elements names, at
 every boundary of every time window of the effective version's elements that
 price the resolved energy dimension (Section 7.5) and, when one of them has a
-`contractTimeBand`, at every boundary of the contract's off-peak windows. Every
+`contractTimeBand` or a `namedTimeBand`, at every boundary of the windows of that band
+that hold on the date (Section 5.2). Every
 condition of those elements is constant over a span. A window that only selects
 another dimension, `DEMAND` included, cuts nothing, so a boundary of it that does not exist on a
 daylight saving date (Section 8.7) is no gap here.
@@ -1633,19 +1692,19 @@ error.
 
 Each candidate is evaluated in document order. Its conditions are tested in
 the order `calendarValue`, `yearlyPeriods`, `daysOfWeek`, `timeWindows`,
-`publicHoliday`, `contractTimeBand`, `contractAge`; evaluation of the element stops at the first condition that
+`publicHoliday`, `contractTimeBand`, `namedTimeBand`, `contractAge`; evaluation of the element stops at the first condition that
 does not hold. `yearlyPeriods`, `daysOfWeek` and `timeWindows` have no input
 that can be missing. Testing them after `calendarValue` keeps a missing
 calendar value a gap even on a day the element does not select; testing them
-before `publicHoliday` and `contractTimeBand` lets a day the element does not
-select stop the evaluation before a missing holiday calendar or a missing
-contract off-peak window is reached: a weekday element needs no holiday calendar
+before `publicHoliday`, `contractTimeBand` and `namedTimeBand` lets a day the element
+does not select stop the evaluation before a missing holiday calendar or missing
+contract windows are reached: a weekday element needs no holiday calendar
 on a Saturday. A condition whose
 input is missing does not evaluate to false: it makes the whole span a gap,
 `MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3),
 `MISSING_PUBLIC_HOLIDAY_CALENDAR` for a public holiday (Section 6.4) or
-`MISSING_CONTRACT_PARAMETER` for a contract time band without contract
-off-peak windows and for a contract age without `commencement`.
+`MISSING_CONTRACT_PARAMETER` for a band without contract windows, or without one
+that holds on the date, and for a contract age without `commencement`.
 
 The **matching** candidates are those whose conditions all hold. Then:
 
@@ -2513,7 +2572,7 @@ marked withdrawn.
 | ETP-SEM-026 | SEVERAL_CALENDAR_REFERENCES        | resolution                         | use      |
 | ETP-SEM-027 | SEVERAL_EXCLUSIVE_SUBSCRIPTIONS    | tariff plan                        | document |
 | ETP-SEM-028 | SCHEDULE_SUBSCRIPTIONS             | resolved schedule                  | document |
-| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan                        | document |
+| ETP-SEM-029 | EMPTY_YEARLY_PERIOD                | tariff plan, contract              | document |
 | ETP-SEM-030 | UNDECLARED_PUBLIC_HOLIDAY_CALENDAR | tariff plan                        | document |
 | ETP-SEM-031 | PUBLIC_HOLIDAY_COVERAGE            | public holiday calendar            | document |
 | ETP-SEM-032 | DUPLICATE_ENERGY_MIX_YEAR          | tariff plan                        | document |
@@ -2550,6 +2609,9 @@ marked withdrawn.
 | ETP-SEM-090 | CONTRACT_RANGE                     | contract with plan                 | use      |
 | ETP-SEM-091 | CONTRACT_REVISION_ORDER            | contract with plan                 | use      |
 | ETP-SEM-092 | EMPTY_CONTRACT_AGE                 | tariff plan                        | document |
+| ETP-SEM-093 | OVERLAPPING_CONTRACT_WINDOWS       | contract                           | document |
+| ETP-SEM-094 | UNDECLARED_TIME_BAND               | tariff plan                        | document |
+| ETP-SEM-095 | DUPLICATE_CONTRACT_DECLARATION     | tariff plan                        | document |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2587,13 +2649,14 @@ marked withdrawn.
   condition's `value`. Not reported when ETP-SEM-010 already applies to the same
   condition.
 - **ETP-SEM-012 EMPTY_TIME_WINDOW.** In every time window of a plan
-  (`conditions.timeWindows`) and of a contract (`offPeakWindows`, in `parameters`
-  and in every revision),
+  (`conditions.timeWindows`) and of a contract (`offPeakWindows` and `timeBands`, in
+  `parameters` and in every revision),
   `start` MUST be earlier than `end`, with `24:00` read as the end of the date.
   Reported at the window.
 - **ETP-SEM-013 SUBSCRIPTION_WITH_CONDITION.** An element holding a component of
   dimension `SUBSCRIPTION` or `CAPACITY` MUST NOT have a `calendarValue`, `yearlyPeriods`,
-  `daysOfWeek`, `timeWindows`, `publicHoliday` or `contractTimeBand` condition. It MAY
+  `daysOfWeek`, `timeWindows`, `publicHoliday`, `contractTimeBand` or
+  `namedTimeBand` condition. It MAY
   have a `contractAge`. Reported at the element's
   `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
@@ -2678,7 +2741,8 @@ marked withdrawn.
   when they do not overlap, and any two entries MAY when some time lies between them:
   a charge whose `contractAge` condition stops holding may be replaced and come back. Reported at each offending entry.
 - **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
-  `conditions.yearlyPeriods`, `from` MUST differ from `to`. Equal bounds could
+  `conditions.yearlyPeriods` and of the `yearlyPeriods` of a contract's window, `from`
+  MUST differ from `to`. Equal bounds could
   mean no date or every date; an element that applies all year has no
   `yearlyPeriods`. Reported at the entry.
 - **ETP-SEM-030 UNDECLARED_PUBLIC_HOLIDAY_CALENDAR.** A plan with a
@@ -2819,6 +2883,14 @@ marked withdrawn.
 - **ETP-SEM-092 EMPTY_CONTRACT_AGE.** When a `contractAge` condition has both bounds,
   `to` MUST be a greater age than `from`, one year being twelve months. Reported at the
   condition.
+- **ETP-SEM-093 OVERLAPPING_CONTRACT_WINDOWS.** In the `offPeakWindows` of a contract,
+  and in each list of its `timeBands`, no two windows share a local time of a date they
+  both hold on, in any year. Windows that only meet do not overlap. Reported at each
+  window that overlaps an earlier one.
+- **ETP-SEM-094 UNDECLARED_TIME_BAND.** Every `conditions.namedTimeBand` MUST equal the
+  `id` of an entry of `contractTimeBands`. Reported at the condition.
+- **ETP-SEM-095 DUPLICATE_CONTRACT_DECLARATION.** No two entries of `contractTimeBands`
+  have the same `id`. Reported at the `id` of each later entry.
 
 ## 14. Security and privacy considerations
 
@@ -2881,7 +2953,7 @@ Facts about OCPI are taken from
 | Public holidays                             | Absent                                               | `publicHoliday` on a named public holiday calendar        | OETM only         |
 | Categorical calendar (Tempo colour)         | Absent                                               | `calendarReferences` and `calendarValue`                  | OETM only         |
 | Price that follows an index                 | Absent                                               | `priceFormula`; the exporter writes the observed values   | OETM only         |
-| Contract-defined peak hours                 | Absent                                               | `contractTimeBand` with contract windows                  | OETM only         |
+| Contract-defined hours                      | Absent                                               | `contractTimeBand`, `namedTimeBand`, contract windows     | OETM only         |
 | Tax                                         | Prices exclude VAT, optional VAT rate per component  | Plan-wide `priceBasis`, optional `vatRatePercent`         | Generalized       |
 | Step size, minimum and maximum price        | Present                                              | Absent                                                    | Profile (Annex A) |
 | Time zone                                   | Carried by the location, not the tariff              | Carried by the plan                                       | Generalized       |
@@ -2942,7 +3014,7 @@ again from the plan and these snapshots.
 | #    | Question                                                                                                                                                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | #21  | At which hour does a price of a French regulated tariff change? How is a price stated that is set again from an index on each anniversary of a contract?    |
-| #20  | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
+| #20  | From which source does a consumer obtain the off-peak windows of a delivery point?                                                                          |
 | #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
 | #238 | How are several subscribed powers, one per time class, priced?                                                                                              |

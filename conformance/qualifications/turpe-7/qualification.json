@@ -119,19 +119,17 @@
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document, one list for the whole year",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            }
-          ],
+          "mapping": "Off-peak windows of the contract document, with their seasons",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -366,19 +364,17 @@
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document, one list for the whole year",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            }
-          ],
+          "mapping": "Off-peak windows of the contract document, with their seasons",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -617,20 +613,14 @@
           "material": true,
           "evidence": ["decision-2025", "grids-2026"],
           "evidenceGaps": [],
-          "feature": "time-windows",
-          "mapping": "Time windows of the plan, one plan per choice of hours; the contract cannot carry them",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract names off-peak windows only, no other band.",
-              "issues": [20]
-            }
-          ],
+          "feature": "named-time-bands",
+          "mapping": "A named band of the plan, with its seasons and weekdays; the contract states its windows",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/fixed-window-before-contract-bands"
+              "case": "resolution/named-time-band"
             }
           ]
         },

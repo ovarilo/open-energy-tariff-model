@@ -113,14 +113,9 @@
           "evidence": ["car-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -131,6 +126,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },

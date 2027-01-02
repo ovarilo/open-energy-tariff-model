@@ -36,6 +36,8 @@ export interface LintMoment {
   readonly calendarValues?: Readonly<Record<string, LintCalendarValue>>;
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+  /** Whether the moment lies inside the windows of each named band, by id. */
+  readonly namedTimeBands?: Readonly<Record<string, boolean>>;
   /** How long the contract has run, from `from` and before `to`, an absent one being open. */
   readonly contractAge?: ContractAge;
 }
@@ -65,7 +67,7 @@ export const holdsElement = (set: ElementSet, index: number): boolean =>
 /** The other inputs than the time of day, all chosen. */
 interface Context extends Pick<
   LintMoment,
-  'date' | 'publicHoliday' | 'contractTimeBand' | 'contractAge'
+  'date' | 'publicHoliday' | 'contractTimeBand' | 'namedTimeBands' | 'contractAge'
 > {
   readonly calendarValues?: Readonly<Record<string, string>>;
 }
@@ -263,6 +265,24 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
           })),
           (context, contractTimeBand) => ({ ...context, contractTimeBand }),
         ),
+  namedTimeBand: (contexts, elements) =>
+    [...new Set(elements.flatMap((e) => conditionsOf(e).namedTimeBand ?? []))].reduce<
+      readonly Point<Context>[]
+    >(
+      (combined, id) =>
+        crossed(
+          combined,
+          [true, false].map((value) => ({
+            value,
+            held: holding(elements, 'namedTimeBand', (band) => band !== id || value),
+          })),
+          (context, inside) => ({
+            ...context,
+            namedTimeBands: { ...context.namedTimeBands, [id]: inside },
+          }),
+        ),
+      contexts,
+    ),
   contractAge: (contexts, elements) => {
     const ages = elements.flatMap((e) => conditionsOf(e).contractAge ?? []);
     if (ages.length === 0) return contexts;

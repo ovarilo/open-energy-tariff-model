@@ -780,3 +780,29 @@ describe('the age of the contract', () => {
     });
   });
 });
+
+describe('the named time bands', () => {
+  const banded = (id: string, namedTimeBand: string) => element(id, { namedTimeBand });
+  const declaring = (elements: TariffElement[], ...ids: string[]) =>
+    planOf('EXCLUSIVE', elements, { contractTimeBands: ids.map((id) => ({ id })) });
+
+  test('may hold together, or not at all', () => {
+    const elements = [banded('a', 'a'), banded('b', 'b')];
+    const [overlap, unpriced] = lintTariffPlan(declaring(elements, 'a', 'b'));
+    expect(overlap).toMatchObject({
+      code: 'OVERLAPPING_ELEMENTS',
+      example: { namedTimeBands: { a: true, b: true } },
+    });
+    expect(unpriced).toMatchObject({
+      code: 'UNPRICED_TIME',
+      example: { namedTimeBands: { a: false, b: false } },
+    });
+    expect(unpriced!.detail).toContain('outside band');
+  });
+
+  test('are reported when no element reads them', () => {
+    expect(located(lintTariffPlan(declaring([element('flat')], 'a')))).toEqual([
+      ['UNUSED_DECLARATION', '/contractTimeBands/0'],
+    ]);
+  });
+});

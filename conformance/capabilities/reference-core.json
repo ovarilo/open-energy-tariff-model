@@ -157,11 +157,33 @@
         "resolution/refused-power-revised-an-hour-late"
       ]
     },
+    "contract-seasonal-windows": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/contract-seasonal-off-peak",
+        "resolution/contract-off-peak-more-in-summer",
+        "resolution/contract-off-peak-one-season-unknown",
+        "resolution/contract-seasonal-revision",
+        "semantic/etp-sem-093-overlapping-windows-in-part-of-a-season",
+        "semantic/etp-sem-029-empty-season-of-a-contract-window",
+        "semantic/valid-contract-windows",
+        "schema/valid/contract-seasonal-and-named-windows",
+        "schema/invalid/contract-window-without-season"
+      ]
+    },
     "contract-time-bands": {
       "status": "SUPPORTED",
       "evidence": [
         "schema/invalid/contract-empty-off-peak-windows",
-        "semantic/etp-sem-012-empty-time-window"
+        "semantic/etp-sem-012-empty-time-window",
+        "resolution/contract-seasonal-off-peak",
+        "resolution/contract-off-peak-more-in-summer",
+        "resolution/contract-off-peak-one-season-unknown",
+        "resolution/contract-seasonal-revision",
+        "resolution/named-time-band",
+        "resolution/refused-overlapping-contract-windows",
+        "semantic/etp-sem-093-overlapping-off-peak-windows",
+        "semantic/valid-contract-windows"
       ]
     },
     "conversion-report": {
@@ -339,6 +361,26 @@
       "evidence": [
         "resolution/missing-observation",
         "resolution/first-match-missing-input-before-match"
+      ]
+    },
+    "named-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/named-time-band",
+        "resolution/named-time-band-without-hours",
+        "resolution/refused-undeclared-time-band",
+        "semantic/etp-sem-093-overlapping-windows-of-a-revision",
+        "semantic/etp-sem-012-empty-window-of-a-named-band",
+        "semantic/etp-sem-094-undeclared-time-band",
+        "semantic/etp-sem-095-time-band-declared-twice",
+        "semantic/etp-sem-013-subscription-in-named-band",
+        "semantic/valid-contract-windows",
+        "schema/valid/contract-seasonal-and-named-windows",
+        "schema/invalid/contract-without-named-band",
+        "schema/invalid/contract-named-band-without-window",
+        "schema/invalid/tariff-plan-empty-contract-time-bands",
+        "resolution/refused-time-band-declared-twice",
+        "resolution/composed-shared-time-band"
       ]
     },
     "negative-price": {

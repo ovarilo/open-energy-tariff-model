@@ -8,7 +8,7 @@ import {
   conditionsNotStanding,
   isEmptyAge,
 } from '../../../domain/standing-conditions.ts';
-import { emptyTimeWindows } from './document-rules.ts';
+import { emptyTimeWindows, emptyYearlyPeriods } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { duplicateViolations, violation } from './helpers.ts';
 
@@ -85,17 +85,11 @@ export const planTimeWindowRule: DocumentRule<TariffPlan> = (plan) =>
 /** ETP-SEM-029: the bounds of a yearly period differ. */
 export const planYearlyPeriodRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element, at }) =>
-    (element.conditions?.yearlyPeriods ?? []).flatMap(({ from, to }, p) =>
-      from !== to
-        ? []
-        : [
-            violation(
-              'ETP-SEM-029',
-              [...at, 'conditions', 'yearlyPeriods', p],
-              `yearly period ${from} to ${to} is empty: its bounds are the same day`,
-            ),
-          ],
-    ),
+    emptyYearlyPeriods(element.conditions?.yearlyPeriods ?? [], [
+      ...at,
+      'conditions',
+      'yearlyPeriods',
+    ]),
   );
 
 /** ETP-SEM-030: a plan with a `publicHoliday` condition names its public holiday calendar. */
@@ -171,6 +165,31 @@ export const exclusiveSubscriptionRule: DocumentRule<TariffPlan> = ({ versions }
               );
           }),
     ),
+  );
+
+/** ETP-SEM-094: a `namedTimeBand` condition names a band that the plan declares. */
+export const namedTimeBandRule: DocumentRule<TariffPlan> = (plan) => {
+  const declared = (plan.contractTimeBands ?? []).map(({ id }) => id);
+  return elementsOf(plan).flatMap(({ element: { conditions }, at }) => {
+    const band = conditions?.namedTimeBand;
+    return band === undefined || declared.includes(band)
+      ? []
+      : [
+          violation(
+            'ETP-SEM-094',
+            [...at, 'conditions', 'namedTimeBand'],
+            `band ${JSON.stringify(band)} is not declared in contractTimeBands`,
+          ),
+        ];
+  });
+};
+
+/** ETP-SEM-095: what a plan asks of its contracts is declared once. */
+export const contractDeclarationRule: DocumentRule<TariffPlan> = ({ contractTimeBands = [] }) =>
+  duplicateViolations(
+    contractTimeBands.map(({ id }, i) => ({ key: id, path: ['contractTimeBands', i, 'id'] })),
+    'ETP-SEM-095',
+    (id) => `band ${JSON.stringify(id)} is already declared`,
   );
 
 /** ETP-SEM-092: an age condition holds some age. */

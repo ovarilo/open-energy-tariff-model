@@ -277,19 +277,17 @@
           "evidence": ["household-schema", "network-hours"],
           "evidenceGaps": ["no column for the hours"],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the files have no hours",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            }
-          ],
+          "mapping": "Off-peak windows of the contract document, with their seasons; the files have no hours",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
