@@ -434,22 +434,49 @@
       }
     },
     {
-      "id": "refusal/indexed-prices",
+      "id": "conversion/indexed-prices",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["dynamic-price-indexes", "feed-in-energy"],
+      "specSections": ["4.7"],
+      "description": "Rates stated as formulas on a price index: each becomes a price formula on an index named for the catalogue, with both signs changed for the energy sold. No value of the index is made up.",
+      "input": {
+        "document": "documents/indexed-prices.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "INDEX_ID_SCOPED",
+            "category": "ASSUMPTION",
+            "path": "/tariff/indices"
+          }
+        ],
+        "output": "plans/conf-oet-indexed.json"
+      }
+    },
+    {
+      "id": "refusal/indexed-prices-with-taxes",
       "kind": "conversion",
       "category": "source-import",
       "features": ["source-refusal"],
-      "specSections": ["12.1"],
-      "description": "Rates stated as formulas on a price index, not mapped yet: refused as such, not as a malformed entry.",
+      "specSections": ["4.7", "12.1"],
+      "description": "Formulas on a price index that apply before taxes, in an entry whose prices include taxes: refused, since the index and the plan must have one tax basis.",
       "input": {
-        "document": "documents/indexed-prices.json"
+        "document": "documents/indexed-prices-with-taxes.json"
       },
       "expect": {
         "status": "UNSUPPORTED",
         "findings": [
           {
-            "code": "INDEXED_PRICES",
+            "code": "INDEXED_PRICES_WITH_TAXES",
             "category": "UNSUPPORTED_FEATURE",
-            "path": "/tariff/kind"
+            "path": "/meta/taxBasis"
           }
         ]
       }
@@ -533,6 +560,39 @@
           }
         ],
         "output": "plans/conf-oet-default-hours.json"
+      }
+    },
+    {
+      "id": "conversion/default-hours-by-day",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["contract-time-bands", "day-of-week-conditions"],
+      "specSections": ["4.6", "5", "12.3"],
+      "description": "Default hours on weekdays and one band all weekend: only the weekdays take contract bands. That the weekend holds for every customer is an assumption that sets a price.",
+      "input": {
+        "document": "documents/default-hours-by-day.json",
+        "options": {}
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "CONTRACT_TIME_BANDS",
+            "category": "ASSUMPTION",
+            "path": "/tariff/import/schedule"
+          },
+          {
+            "code": "DEFAULT_HOURS_WHOLE_DAYS",
+            "category": "ASSUMPTION",
+            "path": "/tariff/import/schedule"
+          }
+        ],
+        "output": "plans/conf-oet-default-hours-by-day.json"
       }
     },
     {

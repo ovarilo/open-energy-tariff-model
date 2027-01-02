@@ -40,6 +40,8 @@ import {
   type EnergyDimension,
   type EnergySource,
   type OrganizationIdentifier,
+  type PriceComponent,
+  type PriceFormula,
   type SupplierEnergyMix,
   type TariffElement,
   type Applicability,
@@ -205,9 +207,18 @@ const TARIFF_FIELDS = [
   'seasons',
   'calendars',
   'demand',
+  'indices',
 ];
 const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule', 'scheduleIsDefault'];
-const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers'];
+const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers', 'formula'];
+const FORMULA_FIELDS = ['index', 'factor', 'constant'];
+const INDEX_FIELDS = ['id', 'name', 'unit', 'period', 'sourceUrl'];
+/**
+ * How long one value of an index holds. It changes no formula: the observations
+ * carry their own bounds. The last two are accepted upstream but not in its
+ * schema yet (https://github.com/botts7/open-energy-tariffs/pull/173).
+ */
+const INDEX_PERIODS = ['month', 'quarter', 'hour', 'quarter-hour'];
 const INTERVAL_FIELDS = ['days', 'from', 'to', 'band', 'dayType'];
 const DAY_TYPE_FIELDS = ['calendar', 'values'];
 const CALENDAR_FIELDS = ['id', 'name', 'values', 'dayStartsAt', 'sourceUrl'];
@@ -267,6 +278,7 @@ const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
 const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
   'EQUAL_BOUNDS_WHOLE_DAY',
   'SEASON_END_MONTH_INCLUDED',
+  'DEFAULT_HOURS_WHOLE_DAYS',
 ]);
 
 function fail(
@@ -320,9 +332,19 @@ export function openEnergyTariffsReportSource(
   };
 }
 
+/** A rate of the entry: a number, or a formula on an index, with the signs of upstream. */
+type Rate = DecimalString | IndexedRate;
+
+interface IndexedRate {
+  /** Already in the namespace of the catalogue. */
+  readonly indexId: string;
+  readonly factor: DecimalString;
+  readonly constant: DecimalString;
+}
+
 interface Band {
   readonly id: string;
-  readonly rate: DecimalString;
+  readonly rate: Rate;
   /** Rates that replace `rate` in some months; empty when it applies all year. */
   readonly seasonRates: readonly SeasonRate[];
 }
@@ -349,15 +371,6 @@ function importOrFail(
   const meta = entry.meta;
   const tariff = entry.tariff;
   closed(meta, META_FIELDS, '/meta');
-  // Before the members that only this kind has, which would pass for a malformed entry.
-  if (tariff.kind === 'indexed') {
-    fail(
-      ['INDEXED_PRICES', 'UNSUPPORTED_FEATURE'],
-      '/tariff/kind',
-      'The rates are formulas on a price index, which this importer does not map to a ' +
-        'priceFormula yet.',
-    );
-  }
   closed(tariff, TARIFF_FIELDS, '/tariff');
 
   if (meta.schemaVersion !== '1') {
@@ -401,7 +414,7 @@ function importOrFail(
   const energyMixes = energyMixesOf(meta.energyMixes, '/meta/energyMixes', 'plan', meta.sourceUrl);
 
   const kind = tariff.kind;
-  if (kind !== 'flat' && kind !== 'tou' && kind !== 'daytype') {
+  if (kind !== 'flat' && kind !== 'tou' && kind !== 'daytype' && kind !== 'indexed') {
     fail(MALFORMED, '/tariff/kind', `Unknown tariff.kind ${JSON.stringify(kind)}.`);
   }
   if (kind !== 'daytype' && tariff.calendars !== undefined) {
@@ -415,6 +428,7 @@ function importOrFail(
     kind === 'daytype'
       ? parseCalendars(tariff.calendars, id, meta.country, timeZone)
       : new Map<string, Calendar>();
+  const indices = indicesOf(kind, tariff.indices, currency, priceBasis);
   // The schema reads an absent validFrom as "always" (tariff.schema.json:83).
   const from =
     tariff.validFrom === undefined ? undefined : localDate(tariff.validFrom, '/tariff/validFrom');
@@ -439,6 +453,7 @@ function importOrFail(
     kind,
     tariff.import,
     calendars,
+    indices,
     seasons ?? [],
     warnings,
   );
@@ -466,8 +481,9 @@ function importOrFail(
   }
 
   const scope = priceScopeOf(meta.priceScope);
-  const feedIn = feedInGroup(tariff, calendars, seasons ?? [], calendar, warnings);
+  const feedIn = feedInGroup(tariff, calendars, indices, seasons ?? [], calendar, warnings);
   if (feedIn.group !== undefined) groups.push(feedIn.group);
+  warnings.push(...indexIdentity(groups));
 
   const unmapped = [
     ...feedIn.dropped,
@@ -863,8 +879,8 @@ interface Side {
   /** First part of every element id. */
   readonly prefix: string;
   readonly dimension: EnergyDimension;
-  /** The OETM price of an upstream rate. */
-  readonly price: (rate: DecimalString) => DecimalString;
+  /** The OETM amount of an upstream one. */
+  readonly signed: (amount: DecimalString) => DecimalString;
 }
 
 const IMPORT: Side = {
@@ -872,11 +888,11 @@ const IMPORT: Side = {
   groupId: 'energy-group',
   prefix: 'import',
   dimension: 'ENERGY',
-  price: (rate) => rate,
+  signed: (amount) => amount,
 };
 
 /**
- * Upstream sells the exported energy at a non-negative rate; an OETM price is
+ * Upstream states what the customer receives for the exported energy; an OETM price is
  * what the customer pays (§9.4), so the remuneration is negative. Zero has no sign.
  */
 const EXPORT: Side = {
@@ -884,8 +900,19 @@ const EXPORT: Side = {
   groupId: 'feed-in-group',
   prefix: 'export',
   dimension: 'FEED_IN_ENERGY',
-  price: (rate) => (new Decimal(rate).isZero() ? rate : `-${rate}`),
+  signed: (amount) => new Decimal(amount).neg().toFixed(),
 };
+
+/** The component of a rate. The sign of a formula is that of both its amounts (§4.7.3). */
+function componentOf(side: Side, value: Rate): PriceComponent {
+  const { dimension, signed } = side;
+  if (typeof value === 'string') return { dimension, price: signed(value) };
+  const priceFormula: PriceFormula = {
+    constant: signed(value.constant),
+    terms: [{ indexId: value.indexId, factor: signed(value.factor) }],
+  };
+  return { dimension, priceFormula };
+}
 
 /** The group of a rate structure, and the calendar its elements read, if any. */
 interface MappedStructure {
@@ -895,9 +922,10 @@ interface MappedStructure {
 
 function energyGroup(
   side: Side,
-  kind: 'flat' | 'tou' | 'daytype',
+  kind: 'flat' | 'tou' | 'daytype' | 'indexed',
   value: unknown,
   calendars: ReadonlyMap<string, Calendar>,
+  indices: ReadonlyMap<string, string>,
   seasons: readonly Season[],
   warnings: ConversionFinding[],
 ): MappedStructure {
@@ -930,7 +958,7 @@ function energyGroup(
         elements: [
           {
             id: `${side.prefix}-flat`,
-            priceComponents: [{ dimension: side.dimension, price: side.price(price) }],
+            priceComponents: [componentOf(side, price)],
           },
         ],
       },
@@ -943,15 +971,17 @@ function energyGroup(
       `A ${kind} entry also carries a flat rate.`,
     );
   }
-  const bands = parseBands(side, structure.bands, seasonMonths(seasons));
+  const bands = parseBands(side, structure.bands, seasonMonths(seasons), indices);
   const seasonal = [...bands.values()].findIndex((band) => band.seasonRates.length > 0);
   if (seasonal !== -1) {
     const path = `${side.path}/bands/${seasonal}/seasonRates`;
-    if (kind === 'daytype') {
+    if (kind === 'daytype' || kind === 'indexed') {
       fail(
         ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
         path,
-        'A daytype entry cannot have season rates (packages/sdk-js/daytype.mjs, dayTypeIssues).',
+        kind === 'daytype'
+          ? 'A daytype entry cannot have season rates (packages/sdk-js/daytype.mjs, dayTypeIssues).'
+          : 'An indexed entry cannot have season rates (packages/sdk-js/indexed.mjs, indexedIssues).',
       );
     }
     warnings.push({
@@ -988,12 +1018,15 @@ const CONTRACT_BAND: ReadonlyMap<unknown, ContractTimeBand> = new Map([
  * that of a contract band (§4.6): without the off-peak windows of a contract,
  * the plan resolves to gaps. The default hours travel in the extension.
  *
- * A contract has one list of windows, the same every day, so only one peak and
- * one off-peak band that share every day can be written so; others are refused.
+ * A contract has one list of windows, the same every day it holds on, so only one
+ * peak and one off-peak band that share the same days in the same way can be
+ * written so. A day that one band prices whole, such as a weekend at the night
+ * rate, has no hours to replace: its price needs no contract. Anything else is
+ * refused.
  */
 function contractBandElements(
   side: Side,
-  kind: 'tou' | 'daytype',
+  kind: 'tou' | 'daytype' | 'indexed',
   structure: Record<string, unknown>,
   bands: ReadonlyMap<string, Band>,
   warnings: ConversionFinding[],
@@ -1013,20 +1046,26 @@ function contractBandElements(
     ]),
   );
   const own: ConversionFinding[] = [];
-  const contractBands = new Map<ContractTimeBand, Band>();
   const painted = paintSchedule(side, structure.schedule, bands, undefined, own);
-  for (const { band, days } of painted) {
-    const contractBand = roles.get(band.id) as ContractTimeBand | undefined;
+  // A hole, an overlap or equal bounds.
+  if (own.length > 0) refuse('they do not price every minute of the week once.');
+  const isWholeDay = ({ windows }: PaintedElement) =>
+    windows.length === 1 && windows[0]![0] === 0 && windows[0]![1] === MINUTES_PER_DAY;
+  const contractBands = new Map<PaintedElement, ContractTimeBand>();
+  for (const element of painted) {
+    if (isWholeDay(element)) continue;
+    const contractBand = roles.get(element.band.id);
     if (contractBand === undefined) {
-      return refuse(`band ${band.id} has neither the role peak nor offpeak.`);
+      return refuse(`band ${element.band.id} has neither the role peak nor offpeak.`);
     }
-    if (days.length < 7 || contractBands.has(contractBand)) {
-      refuse('a contract states one list of off-peak windows, the same every day.');
-    }
-    contractBands.set(contractBand, band);
+    contractBands.set(element, contractBand);
   }
-  if (contractBands.size < 2 || own.length > 0) {
-    refuse('they are not one peak and one off-peak band that share the whole day.');
+  // Every minute has one band, so two elements that split days split the same ones.
+  if (contractBands.size !== 2 || new Set(contractBands.values()).size !== 2) {
+    refuse(
+      'they are not one peak and one off-peak band that share their days in one way: a contract ' +
+        'states one list of off-peak windows, the same every day.',
+    );
   }
   warnings.push({
     code: 'CONTRACT_TIME_BANDS',
@@ -1036,13 +1075,53 @@ function contractBandElements(
       'The entry says that its hours are a default: those of a customer depend on the delivery ' +
       'point; supply them with Contract.parameters.offPeakWindows.',
   });
-  return [...contractBands].flatMap(([contractTimeBand, band]) =>
-    bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => ({
-      id: [side.prefix, band.id, season].filter((part) => part !== undefined).join('-'),
-      conditions: { ...(yearlyPeriods === undefined ? {} : { yearlyPeriods }), contractTimeBand },
-      priceComponents: [{ dimension: side.dimension, price: side.price(price) }],
-    })),
+  const wholeDays = painted.filter(isWholeDay);
+  if (wholeDays.length > 0) {
+    warnings.push({
+      code: 'DEFAULT_HOURS_WHOLE_DAYS',
+      category: 'ASSUMPTION',
+      path,
+      detail:
+        'The entry says that its hours are a default, without saying whether its days are. ' +
+        `${wholeDays.map(({ band, days }) => `${band.id} on ${dayKey(days)}`).join(', ')} is read ` +
+        'as the price of the whole day for every customer.',
+    });
+  }
+  return withDistinctIds(
+    side,
+    painted.flatMap((element) => {
+      const { band, days } = element;
+      const contractTimeBand = contractBands.get(element);
+      return bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => ({
+        id: [side.prefix, band.id, season, days.length === 7 ? undefined : dayKey(days)]
+          .filter((part) => part !== undefined)
+          .join('-'),
+        conditions: {
+          ...(yearlyPeriods === undefined ? {} : { yearlyPeriods }),
+          ...daysOfWeekOf(days),
+          ...(contractTimeBand === undefined ? {} : { contractTimeBand }),
+        },
+        priceComponents: [componentOf(side, price)],
+      }));
+    }),
   );
+}
+
+/** No condition for a whole week. */
+function daysOfWeekOf(days: readonly number[]): { daysOfWeek?: DayOfWeek[] } {
+  return days.length === 7 ? {} : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) };
+}
+
+/** Ids join parts that the entry writes, so two of them may be the same. */
+function withDistinctIds(side: Side, elements: TariffElement[]): TariffElement[] {
+  const ids = new Set<string>();
+  for (const { id } of elements) {
+    if (ids.has(id)) {
+      fail(MALFORMED, `${side.path}/bands`, `Two sets of intervals give the element id ${id}.`);
+    }
+    ids.add(id);
+  }
+  return elements;
 }
 
 /**
@@ -1101,6 +1180,7 @@ function parseBands(
   side: Side,
   value: unknown,
   seasons: ReadonlyMap<string, readonly number[]>,
+  indices: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, Band> {
   if (!Array.isArray(value) || value.length === 0) {
     fail(MALFORMED, `${side.path}/bands`, 'A banded entry needs a non-empty bands array.');
@@ -1120,13 +1200,124 @@ function parseBands(
       );
     }
     if (bands.has(id)) fail(MALFORMED, `${path}/id`, `Band id ${id} is repeated.`);
+    if (band.formula !== undefined && band.rate !== undefined) {
+      fail(MALFORMED, path, `Band ${id} has both a rate and a formula.`);
+    }
     bands.set(id, {
       id,
-      rate: rate(band.rate, `${path}/rate`),
+      rate:
+        band.formula === undefined
+          ? rate(band.rate, `${path}/rate`)
+          : indexedRate(band.formula, `${path}/formula`, indices),
       seasonRates: seasonRatesOf(band.seasonRates, `${path}/seasonRates`, seasons),
     });
   });
   return bands;
+}
+
+/**
+ * `factor x index + constant`, the index in the unit of the rate: exactly a
+ * `priceFormula` with one term (§4.7.3), whose factor has no unit either.
+ */
+function indexedRate(
+  value: unknown,
+  path: string,
+  indices: ReadonlyMap<string, string>,
+): IndexedRate {
+  const formula = record(value, path);
+  closed(formula, FORMULA_FIELDS, path);
+  const index = text(formula, 'index', path);
+  const indexId = indices.get(index);
+  if (indexId === undefined) {
+    fail(['UNKNOWN_INDEX', 'MISSING_DATA'], `${path}/index`, `No index has the id ${index}.`);
+  }
+  const factor = rate(formula.factor, `${path}/factor`);
+  if (factor === '0') fail(MALFORMED, `${path}/factor`, 'A factor of zero follows no index.');
+  return { indexId, factor, constant: amount(formula.constant, `${path}/constant`) };
+}
+
+/**
+ * The index ids of the plan, by their id in the entry; empty for a kind without indices.
+ * Upstream gives one id to one index in the whole catalogue (`indices[].id` in
+ * tariff.schema.json), so the namespace is that of the catalogue, not of the entry.
+ */
+function indicesOf(
+  kind: unknown,
+  value: unknown,
+  currency: string,
+  priceBasis: PriceBasis,
+): ReadonlyMap<string, string> {
+  const ids = new Map<string, string>();
+  const path = '/tariff/indices';
+  if (kind !== 'indexed') {
+    if (value !== undefined) {
+      fail(
+        ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+        path,
+        `A ${String(kind)} entry also declares price indices.`,
+      );
+    }
+    return ids;
+  }
+  // An index has the tax basis of the plan (ETP-SEM-077), and upstream applies its formulas
+  // before taxes (ARCHITECTURE.md, section 4): with taxes, the formula would be another one.
+  if (priceBasis !== 'TAX_EXCLUDED') {
+    fail(
+      ['INDEXED_PRICES_WITH_TAXES', 'UNSUPPORTED_FEATURE'],
+      '/meta/taxBasis',
+      'The rates are formulas on a price index, which apply before taxes, and the prices of the ' +
+        'entry include taxes.',
+    );
+  }
+  optionalRecords(value, path).forEach((index, position) => {
+    const at = `${path}/${position}`;
+    closed(index, INDEX_FIELDS, at);
+    const id = text(index, 'id', at);
+    if (!SLUG.test(id) || ids.has(id)) {
+      fail(MALFORMED, `${at}/id`, `Index id ${JSON.stringify(id)} is repeated or not a slug.`);
+    }
+    text(index, 'name', at);
+    if (!INDEX_PERIODS.includes(text(index, 'period', at))) {
+      fail(MALFORMED, `${at}/period`, `Unknown period ${JSON.stringify(index.period)}.`);
+    }
+    const unit = text(index, 'unit', at);
+    if (!/^[A-Z]{3}\/(kWh|MWh)$/.test(unit)) {
+      fail(MALFORMED, `${at}/unit`, `${JSON.stringify(unit)} is not a price per kWh or MWh.`);
+    }
+    if (!unit.startsWith(`${currency}/`)) {
+      fail(
+        ['INDEX_CURRENCY_MISMATCH', 'UNSUPPORTED_FEATURE'],
+        `${at}/unit`,
+        `Index ${id} is in ${unit}, and the plan in ${currency}.`,
+      );
+    }
+    ids.set(id, `open-energy-tariffs/${id}`);
+  });
+  if (ids.size === 0) fail(MALFORMED, path, 'An indexed entry declares no price index.');
+  return ids;
+}
+
+/** How the indices of the plan are named, which decides the observations that price it. */
+function indexIdentity(groups: readonly ComponentGroup[]): readonly ConversionFinding[] {
+  const ids = new Set(
+    groups.flatMap(({ elements }) =>
+      elements.flatMap(({ priceComponents }) =>
+        priceComponents.flatMap((c) => c.priceFormula?.terms.map((t) => t.indexId) ?? []),
+      ),
+    ),
+  );
+  if (ids.size === 0) return [];
+  return [
+    {
+      code: 'INDEX_ID_SCOPED',
+      category: 'ASSUMPTION',
+      path: '/tariff/indices',
+      detail:
+        'The catalogue names its price indices and holds none of their values. The prices follow ' +
+        `${[...ids].join(', ')}, and only observations published under these ids, before taxes, ` +
+        'give them a value.',
+    },
+  ];
 }
 
 /** The rates of a band by season, whose seasons must not share a month. */
@@ -1163,7 +1354,7 @@ interface BandPrice {
   /** Season of the price; absent for the default rate. */
   readonly season?: string;
   readonly yearlyPeriods?: readonly YearlyPeriod[];
-  readonly rate: DecimalString;
+  readonly rate: Rate;
 }
 
 /** The prices of a band over the year: each season's, then the default in the other months. */
@@ -1315,18 +1506,13 @@ function scheduleElements(
         '(§7.2), these intervals included.',
     });
   }
-  const ids = new Set<string>();
-  return elements.flatMap(({ band, value: calendarValue, days, windows }) =>
-    bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => {
-      const id = [side.prefix, band.id, calendarValue, season, dayKey(days)]
-        .filter((part) => part !== undefined)
-        .join('-');
-      if (ids.has(id)) {
-        fail(MALFORMED, `${side.path}/bands`, `Two sets of intervals give the element id ${id}.`);
-      }
-      ids.add(id);
-      return {
-        id,
+  return withDistinctIds(
+    side,
+    elements.flatMap(({ band, value: calendarValue, days, windows }) =>
+      bandPrices(band).map(({ season, yearlyPeriods, rate: price }) => ({
+        id: [side.prefix, band.id, calendarValue, season, dayKey(days)]
+          .filter((part) => part !== undefined)
+          .join('-'),
         conditions: {
           ...(calendar === undefined || calendarValue === undefined
             ? {}
@@ -1337,14 +1523,12 @@ function scheduleElements(
                 },
               }),
           ...(yearlyPeriods === undefined ? {} : { yearlyPeriods }),
-          ...(days.length === 7
-            ? {}
-            : { daysOfWeek: days.map((day) => DAYS_OF_WEEK[day] as DayOfWeek) }),
+          ...daysOfWeekOf(days),
           timeWindows: windows.map(([s, e]) => ({ start: clock(s), end: clock(e) })),
         },
-        priceComponents: [{ dimension: side.dimension, price: side.price(price) }],
-      };
-    }),
+        priceComponents: [componentOf(side, price)],
+      })),
+    ),
   );
 }
 
@@ -1520,6 +1704,7 @@ function clock(total: number): string {
 function feedInGroup(
   tariff: Record<string, unknown>,
   calendars: ReadonlyMap<string, Calendar>,
+  indices: ReadonlyMap<string, string>,
   seasons: readonly Season[],
   importCalendar: Calendar | undefined,
   warnings: ConversionFinding[],
@@ -1532,11 +1717,21 @@ function feedInGroup(
       ? 'flat'
       : intervals.some((i) => isRecord(i) && i.dayType !== undefined)
         ? 'daytype'
-        : 'tou';
+        : tariff.kind === 'indexed'
+          ? 'indexed'
+          : 'tou';
   // Those of a structure that ends up dropped speak of nothing in the plan.
   const own: ConversionFinding[] = [];
   try {
-    const { group, calendar } = energyGroup(EXPORT, kind, structure, calendars, seasons, own);
+    const { group, calendar } = energyGroup(
+      EXPORT,
+      kind,
+      structure,
+      calendars,
+      indices,
+      seasons,
+      own,
+    );
     if (calendar !== undefined && calendar !== importCalendar) {
       fail(
         ['MULTIPLE_CALENDARS', 'UNSUPPORTED_FEATURE'],
@@ -2056,6 +2251,7 @@ function extension(
       : {}),
     ...(seasons === undefined ? {} : { seasons }),
     ...(tariff.calendars === undefined ? {} : { calendars: tariff.calendars }),
+    ...(tariff.indices === undefined ? {} : { indices: tariff.indices }),
   };
 }
 
@@ -2090,10 +2286,18 @@ function timeZoneOf(value: unknown): string {
  */
 const MAX_DECIMAL_EXPONENT = 30;
 
-/** A non-negative JSON number within 1e±30 as an exact decimal string, never rounded. */
+/** A non-negative {@link amount}. */
 function rate(value: unknown, path: string): DecimalString {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+  if (typeof value !== 'number' || !(value >= 0)) {
     fail(MALFORMED, path, `${JSON.stringify(value)} is not a non-negative number.`);
+  }
+  return amount(value, path);
+}
+
+/** A JSON number within 1e±30 as an exact decimal string, never rounded. */
+function amount(value: unknown, path: string): DecimalString {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    fail(MALFORMED, path, `${JSON.stringify(value)} is not a number.`);
   }
   const decimal = new Decimal(value);
   if (!decimal.isZero() && Math.abs(decimal.e) > MAX_DECIMAL_EXPONENT) {

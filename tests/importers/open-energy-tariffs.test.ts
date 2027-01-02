@@ -14,6 +14,7 @@ import {
   versionContentHash,
   type ConversionResult,
   type PlanResolutionRequest,
+  type PriceIndexSnapshot,
   type ResolvedScheduleDocument,
   type TariffPlan,
   type TariffPlanVersion,
@@ -1801,7 +1802,7 @@ describe('restrictions (§4.10)', () => {
   });
 });
 
-describe('price scope (§9.6) and indexed prices', () => {
+describe('price scope (§9.6)', () => {
   const withScope = (priceScope: unknown): Entry =>
     edited(danish() as Entry, (e) => void Object.assign(e.meta, { priceScope }));
 
@@ -1824,12 +1825,193 @@ describe('price scope (§9.6) and indexed prices', () => {
   test('an unknown scope is refused', () => {
     expect(codes(importEntry(withScope('taxes')))).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
   });
+});
 
-  test('an indexed entry is refused as such', () => {
-    const entry = edited(danish() as Entry, (e) => {
-      Object.assign(e.tariff, { kind: 'indexed', indices: [] });
+describe('indexed prices (§4.7.3)', () => {
+  const all = (id: string, formula: unknown) => ({
+    bands: [{ id, name: id, formula }],
+    schedule: [{ days: 'all', from: '00:00', to: '24:00', band: id }],
+  });
+  const month = { id: 'market-month', name: 'Market, month', unit: 'EUR/MWh', period: 'month' };
+  const quarter = { ...month, id: 'market-quarter', unit: 'EUR/kWh', period: 'quarter' };
+  const buy = { index: 'market-month', factor: 1.2, constant: 0.03 };
+  const sell = { index: 'market-month', factor: 0.8, constant: -0.02 };
+  const indexed = (tariff: Record<string, unknown> = {}, meta: Record<string, unknown> = {}) =>
+    edited(danish() as Entry, (e) => {
+      Object.assign(e.meta, { currency: 'EUR', timezone: 'Europe/Brussels', ...meta });
+      e.tariff = {
+        kind: 'indexed',
+        validFrom: '2026-12-01',
+        indices: [month],
+        import: all('all', buy),
+        ...tariff,
+      };
     });
-    expect(codes(importEntry(entry))).toEqual(['UNSUPPORTED_FEATURE:INDEXED_PRICES']);
+  const components = (entry: unknown) =>
+    version(planOf(importEntry(entry))).componentGroups.flatMap((g) =>
+      g.elements.flatMap((e) => e.priceComponents),
+    );
+
+  test('a formula keeps its numbers, and changes its two signs for what the customer sells', () => {
+    const entry = indexed({ export: all('all', sell) });
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('LOSSLESS');
+    expect(codes(result)).toContain('ASSUMPTION:INDEX_ID_SCOPED');
+    const indexId = 'open-energy-tariffs/market-month';
+    expect(components(entry)).toEqual([
+      {
+        dimension: 'ENERGY',
+        priceFormula: { constant: '0.03', terms: [{ indexId, factor: '1.2' }] },
+      },
+      {
+        dimension: 'FEED_IN_ENERGY',
+        priceFormula: { constant: '0.02', terms: [{ indexId, factor: '-0.8' }] },
+      },
+    ]);
+    expect(planOf(result).extensions![OPEN_ENERGY_TARIFFS_EXTENSION]).toMatchObject({
+      indices: [month],
+    });
+  });
+
+  test('the price is unknown without a value of the index, and never that of another month', () => {
+    const plan = planOf(importEntry(indexed({ export: all('all', sell) })));
+    const resolved = (values: PriceIndexSnapshot[]) =>
+      resolvePlan({
+        plan,
+        observations: [],
+        priceIndexSnapshots: values,
+        period: { fromTariffDay: '2026-12-31', toTariffDay: '2027-01-02' },
+      }).data!;
+    expect(new Set(resolved([]).gaps.map((g) => g.reason))).toEqual(
+      new Set(['MISSING_INDEX_VALUE']),
+    );
+    expect(resolved([]).intervals).toEqual([]);
+
+    const december: PriceIndexSnapshot = {
+      specVersion: '0.1',
+      index: {
+        id: 'open-energy-tariffs/market-month',
+        currency: 'EUR',
+        unit: 'MWH',
+        priceBasis: 'TAX_EXCLUDED',
+      },
+      source: {
+        id: 'synthetic',
+        authority: 'AUTHORITATIVE',
+        licence: 'CC0-1.0',
+        attribution: 'Invented values',
+      },
+      retrievedAt: '2027-01-01T08:00:00Z',
+      observations: [
+        {
+          start: '2026-12-01T00:00:00+01:00',
+          end: '2027-01-01T00:00:00+01:00',
+          status: 'CONFIRMED',
+          value: '100',
+        },
+      ],
+      findings: [],
+    };
+    const { intervals, gaps } = resolved([december]);
+    // 1.2 x 100 EUR/MWh + 0.03 EUR/kWh.
+    expect(intervals.map((i) => [i.date, i.pricePerKwh])).toEqual([['2026-12-31', '0.1500']]);
+    expect(gaps.every((g) => g.reason === 'MISSING_INDEX_VALUE')).toBe(true);
+    expect(gaps.length).toBeGreaterThan(0);
+  });
+
+  test('bands may follow different indices, or none', () => {
+    const entry = indexed({
+      indices: [month, quarter],
+      import: {
+        bands: [
+          { id: 'day', name: 'Day', formula: buy },
+          { id: 'night', name: 'Night', formula: { ...buy, index: 'market-quarter' } },
+          { id: 'weekend', name: 'Weekend', rate: 0.11 },
+        ],
+        schedule: [
+          { days: 'weekday', from: '07:00', to: '22:00', band: 'day' },
+          { days: 'weekday', from: '22:00', to: '07:00', band: 'night' },
+          { days: 'weekend', from: '00:00', to: '24:00', band: 'weekend' },
+        ],
+      },
+      export: { flatRate: 0.02 },
+    });
+    checked(entry, importEntry(entry));
+    expect(
+      components(entry).map((c) => c.price ?? c.priceFormula!.terms.map((t) => t.indexId).join()),
+    ).toEqual([
+      'open-energy-tariffs/market-month',
+      'open-energy-tariffs/market-quarter',
+      '0.11',
+      '-0.02',
+    ]);
+  });
+
+  test.each(['hour', 'quarter-hour'])('the value of an index may hold for one %s', (period) =>
+    expect(importEntry(indexed({ indices: [{ ...month, period }] })).status).toBe('LOSSLESS'),
+  );
+
+  test.each<[string, Record<string, unknown>, string]>([
+    ['an undeclared index', { indices: [quarter] }, 'MISSING_DATA:UNKNOWN_INDEX'],
+    ['no index', { indices: undefined }, 'UNMAPPED_FIELD:MALFORMED_FIELD'],
+    ['an index declared twice', { indices: [month, month] }, 'UNMAPPED_FIELD:MALFORMED_FIELD'],
+    [
+      'a yearly index',
+      { indices: [{ ...month, period: 'year' }] },
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+    ],
+    [
+      'an index per kW',
+      { indices: [{ ...month, unit: 'EUR/kW' }] },
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+    ],
+    [
+      'an index in another currency',
+      { indices: [{ ...month, unit: 'SEK/MWh' }] },
+      'UNSUPPORTED_FEATURE:INDEX_CURRENCY_MISMATCH',
+    ],
+    [
+      'a factor of zero',
+      { import: all('all', { ...buy, factor: 0 }) },
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+    ],
+    [
+      'no constant',
+      { import: all('all', { ...buy, constant: undefined }) },
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+    ],
+    [
+      'another term',
+      { import: all('all', { ...buy, maximum: 1 }) },
+      'UNSUPPORTED_FEATURE:UNKNOWN_MEMBER',
+    ],
+    ['a flat rate', { import: { flatRate: 0.1 } }, 'UNSUPPORTED_FEATURE:INCONSISTENT_KIND'],
+    ['another kind', { kind: 'tou' }, 'UNSUPPORTED_FEATURE:INCONSISTENT_KIND'],
+    ['another kind, no index', { kind: 'tou', indices: undefined }, 'MISSING_DATA:UNKNOWN_INDEX'],
+  ])('refuses %s', (_, tariff, code) => {
+    expect(codes(importEntry(JSON.parse(JSON.stringify(indexed(tariff)))))).toEqual([code]);
+  });
+
+  test('refuses a rate beside a formula, and season rates', () => {
+    const withBand = (extra: Record<string, unknown>, tariff = {}) => {
+      const structure = all('all', buy);
+      Object.assign(structure.bands[0]!, extra);
+      return codes(importEntry(indexed({ import: structure, ...tariff })));
+    };
+    expect(withBand({ rate: 0.1 })).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
+    expect(
+      withBand(
+        { seasonRates: { summer: 0.1 } },
+        { seasons: [{ id: 'summer', name: 'Summer', from: 5, to: 8 }] },
+      ),
+    ).toEqual(['UNSUPPORTED_FEATURE:INCONSISTENT_KIND']);
+  });
+
+  test('refuses prices with taxes: the formulas apply before them', () => {
+    expect(codes(importOpenEnergyTariffsEntry(indexed({}, { taxBasis: 'included' })))).toContain(
+      'UNSUPPORTED_FEATURE:INDEXED_PRICES_WITH_TAXES',
+    );
   });
 });
 
@@ -2037,12 +2219,19 @@ describe('fields upstream added on 2026-12-30 and 2027-01-01', () => {
         e.tariff = { kind: 'tou', validFrom: '2026-09-01', import: rates, ...tariff };
       });
     /** Prices of one day, from a plan stored as JSON and read again. */
-    const day = (entry: unknown, offPeakWindows?: { start: string; end: string }[]) => {
+    const day = (
+      entry: unknown,
+      offPeakWindows?: { start: string; end: string }[],
+      on = '2026-10-05',
+    ) => {
       const plan = JSON.parse(JSON.stringify(planOf(importEntry(entry)))) as TariffPlan;
       const { intervals, gaps } = resolvePlan({
         plan,
         observations: [],
-        period: { fromTariffDay: '2026-10-05', toTariffDay: '2026-10-06' },
+        period: {
+          fromTariffDay: on,
+          toTariffDay: Temporal.PlainDate.from(on).add({ days: 1 }).toString(),
+        },
         ...(offPeakWindows === undefined
           ? {}
           : {
@@ -2119,7 +2308,8 @@ describe('fields upstream added on 2026-12-30 and 2027-01-01', () => {
             { ...OFF_PEAK_HOURS, days: 'weekday' },
             { ...OFF_PEAK_HOURS, days: 'weekend' },
             { ...PEAK_HOURS, days: 'weekday' },
-            { days: 'weekend', from: '06:00', to: '22:00', band: 'hc' },
+            { days: 'weekend', from: '06:00', to: '12:00', band: 'hp' },
+            { days: 'weekend', from: '12:00', to: '22:00', band: 'hc' },
           ],
         },
       ],
@@ -2130,6 +2320,43 @@ describe('fields upstream added on 2026-12-30 and 2027-01-01', () => {
       expect(codes(importEntry(entry))).toEqual([
         'UNSUPPORTED_FEATURE:DEFAULT_SCHEDULE_NOT_MAPPED',
       ]);
+    });
+
+    test('leave alone the days that one band prices whole, such as the weekend', () => {
+      const entry = french({
+        ...structure,
+        schedule: [
+          { ...OFF_PEAK_HOURS, days: 'weekday' },
+          { ...PEAK_HOURS, days: 'weekday' },
+          { days: 'weekend', from: '00:00', to: '24:00', band: 'hc' },
+        ],
+      });
+      const result = importEntry(entry);
+      checked(entry, result);
+      // That the days hold for every customer is an assumption, and it sets a price.
+      expect(result.status).toBe('PARTIAL');
+      expect(codes(result)).toContain('ASSUMPTION:DEFAULT_HOURS_WHOLE_DAYS');
+      const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
+      expect(
+        version(planOf(result)).componentGroups[0]!.elements.map((e) => [e.id, e.conditions]),
+      ).toEqual([
+        ['import-hc-weekday', { daysOfWeek: WEEKDAYS, contractTimeBand: 'OFF_PEAK' }],
+        ['import-hp-weekday', { daysOfWeek: WEEKDAYS, contractTimeBand: 'PEAK' }],
+        ['import-hc-weekend', { daysOfWeek: ['SATURDAY', 'SUNDAY'] }],
+      ]);
+      const hours = [
+        { start: '21:00', end: '24:00' },
+        { start: '00:00', end: '06:00' },
+      ];
+      // A Monday, then a Saturday.
+      expect(day(entry, hours)).toEqual([
+        '00:00-06:00 0.18',
+        '06:00-21:00 0.25',
+        '21:00-24:00 0.18',
+      ]);
+      expect(day(entry, hours, '2026-10-10')).toEqual(['00:00-24:00 0.18']);
+      expect(day(entry, undefined, '2026-10-10')).toEqual(['00:00-24:00 0.18']);
+      expect(new Set(day(entry))).toEqual(new Set(['MISSING_CONTRACT_PARAMETER']));
     });
 
     test('with a day calendar, they are refused', () => {

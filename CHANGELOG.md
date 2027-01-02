@@ -285,10 +285,15 @@
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - Import what open-energy-tariffs says of who can take a plan (`restrictions`) as its `applicability`,
   and `priceScope: "energy"` as the `SUPPLY` scope, instead of refusing such an entry as malformed.
-  Network charges import as `PARTIAL`, because the entry does not say which parts they cover. An
-  `indexed` entry is still refused, now as `INDEXED_PRICES`
+  Network charges import as `PARTIAL`, because the entry does not say which parts they cover.
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#restrictions),
   [#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import the `indexed` offers of open-energy-tariffs: each rate becomes a `priceFormula` on an index
+  named `open-energy-tariffs/<id>`. The catalogue holds no index value, so the prices stay unknown
+  until a caller gives observations under that id. Default hours with days that one band prices
+  whole, such as a weekend at the night rate, import too, as `PARTIAL`
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#indexed-prices),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
 - Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
   seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
   the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as
