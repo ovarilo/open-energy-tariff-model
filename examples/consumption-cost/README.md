@@ -45,11 +45,20 @@ mise exec -- bun run cost:demo -- --plan spec/examples/0.1/tariff-plan.gladys-sy
 
 The prices here are synthetic. This does not check the bill of a supplier.
 
-## EJP contracts
+### EJP
 
 The `ejp-*` cases price the residential EJP option of EDF, from the synthetic plan and days of its
 [qualification record](../../docs/research/edf-ejp.md). A tariff day starts at 07:00. On a peak day, the peak
-hours run from 07:00 to 01:00 on the next day.
+hours run from 07:00 to 01:00 on the next day. This prices a normal day and a peak day, offline, from
+a saved snapshot of a mirror:
+
+```sh
+cases=examples/consumption-cost/cases
+node -p 'JSON.stringify(require(process.argv[1]).measurements)' "./$cases/ejp-mirror-accepted.json" > measurements.json
+mise exec -- bun run cost:demo -- --plan conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json \
+  --calendar $cases/calendars/calendar-observation-snapshot.synthetic-ejp-mirror.json --accept-mirror \
+  --from 2026-01-20 --to 2026-01-22 --measurements measurements.json
+```
 
 - **Where the days come from.** The public history of the days is a mirror: `readSelectraEjpHistory` makes a
   snapshot of it ([selectra-ejp.md](../../docs/sources/selectra-ejp.md)). Save
