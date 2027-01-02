@@ -13,6 +13,20 @@ supports stays in `conformance/capabilities/` and the
 [compatibility matrix](README.md); a record cites the same feature catalog and
 the same conformance cases.
 
+## Four separate questions
+
+An answer to one of these questions is never an answer to another:
+
+| Question                                      | Answer                                                                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Can the model express the tariff?             | The outcome of each mechanism in a record, summed up in [`real-offers.md`](real-offers.md)                                                   |
+| Does the implementation support it?           | The [compatibility matrix](README.md), from passing cases                                                                                    |
+| Can a consumption cost be calculated from it? | The acceptance criteria of the consumption-cost milestones, listed in [#258](https://github.com/ovarilo/open-energy-tariff-model/issues/258) |
+| Can it be proposed to a catalogue?            | The [`GO` or `NO_GO`](#go-or-no-go) of a record                                                                                              |
+
+A `NO_GO` caused by redistribution rights alone does not prevent a local calculation that the
+source permits. A calculation that works does not give a `GO`, and lowers none of its conditions.
+
 ## What a record states
 
 - **Source**: publisher, address, revision inspected, format, access, and
@@ -128,6 +142,16 @@ report, and fails when:
 
 `tests/spec/conformance-qualifications.test.ts` validates the records against
 the schema, and the drift test fails while the report is out of date.
+
+## Evidence for a model extension
+
+Records also show what the model lacks. Before a generic extension is specified, its mechanism
+needs evidence from two jurisdictions or two independent formats, so that the model does not
+follow the rules of one country. When only one is found, the ADR or the issue of the extension
+says so, says where another was looked for, and why the extension is still justified.
+
+What counts is the number of distinct mechanisms, not of countries, suppliers or offers. The list
+of mechanisms and their evidence is in [#258](https://github.com/ovarilo/open-energy-tariff-model/issues/258).
 
 ## When a feature becomes specified
 

@@ -63,6 +63,9 @@ into events and new projection revisions; network code lives only in
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
 - Qualify a real tariff source with a record (docs/compatibility/qualification.md)
   before proposing it to an external catalogue; a record quotes no price.
+- The roadmap lives in the GitHub milestones and in #258, not in a file. A generic model extension
+  needs evidence from two jurisdictions or independent formats, or a documented exception
+  (docs/compatibility/qualification.md).
 - Every importer and exporter returns a conversion report (`LOSSLESS`,
   `PARTIAL`, `UNSUPPORTED`) and never drops a feature silently.
 - Importers treat input as hostile: look tables up by own key (`Map` or
