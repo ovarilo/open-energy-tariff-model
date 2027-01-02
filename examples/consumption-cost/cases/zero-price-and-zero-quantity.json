@@ -1,0 +1,49 @@
+{
+  "description": "Free energy until 06:00, then nothing consumed until noon: 5 x 0 + 0 x 0.25 + 2 x 0.25.",
+  "plan": "plans/tariff-plan.synthetic-free-night.json",
+  "period": {
+    "fromTariffDay": "2026-07-01",
+    "toTariffDay": "2026-07-02"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-01T00:00:00+02:00",
+      "end": "2026-07-01T06:00:00+02:00",
+      "quantityKwh": "5"
+    },
+    {
+      "start": "2026-07-01T06:00:00+02:00",
+      "end": "2026-07-01T12:00:00+02:00",
+      "quantityKwh": "0"
+    },
+    {
+      "start": "2026-07-01T12:00:00+02:00",
+      "end": "2026-07-02T00:00:00+02:00",
+      "quantityKwh": "2"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "7",
+    "total": "0.5",
+    "lines": [
+      {
+        "pricePerKwh": "0",
+        "amount": "0",
+        "versionIds": ["synthetic-free-night@2026"]
+      },
+      {
+        "pricePerKwh": "0.25",
+        "amount": "0",
+        "versionIds": ["synthetic-free-night@2026"]
+      },
+      {
+        "pricePerKwh": "0.25",
+        "amount": "0.5",
+        "versionIds": ["synthetic-free-night@2026"]
+      }
+    ]
+  }
+}

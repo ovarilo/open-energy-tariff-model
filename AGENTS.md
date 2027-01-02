@@ -11,6 +11,7 @@ mise exec -- bun install --frozen-lockfile
 mise exec -- bun run check
 mise exec -- bun run test
 mise exec -- bun run fmt    # before committing; `check` fails on unformatted files
+mise exec -- bun run cost:demo   # measured consumption x resolved prices, offline (examples/consumption-cost)
 mise exec -- bun run demo   # Gladys -> Tempo -> OCPI projection, prints the conversion report
 mise exec -- bun run schemas:site  # the GitHub Pages site serving each schema at its $id (ADR 0007)
 mise exec -- bun run package:smoke # pack @ovarilo/oetm, check its files, install and import it (docs/package.md)
@@ -27,12 +28,14 @@ Gated suites, skipped by `bun run test`; run the matching one when touching the
 exporter, the pipeline or `refresh`: `test:cre-source` (`CRE_DATA_DIR`) and `test:gladys-release`
 (`GLADYS_CONTRACTS_JSON`), see [fixtures/README.md](fixtures/README.md).
 Run the matching real-source suite when touching an importer:
-`test:boncourant-release` (`BONCOURANT_HOUSEHOLD_CSV`),
+`test:boncourant-release` (`BONCOURANT_HOUSEHOLD_CSV`), `test:cre-source` (`CRE_DATA_DIR`),
 `test:tariff-core-release` (`TARIFF_CORE_PLAN_JSON`), `test:bo4e-release`
 (`BO4E_SCHEMAS_DIR`, `MAKO_DIR`), `test:open-energy-tariffs-release`
 (`OPEN_ENERGY_TARIFFS_DIR`, a clone at the revision pinned in
 `docs/sources/open-energy-tariffs.md`), `test:myelectricaldata-release`
 (`MYELECTRICALDATA_OFFERS_JSON`), see `docs/sources/<source>.md`.
+Run `test:selectra-ejp` (`SELECTRA_EJP_CSV`) when touching `integrations/selectra`, see
+[docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md).
 Run `test:evcc` (`EVCC_BIN`, built by `scripts/evcc/build.sh`) when touching `scripts/evcc`, see
 [docs/research/evcc.md](docs/research/evcc.md).
 Run `test:jourtempo` (live Jour Tempo API, sets `JOURTEMPO_LIVE=1`) when touching
@@ -58,11 +61,16 @@ condition of a tariff element does not compile until `src/lint/condition-space.t
 into events and new projection revisions; network code lives only in
 `integrations` (`http`, `jourtempo`, `rte`).
 
-- Do not implement rating or billing: amounts are computed outside this
-  repository, by OCPI rating engines such as those built on `ocpi-tariffs`.
+- Do not implement rating or billing: nothing in `src/` or `spec/` computes an amount.
+  Consumers do, such as OCPI rating engines built on `ocpi-tariffs`. The one exception is the
+  reference example in `examples/consumption-cost/`, which computes the energy charge only and is
+  not shipped in the package (ADR 0015).
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
 - Qualify a real tariff source with a record (docs/compatibility/qualification.md)
   before proposing it to an external catalogue; a record quotes no price.
+- The roadmap lives in the GitHub milestones and in #258, not in a file. A generic model extension
+  needs evidence from two jurisdictions or independent formats, or a documented exception
+  (docs/compatibility/qualification.md).
 - Every importer and exporter returns a conversion report (`LOSSLESS`,
   `PARTIAL`, `UNSUPPORTED`) and never drops a feature silently.
 - Importers treat input as hostile: look tables up by own key (`Map` or

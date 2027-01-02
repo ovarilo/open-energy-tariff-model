@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "id": "conf-oet-network-prices",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance network tariff",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2027-01-02",
+    "taxBasis": "excluded",
+    "priceScope": "network"
+  },
+  "tariff": {
+    "kind": "flat",
+    "import": {
+      "flatRate": 0.12
+    },
+    "validFrom": "2027-01-01"
+  }
+}

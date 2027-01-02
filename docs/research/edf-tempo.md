@@ -90,8 +90,8 @@ mise exec -- bun run tempo:schedule -- --plan plan.json --contract contract.json
 It reads three OETM documents, and neither a clock, a network nor credentials. The same files give the
 same schedule. It exits with 2 when a span has no price.
 
-- **Plan.** Until #300 reads the CRE files, write it from the grid, or import one from a source that has
-  Tempo, such as [Gladys](../sources/gladys.md). Real amounts stay out of this repository.
+- **Plan.** Import one from a downloaded [CRE table](../sources/cre-trve.md) or from
+  [Gladys](../sources/gladys.md), or write it from the grid. Real amounts stay out of this repository.
 - **Contract.** The plan's `id` and the subscribed power. Keep it private.
 - **Colours.** A snapshot of confirmed days. A [live provider](../tempo-live.md#providers) returns one:
   save `{ specVersion: '0.1', ...snapshot }` as JSON, and the live run can be replayed offline. The
@@ -114,8 +114,9 @@ The schedule is all that a calculation needs from OETM. For each measured interv
 4. keep the `versionId` and the `calendarValue` of the schedule interval with the result, and the
    `inputs` they come from.
 
-Amounts are not calculated here. [#296](https://github.com/ovarilo/open-energy-tariff-model/issues/296)
-decides where they are, and #298 does it for Tempo.
+Amounts are not calculated here. The [consumption cost example](../../examples/consumption-cost/README.md#tempo)
+does it, from synthetic prices.
+[#315](https://github.com/ovarilo/open-energy-tariff-model/issues/315) is about the real CRE tables.
 
 ## What was checked
 
@@ -140,11 +141,11 @@ These are two decisions, and neither gives the other.
 
 **Local use.** Ready offline: with a grid, a contract and a snapshot of confirmed colours, the prices
 are right for the periods checked. The CRE lets its documents be reproduced unaltered, and the
-amounts are read on the user's machine. Not ready: an importer of the CRE files (#300), and RTE as a
+amounts are read on the user's machine, by the [importer](../sources/cre-trve.md). Not ready: RTE as a
 live source, never run with real credentials
 ([#30](https://github.com/ovarilo/open-energy-tariff-model/issues/30)). The mirror works today
 ([tempo-live.md](../tempo-live.md)).
 
 **Catalogue.** `NO_GO`. What is missing for a `GO`: the surcharges that are text only, the hour of a
 price change, the network option behind the CRE subscription with taxes, what happens when the meter
-and RTE differ, a tested import, and the right to adapt the CRE amounts.
+and RTE differ, an import case on the pinned file, and the right to adapt the CRE amounts.

@@ -157,13 +157,7 @@
           "feature": "resolved-schedule",
           "mapping": "ENERGY component without condition",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -191,11 +185,6 @@
           "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
-            },
-            {
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
               "issues": []
@@ -221,13 +210,7 @@
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -240,6 +223,10 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/base-tax-excluded"
             }
           ]
         },
@@ -280,13 +267,7 @@
           "feature": "effective-dates",
           "mapping": "Plan versions, effectiveFrom and effectiveTo; a date means 00:00 in Paris (RFC §8.1), an assumption about this tariff",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -295,6 +276,10 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/base-tax-excluded"
             }
           ]
         },
@@ -306,17 +291,15 @@
           "evidenceGaps": [],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/base"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/base-tax-included"
             }
           ]
         },
@@ -346,7 +329,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. The option is closed to new customers from 9 kVA. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no import case reads the pinned file, and the right to adapt the files is not established. The option is closed to new customers from 9 kVA. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     },
     {
       "id": "peak-off-peak",
@@ -365,8 +348,8 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
+              "detail": "The CRE importer does not read this option yet.",
+              "issues": [301]
             }
           ],
           "cases": [
@@ -424,8 +407,8 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
+              "detail": "The CRE importer does not read this option yet.",
+              "issues": [301]
             },
             {
               "layer": "EXPORTER",
@@ -456,8 +439,8 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
+              "detail": "The CRE importer does not read this option yet.",
+              "issues": [301]
             }
           ],
           "cases": [
@@ -515,8 +498,8 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
+              "detail": "The CRE importer does not read this option yet.",
+              "issues": [301]
             }
           ],
           "cases": [
@@ -541,8 +524,8 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [61]
+              "detail": "The CRE importer does not read this option yet.",
+              "issues": [301]
             }
           ],
           "cases": [
@@ -578,7 +561,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, the importer does not read this option and the right to adapt the files is not established. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     },
     {
       "id": "tempo",
@@ -589,18 +572,17 @@
           "id": "day-colours",
           "description": "Six energy prices, by day colour and peak or off-peak hours",
           "material": true,
-          "evidence": ["cre-tempo", "cre-schedule-2026-08", "cre-schedule-2026-02"],
+          "evidence": [
+            "cre-tempo",
+            "cre-schedule-2026-08",
+            "cre-schedule-2026-02",
+            "decision-2026-07-29"
+          ],
           "evidenceGaps": [],
           "feature": "calendar-value-conditions",
           "mapping": "ENERGY components conditioned by calendar value and time window",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "conformance/qualifications/cre-trve/manifest.json",
@@ -613,6 +595,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/tempo-day-start-and-version-change"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -620,7 +606,12 @@
           "id": "tariff-day",
           "description": "A Tempo day runs from 06:00 to 06:00: its off-peak hours end the next morning",
           "material": true,
-          "evidence": ["cre-schedule-2026-08", "cre-schedule-2026-02"],
+          "evidence": [
+            "cre-schedule-2026-08",
+            "cre-schedule-2026-02",
+            "edf-tempo",
+            "decision-2026-07-29"
+          ],
           "evidenceGaps": [],
           "feature": "tariff-day-start",
           "mapping": "dayStart of the calendar reference",
@@ -646,6 +637,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/tempo-25-hour-tariff-day"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -653,7 +648,7 @@
           "id": "unknown-colour",
           "description": "The supplier tells the customer the colour the day before; until then the day has no price",
           "material": true,
-          "evidence": ["cre-schedule-2026-08"],
+          "evidence": ["cre-schedule-2026-08", "edf-tempo"],
           "evidenceGaps": [],
           "feature": "missing-observation",
           "mapping": "Schedule gap, never a default colour",
@@ -697,7 +692,7 @@
           "id": "season-day-counts",
           "description": "22 red and 43 white days per season",
           "material": false,
-          "evidence": ["cre-schedule-2026-08"],
+          "evidence": ["cre-schedule-2026-08", "decision-2026-07-29"],
           "evidenceGaps": [],
           "mapping": "Not carried: a constraint on the colour publisher, not on the price of a published day",
           "outcome": "UNSUPPORTED",
@@ -730,11 +725,6 @@
           "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [300]
-            },
-            {
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
               "issues": []
@@ -763,8 +753,8 @@
           "limitations": [
             {
               "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet. Option_Tempo.csv has no row for 24 kVA before 2026-08-01, while the schedule of that time has one amount for 24 and 30 kVA.",
-              "issues": [300]
+              "detail": "Option_Tempo.csv has no row for 24 kVA before 2026-08-01, while the schedule of that time has one amount for 24 and 30 kVA.",
+              "issues": []
             }
           ],
           "cases": [
@@ -783,6 +773,10 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -829,13 +823,7 @@
           "feature": "effective-dates",
           "mapping": "Plan versions, effectiveFrom and effectiveTo; a date means 00:00 in Paris (RFC §8.1), an assumption about this tariff",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -844,6 +832,10 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -855,17 +847,15 @@
           "evidenceGaps": [],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "No importer reads the CRE files yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/tempo-day-start-and-version-change"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-included"
             }
           ]
         },
@@ -895,7 +885,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. Day colours are calendar observations, published by RTE and not by this source, and EDF gives precedence to those the meter shows. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no import case reads the pinned file, and the right to adapt the files is not established. Day colours are calendar observations, published by RTE and not by this source, and EDF gives precedence to those the meter shows. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     }
   ]
 }

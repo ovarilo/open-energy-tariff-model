@@ -50,6 +50,8 @@ calendar value or price is a gap, never a default.
 
 - **No rating or billing engine.** Amounts are computed by consumers of the exported tariffs,
   for example OCPI rating libraries such as [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs).
+  [`examples/consumption-cost/`](examples/consumption-cost/README.md) is a small one, for the energy
+  charge of measured consumption.
 - **No tariff catalogue.** Catalogues stay with their maintainers; the fixtures here exist for
   tests and conformance only.
 - **No private customer data.** Contracts are private by definition and never published.
@@ -134,6 +136,7 @@ real offers, and the issue behind each limit.
 | [BO4E / mako](docs/sources/bo4e.md) importer                                                                                              | 8/8     | None                                                                                                                                                                                                                                                |
 | [EnergieID energy-cost](docs/sources/energieid.md) importer                                                                               | 7/7     | None                                                                                                                                                                                                                                                |
 | [Boncourant household survey](docs/sources/boncourant.md) importer (a dataset, read as a source)                                          | 7/7     | Every plan supported with loss: the file dates its readings, not the prices                                                                                                                                                                         |
+| [CRE regulated tariffs](docs/sources/cre-trve.md) importer (French reference prices, Base and Tempo options)                              | 11/11   | Every plan supported with loss: the hour of a price change and the customers left out are assumptions                                                                                                                                               |
 | [open-energy-tariffs](docs/sources/open-energy-tariffs.md) importer (a dataset, read as a source)                                         | 11/11   | None                                                                                                                                                                                                                                                |
 | [MyElectricalData](docs/sources/myelectricaldata.md) importer (French offers: single price, peak/off-peak, Tempo, weekend, seasonal, EJP) | 17/17   | Effective dates supported with loss (whole days only); weekend offers, unless the caller states how holidays are priced, and hourly seasonal offers are partial, night offers whose hours the caller does not state and announced peak days refused |
 | OCPI 2.2.1 exporter                                                                                                                       | 54/54   | Subscriptions unsupported (reported, never a session fee; spread over hours only if the caller gives them); arbitrary precision supported with loss (OCPI numbers); schedule gaps unsupported (a gap stops the export)                              |
@@ -186,10 +189,29 @@ Live Tempo colours: `bun run tempo:live` and `bun run tempo:refresh`
 
 ## Roadmap
 
-Planned work is tracked in [issues](https://github.com/ovarilo/open-energy-tariff-model/issues)
-and [milestones](https://github.com/ovarilo/open-energy-tariff-model/milestones). The next steps
-are the first public alpha ([#167](https://github.com/ovarilo/open-energy-tariff-model/issues/167))
-and compatible schema additions in `0.1.0-alpha.2`.
+The first goal is a useful calculation: given a residential contract and dated consumption, a
+reproducible energy cost. OETM stays international and vendor-neutral, so tariffs from other
+countries are studied in parallel, before the model is stabilized.
+
+| Milestone                                                                                            | Outcome                                                                       | Waits for                                        |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| [MVP 1 — Base](https://github.com/ovarilo/open-energy-tariff-model/milestone/11)                     | Energy cost of a contract with a single price                                 | Nothing                                          |
+| [MVP 2 — Tempo](https://github.com/ovarilo/open-energy-tariff-model/milestone/12)                    | Energy cost with confirmed Tempo colours                                      | MVP 1                                            |
+| [MVP 3 — EJP](https://github.com/ovarilo/open-energy-tariff-model/milestone/13)                      | Energy cost with confirmed EJP event days                                     | MVP 1                                            |
+| [Domain validation](https://github.com/ovarilo/open-energy-tariff-model/milestone/14)                | Tariff mechanisms of several countries and standards tested against the model | Nothing: runs in parallel                        |
+| [Operational stabilization](https://github.com/ovarilo/open-energy-tariff-model/milestone/15)        | A reference release with documented compatibility                             | The MVPs and the main findings of the validation |
+| [Network, production and sharing](https://github.com/ovarilo/open-energy-tariff-model/milestone/16)  | Model extensions, each backed by evidence                                     | The reference release                            |
+| [Flexibility and interoperability](https://github.com/ovarilo/open-energy-tariff-model/milestone/17) | Optional profiles and adapters                                                | The standards benchmark                          |
+
+The calculation is a consumer of the resolved prices: its place is decided in
+[#296](https://github.com/ovarilo/open-energy-tariff-model/issues/296), and the non-goals
+above still hold. Each milestone states its acceptance criteria and dependencies; the order of
+the work and the list of tariff mechanisms are in
+[#258](https://github.com/ovarilo/open-energy-tariff-model/issues/258). There are no due dates.
+
+What the model can express, what the implementation supports, what a cost can be calculated from
+and what a catalogue may publish are
+[four separate questions](docs/compatibility/qualification.md#four-separate-questions).
 
 ## Feedback
 

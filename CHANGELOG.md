@@ -112,6 +112,16 @@
   cases and an opt-in test on the real prices. Tempo stays `NO_GO` for a catalogue
   ([docs/research/edf-tempo.md](docs/research/edf-tempo.md),
   [#287](https://github.com/ovarilo/open-energy-tariff-model/issues/287)).
+- Read the history of EDF's EJP days from a downloaded file of Selectra with `readSelectraEjpHistory`.
+  The days are those of a mirror, so they need `acceptMirror`, and the caller says from which day a 0
+  may only mean that nothing is announced yet ([docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md))
+- An example, `bun run cost:demo`, that applies measured consumption to a resolved schedule and gives the
+  energy charge, exact and traced to its plan versions. It gives no total when a price or a quantity is
+  unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not
+  shipped in the package
+  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)). Each line names the
+  observation behind its calendar value, and cases cover the six Tempo prices
+  ([#298](https://github.com/ovarilo/open-energy-tariff-model/issues/298)).
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
   `options`, which a revision changes (RFC §4.6, §5.3)
@@ -288,6 +298,20 @@
   (ETP-SEM-053, RFC §4.10). Until now it could only be an `OTHER` criterion, which no program can
   decide. It never selects a price. A consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import what open-energy-tariffs says of who can take a plan (`restrictions`) as its `applicability`,
+  and `priceScope: "energy"` as the `SUPPLY` scope, instead of refusing such an entry as malformed.
+  Network charges import as `PARTIAL`, because the entry does not say which parts they cover.
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#restrictions),
+  [#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import the `indexed` offers of open-energy-tariffs: each rate becomes a `priceFormula` on an index
+  named `open-energy-tariffs/<id>`. The catalogue holds no index value, so the prices stay unknown
+  until a caller gives observations under that id. Default hours with days that one band prices
+  whole, such as a weekend at the night rate, import too, as `PARTIAL`. Prices that are for the
+  contracts signed in one month are now reported as a loss, fixed ones included, and
+  `openEnergyTariffsIndexSnapshotIssues` checks the periods of the values given for an index
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#indexed-prices),
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26),
+  [#303](https://github.com/ovarilo/open-energy-tariff-model/issues/303)).
 - Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
   seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
   the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as
@@ -329,6 +353,15 @@
   price, dates between two versions and unused calendars. The findings are advice: they are not
   part of the specification and never make a plan invalid ([docs/lint.md](docs/lint.md),
   [#217](https://github.com/ovarilo/open-energy-tariff-model/issues/217)).
+- Import the Base and Tempo options of the French regulated tariffs from the tables that the CRE publishes:
+  `importCreTrveTariff` turns one subscribed power and one tax basis into a tariff plan with every dated
+  price, in the digits of the file, and a yearly subscription. The plan says that its prices are
+  references, names no supplier, and leaves out the customers whose surcharge the file does not hold. The
+  result is `PARTIAL`, since the hour of a price change is an assumption, and its report holds the SHA-256 of
+  the text that was read
+  ([docs/sources/cre-trve.md](docs/sources/cre-trve.md),
+  [#61](https://github.com/ovarilo/open-energy-tariff-model/issues/61),
+  [#300](https://github.com/ovarilo/open-energy-tariff-model/issues/300)).
 - Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
   `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
   tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed

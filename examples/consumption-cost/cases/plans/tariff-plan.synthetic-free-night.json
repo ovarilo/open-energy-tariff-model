@@ -1,0 +1,57 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-free-night",
+  "name": "Synthetic free night",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-consumption-cost",
+    "licence": "CC0-1.0"
+  },
+  "versions": [
+    {
+      "id": "synthetic-free-night@2026",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "parameters": {},
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "night",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0"
+                }
+              ]
+            },
+            {
+              "id": "day",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

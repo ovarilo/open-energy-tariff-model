@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "id": "conf-oet-restrictions",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance restricted offer",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2027-01-02",
+    "taxBasis": "excluded",
+    "priceScope": "energy",
+    "restrictions": [
+      {
+        "type": "new-customer",
+        "description": "No contract in the last twelve months"
+      },
+      {
+        "type": "membership",
+        "description": "People who signed up for the group purchase"
+      },
+      {
+        "type": "min-consumption",
+        "value": 1000,
+        "unit": "kWh/year"
+      },
+      {
+        "type": "max-consumption",
+        "value": 5000,
+        "unit": "kWh/year"
+      },
+      {
+        "type": "max-power",
+        "value": 9,
+        "unit": "kVA"
+      },
+      {
+        "type": "equipment",
+        "description": "Solar panels"
+      }
+    ]
+  },
+  "tariff": {
+    "kind": "flat",
+    "import": {
+      "flatRate": 0.12
+    },
+    "validFrom": "2027-01-01"
+  }
+}

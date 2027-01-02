@@ -5,3 +5,7 @@ export {
   openEnergyTariffsReportSource,
   type OpenEnergyTariffsImportOptions,
 } from './import-entry.ts';
+export {
+  openEnergyTariffsIndexSnapshotIssues,
+  type OpenEnergyTariffsIndexSnapshotIssue,
+} from './index-snapshot.ts';
