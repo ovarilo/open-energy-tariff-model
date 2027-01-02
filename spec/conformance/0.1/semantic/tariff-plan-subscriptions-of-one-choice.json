@@ -1,0 +1,68 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "contractOptions": [
+    {
+      "id": "hours",
+      "values": ["SINGLE", "PEAK_OFF_PEAK"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "a",
+              "conditions": {
+                "contractOption": {
+                  "optionId": "hours",
+                  "value": "SINGLE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "b",
+              "conditions": {
+                "contractOption": {
+                  "optionId": "hours",
+                  "value": "SINGLE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "11.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

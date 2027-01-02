@@ -1,0 +1,79 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "contractTimeBands": [
+    {
+      "id": "local-peak",
+      "name": "Local peak hours"
+    },
+    {
+      "id": "local-peak"
+    }
+  ],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "FIRST_MATCH",
+          "elements": [
+            {
+              "id": "local-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "12-01",
+                    "to": "03-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"],
+                "namedTimeBand": "local-peak"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.40"
+                }
+              ]
+            },
+            {
+              "id": "off-peak",
+              "conditions": {
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.15"
+                }
+              ]
+            },
+            {
+              "id": "peak",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

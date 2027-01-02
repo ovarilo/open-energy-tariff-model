@@ -617,7 +617,8 @@ export function readVersion(value: unknown, path: string, findings: Findings): T
       'MISSING_EFFECTIVE_FROM',
       'MISSING_DATA',
       at('effective', 'from'),
-      'The version has no effective.from date; upstream treats it as optional, OETM requires it.',
+      'The version has no effective.from date; upstream makes it optional without saying that ' +
+        'the prices then hold from always, so the plan is not read as open.',
     );
   }
   const from = localDate(effective['from'], at('effective', 'from'));

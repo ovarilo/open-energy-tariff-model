@@ -3,7 +3,14 @@ import { holdsNoConsumption } from '../../../domain/applicability.ts';
 import { misplacedTiers } from '../../../domain/consumption-tiers.ts';
 import { elementsOf } from '../../../domain/plan-selection.ts';
 import { contradictoryBounds, repeatedTerms } from '../../../domain/price-formula.ts';
-import { emptyTimeWindows } from './document-rules.ts';
+import {
+  ageRange,
+  canStandTogether,
+  conditionsNotStanding,
+  isEmptyAge,
+} from '../../../domain/standing-conditions.ts';
+import { declaresChoice } from '../../../domain/contract-options.ts';
+import { emptyTimeWindows, emptyYearlyPeriods } from './document-rules.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { duplicateViolations, violation } from './helpers.ts';
 
@@ -80,17 +87,11 @@ export const planTimeWindowRule: DocumentRule<TariffPlan> = (plan) =>
 /** ETP-SEM-029: the bounds of a yearly period differ. */
 export const planYearlyPeriodRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element, at }) =>
-    (element.conditions?.yearlyPeriods ?? []).flatMap(({ from, to }, p) =>
-      from !== to
-        ? []
-        : [
-            violation(
-              'ETP-SEM-029',
-              [...at, 'conditions', 'yearlyPeriods', p],
-              `yearly period ${from} to ${to} is empty: its bounds are the same day`,
-            ),
-          ],
-    ),
+    emptyYearlyPeriods(element.conditions?.yearlyPeriods ?? [], [
+      ...at,
+      'conditions',
+      'yearlyPeriods',
+    ]),
   );
 
 /** ETP-SEM-030: a plan with a `publicHoliday` condition names its public holiday calendar. */
@@ -115,52 +116,124 @@ const isStanding = (dimension: PriceDimension) =>
 
 /**
  * ETP-SEM-013: an element holding a SUBSCRIPTION or CAPACITY component has no
- * condition at all (`calendarValue`, `yearlyPeriods`, `daysOfWeek`,
- * `timeWindows`, `publicHoliday`, `contractTimeBand`). Any present member counts, so a condition added to
+ * condition but `contractAge` and `contractOption`. Any other member counts, so a condition added to
  * §4.6 later is covered without listing it here; `{}` is no condition.
  */
 export const subscriptionConditionRule: DocumentRule<TariffPlan> = (plan) =>
   elementsOf(plan).flatMap(({ element: { conditions, priceComponents }, at }) => {
-    const conditioned =
-      conditions !== undefined && Object.values(conditions).some((value) => value !== undefined);
+    const [refused] = conditionsNotStanding(conditions);
     const standing = priceComponents.find(({ dimension }) => isStanding(dimension));
-    return conditioned && standing !== undefined
+    return refused !== undefined && standing !== undefined
       ? [
           violation(
             'ETP-SEM-013',
             [...at, 'conditions'],
-            `an element holding a ${standing.dimension} component must not have conditions`,
+            `an element holding a ${standing.dimension} component must not have a ${refused} condition`,
           ),
         ]
       : [];
   });
 
 /**
- * ETP-SEM-027: an EXCLUSIVE group holds at most one element with a
- * SUBSCRIPTION component, and one with a CAPACITY component. They have no
- * condition, so two of them would always both apply. Reported at each further element.
+ * ETP-SEM-027: in an EXCLUSIVE group, no two elements with a SUBSCRIPTION
+ * component, nor two with a CAPACITY component, can apply to a contract at
+ * once. Reported at each element that meets an earlier one.
  */
 export const exclusiveSubscriptionRule: DocumentRule<TariffPlan> = ({ versions }) =>
   versions.flatMap((version, v) =>
     version.componentGroups.flatMap((group, g) =>
       group.composition !== 'EXCLUSIVE'
         ? []
-        : STANDING.flatMap((standing) =>
-            group.elements
-              .flatMap(({ priceComponents }, e) =>
-                priceComponents.some(({ dimension }) => dimension === standing) ? [e] : [],
+        : STANDING.flatMap((standing) => {
+            const holding = group.elements
+              .map((element, e) => ({ element, e }))
+              .filter(({ element }) =>
+                element.priceComponents.some(({ dimension }) => dimension === standing),
+              );
+            return holding
+              .filter(({ element }, i) =>
+                holding
+                  .slice(0, i)
+                  .some((earlier) =>
+                    canStandTogether(earlier.element.conditions, element.conditions),
+                  ),
               )
-              .slice(1)
-              .map((e) =>
+              .map(({ e }) =>
                 violation(
                   'ETP-SEM-027',
                   ['versions', v, 'componentGroups', g, 'elements', e],
-                  `EXCLUSIVE group ${JSON.stringify(group.id)} already holds a ${standing} component`,
+                  `EXCLUSIVE group ${JSON.stringify(group.id)} already holds a ${standing} component for the same contracts`,
                 ),
-              ),
-          ),
+              );
+          }),
     ),
   );
+
+/** ETP-SEM-094: a `namedTimeBand` condition names a band that the plan declares. */
+export const namedTimeBandRule: DocumentRule<TariffPlan> = (plan) => {
+  const declared = (plan.contractTimeBands ?? []).map(({ id }) => id);
+  return elementsOf(plan).flatMap(({ element: { conditions }, at }) => {
+    const band = conditions?.namedTimeBand;
+    return band === undefined || declared.includes(band)
+      ? []
+      : [
+          violation(
+            'ETP-SEM-094',
+            [...at, 'conditions', 'namedTimeBand'],
+            `band ${JSON.stringify(band)} is not declared in contractTimeBands`,
+          ),
+        ];
+  });
+};
+
+/** ETP-SEM-096: a `contractOption` condition names an option that the plan declares, and one of its values. */
+export const contractOptionRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element: { conditions }, at }) => {
+    const chosen = conditions?.contractOption;
+    return chosen === undefined || declaresChoice(plan, chosen)
+      ? []
+      : [
+          violation(
+            'ETP-SEM-096',
+            [...at, 'conditions', 'contractOption'],
+            `option ${JSON.stringify(chosen.optionId)} with value ${JSON.stringify(chosen.value)} ` +
+              'is not declared in contractOptions',
+          ),
+        ];
+  });
+
+/** ETP-SEM-095: what a plan asks of its contracts is declared once. */
+export const contractDeclarationRule: DocumentRule<TariffPlan> = ({
+  contractTimeBands = [],
+  contractOptions = [],
+}) =>
+  (
+    [
+      ['contractTimeBands', 'band', contractTimeBands],
+      ['contractOptions', 'option', contractOptions],
+    ] as const
+  ).flatMap(([member, name, declared]) =>
+    duplicateViolations(
+      declared.map(({ id }, i) => ({ key: id, path: [member, i, 'id'] })),
+      'ETP-SEM-095',
+      (id) => `${name} ${JSON.stringify(id)} is already declared`,
+    ),
+  );
+
+/** ETP-SEM-092: an age condition holds some age. */
+export const contractAgeRule: DocumentRule<TariffPlan> = (plan) =>
+  elementsOf(plan).flatMap(({ element: { conditions }, at }) => {
+    const age = conditions?.contractAge;
+    return age === undefined || !isEmptyAge(ageRange(age))
+      ? []
+      : [
+          violation(
+            'ETP-SEM-092',
+            [...at, 'conditions', 'contractAge'],
+            `contract age from ${age.from} to ${age.to} is empty`,
+          ),
+        ];
+  });
 
 /**
  * ETP-SEM-032: the mixes of an offer, like those of its supplier, describe

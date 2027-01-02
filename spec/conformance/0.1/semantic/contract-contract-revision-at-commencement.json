@@ -1,0 +1,12 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "commencement": "2026-08-01",
+  "revisions": [
+    {
+      "from": "2026-08-01",
+      "parameters": {}
+    }
+  ],
+  "parameters": {}
+}

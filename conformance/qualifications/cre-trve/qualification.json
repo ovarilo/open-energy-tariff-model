@@ -366,15 +366,9 @@
             "no document lists the hours of a delivery point; they come from its contract"
           ],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            }
-          ],
+          "mapping": "Off-peak windows of the contract document, with their seasons",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -383,6 +377,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/contract-time-band-without-contract"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -561,7 +559,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract, which has one list for the whole year. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no importer reads the files and the right to adapt them is not established. The off-peak hours belong to the delivery point and are in none of the files, so they must come from the contract. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     },
     {
       "id": "tempo",

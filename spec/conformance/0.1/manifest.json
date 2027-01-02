@@ -1160,6 +1160,349 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-effective-instants",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["effective-instants", "open-effective-start"],
+      "specSections": ["3.3", "4.3", "8.1"],
+      "description": "A first version without a start, then two that start at an instant and on a date.",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-effective-instants.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/effective-instant-without-offset",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["effective-instants"],
+      "specSections": ["3.3"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/effective-instant-without-offset.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/effective/from",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/effective-instant-with-seconds",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["effective-instants"],
+      "specSections": ["3.3"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/effective-instant-with-seconds.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/effective/from",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/valid/contract-dated",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-dates", "contract-revisions", "contract"],
+      "specSections": ["5", "5.1"],
+      "schema": "contract",
+      "document": "schema/valid/contract-dated.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-contract-age",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-contract-age.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/contract-age-without-bound",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/contract-age-without-bound.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/contractAge",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-age-years-and-months",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/contract-age-years-and-months.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/contractAge/from",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-age-zero",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/contract-age-zero.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/contractAge/from",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-age-too-long",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/contract-age-too-long.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/componentGroups/0/elements/0/conditions/contractAge/to",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-revision-without-parameters",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-revisions"],
+      "specSections": ["5.1"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-revision-without-parameters.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/revisions/0",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/valid/contract-seasonal-and-named-windows",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-seasonal-windows", "named-time-bands"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/valid/contract-seasonal-and-named-windows.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/contract-without-named-band",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-without-named-band.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/timeBands",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-named-band-without-window",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-named-band-without-window.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/timeBands/local-peak",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-window-without-season",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-seasonal-windows"],
+      "specSections": ["5.2"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-window-without-season.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/offPeakWindows/0/yearlyPeriods",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tariff-plan-empty-contract-time-bands",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tariff-plan-empty-contract-time-bands.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/contractTimeBands",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-contract-options",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.1", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-contract-options.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/contract-options",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3"],
+      "schema": "contract",
+      "document": "schema/valid/contract-options.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/contract-without-option",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-without-option.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/options",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tariff-plan-contract-option-without-value",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tariff-plan-contract-option-without-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/contractOptions/0/values",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tariff-plan-contract-option-repeated-value",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tariff-plan-contract-option-repeated-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/contractOptions/0/values",
+            "keyword": "uniqueItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/contract-without-revision",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-revisions"],
+      "specSections": ["5.1"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-without-revision.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/revisions",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/instant-without-offset",
       "kind": "schema",
       "category": "structural-validation",
@@ -1628,6 +1971,392 @@
       }
     },
     {
+      "id": "semantic/etp-sem-005-empty-effective-instants",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-instants", "effective-dates"],
+      "specSections": ["8.1", "13"],
+      "description": "Two instants written with different offsets that are the same one.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-effective-instants.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-005"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-006-version-overlap-inside-date",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-instants", "plan-versions"],
+      "specSections": ["8.1", "13"],
+      "description": "A version that ends on a date overlaps one that starts at 10:00 the day before.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-version-overlap-inside-date.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-006"]
+      }
+    },
+    {
+      "id": "semantic/valid-effective-instants",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-instants", "open-effective-start"],
+      "specSections": ["8.1", "13"],
+      "description": "Two versions that share a date and no instant.",
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-effective-instants.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-condition-beside-contract-age",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-age-conditions", "subscription-component"],
+      "specSections": ["4.7", "13"],
+      "description": "A subscription whose element has a weekday condition beside its contract age.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-condition-beside-contract-age.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-027-exclusive-subscriptions-at-one-age",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-age-conditions", "subscription-component", "exclusive-composition"],
+      "specSections": ["7.5", "13"],
+      "description": "Two subscriptions of an EXCLUSIVE group that both apply from twelve to eighteen months.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-exclusive-subscriptions-at-one-age.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-027"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-090-contract-without-duration",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-dates"],
+      "specSections": ["5.1", "13"],
+      "description": "A contract that ends on its commencement.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-without-duration.json",
+        "contract": "semantic/contract-contract-without-duration.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-090"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-090-contract-before-commencement",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-dates"],
+      "specSections": ["5.1", "13"],
+      "description": "A contract that would hold before its own commencement.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-before-commencement.json",
+        "contract": "resolution/contract-refused-contract-before-commencement.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-090"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-091-contract-revision-at-commencement",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-revisions"],
+      "specSections": ["5.1", "13"],
+      "description": "A revision at the commencement, which leaves the first parameters no time.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-revision-at-commencement.json",
+        "contract": "semantic/contract-contract-revision-at-commencement.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-091"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-091-contract-revision-after-end",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-revisions"],
+      "specSections": ["5.1", "13"],
+      "description": "A revision on the date on which the contract ends.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-revision-after-end.json",
+        "contract": "semantic/contract-contract-revision-after-end.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-091"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-092-empty-contract-age",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6", "13"],
+      "description": "An age from one year to twelve months, which are the same age.",
+      "documents": {
+        "tariff-plan": "resolution/tariff-plan-refused-empty-contract-age.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-092"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-093-overlapping-off-peak-windows",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-time-bands"],
+      "specSections": ["5.2", "13"],
+      "description": "Two off-peak windows that share an hour.",
+      "documents": {
+        "contract": "semantic/contract-overlapping-off-peak-windows.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-093"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-093-overlapping-windows-in-part-of-a-season",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-seasonal-windows"],
+      "specSections": ["5.2", "13"],
+      "description": "Windows of two seasons that share the month of October.",
+      "documents": {
+        "contract": "semantic/contract-overlapping-windows-in-part-of-a-season.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-093"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-093-overlapping-windows-of-a-revision",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands", "contract-revisions"],
+      "specSections": ["5.1", "5.2", "13"],
+      "description": "Two windows of a named band that overlap, in a revision.",
+      "documents": {
+        "contract": "semantic/contract-overlapping-windows-of-a-revision.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-093"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-012-empty-window-of-a-named-band",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands", "time-windows"],
+      "specSections": ["5.2", "13"],
+      "description": "A window of a named band that ends where it starts.",
+      "documents": {
+        "contract": "semantic/contract-empty-window-of-a-named-band.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-012"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-029-empty-season-of-a-contract-window",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-seasonal-windows", "yearly-period-conditions"],
+      "specSections": ["5.2", "13"],
+      "description": "A season of a contract's window whose bounds are the same day.",
+      "documents": {
+        "contract": "semantic/contract-empty-season-of-a-contract-window.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-029"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-094-undeclared-time-band",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition that names a band the plan does not declare.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-time-band.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-094"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-095-time-band-declared-twice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A band that a plan declares twice.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-time-band-declared-twice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-095"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-095-contract-option-declared-twice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "An option that a plan declares twice.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-option-declared-twice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-095"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-096-undeclared-contract-option",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition on an option that the plan does not declare.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-contract-option.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-096"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-096-undeclared-value-of-contract-option",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition on a value that the option does not have.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-value-of-contract-option.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-096"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-097-unknown-contract-choice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3", "13"],
+      "description": "A choice that is not one of the values of the option, in a revision.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-unknown-contract-choice.json",
+        "contract": "semantic/contract-unknown-contract-choice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-097"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-027-subscriptions-of-one-choice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options", "resolved-subscriptions"],
+      "specSections": ["4.6", "13"],
+      "description": "Two subscriptions of an EXCLUSIVE group for one value of an option.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscriptions-of-one-choice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-027"]
+      }
+    },
+    {
+      "id": "semantic/valid-contract-options",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "5.3"],
+      "description": "A subscription per value of an option, and a contract that also states an option of no plan given.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-options.json",
+        "contract": "semantic/contract-contract-options.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-013-subscription-in-named-band",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["named-time-bands", "resolved-subscriptions"],
+      "specSections": ["4.7", "13"],
+      "description": "A subscription that depends on the hours of a named band.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscription-in-named-band.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-013"]
+      }
+    },
+    {
+      "id": "semantic/valid-contract-windows",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-seasonal-windows", "named-time-bands", "contract-time-bands"],
+      "specSections": ["5.2"],
+      "description": "Seasonal windows at the same hours, windows that only meet, and bands that overlap each other.",
+      "documents": {
+        "contract": "semantic/contract-contract-windows.json",
+        "tariff-plan": "semantic/tariff-plan-contract-windows.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-012-empty-off-peak-window-in-revision",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-revisions", "time-windows"],
+      "specSections": ["3.3", "13"],
+      "description": "A revision with an off-peak window of no duration.",
+      "documents": {
+        "contract": "semantic/contract-empty-off-peak-window-in-revision.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-012"]
+      }
+    },
+    {
+      "id": "semantic/valid-dated-contract",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-age-conditions", "contract-dates", "contract-revisions"],
+      "specSections": ["4.6", "5.1", "13"],
+      "description": "A plan with consecutive ages, and a contract with its dates and a revision.",
+      "documents": {
+        "tariff-plan": "resolution/tariff-plan-contract-age-price-step.json",
+        "contract": "schema/valid/contract-dated.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
       "id": "semantic/etp-sem-007-duplicate-group-id",
       "kind": "semantic",
       "category": "semantic-validation",
@@ -1868,6 +2597,220 @@
       },
       "expect": {
         "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-power-after-the-last-tariff-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "The last tariff day ends at 06:00 on 1 September, the instant at which a version with another power starts: no instant of the period has it.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-after-the-last-tariff-day.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-01"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-in-the-last-tariff-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "The other power starts one minute before the last tariff day ends.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-in-the-last-tariff-day.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-01"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-with-open-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": [
+        "plan-versions",
+        "subscribed-power",
+        "effective-instants",
+        "open-effective-start"
+      ],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "A version without a start has another power until 1 August: it is effective on any earlier day.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-with-open-start.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "1969-07-20",
+        "toTariffDay": "1969-07-21"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-power-with-open-start-outside-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": [
+        "plan-versions",
+        "subscribed-power",
+        "effective-instants",
+        "open-effective-start"
+      ],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "The same versions, used from the day the second one starts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-with-open-start-outside-the-period.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-01",
+        "toTariffDay": "2026-08-02"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-power-from-repeated-day-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "Tariff days start at 02:30, which the clock shows twice on 25 October. The day before ends at the first one, so a version that starts at the second one is not used.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-from-repeated-day-start.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-10-24",
+        "toTariffDay": "2026-10-25"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-power-from-skipped-day-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.7", "13"],
+      "description": "Tariff days start at 02:30, which the clock skips on 29 March: the day before ends at the clock change, where a version for another power starts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-from-skipped-day-start.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-03-28",
+        "toTariffDay": "2026-03-29"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-power-revised-at-an-instant",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-revisions", "subscribed-power", "effective-instants"],
+      "specSections": ["5.1", "7.4", "13"],
+      "description": "The power of the contract and that of the plan change at the same instant: each parameter is checked only against the version it shares an instant with.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change-at-an-instant.json",
+        "contract": "semantic/contract-power-revised-at-an-instant.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-01",
+        "toTariffDay": "2026-08-02"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-revised-an-hour-late",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-revisions", "subscribed-power", "effective-instants"],
+      "specSections": ["5.1", "7.4", "13"],
+      "description": "The contract keeps its former power for an hour after the plan prices the new one.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change-at-an-instant.json",
+        "contract": "semantic/contract-power-revised-an-hour-late.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-01",
+        "toTariffDay": "2026-08-02"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-power-revised-outside-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-revisions", "subscribed-power", "effective-instants"],
+      "specSections": ["5.1", "7.4", "13"],
+      "description": "The same documents, used from the next day, which has no instant of that hour.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change-at-an-instant.json",
+        "contract": "semantic/contract-power-revised-an-hour-late.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-02",
+        "toTariffDay": "2026-08-03"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-power-after-the-contract-ends",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-dates", "subscribed-power", "effective-instants"],
+      "specSections": ["5.1", "7.4", "13"],
+      "description": "The contract ends at the instant the plan changes its power, inside the period.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-change-at-an-instant.json",
+        "contract": "semantic/contract-power-after-the-contract-ends.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-01",
+        "toTariffDay": "2026-08-02"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-006-version-overlap-with-open-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "effective-instants", "open-effective-start"],
+      "specSections": ["8.1", "13"],
+      "description": "A version without a start ends an hour after the next one starts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-version-overlap-with-open-start.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-006"]
       }
     },
     {
@@ -2437,6 +3380,901 @@
       }
     },
     {
+      "id": "resolution/version-change-inside-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "effective-instants",
+        "open-effective-start",
+        "version-change",
+        "tariff-day-start",
+        "calendar-value-conditions",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["4.3", "7.1", "7.5", "8.1"],
+      "description": "Prices that change at 10:00 inside a Tempo day: the colour of the day does not change, the energy price and the subscription do.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-change-inside-tariff-day.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-change-inside-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/version-change-at-day-start",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "effective-instants",
+        "version-change",
+        "tariff-day-start",
+        "calendar-value-conditions"
+      ],
+      "specSections": ["7.1", "8.1", "8.3"],
+      "description": "Prices whose source states that they change at 06:00, with the Tempo day: 00:00 to 06:00 keeps the old price and the colour of the day before.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-change-at-day-start.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-change-at-day-start.json"
+      }
+    },
+    {
+      "id": "resolution/version-change-in-repeated-hour",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["effective-instants", "version-change", "dst-transitions"],
+      "specSections": ["7.5", "8.1", "8.7"],
+      "description": "A version that starts at the second 02:30 of the day the clock goes back: an instant needs no rule for a repeated local time.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-change-in-repeated-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-change-in-repeated-hour.json"
+      }
+    },
+    {
+      "id": "resolution/open-start",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["open-effective-start", "effective-dates", "schedule-gaps"],
+      "specSections": ["4.3", "8.1"],
+      "description": "A version without a start prices any date before its end, and nothing from that end on.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-open-start.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-open-start.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-price-step",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions", "contract-dates", "resolved-subscriptions"],
+      "specSections": ["4.6", "5.1", "7.5"],
+      "description": "A stated increase after the first year of each contract, for the energy and the subscription.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-price-step.json",
+        "contract": "resolution/contract-contract-age-price-step.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2027-03-14",
+          "toTariffDay": "2027-03-16"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-price-step.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-indexed-discount",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["contract-age-conditions", "dynamic-price-indexes", "resolved-subscriptions"],
+      "specSections": ["4.6", "4.7", "7.5"],
+      "description": "A percentage off a regulated price for the first year of the contract, then the regulated price itself, with a subscription that rises at the same time.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-indexed-discount.json",
+        "contract": "resolution/contract-contract-age-indexed-discount.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        },
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-regulated-off-peak.json"]
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-indexed-discount.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-guaranteed-term",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions", "schedule-gaps"],
+      "specSections": ["4.6", "7.2"],
+      "description": "A price guaranteed for three years: nothing prices the contract after its third anniversary.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-guaranteed-term.json",
+        "contract": "resolution/contract-contract-age-guaranteed-term.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2029-03-14",
+          "toTariffDay": "2029-03-16"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-guaranteed-term.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-end-of-month",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "description": "A commencement on 31 January: the anniversaries fall on 28 February and 31 March, each counted from the commencement.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-end-of-month.json",
+        "contract": "resolution/contract-contract-age-end-of-month.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-02-27",
+          "toTariffDay": "2026-04-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-end-of-month.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-longest",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6"],
+      "description": "The longest age, 9999 years, is still counted: the price of the term holds and the one after it never does.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-longest.json",
+        "contract": "resolution/contract-contract-age-longest.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-longest.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-from-instant",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions", "effective-instants"],
+      "specSections": ["4.6", "5.1"],
+      "description": "A commencement at 10:00 in winter: the anniversary is at 10:00 local time, after the clock change.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-from-instant.json",
+        "contract": "resolution/contract-contract-age-from-instant.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-15",
+          "toTariffDay": "2026-04-16"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-from-instant.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-without-commencement",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions", "schedule-gaps", "resolved-subscriptions"],
+      "specSections": ["4.6", "7.2", "7.5"],
+      "description": "A contract that does not state its commencement: the energy is a gap, and the subscription is listed once with an unknown price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-without-commencement.json",
+        "contract": "resolution/contract-contract-age-without-commencement.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2027-03-14",
+          "toTariffDay": "2027-03-15"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-without-commencement.json"
+      }
+    },
+    {
+      "id": "resolution/contract-age-standing-first-match",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-age-conditions", "first-match-composition", "resolved-subscriptions"],
+      "specSections": ["4.7", "7.5"],
+      "description": "A reduced subscription between two ages, and a usual one that it replaces for that time.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-age-standing-first-match.json",
+        "contract": "resolution/contract-contract-age-standing-first-match.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-04-01",
+          "toTariffDay": "2026-06-01"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-age-standing-first-match.json"
+      }
+    },
+    {
+      "id": "resolution/contract-range-inside-period",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-dates", "schedule-gaps", "resolved-subscriptions"],
+      "specSections": ["5.1", "7.5"],
+      "description": "A contract that holds over one day of the period, and half of the next: nothing is priced outside it, and the subscription stops with it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-range-inside-period.json",
+        "contract": "resolution/contract-contract-range-inside-period.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-range-inside-period.json"
+      }
+    },
+    {
+      "id": "resolution/contract-revision-off-peak-hours",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-revisions", "contract-time-bands"],
+      "specSections": ["5.1", "7.1"],
+      "description": "The off-peak hours of a delivery point move during the contract.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-revision-off-peak-hours.json",
+        "contract": "resolution/contract-contract-revision-off-peak-hours.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-revision-off-peak-hours.json"
+      }
+    },
+    {
+      "id": "resolution/contract-revision-inside-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-revisions", "contract-time-bands", "effective-instants"],
+      "specSections": ["5.1", "7.1"],
+      "description": "Off-peak hours that change at noon: each part of the day reads its own hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-revision-inside-day.json",
+        "contract": "resolution/contract-contract-revision-inside-day.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-revision-inside-day.json"
+      }
+    },
+    {
+      "id": "resolution/contract-revision-leaves-parameter-out",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-revisions", "contract-time-bands", "schedule-gaps"],
+      "specSections": ["5.1", "7.2"],
+      "description": "A revision without off-peak hours: they are unknown from then on, and never those of before.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-revision-leaves-parameter-out.json",
+        "contract": "resolution/contract-contract-revision-leaves-parameter-out.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-revision-leaves-parameter-out.json"
+      }
+    },
+    {
+      "id": "resolution/contract-seasonal-off-peak",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands"],
+      "specSections": ["5.2", "7.1"],
+      "description": "Off-peak hours that differ between summer and winter, over the change of season.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-seasonal-off-peak.json",
+        "contract": "resolution/contract-contract-seasonal-off-peak.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-seasonal-off-peak.json"
+      }
+    },
+    {
+      "id": "resolution/contract-off-peak-more-in-summer",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands"],
+      "specSections": ["5.2"],
+      "description": "A window of every date and another of the summer only: on a winter date the first is enough.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-off-peak-more-in-summer.json",
+        "contract": "resolution/contract-contract-off-peak-more-in-summer.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-off-peak-more-in-summer.json"
+      }
+    },
+    {
+      "id": "resolution/contract-off-peak-one-season-unknown",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands", "schedule-gaps"],
+      "specSections": ["5.2", "7.2"],
+      "description": "A contract that states its winter hours only: the summer date is a gap, never a date of peak hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-off-peak-one-season-unknown.json",
+        "contract": "resolution/contract-contract-off-peak-one-season-unknown.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-off-peak-one-season-unknown.json"
+      }
+    },
+    {
+      "id": "resolution/contract-seasonal-revision",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-seasonal-windows", "contract-time-bands", "contract-revisions"],
+      "specSections": ["5.1", "5.2"],
+      "description": "Hours of every date, replaced by hours per season on a date known ahead.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-seasonal-revision.json",
+        "contract": "resolution/contract-contract-seasonal-revision.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-31",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-seasonal-revision.json"
+      }
+    },
+    {
+      "id": "resolution/named-time-band",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["named-time-bands", "contract-time-bands"],
+      "specSections": ["4.6", "5.2"],
+      "description": "Peak hours chosen locally, from December to February except on Sundays, before the peak and off-peak hours of the same contract.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-named-time-band.json",
+        "contract": "resolution/contract-named-time-band.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-12-05",
+          "toTariffDay": "2026-12-07"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-named-time-band.json"
+      }
+    },
+    {
+      "id": "resolution/named-time-band-without-hours",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["named-time-bands", "schedule-gaps"],
+      "specSections": ["5.2", "7.2"],
+      "description": "A contract that does not state the hours of a named band: a gap from the first date that reads the band, and none before.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-named-time-band-without-hours.json",
+        "contract": "resolution/contract-named-time-band-without-hours.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-11-30",
+          "toTariffDay": "2026-12-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-named-time-band-without-hours.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-weekday",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "5.3"],
+      "description": "A weekday chosen by the customer is priced as the weekend: one week.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-weekday.json",
+        "contract": "resolution/contract-contract-option-weekday.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-10"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-weekday.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-changes",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "contract-revisions"],
+      "specSections": ["5.1", "5.3"],
+      "description": "A customer who moves the chosen weekday from Monday to Friday during a week.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-changes.json",
+        "contract": "resolution/contract-contract-option-changes.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-08"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-changes.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-not-stated",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "schedule-gaps"],
+      "specSections": ["5.3", "7.2"],
+      "description": "A contract that states no choice: the Monday, which may be the chosen day, is a gap, and the Tuesday is priced.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-not-stated.json",
+        "contract": "resolution/contract-contract-option-not-stated.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-05"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-not-stated.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-single-price",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "contract-time-bands", "resolved-subscriptions"],
+      "specSections": ["4.6", "7.2"],
+      "description": "An offer with a single price or peak and off-peak prices, as the customer chooses: with the single price, no off-peak hours are needed.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-single-price.json",
+        "contract": "resolution/contract-contract-option-single-price.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-single-price.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-subscription-changes",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "contract-revisions", "resolved-subscriptions"],
+      "specSections": ["5.3", "7.5"],
+      "description": "The energy price and the subscription change together with the customer's choice.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-subscription-changes.json",
+        "contract": "resolution/contract-contract-option-subscription-changes.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-subscription-changes.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-subscription-unknown",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "contract-options",
+        "contract-revisions",
+        "resolved-subscriptions",
+        "schedule-gaps"
+      ],
+      "specSections": ["5.3", "7.5"],
+      "description": "A revision that leaves the choice out: the energy is a gap, and the subscription is listed with an unknown price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-subscription-unknown.json",
+        "contract": "resolution/contract-contract-option-subscription-unknown.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-subscription-unknown.json"
+      }
+    },
+    {
+      "id": "resolution/refused-undeclared-contract-option",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition that names a value the option does not have.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-undeclared-contract-option.json",
+        "contract": "resolution/contract-refused-undeclared-contract-option.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-096"
+      }
+    },
+    {
+      "id": "resolution/refused-unknown-contract-choice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3", "13"],
+      "description": "A contract that chooses a weekday which the offer does not propose.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-unknown-contract-choice.json",
+        "contract": "resolution/contract-refused-unknown-contract-choice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-097"
+      }
+    },
+    {
+      "id": "resolution/refused-contract-option-declared-twice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "An option that the plan declares twice: which values the customer may choose is not known.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-contract-option-declared-twice.json",
+        "contract": "resolution/contract-refused-contract-option-declared-twice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-095"
+      }
+    },
+    {
+      "id": "resolution/composed-independent-options",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "A supply plan and a network plan with an option each: the contract states both choices, and each plan reads its own.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-independent-options.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-independent-options-network.json"],
+        "contract": "resolution/contract-composed-independent-options.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-independent-options.json"
+      }
+    },
+    {
+      "id": "resolution/composed-shared-option",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "Two plans that declare one option read the same choice, made once.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-shared-option.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-shared-option-network.json"],
+        "contract": "resolution/contract-composed-shared-option.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-shared-option.json"
+      }
+    },
+    {
+      "id": "resolution/refused-composed-option-collision",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "Two plans use one id for options of their own: the choice of the first is not a value of the second, which refuses it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-composed-option-collision.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-refused-composed-option-collision-network.json"
+        ],
+        "contract": "resolution/contract-refused-composed-option-collision.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-097"
+      }
+    },
+    {
+      "id": "resolution/refused-overlapping-contract-windows",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-time-bands"],
+      "specSections": ["5.2", "13"],
+      "description": "Two off-peak windows of one contract that overlap.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-overlapping-contract-windows.json",
+        "contract": "resolution/contract-refused-overlapping-contract-windows.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-093"
+      }
+    },
+    {
+      "id": "resolution/refused-undeclared-time-band",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition that names a band the plan does not declare.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-undeclared-time-band.json",
+        "contract": "resolution/contract-refused-undeclared-time-band.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-094"
+      }
+    },
+    {
+      "id": "resolution/refused-time-band-declared-twice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["named-time-bands"],
+      "specSections": ["4.6", "13"],
+      "description": "A band that the plan declares twice: which declaration a condition names is not known.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-time-band-declared-twice.json",
+        "contract": "resolution/contract-refused-time-band-declared-twice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-095"
+      }
+    },
+    {
+      "id": "resolution/composed-shared-time-band",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["named-time-bands", "plan-composition"],
+      "specSections": ["5.2", "7.6"],
+      "description": "Two plans that declare one band read the same hours of the contract; the other band is read only by the plan that declares it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-shared-time-band.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-shared-time-band-network.json"],
+        "contract": "resolution/contract-composed-shared-time-band.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-shared-time-band.json"
+      }
+    },
+    {
+      "id": "resolution/contract-revision-power-outside-period",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-revisions", "subscribed-power"],
+      "specSections": ["5.1", "7.4"],
+      "description": "The contract had another power before the period, which the plan does not price: only the parameters that hold in the period are checked.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-revision-power-outside-period.json",
+        "contract": "resolution/contract-contract-revision-power-outside-period.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-02",
+          "toTariffDay": "2026-08-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-revision-power-outside-period.json"
+      }
+    },
+    {
+      "id": "resolution/refused-revision-power-mismatch",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-revisions", "subscribed-power"],
+      "specSections": ["5.1", "7.4"],
+      "description": "A revision to a power that the plan does not price: another plan, so another contract document.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-revision-power-mismatch.json",
+        "contract": "resolution/contract-refused-revision-power-mismatch.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-03"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-016"
+      }
+    },
+    {
+      "id": "resolution/refused-contract-before-commencement",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-dates"],
+      "specSections": ["5.1", "13"],
+      "description": "A contract that would hold before its own commencement.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-contract-before-commencement.json",
+        "contract": "resolution/contract-refused-contract-before-commencement.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-090"
+      }
+    },
+    {
+      "id": "resolution/refused-contract-revisions-not-ordered",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-revisions"],
+      "specSections": ["5.1", "13"],
+      "description": "Two revisions listed latest first.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-contract-revisions-not-ordered.json",
+        "contract": "resolution/contract-refused-contract-revisions-not-ordered.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-091"
+      }
+    },
+    {
+      "id": "resolution/refused-empty-contract-age",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-age-conditions"],
+      "specSections": ["4.6", "13"],
+      "description": "An age from one year to twelve months, which are the same age.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-empty-contract-age.json",
+        "contract": "resolution/contract-refused-empty-contract-age.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-092"
+      }
+    },
+    {
       "id": "resolution/missing-observation",
       "kind": "resolution",
       "category": "temporal-resolution",
@@ -2478,8 +4316,9 @@
       "id": "resolution/boundary-in-dst-gap",
       "kind": "resolution",
       "category": "temporal-resolution",
-      "features": ["dst-transitions", "schedule-gaps"],
+      "features": ["dst-boundary-rule", "dst-transitions"],
       "specSections": ["8.7"],
+      "description": "Two windows that meet at 02:30, which 2026-03-29 skips in Europe/Paris: they meet at the clock change, from 02:00 to 03:00.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
         "observations": [],
@@ -2644,6 +4483,112 @@
       "input": {
         "tariffPlan": "semantic/tariff-plan-9-kva.json",
         "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-016"
+      }
+    },
+    {
+      "id": "resolution/refused-overlapping-instants",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "effective-instants", "open-effective-start"],
+      "specSections": ["7.1", "8.1", "13"],
+      "description": "Two versions share one hour of a day, and the first has no start: a resolver does not choose one.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-version-overlap-with-open-start.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-006"
+      }
+    },
+    {
+      "id": "resolution/power-changes-at-the-end-of-the-period",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "plan-versions",
+        "subscribed-power",
+        "effective-instants",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["7.4", "8.1"],
+      "description": "The tariff day ends at 06:00, when a version for another power starts: it is not effective in the period, and the contract is accepted.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-power-changes-at-the-end-of-the-period.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-power-changes-at-the-end-of-the-period.json"
+      }
+    },
+    {
+      "id": "resolution/power-changes-at-a-skipped-day-start",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.7"],
+      "description": "The same documents and period: the resolver reads the end of the tariff day as the validator does.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-power-from-skipped-day-start.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-03-29"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-power-changes-at-a-skipped-day-start.json"
+      }
+    },
+    {
+      "id": "resolution/power-revised-at-an-instant",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-revisions", "subscribed-power", "effective-instants"],
+      "specSections": ["5.1", "7.4", "8.1"],
+      "description": "The power of the contract and that of the plan change at the same instant of the day.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-power-change-at-an-instant.json",
+        "contract": "semantic/contract-power-revised-at-an-instant.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-power-revised-at-an-instant.json"
+      }
+    },
+    {
+      "id": "resolution/refused-power-revised-an-hour-late",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-revisions", "subscribed-power", "effective-instants"],
+      "specSections": ["5.1", "7.4", "13"],
+      "description": "For one hour, the contract has a power that the plan does not price.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-power-change-at-an-instant.json",
+        "contract": "semantic/contract-power-revised-an-hour-late.json",
         "observations": [],
         "period": {
           "fromTariffDay": "2026-08-01",
@@ -3047,9 +4992,9 @@
       "id": "resolution/repeated-local-boundary",
       "kind": "resolution",
       "category": "temporal-resolution",
-      "features": ["dst-transitions", "schedule-gaps"],
+      "features": ["dst-boundary-rule", "dst-transitions"],
       "specSections": ["8.7"],
-      "description": "A window boundary at 02:30 on 2026-10-25 occurs twice in Europe/Paris: the local date is an AMBIGUOUS_LOCAL_TIME gap from its first span boundary onward.",
+      "description": "Two windows that meet at 02:30, which 2026-10-25 shows twice in Europe/Paris: each holds its half of both passages.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
         "observations": [],
@@ -3060,6 +5005,101 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-repeated-local-boundary.json"
+      }
+    },
+    {
+      "id": "resolution/window-from-skipped-hour",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions"],
+      "specSections": ["8.7"],
+      "description": "A night price from 02:00 to 06:00 on the date that skips 02:00: it starts at 03:00 and lasts three hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-window-from-skipped-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-30"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-window-from-skipped-hour.json"
+      }
+    },
+    {
+      "id": "resolution/window-over-repeated-hour",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions"],
+      "specSections": ["8.7"],
+      "description": "A night price from 02:00 to 06:00 on the date that repeats 02:00 to 03:00: it holds both hours and lasts five.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-window-over-repeated-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-window-over-repeated-hour.json"
+      }
+    },
+    {
+      "id": "resolution/window-to-repeated-time-new-york",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions"],
+      "specSections": ["7.5", "8.7"],
+      "description": "A window to 01:30 in America/New_York on the date that repeats 01:00 to 02:00: it comes back at the second 01:00.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-window-to-repeated-time-new-york.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-11-01",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-window-to-repeated-time-new-york.json"
+      }
+    },
+    {
+      "id": "resolution/skipped-midnight",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions", "day-of-week-conditions"],
+      "specSections": ["4.6", "8.7"],
+      "description": "America/Santiago skips 00:00 of Sunday 2026-09-06: the Saturday ends and the Sunday starts at the clock change.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-skipped-midnight.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-09-04",
+          "toTariffDay": "2026-09-08"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-skipped-midnight.json"
+      }
+    },
+    {
+      "id": "resolution/tariff-day-start-repeated",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions", "tariff-day-start"],
+      "specSections": ["8.3", "8.7"],
+      "description": "Tariff days that start at 02:30, a time that 2026-10-25 shows twice: the new day starts at the first one and does not stop at the second 02:00.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-tariff-day-start-repeated.json",
+        "observations": ["resolution/calendar-observation-snapshot-day-start-repeated.json"],
+        "period": {
+          "fromTariffDay": "2026-10-24",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-tariff-day-start-repeated.json"
       }
     },
     {
@@ -6353,9 +8393,18 @@
         "price-scope",
         "feed-in-energy",
         "version-change",
+        "dst-transitions",
+        "dst-boundary-rule"
+      ],
+      "specSections": ["4.7", "4.9", "7.5", "7.6"],
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "feed-in-energy",
+        "version-change",
         "dst-transitions"
       ],
-      "description": "The same plans for the energy injected: the supplier pays and the network charges. The levy plan prices consumption only, so the scope of the schedule leaves LEVIES out. 2026-03-29 is a gap here only, since 02:30 bounds a feed-in price.",
+      "description": "The same plans for the energy injected: the supplier pays and the network charges. The levy plan prices consumption only, so the scope of the schedule leaves LEVIES out. 02:30, which 2026-03-29 skips, bounds a feed-in price.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-combined-supply.json",
         "contract": "resolution/contract-combined.json",

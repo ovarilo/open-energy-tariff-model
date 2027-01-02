@@ -6,6 +6,7 @@ import {
   ENERGIEID_UPSTREAM_REVISION,
   energieIdReportSource,
   importEnergieIdContract,
+  type EnergieIdContractImport,
   importEnergieIdTariff,
   type EnergieIdTariffImportOptions,
 } from '../../src/importers/energieid/index.ts';
@@ -521,18 +522,31 @@ describe('importEnergieIdTariff: refusals', () => {
   });
 
   // tests/test_tariff.py::test_get_values_uses_correct_segment_for_time_range
-  // switches version at 00:30, which a local-date effective range cannot carry.
-  test('refuses a version that does not start at local midnight', () => {
-    expect(
-      refusal([
+  test('a version that starts within a day keeps its instant', () => {
+    const importTariff = (input: unknown) => importEnergieIdTariff(input, options());
+    const plan = planOf(
+      importTariff([
         { start: '2025-01-01T00:00:00', consumption: { energy: { constant_cost: 1.0 } } },
         { start: '2025-01-01T00:30:00', consumption: { energy: { constant_cost: 2.0 } } },
       ]),
-    ).toEqual([['VERSION_START_NOT_LOCAL_MIDNIGHT', '/1/start']]);
+    );
+    expect(plan.versions.map((v) => v.effective)).toEqual([
+      { from: '2025-01-01', to: '2025-01-01T00:30:00+01:00' },
+      { from: '2025-01-01T00:30:00+01:00' },
+    ]);
     // Midnight at +01:00 is 01:00 in Brussels summer time.
+    const summer = planOf(
+      importTariff(
+        tariff([{ start: '2026-07-01T00:00:00+01:00', consumption: { constant_cost: 1 } }]),
+      ),
+    );
+    expect(summer.versions[0]!.effective).toEqual({ from: '2026-07-01T01:00:00+02:00' });
+  });
+
+  test('refuses a version that starts within a minute', () => {
     expect(
-      refusal(tariff([{ start: '2026-07-01T00:00:00+01:00', consumption: { constant_cost: 1 } }])),
-    ).toEqual([['VERSION_START_NOT_LOCAL_MIDNIGHT', '/0/start']]);
+      refusal(tariff([{ start: '2026-07-01T00:00:30', consumption: { constant_cost: 1 } }])),
+    ).toEqual([['BOUND_NOT_ON_A_MINUTE', '/0/start']]);
   });
 
   // common.schema.json#/$defs/nonEmptyString (minLength 1) types the plan id,
@@ -664,7 +678,56 @@ describe('importEnergieIdContract', () => {
       { id: 'c', name: 'c', sourceId: 'contract.json' },
     );
     expect(result.status).toBe('LOSSLESS');
-    expect(planOf(result).timeZone).toBe('Europe/Brussels');
+    expect(result.data?.plan.timeZone).toBe('Europe/Brussels');
+  });
+
+  const dated = (extra: object) =>
+    importEnergieIdContract(
+      { supplier: fixedExample, timezone: 'Europe/Brussels', ...extra },
+      { id: 'c', name: 'c', sourceId: 'contract.json' },
+    );
+
+  test('the contract names the plan, and has no dates when upstream leaves the default start', () => {
+    const expected = { specVersion: '0.1', tariffPlanId: 'c', parameters: {} };
+    expect(dated({}).data?.contract).toEqual(expected);
+    expect(dated({ start: '1970-01-01T00:00:00Z', end: null }).data?.contract).toEqual(expected);
+  });
+
+  test.each([
+    ['dates', '2026-03-01T00:00:00', '2027-03-01T00:00:00+01:00', '2026-03-01', '2027-03-01'],
+    ['a start alone', '2026-03-01T00:00:00', null, '2026-03-01', undefined],
+    ['an end alone', undefined, '2027-03-01T00:00:00', undefined, '2027-03-01'],
+    ['an instant', '2026-03-01T00:00:00Z', null, '2026-03-01T01:00:00+01:00', undefined],
+    // pandas: ambiguous=False, nonexistent='shift_forward'.
+    ['a repeated time', '2026-10-25T02:30:00', null, '2026-10-25T02:30:00+01:00', undefined],
+    ['a skipped time', '2026-03-29T02:30:00', null, '2026-03-29T03:00:00+02:00', undefined],
+  ])('start and end become the effective range: %s', (_, start, end, from, to) => {
+    const result = dated({ start, end });
+    expect(result.status).toBe('LOSSLESS');
+    expect(result.data?.contract.effective).toEqual({
+      ...(from === undefined ? {} : { from }),
+      ...(to === undefined ? {} : { to }),
+    });
+    expect(result.data?.contract.commencement).toBeUndefined();
+    expect(validatePivotSemantics(result.data!, consumer)).toEqual([]);
+  });
+
+  test.each([
+    [
+      'ends before it starts',
+      { start: '2026-03-01T00:00:00', end: '2026-02-01T00:00:00' },
+      'CONTRACT_NEVER_APPLIES',
+      '/end',
+    ],
+    ['starts within a minute', { start: '2026-03-01T00:00:30' }, 'BOUND_NOT_ON_A_MINUTE', '/start'],
+    [
+      'has a start that is not a date-time',
+      { start: 'March' },
+      'MALFORMED_CONTRACT_DATE',
+      '/start',
+    ],
+  ])('refuses a contract that %s', (_, extra, code, path) => {
+    expect(dated(extra).classifiedWarnings?.map((f) => [f.code, f.path])).toEqual([[code, path]]);
   });
 
   // ADR 0004: upstream's UTC default is not a stated zone (RFC §3.4).
@@ -685,7 +748,7 @@ describe('importEnergieIdContract', () => {
       { id: 'c', name: 'c', sourceId: 'contract.json', timeZone: 'Europe/Brussels' },
     );
     expect(codes(result)).toContain('TIME_ZONE_FROM_CALLER');
-    expect(planOf(result).timeZone).toBe('Europe/Brussels');
+    expect(result.data?.plan.timeZone).toBe('Europe/Brussels');
   });
 
   test('a contract timezone needs no caller zone and reports no assumption about it', () => {
@@ -694,7 +757,7 @@ describe('importEnergieIdContract', () => {
       { id: 'c', name: 'c', sourceId: 'contract.json' },
     );
     expect(codes(result).filter((c) => c.startsWith('TIME_ZONE'))).toEqual([]);
-    expect(planOf(result).timeZone).toBe('Europe/Brussels');
+    expect(result.data?.plan.timeZone).toBe('Europe/Brussels');
   });
 
   test('refuses a caller zone that contradicts the contract timezone', () => {
@@ -944,7 +1007,7 @@ function deepMeterType(depth: number): unknown {
 }
 
 describe('hostile input never throws', () => {
-  const settled = (run: () => ConversionResult<TariffPlan>) => {
+  const settled = (run: () => ConversionResult<TariffPlan | EnergieIdContractImport>) => {
     const result = run();
     if (result.status === 'UNSUPPORTED') {
       expect(result.data).toBeUndefined();
@@ -953,7 +1016,8 @@ describe('hostile input never throws', () => {
         toConversionReport(result, energieIdReportSource({ sourceId: 'test.json' })),
       );
     } else {
-      planOf(result);
+      const data = result.data!;
+      planOf({ ...result, data: 'plan' in data ? data.plan : data });
     }
   };
 

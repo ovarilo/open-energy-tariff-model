@@ -121,14 +121,9 @@
           "evidence": ["classic-sheet", "smart-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -139,6 +134,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -227,18 +226,16 @@
           "material": true,
           "evidence": ["classic-sheet", "smart-sheet"],
           "evidenceGaps": [],
-          "feature": "contract-segments",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "contract-age-conditions",
+          "mapping": "Elements before and after the term, with contractAge conditions counted from the commencement that the contract states, for the energy and the subscription",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract.",
-              "issues": [21]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "conditional-credits",
@@ -278,14 +275,9 @@
           "evidence": ["classic-sheet", "smart-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version of that plan, and the price before tax keeps its own term",
           "outcome": "PARTIAL",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
-              "issues": [21]
-            },
             {
               "layer": "SPECIFICATION",
               "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
@@ -302,7 +294,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The price increases automatically after a term counted from the start of the contract, and tax changes are passed on. OETM carries neither. It carries the conditional credits."
+      "rationale": "The price increases by a stated amount after a term counted from the start of the contract, which OETM carries with the conditional credits. The levy set as a percentage of another charge is not carried."
     },
     {
       "id": "indexed-with-discount",
@@ -316,19 +308,17 @@
           "evidence": ["online-sheet"],
           "evidenceGaps": [],
           "feature": "dynamic-price-indexes",
-          "mapping": "priceFormula: the regulated price as an index, factor 0.89 for 11 % less. The change of level after the guaranteed year is not carried, since its date depends on the contract",
-          "outcome": "PARTIAL",
-          "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "No change of price counted from the start of the contract.",
-              "issues": [21]
-            }
-          ],
+          "mapping": "priceFormula: the regulated price as an index, factor 0.89 for 11 % less, in an element with a contractAge to P1Y; the price after the guaranteed year is another element",
+          "outcome": "LOSSLESS",
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/indexed-regulated-tariff"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
             }
           ]
         },
@@ -389,14 +379,9 @@
           "evidence": ["online-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -407,6 +392,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -495,18 +484,16 @@
           "material": true,
           "evidence": ["online-sheet"],
           "evidenceGaps": [],
-          "feature": "contract-segments",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "contract-age-conditions",
+          "mapping": "Elements before and after the term, with contractAge conditions counted from the commencement that the contract states, for the energy and the subscription",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract.",
-              "issues": [21]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "tax-pass-through",
@@ -515,14 +502,9 @@
           "evidence": ["online-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version of that plan, and the price before tax keeps its own term",
           "outcome": "PARTIAL",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
-              "issues": [21]
-            },
             {
               "layer": "SPECIFICATION",
               "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
@@ -539,7 +521,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The price is a percentage of another tariff, for a period counted from the start of the contract."
+      "rationale": "The percentage off the regulated tariff and its end after one year of contract resolve. The levy set as a percentage of another charge is not carried."
     }
   ]
 }

@@ -130,14 +130,9 @@
           "evidence": ["scraper-code", "network-hours"],
           "evidenceGaps": ["no scraper fills the field"],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the catalogue has a field that no scraper fills",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The scrapers never fill the field for the off-peak hours.",
@@ -148,6 +143,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -230,16 +229,26 @@
           "material": true,
           "evidence": ["offer-guide"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
@@ -310,20 +319,24 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["no field for the day"],
-          "feature": "day-of-week-conditions",
-          "mapping": "The catalogue has one reduced price and no field for the day; one OETM plan per choice",
-          "outcome": "PARTIAL",
+          "feature": "contract-options",
+          "mapping": "An option of the plan, one element per value; the catalogue has one reduced price and no field for the day",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No choice in the contract document.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The catalogue does not say that a weekday is chosen.",
+              "issues": []
             }
           ],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
-              "case": "resolution/days-of-week-weekday-weekend"
+              "case": "resolution/contract-option-weekday"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-option-changes"
             }
           ]
         },
@@ -415,16 +428,26 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
@@ -550,16 +573,26 @@
           "material": true,
           "evidence": ["edf-rules"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],
@@ -601,14 +634,9 @@
           "evidence": ["scraper-code", "network-hours"],
           "evidenceGaps": ["no scraper fills the field"],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the catalogue has a field that no scraper fills",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the catalogue has a field that no scraper fills",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The scrapers never fill the field for the off-peak hours.",
@@ -619,6 +647,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -733,16 +765,26 @@
           "material": true,
           "evidence": ["totalenergies-rules"],
           "evidenceGaps": ["the scrapers do not read them"],
-          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them",
-          "outcome": "UNSUPPORTED",
+          "mapping": "Not in the catalogue fields: the documents state them, the scrapers do not read them. A plan holds a term and an index (contractAge, priceFormula), a credit (conditionalCredits) and a surcharge (one plan per case, with applicability)",
+          "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No term counted from the start of the contract.",
-              "issues": [21]
+              "layer": "IMPORTER",
+              "detail": "The scrapers do not read them.",
+              "issues": []
             }
           ],
-          "cases": []
+          "cases": [
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-price-step"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-indexed-discount"
+            }
+          ],
+          "feature": "contract-age-conditions"
         }
       ],
       "importCases": [],

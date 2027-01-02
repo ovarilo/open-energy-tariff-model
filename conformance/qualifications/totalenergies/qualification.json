@@ -137,14 +137,9 @@
           "evidence": ["fixed-grid", "verte-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -155,6 +150,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -243,18 +242,16 @@
           "material": true,
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
-          "feature": "contract-segments",
-          "featureStatus": "NOT_SPECIFIED",
-          "mapping": "Versions have calendar dates, the same for every customer; a period counted from the start of a contract is not carried",
-          "outcome": "UNSUPPORTED",
-          "limitations": [
+          "feature": "contract-age-conditions",
+          "mapping": "contractAge conditions on the elements of the plan, counted from the commencement that the contract states. After the term, no price applies until the plan has one",
+          "outcome": "LOSSLESS",
+          "limitations": [],
+          "cases": [
             {
-              "layer": "SPECIFICATION",
-              "detail": "No date relative to the contract.",
-              "issues": [21]
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-age-guaranteed-term"
             }
-          ],
-          "cases": []
+          ]
         },
         {
           "id": "tax-pass-through",
@@ -263,14 +260,9 @@
           "evidence": ["fixed-grid"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version of that plan, and the price before tax keeps its own term",
           "outcome": "PARTIAL",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
-              "issues": [21]
-            },
             {
               "layer": "SPECIFICATION",
               "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
@@ -287,7 +279,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "The published prices resolve. The fixed term runs from each contract and taxes can change during it."
+      "rationale": "The published prices and the term that runs from each contract resolve. The levy set as a percentage of another charge is not carried, and no right to republish the grid was found."
     },
     {
       "id": "indexed",
@@ -374,14 +366,9 @@
           "evidence": ["verte-sheet", "eco-sheet", "network-hours"],
           "evidenceGaps": [],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -392,6 +379,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -481,14 +472,9 @@
           "evidence": ["verte-sheet", "eco-sheet"],
           "evidenceGaps": [],
           "feature": "tax-rates",
-          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version and the price before tax stays",
+          "mapping": "vatRatePercent on each price, and levies in a plan of their own (priceScope, complementaryPlanIds): a tax change is a new version of that plan, and the price before tax keeps its own term",
           "outcome": "PARTIAL",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "A plan states no rule for a future change: each new rate or amount is a new version.",
-              "issues": [21]
-            },
             {
               "layer": "SPECIFICATION",
               "detail": "A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried.",
@@ -544,14 +530,9 @@
           "evidence": ["charge-grid", "network-hours"],
           "evidenceGaps": ["who sets the off-peak hours other than 02:00 to 06:00 is not stated"],
           "feature": "contract-time-bands",
-          "mapping": "Off-peak windows of the contract document; the offer documents do not list them",
-          "outcome": "PARTIAL",
+          "mapping": "Off-peak windows of the contract document, with their seasons; the offer documents do not list them",
+          "outcome": "LOSSLESS",
           "limitations": [
-            {
-              "layer": "SPECIFICATION",
-              "detail": "The contract has one list of off-peak windows, not one per season.",
-              "issues": [20]
-            },
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
@@ -562,6 +543,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/peak-off-peak"
+            },
+            {
+              "manifest": "spec/conformance/0.1/manifest.json",
+              "case": "resolution/contract-seasonal-off-peak"
             }
           ]
         },
@@ -670,7 +655,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "OETM carries every mechanism read, except off-peak hours that change with the season. The price table was not verified. The grid does not say who sets the other off-peak hours, and no right to republish it was found."
+      "rationale": "OETM carries every mechanism read. The price table was not verified. The grid does not say who sets the other off-peak hours, and no right to republish it was found."
     }
   ]
 }

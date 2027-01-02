@@ -1,0 +1,84 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "v1",
+      "effective": {
+        "from": "2020-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "discounted",
+              "conditions": {
+                "contractAge": {
+                  "to": "P1Y"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "regulated-off-peak",
+                        "factor": "0.89"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            },
+            {
+              "id": "afterwards",
+              "conditions": {
+                "contractAge": {
+                  "from": "P1Y"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "regulated-off-peak",
+                        "factor": "1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "12.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

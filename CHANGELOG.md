@@ -4,6 +4,38 @@
 
 ### Changed
 
+- **Breaking:** the importers keep the effective bounds of their source. An OCPI tariff or an
+  open-energy-tariffs entry without a start gives a version without one, instead of `1970-01-01` or
+  `0001-01-01`; an OCPI tariff or an EnergieID version that changes within a day keeps the instant. The
+  findings `OPEN_START_DATE`, `NO_WHOLE_LOCAL_DAY` and `VERSION_START_NOT_LOCAL_MIDNIGHT` no longer
+  exist, and the id of a version without a start ends in `@open`
+  ([#94](https://github.com/ovarilo/open-energy-tariff-model/issues/94),
+  [#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- **Breaking:** `importEnergieIdContract` returns `{ plan, contract }` instead of the plan, and reads the
+  `start` and `end` of the contract. A segment of `importTariffCoreContract` has its dates in
+  `contract.effective` instead of `from` and `to`, and is no longer reported as a loss
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- **Breaking:** price the dates on which a window or a tariff day starts or stops at a local time that
+  a clock change skips or repeats, instead of an `AMBIGUOUS_LOCAL_TIME` gap. A window holds the instants
+  at which the local clock shows a time inside it (RFC §8.7). The gap reason no longer exists: resolve
+  again a schedule that has one ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)).
+- **Breaking:** two off-peak windows of a contract that overlap are refused (ETP-SEM-093). Write the
+  hours they cover once ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- **Breaking:** `contractOption` joins the conditions of an element, a subscription and a capacity
+  included ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- **Breaking:** `namedTimeBand` joins the conditions of an element, and a window of a contract may hold
+  in some seasons only: a consumer that reads `offPeakWindows` without `yearlyPeriods` would apply
+  summer hours in winter ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- **Breaking:** `contractAge` joins the conditions of an element, `NO_EFFECTIVE_CONTRACT` the gap
+  reasons, and a subscription or a capacity may have a condition: a consumer that lists the members of
+  either type, or reads a subscription without its conditions, must handle them
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- **Breaking:** `effective.from` of a plan version may be absent, which means that its prices have no
+  start, and `effective.from` and `effective.to` may be instants instead of dates (RFC §3.3, §8.1).
+  The type of `effective` is now `EffectiveRange`. A consumer that compares the bounds as dates must
+  convert them first. Existing documents stay valid and resolve to the same prices
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21),
+  [#94](https://github.com/ovarilo/open-energy-tariff-model/issues/94)).
 - **Breaking:** the experimental `PriceIndexObservation` type has a `status` and no longer names its
   index or its retrieval, which the snapshot states once. `PriceIndexProvider`, which returns a
   snapshot, replaces `PriceIndexObservationProvider`
@@ -75,13 +107,32 @@
 
 ### Added
 
+- Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
+  declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
+  `options`, which a revision changes (RFC §4.6, §5.3)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- State off-peak hours that change with the season: a window of a contract may have `yearlyPeriods`. A
+  date that no window holds on is a gap, never a day of peak hours (RFC §5.2)
+  ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- Name other time bands whose hours are set per delivery point: a plan declares them in
+  `contractTimeBands`, `namedTimeBand` reads one, and the contract states its windows in `timeBands`
+  (RFC §4.6) ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- Date a contract: its `commencement`, the range over which it is `effective`, and `revisions` that
+  each give the complete parameters from a date or an instant on, such as new off-peak hours. Outside
+  its range nothing is priced, with the new gap reason `NO_EFFECTIVE_CONTRACT` (RFC §5.1)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- Price an element by the age of the contract with `contractAge`: a price fixed for two years, a
+  stated increase or the end of a discount after the first one, for the energy, the subscription and
+  the capacity (RFC §4.6) ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
+  or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - Read `missing_prices` in the rows of MyElectricalData, which names the prices of an offer that the
   catalogue leaves out: the plan is `PARTIAL`, with `MISSING_PRICES_STATED`.
 - Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
   tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
   change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
   [#189](https://github.com/ovarilo/open-energy-tariff-model/issues/189)).
-
 - Validate documents for the days they are used: `validatePivotSemantics` takes a `usagePeriod` and then
   checks the subscribed power against the versions effective during it only, with the rule of
   `resolvePlan`, and ignores the conflicting or undeclared observations of other days. Without a period

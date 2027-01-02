@@ -106,18 +106,50 @@
       "issues": []
     },
     {
-      "id": "contract-segments",
-      "title": "Contract segments over time",
+      "id": "contract-age-conditions",
+      "title": "Prices by age of the contract",
       "category": "temporal-resolution",
-      "specSections": ["5", "E"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [21]
+      "specSections": ["4.6"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-dates",
+      "title": "Commencement and range of a contract",
+      "category": "temporal-resolution",
+      "specSections": ["5.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-options",
+      "title": "Options chosen by the customer",
+      "category": "temporal-resolution",
+      "specSections": ["4.1", "4.6", "5.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-revisions",
+      "title": "Parameters of a contract that change over time",
+      "category": "temporal-resolution",
+      "specSections": ["5.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "contract-seasonal-windows",
+      "title": "Hours of the delivery point that change with the season",
+      "category": "temporal-resolution",
+      "specSections": ["5.2"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "contract-time-bands",
       "title": "Time bands set by the contract",
       "category": "temporal-resolution",
-      "specSections": ["5", "7.4"],
+      "specSections": ["5", "5.2", "7.4"],
       "specStatus": "SPECIFIED",
       "issues": []
     },
@@ -188,11 +220,11 @@
     },
     {
       "id": "dst-boundary-rule",
-      "title": "Deterministic rule for nonexistent and repeated local boundaries",
+      "title": "Local times that a clock change skips or repeats",
       "category": "temporal-resolution",
-      "specSections": ["8.7", "E"],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [71]
+      "specSections": ["4.6", "8.7"],
+      "specStatus": "SPECIFIED",
+      "issues": []
     },
     {
       "id": "dst-transitions",
@@ -215,6 +247,14 @@
       "title": "Effective dates of plan versions",
       "category": "temporal-resolution",
       "specSections": ["4.3", "8.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "effective-instants",
+      "title": "Effective bounds stated as instants",
+      "category": "temporal-resolution",
+      "specSections": ["3.3", "8.1"],
       "specStatus": "SPECIFIED",
       "issues": []
     },
@@ -276,6 +316,14 @@
       "issues": []
     },
     {
+      "id": "index-on-anniversary",
+      "title": "Index value taken on an anniversary of the contract",
+      "category": "monetary-semantics",
+      "specSections": ["4.7", "E"],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [21]
+    },
+    {
       "id": "local-dates-and-times",
       "title": "Local dates and times",
       "category": "structural-validation",
@@ -296,6 +344,14 @@
       "title": "Missing calendar observations",
       "category": "temporal-resolution",
       "specSections": ["8.5"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "named-time-bands",
+      "title": "Named time bands whose hours the contract states",
+      "category": "temporal-resolution",
+      "specSections": ["4.1", "4.6", "5.2"],
       "specStatus": "SPECIFIED",
       "issues": []
     },
@@ -328,6 +384,14 @@
       "title": "Use of observations in resolution",
       "category": "temporal-resolution",
       "specSections": ["6.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "open-effective-start",
+      "title": "Versions whose prices have no start",
+      "category": "temporal-resolution",
+      "specSections": ["4.3", "8.1"],
       "specStatus": "SPECIFIED",
       "issues": []
     },

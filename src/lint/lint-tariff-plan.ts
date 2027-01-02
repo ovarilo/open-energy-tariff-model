@@ -4,6 +4,7 @@ import {
   DAYS_OF_WEEK,
   ENERGY_DIMENSIONS,
   type ComponentGroup,
+  type ContractAge,
   type EnergyDimension,
   type PriceDimension,
   type TariffElement,
@@ -11,7 +12,15 @@ import {
   type TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import { energyPrices } from '../domain/consumption-tiers.ts';
-import { heldSpans, holdsElement, type HeldSpan, type LintMoment } from './condition-space.ts';
+import { type EpochRange, isEmpty, versionRanges } from '../domain/effective-range.ts';
+import { isKnownTimeZone } from '../domain/tariff-day-range.ts';
+import {
+  heldSpans,
+  holdsElement,
+  type HeldSpan,
+  type LintDates,
+  type LintMoment,
+} from './condition-space.ts';
 
 export type { LintCalendarValue, LintMoment } from './condition-space.ts';
 
@@ -89,15 +98,16 @@ export function lintTariffPlan(plan: TariffPlan): LintFinding[] {
 }
 
 /** VERSION_GAP: dates between two versions that none covers, reported at the later one. */
-function versionGaps({ versions }: TariffPlan): LintFinding[] {
-  const ordered = versions
-    .map((version, v) => ({ version, v }))
-    .sort((a, b) => Temporal.PlainDate.compare(a.version.effective.from, b.version.effective.from));
-  return ordered.slice(1).flatMap(({ version, v }, i) => {
-    const previous = ordered[i]!.version;
+function versionGaps(plan: TariffPlan): LintFinding[] {
+  const ranges = versionRanges(plan);
+  const ordered = plan.versions
+    .map((version, v) => ({ version, v, range: ranges[v]! }))
+    .sort((a, b) => (a.range.start < b.range.start ? -1 : a.range.start > b.range.start ? 1 : 0));
+  return ordered.slice(1).flatMap(({ version, v, range }, i) => {
+    const { version: previous, range: before } = ordered[i]!;
     const { to } = previous.effective;
     const { from } = version.effective;
-    if (to === undefined || Temporal.PlainDate.compare(to, from) >= 0) return [];
+    if (before.end >= range.start) return [];
     return [
       warning(
         'VERSION_GAP',
@@ -108,35 +118,84 @@ function versionGaps({ versions }: TariffPlan): LintFinding[] {
   });
 }
 
-/** UNUSED_DECLARATION: a calendar, one of its values or a holiday calendar no condition reads. */
+/**
+ * The local dates a range of instants reaches, for the lint to look at. One
+ * without a start is read over its last 28 years, in which every day of the year
+ * falls on every weekday; one without bounds, from 2000.
+ */
+function datesOf({ start, end }: EpochRange, timeZone: string): LintDates {
+  const zone = isKnownTimeZone(timeZone) ? timeZone : 'UTC';
+  const local = (instant: number) =>
+    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(zone);
+  // The last instant is the one before the end.
+  const last = end === Infinity ? undefined : local(end - 1).toPlainDate();
+  const first =
+    start === -Infinity
+      ? (last?.subtract({ years: 28 }) ?? Temporal.PlainDate.from('2000-01-01'))
+      : local(start).toPlainDate();
+  return { first, ...(last === undefined ? {} : { last }) };
+}
+
+/** UNUSED_DECLARATION: a calendar, an option, one of their values, a time band or a holiday calendar no condition reads. */
 function unusedDeclarations(plan: TariffPlan): LintFinding[] {
   const conditions = plan.versions.flatMap(({ componentGroups }) =>
     componentGroups.flatMap(({ elements }) => elements.map((element) => element.conditions ?? {})),
   );
   const read = conditions.flatMap(({ calendarValue }) => calendarValue ?? []);
-  const calendars = plan.calendarReferences.flatMap(({ calendarId, values }, c) => {
-    const used = new Set(read.filter((r) => r.calendarId === calendarId).map((r) => r.value));
-    const at = ['calendarReferences', c];
-    if (used.size === 0) {
-      return [warning('UNUSED_DECLARATION', at, `no element reads calendar ${quoted(calendarId)}`)];
-    }
-    return values.flatMap((value, i) =>
-      used.has(value)
-        ? []
-        : [
-            warning(
-              'UNUSED_DECLARATION',
-              [...at, 'values', i],
-              `no element reads value ${quoted(value)} of calendar ${quoted(calendarId)}`,
-            ),
-          ],
-    );
-  });
+  const chosen = conditions.flatMap(({ contractOption }) => contractOption ?? []);
+  const unread = (
+    at: readonly (string | number)[],
+    name: string,
+    values: readonly string[],
+    used: ReadonlySet<string>,
+  ) =>
+    used.size === 0
+      ? [warning('UNUSED_DECLARATION', at, `no element reads ${name}`)]
+      : values.flatMap((value, i) =>
+          used.has(value)
+            ? []
+            : [
+                warning(
+                  'UNUSED_DECLARATION',
+                  [...at, 'values', i],
+                  `no element reads value ${quoted(value)} of ${name}`,
+                ),
+              ],
+        );
+  const calendars = plan.calendarReferences.flatMap(({ calendarId, values }, c) =>
+    unread(
+      ['calendarReferences', c],
+      `calendar ${quoted(calendarId)}`,
+      values,
+      new Set(read.filter((r) => r.calendarId === calendarId).map((r) => r.value)),
+    ),
+  );
+  const options = (plan.contractOptions ?? []).flatMap(({ id, values }, o) =>
+    unread(
+      ['contractOptions', o],
+      `option ${quoted(id)}`,
+      values,
+      new Set(chosen.filter((c) => c.optionId === id).map((c) => c.value)),
+    ),
+  );
+  const bands = (plan.contractTimeBands ?? []).flatMap(({ id }, i) =>
+    conditions.some((c) => c.namedTimeBand === id)
+      ? []
+      : [
+          warning(
+            'UNUSED_DECLARATION',
+            ['contractTimeBands', i],
+            `no element reads time band ${quoted(id)}`,
+          ),
+        ],
+  );
   const holidays = plan.publicHolidayCalendarId;
   return holidays === undefined || conditions.some((c) => c.publicHoliday !== undefined)
-    ? calendars
+    ? [...calendars, ...options, ...bands]
     : [
         ...calendars,
+        ...options,
+        ...bands,
         warning(
           'UNUSED_DECLARATION',
           ['publicHolidayCalendarId'],
@@ -150,8 +209,9 @@ const prices = (element: TariffElement, dimension: PriceDimension): boolean =>
 
 function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): LintFinding[] {
   // No date, no price: ETP-SEM-005 reports the empty range.
-  const { from, to } = version.effective;
-  if (to !== undefined && Temporal.PlainDate.compare(from, to) >= 0) return [];
+  const range = versionRanges({ ...plan, versions: [version] })[0]!;
+  if (isEmpty(range)) return [];
+  const dates = datesOf(range, plan.timeZone);
 
   // Each energy dimension on its own, as the resolver selects it (§7.2).
   const scopes = ENERGY_DIMENSIONS.map((dimension) => ({
@@ -167,8 +227,8 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
         elements,
         spans: heldSpans(
           elements.map(({ element }) => element),
-          version,
-          plan.calendarReferences,
+          dates,
+          plan,
         ),
       };
     }),
@@ -185,15 +245,19 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
         return found;
       const spans = heldSpans(
         groups.flatMap(({ elements }) => elements.map(({ element }) => element)),
-        version,
-        plan.calendarReferences,
+        dates,
+        plan,
       );
       const subject = `no group of version ${quoted(version.id)}`;
       return [...found, ...unpriced(spans, [...at, 'componentGroups'], subject, dimension)];
     },
   );
   const unreached = version.componentGroups.flatMap((_, g) =>
-    unreachable(scopes.map(({ groups }) => groups[g]!)),
+    unreachable(
+      plan,
+      scopes.map(({ groups }) => groups[g]!),
+      dates,
+    ),
   );
   return [...findings, ...unreached, ...nearZeroPrices(version, at), ...chargedFeedIn(version, at)];
 }
@@ -271,7 +335,11 @@ function unpriced(
  * masks. The resolver selects per dimension (§7.2), so an element with two
  * prices can lose only one of them: that price is reported instead.
  */
-function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
+function unreachable(
+  plan: TariffPlan,
+  scopes: readonly GroupScope[],
+  dates: LintDates,
+): LintFinding[] {
   const { group, at } = scopes[0]!;
   const firstMatch = group.composition === 'FIRST_MATCH';
   const held = new Set<number>();
@@ -289,14 +357,27 @@ function unreachable(scopes: readonly GroupScope[]): LintFinding[] {
       for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied[dimension].add(e);
     }
   }
-  // A subscription or a capacity has no condition (ETP-SEM-013): it always holds. The conditions
-  // of a demand select measurements (§4.7.1) and are not checked here.
-  for (const dimension of ['SUBSCRIPTION', 'CAPACITY', 'DEMAND'] as const) {
+  for (const dimension of ['SUBSCRIPTION', 'CAPACITY'] as const) {
     const standing = group.elements.flatMap((element, e) =>
-      prices(element, dimension) ? [e] : [],
+      prices(element, dimension) ? [{ element, e }] : [],
     );
-    for (const e of standing) held.add(e);
-    for (const e of firstMatch ? standing.slice(0, 1) : standing) applied[dimension].add(e);
+    // Their conditions depend on the contract alone (ETP-SEM-013), so any date shows them all.
+    const spans = heldSpans(
+      standing.map(({ element }) => element),
+      dates,
+      plan,
+    );
+    for (const { held: set } of spans) {
+      const indexes = standing.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
+      for (const e of indexes) held.add(e);
+      for (const e of firstMatch ? indexes.slice(0, 1) : indexes) applied[dimension].add(e);
+    }
+  }
+  // The conditions of a demand select measurements (§4.7.1) and are not checked here.
+  for (const [e, element] of group.elements.entries()) {
+    if (!prices(element, 'DEMAND')) continue;
+    held.add(e);
+    if (!firstMatch || applied.DEMAND.size === 0) applied.DEMAND.add(e);
   }
 
   return group.elements.flatMap((element, e) => {
@@ -387,6 +468,11 @@ const lastsOneMinute = ({ startTime, endTime }: LintMoment) =>
   minutes(endTime) - minutes(startTime) === 1;
 
 /** The hours of the spans, adjacent ones joined, and the other inputs of the first. */
+const describedAge = ({ from, to }: ContractAge): string =>
+  from === undefined
+    ? `less than ${to}`
+    : `${from} or more${to === undefined ? '' : `, less than ${to}`}`;
+
 function described(spans: readonly HeldSpan[]): string {
   const hours: { start: string; end: string }[] = [];
   for (const { moment } of spans) {
@@ -394,7 +480,15 @@ function described(spans: readonly HeldSpan[]): string {
     if (last !== undefined && moment.startTime <= last.end) last.end = moment.endTime;
     else hours.push({ start: moment.startTime, end: moment.endTime });
   }
-  const { date, calendarValues = {}, publicHoliday, contractTimeBand } = spans[0]!.moment;
+  const {
+    date,
+    calendarValues = {},
+    publicHoliday,
+    contractTimeBand,
+    contractOptions = {},
+    namedTimeBands = {},
+    contractAge,
+  } = spans[0]!.moment;
   const inputs = [
     `on ${DAYS_OF_WEEK[Temporal.PlainDate.from(date).dayOfWeek - 1]} ${date}`,
     ...Object.entries(calendarValues).map(([calendar, { tariffDay, value }]) =>
@@ -402,8 +496,13 @@ function described(spans: readonly HeldSpan[]): string {
         ? `with ${calendar} ${value}`
         : `with ${calendar} ${value} for tariff day ${tariffDay}`,
     ),
+    ...Object.entries(contractOptions).map(([id, value]) => `with option ${id} ${value}`),
     ...(publicHoliday === undefined ? [] : [`as ${publicHoliday}`]),
     ...(contractTimeBand === undefined ? [] : [`in contract band ${contractTimeBand}`]),
+    ...Object.entries(namedTimeBands).map(
+      ([id, inside]) => `${inside ? 'inside' : 'outside'} band ${quoted(id)}`,
+    ),
+    ...(contractAge === undefined ? [] : [`with a contract aged ${describedAge(contractAge)}`]),
   ];
   return (
     `at ${hours.map(({ start, end }) => `${start}-${end}`).join(', ')}; ` +

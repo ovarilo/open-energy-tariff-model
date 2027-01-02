@@ -9,7 +9,7 @@ import {
   type TariffConditions,
   type TariffElement,
   type TariffPlan,
-  type TariffPlanVersion,
+  type DatedPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import {
   BO4E_ENVELOPE_FIELDS,
@@ -467,7 +467,7 @@ function sliceVersion(
   fallback: Effective | undefined,
   planId: string,
   findings: Findings,
-): TariffPlanVersion {
+): DatedPlanVersion {
   const slice = recordAt(value, path);
   const effective = isSet(slice.zeitscheibengueltigkeit)
     ? effectiveOf(slice.zeitscheibengueltigkeit, pointer(path, 'zeitscheibengueltigkeit'), findings)
@@ -529,11 +529,11 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * dropped. Each change is an `ASSUMPTION` (the reading of two nested ranges).
  */
 function clipToValidity(
-  versions: readonly TariffPlanVersion[],
+  versions: readonly DatedPlanVersion[],
   validity: Effective,
   planId: string,
   findings: Findings,
-): TariffPlanVersion[] {
+): DatedPlanVersion[] {
   return versions.flatMap((version) => {
     const from = laterOf(version.effective.from, validity.from);
     const ends = [version.effective.to, validity.to].filter((d) => d !== undefined).sort();
@@ -558,7 +558,7 @@ function clipToValidity(
 }
 
 /** `registeranzahl` against the versions: a time-of-use group needs ZWEITARIF or MEHRTARIF. */
-function checkTariffRegisters(value: unknown, versions: readonly TariffPlanVersion[]): void {
+function checkTariffRegisters(value: unknown, versions: readonly DatedPlanVersion[]): void {
   const registers = readRegisteranzahl(value, '/registeranzahl');
   if (registers === undefined) return;
   const timeOfUse = versions.some((v) =>

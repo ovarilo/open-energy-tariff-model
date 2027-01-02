@@ -1,0 +1,65 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "revisions": [
+    {
+      "from": "2026-11-01",
+      "parameters": {
+        "offPeakWindows": [
+          {
+            "start": "23:00",
+            "end": "24:00",
+            "yearlyPeriods": [
+              {
+                "from": "11-01",
+                "to": "04-01"
+              }
+            ]
+          },
+          {
+            "start": "00:00",
+            "end": "07:00",
+            "yearlyPeriods": [
+              {
+                "from": "11-01",
+                "to": "04-01"
+              }
+            ]
+          },
+          {
+            "start": "02:00",
+            "end": "06:00",
+            "yearlyPeriods": [
+              {
+                "from": "04-01",
+                "to": "11-01"
+              }
+            ]
+          },
+          {
+            "start": "12:00",
+            "end": "16:00",
+            "yearlyPeriods": [
+              {
+                "from": "04-01",
+                "to": "11-01"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "parameters": {
+    "offPeakWindows": [
+      {
+        "start": "22:00",
+        "end": "24:00"
+      },
+      {
+        "start": "00:00",
+        "end": "06:00"
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 import type {
   DecimalString,
+  EffectiveRange,
   LocalDate,
   LocalTime,
   PriceBasis,
@@ -110,6 +111,10 @@ export interface TariffPlan {
   readonly calendarReferences: readonly CalendarReference[];
   /** The public holiday calendar its `publicHoliday` conditions read (§4.1). */
   readonly publicHolidayCalendarId?: string;
+  /** Bands whose windows each contract states, read by `namedTimeBand` conditions (§4.6). */
+  readonly contractTimeBands?: readonly NamedTimeBand[];
+  /** Options the customer chooses, read by `contractOption` conditions (§4.6). */
+  readonly contractOptions?: readonly ContractOption[];
   /** Mixes of this offer, one per year (§4.8, ETP-SEM-032). */
   readonly energyMixes?: readonly EnergyMix[];
   /** Where, when and to whom the plan is offered (§4.10). Never read to price. */
@@ -308,14 +313,19 @@ export interface CalendarReference {
   readonly values: readonly string[];
 }
 
-/** An immutable version, effective over half-open local dates `[from, to)` (§4.3). */
+/** An immutable version, effective over `[from, to)` (§4.3, §8.1). Without `from`, its prices have no start. */
 export interface TariffPlanVersion {
   readonly id: string;
-  readonly effective: { readonly from: LocalDate; readonly to?: LocalDate };
+  readonly effective: EffectiveRange;
   readonly parameters?: { readonly subscribedPowerKva?: DecimalString };
   readonly componentGroups: readonly ComponentGroup[];
   /** Amounts a customer may be credited later, at least one (§4.9). Never read to price. */
   readonly conditionalCredits?: readonly ConditionalCredit[];
+}
+
+/** A version over whole local dates with a first one, as a source that dates its prices by day gives it. */
+export interface DatedPlanVersion extends TariffPlanVersion {
+  readonly effective: { readonly from: LocalDate; readonly to?: LocalDate };
 }
 
 /** Events the delay of a credit may be counted from (§4.9). */
@@ -382,6 +392,43 @@ export interface TariffConditions {
   /** Status of the civil local date in the plan's public holiday calendar. */
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+  /** Id of a band of `contractTimeBands`; holds inside its windows. */
+  readonly namedTimeBand?: string;
+  /** What the customer chose for an option of `contractOptions`. */
+  readonly contractOption?: ContractOptionValue;
+  /** How long the contract has run, counted from its commencement. */
+  readonly contractAge?: ContractAge;
+}
+
+/** A band that the offer defines and whose hours are set per delivery point. */
+export interface NamedTimeBand {
+  readonly id: string;
+  /** For people to read. */
+  readonly name?: string;
+}
+
+/** An option of the offer that each customer chooses, such as a weekday with a lower price. */
+export interface ContractOption {
+  readonly id: string;
+  /** For people to read. */
+  readonly name?: string;
+  /** Every value the customer may choose. */
+  readonly values: readonly string[];
+}
+
+/** One value of an option. */
+export interface ContractOptionValue {
+  readonly optionId: string;
+  readonly value: string;
+}
+
+/**
+ * Half-open range of ages of a contract, in whole years (`P2Y`) or months
+ * (`P18M`); from its commencement without `from`, for good without `to` (§4.6).
+ */
+export interface ContractAge {
+  readonly from?: string;
+  readonly to?: string;
 }
 
 export type PriceComponent =

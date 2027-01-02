@@ -20,7 +20,9 @@ earlier survey is [docs/research/tariff-core.md](../research/tariff-core.md).
   `networkTariffs` are `kind: network` versions that `pass_through` versions
   name in `network_tariff_ref`.
 - `importTariffCoreContract(input, options)`: one (plan, contract) pair per
-  contract segment, with the segment's `from`, `to` and `catalogueRef`.
+  contract segment, with the segment's `catalogueRef`; the contract is `effective`
+  over the segment. Nothing upstream is counted from a segment's start, so no
+  `commencement` is stated.
   The result is private data (§5): never publish it.
 - `tariffCoreReportSource(plan)`: the `source` of `toConversionReport`.
 
@@ -131,17 +133,17 @@ import stays `LOSSLESS`).
 
 ## Contracts
 
-| tariff-core                       | OETM 0.1                                                           | Status                                                      |
-| --------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `segments[].plan`                 | `segments[].plan` through the plan mapping                         | as above                                                    |
-| `segments[].from`, `to`           | `segments[].from`, `to` beside the documents (not in the plan)     | PARTIAL (`EFFECTIVE_DATES`, always)                         |
-| date-time bound at local midnight | local date                                                         | LOSSLESS; other times refused `SEGMENT_BOUNDARY_NOT_A_DATE` |
-| `catalogue_ref`                   | `segments[].catalogueRef`                                          | LOSSLESS                                                    |
-| `overrides`                       | not applied (upstream never applies them)                          | PARTIAL (`OTHER`)                                           |
-| overlapping segments              | —                                                                  | refused `OVERLAPPING_SEGMENTS`                              |
-| `meters` in Wh/kWh/MWh            | nothing needed                                                     | LOSSLESS; other units `UNMAPPED_FIELD`                      |
-| `conversions`                     | not carried                                                        | PARTIAL (`UNMAPPED_FIELD`)                                  |
-| —                                 | `contract` `{ tariffPlanId: plan.id, parameters: {} }` per segment | tariff-core has no subscribed power                         |
+| tariff-core             | OETM 0.1                                                                      | Status                                                         |
+| ----------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `segments[].plan`       | `segments[].plan` through the plan mapping                                    | as above                                                       |
+| `segments[].from`, `to` | `segments[].contract.effective`                                               | LOSSLESS                                                       |
+| date-time bound         | local date at the start of a day, else the instant with its offset            | LOSSLESS; with seconds refused `SEGMENT_BOUND_NOT_ON_A_MINUTE` |
+| `catalogue_ref`         | `segments[].catalogueRef`                                                     | LOSSLESS                                                       |
+| `overrides`             | not applied (upstream never applies them)                                     | PARTIAL (`OTHER`)                                              |
+| overlapping segments    | —                                                                             | refused `OVERLAPPING_SEGMENTS`                                 |
+| `meters` in Wh/kWh/MWh  | nothing needed                                                                | LOSSLESS; other units `UNMAPPED_FIELD`                         |
+| `conversions`           | not carried                                                                   | PARTIAL (`UNMAPPED_FIELD`)                                     |
+| —                       | `contract` `{ tariffPlanId: plan.id, effective, parameters: {} }` per segment | tariff-core has no subscribed power                            |
 
 ## Comparison with upstream expectations
 

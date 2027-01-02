@@ -6,7 +6,7 @@ import type { PriceIndexSnapshot } from '../../domain/price-index.ts';
 import type { PublicHolidayCalendar } from '../../domain/public-holiday-calendar.ts';
 import type { ResolvedScheduleDocument } from '../../domain/resolved-schedule.ts';
 import { compositionViolations } from '../../domain/plan-composition.ts';
-import { versionsEffectiveDuring } from '../../domain/effective-versions.ts';
+import { periodRange, versionsUsedDuring } from '../../domain/effective-versions.ts';
 import {
   duplicateDimensions,
   duplicateVersionIds,
@@ -18,6 +18,7 @@ import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import {
   contractRepeatedPlanRule,
   contractTimeWindowRule,
+  contractWindowOverlapRule,
   scheduleRepeatedPlanRule,
   specVersionRule,
   timeZoneRule,
@@ -33,12 +34,16 @@ import {
   annualConsumptionRule,
   calendarReferenceIdRule,
   consumptionTierRule,
+  contractAgeRule,
+  contractDeclarationRule,
+  contractOptionRule,
   demandGroupRule,
   creditIdRule,
   elementIdRule,
   energyMixYearRule,
   exclusiveSubscriptionRule,
   groupIdRule,
+  namedTimeBandRule,
   planTimeWindowRule,
   planYearlyPeriodRule,
   priceFormulaRule,
@@ -49,6 +54,8 @@ import {
   subscriptionPeriodRule,
 } from './semantic/plan-rules.ts';
 import {
+  contractChoiceRule,
+  contractDateRule,
   contractPlanRule,
   observationTimeZoneRule,
   subscribedPowerRule,
@@ -143,8 +150,17 @@ const DOCUMENT_RULES: {
     annualConsumptionRule,
     creditIdRule,
     priceFormulaRule,
+    contractAgeRule,
+    namedTimeBandRule,
+    contractDeclarationRule,
+    contractOptionRule,
   ],
-  contract: [specVersionRule, contractTimeWindowRule, contractRepeatedPlanRule],
+  contract: [
+    specVersionRule,
+    contractTimeWindowRule,
+    contractRepeatedPlanRule,
+    contractWindowOverlapRule,
+  ],
   'calendar-observation-snapshot': [specVersionRule, timeZoneRule, observationCalendarRule],
   'public-holiday-calendar': [specVersionRule, publicHolidayCoverageRule],
   'price-index-snapshot': [specVersionRule, priceObservationsRule],
@@ -164,12 +180,8 @@ const DOCUMENT_RULES: {
 };
 
 /** The versions that count of the plan, then of each complementary one. */
-const versionsUsed = ({ plan, complementaryPlans = [], usagePeriod }: PivotSemanticInput) => {
-  const plans = plan === undefined ? [] : [plan, ...complementaryPlans];
-  return usagePeriod === undefined
-    ? plans.map(({ versions }) => versions)
-    : versionsEffectiveDuring(plans, usagePeriod);
-};
+const versionsUsed = ({ plan, complementaryPlans = [], usagePeriod }: PivotSemanticInput) =>
+  versionsUsedDuring(plan === undefined ? [] : [plan, ...complementaryPlans], usagePeriod);
 
 /** Rules over documents combined, or depending on their use: contract with plan, snapshot with plan, in code order. */
 const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
@@ -179,7 +191,9 @@ const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
       input.contract && input.plan
         ? [
             ...contractPlanRule(input.contract, input.plan),
-            ...subscribedPowerRule(input.contract, versionsUsed(input)[0]!),
+            ...subscribedPowerRule(input.contract, input.plan, versionsUsed(input)[0]!),
+            ...contractDateRule(input.contract, input.plan),
+            ...contractChoiceRule(input.contract, input.plan),
           ]
         : [],
   },
@@ -201,10 +215,13 @@ const compositionFindings = (input: PivotSemanticInput): SemanticFinding[] => {
   if (plan === undefined || complementaryPlans === undefined) return [];
   const [, ...complementaryVersions] = versionsUsed(input);
   return [
-    ...complementaryVersions.flatMap((versions) =>
+    ...complementaryVersions.flatMap((versions, i) =>
       contract === undefined
         ? []
-        : subscribedPowerRule(contract, versions).map((v) => toFinding('contract', v)),
+        : [
+            ...subscribedPowerRule(contract, complementaryPlans[i]!, versions),
+            ...contractChoiceRule(contract, complementaryPlans[i]!),
+          ].map((v) => toFinding('contract', v)),
     ),
     ...compositionViolations(plan, complementaryPlans, contract).map(({ document, ...violation }) =>
       toFinding(document, violation),
@@ -239,7 +256,7 @@ export function validatePivotSemantics(
   options: PivotSemanticOptions,
 ): SemanticFinding[] {
   // An empty range would leave nothing to check, and report documents as usable.
-  if (input.usagePeriod !== undefined) versionsEffectiveDuring([], input.usagePeriod);
+  if (input.usagePeriod !== undefined) periodRange([], input.usagePeriod, 'UTC');
   return [
     ...checkDocument('tariff-plan', input.plan, options),
     ...checkDocument('contract', input.contract, options),

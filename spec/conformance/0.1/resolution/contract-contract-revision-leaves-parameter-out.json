@@ -1,0 +1,24 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "revisions": [
+    {
+      "from": "2026-08-02",
+      "parameters": {
+        "subscribedPowerKva": "6"
+      }
+    }
+  ],
+  "parameters": {
+    "offPeakWindows": [
+      {
+        "start": "22:00",
+        "end": "24:00"
+      },
+      {
+        "start": "00:00",
+        "end": "06:00"
+      }
+    ]
+  }
+}

@@ -69,8 +69,8 @@
       },
       "manifest": "conformance/sources/energieid/manifest.json",
       "cases": {
-        "total": 8,
-        "passed": 8
+        "total": 9,
+        "passed": 9
       }
     },
     {
@@ -121,8 +121,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/manifest.json",
       "cases": {
-        "total": 47,
-        "passed": 47
+        "total": 48,
+        "passed": 48
       }
     },
     {
@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 14,
-        "passed": 14
+        "total": 15,
+        "passed": 15
       }
     },
     {
@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 504,
-        "passed": 504
+        "total": 612,
+        "passed": 612
       }
     }
   ],
@@ -233,17 +233,13 @@
             "schema/invalid/applicability-annual-consumption-negative",
             "schema/invalid/applicability-area-without-country",
             "schema/invalid/applicability-empty",
-            "schema/invalid/applicability-membership-without-description",
             "schema/invalid/applicability-other-criterion-without-description",
-            "schema/invalid/applicability-other-purchase-without-description",
             "schema/invalid/applicability-postal-code-prefix",
             "schema/invalid/applicability-subdivision-without-country",
             "schema/invalid/applicability-unknown-customer-type",
             "schema/valid/tariff-plan-applicability",
             "schema/valid/tariff-plan-applicability-annual-consumption",
             "schema/valid/tariff-plan-applicability-closed-to-new-customers",
-            "schema/valid/tariff-plan-applicability-customer-situation",
-            "schema/valid/tariff-plan-applicability-existing-customer",
             "schema/valid/tariff-plan-applicability-maximum-consumption",
             "semantic/etp-sem-051-empty-subscription-period",
             "semantic/etp-sem-052-subdivision-of-another-country",
@@ -1077,17 +1073,14 @@
       }
     },
     {
-      "id": "contract-segments",
-      "title": "Contract segments over time",
+      "id": "contract-age-conditions",
+      "title": "Prices by age of the contract",
       "category": "temporal-resolution",
       "specSections": [
-        "5",
-        "E"
+        "4.6"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        21
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -1134,8 +1127,331 @@
           "evidence": []
         },
         "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/contract-age-end-of-month",
+            "resolution/contract-age-from-instant",
+            "resolution/contract-age-guaranteed-term",
+            "resolution/contract-age-indexed-discount",
+            "resolution/contract-age-longest",
+            "resolution/contract-age-price-step",
+            "resolution/contract-age-standing-first-match",
+            "resolution/contract-age-without-commencement",
+            "resolution/refused-empty-contract-age",
+            "schema/invalid/contract-age-too-long",
+            "schema/invalid/contract-age-without-bound",
+            "schema/invalid/contract-age-years-and-months",
+            "schema/invalid/contract-age-zero",
+            "schema/valid/tariff-plan-contract-age",
+            "semantic/etp-sem-013-subscription-condition-beside-contract-age",
+            "semantic/etp-sem-027-exclusive-subscriptions-at-one-age",
+            "semantic/etp-sem-092-empty-contract-age",
+            "semantic/valid-dated-contract"
+          ]
+        }
+      }
+    },
+    {
+      "id": "contract-dates",
+      "title": "Commencement and range of a contract",
+      "category": "temporal-resolution",
+      "specSections": [
+        "5.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
           "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/contract-age-price-step",
+            "resolution/contract-range-inside-period",
+            "resolution/refused-contract-before-commencement",
+            "schema/valid/contract-dated",
+            "semantic/etp-sem-090-contract-before-commencement",
+            "semantic/etp-sem-090-contract-without-duration",
+            "semantic/valid-dated-contract",
+            "semantic/valid-power-after-the-contract-ends"
+          ]
+        }
+      }
+    },
+    {
+      "id": "contract-options",
+      "title": "Options chosen by the customer",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.1",
+        "4.6",
+        "5.3"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/composed-independent-options",
+            "resolution/composed-shared-option",
+            "resolution/contract-option-changes",
+            "resolution/contract-option-not-stated",
+            "resolution/contract-option-single-price",
+            "resolution/contract-option-subscription-changes",
+            "resolution/contract-option-subscription-unknown",
+            "resolution/contract-option-weekday",
+            "resolution/refused-composed-option-collision",
+            "resolution/refused-contract-option-declared-twice",
+            "resolution/refused-undeclared-contract-option",
+            "resolution/refused-unknown-contract-choice",
+            "schema/invalid/contract-without-option",
+            "schema/invalid/tariff-plan-contract-option-repeated-value",
+            "schema/invalid/tariff-plan-contract-option-without-value",
+            "schema/valid/contract-options",
+            "schema/valid/tariff-plan-contract-options",
+            "semantic/etp-sem-027-subscriptions-of-one-choice",
+            "semantic/etp-sem-095-contract-option-declared-twice",
+            "semantic/etp-sem-096-undeclared-contract-option",
+            "semantic/etp-sem-096-undeclared-value-of-contract-option",
+            "semantic/etp-sem-097-unknown-contract-choice",
+            "semantic/valid-contract-options"
+          ]
+        }
+      }
+    },
+    {
+      "id": "contract-revisions",
+      "title": "Parameters of a contract that change over time",
+      "category": "temporal-resolution",
+      "specSections": [
+        "5.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/contract-revision-inside-day",
+            "resolution/contract-revision-leaves-parameter-out",
+            "resolution/contract-revision-off-peak-hours",
+            "resolution/contract-revision-power-outside-period",
+            "resolution/power-revised-at-an-instant",
+            "resolution/refused-contract-revisions-not-ordered",
+            "resolution/refused-power-revised-an-hour-late",
+            "resolution/refused-revision-power-mismatch",
+            "schema/invalid/contract-revision-without-parameters",
+            "schema/invalid/contract-without-revision",
+            "schema/valid/contract-dated",
+            "semantic/etp-sem-012-empty-off-peak-window-in-revision",
+            "semantic/etp-sem-016-power-revised-an-hour-late",
+            "semantic/etp-sem-091-contract-revision-after-end",
+            "semantic/etp-sem-091-contract-revision-at-commencement",
+            "semantic/valid-dated-contract",
+            "semantic/valid-power-revised-at-an-instant",
+            "semantic/valid-power-revised-outside-the-period"
+          ]
+        }
+      }
+    },
+    {
+      "id": "contract-seasonal-windows",
+      "title": "Hours of the delivery point that change with the season",
+      "category": "temporal-resolution",
+      "specSections": [
+        "5.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/contract-off-peak-more-in-summer",
+            "resolution/contract-off-peak-one-season-unknown",
+            "resolution/contract-seasonal-off-peak",
+            "resolution/contract-seasonal-revision",
+            "schema/invalid/contract-window-without-season",
+            "schema/valid/contract-seasonal-and-named-windows",
+            "semantic/etp-sem-029-empty-season-of-a-contract-window",
+            "semantic/etp-sem-093-overlapping-windows-in-part-of-a-season",
+            "semantic/valid-contract-windows"
+          ]
         }
       }
     },
@@ -1145,6 +1461,7 @@
       "category": "temporal-resolution",
       "specSections": [
         "5",
+        "5.2",
         "7.4"
       ],
       "specStatus": "SPECIFIED",
@@ -1211,8 +1528,16 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/contract-off-peak-more-in-summer",
+            "resolution/contract-off-peak-one-season-unknown",
+            "resolution/contract-seasonal-off-peak",
+            "resolution/contract-seasonal-revision",
+            "resolution/named-time-band",
+            "resolution/refused-overlapping-contract-windows",
             "schema/invalid/contract-empty-off-peak-windows",
-            "semantic/etp-sem-012-empty-time-window"
+            "semantic/etp-sem-012-empty-time-window",
+            "semantic/etp-sem-093-overlapping-off-peak-windows",
+            "semantic/valid-contract-windows"
           ]
         }
       }
@@ -1820,16 +2145,14 @@
     },
     {
       "id": "dst-boundary-rule",
-      "title": "Deterministic rule for nonexistent and repeated local boundaries",
+      "title": "Local times that a clock change skips or repeats",
       "category": "temporal-resolution",
       "specSections": [
-        "8.7",
-        "E"
+        "4.6",
+        "8.7"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        71
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -1876,8 +2199,16 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/boundary-in-dst-gap",
+            "resolution/repeated-local-boundary",
+            "resolution/skipped-midnight",
+            "resolution/tariff-day-start-repeated",
+            "resolution/window-from-skipped-hour",
+            "resolution/window-over-repeated-hour",
+            "resolution/window-to-repeated-time-new-york"
+          ]
         }
       }
     },
@@ -2104,10 +2435,9 @@
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
+            "conversion/element-date-range",
             "conversion/validity-at-local-midnight",
-            "conversion/validity-dst-day",
-            "conversion/validity-missing",
-            "conversion/validity-partial-day"
+            "conversion/validity-dst-day"
           ]
         },
         "importer/open-energy-tariffs": {
@@ -2123,6 +2453,87 @@
           "evidence": [
             "schema/invalid/local-date-february-30",
             "semantic/etp-sem-005-empty-effective-range"
+          ]
+        }
+      }
+    },
+    {
+      "id": "effective-instants",
+      "title": "Effective bounds stated as instants",
+      "category": "temporal-resolution",
+      "specSections": [
+        "3.3",
+        "8.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/start-within-a-day"
+          ]
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/validity-partial-day",
+            "conversion/validity-within-a-day"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/power-changes-at-a-skipped-day-start",
+            "resolution/power-changes-at-the-end-of-the-period",
+            "resolution/refused-overlapping-instants",
+            "resolution/version-change-at-day-start",
+            "resolution/version-change-in-repeated-hour",
+            "resolution/version-change-inside-tariff-day",
+            "schema/invalid/effective-instant-with-seconds",
+            "schema/invalid/effective-instant-without-offset",
+            "semantic/etp-sem-005-empty-effective-instants",
+            "semantic/etp-sem-006-version-overlap-inside-date",
+            "semantic/etp-sem-016-power-in-the-last-tariff-day",
+            "semantic/valid-power-after-the-last-tariff-day",
+            "semantic/valid-power-from-repeated-day-start",
+            "semantic/valid-power-from-skipped-day-start"
           ]
         }
       }
@@ -2496,8 +2907,7 @@
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/descriptive-fields-unmapped",
-            "conversion/validity-missing"
+            "conversion/descriptive-fields-unmapped"
           ]
         },
         "importer/open-energy-tariffs": {
@@ -2655,6 +3065,69 @@
           "evidence": [
             "identity/historical-correction"
           ]
+        }
+      }
+    },
+    {
+      "id": "index-on-anniversary",
+      "title": "Index value taken on an anniversary of the contract",
+      "category": "monetary-semantics",
+      "specSections": [
+        "4.7",
+        "E"
+      ],
+      "specStatus": "NOT_SPECIFIED",
+      "issues": [
+        21
+      ],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
         }
       }
     },
@@ -2872,6 +3345,84 @@
           "evidence": [
             "resolution/first-match-missing-input-before-match",
             "resolution/missing-observation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "named-time-bands",
+      "title": "Named time bands whose hours the contract states",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.1",
+        "4.6",
+        "5.2"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/composed-shared-time-band",
+            "resolution/named-time-band",
+            "resolution/named-time-band-without-hours",
+            "resolution/refused-time-band-declared-twice",
+            "resolution/refused-undeclared-time-band",
+            "schema/invalid/contract-named-band-without-window",
+            "schema/invalid/contract-without-named-band",
+            "schema/invalid/tariff-plan-empty-contract-time-bands",
+            "schema/valid/contract-seasonal-and-named-windows",
+            "semantic/etp-sem-012-empty-window-of-a-named-band",
+            "semantic/etp-sem-013-subscription-in-named-band",
+            "semantic/etp-sem-093-overlapping-windows-of-a-revision",
+            "semantic/etp-sem-094-undeclared-time-band",
+            "semantic/etp-sem-095-time-band-declared-twice",
+            "semantic/valid-contract-windows"
           ]
         }
       }
@@ -3140,6 +3691,78 @@
           "evidence": [
             "semantic/etp-sem-018-conflicting-day-observations",
             "semantic/etp-sem-019-observation-time-zone-mismatch"
+          ]
+        }
+      }
+    },
+    {
+      "id": "open-effective-start",
+      "title": "Versions whose prices have no start",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.3",
+        "8.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/validity-missing"
+          ]
+        },
+        "importer/open-energy-tariffs": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/always"
+          ]
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/open-start",
+            "resolution/refused-overlapping-instants",
+            "schema/valid/tariff-plan-effective-instants",
+            "semantic/etp-sem-006-version-overlap-with-open-start",
+            "semantic/etp-sem-016-power-with-open-start",
+            "semantic/valid-power-with-open-start-outside-the-period"
           ]
         }
       }
@@ -4533,8 +5156,7 @@
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
-            "conversion/no-applicable-element",
-            "conversion/validity-partial-day"
+            "conversion/no-applicable-element"
           ]
         },
         "importer/open-energy-tariffs": {
@@ -4594,7 +5216,7 @@
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
-            "refusal/start-not-local-midnight",
+            "refusal/start-within-a-minute",
             "refusal/versions-not-ordered"
           ]
         },
@@ -4631,7 +5253,7 @@
             "conversion/time-zone-invalid-name",
             "conversion/time-zone-invalid-offset",
             "conversion/time-zone-missing",
-            "conversion/validity-no-whole-day"
+            "conversion/validity-within-a-minute"
           ]
         },
         "importer/open-energy-tariffs": {

@@ -209,8 +209,8 @@ describe('nativeOcpiToTariffPlan', () => {
     expect(plan?.priceBasis).toBe('TAX_EXCLUDED');
     expect(plan?.versions).toEqual([
       {
-        id: 'FR-OVA-SYNTH-AC-22@1970-01-01',
-        effective: { from: '1970-01-01' },
+        id: 'FR-OVA-SYNTH-AC-22@open',
+        effective: {},
         componentGroups: [
           {
             id: 'energy-group',
@@ -252,7 +252,6 @@ describe('nativeOcpiToTariffPlan', () => {
         ],
       },
     ]);
-    expect(result.warnings.join('\n')).toContain('1970-01-01');
     expect(validPlan(plan)).toEqual([]);
   });
 
@@ -323,7 +322,6 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
       ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION', '/elements/1/price_components/0/price'],
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
       ['OTHER', 'DISPLAY_FIELD', '/tariff_alt_text'],
-      ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
       ['NON_ENERGY_DIMENSION', 'UNSUPPORTED_FEATURE', '/elements/0/price_components/0'],
       ['PRICING_RESTRICTION', 'UNSUPPORTED_FEATURE', '/elements/1/price_components/0/step_size'],
@@ -355,13 +353,12 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     ).toEqual([]);
   });
 
-  test('classifies the tariff fields, price bounds and a validity window off midnight', () => {
+  test('classifies the tariff fields, and price bounds', () => {
     expect(findings(everyField())).toEqual(
       expect.arrayContaining([
         ['OTHER', 'DISPLAY_FIELD', '/tariff_alt_url'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/min_price'],
         ['OTHER', 'UNSUPPORTED_FEATURE', '/max_price'],
-        ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
       ]),
     );
     expect(validPlan(nativeOcpiToTariffPlan(everyField(), options).data)).toEqual([]);
@@ -371,7 +368,6 @@ describe('nativeOcpiToTariffPlan: conversion report (D11)', () => {
     expect(findings(dated())).toEqual([
       ['DECIMAL_FROM_JSON_NUMBER', 'ASSUMPTION', '/elements/0/price_components/0/price'],
       ['NO_MATCH_IS_FREE', 'UNSUPPORTED_FEATURE', '/elements'],
-      ['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined],
       ['LAST_UPDATED_AS_PUBLISHED_AT', 'ASSUMPTION', '/last_updated'],
       ['EFFECTIVE_DATES', 'UNSUPPORTED_FEATURE', '/elements/0/restrictions/start_date'],
     ]);

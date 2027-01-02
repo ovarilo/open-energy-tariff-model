@@ -204,14 +204,49 @@
       }
     },
     {
-      "id": "refusal/start-not-local-midnight",
+      "id": "conversion/start-within-a-day",
       "kind": "conversion",
       "category": "source-import",
-      "features": ["source-refusal", "effective-dates"],
-      "specSections": ["8.1", "12.1"],
-      "description": "A version that starts at 06:00 local time has no local date to start on: refused.",
+      "features": ["effective-instants", "plan-versions"],
+      "specSections": ["3.3", "8.1"],
+      "description": "The second version starts at 06:00 local time: the first one holds until that instant.",
       "input": {
-        "document": "documents/start-not-midnight.json",
+        "document": "documents/start-within-a-day.json",
+        "options": {
+          "id": "conf-eid-instant",
+          "name": "Conformance EnergieID",
+          "timeZone": "Europe/Brussels",
+          "sourceId": "conf-eid"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TIME_ZONE_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "PRICE_BASIS_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          }
+        ],
+        "output": "plans/conf-eid-instant.json"
+      }
+    },
+    {
+      "id": "refusal/start-within-a-minute",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal", "effective-instants"],
+      "specSections": ["3.3", "12.1"],
+      "description": "A version that starts at 06:00:30: an effective bound has no seconds, so the tariff is refused.",
+      "input": {
+        "document": "documents/start-within-a-minute.json",
         "options": {
           "id": "conf-eid",
           "name": "Conformance EnergieID",
@@ -223,7 +258,7 @@
         "status": "UNSUPPORTED",
         "findings": [
           {
-            "code": "VERSION_START_NOT_LOCAL_MIDNIGHT",
+            "code": "BOUND_NOT_ON_A_MINUTE",
             "category": "UNSUPPORTED_FEATURE"
           }
         ]
