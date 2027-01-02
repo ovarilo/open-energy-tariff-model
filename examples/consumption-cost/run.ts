@@ -75,7 +75,9 @@ if (values.json) {
   const { tariffId, period, lines, totalKwh, total, currency, priceBasis, priceScope } = cost;
   console.log(`${tariffId}, ${period.start} to ${period.end}`);
   for (const line of lines) {
-    const colours = (line.calendarValues ?? []).map((c) => `${c.calendarDay} ${c.value}`);
+    const colours = (line.calendarValues ?? []).map(
+      (c) => `${c.calendarDay} ${c.value} from ${c.sourceId} at ${c.retrievedAt}`,
+    );
     const sources = [...line.versions.map((v) => v.versionId), ...colours].join(', ');
     console.log(
       `${line.start} to ${line.end}: ${line.quantityKwh} kWh x ${line.pricePerKwh} = ${line.amount} ${currency} (${sources})`,
