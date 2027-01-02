@@ -1,6 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vite-plus/test';
+import { afterAll, beforeAll, describe, expect, test } from 'vite-plus/test';
 import { energyCost } from '../../examples/consumption-cost/consumption-cost.ts';
 import { costOf, type CostRequest } from '../../examples/consumption-cost/input.ts';
 import type { ResolvedScheduleDocument, ScheduleInterval } from '../../src/index.ts';
@@ -202,7 +204,7 @@ describe('energyCost', () => {
   test.each([
     ['a number', { quantityKwh: 10 as unknown as string }],
     ['an exponent', { quantityKwh: '1e3' }],
-    ['more digits than accepted', { quantityKwh: '0.1234567890123456' }],
+    ['a negative quantity', { quantityKwh: '-1' }],
     ['a bound without an offset', { start: '2026-07-01T00:00:00' }],
     ['a date that does not exist', { end: '2026-02-30T00:00:00Z' }],
     ['an end before its start', { end: '2026-06-01T00:00:00Z' }],
@@ -220,5 +222,154 @@ describe('energyCost', () => {
     expect(
       codes(schedule(), [...measured, inside('01:00', '02:00'), inside('03:00', '04:00')]),
     ).toEqual(['MEASUREMENT_OVERLAP', 'MEASUREMENT_OVERLAP']);
+  });
+});
+
+describe('exact amounts', () => {
+  test('a price with more digits than any fixed precision is not rounded', () => {
+    const price = `0.${'0'.repeat(12_000)}1`;
+    const halves = [
+      { ...measured[0]!, end: noon, quantityKwh: '100000' },
+      { ...measured[0]!, start: noon, quantityKwh: '3' },
+    ];
+    const cost = energyCost(schedule({ intervals: [interval({ pricePerKwh: price })] }), halves);
+
+    expect(cost).toMatchObject({ total: `0.${'0'.repeat(11_995)}100003` });
+  });
+
+  test('a sum keeps terms of very different sizes', () => {
+    const large = `1${'0'.repeat(11_000)}`;
+    const halves = [
+      { ...measured[0]!, end: noon, quantityKwh: '1' },
+      { ...measured[0]!, start: noon, quantityKwh: '1' },
+    ];
+    const intervals = [
+      interval({ end: noon, pricePerKwh: large }),
+      interval({ start: noon, pricePerKwh: '0.0001' }),
+    ];
+
+    expect(codes(schedule({ intervals }), halves)).toBe(`${large}.0001`);
+  });
+
+  test('negative prices are kept, and zero has no sign', () => {
+    expect(codes(schedule({ intervals: [interval({ pricePerKwh: '-0.05' })] }), measured)).toBe(
+      '-0.5',
+    );
+    expect(codes(schedule({ intervals: [interval({ pricePerKwh: '-0.00' })] }), measured)).toBe(
+      '0',
+    );
+  });
+});
+
+describe('evidence', () => {
+  const mirrorCase = JSON.parse(
+    readFileSync(path('refused-mirror-not-accepted.json'), 'utf8'),
+  ) as CostCase;
+  const request: CostRequest = {
+    plan: path(mirrorCase.plan),
+    calendars: mirrorCase.calendars!.map(path),
+    period: mirrorCase.period,
+    measurements: mirrorCase.measurements,
+  };
+
+  test('names the mirror days left out, and the choice made', () => {
+    expect(costOf(request).evidence).toMatchObject({
+      acceptMirror: false,
+      calendars: [{ sourceId: 'synthetic-mirror', authority: 'MIRROR' }],
+      excludedDays: ['2026-07-01', '2026-07-02'].map((tariffDay) => ({
+        calendar: 'SYNTHETIC_COLOURS',
+        tariffDay,
+        reason: 'MIRROR_NOT_ACCEPTED',
+      })),
+    });
+    expect(costOf({ ...request, acceptMirror: true }).evidence).toMatchObject({
+      acceptMirror: true,
+      excludedDays: [],
+    });
+  });
+
+  test('is the same on a replay, and changes with each document', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'oetm-cost-'));
+    try {
+      // A correction of the source under the same version id.
+      const corrected = join(folder, 'plan.json');
+      writeFileSync(corrected, readFileSync(request.plan, 'utf8').replace('0.50', '0.60'));
+      const first = costOf(request).evidence;
+
+      expect(costOf(request).evidence).toEqual(first);
+      expect(costOf({ ...request, plan: corrected }).evidence.plan).not.toBe(first.plan);
+      expect(costOf({ ...request, acceptMirror: true }).evidence.schedule).not.toBe(first.schedule);
+      expect(
+        costOf({ ...request, measurements: request.measurements.toReversed() }).evidence,
+      ).toEqual(first);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+
+  test('a day that a later snapshot withdraws has no price', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'oetm-cost-'));
+    try {
+      const withdrawn = join(folder, 'calendar.json');
+      const text = readFileSync(request.calendars![0]!, 'utf8');
+      const document = JSON.parse(text) as { days: { status: string; value?: string }[] };
+      document.days[1]!.status = 'UNKNOWN';
+      delete document.days[1]!.value;
+      writeFileSync(withdrawn, JSON.stringify(document));
+      const cost = costOf({
+        ...request,
+        acceptMirror: true,
+        calendars: [...request.calendars!, withdrawn],
+      });
+
+      expect(cost).toMatchObject({
+        status: 'REFUSED',
+        findings: [{ code: 'PRICE_MISSING' }],
+        evidence: { excludedDays: [{ tariffDay: '2026-07-02' }] },
+      });
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+});
+
+describe('the command', () => {
+  let scratch: string;
+  beforeAll(() => {
+    scratch = mkdtempSync(join(tmpdir(), 'oetm-cost-'));
+  });
+  afterAll(() => rmSync(scratch, { recursive: true }));
+
+  const run = (measurements: string) => {
+    const file = join(scratch, 'measurements.json');
+    writeFileSync(file, measurements);
+    const plan = 'spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json';
+    const period = ['--from', '2026-07-01', '--to', '2026-07-02'];
+    const args = ['--plan', plan, ...period, '--measurements', file, '--json'];
+    return spawnSync('bun', ['examples/consumption-cost/run.ts', ...args], {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+    });
+  };
+
+  test.each(['null', '{}', '[null]', '[[]]', '["a"]', '[{"start":1}]'])(
+    'refuses the measurements %s with a result',
+    (measurements) => {
+      const { status, stdout } = run(measurements);
+
+      expect(status).toBe(1);
+      expect(JSON.parse(stdout)).toMatchObject({
+        status: 'REFUSED',
+        findings: [{ code: 'MEASUREMENT_INVALID' }],
+      });
+    },
+  );
+
+  test('stops on a file that is not JSON, without a result', () => {
+    const { status, stdout, stderr } = run('[');
+
+    expect({ status, stdout }).toEqual({ status: 2, stdout: '' });
+    expect(stderr).toMatch(/Cannot read .*measurements\.json as JSON/);
+    expect(stderr).not.toContain('    at ');
   });
 });

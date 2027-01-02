@@ -1,12 +1,12 @@
 // The energy charge of measured consumption, from a resolved schedule. A consumer of OETM, not a
 // part of it: docs/adr/0015-reference-consumption-cost-consumer.md.
-import { Decimal } from 'decimal.js';
 import type {
   PriceBasis,
   PriceScopePart,
   ResolvedScheduleDocument,
   ScheduleInterval,
 } from '../../src/index.ts';
+import { product, shortest, sum } from './exact-decimal.ts';
 
 /** Energy withdrawn over the half-open span `[start, end)`. */
 export interface Measurement {
@@ -75,10 +75,8 @@ export interface RefusedCost {
   readonly findings: readonly CostFinding[];
 }
 
-/** `decimal.js` rounds past its precision: this one is beyond any accepted input. */
-const Exact = Decimal.clone({ precision: 10_000 });
-/** Bounded, so that an exact result stays readable and cheap. */
-const QUANTITY = /^\d{1,15}(?:\.\d{1,15})?$/;
+/** The decimal grammar of the specification (§3.2), without the sign. */
+const QUANTITY = /^\d+(?:\.\d+)?$/;
 const INSTANT = /(?:Z|[+-]\d{2}:\d{2})$/;
 
 interface Span {
@@ -113,32 +111,50 @@ function uncovered(
 
 const isFinding = (value: object): value is CostFinding => 'code' in value;
 
-/** A measurement with its bounds, or what makes it unreadable. */
-function readMeasurement(measurement: Measurement): (Measurement & Span) | CostFinding {
-  const { start, end, quantityKwh } = measurement;
+/** A measurement with its bounds, or what makes it unreadable. `value` comes from any JSON. */
+function readMeasurement(value: unknown): (Measurement & Span) | CostFinding {
+  const { start, end, quantityKwh } = (value ?? {}) as Readonly<Record<string, unknown>>;
   const invalid = (detail: string): CostFinding => ({
     code: 'MEASUREMENT_INVALID',
-    start: String(start),
-    end: String(end),
+    ...(typeof start === 'string' ? { start } : {}),
+    ...(typeof end === 'string' ? { end } : {}),
     detail,
   });
-  if (typeof quantityKwh !== 'string' || !QUANTITY.test(quantityKwh)) {
-    return invalid(
-      `The quantity ${JSON.stringify(quantityKwh)} is not a decimal string of zero or more, ` +
-        'with at most 15 digits on each side of the point.',
-    );
+  const isInstant = (bound: unknown): bound is string =>
+    typeof bound === 'string' && INSTANT.test(bound);
+  if (!isInstant(start) || !isInstant(end)) {
+    return invalid('A measurement needs a start and an end, both date-times with an offset.');
   }
-  if (![start, end].every((bound) => typeof bound === 'string' && INSTANT.test(bound))) {
-    return invalid('Both bounds must be date-times with an offset.');
+  if (typeof quantityKwh !== 'string' || !QUANTITY.test(quantityKwh)) {
+    return invalid('The quantityKwh of a measurement must be a decimal string of zero or more.');
   }
   let span: Span;
   try {
-    span = spanOf(measurement);
+    span = spanOf({ start, end });
   } catch {
     return invalid('A bound is not a valid date-time.');
   }
   if (span.from >= span.to) return invalid('The measurement does not end after its start.');
   return { ...span, quantityKwh };
+}
+
+/**
+ * The measurements of a JSON value, ordered by start, and a finding for each
+ * one that cannot be read.
+ */
+export function readMeasurements(value: unknown): {
+  readonly measurements: readonly (Measurement & Span)[];
+  readonly unreadable: readonly CostFinding[];
+} {
+  if (!Array.isArray(value)) {
+    const detail = 'The measurements must be a list.';
+    return { measurements: [], unreadable: [{ code: 'MEASUREMENT_INVALID', detail }] };
+  }
+  const read = value.map(readMeasurement);
+  return {
+    measurements: read.flatMap((m) => (isFinding(m) ? [] : [m])).toSorted(byStart),
+    unreadable: read.filter(isFinding),
+  };
 }
 
 /** What the schedule cannot price with certainty. */
@@ -222,7 +238,7 @@ function costLine(
   intervals: readonly ScheduleInterval[],
   tariffId: string,
 ): CostLine | CostFinding {
-  const prices = distinct(intervals.map((i) => new Exact(i.pricePerKwh).toFixed()));
+  const prices = distinct(intervals.map((i) => shortest(i.pricePerKwh)));
   if (prices.length !== 1) {
     return {
       code: 'PRICE_CHANGES_INSIDE_MEASUREMENT',
@@ -245,7 +261,7 @@ function costLine(
     end,
     quantityKwh,
     pricePerKwh: prices[0]!,
-    amount: new Exact(quantityKwh).times(prices[0]!).toFixed(),
+    amount: product(quantityKwh, prices[0]!),
     versions: distinct(
       contributions.map((c) => ({ tariffId: c.tariffId, versionId: c.versionId })),
     ),
@@ -254,15 +270,14 @@ function costLine(
   };
 }
 
-const sum = (values: readonly string[]): string =>
-  values.reduce((total, value) => total.plus(value), new Exact(0)).toFixed();
-
 /**
  * The energy charge of `measurements` at the prices of `schedule`, over the
  * whole period of the schedule. One unknown part, price or quantity, gives
  * findings and no total.
  *
- * `schedule` is a valid resolved schedule, as `resolvePlan` gives it.
+ * `schedule` is a valid resolved schedule, as `resolvePlan` gives it. Whether
+ * its calendar values and index values come from a trusted source is for the
+ * caller to decide before resolving it: see `input.ts`.
  */
 export function energyCost(
   schedule: ResolvedScheduleDocument,
@@ -276,9 +291,7 @@ export function energyCost(
   const intervals = schedule.intervals
     .map((interval) => ({ ...spanOf(interval), interval }))
     .toSorted(byStart);
-  const read = measurements.map(readMeasurement);
-  const unreadable = read.filter(isFinding);
-  const readable = read.flatMap((m) => (isFinding(m) ? [] : [m])).toSorted(byStart);
+  const { measurements: readable, unreadable } = readMeasurements(measurements);
   const findings = [
     ...scheduleFindings(schedule, period, intervals),
     // An unreadable measurement would also show as a missing one.

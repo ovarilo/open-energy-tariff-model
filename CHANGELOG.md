@@ -109,7 +109,8 @@
 
 - An example, `bun run cost:demo`, that applies measured consumption to a resolved schedule and gives the
   energy charge, exact and traced to its plan versions. It gives no total when a price or a quantity is
-  unknown, and is not shipped in the package
+  unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not
+  shipped in the package
   ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)).
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
