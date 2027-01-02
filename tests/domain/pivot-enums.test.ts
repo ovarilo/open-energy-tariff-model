@@ -123,7 +123,7 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
     'FORECAST',
     'UNKNOWN',
   ],
-  'resolved-schedule.schema.json#/properties/priceIndexSources/properties/onConflict':
+  'resolved-schedule.schema.json#/$defs/priceSourceRanking/properties/onConflict':
     PRICE_CONFLICT_POLICIES,
   'resolved-schedule.schema.json#/$defs/priceConflict/properties/settledBy':
     PRICE_CONFLICT_SETTLEMENTS,

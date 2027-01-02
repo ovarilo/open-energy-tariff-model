@@ -7640,6 +7640,125 @@
       }
     },
     {
+      "id": "resolution/dk-dynamic-four-parties",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "tax-rates",
+        "dynamic-price-indexes",
+        "yearly-period-conditions",
+        "time-windows",
+        "version-change",
+        "negative-price",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["4.7", "6.5", "7.3", "7.6", "9.3", "9.6"],
+      "description": "A Danish-like dynamic tariff: a market price per MWh that changes every quarter of an hour, a margin, a distribution tariff by season and hour, a transmission price and a duty. Each changes alone: the season on 2026-10-01, the margin on 2026-10-02, the duty on 2026-10-03. Every price is the exact sum before VAT, and every contribution keeps its plan, version and VAT rate.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-dk-dynamic-supply.json",
+        "contract": "resolution/contract-dk-dynamic.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-dk-dynamic-network.json",
+          "resolution/tariff-plan-composed-dk-transmission.json",
+          "resolution/tariff-plan-dk-dynamic-levies.json"
+        ],
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-dk1-day-ahead.json"],
+        "period": {
+          "fromTariffDay": "2026-09-30",
+          "toTariffDay": "2026-10-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-dk-dynamic-four-parties.json"
+      }
+    },
+    {
+      "id": "resolution/dk-dynamic-clock-goes-back",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["plan-composition", "dynamic-price-indexes", "time-windows", "dst-transitions"],
+      "specSections": ["4.7", "7.5", "7.6", "8.7"],
+      "description": "The same plans on the date whose hour from 02:00 comes twice: its eight quarters have eight market prices, and the network price of that local time applies to both hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-dk-dynamic-supply.json",
+        "contract": "resolution/contract-dk-dynamic.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-dk-dynamic-network.json",
+          "resolution/tariff-plan-composed-dk-transmission.json",
+          "resolution/tariff-plan-dk-dynamic-levies.json"
+        ],
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-dk1-clock-goes-back.json"],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-dk-dynamic-clock-goes-back.json"
+      }
+    },
+    {
+      "id": "resolution/dk-dynamic-missing-charges",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["plan-composition", "dynamic-price-indexes", "price-views", "schedule-gaps"],
+      "specSections": ["6.5", "7.3", "7.6"],
+      "description": "On 2026-12-31 a market price is unknown, then only forecast, then not stated. On 2027-01-01 it is confirmed, but the network has not published its prices of the new year. None of these spans has a price: the sum of the charges that are known is not one.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-dk-dynamic-supply.json",
+        "contract": "resolution/contract-dk-dynamic.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-dk-dynamic-network.json",
+          "resolution/tariff-plan-composed-dk-transmission.json",
+          "resolution/tariff-plan-dk-dynamic-levies.json"
+        ],
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-dk1-missing-prices.json"],
+        "pricesUsedAt": "2026-12-31T06:00:00Z",
+        "period": {
+          "fromTariffDay": "2026-12-31",
+          "toTariffDay": "2027-01-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-dk-dynamic-missing-charges.json"
+      }
+    },
+    {
+      "id": "resolution/dk-dynamic-missing-charges-planning",
+      "kind": "resolution",
+      "category": "component-composition",
+      "features": ["plan-composition", "dynamic-price-indexes", "price-views", "schedule-gaps"],
+      "specSections": ["6.5", "7.3", "7.6"],
+      "description": "The same request for planning: the forecast gives a total that says it is one, although the three other charges are confirmed. The network prices of the new year stay a gap in this view too.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-dk-dynamic-supply.json",
+        "contract": "resolution/contract-dk-dynamic.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-dk-dynamic-network.json",
+          "resolution/tariff-plan-composed-dk-transmission.json",
+          "resolution/tariff-plan-dk-dynamic-levies.json"
+        ],
+        "observations": [],
+        "priceIndexSnapshots": ["resolution/price-index-snapshot-dk1-missing-prices.json"],
+        "pricesUsedAt": "2026-12-31T06:00:00Z",
+        "priceIndexView": {
+          "name": "PLANNING"
+        },
+        "period": {
+          "fromTariffDay": "2026-12-31",
+          "toTariffDay": "2027-01-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-dk-dynamic-missing-charges-planning.json"
+      }
+    },
+    {
       "id": "schema/valid/price-index-snapshot-day-ahead",
       "kind": "schema",
       "category": "structural-validation",
@@ -9623,6 +9742,113 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-indexed-conflict-settled-by-rank.json"
+      }
+    },
+    {
+      "id": "resolution/indexed-sources-by-index",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "7.3", "7.5"],
+      "description": "The network fee has its own ranking and policy, and the market price uses the default: each index only names its own sources, and the schedule records both.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market-and-fee.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-network-fee-regulator.json",
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-network-fee-operator.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+          "onConflict": "EXCLUDE",
+          "byIndex": {
+            "network-fee": {
+              "ranking": ["oetm-conformance-operator", "oetm-conformance-regulator"],
+              "onConflict": "PREFER_RANK"
+            }
+          }
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-indexed-sources-by-index.json"
+      }
+    },
+    {
+      "id": "resolution/refused-source-ranked-for-another-index",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "The default ranking does not complete the one of an index that has its own: a source of the fee that only the default names is refused.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market-and-fee.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-network-fee-regulator.json",
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-network-fee-operator.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror", "oetm-conformance-regulator"],
+          "onConflict": "EXCLUDE",
+          "byIndex": {
+            "network-fee": {
+              "ranking": ["oetm-conformance-operator"],
+              "onConflict": "EXCLUDE"
+            }
+          }
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-063"
+      }
+    },
+    {
+      "id": "resolution/refused-ranking-of-unfollowed-index",
+      "kind": "resolution",
+      "category": "monetary-semantics",
+      "features": ["dynamic-price-indexes", "price-source-combination"],
+      "specSections": ["4.7", "6.5", "13"],
+      "description": "A ranking for an index that no plan follows, here a mistyped id, is refused: the default would otherwise apply unseen.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-indexed-market-and-fee.json",
+        "observations": [],
+        "priceIndexSnapshots": [
+          "resolution/price-index-snapshot-network-fee-regulator.json",
+          "resolution/price-index-snapshot-market-mirror.json",
+          "resolution/price-index-snapshot-network-fee-operator.json",
+          "resolution/price-index-snapshot-market-until-evening.json"
+        ],
+        "priceIndexSources": {
+          "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+          "onConflict": "EXCLUDE",
+          "byIndex": {
+            "network-fees": {
+              "ranking": ["oetm-conformance-operator", "oetm-conformance-regulator"],
+              "onConflict": "PREFER_RANK"
+            }
+          }
+        },
+        "period": {
+          "fromTariffDay": "2026-06-01",
+          "toTariffDay": "2026-06-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-066"
       }
     },
     {

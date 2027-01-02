@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "synthetic-dk-dynamic-supply",
+  "complementaryPlanIds": [
+    "synthetic-dk-dynamic-network",
+    "synthetic-dk-transmission",
+    "synthetic-dk-dynamic-levies"
+  ],
+  "parameters": {}
+}

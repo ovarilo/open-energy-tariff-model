@@ -458,6 +458,30 @@
                 },
                 "onConflict": {
                   "enum": ["EXCLUDE", "PREFER_RANK"]
+                },
+                "byIndex": {
+                  "description": "The ranking and the policy of an index that has its own, by index.id.",
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "ranking": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
+                      },
+                      "onConflict": {
+                        "enum": ["EXCLUDE", "PREFER_RANK"]
+                      }
+                    },
+                    "required": ["ranking", "onConflict"],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": ["ranking", "onConflict"],

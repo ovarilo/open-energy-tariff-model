@@ -2151,6 +2151,43 @@
       }
     },
     {
+      "id": "export/dk-dynamic",
+      "kind": "conversion",
+      "category": "format-conversion",
+      "features": ["tax-rates", "plan-composition", "dynamic-price-indexes"],
+      "specSections": ["4.7", "7.5", "7.6", "9.3"],
+      "description": "One day of a Danish-like dynamic tariff: a market price, a distribution tariff by hour, a transmission price and a duty. The sum is exported in DKK before VAT, with the rate that the four plans state. The market price below zero lowers the sum, and the day is valid alone: the index and the two subscriptions are reported.",
+      "input": {
+        "document": "schedules/dk-dynamic.json",
+        "options": {
+          "countryCode": "DK",
+          "partyId": "EXA",
+          "tariffId": "export-case",
+          "lastUpdated": "2026-10-02T12:00:00Z"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "EXTERNAL_INDEX_DEPENDENCY",
+            "category": "UNSUPPORTED_FEATURE"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/0"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/subscriptions/1"
+          }
+        ],
+        "output": "expected/dk-dynamic.json"
+      }
+    },
+    {
       "id": "export/vat-rate-mixed",
       "kind": "conversion",
       "category": "format-conversion",
