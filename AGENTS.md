@@ -58,8 +58,10 @@ condition of a tariff element does not compile until `src/lint/condition-space.t
 into events and new projection revisions; network code lives only in
 `integrations` (`http`, `jourtempo`, `rte`).
 
-- Do not implement rating or billing: amounts are computed outside this
-  repository, by OCPI rating engines such as those built on `ocpi-tariffs`.
+- Do not implement rating or billing: nothing in `src/` or `spec/` computes an amount.
+  Consumers do, such as OCPI rating engines built on `ocpi-tariffs`. The one exception is the
+  reference example in `examples/consumption-cost/`, which computes the energy charge only and is
+  not shipped in the package (ADR 0015).
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
 - Qualify a real tariff source with a record (docs/compatibility/qualification.md)
   before proposing it to an external catalogue; a record quotes no price.
