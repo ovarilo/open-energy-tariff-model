@@ -187,7 +187,8 @@ whole history.
 
 Resolving a plan that names a calendar needs its dates: see
 [public-holidays.md](public-holidays.md), which also says which calendar French suppliers mean.
-A weekday chosen by the customer is not carried (#21). Never use the option for such an offer, EDF's
+This importer does not carry a weekday chosen by the customer, which a plan states with
+`contractOptions` (RFC §4.6). Never use the option for such an offer, EDF's
 Zen Week-End Plus for one: it would hide that the chosen day is missing.
 
 When both weekend prices are the same, one element covers the whole weekend and needs no hours.

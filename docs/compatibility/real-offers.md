@@ -44,7 +44,7 @@ The number of offer families where it changes the price, by answer.
 | Injected energy | 0 | 0 | 1 | [#240], [#241] |
 | Supplier and network parts | 7 | 0 | 0 |  |
 | Taxes | 21 | 8 | 0 | [#84] |
-| Prices that follow another price | 6 | 0 | 4 | [#21], [#138], [#140] |
+| Prices that follow another price | 6 | 0 | 4 | [#138], [#140], [#283] |
 | Credits and rewards | 1 | 0 | 1 | [#209] |
 | Conditions and eligibility | 7 | 11 | 0 | [#138] |
 | Dates, contract term and choices | 28 | 0 | 0 |  |
@@ -68,7 +68,7 @@ decision is the one of the qualification record.
 | EDF market offers for households (Zen) | Lower price at weekends, with or without off-peak hours and a chosen weekday | NO_GO | yes |  | yes | yes |  | yes |  |  |  |  | yes |  |  | yes | yes |  |
 | EDF market offers for households (Zen) | Two day types announced the day before (Flex option) | NO_GO | no | yes |  |  | yes | yes |  |  |  |  | yes |  | no [#209] | yes |  |  |
 | EDF market offers for households (Zen) | Price fixed for three years, single price or off-peak hours | NO_GO | partly | yes | yes |  |  | yes |  |  |  |  | partly [#84] |  |  | partly [#138] | yes |  |
-| French solar feed-in contract S21 (EDF OA) | Sale of the surplus of a solar installation up to 100 kWp | NO_GO | no |  |  |  |  |  |  |  | no [#240], [#241] |  |  | no [#21] |  | partly [#138] | yes |  |
+| French solar feed-in contract S21 (EDF OA) | Sale of the surplus of a solar installation up to 100 kWp | NO_GO | no |  |  |  |  |  |  |  | no [#240], [#241] |  |  | no [#283] |  | partly [#138] | yes |  |
 | ENGIE offers for households | Off-peak discount for electric vehicle owners, indexed on the regulated tariff | NO_GO | partly | yes | yes |  |  | yes |  |  |  |  | partly [#84] | yes |  | (yes) | yes |  |
 | ENGIE offers for households | Supply, network and obligation prices stated and revised apart | NO_GO | yes | yes |  | yes |  | yes |  |  |  | yes |  |  |  |  | yes |  |
 | Mint Énergie offers for households | Price fixed for one or two years, conditional bill credits, automatic increase afterwards | NO_GO | partly | yes | yes |  |  | yes |  |  |  |  | partly [#84] |  | yes |  | yes |  |
@@ -95,7 +95,6 @@ With the number of offer families of each source.
 
 | Issue | What is missing | Changes the price of | Present without changing the price |
 | --- | --- | --- | --- |
-| [#21] | No value of an index taken on an anniversary of the contract and kept until the next. | French solar feed-in contract S21 (EDF OA) (1) |  |
 | [#84] | A levy set as a percentage of another charge, such as the CTA, has no rate; a tax-included price is not split into its levies. A levy set as a percentage of another charge, such as the CTA, has no rate: only a published amount is carried. | EDF market offers for households (Zen) (1)<br>ENGIE offers for households (1)<br>Mint Énergie offers for households (2)<br>Octopus Energy France offers for households (2)<br>TotalEnergies offers for households (2) | CRE history of French regulated residential tariffs (3)<br>French regulated tariffs, EJP option (2)<br>French distribution network tariffs (TURPE 7) (3) |
 | [#95] | One provenance instant and source per plan. |  | Boncourant weekly survey of French offers (2) |
 | [#138] | Some eligibility criteria are text only. The age of the last meter reading, and the reason why the meter was not replaced, are text only. Mainland France is text only. The age of the last meter reading is text only. The date of the connection request and the installed power are text only. The type of site and earlier contracts are text only. applicability can restrict the plans to the customers who obtain the rebate, but a small business or a farm is text only, as for the eligibility of the plan. Small business, farm and the choice of a retailer are text only. | Boncourant weekly survey of French offers (3)<br>CRE history of French regulated residential tariffs (3)<br>French regulated tariffs, EJP option (2)<br>EDF market offers for households (Zen) (1)<br>French solar feed-in contract S21 (EDF OA) (1)<br>Ontario regulated price plans (3)<br>French distribution network tariffs (TURPE 7) (1) |  |
@@ -106,9 +105,9 @@ With the number of offer families of each source.
 | [#239] | No charge on the power above the subscribed one. | French regulated tariffs, EJP option (1)<br>French distribution network tariffs (TURPE 7) (2) |  |
 | [#240] | No tier on injected energy, nor a threshold that depends on the installed power. No tier bound multiplied by a quantity of the contract. | French solar feed-in contract S21 (EDF OA) (1)<br>Ontario regulated price plans (1) |  |
 | [#241] | No tier on injected energy, nor a threshold that depends on the installed power. | French solar feed-in contract S21 (EDF OA) (1) |  |
+| [#283] | No value of an index taken on an anniversary of the contract and kept until the next. | French solar feed-in contract S21 (EDF OA) (1) |  |
 | none | No quota on calendar values. No credit that can be earned repeatedly (RFC §4.9). |  | CRE history of French regulated residential tariffs (1)<br>French regulated tariffs, EJP option (2)<br>Octopus Energy France offers for households (2) |
 
-[#21]: https://github.com/ovarilo/open-energy-tariff-model/issues/21
 [#84]: https://github.com/ovarilo/open-energy-tariff-model/issues/84
 [#95]: https://github.com/ovarilo/open-energy-tariff-model/issues/95
 [#138]: https://github.com/ovarilo/open-energy-tariff-model/issues/138
@@ -119,3 +118,4 @@ With the number of offer families of each source.
 [#239]: https://github.com/ovarilo/open-energy-tariff-model/issues/239
 [#240]: https://github.com/ovarilo/open-energy-tariff-model/issues/240
 [#241]: https://github.com/ovarilo/open-energy-tariff-model/issues/241
+[#283]: https://github.com/ovarilo/open-energy-tariff-model/issues/283

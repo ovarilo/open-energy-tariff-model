@@ -130,7 +130,7 @@ describe('0.1 feature catalog', () => {
 
   test.each([
     ['ev-charging-profile', [85]],
-    ['index-on-anniversary', [21]],
+    ['index-on-anniversary', [283]],
   ])('records %s as not specified, tracked by %j', (id, issues) => {
     expect(catalog.features.find((f) => f.id === id)).toMatchObject({
       specStatus: 'NOT_SPECIFIED',

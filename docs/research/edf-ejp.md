@@ -87,8 +87,8 @@ would have been wrong.
 
 The regulated prices changed on 1 February 2026, inside the season. When 31 January is a peak day,
 its last hour falls on 1 February. OETM prices it with the new version, since a version starts at
-00:00 (RFC §8.1). No document read says what EDF bills. This is one more case for
-[#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21).
+00:00 (RFC §8.1). The [general terms of EDF](french-tariff-data.md#price-changes) give no hour for a
+change, so this stays an assumption.
 
 ## Sources of the days
 

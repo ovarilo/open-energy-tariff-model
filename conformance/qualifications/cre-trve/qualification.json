@@ -3,7 +3,7 @@
   "id": "cre-trve",
   "title": "CRE history of French regulated residential tariffs",
   "specVersion": "0.1",
-  "assessedOn": "2027-01-01",
+  "assessedOn": "2027-01-02",
   "issues": [195, 198, 61],
   "source": {
     "kind": "PRIMARY",
@@ -121,6 +121,15 @@
       "revision": "2026-01-14",
       "sha256": "dafcb64d465734ee37a883206632d822a11fbd63ef730689d65050aa58c3d903",
       "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "edf-terms",
+      "kind": "PRIMARY",
+      "title": "EDF, general terms of the regulated tariffs for households",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/CGV_tarif_bleu.pdf",
+      "revision": "June 2025",
+      "sha256": "6ee004cc152e331cdf379c976d98f0c1951aa696af7ca78339bea66b305da127",
+      "retrievedOn": "2027-01-02"
     }
   ],
   "families": [
@@ -256,10 +265,10 @@
           "id": "dated-versions",
           "description": "Dated price revisions, with an open end for the one in force",
           "material": true,
-          "evidence": ["cre-base", "cre-notice"],
-          "evidenceGaps": [],
+          "evidence": ["cre-base", "cre-notice", "edf-terms"],
+          "evidenceGaps": ["no document states the hour at which a price change applies"],
           "feature": "effective-dates",
-          "mapping": "Plan versions, effectiveFrom and effectiveTo",
+          "mapping": "Plan versions, effectiveFrom and effectiveTo; a date means 00:00 in Paris (RFC §8.1), an assumption about this tariff",
           "outcome": "LOSSLESS",
           "limitations": [
             {
@@ -488,10 +497,10 @@
           "id": "dated-versions",
           "description": "Dated price revisions, with an open end for the one in force",
           "material": true,
-          "evidence": ["cre-hphc", "cre-notice"],
-          "evidenceGaps": [],
+          "evidence": ["cre-hphc", "cre-notice", "edf-terms"],
+          "evidenceGaps": ["no document states the hour at which a price change applies"],
           "feature": "effective-dates",
-          "mapping": "Plan versions, effectiveFrom and effectiveTo",
+          "mapping": "Plan versions, effectiveFrom and effectiveTo; a date means 00:00 in Paris (RFC §8.1), an assumption about this tariff",
           "outcome": "LOSSLESS",
           "limitations": [
             {
@@ -748,10 +757,10 @@
           "id": "dated-versions",
           "description": "Dated price revisions, with an open end for the one in force",
           "material": true,
-          "evidence": ["cre-tempo", "cre-notice"],
-          "evidenceGaps": [],
+          "evidence": ["cre-tempo", "cre-notice", "edf-terms"],
+          "evidenceGaps": ["no document states the hour at which a price change applies"],
           "feature": "effective-dates",
-          "mapping": "Plan versions, effectiveFrom and effectiveTo",
+          "mapping": "Plan versions, effectiveFrom and effectiveTo; a date means 00:00 in Paris (RFC §8.1), an assumption about this tariff",
           "outcome": "LOSSLESS",
           "limitations": [
             {

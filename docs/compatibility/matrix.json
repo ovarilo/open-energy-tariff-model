@@ -3078,7 +3078,7 @@
       ],
       "specStatus": "NOT_SPECIFIED",
       "issues": [
-        21
+        283
       ],
       "support": {
         "exporter/ocpi-2.2.1": {
