@@ -1,0 +1,132 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-indexed",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance indexed offer",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-oet-indexed@2027-01-01",
+      "effective": {
+        "from": "2027-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-all-all",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.0213",
+                    "terms": [
+                      {
+                        "indexId": "open-energy-tariffs/market-month-mean",
+                        "factor": "1.03"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feed-in-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "export-all-all",
+              "conditions": {
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "FEED_IN_ENERGY",
+                  "priceFormula": {
+                    "constant": "0.02",
+                    "terms": [
+                      {
+                        "indexId": "open-energy-tariffs/market-month-mean",
+                        "factor": "-0.8"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-indexed",
+    "licence": "CC0-1.0",
+    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2027-01-02",
+        "priceScope": "energy"
+      },
+      "importBands": [
+        {
+          "id": "all",
+          "name": "All hours",
+          "formula": {
+            "index": "market-month-mean",
+            "factor": 1.03,
+            "constant": 0.0213
+          }
+        }
+      ],
+      "exportBands": [
+        {
+          "id": "all",
+          "name": "All hours",
+          "formula": {
+            "index": "market-month-mean",
+            "factor": 0.8,
+            "constant": -0.02
+          }
+        }
+      ],
+      "indices": [
+        {
+          "id": "market-month-mean",
+          "name": "Monthly mean of the market",
+          "unit": "EUR/MWh",
+          "period": "month"
+        }
+      ]
+    }
+  }
+}

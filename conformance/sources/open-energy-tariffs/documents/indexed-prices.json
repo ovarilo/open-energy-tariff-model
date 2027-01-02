@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "id": "conf-oet-indexed",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance indexed offer",
+    "currency": "EUR",
+    "unit": "kWh",
+    "timezone": "Europe/Paris",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2027-01-02",
+    "taxBasis": "excluded",
+    "priceScope": "energy"
+  },
+  "tariff": {
+    "kind": "indexed",
+    "validFrom": "2027-01-01",
+    "indices": [
+      {
+        "id": "market-month-mean",
+        "name": "Monthly mean of the market",
+        "unit": "EUR/MWh",
+        "period": "month"
+      }
+    ],
+    "import": {
+      "bands": [
+        {
+          "id": "all",
+          "name": "All hours",
+          "formula": {
+            "index": "market-month-mean",
+            "factor": 1.03,
+            "constant": 0.0213
+          }
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "all"
+        }
+      ]
+    },
+    "export": {
+      "bands": [
+        {
+          "id": "all",
+          "name": "All hours",
+          "formula": {
+            "index": "market-month-mean",
+            "factor": 0.8,
+            "constant": -0.02
+          }
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "all"
+        }
+      ]
+    }
+  }
+}

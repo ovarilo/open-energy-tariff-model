@@ -22,6 +22,7 @@ repository and transform it in memory; see
 | ----------------------------------------------------------------- | ----------------------- | ---------- | ------------------------------------------------------------------- |
 | `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`                 | synthetic               | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes                               |
 | `sources/boncourant/offres-particuliers.synthetic.csv`            | synthetic               | CC0-1.0    | Boncourant household columns, October 2026                          |
+| `sources/cre-trve/*.synthetic.csv`                                | synthetic               | CC0-1.0    | CRE Base and Tempo columns, from 2026-02-01                         |
 | `sources/energieid/tariff.upstream-scheduled-example.json`        | upstream example        | MIT        | energy-cost `860a497`, from 2025-01-01                              |
 | `sources/energieid/tariff.upstream-fixed-example.json`            | upstream example        | MIT        | energy-cost `860a497`, 2024 to 2026                                 |
 | `sources/energieid/tariff.synthetic-distributor.json`             | synthetic               | CC0-1.0    | from 2026-01-01, open                                               |
@@ -192,8 +193,10 @@ files; they check the SHA-256 first and transform the data in memory only.
 
 - **What it checks:** the 6 kVA rows of 2026 are turned into the Gladys v1
   shape in memory (`tests/support/cre-source.ts`), imported, and projected
-  onto OCPI; every expected price is read from the CSV at run time. On
-  2026-11-30: 14 passed. The CRE updates these files in place: a new SHA-256
+  onto OCPI. The CRE importer then reads `Option_Base.csv` and `Option_Tempo.csv` at every power and
+  tax basis, and each row is found again on its first day
+  (`tests/integration/cre-trve-source.test.ts`). Every expected price is read
+  from the CSV at run time. On 2027-01-02: 40 passed. The CRE updates these files in place: a new SHA-256
   makes the test fail until the recorded value is reviewed and updated.
 
 ### Gladys energy-contracts release (`bun run test:gladys-release`)
@@ -249,7 +252,7 @@ files; they check the SHA-256 first and transform the data in memory only.
 ### open-energy-tariffs catalogue (`bun run test:open-energy-tariffs-release`)
 
 - **Source:** a clone of https://github.com/botts7/open-energy-tariffs, last
-  run at `3db020c89f6c8fd72bd7b87846823349bdcd547e` (2027-01-01).
+  run at `3651175dc26ce08b2ea2ec7731669b351c7cc3ae` (2027-01-02).
 - **Licence:** per entry; most entries are `license: "other"` (AER CDR, CRE,
   Taipower…), so the catalogue is not redistributed.
 - **Run:**
@@ -263,8 +266,8 @@ files; they check the SHA-256 first and transform the data in memory only.
   conversion report, every plan is schema- and semantically valid, and every
   refusal is a documented one. It also checks the eight EDF Tempo entries one by
   one, prices included. It prints the status and finding counts of the run
-  and asserts those measured at the pin: 18,395 entries, 6,983 `LOSSLESS`,
-  11,377 `PARTIAL`, 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`).
+  and asserts those measured at the pin: 18,862 entries, 6,534 `LOSSLESS`,
+  12,293 `PARTIAL`, 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`).
 
 ### Boncourant household file (`bun run test:boncourant-release`)
 

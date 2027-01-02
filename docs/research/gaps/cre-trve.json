@@ -1,0 +1,50 @@
+[
+  {
+    "id": "CRE-TRVE-GAP-001",
+    "title": "Surcharges and a price version that the files leave out",
+    "category": "missing-source-data-or-licence",
+    "evidence": "annex B1 of CRE proposal 2026-147 (sha256 32b2ed68…): yearly surcharges for grid injection and for a meter that does not communicate, and a separate schedule for collective self-consumption; no column in the CSV files",
+    "minimalExample": "any row of option-base.synthetic.csv (synthetic)",
+    "expectedSemantics": "The amounts of the files are complete only for a customer whom none of these rules concerns.",
+    "currentOetm": "The plan requires COMMUNICATING_METER and excludes GRID_INJECTION. Collective self-consumption has no criterion type, so it is an OTHER criterion, which a program cannot decide. CUSTOMERS_NARROWED_BY_IMPORTER is reported and the import is PARTIAL. applicability holds for the whole plan, so it also leaves these customers out of the versions older than the surcharges.",
+    "proposedSpecChange": "A criterion type for collective self-consumption (#138, #257).",
+    "impact": "A program cannot fully decide who may hold the plan. No price is wrong.",
+    "severity": "major"
+  },
+  {
+    "id": "CRE-TRVE-GAP-002",
+    "title": "Hour of a price change",
+    "category": "missing-source-data-or-licence",
+    "evidence": "DATE_DEBUT and DATE_FIN are dates; no document of the CRE or EDF that was read gives an hour (docs/research/french-tariff-data.md, Price changes)",
+    "minimalExample": "DATE_FIN 31/07/2026, then DATE_DEBUT 01/08/2026 (synthetic fixture)",
+    "expectedSemantics": "The price changes at some instant of the first day, or of the Tempo day that starts on it.",
+    "currentOetm": "The dates are kept, which means 00:00 in Paris (§8.1). PRICE_CHANGE_ASSUMED_AT_MIDNIGHT says that this is an assumption, and the import is PARTIAL.",
+    "proposedSpecChange": null,
+    "impact": "None for Base beyond the hours of the change day. It matters most for Tempo between 00:00 and 06:00.",
+    "severity": "minor"
+  },
+  {
+    "id": "CRE-TRVE-GAP-003",
+    "title": "Basis of the amounts including tax",
+    "category": "missing-source-data-or-licence",
+    "evidence": "columns PART_FIXE_TTC; the notice lists the taxes without their rates or the network option they are computed on",
+    "minimalExample": "PART_FIXE_TTC 198,1234567 (synthetic fixture)",
+    "expectedSemantics": "One of the levies depends on the network option of the customer, so one amount including tax cannot be exact for all.",
+    "currentOetm": "The amount is carried as published. A note of the plan says that it differs slightly from what EDF states. No vatRatePercent is written, since the files give none.",
+    "proposedSpecChange": null,
+    "impact": "A yearly difference of about 0.5 EUR with the subscription of EDF. The amounts excluding tax have none.",
+    "severity": "minor"
+  },
+  {
+    "id": "CRE-TRVE-GAP-004",
+    "title": "Right to republish converted amounts",
+    "category": "missing-source-data-or-licence",
+    "evidence": "CRE legal notice: reproduction of unaltered documents only, with source, date and link",
+    "minimalExample": "fixtures/sources/cre-trve/option-base.synthetic.csv (synthetic)",
+    "expectedSemantics": "A plan restructures the table: dates, decimal separator and layout.",
+    "currentOetm": "licence names these terms, and a LICENSING finding ADAPTED_REUSE_NOT_ESTABLISHED says what is open. No real row is committed.",
+    "proposedSpecChange": null,
+    "impact": "No catalogue entry and no import case on the real file until the CRE answers (#257). A local calculation does not wait for it.",
+    "severity": "major"
+  }
+]

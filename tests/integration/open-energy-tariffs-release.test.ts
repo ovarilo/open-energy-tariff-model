@@ -26,18 +26,19 @@ const DOCUMENTED_REFUSALS = new Set([
   'TIME_ZONE_NOT_STATED',
   'TIME_ZONE_UNKNOWN',
   'CONSUMPTION_TIERS',
+  'DEFAULT_SCHEDULE_NOT_MAPPED',
 ]);
 
 /** Daily supply charge of each EDF Tempo entry at the pin, by meta.id. */
 const TEMPO_SUPPLY = {
-  'fr-enedis-edf-tarif-bleu-tempo-6-kva': '0.52049',
-  'fr-enedis-edf-tarif-bleu-tempo-9-kva': '0.65026',
-  'fr-enedis-edf-tarif-bleu-tempo-12-kva': '0.77592',
-  'fr-enedis-edf-tarif-bleu-tempo-15-kva': '0.89118',
-  'fr-enedis-edf-tarif-bleu-tempo-18-kva': '1.01229',
-  'fr-enedis-edf-tarif-bleu-tempo-24-kva': '1.2614',
-  'fr-enedis-edf-tarif-bleu-tempo-30-kva': '1.51364',
-  'fr-enedis-edf-tarif-bleu-tempo-36-kva': '1.77815',
+  'fr-enedis-edf-tarif-bleu-tempo-6-kva': '0.520493952',
+  'fr-enedis-edf-tarif-bleu-tempo-9-kva': '0.650256491',
+  'fr-enedis-edf-tarif-bleu-tempo-12-kva': '0.775923357',
+  'fr-enedis-edf-tarif-bleu-tempo-15-kva': '0.891178845',
+  'fr-enedis-edf-tarif-bleu-tempo-18-kva': '1.012290408',
+  'fr-enedis-edf-tarif-bleu-tempo-24-kva': '1.261395366',
+  'fr-enedis-edf-tarif-bleu-tempo-30-kva': '1.513644168',
+  'fr-enedis-edf-tarif-bleu-tempo-36-kva': '1.778147061',
 };
 const OFF_PEAK = '00:00-06:00,22:00-24:00';
 const PEAK = '06:00-22:00';
@@ -84,6 +85,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     const refusals: Record<string, number> = {};
     const lint: Record<string, number> = {};
     const mixes = { plan: 0, provider: 0 };
+    const indices = new Map<string, string>();
     for (const file of files) {
       const entry: unknown = JSON.parse(readFileSync(file, 'utf8'));
       const result = importOpenEnergyTariffsEntry(entry, {
@@ -108,17 +110,27 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       schemaValid('tariff-plan', result.data);
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
       if (result.data.energyMixes !== undefined) mixes.plan += 1;
+      const { tariff, meta } = entry as {
+        tariff: { indices?: { id: string }[] };
+        meta: { timezone?: string };
+      };
+      // One id is one index in the whole catalogue, which the ids of the plans rely on.
+      for (const index of tariff.indices ?? []) {
+        const definition = JSON.stringify([index, meta.timezone]);
+        expect(indices.get(index.id) ?? definition, file).toBe(definition);
+        indices.set(index.id, definition);
+      }
       if (result.data.provider?.energyMixes !== undefined) mixes.provider += 1;
       for (const code of new Set(lintTariffPlan(result.data).map((f) => f.code))) {
         lint[code] = (lint[code] ?? 0) + 1;
       }
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint, mixes }));
-    // Measured at the pinned revision 3db020c89f6c8fd72bd7b87846823349bdcd547e
+    // Measured at the pinned revision 3651175dc26ce08b2ea2ec7731669b351c7cc3ae
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
-      entries: 18_395,
-      statuses: { LOSSLESS: 6_983, PARTIAL: 11_377, UNSUPPORTED: 35 },
+      entries: 18_862,
+      statuses: { LOSSLESS: 6_534, PARTIAL: 12_293, UNSUPPORTED: 35 },
       refusals: { TIME_ZONE_NOT_STATED: 35 },
       // Plans per linter rule (docs/lint.md).
       lint: {},

@@ -325,6 +325,15 @@ export {
   type BoncourantOfferSelection,
 } from './importers/boncourant/index.ts';
 export {
+  CRE_TRVE_FORMAT,
+  CRE_TRVE_LICENCE,
+  creTrveReportSource,
+  importCreTrveTariff,
+  type CreTrveImportOptions,
+  type CreTrveOption,
+  type CreTrveSelection,
+} from './importers/cre-trve/index.ts';
+export {
   MYELECTRICALDATA_EXTENSION,
   MYELECTRICALDATA_OFFERS_FORMAT,
   importMyElectricalDataOffer,
@@ -337,8 +346,10 @@ export {
   OPEN_ENERGY_TARIFFS_EXTENSION,
   OPEN_ENERGY_TARIFFS_V1_FORMAT,
   importOpenEnergyTariffsEntry,
+  openEnergyTariffsIndexSnapshotIssues,
   openEnergyTariffsReportSource,
   type OpenEnergyTariffsImportOptions,
+  type OpenEnergyTariffsIndexSnapshotIssue,
 } from './importers/open-energy-tariffs/index.ts';
 export {
   resolvePlan,
@@ -450,6 +461,12 @@ export {
   createRteTempoProvider,
   type RteTempoProviderOptions,
 } from './integrations/rte/tempo-provider.ts';
+export {
+  SELECTRA_EJP_SOURCE,
+  readSelectraEjpHistory,
+  type SelectraEjpHistoryOptions,
+  type SelectraEjpHistoryResult,
+} from './integrations/selectra/ejp-history.ts';
 export {
   calendarUpdatedEvent,
   canonicalJson,
