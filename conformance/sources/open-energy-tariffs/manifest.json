@@ -279,6 +279,70 @@
       }
     },
     {
+      "id": "conversion/full-prices",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "yearly-period-conditions",
+        "tiered-pricing",
+        "subscription-component",
+        "applicability"
+      ],
+      "specSections": ["4.6", "4.7.2", "4.10", "9.5"],
+      "description": "Hours and rates of a part of the year, a step price counted per day, discounts that every customer gets, a yearly fee and the last day to sign up. The prices are after the discounts, which the report lists; the fee is not discounted.",
+      "input": {
+        "document": "documents/full-prices.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "DISCOUNT_IN_PRICES",
+            "category": "DISPLAY_FIELD",
+            "path": "/tariff/discounts/0"
+          },
+          {
+            "code": "DISCOUNT_IN_PRICES",
+            "category": "DISPLAY_FIELD",
+            "path": "/tariff/discounts/1"
+          }
+        ],
+        "output": "plans/conf-oet-full-prices.json"
+      }
+    },
+    {
+      "id": "conversion/seasonal-supply",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["yearly-period-conditions", "lossless-rule"],
+      "specSections": ["4.6", "4.7", "12.3"],
+      "description": "The daily charge changes with the season, which a standing charge cannot do: the plan has none and the result is PARTIAL, and the energy prices of each part are kept.",
+      "input": {
+        "document": "documents/seasonal-supply.json"
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "FIXED_SUBSCRIPTION_CHARGE",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/tariff/seasonal"
+          }
+        ],
+        "output": "plans/conf-oet-seasonal-supply.json"
+      }
+    },
+    {
       "id": "refusal/no-price-basis",
       "kind": "conversion",
       "category": "source-import",
@@ -620,6 +684,27 @@
             "code": "PRICE_BASIS_CONFLICT",
             "category": "MISSING_DATA",
             "path": "/meta/taxBasis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusal/overlapping-parts",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["4.6", "12.1"],
+      "description": "Two parts of the year hold the same days, and the schema does not say which applies: refused.",
+      "input": {
+        "document": "documents/overlapping-parts.json"
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "OVERLAPPING_SEASONS",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/tariff/seasonal/1"
           }
         ]
       }

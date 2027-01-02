@@ -34,6 +34,7 @@ import {
   type Criterion,
   type CalendarReference,
   type ComponentGroup,
+  type MeteringPeriod,
   type ContractTimeBand,
   type CustomerType,
   type DayOfWeek,
@@ -119,6 +120,7 @@ const META_FIELDS = [
   'coverage',
   'priceScope',
   'restrictions',
+  'availableUntil',
 ];
 /** Meta fields mapped to plan members; the others travel in the extension. */
 const MAPPED_META = new Set([
@@ -132,6 +134,7 @@ const MAPPED_META = new Set([
   'taxBasis',
   'timezone',
   'energyMixes',
+  'availableUntil',
 ]);
 const PROVIDER_FIELDS = [
   'id',
@@ -208,8 +211,31 @@ const TARIFF_FIELDS = [
   'calendars',
   'demand',
   'indices',
+  'seasonal',
+  'discounts',
+  'fees',
 ];
-const RATE_STRUCTURE_FIELDS = ['flatRate', 'bands', 'schedule', 'scheduleIsDefault'];
+const RATE_STRUCTURE_FIELDS = [
+  'flatRate',
+  'bands',
+  'schedule',
+  'scheduleIsDefault',
+  'tiers',
+  'tierPeriod',
+];
+const TIER_FIELDS = ['upTo', 'rate'];
+const TIER_PERIOD: ReadonlyMap<unknown, MeteringPeriod> = new Map([
+  // The default of the schema.
+  [undefined, 'DAY'],
+  ['day', 'DAY'],
+  ['month', 'MONTH'],
+  ['quarter', 'QUARTER'],
+  ['year', 'YEAR'],
+]);
+const SEASONAL_FIELDS = ['from', 'to', 'supply', 'import'];
+const DISCOUNT_FIELDS = ['name', 'percent', 'on'];
+const DISCOUNTED = ['bill', 'usage', 'supply'];
+const FEE_FIELDS = ['name', 'perYear'];
 const BAND_FIELDS = ['id', 'name', 'role', 'rate', 'color', 'seasonRates', 'tiers', 'formula'];
 const FORMULA_FIELDS = ['index', 'factor', 'constant'];
 const INDEX_FIELDS = ['id', 'name', 'unit', 'period', 'sourceUrl'];
@@ -271,7 +297,11 @@ class UnsupportedInput extends Error {
   }
 }
 
+/** No product of a rate and a few percentages comes near this many digits. */
+const Exact = Decimal.clone({ precision: 200 });
+
 const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
+const STEPS = ['CONSUMPTION_TIERS', 'UNSUPPORTED_FEATURE'] as const;
 
 /** `ASSUMPTION` codes that set a price, so the result cannot be `LOSSLESS` (§12.3). */
 const PRICE_SETTING_ASSUMPTIONS: ReadonlySet<string> = new Set([
@@ -290,11 +320,11 @@ function fail(
 
 /**
  * Imports one open-energy-tariffs v1 entry as an OETM 0.1 tariff plan. Never
- * throws: malformed input, or a feature that would misprice (consumption
- * tiers), yields an `UNSUPPORTED` result. Features dropped without changing a
- * current import price (controlled load, demand, earlier prices, an export
- * structure it cannot map) are reported as unmapped. Every warning is
- * classified.
+ * throws: malformed input, or a feature that would misprice, yields an
+ * `UNSUPPORTED` result. Features dropped without changing a current import price
+ * (controlled load, demand, a daily charge that changes with the season, earlier
+ * prices, an export structure it cannot map) are reported as unmapped. Every
+ * warning is classified.
  */
 export function importOpenEnergyTariffsEntry(
   entry: unknown,
@@ -332,7 +362,13 @@ export function openEnergyTariffsReportSource(
 }
 
 /** A rate of the entry: a number, or a formula on an index, with the signs of upstream. */
-type Rate = DecimalString | IndexedRate;
+type Rate = DecimalString | IndexedRate | SteppedRate;
+
+/** Step prices, counted from zero in each period. */
+interface SteppedRate {
+  readonly period: MeteringPeriod;
+  readonly steps: readonly { readonly upToKwh?: DecimalString; readonly price: DecimalString }[];
+}
 
 interface IndexedRate {
   /** Already in the namespace of the catalogue. */
@@ -447,37 +483,25 @@ function importOrFail(
   ];
 
   const seasons = seasonsOf(tariff.seasons);
-  const { group: energy, calendar } = energyGroup(
-    IMPORT,
+  const seasonal = seasonalPartsOf(tariff, kind, seasons);
+  const discounts = discountsOf(tariff.discounts);
+  warnings.push(...discounts.findings);
+  const { group: energy, calendar } = importGroup(
+    discounted(IMPORT, discounts.energy),
     kind,
     tariff.import,
     calendars,
     indices,
     seasons ?? [],
+    seasonal,
     warnings,
   );
   if (calendar !== undefined) warnings.push(calendarIdentity(calendar));
   const groups: ComponentGroup[] = [energy];
-  if (tariff.supply !== undefined) {
-    const supply = record(tariff.supply, '/tariff/supply');
-    closed(supply, ['daily'], '/tariff/supply');
-    groups.push({
-      id: 'supply-group',
-      composition: 'EXCLUSIVE',
-      elements: [
-        {
-          id: 'supply',
-          priceComponents: [
-            {
-              dimension: 'SUBSCRIPTION',
-              price: rate(supply.daily, '/tariff/supply/daily'),
-              period: 'DAY',
-            },
-          ],
-        },
-      ],
-    });
-  }
+  const supply = supplyGroup(tariff.supply, seasonal, discounts.supply);
+  if (supply.group !== undefined) groups.push(supply.group);
+  const fees = feesGroup(tariff.fees);
+  if (fees !== undefined) groups.push(fees);
 
   const scope = priceScopeOf(meta.priceScope);
   const feedIn = feedInGroup(tariff, calendars, indices, seasons ?? [], calendar, warnings);
@@ -485,10 +509,11 @@ function importOrFail(
   warnings.push(...indexIdentity(groups));
 
   const unmapped = [
+    ...supply.dropped,
     ...feedIn.dropped,
     ...droppedFeatures(tariff),
     ...earlierPrices(entry.history, tariff.validFrom),
-    ...seasonVariant(id),
+    ...(seasonal.length === 0 ? seasonVariant(id) : []),
     ...contractCohort(kind, meta.notes),
     ...scope.dropped,
   ];
@@ -907,6 +932,18 @@ const EXPORT: Side = {
 function componentOf(side: Side, value: Rate): PriceComponent {
   const { dimension, signed } = side;
   if (typeof value === 'string') return { dimension, price: signed(value) };
+  if ('steps' in value) {
+    return {
+      // parseSteps refuses them on any other side.
+      dimension: 'ENERGY',
+      consumptionTiers: {
+        selection: 'PROGRESSIVE',
+        period: value.period,
+        counts: 'ELEMENT_ENERGY',
+        steps: value.steps.map((step) => ({ ...step, price: signed(step.price) })),
+      },
+    };
+  }
   const priceFormula: PriceFormula = {
     constant: signed(value.constant),
     terms: [{ indexId: value.indexId, factor: signed(value.factor) }],
@@ -914,15 +951,73 @@ function componentOf(side: Side, value: Rate): PriceComponent {
   return { dimension, priceFormula };
 }
 
+type EntryKind = 'flat' | 'tou' | 'daytype' | 'indexed';
+
 /** The group of a rate structure, and the calendar its elements read, if any. */
 interface MappedStructure {
   readonly group: ComponentGroup;
   readonly calendar?: Calendar;
 }
 
+/**
+ * The import prices: those of the entry and, in the parts of the year that state
+ * their own, those of each part in their place.
+ */
+function importGroup(
+  side: Side,
+  kind: EntryKind,
+  value: unknown,
+  calendars: ReadonlyMap<string, Calendar>,
+  indices: ReadonlyMap<string, string>,
+  seasons: readonly Season[],
+  seasonal: readonly SeasonalPart[],
+  warnings: ConversionFinding[],
+): MappedStructure {
+  const base = energyGroup(side, kind, value, calendars, indices, seasons, warnings);
+  if (seasonal.length === 0) return base;
+  const during = (elements: readonly TariffElement[], periods: readonly YearlyPeriod[]) =>
+    elements.map((element) =>
+      periods.length === 0
+        ? element
+        : { ...element, conditions: { yearlyPeriods: periods, ...element.conditions } },
+    );
+  const { parts, rest } = datesOfParts(seasonal);
+  const elements = [
+    ...seasonal.flatMap(({ path, from, to, structure }, index) => {
+      const own = { ...side, path: `${path}/import`, prefix: `${side.prefix}-${from}-${to}` };
+      const { group } = energyGroup(
+        own,
+        structure.bands === undefined ? 'flat' : 'tou',
+        structure,
+        calendars,
+        indices,
+        [],
+        warnings,
+      );
+      return during(group.elements, parts[index]!);
+    }),
+    // Parts that cover the year leave no day to the prices of the entry.
+    ...(rest === undefined ? [] : during(base.group.elements, rest)),
+  ];
+  for (const { priceComponents } of elements) {
+    for (const component of priceComponents) {
+      const tiers = component.dimension === 'ENERGY' ? component.consumptionTiers : undefined;
+      if (tiers !== undefined && tiers.period !== 'DAY') {
+        fail(
+          STEPS,
+          '/tariff/seasonal',
+          'The entry does not say whether a part of the year restarts a count of kWh over ' +
+            'more than a day.',
+        );
+      }
+    }
+  }
+  return { ...base, group: { ...base.group, elements: withDistinctIds(side, elements) } };
+}
+
 function energyGroup(
   side: Side,
-  kind: 'flat' | 'tou' | 'daytype' | 'indexed',
+  kind: EntryKind,
   value: unknown,
   calendars: ReadonlyMap<string, Calendar>,
   indices: ReadonlyMap<string, string>,
@@ -942,6 +1037,14 @@ function energyGroup(
       'scheduleIsDefault is not a boolean beside a schedule.',
     );
   }
+  const period = TIER_PERIOD.get(structure.tierPeriod);
+  if (period === undefined) {
+    fail(
+      MALFORMED,
+      `${side.path}/tierPeriod`,
+      `Unknown tierPeriod ${JSON.stringify(structure.tierPeriod)}.`,
+    );
+  }
   if (kind === 'flat') {
     if (structure.bands !== undefined || structure.schedule !== undefined) {
       fail(
@@ -950,7 +1053,11 @@ function energyGroup(
         'A flat entry also carries bands or a schedule.',
       );
     }
-    const price = rate(structure.flatRate, `${side.path}/flatRate`);
+    const flatRate = rate(structure.flatRate, `${side.path}/flatRate`);
+    const price =
+      structure.tiers === undefined
+        ? flatRate
+        : steppedRate(side, structure.tiers, `${side.path}/tiers`, period, flatRate);
     return {
       group: {
         id: side.groupId,
@@ -971,7 +1078,14 @@ function energyGroup(
       `A ${kind} entry also carries a flat rate.`,
     );
   }
-  const bands = parseBands(side, structure.bands, seasonMonths(seasons), indices);
+  if (structure.tiers !== undefined) {
+    fail(
+      ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+      `${side.path}/tiers`,
+      `A ${kind} entry has its steps in its bands, not beside them.`,
+    );
+  }
+  const bands = parseBands(side, kind, structure.bands, period, seasonMonths(seasons), indices);
   const seasonal = [...bands.values()].findIndex((band) => band.seasonRates.length > 0);
   if (seasonal !== -1) {
     const path = `${side.path}/bands/${seasonal}/seasonRates`;
@@ -1178,7 +1292,9 @@ function calendarOfSchedule(
 
 function parseBands(
   side: Side,
+  kind: EntryKind,
   value: unknown,
+  period: MeteringPeriod,
   seasons: ReadonlyMap<string, readonly number[]>,
   indices: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, Band> {
@@ -1192,27 +1308,73 @@ function parseBands(
     closed(band, BAND_FIELDS, path);
     const id = text(band, 'id', path);
     text(band, 'name', path);
-    if (band.tiers !== undefined && (!Array.isArray(band.tiers) || band.tiers.length > 0)) {
-      fail(
-        ['CONSUMPTION_TIERS', 'UNSUPPORTED_FEATURE'],
-        `${path}/tiers`,
-        `Band ${id} prices by cumulative consumption tiers, which this importer does not map yet.`,
-      );
-    }
     if (bands.has(id)) fail(MALFORMED, `${path}/id`, `Band id ${id} is repeated.`);
     if (band.formula !== undefined && band.rate !== undefined) {
       fail(MALFORMED, path, `Band ${id} has both a rate and a formula.`);
     }
+    if (band.tiers !== undefined && (kind !== 'tou' || band.seasonRates !== undefined)) {
+      fail(
+        ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+        `${path}/tiers`,
+        kind === 'tou'
+          ? `Band ${id} has both steps and season rates, and the schema does not combine them.`
+          : `The bands of a ${kind} entry cannot have steps (ARCHITECTURE.md, section 4).`,
+      );
+    }
+    const single =
+      band.formula === undefined
+        ? rate(band.rate, `${path}/rate`)
+        : indexedRate(band.formula, `${path}/formula`, indices);
     bands.set(id, {
       id,
       rate:
-        band.formula === undefined
-          ? rate(band.rate, `${path}/rate`)
-          : indexedRate(band.formula, `${path}/formula`, indices),
+        band.tiers === undefined || typeof single !== 'string'
+          ? single
+          : steppedRate(side, band.tiers, `${path}/tiers`, period, single),
       seasonRates: seasonRatesOf(band.seasonRates, `${path}/seasonRates`, seasons),
     });
   });
   return bands;
+}
+
+/**
+ * Step prices: the first kWh of each period at the first rate, and so on. A band
+ * counts only its own kWh (`tierPeriod` in tariff.schema.json), as an element does
+ * with `ELEMENT_ENERGY` (§4.7.2).
+ */
+function steppedRate(
+  side: Side,
+  value: unknown,
+  path: string,
+  period: MeteringPeriod,
+  first: DecimalString,
+): SteppedRate {
+  if (side.dimension !== 'ENERGY') {
+    fail(STEPS, path, 'OETM 0.1 has no steps of injected energy.');
+  }
+  const tiers = optionalRecords(value, path);
+  if (tiers.length < 2) fail(MALFORMED, path, 'Step prices need two steps or more.');
+  let previous = '0';
+  const steps = tiers.map((tier, index) => {
+    const where = `${path}/${index}`;
+    closed(tier, TIER_FIELDS, where);
+    const price = rate(tier.rate, `${where}/rate`);
+    const isLast = index === tiers.length - 1;
+    if ((tier.upTo === undefined || tier.upTo === null) !== isLast) {
+      fail(MALFORMED, `${where}/upTo`, 'Every step but the last one has an upper bound.');
+    }
+    if (isLast) return { price };
+    const upToKwh = rate(tier.upTo, `${where}/upTo`);
+    if (new Decimal(upToKwh).lte(previous)) {
+      fail(MALFORMED, `${where}/upTo`, `${upToKwh} kWh is not above the step before.`);
+    }
+    previous = upToKwh;
+    return { upToKwh, price };
+  });
+  if (steps[0]!.price !== first) {
+    fail(MALFORMED, path, `The first step costs ${steps[0]!.price}, and the rate is ${first}.`);
+  }
+  return { period, steps };
 }
 
 /**
@@ -1516,8 +1678,21 @@ function paintSchedule(
 
   const elements = regroup(painted.values());
   checkCoverage(side, elements, calendar, warnings);
+  // On one day, a band is in one element. Over a longer period its count would be split.
+  const counted = elements.map(({ band }) => band).filter(({ rate: r }) => isLongCount(r));
+  if (new Set(counted).size < counted.length) {
+    fail(
+      STEPS,
+      `${side.path}/schedule`,
+      'A band counts its kWh over more than a day and has other hours on some days: OETM counts ' +
+        'the kWh of each set of hours apart (§4.7.2).',
+    );
+  }
   return elements;
 }
+
+const isLongCount = (value: Rate) =>
+  typeof value !== 'string' && 'steps' in value && value.period !== 'DAY';
 
 /** The elements of a schedule: each painted one, at each of its prices over the year. */
 function scheduleElements(
@@ -1728,6 +1903,216 @@ function clock(total: number): string {
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
 
+/** A part of the year with its own prices, as the entry writes it. */
+interface SeasonalPart {
+  readonly path: string;
+  /** Month-days, both included. */
+  readonly from: string;
+  readonly to: string;
+  readonly supply?: unknown;
+  readonly structure: Record<string, unknown>;
+}
+
+function seasonalPartsOf(
+  tariff: Record<string, unknown>,
+  kind: EntryKind,
+  seasons: readonly Season[] | undefined,
+): SeasonalPart[] {
+  const parts = optionalRecords(tariff.seasonal, '/tariff/seasonal');
+  if (parts.length > 0 && ((kind !== 'flat' && kind !== 'tou') || seasons !== undefined)) {
+    fail(
+      ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+      '/tariff/seasonal',
+      seasons === undefined
+        ? `Only a flat or tou entry has parts of the year with their own prices, not a ${kind} one.`
+        : 'The entry has both seasons and parts of the year, and the schema does not combine them.',
+    );
+  }
+  return parts.map((part, index) => {
+    const path = `/tariff/seasonal/${index}`;
+    closed(part, SEASONAL_FIELDS, path);
+    for (const field of ['from', 'to']) {
+      if (!DAYS_OF_YEAR.includes(part[field] as string)) {
+        fail(MALFORMED, `${path}/${field}`, `${JSON.stringify(part[field])} is not a day MM-DD.`);
+      }
+    }
+    return {
+      path,
+      from: part.from as string,
+      to: part.to as string,
+      supply: part.supply,
+      structure: record(part.import, `${path}/import`),
+    };
+  });
+}
+
+/** Every `MM-DD`, 29 February included. */
+const DAYS_OF_YEAR: readonly string[] = Array.from({ length: 366 }, (_, day) =>
+  Temporal.PlainDate.from('2028-01-01').add({ days: day }).toString().slice(5),
+);
+
+/**
+ * The yearly periods of each part, and of the days that no part holds: no
+ * period for the whole year, and `rest` is absent when no day is left.
+ */
+function datesOfParts(seasonal: readonly SeasonalPart[]): {
+  readonly parts: readonly (readonly YearlyPeriod[])[];
+  readonly rest?: readonly YearlyPeriod[];
+} {
+  const owners = DAYS_OF_YEAR.map(() => -1);
+  seasonal.forEach(({ path, from, to }, part) => {
+    const last = DAYS_OF_YEAR.indexOf(to);
+    for (let day = DAYS_OF_YEAR.indexOf(from); ; day = (day + 1) % owners.length) {
+      if (owners[day] !== -1) {
+        fail(
+          ['OVERLAPPING_SEASONS', 'UNSUPPORTED_FEATURE'],
+          path,
+          `Two parts of the year hold ${DAYS_OF_YEAR[day]}, and the schema does not say which applies.`,
+        );
+      }
+      owners[day] = part;
+      if (day === last) return;
+    }
+  });
+  const periodsOf = (owner: number): YearlyPeriod[] => {
+    const isEdge = (day: number) => owners[day] !== owners.at(day - 1);
+    return owners.flatMap((of, from) => {
+      if (of !== owner || !isEdge(from)) return [];
+      let to = (from + 1) % owners.length;
+      while (!isEdge(to)) to = (to + 1) % owners.length;
+      return [{ from: DAYS_OF_YEAR[from]!, to: DAYS_OF_YEAR[to]! }];
+    });
+  };
+  return {
+    parts: seasonal.map((_, part) => periodsOf(part)),
+    ...(owners.includes(-1) ? { rest: periodsOf(-1) } : {}),
+  };
+}
+
+/**
+ * What is left of the energy price and of the daily charge after the discounts.
+ * The schema states all that §9.5 asks to write the resulting prices: the rates are
+ * before the discounts, which every customer gets without a condition and which
+ * add up. The product is exact.
+ */
+function discountsOf(value: unknown): {
+  readonly energy: Decimal;
+  readonly supply: Decimal;
+  readonly findings: readonly ConversionFinding[];
+} {
+  const off = { energy: new Exact(0), supply: new Exact(0) };
+  const findings = optionalRecords(value, '/tariff/discounts').map(
+    (discount, index): ConversionFinding => {
+      const path = `/tariff/discounts/${index}`;
+      closed(discount, DISCOUNT_FIELDS, path);
+      const percent = rate(discount.percent, `${path}/percent`);
+      const on = discount.on as string;
+      if (!DISCOUNTED.includes(on)) {
+        fail(MALFORMED, `${path}/on`, `Unknown base ${JSON.stringify(on)} of a discount.`);
+      }
+      if (on !== 'supply') off.energy = off.energy.plus(percent);
+      if (on !== 'usage') off.supply = off.supply.plus(percent);
+      if (off.energy.gt(100) || off.supply.gt(100)) {
+        fail(MALFORMED, path, 'The discounts exceed 100%.');
+      }
+      return {
+        code: 'DISCOUNT_IN_PRICES',
+        category: 'DISPLAY_FIELD',
+        path,
+        detail:
+          `The prices include the discount of ${percent}% on the ${on}, which the entry states ` +
+          'apart from its rates.',
+      };
+    },
+  );
+  const left = (percent: Decimal) => new Exact(1).minus(percent.div(100));
+  return { energy: left(off.energy), supply: left(off.supply), findings };
+}
+
+const times = (price: DecimalString, factor: Decimal): DecimalString =>
+  factor.times(price).toFixed();
+
+const discounted = (side: Side, factor: Decimal): Side => ({
+  ...side,
+  signed: (price) => times(side.signed(price), factor),
+});
+
+/**
+ * The daily charge. A standing charge cannot depend on the season (ETP-SEM-013): when
+ * a part of the year has another one, neither is written, since either would be
+ * wrong for some days.
+ */
+function supplyGroup(
+  value: unknown,
+  seasonal: readonly SeasonalPart[],
+  factor: Decimal,
+): { readonly group?: ComponentGroup; readonly dropped: readonly UnmappedFeature[] } {
+  const dailyOf = (supply: unknown, path: string) => {
+    if (supply === undefined) return undefined;
+    closed(record(supply, path), ['daily'], path);
+    return times(rate((supply as Record<string, unknown>).daily, `${path}/daily`), factor);
+  };
+  const daily = dailyOf(value, '/tariff/supply');
+  const changes = seasonal.flatMap(({ path, from, to, supply }) => {
+    const own = dailyOf(supply, `${path}/supply`);
+    return own === undefined || own === daily ? [] : [`${own} from ${from} to ${to}`];
+  });
+  if (changes.length > 0) {
+    return {
+      dropped: [
+        {
+          code: 'FIXED_SUBSCRIPTION_CHARGE',
+          category: 'UNSUPPORTED_FEATURE',
+          source: 'tariff.seasonal.supply',
+          path: '/tariff/seasonal',
+          detail:
+            `The daily charge is ${changes.join(', ')}, and ${daily ?? 'not stated'} on other days. ` +
+            'OETM 0.1 has no standing charge by season (ETP-SEM-013), so the plan has none.',
+        },
+      ],
+    };
+  }
+  if (daily === undefined) return { dropped: [] };
+  return {
+    group: {
+      id: 'supply-group',
+      composition: 'EXCLUSIVE',
+      elements: [
+        {
+          id: 'supply',
+          priceComponents: [{ dimension: 'SUBSCRIPTION', price: daily, period: 'DAY' }],
+        },
+      ],
+    },
+    dropped: [],
+  };
+}
+
+/** The yearly fees that every customer pays, on top of the daily charge; no discount applies to them. */
+function feesGroup(value: unknown): ComponentGroup | undefined {
+  const fees = optionalRecords(value, '/tariff/fees');
+  if (fees.length === 0) return undefined;
+  return {
+    id: 'fees-group',
+    composition: 'SUM',
+    elements: fees.map((fee, index) => {
+      const path = `/tariff/fees/${index}`;
+      closed(fee, FEE_FIELDS, path);
+      text(fee, 'name', path);
+      return {
+        id: `fee-${index + 1}`,
+        priceComponents: [
+          {
+            dimension: 'SUBSCRIPTION',
+            price: rate(fee.perYear, `${path}/perYear`),
+            period: 'YEAR',
+          },
+        ],
+      };
+    }),
+  };
+}
+
 /**
  * The group of the feed-in (export) structure. `tariff.kind` describes the
  * import one: an export structure is flat when it states a `flatRate`. One
@@ -1809,8 +2194,8 @@ function droppedFeatures(tariff: Record<string, unknown>): UnmappedFeature[] {
       source: 'tariff.controlledLoad',
       path: '/tariff/controlledLoad',
       detail:
-        'Rates of separately metered controlled-load circuits are not carried: OETM 0.1 has no ' +
-        'metering register or circuit dimension.',
+        'Rates and daily charges of separately metered controlled-load circuits are not carried: ' +
+        'OETM 0.1 has no metering register or circuit dimension.',
     });
   }
   if (demand.length > 0) {
@@ -2170,6 +2555,9 @@ function applicabilityOf(meta: Record<string, unknown>): {
           ],
         }),
     ...(customerType === undefined ? {} : { customerTypes: [customerType] }),
+    ...(meta.availableUntil === undefined
+      ? {}
+      : { subscriptionPeriod: { to: dayAfter(meta.availableUntil, '/meta/availableUntil') } }),
     ...(restrictions.annualConsumptionKwh === undefined
       ? {}
       : { annualConsumptionKwh: restrictions.annualConsumptionKwh }),
@@ -2315,6 +2703,9 @@ function extension(
     ...(seasons === undefined ? {} : { seasons }),
     ...(tariff.calendars === undefined ? {} : { calendars: tariff.calendars }),
     ...(tariff.indices === undefined ? {} : { indices: tariff.indices }),
+    ...(tariff.seasonal === undefined ? {} : { seasonal: tariff.seasonal }),
+    ...(tariff.discounts === undefined ? {} : { discounts: tariff.discounts }),
+    ...(tariff.fees === undefined ? {} : { fees: tariff.fees }),
   };
 }
 
@@ -2382,6 +2773,13 @@ function localDate(value: unknown, path: string): LocalDate {
   } catch {
     fail(MALFORMED, path, `${value} is not a calendar date.`);
   }
+}
+
+/** The end of a half-open range whose last day is `value`. */
+function dayAfter(value: unknown, path: string): LocalDate {
+  const last = localDate(value, path);
+  if (last === '9999-12-31') fail(MALFORMED, path, `${last} is the last date that exists.`);
+  return Temporal.PlainDate.from(last).add({ days: 1 }).toString();
 }
 
 function text(object: Record<string, unknown>, field: string, path: string): string {

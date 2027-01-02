@@ -1209,17 +1209,306 @@ describe('season rates (synthetic, shaped like the Taipower entries)', () => {
   });
 });
 
-describe('features that would misprice are refused', () => {
-  test('consumption tiers (reserved for v1.1): UNSUPPORTED', () => {
-    const entry = edited(danish() as Entry, (e) => {
-      (e.tariff.import as { bands: Record<string, unknown>[] }).bands[0]!.tiers = [
-        { upTo: 100, rate: 0.1 },
-        { upTo: null, rate: 0.2 },
-      ];
+describe('prices by season, by step, and after discounts', () => {
+  const flat = (tariff: Record<string, unknown>, meta: Record<string, unknown> = {}) =>
+    edited(danish() as Entry, (e) => {
+      Object.assign(e.meta, meta);
+      e.tariff = {
+        kind: 'flat',
+        supply: { daily: 1 },
+        import: { flatRate: 0.3 },
+        validFrom: '2026-01-01',
+        ...tariff,
+      };
     });
-    expect(codes(importEntry(entry))).toEqual(['UNSUPPORTED_FEATURE:CONSUMPTION_TIERS']);
+  const steps = [
+    { upTo: 10, rate: 0.3 },
+    { upTo: null, rate: 0.4 },
+  ];
+  const part = (from: string, to: string, flatRate = 0.2) => ({ from, to, import: { flatRate } });
+  const group = (entry: unknown, id: string) =>
+    planOf(importEntry(entry)).versions[0]!.componentGroups.find((g) => g.id === id);
+  const periods = (...seasonal: unknown[]) =>
+    group(flat({ seasonal }), 'energy-group')!.elements.map((e) => [
+      e.id,
+      e.conditions?.yearlyPeriods?.map((p) => `${p.from}..${p.to}`).join(),
+    ]);
+  const tou = (bands: unknown[], tierPeriod: string, weekend = 'all') => ({
+    kind: 'tou',
+    import: {
+      bands,
+      tierPeriod,
+      schedule:
+        weekend === 'all'
+          ? [{ days: 'all', from: '00:00', to: '24:00', band: 'a' }]
+          : [
+              { days: 'weekday', from: '00:00', to: '12:00', band: 'a' },
+              { days: 'weekday', from: '12:00', to: '24:00', band: 'b' },
+              { days: 'weekend', from: '00:00', to: '24:00', band: 'a' },
+            ],
+    },
+  });
+  const stepped = { id: 'a', name: 'A', rate: 0.3, tiers: steps };
+  const plain = { id: 'b', name: 'B', rate: 0.5 };
+
+  test('a part of the year holds both its days, and the other prices hold on the others', () => {
+    const entry = flat({ seasonal: [part('04-01', '10-31')] });
+    const result = importEntry(entry);
+    expect(result.status).toBe('LOSSLESS');
+    checked(entry, result);
+    const prices = (from: string, to: string) =>
+      resolvedData(planOf(result), from, to).intervals.map((i) => i.pricePerKwh);
+    expect(prices('2026-03-31', '2026-04-02')).toEqual(['0.3', '0.2']);
+    expect(prices('2026-10-31', '2026-11-02')).toEqual(['0.2', '0.3']);
   });
 
+  test.each<[string, unknown[], unknown[]]>([
+    [
+      'over the end of the year',
+      [part('10-04', '04-04')],
+      [
+        ['import-10-04-04-04-flat', '10-04..04-05'],
+        ['import-flat', '04-05..10-04'],
+      ],
+    ],
+    [
+      'two parts with days between them',
+      [part('02-01', '02-29'), part('06-01', '12-31')],
+      [
+        ['import-02-01-02-29-flat', '02-01..03-01'],
+        ['import-06-01-12-31-flat', '06-01..01-01'],
+        ['import-flat', '01-01..02-01,03-01..06-01'],
+      ],
+    ],
+    [
+      'parts that leave no day to the other prices',
+      [part('01-01', '06-30'), part('07-01', '12-31')],
+      [
+        ['import-01-01-06-30-flat', '01-01..07-01'],
+        ['import-07-01-12-31-flat', '07-01..01-01'],
+      ],
+    ],
+    [
+      'one part for the whole year',
+      [part('01-01', '12-31')],
+      [['import-01-01-12-31-flat', undefined]],
+    ],
+  ])('%s', (_, seasonal, expected) => expect(periods(...seasonal)).toEqual(expected));
+
+  test('a daily charge that changes with the season is a loss, not one of the two', () => {
+    const entry = flat({ seasonal: [{ ...part('04-01', '10-31'), supply: { daily: 0.9 } }] });
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('PARTIAL');
+    expect(codes(result)).toContain('UNSUPPORTED_FEATURE:FIXED_SUBSCRIPTION_CHARGE');
+    expect(group(entry, 'supply-group')).toBeUndefined();
+    const same = flat({ seasonal: [{ ...part('04-01', '10-31'), supply: { daily: 1 } }] });
+    expect(importEntry(same).status).toBe('LOSSLESS');
+    expect(group(same, 'supply-group')).toBeDefined();
+  });
+
+  test.each([
+    [undefined, 'DAY'],
+    ['day', 'DAY'],
+    ['month', 'MONTH'],
+    ['quarter', 'QUARTER'],
+    ['year', 'YEAR'],
+  ])('steps counted per %s', (tierPeriod, period) => {
+    const entry = flat({
+      import: { flatRate: 0.3, tiers: steps, ...(tierPeriod === undefined ? {} : { tierPeriod }) },
+    });
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('LOSSLESS');
+    expect(group(entry, 'energy-group')!.elements[0]!.priceComponents).toEqual([
+      {
+        dimension: 'ENERGY',
+        consumptionTiers: {
+          selection: 'PROGRESSIVE',
+          period,
+          counts: 'ELEMENT_ENERGY',
+          steps: [{ upToKwh: '10', price: '0.3' }, { price: '0.4' }],
+        },
+      },
+    ]);
+    // The price of a kWh depends on the metered consumption, never that of the first step.
+    expect(
+      resolvedData(planOf(result), '2026-03-02', '2026-03-03').gaps.map((g) => g.reason),
+    ).toEqual(['PRICE_DEPENDS_ON_CONSUMPTION']);
+  });
+
+  test('a band with other hours on some days counts its kWh per day, not over longer', () => {
+    const entry = (period: string) => flat(tou([stepped, plain], period, 'weekend'));
+    expect(importEntry(entry('day')).status).toBe('LOSSLESS');
+    expect(codes(importEntry(entry('month')))).toEqual(['UNSUPPORTED_FEATURE:CONSUMPTION_TIERS']);
+    expect(importEntry(flat(tou([stepped], 'month'))).status).toBe('LOSSLESS');
+  });
+
+  test('discounts add up, apply to what they name, and never to a fee or the feed-in price', () => {
+    const entry = flat({
+      import: { flatRate: 0.3, tiers: steps },
+      export: { flatRate: 0.05 },
+      discounts: [
+        { name: 'Online', percent: 7.5, on: 'bill' },
+        { percent: 12.5, on: 'usage' },
+        { percent: 50, on: 'supply' },
+      ],
+      fees: [
+        { name: 'Membership', perYear: 39 },
+        { name: 'Meter', perYear: 12.5 },
+      ],
+    });
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('LOSSLESS');
+    expect(codes(result).filter((c) => c === 'DISPLAY_FIELD:DISCOUNT_IN_PRICES')).toHaveLength(3);
+    const components = (id: string) =>
+      group(entry, id)!.elements.flatMap((e) =>
+        e.priceComponents.map((c) =>
+          c.dimension === 'ENERGY' && c.consumptionTiers !== undefined
+            ? c.consumptionTiers.steps.map((s) => s.price)
+            : c.price,
+        ),
+      );
+    expect(components('energy-group')).toEqual([['0.24', '0.32']]);
+    expect(components('supply-group')).toEqual(['0.425']);
+    expect(components('feed-in-group')).toEqual(['-0.05']);
+    expect(components('fees-group')).toEqual(['39', '12.5']);
+    expect(group(entry, 'fees-group')!.elements[0]!.priceComponents[0]).toMatchObject({
+      dimension: 'SUBSCRIPTION',
+      period: 'YEAR',
+    });
+  });
+
+  test('a discounted price is the exact product', () => {
+    const entry = flat({
+      import: { flatRate: 0.30000000000000004 },
+      discounts: [{ percent: 33.3333, on: 'usage' }],
+    });
+    expect(group(entry, 'energy-group')!.elements[0]!.priceComponents[0]!.price).toBe(
+      '0.20000010000000002666668',
+    );
+  });
+
+  test('the last day to sign up ends the subscription period, not the prices', () => {
+    const plan = planOf(importEntry(flat({}, { availableUntil: '2026-12-31' })));
+    expect(plan.applicability?.subscriptionPeriod).toEqual({ to: '2027-01-01' });
+    expect(plan.versions[0]!.effective).toEqual({ from: '2026-01-01' });
+  });
+
+  test('steps of the feed-in price drop it, with the reason', () => {
+    const entry = flat({ export: { flatRate: 0.3, tiers: steps } });
+    const result = importEntry(entry);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.unmappedFeatures[0]!.detail).toContain('CONSUMPTION_TIERS');
+    expect(group(entry, 'feed-in-group')).toBeUndefined();
+  });
+
+  const indexedKind = {
+    kind: 'indexed',
+    indices: [{ id: 'm', name: 'M', unit: 'DKK/MWh', period: 'month' }],
+    import: { bands: [{ id: 'a', name: 'A', formula: { index: 'm', factor: 1, constant: 0 } }] },
+  };
+  const tiersOf = (...tiers: unknown[]) => ({ import: { flatRate: 0.3, tiers } });
+  test.each<[string, Record<string, unknown>, string]>([
+    [
+      'parts that share a day',
+      { seasonal: [part('04-01', '10-31'), part('10-31', '12-31')] },
+      'OVERLAPPING_SEASONS',
+    ],
+    [
+      'a part from a day that does not exist',
+      { seasonal: [part('02-30', '04-01')] },
+      'MALFORMED_FIELD',
+    ],
+    ['a part without prices', { seasonal: [{ from: '04-01', to: '10-31' }] }, 'MALFORMED_FIELD'],
+    [
+      'seasons beside parts of the year',
+      { seasons: [], seasonal: [part('04-01', '10-31')] },
+      'INCONSISTENT_KIND',
+    ],
+    [
+      'parts of the year of an indexed entry',
+      { ...indexedKind, seasonal: [part('04-01', '10-31')] },
+      'INCONSISTENT_KIND',
+    ],
+    [
+      'monthly steps beside a part of the year',
+      {
+        import: { flatRate: 0.3, tiers: steps, tierPeriod: 'month' },
+        seasonal: [part('04-01', '10-31')],
+      },
+      'CONSUMPTION_TIERS',
+    ],
+    [
+      'an unknown step period',
+      { import: { flatRate: 0.3, tiers: steps, tierPeriod: 'week' } },
+      'MALFORMED_FIELD',
+    ],
+    ['a single step', tiersOf({ rate: 0.3 }), 'MALFORMED_FIELD'],
+    [
+      'a step without bound before the last',
+      tiersOf({ rate: 0.3 }, { rate: 0.4 }),
+      'MALFORMED_FIELD',
+    ],
+    [
+      'a bound on the last step',
+      tiersOf({ upTo: 1, rate: 0.3 }, { upTo: 2, rate: 0.4 }),
+      'MALFORMED_FIELD',
+    ],
+    [
+      'bounds that do not increase',
+      tiersOf({ upTo: 5, rate: 0.3 }, { upTo: 5, rate: 0.4 }, { rate: 0.5 }),
+      'MALFORMED_FIELD',
+    ],
+    [
+      'a first step at another rate',
+      tiersOf({ upTo: 5, rate: 0.2 }, { rate: 0.4 }),
+      'MALFORMED_FIELD',
+    ],
+    [
+      'steps beside bands',
+      { kind: 'tou', import: { ...tou([plain], 'day').import, tiers: steps } },
+      'INCONSISTENT_KIND',
+    ],
+    ['steps and season rates', tou([{ ...stepped, seasonRates: {} }], 'day'), 'INCONSISTENT_KIND'],
+    [
+      'a discount on another base',
+      { discounts: [{ percent: 5, on: 'demand' }] },
+      'MALFORMED_FIELD',
+    ],
+    [
+      'discounts above 100%',
+      {
+        discounts: [
+          { percent: 60, on: 'bill' },
+          { percent: 41, on: 'usage' },
+        ],
+      },
+      'MALFORMED_FIELD',
+    ],
+    [
+      'a conditional discount',
+      { discounts: [{ percent: 5, on: 'bill', condition: 'x' }] },
+      'UNKNOWN_MEMBER',
+    ],
+    ['a fee without name', { fees: [{ perYear: 5 }] }, 'MALFORMED_FIELD'],
+  ])('%s: UNSUPPORTED', (_, tariff, code) => {
+    const entry = flat(tariff);
+    const result = importEntry(entry);
+    checked(entry, result);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(codes(result)[0]).toMatch(new RegExp(`:${code}$`));
+  });
+
+  test.each(['2026-02-30', '9999-12-31', 'soon'])('last day to sign up %s: UNSUPPORTED', (day) =>
+    expect(codes(importEntry(flat({}, { availableUntil: day })))).toEqual([
+      'UNMAPPED_FIELD:MALFORMED_FIELD',
+    ]),
+  );
+});
+
+describe('features that would misprice are refused', () => {
   test('a missing time zone: UNSUPPORTED, never inferred from the country', () => {
     const entry = edited(danish() as Entry, (e) => {
       delete e.meta.timezone;

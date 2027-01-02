@@ -307,6 +307,12 @@
   Network charges import as `PARTIAL`, because the entry does not say which parts they cover.
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#restrictions),
   [#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import the full prices of the Australian plans of open-energy-tariffs: parts of the year with their
+  own hours and rates, step prices, yearly fees and the last day to sign up. Discounts that every
+  customer gets are in the prices, and the report lists them. A daily charge that changes with the
+  season is reported as a loss
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#parts-of-the-year),
+  [#312](https://github.com/ovarilo/open-energy-tariff-model/issues/312)).
 - Import the `indexed` offers of open-energy-tariffs: each rate becomes a `priceFormula` on an index
   named `open-energy-tariffs/<id>`. The catalogue holds no index value, so the prices stay unknown
   until a caller gives observations under that id. Default hours with days that one band prices

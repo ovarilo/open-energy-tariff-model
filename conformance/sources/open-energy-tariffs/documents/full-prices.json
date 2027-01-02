@@ -1,0 +1,112 @@
+{
+  "meta": {
+    "id": "conf-oet-full-prices",
+    "schemaVersion": "1",
+    "provider": "Conformance Energy",
+    "plan": "Conformance full prices",
+    "currency": "AUD",
+    "unit": "kWh",
+    "taxBasis": "excluded",
+    "timezone": "Australia/Sydney",
+    "license": "CC0-1.0",
+    "source": "provider",
+    "updated": "2026-08-15",
+    "availableUntil": "2026-12-31"
+  },
+  "tariff": {
+    "kind": "tou",
+    "validFrom": "2026-09-01",
+    "supply": {
+      "daily": 1.1
+    },
+    "import": {
+      "bands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "rate": 0.4
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "rate": 0.2,
+          "tiers": [
+            {
+              "upTo": 10,
+              "rate": 0.2
+            },
+            {
+              "rate": 0.25
+            }
+          ]
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "15:00",
+          "to": "21:00",
+          "band": "peak"
+        },
+        {
+          "days": "all",
+          "from": "21:00",
+          "to": "15:00",
+          "band": "offpeak"
+        }
+      ],
+      "tierPeriod": "day"
+    },
+    "seasonal": [
+      {
+        "from": "04-01",
+        "to": "10-31",
+        "import": {
+          "bands": [
+            {
+              "id": "peak",
+              "name": "Peak",
+              "rate": 0.35
+            },
+            {
+              "id": "offpeak",
+              "name": "Off-peak",
+              "rate": 0.2
+            }
+          ],
+          "schedule": [
+            {
+              "days": "all",
+              "from": "16:00",
+              "to": "20:00",
+              "band": "peak"
+            },
+            {
+              "days": "all",
+              "from": "20:00",
+              "to": "16:00",
+              "band": "offpeak"
+            }
+          ]
+        }
+      }
+    ],
+    "discounts": [
+      {
+        "name": "Online account",
+        "percent": 10,
+        "on": "bill"
+      },
+      {
+        "percent": 5,
+        "on": "usage"
+      }
+    ],
+    "fees": [
+      {
+        "name": "Membership fee",
+        "perYear": 60
+      }
+    ]
+  }
+}

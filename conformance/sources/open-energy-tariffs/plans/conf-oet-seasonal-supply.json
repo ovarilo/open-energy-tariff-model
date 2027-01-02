@@ -1,0 +1,90 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-seasonal-supply",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance daily charge by season",
+  "currency": "AUD",
+  "timeZone": "Australia/Sydney",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-oet-seasonal-supply@2026-09-01",
+      "effective": {
+        "from": "2026-09-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-04-01-11-30-flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ],
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "12-01"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "import-flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3"
+                }
+              ],
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "12-01",
+                    "to": "04-01"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-seasonal-supply",
+    "licence": "CC0-1.0",
+    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2026-08-15"
+      },
+      "seasonal": [
+        {
+          "from": "04-01",
+          "to": "11-30",
+          "supply": {
+            "daily": 1.2
+          },
+          "import": {
+            "flatRate": 0.25
+          }
+        }
+      ]
+    }
+  }
+}
