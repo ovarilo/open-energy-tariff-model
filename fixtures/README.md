@@ -193,10 +193,11 @@ files; they check the SHA-256 first and transform the data in memory only.
 
 - **What it checks:** the 6 kVA rows of 2026 are turned into the Gladys v1
   shape in memory (`tests/support/cre-source.ts`), imported, and projected
-  onto OCPI. The CRE importer then reads `Option_Base.csv` and `Option_Tempo.csv` at every power and
+  onto OCPI. Each hour of three Tempo periods is also resolved without OCPI and
+  compared with the CSV. The CRE importer then reads `Option_Base.csv` and `Option_Tempo.csv` at every power and
   tax basis, and each row is found again on its first day
   (`tests/integration/cre-trve-source.test.ts`). Every expected price is read
-  from the CSV at run time. On 2027-01-02: 40 passed. The CRE updates these files in place: a new SHA-256
+  from the CSV at run time. On 2027-01-02: 45 passed. The CRE updates these files in place: a new SHA-256
   makes the test fail until the recorded value is reviewed and updated.
 
 ### Gladys energy-contracts release (`bun run test:gladys-release`)

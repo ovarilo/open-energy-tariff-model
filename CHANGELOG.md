@@ -107,6 +107,11 @@
 
 ### Added
 
+- Resolve a Tempo plan, a contract and a saved colour snapshot offline with `bun run tempo:schedule`.
+  The Tempo prices of 2026 are checked against the CRE schedules and the EDF grid, with six synthetic
+  cases and an opt-in test on the real prices. Tempo stays `NO_GO` for a catalogue
+  ([docs/research/edf-tempo.md](docs/research/edf-tempo.md),
+  [#287](https://github.com/ovarilo/open-energy-tariff-model/issues/287)).
 - Read the history of EDF's EJP days from a downloaded file of Selectra with `readSelectraEjpHistory`.
   The days are those of a mirror, so they need `acceptMirror`, and the caller says from which day a 0
   may only mean that nothing is announced yet ([docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md))

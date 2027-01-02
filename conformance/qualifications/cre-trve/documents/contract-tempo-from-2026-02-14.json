@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "synthetic-tempo/6kVA",
+  "effective": {
+    "from": "2026-02-14"
+  },
+  "parameters": {
+    "subscribedPowerKva": "6"
+  }
+}

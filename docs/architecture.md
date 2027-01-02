@@ -81,8 +81,8 @@ src/refresh/       calendar and price index diffs, refresh events, projection re
 src/integrations/  network code: http/, jourtempo/, rte/; and etalab/ and selectra/, which
                    read the text of a downloaded file: public holidays, EJP days
 examples/          consumption-cost: a consumer of the public API that prices measured energy (ADR 0015)
-scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
-                   reference bindings, compatibility matrix generator)
+scripts/           demo and tempo:schedule (offline), tempo:live, tempo:refresh, and conformance/
+                   (case runner, reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components
 docs/compatibility/ generated compatibility matrix
 schemas/ocpi/      OCPI 2.2.1 tariff JSON Schema read by validation/ocpi
