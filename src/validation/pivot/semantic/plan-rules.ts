@@ -1,4 +1,5 @@
 import type { PriceDimension, TariffPlan } from '../../../domain/tariff-plan.ts';
+import { holdsNoConsumption } from '../../../domain/applicability.ts';
 import { misplacedTiers } from '../../../domain/consumption-tiers.ts';
 import { elementsOf } from '../../../domain/plan-selection.ts';
 import { contradictoryBounds, repeatedTerms } from '../../../domain/price-formula.ts';
@@ -9,7 +10,7 @@ import { duplicateViolations, violation } from './helpers.ts';
 /**
  * Semantic rules checked on a tariff plan alone (§13): required extensions,
  * identifiers, effective ranges, calendar references and values, time
- * windows, yearly periods, public holidays, subscription conditions and dimensions within an element.
+ * windows, yearly periods, public holidays, subscription conditions, applicability and dimensions within an element.
  */
 
 /** ETP-SEM-002: every required namespace is one the consumer implements (§11). */
@@ -278,6 +279,20 @@ export const subdivisionCountryRule: DocumentRule<TariffPlan> = ({ applicability
           ],
     ),
   );
+
+/** ETP-SEM-053: a range of yearly consumption with both bounds holds at least one value. */
+export const annualConsumptionRule: DocumentRule<TariffPlan> = ({ applicability }) => {
+  const range = applicability?.annualConsumptionKwh;
+  return range !== undefined && holdsNoConsumption(range)
+    ? [
+        violation(
+          'ETP-SEM-053',
+          ['applicability', 'annualConsumptionKwh'],
+          `no yearly consumption is at least ${range.min} kWh and at most ${range.max} kWh`,
+        ),
+      ]
+    : [];
+};
 
 /** ETP-SEM-054: within a version, conditional credits have distinct ids. */
 export const creditIdRule: DocumentRule<TariffPlan> = ({ versions }) =>

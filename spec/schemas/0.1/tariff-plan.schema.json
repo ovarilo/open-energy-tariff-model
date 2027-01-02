@@ -126,6 +126,16 @@
           },
           "additionalProperties": false
         },
+        "annualConsumptionKwh": {
+          "description": "Yearly consumption of a customer of the plan, in kWh, both bounds included (ETP-SEM-053). It never selects a price.",
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "min": { "$ref": "common.schema.json#/$defs/positiveDecimal" },
+            "max": { "$ref": "common.schema.json#/$defs/positiveDecimal" }
+          },
+          "additionalProperties": false
+        },
         "requires": {
           "description": "Criteria that all hold for a customer of the plan.",
           "$ref": "#/$defs/criteria"

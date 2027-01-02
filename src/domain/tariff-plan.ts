@@ -258,6 +258,11 @@ export interface Applicability {
   readonly customerTypes?: readonly CustomerType[];
   /** Half-open local dates on which a contract can be subscribed (ETP-SEM-051). */
   readonly subscriptionPeriod?: { readonly from?: LocalDate; readonly to?: LocalDate };
+  /**
+   * Yearly consumption a customer has, both bounds included (ETP-SEM-053). It
+   * never selects a price, unlike `consumptionTiers`.
+   */
+  readonly annualConsumptionKwh?: { readonly min?: DecimalString; readonly max?: DecimalString };
   /** All of them hold. */
   readonly requires?: readonly Criterion[];
   /** None of them holds. */

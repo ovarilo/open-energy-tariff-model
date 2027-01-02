@@ -169,6 +169,7 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
       name: 'Offer',
       applicability: {
         areas: [{ country: 'FR' }],
+        annualConsumptionKwh: { max: '5000' },
         requires: [{ type: 'ELECTRIC_VEHICLE' }],
       },
     });
@@ -176,6 +177,7 @@ describe('the description of an offer in an OCPI tariff (RFC §4.8)', () => {
     expect(result.findings.map((f) => f.path)).toEqual([
       '/name',
       '/applicability/areas',
+      '/applicability/annualConsumptionKwh',
       '/applicability/requires',
     ]);
   });

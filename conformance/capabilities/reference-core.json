@@ -10,6 +10,8 @@
       "status": "SUPPORTED",
       "evidence": [
         "resolution/applicability-customer-surcharge",
+        "schema/invalid/applicability-annual-consumption-empty",
+        "schema/invalid/applicability-annual-consumption-zero",
         "schema/invalid/applicability-area-without-country",
         "schema/invalid/applicability-empty",
         "schema/invalid/applicability-other-criterion-without-description",
@@ -17,10 +19,14 @@
         "schema/invalid/applicability-subdivision-without-country",
         "schema/invalid/applicability-unknown-customer-type",
         "schema/valid/tariff-plan-applicability",
+        "schema/valid/tariff-plan-applicability-annual-consumption",
         "schema/valid/tariff-plan-applicability-closed-to-new-customers",
+        "schema/valid/tariff-plan-applicability-maximum-consumption",
         "semantic/etp-sem-051-empty-subscription-period",
         "semantic/etp-sem-052-subdivision-of-another-country",
-        "semantic/valid-applicability"
+        "semantic/etp-sem-053-empty-consumption-range",
+        "semantic/valid-applicability",
+        "semantic/valid-single-consumption"
       ]
     },
     "arbitrary-precision": {

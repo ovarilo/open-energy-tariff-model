@@ -4570,6 +4570,30 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-applicability-annual-consumption",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-annual-consumption.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-applicability-maximum-consumption",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-maximum-consumption.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/invalid/applicability-empty",
       "kind": "schema",
       "category": "structural-validation",
@@ -4678,6 +4702,42 @@
       }
     },
     {
+      "id": "schema/invalid/applicability-annual-consumption-empty",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-annual-consumption-empty.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/annualConsumptionKwh",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-annual-consumption-zero",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-annual-consumption-zero.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/annualConsumptionKwh/min",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
       "id": "semantic/etp-sem-051-empty-subscription-period",
       "kind": "semantic",
       "category": "semantic-validation",
@@ -4701,6 +4761,34 @@
       },
       "expect": {
         "codes": ["ETP-SEM-052"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-053-empty-consumption-range",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "The bounds are compared as numbers: 10000 is greater than 9999.5, though it sorts before it as text.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-consumption-range.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-053"]
+      }
+    },
+    {
+      "id": "semantic/valid-single-consumption",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "Both bounds are included, so equal bounds leave one value.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-single-consumption.json"
+      },
+      "expect": {
+        "codes": []
       }
     },
     {

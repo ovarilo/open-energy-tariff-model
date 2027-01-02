@@ -932,13 +932,14 @@ section. The energy prices of those days are carried as usual.
 helps a consumer find the plans open to a delivery point. Resolution (Section 7)
 never reads it: a plan gives the same schedule with and without it.
 
-| Field                | Req. | Meaning                                                                |
-| -------------------- | ---- | ---------------------------------------------------------------------- |
-| `areas`              | no   | Areas where the plan is offered: the delivery point is in one of them. |
-| `customerTypes`      | no   | `RESIDENTIAL`, `BUSINESS` or both.                                     |
-| `subscriptionPeriod` | no   | `{ from?, to? }`: local dates on which a contract can be subscribed.   |
-| `requires`           | no   | Criteria that all hold for a customer of the plan.                     |
-| `excludes`           | no   | Criteria none of which holds for a customer of the plan.               |
+| Field                  | Req. | Meaning                                                                   |
+| ---------------------- | ---- | ------------------------------------------------------------------------- |
+| `areas`                | no   | Areas where the plan is offered: the delivery point is in one of them.    |
+| `customerTypes`        | no   | `RESIDENTIAL`, `BUSINESS` or both.                                        |
+| `subscriptionPeriod`   | no   | `{ from?, to? }`: local dates on which a contract can be subscribed.      |
+| `annualConsumptionKwh` | no   | `{ min?, max? }`: yearly consumption, in kWh, a customer of the plan has. |
+| `requires`             | no   | Criteria that all hold for a customer of the plan.                        |
+| `excludes`             | no   | Criteria none of which holds for a customer of the plan.                  |
 
 At least one member is present, and a customer meets every member present. An
 absent member means that no restriction is stated, not that there is none.
@@ -974,6 +975,24 @@ each price grid stays with the customers who subscribed under it, each grid is a
 plan of its own with its own `subscriptionPeriod`. When a new grid applies to
 existing customers too, it is a new version of the same plan. A period counted
 from the start of a contract is not expressed (open question #21).
+
+`annualConsumptionKwh` is the energy withdrawn at the delivery point over a year
+that the supplier asks for, such as at most 5,000 kWh. It has a `min`, a `max` or
+both, each a positive decimal (Section 3.2) and **included** in the range, and
+`min` is not greater than `max` (ETP-SEM-053). A lower bound of zero restricts
+nothing and is left out. When the source excludes a bound, or does not say, the
+producer writes the same bound and a converter reports an `ASSUMPTION` (Section
+12.2).
+
+The plan does not say how the yearly consumption is established: last year's
+readings or an estimate, say. A consumer MUST NOT infer it, and cannot decide
+whether the plan matches when it does not know the yearly consumption. A limit
+over another period, or on part of the energy only, such as the off-peak hours, is
+an `OTHER` criterion.
+
+This range never selects a price. When the yearly consumption changes the price of
+one plan, the plan has tiers (Section 4.7.2); when it gives right to a credit, the
+credit has a condition (Section 4.9).
 
 A criterion is `{ type, description? }`:
 
@@ -2434,6 +2453,7 @@ marked withdrawn.
 | ETP-SEM-045 | SCHEDULE_DIMENSION_MISMATCH        | resolved schedule                  | use      |
 | ETP-SEM-051 | EMPTY_SUBSCRIPTION_PERIOD          | tariff plan                        | document |
 | ETP-SEM-052 | SUBDIVISION_OF_ANOTHER_COUNTRY     | tariff plan                        | document |
+| ETP-SEM-053 | EMPTY_CONSUMPTION_RANGE            | tariff plan                        | document |
 | ETP-SEM-054 | DUPLICATE_CREDIT_ID                | tariff plan                        | document |
 | ETP-SEM-055 | SCHEDULE_CREDITS                   | resolved schedule                  | document |
 | ETP-SEM-060 | PRICE_INDEX_MISMATCH               | price index snapshots combined     | use      |
@@ -2624,6 +2644,9 @@ marked withdrawn.
   `/applicability/subscriptionPeriod`.
 - **ETP-SEM-052 SUBDIVISION_OF_ANOTHER_COUNTRY.** Each of the `subdivisions` of
   an area MUST start with its `country`. Reported at the subdivision.
+- **ETP-SEM-053 EMPTY_CONSUMPTION_RANGE.** When `annualConsumptionKwh` has both
+  `min` and `max`, `min` MUST NOT be numerically greater than `max`. Reported at
+  `/applicability/annualConsumptionKwh`.
 - **ETP-SEM-054 DUPLICATE_CREDIT_ID.** Within one version, no two entries of
   `conditionalCredits` have the same `id`. Reported at the `id` of each later
   entry.
