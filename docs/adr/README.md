@@ -37,3 +37,4 @@ rule, a licence, a normative source) and is not obvious from the code.
 | [0011](0011-several-price-sources.md)                     | Combining the sources of a price index                             | Accepted (experimental phase) |
 | [0012](0012-contract-lifecycle-and-effective-instants.md) | Contract lifecycle and effective instants                          | Accepted (experimental phase) |
 | [0014](0014-refresh-from-several-price-sources.md)        | Refreshing a published tariff from several price sources           | Proposed                      |
+| [0015](0015-reference-consumption-cost-consumer.md)       | A reference consumption-cost consumer outside the core             | Accepted (experimental phase) |
