@@ -116,6 +116,10 @@
 - Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
   or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
   ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
+  tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
+  change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
+  [#189](https://github.com/ovarilo/open-energy-tariff-model/issues/189)).
 - Validate documents for the days they are used: `validatePivotSemantics` takes a `usagePeriod` and then
   checks the subscribed power against the versions effective during it only, with the rule of
   `resolvePlan`, and ignores the conflicting or undeclared observations of other days. Without a period
@@ -200,7 +204,9 @@
   [#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)). Unranked sources are refused
   (ETP-SEM-063), and so is a source whose authority changes (ETP-SEM-064). The OCPI export refuses a
   price that only the ranking selects unless `acceptDisputedPrices` is set, and reports the other
-  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, and the schedule
+  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, with a
+  ranking and a policy by default and, in `byIndex`, those of one index
+  ([#252](https://github.com/ovarilo/open-energy-tariff-model/issues/252), ETP-SEM-066), and the schedule
   records it with every conflict of its period. `fetchPriceSnapshots` asks several providers and returns
   their failures as values.
 - Add the prices of a supplier, a network operator and the state: a contract names the

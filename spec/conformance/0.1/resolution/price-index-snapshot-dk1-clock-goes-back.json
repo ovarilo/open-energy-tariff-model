@@ -1,0 +1,83 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "day-ahead-dk1",
+    "currency": "DKK",
+    "unit": "MWH",
+    "priceBasis": "TAX_EXCLUDED",
+    "zone": {
+      "scheme": "EIC",
+      "code": "10YDK-1--------W"
+    }
+  },
+  "source": {
+    "id": "oetm-conformance",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic values"
+  },
+  "retrievedAt": "2026-10-24T12:00:00Z",
+  "observations": [
+    {
+      "start": "2026-10-25T00:00:00+02:00",
+      "end": "2026-10-25T02:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "310.00"
+    },
+    {
+      "start": "2026-10-25T02:00:00+02:00",
+      "end": "2026-10-25T02:15:00+02:00",
+      "status": "CONFIRMED",
+      "value": "300.00"
+    },
+    {
+      "start": "2026-10-25T02:15:00+02:00",
+      "end": "2026-10-25T02:30:00+02:00",
+      "status": "CONFIRMED",
+      "value": "290.50"
+    },
+    {
+      "start": "2026-10-25T02:30:00+02:00",
+      "end": "2026-10-25T02:45:00+02:00",
+      "status": "CONFIRMED",
+      "value": "280.00"
+    },
+    {
+      "start": "2026-10-25T02:45:00+02:00",
+      "end": "2026-10-25T03:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "275.25"
+    },
+    {
+      "start": "2026-10-25T02:00:00+01:00",
+      "end": "2026-10-25T02:15:00+01:00",
+      "status": "CONFIRMED",
+      "value": "260.00"
+    },
+    {
+      "start": "2026-10-25T02:15:00+01:00",
+      "end": "2026-10-25T02:30:00+01:00",
+      "status": "CONFIRMED",
+      "value": "255.00"
+    },
+    {
+      "start": "2026-10-25T02:30:00+01:00",
+      "end": "2026-10-25T02:45:00+01:00",
+      "status": "CONFIRMED",
+      "value": "250.75"
+    },
+    {
+      "start": "2026-10-25T02:45:00+01:00",
+      "end": "2026-10-25T03:00:00+01:00",
+      "status": "CONFIRMED",
+      "value": "248.00"
+    },
+    {
+      "start": "2026-10-25T03:00:00+01:00",
+      "end": "2026-10-26T00:00:00+01:00",
+      "status": "CONFIRMED",
+      "value": "330.00"
+    }
+  ],
+  "findings": []
+}

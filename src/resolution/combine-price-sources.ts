@@ -5,6 +5,7 @@ import {
   type PriceConflictPolicy,
   type PriceConflictSettlement,
   type PriceIndexSnapshot,
+  type PriceIndexSources,
   type PriceSourceRanking,
   type SelectedPrice,
 } from '../domain/price-index.ts';
@@ -58,10 +59,11 @@ interface Span {
  */
 export function combinePriceSources(
   snapshots: readonly PriceIndexSnapshot[],
-  { ranking, onConflict, asOf, maxForecastAgeSeconds }: PriceSourcesOptions,
+  options: PriceSourcesOptions,
 ): PriceCombination {
+  const { ranking, onConflict, asOf, maxForecastAgeSeconds } = options;
   const fault =
-    priceSourcesFault({ ranking, onConflict }) ??
+    priceSourcesFault(options) ??
     forecastAgeFault(maxForecastAgeSeconds) ??
     (maxForecastAgeSeconds !== undefined && asOf === undefined
       ? 'maxForecastAgeSeconds needs asOf, the instant that gives the age'
@@ -149,7 +151,10 @@ export function combinePriceSources(
  * decide which price is used.
  */
 export function priceSourcesFault(sources: unknown): string | undefined {
-  const { ranking, onConflict } = Object(sources) as Record<string, unknown>;
+  const { ranking, onConflict, byIndex } = Object(sources) as Record<string, unknown>;
+  // Snapshots of one index have one ranking: taking the default would hide that
+  // the caller meant another one for this index.
+  if (byIndex !== undefined) return 'byIndex is for a resolution, which reads several indexes';
   if (
     !Array.isArray(ranking) ||
     ranking.length === 0 ||
@@ -164,6 +169,40 @@ export function priceSourcesFault(sources: unknown): string | undefined {
     ? undefined
     : `conflict policy ${JSON.stringify(onConflict)} is not ${PRICE_CONFLICT_POLICIES.join(' or ')}`;
 }
+
+/**
+ * Why `sources` does not say how a resolution that follows `followed` reads
+ * their sources, if so. An entry for an index that no plan follows is refused
+ * (ETP-SEM-066): were its id mistyped, the default would silently apply.
+ */
+export function priceIndexSourcesFault(
+  sources: unknown,
+  followed: ReadonlySet<string>,
+): string | undefined {
+  const { byIndex, ...common } = Object(sources) as Record<string, unknown>;
+  const fault = priceSourcesFault(common);
+  if (fault !== undefined || byIndex === undefined) return fault;
+  if (typeof byIndex !== 'object' || byIndex === null || Array.isArray(byIndex)) {
+    return 'byIndex is not an object of rankings by index id';
+  }
+  for (const [indexId, own] of Object.entries(byIndex).sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const ownFault = priceSourcesFault(own);
+    if (ownFault !== undefined) return `byIndex ${indexId}: ${ownFault}`;
+    if (!followed.has(indexId)) {
+      return `ETP-SEM-066 UNFOLLOWED_RANKED_INDEX: byIndex ranks the sources of ${indexId}, which no plan follows`;
+    }
+  }
+  return undefined;
+}
+
+/** The ranking and the policy of one index. */
+export const sourcesOfIndex = (
+  { ranking, onConflict, byIndex }: PriceIndexSources,
+  indexId: string,
+): PriceSourceRanking =>
+  byIndex !== undefined && Object.hasOwn(byIndex, indexId)
+    ? byIndex[indexId]!
+    : { ranking, onConflict };
 
 /** Chooses between the statements, in ranking order, of one span that ends at `end`. */
 function choose(

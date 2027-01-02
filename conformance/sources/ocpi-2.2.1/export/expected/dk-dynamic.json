@@ -1,0 +1,129 @@
+{
+  "country_code": "DK",
+  "party_id": "EXA",
+  "id": "export-case",
+  "currency": "DKK",
+  "tariff_alt_text": [
+    {
+      "language": "en",
+      "text": "Projection of tariff synthetic-dk-dynamic-supply (versions synthetic-dk-dynamic-supply@2026-10-02) with synthetic-dk-dynamic-network, synthetic-dk-transmission, synthetic-dk-dynamic-levies from 2026-10-02T00:00:00+02:00[Europe/Copenhagen] to 2026-10-03T00:00:00+02:00[Europe/Copenhagen]: energy prices only, subscription excluded."
+    }
+  ],
+  "elements": [
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.367,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "00:00",
+        "end_time": "06:00",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.5492,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "06:00",
+        "end_time": "12:00",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.4538,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "12:00",
+        "end_time": "12:15",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.2034,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "12:15",
+        "end_time": "12:30",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.5738,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "12:30",
+        "end_time": "17:00",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 1.1204,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "17:00",
+        "end_time": "21:00",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    },
+    {
+      "price_components": [
+        {
+          "type": "ENERGY",
+          "price": 0.5738,
+          "vat": 25,
+          "step_size": 1
+        }
+      ],
+      "restrictions": {
+        "start_time": "21:00",
+        "end_time": "00:00",
+        "start_date": "2026-10-02",
+        "end_date": "2026-10-03"
+      }
+    }
+  ],
+  "start_date_time": "2026-10-01T22:00:00Z",
+  "end_date_time": "2026-10-02T22:00:00Z",
+  "last_updated": "2026-10-02T12:00:00Z"
+}
