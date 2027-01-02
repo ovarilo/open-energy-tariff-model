@@ -1047,6 +1047,22 @@ NOT replace one of these types with the exclusion of the other.
 `description` carries what narrows the criterion, in the words of the supplier,
 such as the proof asked for. A consumer SHOULD show it.
 
+The type alone is not enough when a `description` narrows it. The criterion then
+holds when both the type and the description hold, and does not when either does
+not. A consumer that knows that the type holds, and cannot evaluate the
+description, MUST treat the criterion as unknown, in `requires` and in `excludes`
+alike: it MUST NOT take the customer for eligible, nor for excluded. A consumer
+that cannot tell whether a description narrows the type treats it as if it did.
+
+For example, with `NEW_CUSTOMER` and the description "no contract in the last
+twelve months":
+
+| The customer                                | Criterion     | In `requires`     | In `excludes`     |
+| ------------------------------------------- | ------------- | ----------------- | ----------------- |
+| is supplied by the provider                 | does not hold | does not match    | is not excluded   |
+| is not, and had no contract for two years   | holds         | meets it          | does not match    |
+| is not, and the consumer knows nothing more | unknown       | cannot be decided | cannot be decided |
+
 When a charge is due by some customers only, the offer is published as one plan
 per case, as for subscribed power (Section 4.3): the plan with the charge
 `requires` the criterion and the plan without it `excludes` it. `applicability`
