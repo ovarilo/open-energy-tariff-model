@@ -2335,7 +2335,7 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/indexed-prices"
           ]

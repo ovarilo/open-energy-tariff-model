@@ -291,9 +291,12 @@
 - Import the `indexed` offers of open-energy-tariffs: each rate becomes a `priceFormula` on an index
   named `open-energy-tariffs/<id>`. The catalogue holds no index value, so the prices stay unknown
   until a caller gives observations under that id. Default hours with days that one band prices
-  whole, such as a weekend at the night rate, import too, as `PARTIAL`
+  whole, such as a weekend at the night rate, import too, as `PARTIAL`. Prices that are for the
+  contracts signed in one month are now reported as a loss, fixed ones included, and
+  `openEnergyTariffsIndexSnapshotIssues` checks the periods of the values given for an index
   ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#indexed-prices),
-  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26)).
+  [#26](https://github.com/ovarilo/open-energy-tariff-model/issues/26),
+  [#303](https://github.com/ovarilo/open-energy-tariff-model/issues/303)).
 - Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
   seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
   the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as

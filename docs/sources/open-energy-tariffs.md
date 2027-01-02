@@ -100,8 +100,8 @@ An `indexed` entry states a rate as `factor` times a price index plus a
 and applies to the index brought to the unit of the price.
 
 - **The plan holds no index value, and the catalogue has none.** Without
-  observations, every hour that follows an index is a `MISSING_INDEX_VALUE` gap:
-  never zero, never the value of another period.
+  observations, every hour that follows an index is a `MISSING_INDEX_VALUE` gap,
+  never zero (see [Values of an index](#values-of-an-index)).
 - **Index id.** `open-energy-tariffs/<index id>`, with the `ASSUMPTION`
   `INDEX_ID_SCOPED`. Upstream gives one id to one index in the whole catalogue, so
   the plans that follow the same index share its observations. The gated run checks
@@ -120,14 +120,46 @@ and applies to the index brought to the unit of the price.
 - A band may keep a fixed `rate`, and an export side a `flatRate`. An undeclared
   index is `UNKNOWN_INDEX`; an index in another currency `INDEX_CURRENCY_MISMATCH`;
   a formula, an index or season rates where the kind has none `INCONSISTENT_KIND`
-  or `UNKNOWN_INDEX`. All are `UNSUPPORTED`, or the loss of the export side alone
+  or `UNKNOWN_INDEX`. As upstream, an entry without any formula is `INCONSISTENT_KIND`
+  and a declared index that no formula follows `UNUSED_INDEX`. All are `UNSUPPORTED`, or the loss of the export side alone
   when only that side has the fault.
 - The names, periods and addresses of the indices stay in the extension, as
   `indices`.
 
-The formulas of a Flemish entry are those of the contracts signed in the month of
-`validFrom`, which the entry says only in its notes: a customer who signed earlier
-may have others. The plan keeps the notes, and has no member for this.
+#### Which contracts have the prices
+
+The prices of a Flemish entry, formulas and fixed ones alike, are for the contracts
+signed in the month of `validFrom`. The entry says so in its notes only, and the
+schema has no member for it. **Such a plan is a quotation of the offer, not the
+verified price of an existing contract:** for a customer who signed earlier, a
+resolver returns the price of the offer all the same, since nothing in the plan
+tells that customer apart.
+
+- The result is `PARTIAL`, with an unmapped `PRICING_RESTRICTION`
+  (`UNSUPPORTED_FEATURE`) at `/tariff/validFrom`. Every `indexed` entry has it,
+  since none can say in a structured way whether its formulas also apply to earlier
+  contracts; an entry of another kind has it when its notes hold the sentence that
+  the Flemish importer writes.
+- OETM writes such a grid as a plan with its own `subscriptionPeriod` (RFC §4.10).
+  The importer does not fill it: the entry states no end, and none is guessed.
+- Choosing the plan by the date of the contract is [#303](https://github.com/ovarilo/open-energy-tariff-model/issues/303).
+
+#### Values of an index
+
+Two things are kept apart:
+
+- **The resolver** uses an observation exactly between the bounds it states, and
+  leaves a gap elsewhere. It does not know the period of the index: an OETM plan
+  names an index by id only, so a "monthly" value given for two months prices both.
+- **Whoever builds the snapshot** answers for the bounds. `month` and `quarter` are
+  calendar periods in `meta.timezone`, from local midnight to local midnight; `hour`
+  and `quarter-hour` start on a whole hour or quarter of an hour in UTC.
+
+`openEnergyTariffsIndexSnapshotIssues(plan, snapshot)` checks that a snapshot fits
+the index that the entry declares: its currency, unit and price basis, and one whole
+period per observation. Call it before resolving. A missing period is no issue, and
+the values are not checked. It reads the declaration in the extension of the plan, so
+it applies to this catalogue only: OETM gives no period to an index.
 
 ### Energy mix
 
@@ -263,36 +295,37 @@ never lowers the status of an `other` entry.
 
 ## Feature compatibility
 
-| Feature                                                       | Status                                                                         | Entries at the pin |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------ |
-| Identity, name, provider, currency, zone                      | LOSSLESS                                                                       | all with a zone    |
-| Flat import rate                                              | LOSSLESS                                                                       | 8,091              |
-| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                       | 10,677             |
-| Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified)                       | 8                  |
-| `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)                             | 0                  |
-| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                              | 18,652             |
-| `validFrom`                                                   | LOSSLESS                                                                       | 18,511             |
-| Missing `validFrom` ("always")                                | LOSSLESS (no `effective.from`)                                                 | 351                |
-| Band labels, roles, colours, coverage keys, verification      | LOSSLESS (non-required extension)                                              | all                |
-| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                                                | 157                |
-| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)                                   | 0                  |
-| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                      | 16,182             |
-| Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                    | 10,206             |
-| Demand charges                                                | PARTIAL (dropped, reported)                                                    | 2,718              |
-| Seasonal rates                                                | PARTIAL (ASSUMPTION, `to` month included)                                      | 2                  |
-| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year)                              | 89                 |
-| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                                                    | 0                  |
-| Missing time zone                                             | UNSUPPORTED                                                                    | 35                 |
-| Tax basis                                                     | LOSSLESS, with ASSUMPTION when it is the caller's; `mixed` or none UNSUPPORTED | all                |
-| Mix of a plan                                                 | LOSSLESS                                                                       | 20                 |
-| Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                      | 18,336             |
-| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                 | 17                 |
-| Default hours with days that one band prices whole            | PARTIAL (ASSUMPTION `DEFAULT_HOURS_WHOLE_DAYS`)                                | 48                 |
-| Formulas on a price index (`indexed`)                         | LOSSLESS, without values (ASSUMPTION `INDEX_ID_SCOPED`)                        | 86                 |
-| Restrictions on who can take the plan                         | LOSSLESS, some as text                                                         | 5                  |
-| Price scope `energy`                                          | LOSSLESS                                                                       | 130                |
-| Price scope `network`                                         | PARTIAL (`PRICE_SCOPE`, parts not named)                                       | 51                 |
-| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                    | 1,182              |
+| Feature                                                       | Status                                                                                  | Entries at the pin |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------ |
+| Identity, name, provider, currency, zone                      | LOSSLESS                                                                                | all with a zone    |
+| Flat import rate                                              | LOSSLESS                                                                                | 8,091              |
+| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                                | 10,677             |
+| Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified)                                | 8                  |
+| `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)                                      | 0                  |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                                       | 18,652             |
+| `validFrom`                                                   | LOSSLESS                                                                                | 18,511             |
+| Missing `validFrom` ("always")                                | LOSSLESS (no `effective.from`)                                                          | 351                |
+| Band labels, roles, colours, coverage keys, verification      | LOSSLESS (non-required extension)                                                       | all                |
+| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                                                         | 157                |
+| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)                                            | 0                  |
+| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                               | 16,182             |
+| Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                             | 10,206             |
+| Demand charges                                                | PARTIAL (dropped, reported)                                                             | 2,718              |
+| Seasonal rates                                                | PARTIAL (ASSUMPTION, `to` month included)                                               | 2                  |
+| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year)                                       | 89                 |
+| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                                                             | 0                  |
+| Missing time zone                                             | UNSUPPORTED                                                                             | 35                 |
+| Tax basis                                                     | LOSSLESS, with ASSUMPTION when it is the caller's; `mixed` or none UNSUPPORTED          | all                |
+| Mix of a plan                                                 | LOSSLESS                                                                                | 20                 |
+| Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                               | 18,336             |
+| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                          | 17                 |
+| Default hours with days that one band prices whole            | PARTIAL (ASSUMPTION `DEFAULT_HOURS_WHOLE_DAYS`)                                         | 48                 |
+| Formulas on a price index (`indexed`)                         | PARTIAL: formulas exact (ASSUMPTION `INDEX_ID_SCOPED`), no values, contracts not stated | 86                 |
+| Prices of the contracts signed in one month                   | PARTIAL (`PRICING_RESTRICTION`)                                                         | 130                |
+| Restrictions on who can take the plan                         | LOSSLESS, some as text                                                                  | 5                  |
+| Price scope `energy`                                          | LOSSLESS                                                                                | 130                |
+| Price scope `network`                                         | PARTIAL (`PRICE_SCOPE`, parts not named)                                                | 51                 |
+| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                             | 1,182              |
 
 The status column describes each feature on its own. A tax basis that comes from
 the caller, like every caller-stated context, never lowers a status on its own
@@ -304,8 +337,8 @@ local clone, with `priceBasis: TAX_INCLUDED` for the entries that state no basis
 schema- and semantically valid and that every refusal is a documented one, and
 prints the status and finding counts of the run.
 Each entry is imported with the record of its provider.
-At the pin it asserts the measured counts: 18,862 entries, 6,547 `LOSSLESS`,
-12,280 `PARTIAL` and 35 `UNSUPPORTED`, all `TIME_ZONE_NOT_STATED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+At the pin it asserts the measured counts: 18,862 entries, 6,534 `LOSSLESS`,
+12,293 `PARTIAL` and 35 `UNSUPPORTED`, all `TIME_ZONE_NOT_STATED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
 `DEFAULT_SCHEDULE_NOT_MAPPED`,
 `CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
 the 1e±30 range.

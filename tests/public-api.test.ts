@@ -131,6 +131,7 @@ const RUNTIME_EXPORTS = [
   'mergeObservationSnapshots',
   'myElectricalDataReportSource',
   'nativeOcpiToTariffPlan',
+  'openEnergyTariffsIndexSnapshotIssues',
   'openEnergyTariffsReportSource',
   'partial',
   'planContentHash',

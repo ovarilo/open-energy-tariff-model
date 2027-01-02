@@ -45,7 +45,7 @@
       "evidence": ["conversion/weekday-tou"]
     },
     "dynamic-price-indexes": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/indexed-prices"]
     },
     "energy-mix": {

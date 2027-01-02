@@ -439,12 +439,12 @@
       "category": "source-import",
       "features": ["dynamic-price-indexes", "feed-in-energy"],
       "specSections": ["4.7"],
-      "description": "Rates stated as formulas on a price index: each becomes a price formula on an index named for the catalogue, with both signs changed for the energy sold. No value of the index is made up.",
+      "description": "Rates stated as formulas on a price index: each becomes a price formula on an index named for the catalogue, with both signs changed for the energy sold. No value of the index is made up, and the loss of which contracts have the formulas is reported.",
       "input": {
         "document": "documents/indexed-prices.json"
       },
       "expect": {
-        "status": "LOSSLESS",
+        "status": "PARTIAL",
         "findings": [
           {
             "code": "DECIMAL_FROM_JSON_NUMBER",
@@ -455,6 +455,11 @@
             "code": "INDEX_ID_SCOPED",
             "category": "ASSUMPTION",
             "path": "/tariff/indices"
+          },
+          {
+            "code": "PRICING_RESTRICTION",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/tariff/validFrom"
           }
         ],
         "output": "plans/conf-oet-indexed.json"

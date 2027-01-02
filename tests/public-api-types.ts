@@ -143,6 +143,7 @@ export type {
   OcpiValidationOptions,
   OcpiValidationResult,
   OpenEnergyTariffsImportOptions,
+  OpenEnergyTariffsIndexSnapshotIssue,
   PivotDocumentKind,
   PivotDocuments,
   PivotSchemaError,

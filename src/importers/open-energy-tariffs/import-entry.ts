@@ -428,7 +428,7 @@ function importOrFail(
     kind === 'daytype'
       ? parseCalendars(tariff.calendars, id, meta.country, timeZone)
       : new Map<string, Calendar>();
-  const indices = indicesOf(kind, tariff.indices, currency, priceBasis);
+  const indices = indicesOf(tariff, currency, priceBasis);
   // The schema reads an absent validFrom as "always" (tariff.schema.json:83).
   const from =
     tariff.validFrom === undefined ? undefined : localDate(tariff.validFrom, '/tariff/validFrom');
@@ -490,6 +490,7 @@ function importOrFail(
     ...droppedFeatures(tariff),
     ...earlierPrices(entry.history, tariff.validFrom),
     ...seasonVariant(id),
+    ...contractCohort(kind, meta.notes),
     ...scope.dropped,
   ];
   const licence = licenceOf(license, source);
@@ -1242,13 +1243,13 @@ function indexedRate(
  * tariff.schema.json), so the namespace is that of the catalogue, not of the entry.
  */
 function indicesOf(
-  kind: unknown,
-  value: unknown,
+  tariff: Record<string, unknown>,
   currency: string,
   priceBasis: PriceBasis,
 ): ReadonlyMap<string, string> {
   const ids = new Map<string, string>();
   const path = '/tariff/indices';
+  const { kind, indices: value } = tariff;
   if (kind !== 'indexed') {
     if (value !== undefined) {
       fail(
@@ -1291,10 +1292,43 @@ function indicesOf(
         `Index ${id} is in ${unit}, and the plan in ${currency}.`,
       );
     }
-    ids.set(id, `open-energy-tariffs/${id}`);
+    ids.set(id, catalogueIndexId(id));
   });
   if (ids.size === 0) fail(MALFORMED, path, 'An indexed entry declares no price index.');
+  // Upstream rules (packages/sdk-js/indexed.mjs, indexedIssues). They read both sides of the
+  // entry, so an export side that ends up dropped still counts.
+  const followed = followedIndices(tariff);
+  if (followed.size === 0) {
+    fail(
+      ['INCONSISTENT_KIND', 'UNSUPPORTED_FEATURE'],
+      '/tariff',
+      'No rate of an indexed entry is a formula.',
+    );
+  }
+  [...ids.keys()].forEach((id, position) => {
+    if (!followed.has(id)) {
+      fail(
+        ['UNUSED_INDEX', 'UNSUPPORTED_FEATURE'],
+        `${path}/${position}`,
+        `No formula follows the index ${id}.`,
+      );
+    }
+  });
   return ids;
+}
+
+/** The OETM id of a price index of the catalogue. */
+export function catalogueIndexId(id: string): string {
+  return `open-energy-tariffs/${id}`;
+}
+
+/** The index of every formula, in the entry as it is written. */
+function followedIndices(tariff: Record<string, unknown>): ReadonlySet<unknown> {
+  return new Set(
+    [tariff.import, tariff.export]
+      .flatMap((side): unknown[] => (isRecord(side) && Array.isArray(side.bands) ? side.bands : []))
+      .flatMap((band) => (isRecord(band) && isRecord(band.formula) ? [band.formula.index] : [])),
+  );
 }
 
 /** How the indices of the plan are named, which decides the observations that price it. */
@@ -1838,6 +1872,35 @@ function seasonVariant(id: string): UnmappedFeature[] {
       detail:
         `meta.id names the ${season} season, but the entry states no months; the plan ` +
         'applies its schedule all year.',
+    },
+  ];
+}
+
+/** How the Flemish importer upstream writes it (importers/vnr-be), for fixed prices and formulas. */
+const COHORT_NOTE = /\b(?:prices|formulas) are for contracts signed in the month concerned\b/i;
+
+/**
+ * Prices that stay with the customers who signed when they were offered. `validFrom`
+ * then says which contracts have them, not from when every customer pays them. The
+ * v1 schema has no member for it, so an `indexed` entry never says it in a
+ * structured way, and another entry says it in its notes at most. OETM would
+ * write a `subscriptionPeriod` (§4.10), whose end the entry does not give.
+ */
+function contractCohort(kind: string, notes: unknown): UnmappedFeature[] {
+  const isNoted = typeof notes === 'string' && COHORT_NOTE.test(notes);
+  if (!isNoted && kind !== 'indexed') return [];
+  return [
+    {
+      code: 'PRICING_RESTRICTION',
+      category: 'UNSUPPORTED_FEATURE',
+      source: 'tariff.validFrom',
+      path: '/tariff/validFrom',
+      detail:
+        (isNoted
+          ? 'The notes say that the prices are for contracts signed in the month concerned'
+          : 'No member says whether the formulas also apply to contracts signed earlier') +
+        ', and the plan cannot carry it: read its prices as those of the offer, not of any ' +
+        'existing contract.',
     },
   ];
 }
