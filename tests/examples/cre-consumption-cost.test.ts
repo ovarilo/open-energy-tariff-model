@@ -99,6 +99,22 @@ describe('a cost from a CRE table', () => {
     );
   });
 
+  test('the receipt is the hash of the file: bytes that are not UTF-8 are refused', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'oetm-cre-cost-'));
+    try {
+      const copy = join(scratch, 'table.csv');
+      // A Latin-1 accent, in a row of another power that the calculation does not use.
+      writeFileSync(
+        copy,
+        Buffer.concat([readFileSync(table('base')), Buffer.from('é;;99;;;;\r\n', 'latin1')]),
+      );
+
+      expect(() => costOf({ ...base, plan: { ...base.plan, table: copy } })).toThrow(/Cannot read/);
+    } finally {
+      rmSync(scratch, { recursive: true });
+    }
+  });
+
   test('a path on this machine is not kept', () => {
     expect(JSON.stringify(costOf(base))).not.toContain(repositoryRoot);
   });

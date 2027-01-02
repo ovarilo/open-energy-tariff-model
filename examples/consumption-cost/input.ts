@@ -109,9 +109,15 @@ export type TracedCost = (
 /** A document that cannot be used. The message is for the person who gave it. */
 export class InputError extends Error {}
 
+/**
+ * Strict, and keeping a byte order mark: the text encodes back to the very
+ * bytes of the file, so the hash of the text in a receipt is that of the file.
+ */
+const UTF_8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
 function readText(path: string): string {
   try {
-    return readFileSync(path, 'utf8');
+    return UTF_8.decode(readFileSync(path));
   } catch (error) {
     throw new InputError(`Cannot read ${path}: ${(error as Error).message}`);
   }
