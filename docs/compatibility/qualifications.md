@@ -224,7 +224,7 @@ Assessed on 2027-01-02 (#195, #198, #61, #287, #300).
 
 ### Regulated tariff, Base option
 
-Suppliers: EDF. Decision: **NO_GO**. Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no import case reads the pinned file, and the right to adapt the files is not established. The option is closed to new customers from 9 kVA. The version for collective self-consumption, which prices energy by its origin, is not assessed.
+Suppliers: EDF. Decision: **NO_GO**. Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, the importer is checked on the pinned file only by an opt-in test (test:cre-source), which cannot be a qualification import case because the file is not redistributed here, and the right to adapt the files is not established. The option is closed to new customers from 9 kVA. The version for collective self-consumption, which prices energy by its origin, is not assessed.
 
 - What OETM can carry: **PARTIAL**
 - Mechanisms with complete primary evidence: 4 of 6
@@ -278,7 +278,7 @@ Blockers:
 
 ### Regulated tariff, Tempo option
 
-Suppliers: EDF. Decision: **NO_GO**. Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no import case reads the pinned file, and the right to adapt the files is not established. Day colours are calendar observations, published by RTE and not by this source, and EDF gives precedence to those the meter shows. The version for collective self-consumption, which prices energy by its origin, is not assessed.
+Suppliers: EDF. Decision: **NO_GO**. Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, the importer is checked on the pinned file only by an opt-in test (test:cre-source), which cannot be a qualification import case because the file is not redistributed here, and the right to adapt the files is not established. Day colours are calendar observations, published by RTE and not by this source, and EDF gives precedence to those the meter shows. The version for collective self-consumption, which prices energy by its origin, is not assessed.
 
 - What OETM can carry: **PARTIAL**
 - Mechanisms with complete primary evidence: 6 of 9
