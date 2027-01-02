@@ -111,7 +111,9 @@
   energy charge, exact and traced to its plan versions. It gives no total when a price or a quantity is
   unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not
   shipped in the package
-  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)).
+  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)). Each line names the
+  observation behind its calendar value, and cases cover the six Tempo prices
+  ([#298](https://github.com/ovarilo/open-energy-tariff-model/issues/298)).
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
   `options`, which a revision changes (RFC §4.6, §5.3)

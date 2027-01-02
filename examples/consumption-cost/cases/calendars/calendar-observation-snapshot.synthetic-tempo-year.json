@@ -1,0 +1,145 @@
+{
+  "specVersion": "0.1",
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "synthetic-tempo-authority",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-11-02T12:00:00+01:00",
+  "days": [
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-08",
+      "status": "CONFIRMED",
+      "value": "BLUE",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-09",
+      "status": "CONFIRMED",
+      "value": "WHITE",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-10",
+      "status": "CONFIRMED",
+      "value": "RED",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-13",
+      "status": "CONFIRMED",
+      "value": "RED",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-14",
+      "status": "CONFIRMED",
+      "value": "WHITE",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-03-27",
+      "status": "CONFIRMED",
+      "value": "RED",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-03-28",
+      "status": "CONFIRMED",
+      "value": "WHITE",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-07-31",
+      "status": "CONFIRMED",
+      "value": "RED",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-08-01",
+      "status": "CONFIRMED",
+      "value": "BLUE",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-10-24",
+      "status": "CONFIRMED",
+      "value": "BLUE",
+      "source": {
+        "id": "synthetic-tempo-authority",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-11-02T12:00:00+01:00"
+    }
+  ],
+  "findings": []
+}

@@ -18,6 +18,7 @@ import {
 } from '../../src/index.ts';
 import {
   type CostFinding,
+  type CostLine,
   energyCost,
   type EnergyCost,
   type Measurement,
@@ -61,7 +62,21 @@ export interface CostEvidence {
   readonly schedule?: string;
 }
 
-export type TracedCost = (EnergyCost | RefusedCost) & { readonly evidence: CostEvidence };
+/** The observation that set the calendar value of a price: what was seen, where and when. */
+export type ObservedCalendarValue = NonNullable<CostLine['calendarValues']>[number] & {
+  readonly sourceId: string;
+  readonly authority: SourceAuthority;
+  readonly retrievedAt: string;
+};
+
+export interface TracedLine extends CostLine {
+  readonly calendarValues?: readonly ObservedCalendarValue[];
+}
+
+export type TracedCost = (
+  | (Omit<EnergyCost, 'lines'> & { readonly lines: readonly TracedLine[] })
+  | RefusedCost
+) & { readonly evidence: CostEvidence };
 
 /** A document that cannot be used. The message is for the person who gave it. */
 export class InputError extends Error {}
@@ -98,6 +113,22 @@ function accepted(snapshots: readonly CalendarObservationSnapshot[], acceptMirro
   }));
 }
 
+/** A schedule names the value of a calendar day, not who observed it: this adds it to the line. */
+function traced(line: CostLine, snapshots: readonly CalendarObservationSnapshot[]): TracedLine {
+  const { calendarValues, ...rest } = line;
+  if (calendarValues === undefined) return rest;
+  return {
+    ...rest,
+    calendarValues: calendarValues.map((value) => {
+      // The resolver read the value from this very day.
+      const { source, retrievedAt } = snapshots
+        .find(({ calendar }) => calendar === value.calendar)!
+        .days.find(({ tariffDay }) => tariffDay === value.calendarDay)!;
+      return { ...value, sourceId: source.id, authority: source.authority, retrievedAt };
+    }),
+  };
+}
+
 /** Resolves the prices of the period, then applies the measurements to them. */
 export function costOf(request: CostRequest): TracedCost {
   const { period, acceptMirror = false } = request;
@@ -110,10 +141,11 @@ export function costOf(request: CostRequest): TracedCost {
   const calendars = accepted(snapshots, acceptMirror);
   const { measurements, unreadable } = readMeasurements(request.measurements);
 
+  const observations = calendars.map(({ snapshot }) => snapshot);
   const resolution = resolvePlan({
     plan,
     ...(contract === undefined ? {} : { contract }),
-    observations: calendars.map(({ snapshot }) => snapshot),
+    observations,
     period,
   });
   const schedule = resolution.data;
@@ -151,5 +183,7 @@ export function costOf(request: CostRequest): TracedCost {
     }));
     return { status: 'REFUSED', findings, evidence };
   }
-  return { ...energyCost(schedule, request.measurements), evidence };
+  const cost = energyCost(schedule, request.measurements);
+  if (cost.status === 'REFUSED') return { ...cost, evidence };
+  return { ...cost, lines: cost.lines.map((line) => traced(line, observations)), evidence };
 }
