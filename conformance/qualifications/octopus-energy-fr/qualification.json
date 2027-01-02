@@ -147,7 +147,7 @@
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
-              "issues": [20]
+              "issues": [281]
             }
           ],
           "cases": [
@@ -345,7 +345,7 @@
             {
               "layer": "IMPORTER",
               "detail": "The hours must come from the contract or the meter.",
-              "issues": [20]
+              "issues": [281]
             }
           ],
           "cases": [
