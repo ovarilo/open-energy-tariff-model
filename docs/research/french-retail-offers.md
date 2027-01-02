@@ -41,7 +41,7 @@ grid can be written as a version, without the rule that gives the next one.
 | --------------------------------------- | ---------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
 | Single energy price                     | all                                | yes        | `resolution/base`                                                                                                 |
 | Peak and off-peak prices | all | yes | `resolution/peak-off-peak` |
-| Off-peak hours of the delivery point | all | yes | `resolution/contract-seasonal-off-peak`; the hours must come from the contract, #20 |
+| Off-peak hours of the delivery point | all | yes | `resolution/contract-seasonal-off-peak`; the hours must come from the contract, #281 |
 | Fixed charge per month or year          | all                                | yes        | `resolution/subscriptions-across-version-change`                                                                  |
 | Prices that depend on subscribed power  | all                                | yes        | `resolution/subscription-at-another-power`, one plan per power                                                    |
 | Weekend price, with off-peak hours      | EDF                                | yes        | `resolution/weekend-and-off-peak-prices`                                                                          |
