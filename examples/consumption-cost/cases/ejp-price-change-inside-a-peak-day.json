@@ -1,0 +1,52 @@
+{
+  "description": "Prices change on 1 February, during the last peak hour of 31 January. That hour has the new price: a plan version starts at 00:00 (RFC 8.1), and no document read says what EDF bills. 10 x 0.50 + 1 x 0.55 + 3 x 0.11.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": [
+    "../../../conformance/qualifications/edf-ejp/documents/calendar-observation-snapshot-season.json"
+  ],
+  "period": {
+    "fromTariffDay": "2026-01-31",
+    "toTariffDay": "2026-02-01"
+  },
+  "measurements": [
+    {
+      "start": "2026-01-31T07:00:00+01:00",
+      "end": "2026-02-01T00:00:00+01:00",
+      "quantityKwh": "10"
+    },
+    {
+      "start": "2026-02-01T00:00:00+01:00",
+      "end": "2026-02-01T01:00:00+01:00",
+      "quantityKwh": "1"
+    },
+    {
+      "start": "2026-02-01T01:00:00+01:00",
+      "end": "2026-02-01T07:00:00+01:00",
+      "quantityKwh": "3"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_EXCLUDED",
+    "totalKwh": "14",
+    "total": "5.88",
+    "lines": [
+      {
+        "pricePerKwh": "0.5",
+        "amount": "5",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.55",
+        "amount": "0.55",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      },
+      {
+        "pricePerKwh": "0.11",
+        "amount": "0.33",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      }
+    ]
+  }
+}

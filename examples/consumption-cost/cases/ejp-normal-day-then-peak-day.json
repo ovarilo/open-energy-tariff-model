@@ -1,0 +1,52 @@
+{
+  "description": "A normal day, then a peak day: 20 x 0.10 + 12 x 0.50 + 4 x 0.10.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": [
+    "../../../conformance/qualifications/edf-ejp/documents/calendar-observation-snapshot-after-announcement.json"
+  ],
+  "period": {
+    "fromTariffDay": "2026-01-20",
+    "toTariffDay": "2026-01-22"
+  },
+  "measurements": [
+    {
+      "start": "2026-01-20T07:00:00+01:00",
+      "end": "2026-01-21T07:00:00+01:00",
+      "quantityKwh": "20"
+    },
+    {
+      "start": "2026-01-21T07:00:00+01:00",
+      "end": "2026-01-22T01:00:00+01:00",
+      "quantityKwh": "12"
+    },
+    {
+      "start": "2026-01-22T01:00:00+01:00",
+      "end": "2026-01-22T07:00:00+01:00",
+      "quantityKwh": "4"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_EXCLUDED",
+    "totalKwh": "36",
+    "total": "8.4",
+    "lines": [
+      {
+        "pricePerKwh": "0.1",
+        "amount": "2",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.5",
+        "amount": "6",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.1",
+        "amount": "0.4",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      }
+    ]
+  }
+}

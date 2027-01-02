@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.1",
+  "calendar": "FR_EJP",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "synthetic-ejp-mirror",
+    "authority": "MIRROR",
+    "licence": "CC0-1.0",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-04-02T09:00:00+02:00",
+  "days": [
+    {
+      "calendar": "FR_EJP",
+      "tariffDay": "2026-01-20",
+      "status": "CONFIRMED",
+      "value": "NORMAL",
+      "source": {
+        "id": "synthetic-ejp-mirror",
+        "authority": "MIRROR",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-04-02T09:00:00+02:00"
+    },
+    {
+      "calendar": "FR_EJP",
+      "tariffDay": "2026-01-21",
+      "status": "CONFIRMED",
+      "value": "PEAK",
+      "source": {
+        "id": "synthetic-ejp-mirror",
+        "authority": "MIRROR",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-04-02T09:00:00+02:00"
+    }
+  ],
+  "findings": []
+}

@@ -1,0 +1,51 @@
+{
+  "description": "The same mirror without the choice to accept it: the hours that may be peak hours have no price on either day.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": ["calendars/calendar-observation-snapshot.synthetic-ejp-mirror.json"],
+  "period": {
+    "fromTariffDay": "2026-01-20",
+    "toTariffDay": "2026-01-22"
+  },
+  "measurements": [
+    {
+      "start": "2026-01-20T07:00:00+01:00",
+      "end": "2026-01-21T07:00:00+01:00",
+      "quantityKwh": "20"
+    },
+    {
+      "start": "2026-01-21T07:00:00+01:00",
+      "end": "2026-01-22T01:00:00+01:00",
+      "quantityKwh": "12"
+    },
+    {
+      "start": "2026-01-22T01:00:00+01:00",
+      "end": "2026-01-22T07:00:00+01:00",
+      "quantityKwh": "4"
+    }
+  ],
+  "expect": {
+    "status": "REFUSED",
+    "findings": [
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-01-20T07:00:00+01:00",
+        "end": "2026-01-21T00:00:00+01:00"
+      },
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-01-21T00:00:00+01:00",
+        "end": "2026-01-21T01:00:00+01:00"
+      },
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-01-21T07:00:00+01:00",
+        "end": "2026-01-22T00:00:00+01:00"
+      },
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-01-22T00:00:00+01:00",
+        "end": "2026-01-22T01:00:00+01:00"
+      }
+    ]
+  }
+}

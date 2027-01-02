@@ -115,6 +115,9 @@
   unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not
   shipped in the package
   ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)).
+- Cost cases for the residential EJP option of EDF in that example: peak hours over midnight, the bounds of
+  the season, clock changes, a withdrawn announcement and the days of a mirror
+  ([#299](https://github.com/ovarilo/open-energy-tariff-model/issues/299)).
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
   `options`, which a revision changes (RFC §4.6, §5.3)

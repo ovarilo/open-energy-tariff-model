@@ -1,0 +1,43 @@
+{
+  "description": "The same consumption, before the announcement: the 18 hours that may be peak hours have no price, never the normal one.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": [
+    "../../../conformance/qualifications/edf-ejp/documents/calendar-observation-snapshot-before-announcement.json"
+  ],
+  "period": {
+    "fromTariffDay": "2026-01-20",
+    "toTariffDay": "2026-01-22"
+  },
+  "measurements": [
+    {
+      "start": "2026-01-20T07:00:00+01:00",
+      "end": "2026-01-21T07:00:00+01:00",
+      "quantityKwh": "20"
+    },
+    {
+      "start": "2026-01-21T07:00:00+01:00",
+      "end": "2026-01-22T01:00:00+01:00",
+      "quantityKwh": "12"
+    },
+    {
+      "start": "2026-01-22T01:00:00+01:00",
+      "end": "2026-01-22T07:00:00+01:00",
+      "quantityKwh": "4"
+    }
+  ],
+  "expect": {
+    "status": "REFUSED",
+    "findings": [
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-01-21T07:00:00+01:00",
+        "end": "2026-01-22T00:00:00+01:00"
+      },
+      {
+        "code": "PRICE_MISSING",
+        "start": "2026-01-22T00:00:00+01:00",
+        "end": "2026-01-22T01:00:00+01:00"
+      }
+    ]
+  }
+}

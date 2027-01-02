@@ -5,7 +5,12 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vite-plus/test';
 import { energyCost } from '../../examples/consumption-cost/consumption-cost.ts';
 import { costOf, type CostRequest } from '../../examples/consumption-cost/input.ts';
-import type { ResolvedScheduleDocument, ScheduleInterval } from '../../src/index.ts';
+import {
+  readSelectraEjpHistory,
+  SPEC_VERSION,
+  type ResolvedScheduleDocument,
+  type ScheduleInterval,
+} from '../../src/index.ts';
 import { repositoryRoot } from '../support/fixtures.ts';
 
 const folder = join(repositoryRoot, 'examples/consumption-cost/cases');
@@ -330,6 +335,57 @@ describe('evidence', () => {
     } finally {
       rmSync(folder, { recursive: true });
     }
+  });
+});
+
+describe('the EJP days of a downloaded history', () => {
+  const ejp = JSON.parse(
+    readFileSync(path('ejp-normal-day-then-peak-day.json'), 'utf8'),
+  ) as CostCase;
+  // Synthetic rows in the columns of the real file.
+  const history = [
+    'date,saison,jour_semaine,est_jour_ejp,jours_ejp_ecoules_saison',
+    '2026-01-20,2025-2026,mardi,0,0',
+    '2026-01-21,2025-2026,mercredi,1,1',
+  ].join('\n');
+
+  const costFrom = (normalDaysBefore: string, acceptMirror: boolean) => {
+    const read = readSelectraEjpHistory(history, {
+      range: ejp.period,
+      retrievedAt: '2026-01-22T12:00:00+01:00',
+      normalDaysBefore,
+    });
+    if (!read.ok) throw new Error(read.message);
+    const scratch = mkdtempSync(join(tmpdir(), 'oetm-cost-'));
+    try {
+      const calendar = join(scratch, 'calendar.json');
+      writeFileSync(calendar, JSON.stringify({ specVersion: SPEC_VERSION, ...read.snapshot }));
+      const { plan, period, measurements } = ejp;
+      return costOf({
+        plan: path(plan),
+        calendars: [calendar],
+        acceptMirror,
+        period,
+        measurements,
+      });
+    } finally {
+      rmSync(scratch, { recursive: true });
+    }
+  };
+
+  test('give the same total as the announcements, once the mirror is accepted', () => {
+    expect(costFrom('2026-01-22', true)).toMatchObject({ status: 'CALCULATED', total: '8.4' });
+    expect(costFrom('2026-01-22', false)).toMatchObject({
+      status: 'REFUSED',
+      evidence: { excludedDays: [{ tariffDay: '2026-01-20' }, { tariffDay: '2026-01-21' }] },
+    });
+  });
+
+  test('give no total for a 0 that may only be a missing announcement', () => {
+    expect(costFrom('2026-01-20', true)).toMatchObject({
+      status: 'REFUSED',
+      evidence: { excludedDays: [{ tariffDay: '2026-01-20' }] },
+    });
   });
 });
 

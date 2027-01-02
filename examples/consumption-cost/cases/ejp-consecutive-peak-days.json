@@ -1,0 +1,82 @@
+{
+  "description": "Two peak days in a row: each has 18 peak hours, over midnight, and the night between them has the normal price: (9 + 1 + 7 + 2) x 0.50 + (3 + 3) x 0.10.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": [
+    "../../../conformance/qualifications/edf-ejp/documents/calendar-observation-snapshot-season.json"
+  ],
+  "period": {
+    "fromTariffDay": "2026-01-10",
+    "toTariffDay": "2026-01-12"
+  },
+  "measurements": [
+    {
+      "start": "2026-01-10T07:00:00+01:00",
+      "end": "2026-01-11T00:00:00+01:00",
+      "quantityKwh": "9"
+    },
+    {
+      "start": "2026-01-11T00:00:00+01:00",
+      "end": "2026-01-11T01:00:00+01:00",
+      "quantityKwh": "1"
+    },
+    {
+      "start": "2026-01-11T01:00:00+01:00",
+      "end": "2026-01-11T07:00:00+01:00",
+      "quantityKwh": "3"
+    },
+    {
+      "start": "2026-01-11T07:00:00+01:00",
+      "end": "2026-01-12T00:00:00+01:00",
+      "quantityKwh": "7"
+    },
+    {
+      "start": "2026-01-12T00:00:00+01:00",
+      "end": "2026-01-12T01:00:00+01:00",
+      "quantityKwh": "2"
+    },
+    {
+      "start": "2026-01-12T01:00:00+01:00",
+      "end": "2026-01-12T07:00:00+01:00",
+      "quantityKwh": "3"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_EXCLUDED",
+    "totalKwh": "25",
+    "total": "10.1",
+    "lines": [
+      {
+        "pricePerKwh": "0.5",
+        "amount": "4.5",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.5",
+        "amount": "0.5",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.1",
+        "amount": "0.3",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.5",
+        "amount": "3.5",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.5",
+        "amount": "1",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      },
+      {
+        "pricePerKwh": "0.1",
+        "amount": "0.3",
+        "versionIds": ["synthetic-ejp/9kVA@2025-08-01"]
+      }
+    ]
+  }
+}

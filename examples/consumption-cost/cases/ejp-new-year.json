@@ -1,0 +1,52 @@
+{
+  "description": "The peak day of 31 December ends on 1 January at 01:00: (8 + 2) x 0.55 + 3 x 0.11.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": [
+    "../../../conformance/qualifications/edf-ejp/documents/calendar-observation-snapshot-season.json"
+  ],
+  "period": {
+    "fromTariffDay": "2026-12-31",
+    "toTariffDay": "2027-01-01"
+  },
+  "measurements": [
+    {
+      "start": "2026-12-31T07:00:00+01:00",
+      "end": "2027-01-01T00:00:00+01:00",
+      "quantityKwh": "8"
+    },
+    {
+      "start": "2027-01-01T00:00:00+01:00",
+      "end": "2027-01-01T01:00:00+01:00",
+      "quantityKwh": "2"
+    },
+    {
+      "start": "2027-01-01T01:00:00+01:00",
+      "end": "2027-01-01T07:00:00+01:00",
+      "quantityKwh": "3"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_EXCLUDED",
+    "totalKwh": "13",
+    "total": "5.83",
+    "lines": [
+      {
+        "pricePerKwh": "0.55",
+        "amount": "4.4",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      },
+      {
+        "pricePerKwh": "0.55",
+        "amount": "1.1",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      },
+      {
+        "pricePerKwh": "0.11",
+        "amount": "0.33",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      }
+    ]
+  }
+}
