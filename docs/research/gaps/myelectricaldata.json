@@ -6,7 +6,7 @@
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/totalenergies.md (the super off-peak price is left out)",
     "minimalExample": "A HC_HP row of an offer that has a third, super off-peak price",
     "expectedSemantics": "The row states every price of the offer, or says that one is missing.",
-    "currentOetm": "The importer cannot see the omission in the row, which is a valid HC_HP one. It knows Charge'Heures by its name: PARTIAL, KNOWN_MISSING_PRICE. Another offer with the same defect would import as LOSSLESS.",
+    "currentOetm": "A row that names the price in missing_prices, a field the maintainer proposed, is PARTIAL with MISSING_PRICES_STATED. Without the field the row looks like a valid HC_HP one: the importer knows Charge'Heures by its name (PARTIAL, KNOWN_MISSING_PRICE), and another offer with the same defect would import as LOSSLESS.",
     "proposedSpecChange": null,
     "impact": "The plan prices the super off-peak hours at the off-peak price. A consumer should not use such an offer until the source marks it.",
     "severity": "major"
