@@ -10,11 +10,11 @@ Prior survey: [docs/research/open-energy-tariffs.md](../research/open-energy-tar
 |                 |                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repository      | https://github.com/botts7/open-energy-tariffs                                                                                                                                                                                                                                                                                                                                      |
-| Pinned revision | `3651175dc26ce08b2ea2ec7731669b351c7cc3ae` (2027-01-02), no tag or release                                                                                                                                                                                                                                                                                                         |
+| Pinned revision | `568df3c01105ef6edeb7e1c4d999a96d54fb7367` (2027-01-02), no tag or release                                                                                                                                                                                                                                                                                                         |
 | Input format    | One JSON entry per plan under `tariffs/<CC>/…`, canonical schema v1 `schema/v1/tariff.schema.json` (`meta.schemaVersion: "1"`). Since `2c18d5b` the schema has a third `tariff.kind`, `daytype` ([PR 95](https://github.com/botts7/open-energy-tariffs/pull/95)); `flat` and `tou` are unchanged. A fourth, `indexed`, came on 2027-01-02 (see [Indexed prices](#indexed-prices)). |
-| Size at the pin | 18,862 entries in 72 country directories, 35 currencies; 17,369 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                                                                                                                                                                 |
+| Size at the pin | 18,906 entries in 72 country directories, 35 currencies; 17,369 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                                                                                                                                                                 |
 | Code licence    | MIT text with an appended data note; GitHub reports `NOASSERTION` (LICENSE:23-28)                                                                                                                                                                                                                                                                                                  |
-| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (114), `other` (18,397)                                                                                                                                                                                                                                                                                                    |
+| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (114), `other` (18,441)                                                                                                                                                                                                                                                                                                    |
 | Format id       | `open-energy-tariffs/v1` (`OPEN_ENERGY_TARIFFS_V1_FORMAT`)                                                                                                                                                                                                                                                                                                                         |
 
 The importer reads one already-parsed entry (`importOpenEnergyTariffsEntry`).
@@ -115,8 +115,7 @@ and applies to the index brought to the unit of the price.
   `TAX_EXCLUDED`.
 - **Period.** `month`, `quarter`, `hour` or `quarter-hour`. It changes no formula,
   since each observation has its own bounds; a month or a quarter is that of
-  `meta.timezone`. The last two are accepted ahead of the upstream schema
-  ([PR 173](https://github.com/botts7/open-energy-tariffs/pull/173)).
+  `meta.timezone`. The last two are those of the dynamic offers.
 - **Feed-in.** Both signs of the formula change, as for any export rate: receiving
   `0.8 × index − 0.02` is paying `−0.8 × index + 0.02`.
 - **Taxes.** An index has the price basis of its plan (ETP-SEM-077), and upstream
@@ -308,13 +307,13 @@ never lowers the status of an `other` entry.
 | Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                                | 10,677             |
 | Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified)                                | 8                  |
 | `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)                                      | 0                  |
-| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                                       | 18,652             |
-| `validFrom`                                                   | LOSSLESS                                                                                | 18,511             |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                                       | 18,696             |
+| `validFrom`                                                   | LOSSLESS                                                                                | 18,555             |
 | Missing `validFrom` ("always")                                | LOSSLESS (no `effective.from`)                                                          | 351                |
 | Band labels, roles, colours, coverage keys, verification      | LOSSLESS (non-required extension)                                                       | all                |
 | Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                                                         | 157                |
 | Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)                                            | 0                  |
-| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                               | 16,182             |
+| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                               | 16,211             |
 | Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                             | 10,206             |
 | Demand charges                                                | PARTIAL (dropped, reported)                                                             | 2,718              |
 | Seasonal rates                                                | PARTIAL (ASSUMPTION, `to` month included)                                               | 2                  |
@@ -326,12 +325,12 @@ never lowers the status of an `other` entry.
 | Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                               | 18,336             |
 | Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                          | 17                 |
 | Default hours with days that one band prices whole            | PARTIAL (ASSUMPTION `DEFAULT_HOURS_WHOLE_DAYS`)                                         | 48                 |
-| Formulas on a price index (`indexed`)                         | PARTIAL: formulas exact (ASSUMPTION `INDEX_ID_SCOPED`), no values, contracts not stated | 86                 |
-| Prices of the contracts signed in one month                   | PARTIAL (`PRICING_RESTRICTION`)                                                         | 130                |
+| Formulas on a price index (`indexed`)                         | PARTIAL: formulas exact (ASSUMPTION `INDEX_ID_SCOPED`), no values, contracts not stated | 130                |
+| Prices of the contracts signed in one month                   | PARTIAL (`PRICING_RESTRICTION`)                                                         | 174                |
 | Restrictions on who can take the plan                         | LOSSLESS, some as text                                                                  | 5                  |
-| Price scope `energy`                                          | LOSSLESS                                                                                | 130                |
+| Price scope `energy`                                          | LOSSLESS                                                                                | 174                |
 | Price scope `network`                                         | PARTIAL (`PRICE_SCOPE`, parts not named)                                                | 51                 |
-| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                             | 1,182              |
+| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                             | 1,210              |
 
 The status column describes each feature on its own. A tax basis that comes from
 the caller, like every caller-stated context, never lowers a status on its own
@@ -343,11 +342,18 @@ local clone, with `priceBasis: TAX_INCLUDED` for the entries that state no basis
 schema- and semantically valid and that every refusal is a documented one, and
 prints the status and finding counts of the run.
 Each entry is imported with the record of its provider.
-At the pin it asserts the measured counts: 18,862 entries, 6,534 `LOSSLESS`,
-12,293 `PARTIAL` and 35 `UNSUPPORTED`, all `TIME_ZONE_NOT_STATED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+At the pin it asserts the measured counts: 18,906 entries, 6,534 `LOSSLESS`,
+12,337 `PARTIAL` and 35 `UNSUPPORTED`, all `TIME_ZONE_NOT_STATED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
 `DEFAULT_SCHEDULE_NOT_MAPPED`,
 `CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
 the 1e±30 range.
+
+**Later revisions are not supported yet.** Since `fefdbe0` the Australian plans carry
+their seasons with own hours, step prices, discounts, yearly fees and daily charge of
+a controlled circuit. The importer refuses a member it does not know, so 6,350 of
+them are `UNSUPPORTED` at `c10e491`. Upstream says that the yearly cost of 3,769
+plans was more than 1% off without these charges, so the plans at the pin miss them
+([#312](https://github.com/ovarilo/open-energy-tariff-model/issues/312)).
 
 ## Versions and identity
 
