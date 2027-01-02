@@ -219,9 +219,9 @@
   consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - State the yearly consumption a customer must have to hold a plan: `annualConsumptionKwh` of
-  `applicability`, with a `min`, a `max` or both, included (ETP-SEM-053, RFC §4.10). Until now it
-  could only be an `OTHER` criterion, which no program can decide. It never selects a price. A
-  consumer of an earlier revision refuses a plan that uses it
+  `applicability`, with a `min`, a `max` or both, each included, excluded or not stated to be either
+  (ETP-SEM-053, RFC §4.10). Until now it could only be an `OTHER` criterion, which no program can
+  decide. It never selects a price. A consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
   seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;

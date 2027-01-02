@@ -11,7 +11,8 @@
       "evidence": [
         "resolution/applicability-customer-surcharge",
         "schema/invalid/applicability-annual-consumption-empty",
-        "schema/invalid/applicability-annual-consumption-zero",
+        "schema/invalid/applicability-annual-consumption-inclusion-without-bound",
+        "schema/invalid/applicability-annual-consumption-negative",
         "schema/invalid/applicability-area-without-country",
         "schema/invalid/applicability-empty",
         "schema/invalid/applicability-other-criterion-without-description",
@@ -24,9 +25,13 @@
         "schema/valid/tariff-plan-applicability-maximum-consumption",
         "semantic/etp-sem-051-empty-subscription-period",
         "semantic/etp-sem-052-subdivision-of-another-country",
+        "semantic/etp-sem-053-below-zero-consumption",
         "semantic/etp-sem-053-empty-consumption-range",
+        "semantic/etp-sem-053-equal-bounds-one-excluded",
         "semantic/valid-applicability",
-        "semantic/valid-single-consumption"
+        "semantic/valid-equal-consumption-bounds",
+        "semantic/valid-equal-consumption-bounds-not-stated",
+        "semantic/valid-zero-consumption"
       ]
     },
     "arbitrary-precision": {

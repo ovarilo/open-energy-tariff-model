@@ -280,7 +280,7 @@ export const subdivisionCountryRule: DocumentRule<TariffPlan> = ({ applicability
     ),
   );
 
-/** ETP-SEM-053: a range of yearly consumption with both bounds holds at least one value. */
+/** ETP-SEM-053: a range of yearly consumption holds at least one value. */
 export const annualConsumptionRule: DocumentRule<TariffPlan> = ({ applicability }) => {
   const range = applicability?.annualConsumptionKwh;
   return range !== undefined && holdsNoConsumption(range)
@@ -288,7 +288,7 @@ export const annualConsumptionRule: DocumentRule<TariffPlan> = ({ applicability 
         violation(
           'ETP-SEM-053',
           ['applicability', 'annualConsumptionKwh'],
-          `no yearly consumption is at least ${range.min} kWh and at most ${range.max} kWh`,
+          `no yearly consumption lies in the range ${JSON.stringify(range)}`,
         ),
       ]
     : [];

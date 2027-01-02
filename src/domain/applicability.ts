@@ -1,9 +1,17 @@
 import { Decimal } from 'decimal.js';
-import type { Applicability } from './tariff-plan.ts';
+import type { AnnualConsumptionRange } from './tariff-plan.ts';
 
-/** Whether no yearly consumption lies within both bounds, which are included (§4.10, ETP-SEM-053). */
-export const holdsNoConsumption = ({
-  min,
+/**
+ * Whether no yearly consumption of zero or more lies in the range (§4.10,
+ * ETP-SEM-053). A bound that is not said to be excluded may hold.
+ */
+export function holdsNoConsumption({
+  min = '0',
+  minIncluded,
   max,
-}: NonNullable<Applicability['annualConsumptionKwh']>): boolean =>
-  min !== undefined && max !== undefined && new Decimal(min).gt(max);
+  maxIncluded,
+}: AnnualConsumptionRange): boolean {
+  if (max === undefined) return false;
+  const order = new Decimal(min).cmp(max);
+  return order > 0 || (order === 0 && (minIncluded === false || maxIncluded === false));
+}

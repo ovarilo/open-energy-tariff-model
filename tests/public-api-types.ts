@@ -89,6 +89,7 @@ export type {
   Ocpi221,
   OcpiTariffExportOptions,
   OfferDescription,
+  AnnualConsumptionRange,
   Applicability,
   ApplicationArea,
   Criterion,

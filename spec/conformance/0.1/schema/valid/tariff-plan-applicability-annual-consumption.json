@@ -40,7 +40,9 @@
     "customerTypes": ["RESIDENTIAL"],
     "annualConsumptionKwh": {
       "min": "1500",
-      "max": "5000"
+      "minIncluded": true,
+      "max": "5000",
+      "maxIncluded": false
     }
   }
 }

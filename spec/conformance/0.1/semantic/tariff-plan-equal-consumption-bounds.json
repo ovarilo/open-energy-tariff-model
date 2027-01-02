@@ -39,7 +39,9 @@
   "applicability": {
     "annualConsumptionKwh": {
       "min": "5000",
-      "max": "5000.0"
+      "minIncluded": true,
+      "max": "5000.0",
+      "maxIncluded": true
     }
   }
 }
