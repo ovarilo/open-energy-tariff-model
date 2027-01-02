@@ -288,16 +288,28 @@
         "type": "object",
         "properties": {
           "type": {
-            "enum": ["ELECTRIC_VEHICLE", "COMMUNICATING_METER", "GRID_INJECTION", "OTHER"]
+            "enum": [
+              "ELECTRIC_VEHICLE",
+              "COMMUNICATING_METER",
+              "GRID_INJECTION",
+              "NEW_CUSTOMER",
+              "EXISTING_CUSTOMER",
+              "NEW_CONNECTION",
+              "MAIN_HOME",
+              "SECOND_HOME",
+              "MEMBERSHIP",
+              "OTHER_PURCHASE",
+              "OTHER"
+            ]
           },
           "description": {
-            "description": "The criterion in the words of the supplier; required when the type is OTHER.",
+            "description": "The criterion in the words of the supplier; required when the type is MEMBERSHIP, OTHER_PURCHASE or OTHER.",
             "$ref": "common.schema.json#/$defs/nonEmptyString"
           }
         },
         "required": ["type"],
         "if": {
-          "properties": { "type": { "const": "OTHER" } }
+          "properties": { "type": { "enum": ["MEMBERSHIP", "OTHER_PURCHASE", "OTHER"] } }
         },
         "then": {
           "properties": { "description": {} },

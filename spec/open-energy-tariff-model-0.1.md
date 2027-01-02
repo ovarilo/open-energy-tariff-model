@@ -1081,15 +1081,47 @@ credit has a condition (Section 4.9).
 
 A criterion is `{ type, description? }`:
 
-| Type                  | The customer or the delivery point                                     |
-| --------------------- | ---------------------------------------------------------------------- |
-| `ELECTRIC_VEHICLE`    | has an electric or plug-in hybrid vehicle.                             |
-| `COMMUNICATING_METER` | has a meter that is read remotely.                                     |
-| `GRID_INJECTION`      | produces electricity and injects some into the grid.                   |
-| `OTHER`               | meets the criterion that `description` states, which is then required. |
+| Type                  | The customer or the delivery point                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `ELECTRIC_VEHICLE`    | has an electric or plug-in hybrid vehicle.                                               |
+| `COMMUNICATING_METER` | has a meter that is read remotely.                                                       |
+| `GRID_INJECTION`      | produces electricity and injects some into the grid.                                     |
+| `NEW_CUSTOMER`        | is not supplied by the provider of the plan.                                             |
+| `EXISTING_CUSTOMER`   | is already supplied by the provider of the plan.                                         |
+| `NEW_CONNECTION`      | is being connected to the grid.                                                          |
+| `MAIN_HOME`           | is the main home of the customer.                                                        |
+| `SECOND_HOME`         | is a home of the customer other than the main one.                                       |
+| `MEMBERSHIP`          | belongs to the organisation, or has joined the group purchase, that `description` names. |
+| `OTHER_PURCHASE`      | takes the other product or contract that `description` names.                            |
+| `OTHER`               | meets the criterion that `description` states.                                           |
+
+`description` is required with `MEMBERSHIP`, `OTHER_PURCHASE` and `OTHER`.
+
+`NEW_CUSTOMER`, `EXISTING_CUSTOMER` and `NEW_CONNECTION` hold or not when the
+contract is subscribed, as for `subscriptionPeriod`: a customer does not lose the
+plan by being supplied under it. What the supplier counts as new, such as no
+contract in the last twelve months, goes in `description`. A customer who is not
+new is not always an existing one in the sense of the supplier, so a producer MUST
+NOT replace one of these types with the exclusion of the other.
 
 `description` carries what narrows the criterion, in the words of the supplier,
 such as the proof asked for. A consumer SHOULD show it.
+
+The type alone is not enough when a `description` narrows it. The criterion then
+holds when both the type and the description hold, and does not when either does
+not. A consumer that knows that the type holds, and cannot evaluate the
+description, MUST treat the criterion as unknown, in `requires` and in `excludes`
+alike: it MUST NOT take the customer for eligible, nor for excluded. A consumer
+that cannot tell whether a description narrows the type treats it as if it did.
+
+For example, with `NEW_CUSTOMER` and the description "no contract in the last
+twelve months":
+
+| The customer                                | Criterion     | In `requires`     | In `excludes`     |
+| ------------------------------------------- | ------------- | ----------------- | ----------------- |
+| is supplied by the provider                 | does not hold | does not match    | is not excluded   |
+| is not, and had no contract for two years   | holds         | meets it          | does not match    |
+| is not, and the consumer knows nothing more | unknown       | cannot be decided | cannot be decided |
 
 When a charge is due by some customers only, the offer is published as one plan
 per case, as for subscribed power (Section 4.3): the plan with the charge
