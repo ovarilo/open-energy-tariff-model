@@ -6,6 +6,7 @@ import {
   versionRanges,
   zoneOf,
 } from './effective-range.ts';
+import { firstInstantAt, minuteOfDay } from './local-clock.ts';
 import { parseLocalDate } from './tariff-day-range.ts';
 import type { TariffPlan, TariffPlanVersion } from './tariff-plan.ts';
 
@@ -36,7 +37,11 @@ export function periodRange(
   const references = plans.flatMap((plan) => plan.calendarReferences);
   const dayStarts = references.length === 0 ? ['00:00'] : references.map((r) => r.dayStartsAt);
   const startsOf = (date: Temporal.PlainDate) =>
-    dayStarts.map((plainTime) => date.toZonedDateTime({ timeZone, plainTime }).epochMilliseconds);
+    dayStarts.map(
+      (time) =>
+        firstInstantAt(date, minuteOfDay(Temporal.PlainTime.from(time)), timeZone)
+          .epochMilliseconds,
+    );
   return { start: Math.min(...startsOf(from)), end: Math.max(...startsOf(to)) };
 }
 

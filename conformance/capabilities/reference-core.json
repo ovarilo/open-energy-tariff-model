@@ -268,6 +268,18 @@
         "semantic/etp-sem-040-demand-in-exclusive-group"
       ]
     },
+    "dst-boundary-rule": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/boundary-in-dst-gap",
+        "resolution/repeated-local-boundary",
+        "resolution/window-from-skipped-hour",
+        "resolution/window-over-repeated-hour",
+        "resolution/window-to-repeated-time-new-york",
+        "resolution/skipped-midnight",
+        "resolution/tariff-day-start-repeated"
+      ]
+    },
     "dst-transitions": {
       "status": "SUPPORTED",
       "evidence": ["resolution/boundary-in-dst-gap", "resolution/tempo-23-hour-tariff-day"]
@@ -331,7 +343,9 @@
         "semantic/etp-sem-016-power-in-the-last-tariff-day",
         "semantic/valid-power-from-repeated-day-start",
         "resolution/power-changes-at-the-end-of-the-period",
-        "resolution/refused-overlapping-instants"
+        "resolution/refused-overlapping-instants",
+        "semantic/valid-power-from-skipped-day-start",
+        "resolution/power-changes-at-a-skipped-day-start"
       ]
     },
     "energy-mix": {

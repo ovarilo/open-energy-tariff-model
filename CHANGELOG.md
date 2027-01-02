@@ -4,6 +4,10 @@
 
 ### Changed
 
+- **Breaking:** price the dates on which a window or a tariff day starts or stops at a local time that
+  a clock change skips or repeats, instead of an `AMBIGUOUS_LOCAL_TIME` gap. A window holds the instants
+  at which the local clock shows a time inside it (RFC §8.7). The gap reason no longer exists: resolve
+  again a schedule that has one ([#71](https://github.com/ovarilo/open-energy-tariff-model/issues/71)).
 - **Breaking:** two off-peak windows of a contract that overlap are refused (ETP-SEM-093). Write the
   hours they cover once ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
 - **Breaking:** `contractOption` joins the conditions of an element, a subscription and a capacity

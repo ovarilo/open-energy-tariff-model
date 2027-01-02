@@ -2705,6 +2705,25 @@
       }
     },
     {
+      "id": "semantic/valid-power-from-skipped-day-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.7", "13"],
+      "description": "Tariff days start at 02:30, which the clock skips on 29 March: the day before ends at the clock change, where a version for another power starts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-from-skipped-day-start.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-03-28",
+        "toTariffDay": "2026-03-29"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
       "id": "semantic/valid-power-revised-at-an-instant",
       "kind": "semantic",
       "category": "semantic-validation",
@@ -4297,8 +4316,9 @@
       "id": "resolution/boundary-in-dst-gap",
       "kind": "resolution",
       "category": "temporal-resolution",
-      "features": ["dst-transitions", "schedule-gaps"],
+      "features": ["dst-boundary-rule", "dst-transitions"],
       "specSections": ["8.7"],
+      "description": "Two windows that meet at 02:30, which 2026-03-29 skips in Europe/Paris: they meet at the clock change, from 02:00 to 03:00.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
         "observations": [],
@@ -4517,6 +4537,26 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-power-changes-at-the-end-of-the-period.json"
+      }
+    },
+    {
+      "id": "resolution/power-changes-at-a-skipped-day-start",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.7"],
+      "description": "The same documents and period: the resolver reads the end of the tariff day as the validator does.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-power-from-skipped-day-start.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-28",
+          "toTariffDay": "2026-03-29"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-power-changes-at-a-skipped-day-start.json"
       }
     },
     {
@@ -4952,9 +4992,9 @@
       "id": "resolution/repeated-local-boundary",
       "kind": "resolution",
       "category": "temporal-resolution",
-      "features": ["dst-transitions", "schedule-gaps"],
+      "features": ["dst-boundary-rule", "dst-transitions"],
       "specSections": ["8.7"],
-      "description": "A window boundary at 02:30 on 2026-10-25 occurs twice in Europe/Paris: the local date is an AMBIGUOUS_LOCAL_TIME gap from its first span boundary onward.",
+      "description": "Two windows that meet at 02:30, which 2026-10-25 shows twice in Europe/Paris: each holds its half of both passages.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-boundary-in-dst-gap.json",
         "observations": [],
@@ -4965,6 +5005,101 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-repeated-local-boundary.json"
+      }
+    },
+    {
+      "id": "resolution/window-from-skipped-hour",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions"],
+      "specSections": ["8.7"],
+      "description": "A night price from 02:00 to 06:00 on the date that skips 02:00: it starts at 03:00 and lasts three hours.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-window-from-skipped-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-03-29",
+          "toTariffDay": "2026-03-30"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-window-from-skipped-hour.json"
+      }
+    },
+    {
+      "id": "resolution/window-over-repeated-hour",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions"],
+      "specSections": ["8.7"],
+      "description": "A night price from 02:00 to 06:00 on the date that repeats 02:00 to 03:00: it holds both hours and lasts five.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-window-over-repeated-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-window-over-repeated-hour.json"
+      }
+    },
+    {
+      "id": "resolution/window-to-repeated-time-new-york",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions"],
+      "specSections": ["7.5", "8.7"],
+      "description": "A window to 01:30 in America/New_York on the date that repeats 01:00 to 02:00: it comes back at the second 01:00.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-window-to-repeated-time-new-york.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-11-01",
+          "toTariffDay": "2026-11-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-window-to-repeated-time-new-york.json"
+      }
+    },
+    {
+      "id": "resolution/skipped-midnight",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions", "day-of-week-conditions"],
+      "specSections": ["4.6", "8.7"],
+      "description": "America/Santiago skips 00:00 of Sunday 2026-09-06: the Saturday ends and the Sunday starts at the clock change.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-skipped-midnight.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-09-04",
+          "toTariffDay": "2026-09-08"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-skipped-midnight.json"
+      }
+    },
+    {
+      "id": "resolution/tariff-day-start-repeated",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["dst-boundary-rule", "dst-transitions", "tariff-day-start"],
+      "specSections": ["8.3", "8.7"],
+      "description": "Tariff days that start at 02:30, a time that 2026-10-25 shows twice: the new day starts at the first one and does not stop at the second 02:00.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-tariff-day-start-repeated.json",
+        "observations": ["resolution/calendar-observation-snapshot-day-start-repeated.json"],
+        "period": {
+          "fromTariffDay": "2026-10-24",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-tariff-day-start-repeated.json"
       }
     },
     {
@@ -8036,9 +8171,18 @@
         "price-scope",
         "feed-in-energy",
         "version-change",
+        "dst-transitions",
+        "dst-boundary-rule"
+      ],
+      "specSections": ["4.7", "4.9", "7.5", "7.6"],
+      "features": [
+        "plan-composition",
+        "price-scope",
+        "feed-in-energy",
+        "version-change",
         "dst-transitions"
       ],
-      "description": "The same plans for the energy injected: the supplier pays and the network charges. The levy plan prices consumption only, so the scope of the schedule leaves LEVIES out. 2026-03-29 is a gap here only, since 02:30 bounds a feed-in price.",
+      "description": "The same plans for the energy injected: the supplier pays and the network charges. The levy plan prices consumption only, so the scope of the schedule leaves LEVIES out. 02:30, which 2026-03-29 skips, bounds a feed-in price.",
       "input": {
         "tariffPlan": "resolution/tariff-plan-combined-supply.json",
         "contract": "resolution/contract-combined.json",

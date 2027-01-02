@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 594,
-        "passed": 594
+        "total": 601,
+        "passed": 601
       }
     }
   ],
@@ -2134,16 +2134,14 @@
     },
     {
       "id": "dst-boundary-rule",
-      "title": "Deterministic rule for nonexistent and repeated local boundaries",
+      "title": "Local times that a clock change skips or repeats",
       "category": "temporal-resolution",
       "specSections": [
-        "8.7",
-        "E"
+        "4.6",
+        "8.7"
       ],
-      "specStatus": "NOT_SPECIFIED",
-      "issues": [
-        71
-      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
       "support": {
         "exporter/ocpi-2.2.1": {
           "status": "NOT_EVALUATED",
@@ -2190,8 +2188,16 @@
           "evidence": []
         },
         "reference-core": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/boundary-in-dst-gap",
+            "resolution/repeated-local-boundary",
+            "resolution/skipped-midnight",
+            "resolution/tariff-day-start-repeated",
+            "resolution/window-from-skipped-hour",
+            "resolution/window-over-repeated-hour",
+            "resolution/window-to-repeated-time-new-york"
+          ]
         }
       }
     },
@@ -2499,6 +2505,7 @@
         "reference-core": {
           "status": "SUPPORTED",
           "evidence": [
+            "resolution/power-changes-at-a-skipped-day-start",
             "resolution/power-changes-at-the-end-of-the-period",
             "resolution/refused-overlapping-instants",
             "resolution/version-change-at-day-start",
@@ -2510,7 +2517,8 @@
             "semantic/etp-sem-006-version-overlap-inside-date",
             "semantic/etp-sem-016-power-in-the-last-tariff-day",
             "semantic/valid-power-after-the-last-tariff-day",
-            "semantic/valid-power-from-repeated-day-start"
+            "semantic/valid-power-from-repeated-day-start",
+            "semantic/valid-power-from-skipped-day-start"
           ]
         }
       }

@@ -1670,20 +1670,18 @@ only. A resolver divides the period into spans: it cuts each local date at
 00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, where
 one version replaces another or stops (Section 8.1), where the contract starts,
 stops or changes its parameters (Section 5.1), at each anniversary that a
-`contractAge` of those elements names, at
+`contractAge` of those elements names, at each clock change (Section 8.7), at
 every boundary of every time window of the effective version's elements that
 price the resolved energy dimension (Section 7.5) and, when one of them has a
 `contractTimeBand` or a `namedTimeBand`, at every boundary of the windows of that band
 that hold on the date (Section 5.2). Every
 condition of those elements is constant over a span. A window that only selects
-another dimension, `DEMAND` included, cuts nothing, so a boundary of it that does not exist on a
-daylight saving date (Section 8.7) is no gap here.
+another dimension, `DEMAND` included, cuts nothing.
 
 A span whose selected prices have a `priceFormula` is cut again wherever one of their
 indexes changes value or stops having one. These cuts are instants, given with their
-offset by the observations, so they are never nonexistent or repeated local times and
-Section 8.7 does not apply to them. The same holds for a cut at an effective bound that
-is an instant.
+offset by the observations, so Section 8.7 does not apply to them. The same holds for a cut at
+an effective bound that is an instant.
 
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar
@@ -1812,7 +1810,7 @@ has no price that resolution can know, the span is a gap too:
   `maximum` would bound the price.
 
 When several gap reasons apply to one span, the resolver reports the first one
-met in this order: `AMBIGUOUS_LOCAL_TIME`, `NO_EFFECTIVE_CONTRACT`,
+met in this order: `NO_EFFECTIVE_CONTRACT`,
 `NO_EFFECTIVE_VERSION`, then the
 groups in document order, each giving `MISSING_CALENDAR_VALUE`,
 `MISSING_PUBLIC_HOLIDAY_CALENDAR`, `MISSING_CONTRACT_PARAMETER`, `NO_APPLICABLE_COMPONENT` or
@@ -1926,8 +1924,8 @@ Two field names of the schedule follow the reference implementation rather
 than the plan: `tariffId` holds the plan's `id`, and `calendarValue.calendar`
 holds the `calendarId` of a calendar reference (Section 4.2).
 
-A value of an index may change at any instant, also inside the hour that a clock
-change repeats or next to the one it skips. `endTime` is then the local time one
+A window, a value of an index or a contract may start or stop inside the hour that a clock
+change repeats, or next to the one it skips. `endTime` is then the local time one
 minute after the last minute of the interval: on the date the clock goes back at 03:00,
 the quarter that starts at the first 02:45 ends at `03:00`, and the next one starts at
 `02:00`. Two intervals of that date may have the same local times, and `start` and `end`
@@ -2057,7 +2055,6 @@ Gap reasons:
 | `NO_APPLICABLE_COMPONENT`         | An `EXCLUSIVE` or `FIRST_MATCH` group prices the dimension but none of its elements applies, or no group contributes to the dimension. |
 | `AMBIGUOUS_COMPONENTS`            | Several elements of an `EXCLUSIVE` group apply.                                                                                        |
 | `MISSING_CONTRACT_PARAMETER`      | An element needs a contract parameter that is not given.                                                                               |
-| `AMBIGUOUS_LOCAL_TIME`            | A span boundary is a nonexistent or repeated local time (Section 8.7).                                                                 |
 | `UNKNOWN_PRICE`                   | The selected price is `null` (Section 9.4).                                                                                            |
 | `PRICE_DEPENDS_ON_CONSUMPTION`    | The selected price depends on a metered consumption (Section 4.7.2).                                                                   |
 | `MISSING_INDEX_VALUE`             | The selected price follows an index that has no value to use for the span (Section 4.7.3).                                             |
@@ -2185,7 +2182,8 @@ one and never carries its dates.
 ### 8.3 Calendar references and tariff days
 
 For a calendar reference with `dayStartsAt` _s_, the tariff day dated _D_
-covers local time from _D_ at _s_ to _D + 1 day_ at _s_. A span that starts on
+covers local time from _D_ at _s_ to _D + 1 day_ at _s_ (Section 8.7 says when _s_ is, where
+the clock skips or repeats it). A span that starts on
 local date _L_ at local time _t_ belongs to tariff day _L_ when _t ≥ s_ and to
 tariff day _L − 1 day_ otherwise.
 
@@ -2222,14 +2220,34 @@ request and produces no schedule.
 
 ### 8.7 Daylight saving time
 
-On the date of a daylight saving transition, a local time may not exist (the
-clock jumps forward) or may occur twice (the clock goes back). A resolver MUST
-NOT guess an instant for such a boundary. When a span boundary of a local date
-(a window boundary, a day start, the period bounds) is a nonexistent or
-repeated local time, the resolver MUST report the local date from its first
-span boundary onward as an `AMBIGUOUS_LOCAL_TIME` gap. Authors avoid this by
-placing window boundaries outside the transition hour. A deterministic rule
-for such boundaries is open question #71 (Annex E).
+On the date of a daylight saving transition, the clock skips some local times or
+shows them twice. One rule covers both: **a span of local time holds the instants at
+which the local clock shows a time inside it.** A window `[start, end)` of a plan or
+of a contract therefore:
+
+- begins at the clock change when its `start` is skipped, and stops there when its `end` is:
+  in Paris on 2026-03-29, `02:00–06:00` and `02:30–06:00` both begin at 03:00, and
+  `00:00–02:30` stops when the clock passes from 02:00 to 03:00;
+- holds no instant of a date whose clock skips it whole;
+- holds both passages of a time that is repeated: on 2026-10-25, `02:00–06:00` lasts
+  five hours, and `00:00–02:30` holds the first 00:00 to 02:30, then 02:00 to 02:30
+  again. The half hour between them, from the first 02:30 to the change, is outside.
+
+A local date and a tariff day are not windows: each starts once, and lasts until the next one
+starts. A date starts at its first instant, which is not 00:00 where the clock skips
+midnight. A tariff day starts at the first instant of its date at which the clock shows
+`dayStartsAt` or later, and so does a resolved period; when the clock repeats that time,
+it does not go back to the day before.
+
+A resolver cuts a date at each clock change, and MAY merge the parts as any adjacent
+spans (Section 7.5). A bound that is an instant (Section 3.3) needs no rule.
+
+> **Note (non-normative).** The rule gives no choice between two instants. Reading a
+> skipped boundary as the time one hour later, or a repeated one as the first or the
+> second, was rejected: a window could then end before it starts, two windows that meet
+> could leave a hole or overlap, and the clock would show times of a window that the
+> window does not hold. How a meter counts the changed
+> hour is outside OETM: a plan states the local times that its source states.
 
 ## 9. Monetary semantics
 
@@ -3064,7 +3082,6 @@ again from the plan and these snapshots.
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | #21  | At which hour does a price of a French regulated tariff change? How is a price stated that is set again from an index on each anniversary of a contract?    |
 | #20  | From which source does a consumer obtain the off-peak windows of a delivery point?                                                                          |
-| #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
 | #238 | How are several subscribed powers, one per time class, priced?                                                                                              |
 | #239 | How is a charge for exceeding the subscribed power stated?                                                                                                  |

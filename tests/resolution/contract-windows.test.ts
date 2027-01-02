@@ -143,4 +143,52 @@ describe('the windows of a contract', () => {
       ['20:00', '24:00', '0.20'],
     ]);
   });
+
+  test('change with a revision on the day the clock goes back', () => {
+    const winterFrom = (start: string, end: string) => ({
+      offPeakWindows: [window('12:00', '14:00', SUMMER), window(start, end, WINTER)],
+    });
+    const summerFrom = (start: string, end: string) => ({
+      offPeakWindows: [window(start, end, SUMMER), window('00:00', '06:00', WINTER)],
+    });
+    const day = (...revisions: NonNullable<Contract['revisions']>) =>
+      resolvePlan({
+        plan: peakOffPeak,
+        contract: {
+          specVersion: '0.1',
+          tariffPlanId: 'example',
+          parameters: summerFrom('02:30', '05:00'),
+          revisions,
+        },
+        observations: [],
+        period: { fromTariffDay: '2026-10-25', toTariffDay: '2026-10-26' },
+      }).data!.intervals.map((i) => [i.start.slice(11, 22), i.end.slice(11, 22), i.pricePerKwh]);
+
+    // 02:30 to 03:00 is read twice, in the season of the date.
+    expect(day()).toEqual([
+      ['00:00:00+02', '02:30:00+02', '0.25'],
+      ['02:30:00+02', '02:00:00+01', '0.15'],
+      ['02:00:00+01', '02:30:00+01', '0.25'],
+      ['02:30:00+01', '05:00:00+01', '0.15'],
+      ['05:00:00+01', '00:00:00+01', '0.25'],
+    ]);
+    // New hours from the second passage only; those of the winter are not read yet.
+    expect(
+      day({ from: '2026-10-25T02:00:00+01:00', parameters: summerFrom('02:00', '03:00') }),
+    ).toEqual([
+      ['00:00:00+02', '02:30:00+02', '0.25'],
+      ['02:30:00+02', '02:00:00+01', '0.15'],
+      ['02:00:00+01', '03:00:00+01', '0.15'],
+      ['03:00:00+01', '00:00:00+01', '0.25'],
+    ]);
+    expect(
+      day({ from: '2026-10-25T02:00:00+01:00', parameters: winterFrom('02:00', '03:00') }),
+    ).toEqual([
+      ['00:00:00+02', '02:30:00+02', '0.25'],
+      ['02:30:00+02', '02:00:00+01', '0.15'],
+      ['02:00:00+01', '12:00:00+01', '0.25'],
+      ['12:00:00+01', '14:00:00+01', '0.15'],
+      ['14:00:00+01', '00:00:00+01', '0.25'],
+    ]);
+  });
 });

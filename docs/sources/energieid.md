@@ -143,7 +143,7 @@ resolving the imported plan with `resolvePlan`; upstream tests are read, not run
 - No YAML input; convert with `yq -o=json` or pydantic's `model_dump(mode="json")`.
 - No opt-in real-source test: the bundled data is YAML and its licence is unclear
   (ENERGIEID-GAP-013).
-- DST: upstream evaluates windows at 15-minute resolution through any transition; OETM refuses a
-  window boundary at a nonexistent or repeated local time (§8.7, `AMBIGUOUS_LOCAL_TIME`).
+- DST: upstream evaluates windows at 15-minute resolution through any transition; OETM holds
+  a window at the instants whose local time lies inside it (§8.7).
 - A schedule entry whose index formula yields no value falls through upstream; here it is an
   `UNKNOWN_PRICE` gap (ENERGIEID-GAP-012).

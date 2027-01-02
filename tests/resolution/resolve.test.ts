@@ -195,51 +195,47 @@ describe('HP/HC', () => {
   });
 });
 
-describe('DST boundaries (M0 refuses nonexistent or repeated local times)', () => {
+describe('DST boundaries (§8.7)', () => {
   const contract = (start: string, end: string): ContractTerms => ({
     offPeakWindows: [{ start, end }],
   });
+  const offPeakOf = (date: string, start: string, end: string) =>
+    schedule(
+      resolve(hphc, date, Temporal.PlainDate.from(date).add({ days: 1 }).toString(), {
+        contract: contract(start, end),
+      }),
+    )
+      .intervals.filter((i) => i.contributions.some((c) => c.elementId.includes('off')))
+      .map((i) => `${i.startTime}-${i.endTime} ${hours(i)} h`);
 
-  test('spring: a boundary at 02:30 on 2026-03-29 does not exist and is refused', () => {
-    const result = resolve(hphc, '2026-03-28', '2026-03-31', {
-      contract: contract('02:30', '07:30'),
-    });
-    expect(result.status).toBe('UNSUPPORTED');
-    expectNothingPricedInGaps(result);
-    expect(gaps(result).map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
-    expect(gaps(result)[0]?.detail).toMatch(/Tariff day 2026-03-29/);
-    expect(gaps(result)[0]?.detail).toMatch(/2026-03-29 02:30.*nonexistent/);
-    expect(result.warnings[0]).toMatch(/AMBIGUOUS_LOCAL_TIME.*DST transition/);
-  });
-
-  test('autumn: a boundary at 02:30 on 2026-10-25 is repeated and is refused', () => {
-    const result = resolve(hphc, '2026-10-24', '2026-10-27', {
-      contract: contract('01:30', '02:30'),
-    });
-    expect(result.status).toBe('UNSUPPORTED');
-    expectNothingPricedInGaps(result);
-    expect(gaps(result).map((g) => g.reason)).toEqual(['AMBIGUOUS_LOCAL_TIME']);
-    expect(gaps(result)[0]?.detail).toMatch(/Tariff day 2026-10-25/);
-    expect(gaps(result)[0]?.detail).toMatch(/2026-10-25 02:30.*repeated/);
-  });
-
-  test('the same windows resolve over a period without a DST change', () => {
-    for (const [start, end] of [
-      ['02:30', '07:30'],
-      ['01:30', '02:30'],
-    ] as const) {
-      const result = resolve(hphc, '2026-08-01', '2026-08-03', { contract: contract(start, end) });
-      expect(result.status).not.toBe('UNSUPPORTED');
-      expect(gaps(result)).toEqual([]);
-    }
-  });
-
-  test('a window ending on the DST date before the change is not refused', () => {
-    // 2026-03-29 is outside [2026-03-27, 2026-03-29): its 02:30 boundary is not used.
-    const result = resolve(hphc, '2026-03-27', '2026-03-29', {
-      contract: contract('02:30', '07:30'),
-    });
-    expect(gaps(result)).toEqual([]);
+  test.each([
+    ['a start that is skipped', '2026-03-29', '02:30', '07:30', ['03:00-07:30 4.5 h']],
+    ['an end that is skipped', '2026-03-29', '01:30', '02:30', ['01:30-02:00 0.5 h']],
+    ['a window that is skipped whole', '2026-03-29', '02:15', '02:45', []],
+    [
+      'a start that is repeated',
+      '2026-10-25',
+      '02:30',
+      '07:30',
+      ['02:30-03:00 0.5 h', '02:30-07:30 5 h'],
+    ],
+    [
+      'an end that is repeated',
+      '2026-10-25',
+      '01:30',
+      '02:30',
+      ['01:30-02:30 1 h', '02:00-02:30 0.5 h'],
+    ],
+    [
+      'a window that is repeated whole',
+      '2026-10-25',
+      '02:15',
+      '02:45',
+      ['02:15-02:45 0.5 h', '02:15-02:45 0.5 h'],
+    ],
+    ['a window around the repeated hour', '2026-10-25', '02:00', '03:00', ['02:00-03:00 2 h']],
+  ])('%s', (_, date, start, end, expected) => {
+    expect(offPeakOf(date, start, end)).toEqual(expected);
   });
 
   test('22:00-06:00 still resolves across both DST nights (5 h and 7 h)', () => {
