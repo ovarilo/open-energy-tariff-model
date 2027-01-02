@@ -89,7 +89,7 @@ replace the supplier documents:
 
 ## Other open issues seen in these documents
 
-- #61, #300, #301: the CRE importer reads the Base option only; no importer reads a
+- #301: the CRE importer does not read the peak and off-peak option; no importer reads a
   supplier document.
 - #94: no French document needed an open start. Each grid has a first day.
 - #95: some documents carry an edition date and others an application date; one

@@ -268,6 +268,199 @@
           }
         ]
       }
+    },
+    {
+      "id": "conversion/tempo-tax-excluded",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "time-windows",
+        "exclusive-composition",
+        "plan-versions",
+        "subscribed-power",
+        "effective-dates"
+      ],
+      "specSections": ["4.2", "4.6", "7.2", "8.3"],
+      "description": "Six prices by colour and hours, and a yearly subscription, from rows out of order, one of them listed twice, with prices that start years ahead. The plan names the calendar and holds no colour.",
+      "input": {
+        "document": "../../../fixtures/sources/cre-trve/option-tempo.synthetic.csv",
+        "options": {
+          "option": "TEMPO",
+          "subscribedPowerKva": "6",
+          "priceBasis": "TAX_EXCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TEMPO_HOURS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/PART_VARIABLE_HCBleu_HT"
+          },
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/DATE_DEBUT"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/PART_FIXE_HT"
+          },
+          {
+            "code": "PRICE_SCOPE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/PART_VARIABLE_HCBleu_HT"
+          },
+          {
+            "code": "CUSTOMER_RULES_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "ADAPTED_REUSE_NOT_ESTABLISHED",
+            "category": "LICENSING"
+          }
+        ],
+        "output": "plans/tempo-6kva-tax-excluded.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/tempo-tax-included",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["price-scope"],
+      "specSections": ["9.3", "9.6"],
+      "description": "The amounts including tax of the same rows, in a plan of their own.",
+      "input": {
+        "document": "../../../fixtures/sources/cre-trve/option-tempo.synthetic.csv",
+        "options": {
+          "option": "TEMPO",
+          "subscribedPowerKva": "6",
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "TEMPO_HOURS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/PART_VARIABLE_HCBleu_TTC"
+          },
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/DATE_DEBUT"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/PART_FIXE_TTC"
+          },
+          {
+            "code": "PRICE_SCOPE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/0/PART_VARIABLE_HCBleu_TTC"
+          },
+          {
+            "code": "CUSTOMER_RULES_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "ADAPTED_REUSE_NOT_ESTABLISHED",
+            "category": "LICENSING"
+          }
+        ],
+        "output": "plans/tempo-6kva-tax-included.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/tempo-unknown-price",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["unknown-price"],
+      "specSections": ["9.4"],
+      "description": "One of the six prices is empty: it is unknown, and the five others are kept.",
+      "input": {
+        "document": "../../../fixtures/sources/cre-trve/option-tempo.synthetic.csv",
+        "options": {
+          "option": "TEMPO",
+          "subscribedPowerKva": "9",
+          "priceBasis": "TAX_EXCLUDED"
+        }
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "PRICE_NOT_STATED",
+            "category": "MISSING_DATA",
+            "path": "/4/PART_VARIABLE_HPRouge_HT"
+          },
+          {
+            "code": "TEMPO_HOURS_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/4/PART_VARIABLE_HCBleu_HT"
+          },
+          {
+            "code": "TIME_ZONE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/4/DATE_DEBUT"
+          },
+          {
+            "code": "CURRENCY_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/4/PART_FIXE_HT"
+          },
+          {
+            "code": "PRICE_SCOPE_FROM_FORMAT",
+            "category": "ASSUMPTION",
+            "path": "/4/PART_VARIABLE_HCBleu_HT"
+          },
+          {
+            "code": "CUSTOMER_RULES_FROM_FORMAT",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "ADAPTED_REUSE_NOT_ESTABLISHED",
+            "category": "LICENSING"
+          }
+        ],
+        "output": "plans/tempo-9kva-unknown-price.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "refusal/tempo-conflicting-rows",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["12.1"],
+      "description": "Two rows give one power two red prices from the same date; neither is chosen.",
+      "input": {
+        "document": "../../../fixtures/sources/cre-trve/option-tempo.synthetic.csv",
+        "options": {
+          "option": "TEMPO",
+          "subscribedPowerKva": "12",
+          "priceBasis": "TAX_EXCLUDED"
+        }
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "CONFLICTING_ROWS",
+            "category": "MISSING_DATA",
+            "path": "/6/DATE_DEBUT"
+          }
+        ]
+      }
     }
   ]
 }

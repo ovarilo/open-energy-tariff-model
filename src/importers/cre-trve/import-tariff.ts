@@ -19,7 +19,9 @@ import { provenanceOptionViolation } from '../../domain/provenance-options.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
 import type {
   Applicability,
+  CalendarReference,
   DatedPlanVersion,
+  TariffConditions,
   TariffElement,
   TariffPlan,
 } from '../../domain/tariff-plan.ts';
@@ -49,7 +51,7 @@ const REFERENCE_PAGE =
   'https://www.cre.fr/documents/open-data/historique-des-tarifs-reglementes-de-vente-delectricite-pour-les-consommateurs-residentiels.html';
 
 /** The options of the regulated tariff that have a table and that this importer reads. */
-export type CreTrveOption = 'BASE';
+export type CreTrveOption = 'BASE' | 'TEMPO';
 
 export interface CreTrveSelection {
   /** The option of the file; the columns of the file must be those of its table. */
@@ -67,14 +69,55 @@ export interface CreTrveImportOptions {
   readonly uri?: string;
 }
 
+interface EnergyPrice {
+  readonly id: string;
+  /** The price is in the columns `<column>_HT` and `<column>_TTC`. */
+  readonly column: string;
+  readonly conditions?: TariffConditions;
+}
+
 interface OptionTable {
   readonly name: string;
-  /** The energy prices, each in a column `<column>_HT` and a column `<column>_TTC`. */
-  readonly prices: readonly { readonly id: string; readonly column: string }[];
+  readonly calendar?: CalendarReference;
+  readonly prices: readonly EnergyPrice[];
 }
+
+/** The calendar of the day colours; the colours themselves are observations. */
+const TEMPO: CalendarReference = {
+  calendarId: 'FR_TEMPO',
+  dayStartsAt: '06:00',
+  values: ['BLUE', 'WHITE', 'RED'],
+};
+
+const TEMPO_PRICES: readonly EnergyPrice[] = [
+  { value: 'BLUE', colour: 'Bleu' },
+  { value: 'WHITE', colour: 'Blanc' },
+  { value: 'RED', colour: 'Rouge' },
+].flatMap(({ value, colour }) => {
+  const calendarValue = { calendarId: TEMPO.calendarId, value };
+  return [
+    {
+      id: `energy-${value.toLowerCase()}-off-peak`,
+      column: `PART_VARIABLE_HC${colour}`,
+      conditions: {
+        calendarValue,
+        timeWindows: [
+          { start: '00:00', end: '06:00' },
+          { start: '22:00', end: '24:00' },
+        ],
+      },
+    },
+    {
+      id: `energy-${value.toLowerCase()}-peak`,
+      column: `PART_VARIABLE_HP${colour}`,
+      conditions: { calendarValue, timeWindows: [{ start: '06:00', end: '22:00' }] },
+    },
+  ];
+});
 
 const OPTIONS: ReadonlyMap<unknown, OptionTable> = new Map<CreTrveOption, OptionTable>([
   ['BASE', { name: 'Base', prices: [{ id: 'energy', column: 'PART_VARIABLE' }] }],
+  ['TEMPO', { name: 'Tempo', calendar: TEMPO, prices: TEMPO_PRICES }],
 ]);
 
 const SUFFIX: Readonly<Record<PriceBasis, string>> = { TAX_EXCLUDED: 'HT', TAX_INCLUDED: 'TTC' };
@@ -118,7 +161,7 @@ interface Period {
 
 /**
  * Imports one option at one subscribed power from the text of its CRE table
- * (`Option_Base.csv`). Never throws: malformed or unknown input yields an
+ * (`Option_Base.csv` or `Option_Tempo.csv`). Never throws: malformed or unknown input yields an
  * `UNSUPPORTED` result.
  */
 export function importCreTrveTariff(
@@ -190,7 +233,7 @@ function importOption(
     priceBasis,
     priceScope:
       priceBasis === 'TAX_INCLUDED' ? [...SCOPE_WITHOUT_LEVIES, 'LEVIES'] : SCOPE_WITHOUT_LEVIES,
-    calendarReferences: [],
+    calendarReferences: table.calendar === undefined ? [] : [table.calendar],
     applicability: APPLICABILITY,
     versions: periods.map((period) => versionOf(period, id, subscribedPowerKva, table)),
     provenance: provenanceOf(selection, options),
@@ -198,7 +241,7 @@ function importOption(
   const unknown = unknownPriceFindings(periods, [...columns.energy, columns.subscription]);
   return withClassifiedWarnings(
     (details) => (unknown.length === 0 ? lossless(plan, details) : partial(plan, [], details)),
-    [...unknown, ...assumptionsOf(rows[0]!, columns)],
+    [...unknown, ...assumptionsOf(rows[0]!, columns, table)],
   );
 }
 
@@ -297,8 +340,9 @@ function versionOf(
       {
         id: 'energy-group',
         composition: 'EXCLUSIVE',
-        elements: prices.map(({ id }, index): TariffElement => ({
+        elements: prices.map(({ id, conditions }, index): TariffElement => ({
           id,
+          ...(conditions === undefined ? {} : { conditions }),
           priceComponents: [{ dimension: 'ENERGY', price: energy[index]! }],
         })),
       },
@@ -338,8 +382,19 @@ function unknownPriceFindings(
 function assumptionsOf(
   first: Row,
   columns: { readonly subscription: string; readonly energy: readonly string[] },
+  { calendar }: OptionTable,
 ): readonly ConversionFinding[] {
+  const tempoHours: ConversionFinding = {
+    code: 'TEMPO_HOURS_FROM_FORMAT',
+    category: 'ASSUMPTION',
+    path: cellPath(first, columns.energy[0]!),
+    detail:
+      'The file states no hours. The regulated schedules put the off-peak hours from 22:00 to ' +
+      '06:00, and EDF starts the Tempo day at 06:00: the hours after midnight keep the colour ' +
+      'of the day before.',
+  };
   return [
+    ...(calendar === undefined ? [] : [tempoHours]),
     contextFromFormat(
       'timeZone',
       'The file states no time zone. Its notice covers mainland France; a date is read as 00:00 ' +

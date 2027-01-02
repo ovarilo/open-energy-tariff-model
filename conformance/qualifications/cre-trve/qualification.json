@@ -567,17 +567,15 @@
           "feature": "calendar-value-conditions",
           "mapping": "ENERGY components conditioned by calendar value and time window",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The CRE importer does not read this option yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/tempo-day-start-and-version-change"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -599,6 +597,10 @@
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/tempo-23-hour-tariff-day"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -656,11 +658,6 @@
           "outcome": "LOSSLESS",
           "limitations": [
             {
-              "layer": "IMPORTER",
-              "detail": "The CRE importer does not read this option yet.",
-              "issues": [300]
-            },
-            {
               "layer": "EXPORTER",
               "detail": "OCPI 2.2.1 has no recurring charge; the export reports it.",
               "issues": []
@@ -686,13 +683,7 @@
           "feature": "subscribed-power",
           "mapping": "One plan per power, version subscribedPowerKva",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The CRE importer does not read this option yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -705,6 +696,10 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -745,13 +740,7 @@
           "feature": "effective-dates",
           "mapping": "Plan versions, effectiveFrom and effectiveTo; a date means 00:00 in Paris (RFC §8.1), an assumption about this tariff",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The CRE importer does not read this option yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
@@ -760,6 +749,10 @@
             {
               "manifest": "conformance/sources/gladys-contracts-v1/manifest.json",
               "case": "conversion/synthetic-base-6kva"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-excluded"
             }
           ]
         },
@@ -771,17 +764,15 @@
           "evidenceGaps": [],
           "mapping": "priceBasis; one plan per basis",
           "outcome": "LOSSLESS",
-          "limitations": [
-            {
-              "layer": "IMPORTER",
-              "detail": "The CRE importer does not read this option yet.",
-              "issues": [300]
-            }
-          ],
+          "limitations": [],
           "cases": [
             {
               "manifest": "spec/conformance/0.1/manifest.json",
               "case": "resolution/tempo-day-start-and-version-change"
+            },
+            {
+              "manifest": "conformance/sources/cre-trve/manifest.json",
+              "case": "conversion/tempo-tax-included"
             }
           ]
         },
@@ -811,7 +802,7 @@
       ],
       "importCases": [],
       "decision": "NO_GO",
-      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, the importer does not read this option and the right to adapt the files is not established. Day colours are calendar observations, published by RTE and not by this source. The version for collective self-consumption, which prices energy by its origin, is not assessed."
+      "rationale": "Some surcharges depend on facts that applicability holds as text only, the CRE does not state the network option behind its amounts including tax, no import case reads the pinned file, and the right to adapt the files is not established. Day colours are calendar observations, published by RTE and not by this source. The version for collective self-consumption, which prices energy by its origin, is not assessed."
     }
   ]
 }

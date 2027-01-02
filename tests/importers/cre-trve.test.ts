@@ -3,6 +3,7 @@
 // tests/integration/cre-trve-source.test.ts.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vite-plus/test';
+import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import {
   creTrveReportSource,
   importCreTrveTariff,
@@ -118,6 +119,74 @@ describe('Base option', () => {
       uri: 'https://www.cre.fr/Option_Base.csv',
     });
     expect(provenance).not.toHaveProperty('publishedAt');
+  });
+});
+
+describe('Tempo option', () => {
+  const tempoCsv = readFileSync(
+    fixturePath('sources', 'cre-trve', 'option-tempo.synthetic.csv'),
+    'utf8',
+  );
+  const tempo: CreTrveSelection = { ...base, option: 'TEMPO' };
+  const colours = (days: CalendarFixture['days']) => [
+    calendarFixtureSnapshot({
+      calendar: 'FR_TEMPO',
+      timeZone: 'Europe/Paris',
+      days,
+      provenance: { sourceId: 'synthetic', retrievedAt: '2026-08-02', licence: 'CC0-1.0' },
+    }),
+  ];
+
+  test('prices the hours after midnight in the colour of the day before', () => {
+    const schedule = resolvePlan({
+      plan: planOf(importCreTrveTariff(tempoCsv, tempo), tempo),
+      observations: colours({ '2026-09-01': 'RED', '2026-09-02': 'BLUE' }),
+      period: { fromTariffDay: '2026-09-01', toTariffDay: '2026-09-03' },
+    }).data!;
+    expect(
+      schedule.intervals.map(({ date, startTime, pricePerKwh }) => [date, startTime, pricePerKwh]),
+    ).toEqual([
+      ['2026-09-01', '06:00', '0.5250'],
+      ['2026-09-01', '22:00', '0.0985'],
+      ['2026-09-02', '00:00', '0.0985'],
+      ['2026-09-02', '06:00', '0.0935'],
+      ['2026-09-02', '22:00', '0.0725'],
+      ['2026-09-03', '00:00', '0.0725'],
+    ]);
+  });
+
+  test('leaves a day without a colour as a gap', () => {
+    const schedule = resolvePlan({
+      plan: planOf(importCreTrveTariff(tempoCsv, tempo), tempo),
+      observations: colours({ '2026-09-01': 'WHITE' }),
+      period: { fromTariffDay: '2026-09-02', toTariffDay: '2026-09-03' },
+    }).data!;
+    expect(schedule.intervals).toEqual([]);
+    expect(new Set(schedule.gaps.map(({ reason }) => reason))).toEqual(
+      new Set(['MISSING_CALENDAR_VALUE']),
+    );
+  });
+
+  test('loses only the hours of an unknown price', () => {
+    const selection = { ...tempo, subscribedPowerKva: '9' };
+    const schedule = resolvePlan({
+      plan: planOf(importCreTrveTariff(tempoCsv, selection), selection),
+      observations: colours({ '2026-09-01': 'RED' }),
+      period: { fromTariffDay: '2026-09-01', toTariffDay: '2026-09-02' },
+    }).data!;
+    expect(schedule.intervals.map(({ startTime }) => startTime)).toEqual(['22:00', '00:00']);
+    expect(schedule.gaps.map(({ reason }) => reason)).toEqual(['UNKNOWN_PRICE']);
+  });
+
+  test('refuses the table of the other option', () => {
+    for (const [input, selection] of [
+      [csv, tempo],
+      [tempoCsv, base],
+    ] as const) {
+      expect(refusalOf(importCreTrveTariff(input, selection))).toEqual([
+        ['NOT_THE_TABLE_OF_THE_OPTION', undefined],
+      ]);
+    }
   });
 });
 

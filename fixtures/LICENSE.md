@@ -9,7 +9,7 @@ Every file under `fixtures/` is synthetic data written by this project and is
 dedicated to the public domain under
 [CC0-1.0](../LICENSES/CC0-1.0.txt), except the files listed below. This
 covers the synthetic Gladys v1- and v2-shape inputs, the synthetic
-MyElectricalData offers, the synthetic Boncourant survey, the synthetic CRE table, the synthetic
+MyElectricalData offers, the synthetic Boncourant survey, the synthetic CRE tables, the synthetic
 calendars, the native OCPI tariff, the research fixtures and the example
 `tempo:refresh` subscriptions.
 

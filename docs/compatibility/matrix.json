@@ -69,8 +69,8 @@
       },
       "manifest": "conformance/sources/cre-trve/manifest.json",
       "cases": {
-        "total": 7,
-        "passed": 7
+        "total": 11,
+        "passed": 11
       }
     },
     {
@@ -447,8 +447,10 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/tempo-tax-excluded"
+          ]
         },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
@@ -526,8 +528,10 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/tempo-tax-excluded"
+          ]
         },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
@@ -2558,7 +2562,8 @@
         "importer/cre-trve": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/base-tax-excluded"
+            "conversion/base-tax-excluded",
+            "conversion/tempo-tax-excluded"
           ]
         },
         "importer/energieid": {
@@ -2894,8 +2899,10 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/tempo-tax-excluded"
+          ]
         },
         "importer/energieid": {
           "status": "SUPPORTED",
@@ -4172,7 +4179,8 @@
         "importer/cre-trve": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/base-tax-excluded"
+            "conversion/base-tax-excluded",
+            "conversion/tempo-tax-excluded"
           ]
         },
         "importer/energieid": {
@@ -4647,7 +4655,8 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/base-tax-excluded",
-            "conversion/base-tax-included"
+            "conversion/base-tax-included",
+            "conversion/tempo-tax-included"
           ]
         },
         "importer/energieid": {
@@ -5536,7 +5545,8 @@
             "refusal/conflicting-rows",
             "refusal/no-energy-price",
             "refusal/other-columns",
-            "refusal/power-not-found"
+            "refusal/power-not-found",
+            "refusal/tempo-conflicting-rows"
           ]
         },
         "importer/energieid": {
@@ -5702,7 +5712,8 @@
         "importer/cre-trve": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/base-tax-excluded"
+            "conversion/base-tax-excluded",
+            "conversion/tempo-tax-excluded"
           ]
         },
         "importer/energieid": {
@@ -6079,8 +6090,10 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/tempo-tax-excluded"
+          ]
         },
         "importer/energieid": {
           "status": "NOT_EVALUATED",
@@ -6444,8 +6457,10 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/tempo-tax-excluded"
+          ]
         },
         "importer/energieid": {
           "status": "SUPPORTED",
@@ -6622,6 +6637,7 @@
         "importer/cre-trve": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
+            "conversion/tempo-unknown-price",
             "conversion/unknown-price"
           ]
         },
