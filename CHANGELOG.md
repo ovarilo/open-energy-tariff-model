@@ -107,6 +107,11 @@
 
 ### Added
 
+- Resolve a Tempo plan, a contract and a saved colour snapshot offline with `bun run tempo:schedule`.
+  The Tempo prices of 2026 are checked against the CRE schedules and the EDF grid, with six synthetic
+  cases and an opt-in test on the real prices. Tempo stays `NO_GO` for a catalogue
+  ([docs/research/edf-tempo.md](docs/research/edf-tempo.md),
+  [#287](https://github.com/ovarilo/open-energy-tariff-model/issues/287)).
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
   `options`, which a revision changes (RFC §4.6, §5.3)

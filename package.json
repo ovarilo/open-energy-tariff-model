@@ -58,6 +58,7 @@
     "test:gladys-release": "GLADYS_CONTRACTS_JSON=${GLADYS_CONTRACTS_JSON:?set GLADYS_CONTRACTS_JSON to a downloaded contracts.json} vp test run tests/integration/gladys-release.test.ts",
     "tempo:live": "bun scripts/tempo-live.ts",
     "tempo:refresh": "bun scripts/tempo-refresh.ts",
+    "tempo:schedule": "bun scripts/tempo-schedule.ts",
     "test:jourtempo": "JOURTEMPO_LIVE=1 vp test run tests/integration/jourtempo.test.ts",
     "test:myelectricaldata-release": "MYELECTRICALDATA_OFFERS_JSON=${MYELECTRICALDATA_OFFERS_JSON:?set MYELECTRICALDATA_OFFERS_JSON to a downloaded answer of /api/energy/offers?include_history=true} vp test run tests/integration/myelectricaldata-release.test.ts",
     "test:open-energy-tariffs-release": "OPEN_ENERGY_TARIFFS_DIR=${OPEN_ENERGY_TARIFFS_DIR:?set OPEN_ENERGY_TARIFFS_DIR to a clone of botts7/open-energy-tariffs} vp test run tests/integration/open-energy-tariffs-release.test.ts",

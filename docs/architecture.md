@@ -79,8 +79,8 @@ src/refresh/       calendar and price index diffs, refresh events, projection re
                    stores and the archive of price index snapshots
 src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
                    downloaded public holiday file
-scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
-                   reference bindings, compatibility matrix generator)
+scripts/           demo and tempo:schedule (offline), tempo:live, tempo:refresh, and conformance/
+                   (case runner, reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components
 docs/compatibility/ generated compatibility matrix
 schemas/ocpi/      OCPI 2.2.1 tariff JSON Schema read by validation/ocpi

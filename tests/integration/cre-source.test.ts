@@ -13,7 +13,12 @@ import { Decimal } from 'decimal.js';
 import { describe, expect, test } from 'vite-plus/test';
 import { calendarFixtureSnapshot, type CalendarFixture } from '../../scripts/calendar-fixture.ts';
 import type { TariffElement, TariffPlanVersion } from '../../src/domain/tariff-plan.ts';
-import { importGladysContract, projectGladysTariffToOcpi221 } from '../../src/index.ts';
+import {
+  importGladysContract,
+  projectGladysTariffToOcpi221,
+  resolvePlan,
+  type TariffDayPeriod,
+} from '../../src/index.ts';
 import {
   CRE_FILES,
   type CreRow,
@@ -149,6 +154,95 @@ describe.skipIf(!dataDir)('CRE tariff CSV files through a local Gladys transform
       }
       expectPrices(elementsOf(versions[i]!), expected);
     });
+  });
+
+  const creBand = (colour: string, hour: number) =>
+    `PART_VARIABLE_${hour >= 6 && hour < 22 ? 'HP' : 'HC'}${tempoColours[colour.toLowerCase() as keyof typeof tempoColours]}`;
+
+  test.each<{
+    name: string;
+    calendar: string[];
+    period: TariffDayPeriod;
+    bands: number;
+    hours: number;
+  }>([
+    {
+      name: 'real colours, over the spring clock change',
+      calendar: ['fr-tempo-2026-03-22_2026-04-05.json'],
+      period: { fromTariffDay: '2026-03-23', toTariffDay: '2026-04-05' },
+      bands: 6,
+      hours: 13 * 24 - 1,
+    },
+    {
+      name: 'invented colours, over the price change of 2026-08-01',
+      calendar: ['synthetic', 'fr-tempo-version-change-2026-08.json'],
+      period: { fromTariffDay: '2026-07-30', toTariffDay: '2026-08-03' },
+      bands: 6,
+      hours: 4 * 24,
+    },
+    {
+      name: 'invented colours, over the autumn clock change',
+      calendar: ['synthetic', 'fr-tempo-autumn-dst-2026.json'],
+      period: { fromTariffDay: '2026-10-24', toTariffDay: '2026-10-26' },
+      bands: 4,
+      hours: 2 * 24 + 1,
+    },
+  ])(
+    'edf-tempo resolves each hour to its CRE price: $name',
+    ({ calendar, period, bands, hours }) => {
+      const fixture = readFixture('calendars', ...calendar) as CalendarFixture;
+      const plan = importGladysContract(gladysFile, 'edf-tempo', '6').data!.plan;
+      const result = resolvePlan({
+        plan,
+        contract: {
+          specVersion: '0.1',
+          tariffPlanId: plan.id,
+          parameters: { subscribedPowerKva: '6' },
+        },
+        observations: [calendarFixtureSnapshot(fixture, { retrievedAt: '2026-11-30T00:00:00Z' })],
+        period,
+      });
+      expect(result.status, result.warnings.join('\n')).toBe('LOSSLESS');
+      // The expected price of an hour comes from the clock, the colours and the
+      // CSV row in force, never from the plan.
+      const seen = new Set<string>();
+      let count = 0;
+      for (const interval of result.data!.intervals) {
+        const end = Temporal.ZonedDateTime.from(interval.end);
+        let at = Temporal.ZonedDateTime.from(interval.start);
+        for (; Temporal.ZonedDateTime.compare(at, end) < 0; at = at.add({ hours: 1 })) {
+          const date = at.toPlainDate();
+          const tariffDay = at.hour < 6 ? date.subtract({ days: 1 }) : date;
+          const row = cre.tempo[date.toString() < '2026-08-01' ? 0 : 1]!;
+          const band = creBand(fixture.days[tariffDay.toString()]!, at.hour);
+          expect(new Decimal(interval.pricePerKwh).toString(), `${at.toString()} ${band}`).toBe(
+            euros(row[`${band}_TTC`]).toString(),
+          );
+          seen.add(band);
+          count += 1;
+        }
+      }
+      expect(seen.size).toBe(bands);
+      expect(count).toBe(hours);
+    },
+  );
+
+  // The excise duty of each version, in EUR/kWh: CRE deliberation 2026-06 and the
+  // EDF grid of 2026-08-01 (docs/research/edf-tempo.md).
+  test.each([
+    [0, '0.03085'],
+    [1, '0.03062'],
+  ])('the prices with taxes of Tempo version %i add the excise duty and 20 % VAT', (i, excise) => {
+    for (const colour of Object.keys(tempoColours)) {
+      for (const hour of [0, 12]) {
+        const band = creBand(colour, hour);
+        const row = cre.tempo[i]!;
+        expect(
+          euros(row[`${band}_HT`]).plus(excise).times('1.2').toDecimalPlaces(4).toString(),
+          band,
+        ).toBe(euros(row[`${band}_TTC`]).toString());
+      }
+    }
   });
 
   const ocpiPrices = (result: ReturnType<typeof projectGladysTariffToOcpi221>) =>
