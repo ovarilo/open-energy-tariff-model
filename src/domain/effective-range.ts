@@ -25,6 +25,21 @@ export function boundInstant(
   }
 }
 
+/**
+ * The bound an importer writes for an instant of its source: the local date when
+ * that is its first instant in the zone, else the instant with its offset.
+ * `undefined` when the instant is not on a minute, which no bound can state.
+ */
+export function effectiveBoundAt(
+  instant: Temporal.Instant,
+  timeZone: string,
+): EffectiveBound | undefined {
+  const local = instant.toZonedDateTimeISO(timeZone);
+  if (local.equals(local.startOfDay())) return local.toPlainDate().toString();
+  const bound = local.toString({ timeZoneName: 'never' });
+  return boundInstant(bound, timeZone)?.equals(instant) === true ? bound : undefined;
+}
+
 /** A half-open range `[start, end)` in epoch milliseconds, infinite where it is open. */
 export interface EpochRange {
   readonly start: number;

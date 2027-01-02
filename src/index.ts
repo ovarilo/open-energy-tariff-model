@@ -309,6 +309,7 @@ export {
   energieIdReportSource,
   importEnergieIdContract,
   importEnergieIdTariff,
+  type EnergieIdContractImport,
   type EnergieIdContractImportOptions,
   type EnergieIdMeterType,
   type EnergieIdTariffImportOptions,

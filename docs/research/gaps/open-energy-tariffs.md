@@ -66,13 +66,10 @@ interval without `dayType` even when the day's value is missing. RFC §7.2 leave
 the whole day unpriced. No entry mixes both kinds of interval; such an import is
 `PARTIAL`.
 
-**Open start (GAP-002).** Upstream reads a missing `validFrom` as "always";
-94% of entries have none. OETM requires `effective.from`. The importer writes
-`0001-01-01` and an `ASSUMPTION` (`VALID_FROM_NOT_STATED`). The OCPI exporter
-works from a bounded resolved schedule, so the sentinel does not reach OCPI
-`start_date`; a consumer reading `effective.from` directly cannot tell it
-from a real date. Either the pivot allows an open start or it names a
-sentinel; today every importer would invent its own.
+**Open start (GAP-002, closed).** Upstream reads a missing `validFrom` as
+"always"; 94% of entries have none. OETM once required `effective.from`, and the
+importer wrote `0001-01-01`. A version may now have no start (#94), so the
+importer leaves it out.
 
 ## Ambiguities upstream
 

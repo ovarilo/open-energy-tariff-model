@@ -6,6 +6,7 @@ import {
   importNativeOcpiTariff221,
   nativeOcpiToTariffPlan,
 } from '../../src/importers/ocpi/import-native.ts';
+import { exportOcpiTariff221 } from '../../src/exporters/ocpi/export-tariff.ts';
 import { resolvePlan } from '../../src/resolution/resolve-tariff.ts';
 import { validatePivotSemantics } from '../../src/validation/pivot/semantic.ts';
 import {
@@ -511,14 +512,32 @@ describe('ENERGY coverage', () => {
 });
 
 describe('report status (RFC §12.3)', () => {
-  // The pivot has no open lower bound (#94): 1970-01-01 stands in for it.
-  test('is PARTIAL when start_date_time is absent, open from 1970-01-01', () => {
+  test('is LOSSLESS when start_date_time is absent: the version has no start', () => {
     const result = mappedTariff({ start_date_time: undefined });
 
-    expect(validPlan(result).versions[0]!.effective.from).toBe('1970-01-01');
-    expect(findings(result)).toEqual([['OPEN_START_DATE', 'UNSUPPORTED_FEATURE', undefined]]);
-    expect(result.status).toBe('PARTIAL');
-    expect(result.warnings.join('\n')).toMatch(/no open lower bound.*#94/);
+    const [version] = validPlan(result).versions;
+    expect(version).toMatchObject({ id: 'FR-OVA-MAP@open' });
+    expect(version!.effective).not.toHaveProperty('from');
+    expect(findings(result)).toEqual([]);
+    expect(result.status).toBe('LOSSLESS');
+    expect(resolved(validPlan(result), '1969-07-20', '1969-07-21')).toHaveLength(1);
+  });
+
+  test('a tariff without start_date_time prices a date before 1970, back in OCPI too', () => {
+    const { data } = resolvePlan({
+      plan: validPlan(mappedTariff({ start_date_time: undefined })),
+      observations: [],
+      period: { fromTariffDay: '1969-07-20', toTariffDay: '1969-07-21' },
+    });
+    const exported = exportOcpiTariff221(data!, {
+      countryCode: 'FR',
+      partyId: 'OVA',
+      tariffId: 'BACK',
+      lastUpdated: '2026-01-01T00:00:00Z',
+      vatRatePercent: '20',
+    });
+    expect(exported.data?.start_date_time).toBe('1969-07-19T23:00:00Z');
+    expect(exported.data?.elements.map((e) => e.price_components[0]!.price)).toEqual([0.3]);
   });
 
   test('is LOSSLESS for time of day and day of week with an unrestricted fallback inside whole days', () => {
@@ -548,7 +567,7 @@ describe('report status (RFC §12.3)', () => {
   });
 });
 
-describe('validity reduced to whole local days', () => {
+describe('validity', () => {
   test('boundaries at a local midnight map exactly, without finding', () => {
     const result = mappedTariff({ end_date_time: '2026-04-30T22:00:00Z' });
 
@@ -559,26 +578,43 @@ describe('validity reduced to whole local days', () => {
     expect(findings(result)).toEqual([]);
   });
 
-  test('boundaries inside a local day leave that day to NO_EFFECTIVE_VERSION', () => {
+  test('boundaries inside a local day are instants: nothing is priced outside them', () => {
     const result = mappedTariff({
       start_date_time: '2026-08-07T10:00:00Z',
-      end_date_time: '2026-08-09T10:00:00Z',
+      end_date_time: '2026-08-08T10:00:00Z',
     });
     const plan = validPlan(result);
 
-    expect(plan.versions[0]!.effective).toEqual({ from: '2026-08-08', to: '2026-08-09' });
-    expect(plan.versions[0]!.id).toBe('FR-OVA-MAP@2026-08-08');
+    expect(plan.versions[0]!.effective).toEqual({
+      from: '2026-08-07T12:00:00+02:00',
+      to: '2026-08-08T12:00:00+02:00',
+    });
+    expect(plan.versions[0]!.id).toBe('FR-OVA-MAP@2026-08-07T12:00:00+02:00');
+    expect(findings(result)).toEqual([]);
+    expect(result.status).toBe('LOSSLESS');
+    expect(resolved(plan, '2026-08-07', '2026-08-09')).toEqual([
+      '2026-08-07 00:00-12:00 NO_EFFECTIVE_VERSION',
+      '2026-08-07 12:00-24:00 0.3000 elements[0].price_components[0]',
+      '2026-08-08 00:00-12:00 0.3000 elements[0].price_components[0]',
+      '2026-08-08 12:00-24:00 NO_EFFECTIVE_VERSION',
+    ]);
+  });
+
+  test('a bound with seconds moves to the next minute inside the validity', () => {
+    const result = mappedTariff({
+      start_date_time: '2026-08-07T10:00:01Z',
+      end_date_time: '2026-08-08T21:59:59Z',
+    });
+
+    expect(validPlan(result).versions[0]!.effective).toEqual({
+      from: '2026-08-07T12:01:00+02:00',
+      to: '2026-08-08T23:59:00+02:00',
+    });
     expect(findings(result)).toEqual([
       ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time'],
       ['EFFECTIVE_DATES', 'PRECISION_LOSS', '/end_date_time'],
     ]);
     expect(result.status).toBe('PARTIAL');
-    // Neither the price before nor the one after: no price on a partial day.
-    expect(resolved(plan, '2026-08-07', '2026-08-10')).toEqual([
-      '2026-08-07 00:00-24:00 NO_EFFECTIVE_VERSION',
-      '2026-08-08 00:00-24:00 0.3000 elements[0].price_components[0]',
-      '2026-08-09 00:00-24:00 NO_EFFECTIVE_VERSION',
-    ]);
   });
 
   test('a 23-hour day at the DST change is a whole day from midnight to midnight', () => {
@@ -595,30 +631,26 @@ describe('validity reduced to whole local days', () => {
     expect(findings(result)).toEqual([]);
   });
 
-  test('a start one UTC midnight into the DST change day is not a local midnight', () => {
+  test('a start one UTC midnight into the DST change day is 01:00 on the local clock', () => {
     const result = mappedTariff({
       start_date_time: '2026-03-29T00:00:00Z',
-      end_date_time: '2026-03-30T22:00:00Z',
+      end_date_time: undefined,
     });
 
-    expect(validPlan(result).versions[0]!.effective).toEqual({
-      from: '2026-03-30',
-      to: '2026-03-31',
-    });
-    expect(findings(result)).toEqual([['EFFECTIVE_DATES', 'PRECISION_LOSS', '/start_date_time']]);
+    expect(validPlan(result).versions[0]!.effective).toEqual({ from: '2026-03-29T01:00:00+01:00' });
+    expect(findings(result)).toEqual([]);
   });
 
   test.each([
-    ['inside one local day', '2026-08-07T08:00:00Z', '2026-08-07T16:00:00Z'],
-    ['across one local midnight', '2026-08-07T10:00:00Z', '2026-08-08T10:00:00Z'],
+    ['within one minute', '2026-08-07T08:00:10Z', '2026-08-07T08:00:50Z'],
     ['ending before it starts', '2026-08-09T22:00:00Z', '2026-08-07T22:00:00Z'],
-  ])('a validity %s holds no whole day and gives no plan', (_label, start, end) => {
+  ])('a validity %s gives no plan', (_label, start, end) => {
     const result = mappedTariff({ start_date_time: start, end_date_time: end });
 
     expect(result.status).toBe('UNSUPPORTED');
     expect(result.data).toBeUndefined();
     expect(findings(result)).toContainEqual([
-      'NO_WHOLE_LOCAL_DAY',
+      'NEVER_EFFECTIVE',
       'UNSUPPORTED_FEATURE',
       '/end_date_time',
     ]);

@@ -4,6 +4,17 @@
 
 ### Changed
 
+- **Breaking:** the importers keep the effective bounds of their source. An OCPI tariff or an
+  open-energy-tariffs entry without a start gives a version without one, instead of `1970-01-01` or
+  `0001-01-01`; an OCPI tariff or an EnergieID version that changes within a day keeps the instant. The
+  findings `OPEN_START_DATE`, `NO_WHOLE_LOCAL_DAY` and `VERSION_START_NOT_LOCAL_MIDNIGHT` no longer
+  exist, and the id of a version without a start ends in `@open`
+  ([#94](https://github.com/ovarilo/open-energy-tariff-model/issues/94),
+  [#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- **Breaking:** `importEnergieIdContract` returns `{ plan, contract }` instead of the plan, and reads the
+  `start` and `end` of the contract. A segment of `importTariffCoreContract` has its dates in
+  `contract.effective` instead of `from` and `to`, and is no longer reported as a loss
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - **Breaking:** price the dates on which a window or a tariff day starts or stops at a local time that
   a clock change skips or repeats, instead of an `AMBIGUOUS_LOCAL_TIME` gap. A window holds the instants
   at which the local clock shows a time inside it (RFC §8.7). The gap reason no longer exists: resolve

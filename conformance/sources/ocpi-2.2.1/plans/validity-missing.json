@@ -8,8 +8,8 @@
   "calendarReferences": [],
   "versions": [
     {
-      "id": "FR-ETP-CONF-VALID-OPEN@1970-01-01",
-      "effective": { "from": "1970-01-01" },
+      "id": "FR-ETP-CONF-VALID-OPEN@open",
+      "effective": {},
       "componentGroups": [
         {
           "id": "energy-group",
@@ -17,7 +17,12 @@
           "elements": [
             {
               "id": "elements[0].price_components[0]",
-              "priceComponents": [{ "dimension": "ENERGY", "price": "0.3100" }]
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3100"
+                }
+              ]
             }
           ]
         }

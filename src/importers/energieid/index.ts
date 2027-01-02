@@ -6,4 +6,8 @@ export {
   importEnergieIdTariff,
   type EnergieIdTariffImportOptions,
 } from './import-tariff.ts';
-export { importEnergieIdContract, type EnergieIdContractImportOptions } from './import-contract.ts';
+export {
+  importEnergieIdContract,
+  type EnergieIdContractImport,
+  type EnergieIdContractImportOptions,
+} from './import-contract.ts';

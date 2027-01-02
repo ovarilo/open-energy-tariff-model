@@ -8,8 +8,11 @@
   "calendarReferences": [],
   "versions": [
     {
-      "id": "FR-ETP-CONF-VALID-PARTIAL@2027-01-16",
-      "effective": { "from": "2027-01-16", "to": "2027-02-20" },
+      "id": "FR-ETP-CONF-VALID-PARTIAL@2027-01-15T11:00:00+01:00",
+      "effective": {
+        "from": "2027-01-15T11:00:00+01:00",
+        "to": "2027-02-20T09:30:00+01:00"
+      },
       "componentGroups": [
         {
           "id": "energy-group",
@@ -17,7 +20,12 @@
           "elements": [
             {
               "id": "elements[0].price_components[0]",
-              "priceComponents": [{ "dimension": "ENERGY", "price": "0.3100" }]
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3100"
+                }
+              ]
             }
           ]
         }

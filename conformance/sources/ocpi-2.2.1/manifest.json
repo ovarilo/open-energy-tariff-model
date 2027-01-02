@@ -1047,9 +1047,9 @@
       "id": "conversion/validity-partial-day",
       "kind": "conversion",
       "category": "source-import",
-      "features": ["effective-dates", "schedule-gaps"],
-      "specSections": ["8.1", "7.1"],
-      "description": "Start and end instants cut a local day: the version keeps only the whole days between them and leaves both partial days to a gap.",
+      "features": ["effective-instants", "plan-versions"],
+      "specSections": ["3.3", "8.1"],
+      "description": "Start and end instants cut a local day: the version holds from the one to the other, with the offsets of the zone.",
       "input": {
         "document": "tariffs/validity-partial-day.json",
         "options": {
@@ -1058,18 +1058,8 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "EFFECTIVE_DATES",
-            "category": "PRECISION_LOSS",
-            "path": "/start_date_time"
-          },
-          {
-            "code": "EFFECTIVE_DATES",
-            "category": "PRECISION_LOSS",
-            "path": "/end_date_time"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
@@ -1084,9 +1074,9 @@
       "id": "conversion/validity-missing",
       "kind": "conversion",
       "category": "source-import",
-      "features": ["effective-dates", "finding-categories"],
+      "features": ["open-effective-start", "lossless-rule"],
       "specSections": ["8.1", "12.3"],
-      "description": "No validity at all: the version opens on 1970-01-01 with no end; the pivot has no open lower bound, so the import is partial.",
+      "description": "No validity at all: the prices have neither a start nor an end.",
       "input": {
         "document": "tariffs/validity-missing.json",
         "options": {
@@ -1095,12 +1085,8 @@
         }
       },
       "expect": {
-        "status": "PARTIAL",
+        "status": "LOSSLESS",
         "findings": [
-          {
-            "code": "OPEN_START_DATE",
-            "category": "UNSUPPORTED_FEATURE"
-          },
           {
             "code": "LAST_UPDATED_AS_PUBLISHED_AT",
             "category": "ASSUMPTION",
@@ -1112,14 +1098,41 @@
       }
     },
     {
-      "id": "conversion/validity-no-whole-day",
+      "id": "conversion/validity-within-a-day",
       "kind": "conversion",
       "category": "source-import",
-      "features": ["effective-dates", "source-refusal"],
-      "specSections": ["8.1", "12.3"],
-      "description": "The validity lasts twelve hours inside one local day: no whole day remains, so there is no plan.",
+      "features": ["effective-instants"],
+      "specSections": ["3.3", "8.1"],
+      "description": "The validity lasts twelve hours inside one local day: the version holds for those hours.",
       "input": {
-        "document": "tariffs/validity-no-whole-day.json",
+        "document": "tariffs/validity-within-a-day.json",
+        "options": {
+          "timeZone": "Europe/Paris",
+          "offer": "Conformance offer"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "LAST_UPDATED_AS_PUBLISHED_AT",
+            "category": "ASSUMPTION",
+            "path": "/last_updated"
+          }
+        ],
+        "output": "plans/validity-within-a-day.json",
+        "compareProvenance": true
+      }
+    },
+    {
+      "id": "conversion/validity-within-a-minute",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["effective-instants", "source-refusal"],
+      "specSections": ["3.3", "12.3"],
+      "description": "The validity lasts forty seconds and holds no whole minute: an effective bound has no seconds, so there is no plan.",
+      "input": {
+        "document": "tariffs/validity-within-a-minute.json",
         "options": {
           "timeZone": "Europe/Paris",
           "offer": "Conformance offer"
@@ -1129,7 +1142,7 @@
         "status": "UNSUPPORTED",
         "findings": [
           {
-            "code": "NO_WHOLE_LOCAL_DAY",
+            "code": "NEVER_EFFECTIVE",
             "category": "UNSUPPORTED_FEATURE",
             "path": "/end_date_time"
           },

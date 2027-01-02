@@ -176,8 +176,8 @@ The matrix states what passing cases prove, nothing more:
   tariff comes back byte for byte, from a parsed object each number that lost
   digits is reported. A tariff handed over already parsed cannot reveal a
   loss that happened before the import.
-- An OCPI tariff without `start_date_time` gets a version starting on
-  1970-01-01 and an `OPEN_START_DATE` loss (#94); `last_updated` becomes
+- An OCPI tariff without `start_date_time` gets a version without a start, and
+  one that starts or stops within a day keeps the instant; `last_updated` becomes
   `publishedAt` under the `LAST_UPDATED_AS_PUBLISHED_AT` assumption (#95).
 - Unknown prices never become zero, and a session restriction the pivot
   cannot evaluate never lets a fallback price be selected in its place: both

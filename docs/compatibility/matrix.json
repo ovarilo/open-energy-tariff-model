@@ -69,8 +69,8 @@
       },
       "manifest": "conformance/sources/energieid/manifest.json",
       "cases": {
-        "total": 8,
-        "passed": 8
+        "total": 9,
+        "passed": 9
       }
     },
     {
@@ -121,8 +121,8 @@
       },
       "manifest": "conformance/sources/ocpi-2.2.1/manifest.json",
       "cases": {
-        "total": 47,
-        "passed": 47
+        "total": 48,
+        "passed": 48
       }
     },
     {
@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 14,
-        "passed": 14
+        "total": 15,
+        "passed": 15
       }
     },
     {
@@ -2424,10 +2424,9 @@
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
+            "conversion/element-date-range",
             "conversion/validity-at-local-midnight",
-            "conversion/validity-dst-day",
-            "conversion/validity-missing",
-            "conversion/validity-partial-day"
+            "conversion/validity-dst-day"
           ]
         },
         "importer/open-energy-tariffs": {
@@ -2475,8 +2474,10 @@
           "evidence": []
         },
         "importer/energieid": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/start-within-a-day"
+          ]
         },
         "importer/gladys-contracts-v1": {
           "status": "NOT_EVALUATED",
@@ -2491,8 +2492,11 @@
           "evidence": []
         },
         "importer/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/validity-partial-day",
+            "conversion/validity-within-a-day"
+          ]
         },
         "importer/open-energy-tariffs": {
           "status": "NOT_EVALUATED",
@@ -2892,8 +2896,7 @@
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/descriptive-fields-unmapped",
-            "conversion/validity-missing"
+            "conversion/descriptive-fields-unmapped"
           ]
         },
         "importer/open-energy-tariffs": {
@@ -3725,12 +3728,16 @@
           "evidence": []
         },
         "importer/ocpi-2.2.1": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/validity-missing"
+          ]
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED",
+          "evidence": [
+            "conversion/always"
+          ]
         },
         "importer/tariff-core": {
           "status": "NOT_EVALUATED",
@@ -5138,8 +5145,7 @@
         "importer/ocpi-2.2.1": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
-            "conversion/no-applicable-element",
-            "conversion/validity-partial-day"
+            "conversion/no-applicable-element"
           ]
         },
         "importer/open-energy-tariffs": {
@@ -5199,7 +5205,7 @@
         "importer/energieid": {
           "status": "SUPPORTED",
           "evidence": [
-            "refusal/start-not-local-midnight",
+            "refusal/start-within-a-minute",
             "refusal/versions-not-ordered"
           ]
         },
@@ -5236,7 +5242,7 @@
             "conversion/time-zone-invalid-name",
             "conversion/time-zone-invalid-offset",
             "conversion/time-zone-missing",
-            "conversion/validity-no-whole-day"
+            "conversion/validity-within-a-minute"
           ]
         },
         "importer/open-energy-tariffs": {

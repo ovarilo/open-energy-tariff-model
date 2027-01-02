@@ -43,6 +43,7 @@ export type {
   DefinitionRevisionMetadata,
   DemandMeasurement,
   DemandPriceComponent,
+  EnergieIdContractImport,
   EnergieIdContractImportOptions,
   EnergieIdMeterType,
   EnergieIdTariffImportOptions,

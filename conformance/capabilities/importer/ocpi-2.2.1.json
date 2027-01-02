@@ -62,11 +62,14 @@
     "effective-dates": {
       "status": "SUPPORTED_WITH_LOSS",
       "evidence": [
+        "conversion/element-date-range",
         "conversion/validity-at-local-midnight",
-        "conversion/validity-dst-day",
-        "conversion/validity-missing",
-        "conversion/validity-partial-day"
+        "conversion/validity-dst-day"
       ]
+    },
+    "effective-instants": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/validity-partial-day", "conversion/validity-within-a-day"]
     },
     "energy-mix": {
       "status": "SUPPORTED_WITH_LOSS",
@@ -82,7 +85,7 @@
     },
     "finding-categories": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/descriptive-fields-unmapped", "conversion/validity-missing"]
+      "evidence": ["conversion/descriptive-fields-unmapped"]
     },
     "first-match-composition": {
       "status": "SUPPORTED",
@@ -101,6 +104,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/lossless-time-of-day"]
     },
+    "open-effective-start": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/validity-missing"]
+    },
     "plan-versions": {
       "status": "SUPPORTED",
       "evidence": ["conversion/validity-at-local-midnight"]
@@ -111,7 +118,7 @@
     },
     "schedule-gaps": {
       "status": "SUPPORTED_WITH_LOSS",
-      "evidence": ["conversion/no-applicable-element", "conversion/validity-partial-day"]
+      "evidence": ["conversion/no-applicable-element"]
     },
     "source-refusal": {
       "status": "SUPPORTED",
@@ -123,7 +130,7 @@
         "conversion/time-zone-invalid-name",
         "conversion/time-zone-invalid-offset",
         "conversion/time-zone-missing",
-        "conversion/validity-no-whole-day"
+        "conversion/validity-within-a-minute"
       ]
     },
     "tax-rates": {

@@ -65,15 +65,15 @@ importer refuses a contract with `taxes`. The Belgian excise and energy contribu
 A `Contract` sums a supplier, a distributor and fees tariffs, each versioned on its own, chosen
 from a registry by region, customer type and distributor (`contract.py:24-58`, `139-175`). An
 OETM contract subscribes to one plan. Importing the supplier part alone would understate the
-price, so the contract importer refuses any contract carrying more than an inline supplier and
-its zone. Proposal: a contract that references several plans whose prices add, or a merge rule.
+price, so the contract importer refuses any contract carrying more than an inline supplier,
+its zone and its dates. Proposal: a contract that references several plans whose prices add, or a merge rule.
 
 ## ENERGIEID-GAP-007 — versions start at an instant
 
 `Versioned.start` is a datetime (`versioning.py:17-21`); upstream's own test switches version at
-00:30 (`tests/test_tariff.py:56-79`). OETM versions start on local dates (§8.1). The importer
-refuses a start that is not local midnight in the plan's zone, including a fixed `+01:00`
-offset that falls in summer time. Real bundled data starts on 1 January or 1 November at
+00:30 (`tests/test_tariff.py:56-79`). Closed: an OETM bound may be an instant
+(§3.3, ADR 0012), so the importer keeps such a start, a fixed `+01:00` offset in summer
+included. It refuses one with seconds. Real bundled data starts on 1 January or 1 November at
 `+01:00`, which is local midnight in Brussels.
 
 ## ENERGIEID-GAP-008 — implicit zone, currency and tax basis
