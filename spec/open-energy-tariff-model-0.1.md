@@ -1021,12 +1021,28 @@ credit has a condition (Section 4.9).
 
 A criterion is `{ type, description? }`:
 
-| Type                  | The customer or the delivery point                                     |
-| --------------------- | ---------------------------------------------------------------------- |
-| `ELECTRIC_VEHICLE`    | has an electric or plug-in hybrid vehicle.                             |
-| `COMMUNICATING_METER` | has a meter that is read remotely.                                     |
-| `GRID_INJECTION`      | produces electricity and injects some into the grid.                   |
-| `OTHER`               | meets the criterion that `description` states, which is then required. |
+| Type                  | The customer or the delivery point                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `ELECTRIC_VEHICLE`    | has an electric or plug-in hybrid vehicle.                                               |
+| `COMMUNICATING_METER` | has a meter that is read remotely.                                                       |
+| `GRID_INJECTION`      | produces electricity and injects some into the grid.                                     |
+| `NEW_CUSTOMER`        | is not supplied by the provider of the plan.                                             |
+| `EXISTING_CUSTOMER`   | is already supplied by the provider of the plan.                                         |
+| `NEW_CONNECTION`      | is being connected to the grid.                                                          |
+| `MAIN_HOME`           | is the main home of the customer.                                                        |
+| `SECOND_HOME`         | is a home of the customer other than the main one.                                       |
+| `MEMBERSHIP`          | belongs to the organisation, or has joined the group purchase, that `description` names. |
+| `OTHER_PURCHASE`      | takes the other product or contract that `description` names.                            |
+| `OTHER`               | meets the criterion that `description` states.                                           |
+
+`description` is required with `MEMBERSHIP`, `OTHER_PURCHASE` and `OTHER`.
+
+`NEW_CUSTOMER`, `EXISTING_CUSTOMER` and `NEW_CONNECTION` hold or not when the
+contract is subscribed, as for `subscriptionPeriod`: a customer does not lose the
+plan by being supplied under it. What the supplier counts as new, such as no
+contract in the last twelve months, goes in `description`. A customer who is not
+new is not always an existing one in the sense of the supplier, so a producer MUST
+NOT replace one of these types with the exclusion of the other.
 
 `description` carries what narrows the criterion, in the words of the supplier,
 such as the proof asked for. A consumer SHOULD show it.

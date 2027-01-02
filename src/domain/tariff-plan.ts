@@ -212,14 +212,27 @@ export const CRITERION_TYPES = [
   'ELECTRIC_VEHICLE',
   'COMMUNICATING_METER',
   'GRID_INJECTION',
+  'NEW_CUSTOMER',
+  'EXISTING_CUSTOMER',
+  'NEW_CONNECTION',
+  'MAIN_HOME',
+  'SECOND_HOME',
+  'MEMBERSHIP',
+  'OTHER_PURCHASE',
   'OTHER',
 ] as const;
 export type CriterionType = (typeof CRITERION_TYPES)[number];
 
+/** Criteria that mean nothing without their description: which organisation, which product (§4.10). */
+type DescribedCriterionType = 'MEMBERSHIP' | 'OTHER_PURCHASE' | 'OTHER';
+
 /** Something that holds or not for a customer or a delivery point (§4.10). */
 export type Criterion =
-  | { readonly type: Exclude<CriterionType, 'OTHER'>; readonly description?: string }
-  | { readonly type: 'OTHER'; readonly description: string };
+  | {
+      readonly type: Exclude<CriterionType, DescribedCriterionType>;
+      readonly description?: string;
+    }
+  | { readonly type: DescribedCriterionType; readonly description: string };
 
 /** A country, narrowed by every other member given (§4.10). */
 export interface ApplicationArea {

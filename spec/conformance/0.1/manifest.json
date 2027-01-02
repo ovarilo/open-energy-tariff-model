@@ -4570,6 +4570,30 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-applicability-customer-situation",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-customer-situation.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-applicability-existing-customer",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-existing-customer.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/valid/tariff-plan-applicability-annual-consumption",
       "kind": "schema",
       "category": "structural-validation",
@@ -4696,6 +4720,42 @@
         "errors": [
           {
             "instancePath": "/applicability/requires/0",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-membership-without-description",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-membership-without-description.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/requires/0",
+            "keyword": "required"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-other-purchase-without-description",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-other-purchase-without-description.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/excludes/0",
             "keyword": "required"
           }
         ]

@@ -222,6 +222,11 @@
   what their source states, the BO4E importers as text only, and the OCPI export reports it. A
   consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- State more of who may hold a plan as criteria that a program can read: new or existing customer,
+  new connection, main or second home, membership of an organisation, and another purchase, the
+  last two with a description (RFC §4.10). Until now each was an `OTHER` criterion. A consumer of an
+  earlier revision refuses a plan that uses them
+  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - State the yearly consumption a customer must have to hold a plan: `annualConsumptionKwh` of
   `applicability`, with a `min`, a `max` or both, each included, excluded or not stated to be either
   (ETP-SEM-053, RFC §4.10). Until now it could only be an `OTHER` criterion, which no program can
