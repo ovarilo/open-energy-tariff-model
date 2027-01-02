@@ -27,6 +27,10 @@ export const SELECTRA_EJP_SOURCE: ObservationSource = {
 const CALENDAR = 'FR_EJP';
 const TIME_ZONE = 'Europe/Paris';
 const DAY_STARTS_AT = '07:00';
+/** Before, EDF had four zones with days of their own: another calendar. */
+const FIRST_DAY = '2016-11-01';
+/** The tariff allows no more in a season; EDF may place fewer, as in 2019-2020. */
+const MAX_PEAK_DAYS = 22;
 const HEADER = 'date,saison,jour_semaine,est_jour_ejp,jours_ejp_ecoules_saison';
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
@@ -144,6 +148,7 @@ function readRows(csv: string, retrievedAt: string): ReadonlyMap<LocalDate, bool
     const date = parseLocalDate(day);
     if (date === undefined) return `${where}: ${JSON.stringify(day)} is not a date.`;
     if (day <= previous) return `${where}: ${day} does not come after ${previous}.`;
+    if (day < FIRST_DAY) return `${where}: ${day} is before ${FIRST_DAY}, when EDF had four zones.`;
     if (day > lastPossible) return `${where}: ${day} was not announced yet at ${retrievedAt}.`;
     if (date.month > 3 && date.month < 11) return `${where}: ${day} is outside the EJP season.`;
     const startYear = date.month >= 11 ? date.year : date.year - 1;
@@ -161,6 +166,9 @@ function readRows(csv: string, retrievedAt: string): ReadonlyMap<LocalDate, bool
       peaks = 0;
     }
     if (flag === '1') peaks += 1;
+    if (peaks > MAX_PEAK_DAYS) {
+      return `${where}: ${season} has more than ${MAX_PEAK_DAYS} peak days.`;
+    }
     // The running count shows a peak day that the file lost.
     if (count !== String(peaks)) {
       return `${where}: ${JSON.stringify(count)} peak days counted in ${season}, the rows have ${peaks}.`;

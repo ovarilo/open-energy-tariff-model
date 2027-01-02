@@ -91,10 +91,25 @@ describe('readSelectraEjpHistory', () => {
     ['the wrong weekday', ['2026-01-01,2025-2026,lundi,0,0']],
     ['an empty flag', ['2026-01-01,2025-2026,jeudi,,0']],
     ['a day that could not be announced yet', ['2026-01-05,2025-2026,lundi,0,0']],
+    ['a day of the four zones, before November 2016', ['2016-03-31,2015-2016,jeudi,1,1']],
     ['a missing column', ['2026-01-01,2025-2026,jeudi,0']],
     ['no row', []],
   ])('refuses the whole file for %s', (_, rows) => {
     expect(readSelectraEjpHistory(csv(rows), OPTIONS).ok).toBe(false);
+  });
+
+  test('accepts 22 peak days in a season and refuses a 23rd', () => {
+    const weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+    const peaks = (count: number) =>
+      Array.from({ length: count }, (_, i) => {
+        const date = Temporal.PlainDate.from('2025-11-01').add({ days: i });
+        return `${date},2025-2026,${weekdays[date.dayOfWeek - 1]},1,${i + 1}`;
+      });
+    expect(readSelectraEjpHistory(csv(peaks(22)), OPTIONS).ok).toBe(true);
+    expect(readSelectraEjpHistory(csv(peaks(23)), OPTIONS)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('more than 22 peak days'),
+    });
   });
 
   test('refuses the short file, which does not say that the other days are normal', () => {
