@@ -148,4 +148,5 @@ live source, never run with real credentials
 
 **Catalogue.** `NO_GO`. What is missing for a `GO`: the surcharges that are text only, the hour of a
 price change, the network option behind the CRE subscription with taxes, what happens when the meter
-and RTE differ, an import case on the pinned file, and the right to adapt the CRE amounts.
+and RTE differ, an import case that can be shared, and the right to adapt the CRE amounts. The opt-in
+`test:cre-source` reads the real files, but they stay out of this repository.
