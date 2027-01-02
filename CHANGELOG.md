@@ -348,14 +348,15 @@
   price, dates between two versions and unused calendars. The findings are advice: they are not
   part of the specification and never make a plan invalid ([docs/lint.md](docs/lint.md),
   [#217](https://github.com/ovarilo/open-energy-tariff-model/issues/217)).
-- Import the Base option of the French regulated tariffs from the table that the CRE publishes:
+- Import the Base and Tempo options of the French regulated tariffs from the tables that the CRE publishes:
   `importCreTrveTariff` turns one subscribed power and one tax basis into a tariff plan with every dated
   price, in the digits of the file, and a yearly subscription. The plan says that its prices are
   references, names no supplier, and leaves out the customers whose surcharge the file does not hold. The
   result is `PARTIAL`, since the hour of a price change is an assumption, and its report holds the SHA-256 of
   the text that was read
   ([docs/sources/cre-trve.md](docs/sources/cre-trve.md),
-  [#61](https://github.com/ovarilo/open-energy-tariff-model/issues/61)).
+  [#61](https://github.com/ovarilo/open-energy-tariff-model/issues/61),
+  [#300](https://github.com/ovarilo/open-energy-tariff-model/issues/300)).
 - Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
   `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
   tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed
