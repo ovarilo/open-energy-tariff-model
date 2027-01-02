@@ -1,0 +1,105 @@
+{
+  "description": "New prices on 1 August at 00:00, in a red night: 5 x 0.60 + 1 x 0.156 before, 3 x 0.165 after, then a blue day, 6 x 0.159 + 2 x 0.126. The effective time is the convention of the plan, not proof of what a supplier bills.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+  "calendars": ["calendars/calendar-observation-snapshot.synthetic-tempo-year.json"],
+  "period": {
+    "fromTariffDay": "2026-07-31",
+    "toTariffDay": "2026-08-02"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-31T06:00:00+02:00",
+      "end": "2026-07-31T22:00:00+02:00",
+      "quantityKwh": "5"
+    },
+    {
+      "start": "2026-07-31T22:00:00+02:00",
+      "end": "2026-08-01T00:00:00+02:00",
+      "quantityKwh": "1"
+    },
+    {
+      "start": "2026-08-01T00:00:00+02:00",
+      "end": "2026-08-01T06:00:00+02:00",
+      "quantityKwh": "3"
+    },
+    {
+      "start": "2026-08-01T06:00:00+02:00",
+      "end": "2026-08-01T22:00:00+02:00",
+      "quantityKwh": "6"
+    },
+    {
+      "start": "2026-08-01T22:00:00+02:00",
+      "end": "2026-08-02T06:00:00+02:00",
+      "quantityKwh": "2"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "17",
+    "total": "4.857",
+    "lines": [
+      {
+        "pricePerKwh": "0.6",
+        "amount": "3",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-07-31",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.156",
+        "amount": "0.156",
+        "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-07-31",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.165",
+        "amount": "0.495",
+        "versionIds": ["synthetic-tempo/6kVA@2026-08-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-07-31",
+            "value": "RED",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.159",
+        "amount": "0.954",
+        "versionIds": ["synthetic-tempo/6kVA@2026-08-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-08-01",
+            "value": "BLUE",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      },
+      {
+        "pricePerKwh": "0.126",
+        "amount": "0.252",
+        "versionIds": ["synthetic-tempo/6kVA@2026-08-01"],
+        "calendarValues": [
+          {
+            "calendarDay": "2026-08-01",
+            "value": "BLUE",
+            "sourceId": "synthetic-tempo-authority"
+          }
+        ]
+      }
+    ]
+  }
+}

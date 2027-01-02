@@ -1,0 +1,447 @@
+{
+  "success": true,
+  "conventions": {
+    "currency": "EUR",
+    "price_basis": "TAX_INCLUDED",
+    "subscription_price_period": "MONTH",
+    "energy_price_unit": "kWh",
+    "time_zone": "Europe/Paris",
+    "tempo": {
+      "day_starts_at": "06:00",
+      "off_peak_hours": "22:00-06:00"
+    }
+  },
+  "offer_rules": [
+    {
+      "provider_id": "synthetic-provider",
+      "offer_type": "BASE_WEEKEND",
+      "name": "Synthetic Weekend",
+      "valid_from": null,
+      "valid_to": null,
+      "seasons": null,
+      "reduced_days": {
+        "weekdays": ["SATURDAY", "SUNDAY"],
+        "public_holidays": true,
+        "chosen_weekday_options": ["MONDAY", "WEDNESDAY"],
+        "price_fields": {
+          "all_year": "base_price_weekend",
+          "winter": null,
+          "summer": null
+        }
+      },
+      "off_peak": null,
+      "day_types": null,
+      "peak_days": null,
+      "sources": [
+        {
+          "source_url": "https://supplier.example/synthetic-terms.pdf",
+          "source_read_on": "2026-09-01",
+          "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    },
+    {
+      "provider_id": "synthetic-provider",
+      "offer_type": "HC_NUIT_WEEKEND",
+      "name": "Synthetic Night Weekend",
+      "valid_from": null,
+      "valid_to": null,
+      "seasons": null,
+      "reduced_days": {
+        "weekdays": ["SATURDAY", "SUNDAY"],
+        "public_holidays": null,
+        "chosen_weekday_options": [],
+        "price_fields": {
+          "all_year": "hc_price_weekend",
+          "winter": null,
+          "summer": null
+        }
+      },
+      "off_peak": {
+        "hours_source": "METER_BY_DEFAULT",
+        "all_year": null,
+        "winter": null,
+        "summer": null
+      },
+      "day_types": null,
+      "peak_days": null,
+      "sources": [
+        {
+          "source_url": "https://supplier.example/synthetic-terms.pdf",
+          "source_read_on": "2026-09-01",
+          "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    },
+    {
+      "provider_id": "synthetic-provider",
+      "offer_type": "SEASONAL",
+      "name": "Synthetic Seasons",
+      "valid_from": null,
+      "valid_to": null,
+      "seasons": {
+        "winter": {
+          "from": "11-01",
+          "to": "03-31"
+        },
+        "summer": {
+          "from": "04-01",
+          "to": "10-31"
+        }
+      },
+      "reduced_days": null,
+      "off_peak": {
+        "hours_source": null,
+        "all_year": null,
+        "winter": null,
+        "summer": null
+      },
+      "day_types": null,
+      "peak_days": null,
+      "sources": [
+        {
+          "source_url": "https://supplier.example/synthetic-terms.pdf",
+          "source_read_on": "2026-09-01",
+          "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    },
+    {
+      "provider_id": "synthetic-provider",
+      "offer_type": "SEASONAL",
+      "name": "Synthetic Weekend - Option Flex",
+      "valid_from": null,
+      "valid_to": null,
+      "seasons": null,
+      "reduced_days": null,
+      "off_peak": {
+        "hours_source": "OFFER",
+        "all_year": ["00:00-08:00", "13:00-18:00", "20:00-24:00"],
+        "winter": null,
+        "summer": null
+      },
+      "day_types": {
+        "calendar": "/api/zen-flex/days",
+        "price_fields": {
+          "ECO": {
+            "off_peak": "hc_price_winter",
+            "peak": "hp_price_winter"
+          },
+          "SOBRIETE": {
+            "off_peak": "hc_price_summer",
+            "peak": "hp_price_summer"
+          },
+          "BONUS": {
+            "off_peak": "hc_price_winter",
+            "peak": "hp_price_winter"
+          }
+        },
+        "bonus_discount_included": false
+      },
+      "peak_days": null,
+      "sources": [
+        {
+          "source_url": "https://supplier.example/synthetic-terms.pdf",
+          "source_read_on": "2026-09-01",
+          "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    },
+    {
+      "provider_id": "synthetic-provider",
+      "offer_type": "EJP",
+      "name": "Synthetic EJP",
+      "valid_from": null,
+      "valid_to": null,
+      "seasons": null,
+      "reduced_days": null,
+      "off_peak": null,
+      "day_types": null,
+      "peak_days": {
+        "applies_to": "TIME_RANGE",
+        "hours": {
+          "start": "07:00",
+          "end": "01:00",
+          "ends_next_day": true
+        },
+        "price_field": "ejp_peak",
+        "period": {
+          "from": "11-01",
+          "to": "03-31"
+        },
+        "max_per_year": 22,
+        "max_consecutive": null,
+        "calendar": "/api/ejp/days"
+      },
+      "sources": [
+        {
+          "source_url": "https://supplier.example/synthetic-terms.pdf",
+          "source_read_on": "2026-09-01",
+          "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    },
+    {
+      "provider_id": "synthetic-provider",
+      "offer_type": "SEASONAL",
+      "name": "Synthetic Peak Days",
+      "valid_from": null,
+      "valid_to": null,
+      "seasons": {
+        "winter": {
+          "from": "11-01",
+          "to": "03-31"
+        },
+        "summer": {
+          "from": "04-01",
+          "to": "10-31"
+        }
+      },
+      "reduced_days": {
+        "weekdays": ["SATURDAY", "SUNDAY"],
+        "public_holidays": true,
+        "chosen_weekday_options": [],
+        "price_fields": {
+          "all_year": null,
+          "winter": "hc_price_winter",
+          "summer": "hc_price_summer"
+        }
+      },
+      "off_peak": {
+        "hours_source": "OFFER",
+        "all_year": null,
+        "winter": ["00:00-07:00", "13:00-16:00"],
+        "summer": ["11:00-17:00"]
+      },
+      "day_types": null,
+      "peak_days": {
+        "applies_to": "PEAK_HOURS",
+        "hours": null,
+        "price_field": "peak_day_price",
+        "period": null,
+        "max_per_year": 15,
+        "max_consecutive": 3,
+        "calendar": null
+      },
+      "sources": [
+        {
+          "source_url": "https://supplier.example/synthetic-terms.pdf",
+          "source_read_on": "2026-09-01",
+          "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ]
+    }
+  ],
+  "data": [
+    {
+      "id": "synthetic-offer-8",
+      "provider_id": "synthetic-provider",
+      "name": "Synthetic Weekend",
+      "offer_type": "BASE_WEEKEND",
+      "description": null,
+      "subscription_price": "16.10000",
+      "base_price": "0.21000",
+      "hc_price": null,
+      "hp_price": null,
+      "base_price_weekend": "0.15000",
+      "hc_price_weekend": null,
+      "hp_price_weekend": null,
+      "tempo_blue_hc": null,
+      "tempo_blue_hp": null,
+      "tempo_white_hc": null,
+      "tempo_white_hp": null,
+      "tempo_red_hc": null,
+      "tempo_red_hp": null,
+      "ejp_normal": null,
+      "ejp_peak": null,
+      "hc_price_winter": null,
+      "hp_price_winter": null,
+      "hc_price_summer": null,
+      "hp_price_summer": null,
+      "peak_day_price": null,
+      "hc_schedules": null,
+      "power_kva": 6,
+      "price_updated_at": "2026-08-02T09:30:00+00:00",
+      "valid_from": "2026-07-31T22:00:00+00:00",
+      "valid_to": null,
+      "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+      "is_active": true,
+      "created_at": "2026-08-02T09:30:00+00:00"
+    },
+    {
+      "id": "synthetic-offer-10",
+      "provider_id": "synthetic-provider",
+      "name": "Synthetic Night Weekend",
+      "offer_type": "HC_NUIT_WEEKEND",
+      "description": null,
+      "subscription_price": "16.30000",
+      "base_price": null,
+      "hc_price": "0.15500",
+      "hp_price": "0.22500",
+      "base_price_weekend": null,
+      "hc_price_weekend": "0.15500",
+      "hp_price_weekend": "0.15500",
+      "tempo_blue_hc": null,
+      "tempo_blue_hp": null,
+      "tempo_white_hc": null,
+      "tempo_white_hp": null,
+      "tempo_red_hc": null,
+      "tempo_red_hp": null,
+      "ejp_normal": null,
+      "ejp_peak": null,
+      "hc_price_winter": null,
+      "hp_price_winter": null,
+      "hc_price_summer": null,
+      "hp_price_summer": null,
+      "peak_day_price": null,
+      "hc_schedules": null,
+      "power_kva": 6,
+      "price_updated_at": "2026-08-02T09:30:00+00:00",
+      "valid_from": "2026-07-31T22:00:00+00:00",
+      "valid_to": null,
+      "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+      "is_active": true,
+      "created_at": "2026-08-02T09:30:00+00:00"
+    },
+    {
+      "id": "synthetic-offer-11",
+      "provider_id": "synthetic-provider",
+      "name": "Synthetic Seasons",
+      "offer_type": "SEASONAL",
+      "description": null,
+      "subscription_price": "16.40000",
+      "base_price": null,
+      "hc_price": null,
+      "hp_price": null,
+      "base_price_weekend": null,
+      "hc_price_weekend": null,
+      "hp_price_weekend": null,
+      "tempo_blue_hc": null,
+      "tempo_blue_hp": null,
+      "tempo_white_hc": null,
+      "tempo_white_hp": null,
+      "tempo_red_hc": null,
+      "tempo_red_hp": null,
+      "ejp_normal": null,
+      "ejp_peak": null,
+      "hc_price_winter": "0.18500",
+      "hp_price_winter": "0.24500",
+      "hc_price_summer": "0.12500",
+      "hp_price_summer": "0.17500",
+      "peak_day_price": null,
+      "hc_schedules": null,
+      "power_kva": 6,
+      "price_updated_at": "2026-08-02T09:30:00+00:00",
+      "valid_from": "2026-07-31T22:00:00+00:00",
+      "valid_to": null,
+      "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+      "is_active": true,
+      "created_at": "2026-08-02T09:30:00+00:00"
+    },
+    {
+      "id": "synthetic-offer-13",
+      "provider_id": "synthetic-provider",
+      "name": "Synthetic Weekend - Option Flex",
+      "offer_type": "SEASONAL",
+      "description": null,
+      "subscription_price": "16.60000",
+      "base_price": null,
+      "hc_price": null,
+      "hp_price": null,
+      "base_price_weekend": null,
+      "hc_price_weekend": null,
+      "hp_price_weekend": null,
+      "tempo_blue_hc": null,
+      "tempo_blue_hp": null,
+      "tempo_white_hc": null,
+      "tempo_white_hp": null,
+      "tempo_red_hc": null,
+      "tempo_red_hp": null,
+      "ejp_normal": null,
+      "ejp_peak": null,
+      "hc_price_winter": "0.14500",
+      "hp_price_winter": "0.20500",
+      "hc_price_summer": "0.25500",
+      "hp_price_summer": "0.80000",
+      "peak_day_price": null,
+      "hc_schedules": null,
+      "power_kva": 6,
+      "price_updated_at": "2026-08-02T09:30:00+00:00",
+      "valid_from": "2026-07-31T22:00:00+00:00",
+      "valid_to": null,
+      "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+      "is_active": true,
+      "created_at": "2026-08-02T09:30:00+00:00"
+    },
+    {
+      "id": "synthetic-offer-14",
+      "provider_id": "synthetic-provider",
+      "name": "Synthetic EJP",
+      "offer_type": "EJP",
+      "description": null,
+      "subscription_price": "17.00000",
+      "base_price": null,
+      "hc_price": null,
+      "hp_price": null,
+      "base_price_weekend": null,
+      "hc_price_weekend": null,
+      "hp_price_weekend": null,
+      "tempo_blue_hc": null,
+      "tempo_blue_hp": null,
+      "tempo_white_hc": null,
+      "tempo_white_hp": null,
+      "tempo_red_hc": null,
+      "tempo_red_hp": null,
+      "ejp_normal": "0.16500",
+      "ejp_peak": "0.90000",
+      "hc_price_winter": null,
+      "hp_price_winter": null,
+      "hc_price_summer": null,
+      "hp_price_summer": null,
+      "peak_day_price": null,
+      "hc_schedules": null,
+      "power_kva": 9,
+      "price_updated_at": "2026-08-02T09:30:00+00:00",
+      "valid_from": "2026-07-31T22:00:00+00:00",
+      "valid_to": null,
+      "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+      "is_active": true,
+      "created_at": "2026-08-02T09:30:00+00:00"
+    },
+    {
+      "id": "synthetic-offer-15",
+      "provider_id": "synthetic-provider",
+      "name": "Synthetic Peak Days",
+      "offer_type": "SEASONAL",
+      "description": null,
+      "subscription_price": "16.40000",
+      "base_price": null,
+      "hc_price": null,
+      "hp_price": null,
+      "base_price_weekend": null,
+      "hc_price_weekend": null,
+      "hp_price_weekend": null,
+      "tempo_blue_hc": null,
+      "tempo_blue_hp": null,
+      "tempo_white_hc": null,
+      "tempo_white_hp": null,
+      "tempo_red_hc": null,
+      "tempo_red_hp": null,
+      "ejp_normal": null,
+      "ejp_peak": null,
+      "hc_price_winter": "0.18500",
+      "hp_price_winter": "0.24500",
+      "hc_price_summer": "0.12500",
+      "hp_price_summer": "0.17500",
+      "peak_day_price": "0.85000",
+      "hc_schedules": null,
+      "power_kva": 6,
+      "price_updated_at": "2026-08-02T09:30:00+00:00",
+      "valid_from": "2026-07-31T22:00:00+00:00",
+      "valid_to": null,
+      "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+      "is_active": true,
+      "created_at": "2026-08-02T09:30:00+00:00"
+    }
+  ]
+}

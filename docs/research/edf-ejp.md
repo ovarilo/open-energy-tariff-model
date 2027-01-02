@@ -1,6 +1,6 @@
 # EDF EJP: a tariff on announced peak days
 
-Assessment of 2027-01-01 for
+Assessment of 2027-01-01, completed on 2027-01-02, for
 [#196](https://github.com/ovarilo/open-energy-tariff-model/issues/196). The
 [qualification record](../../conformance/qualifications/edf-ejp/qualification.json) has the
 mechanisms and their evidence, the [generated report](../compatibility/qualifications.md) shows
@@ -28,6 +28,14 @@ From annex B of the CRE deliberation 2026-147, which repeats the annex of 2026-0
   yellow and green tariffs the notice is about 30 minutes.
 - The yellow and green tariffs also have a winter price outside the peak hours, and summer prices
   with local off-peak hours.
+
+These are the amounts and rules in force, not only a proposal. Article 1 of each decision published in the
+Official Journal, for homes, businesses and the yellow and green tariffs, sets the tariffs "conformément à
+l'annexe" of the CRE proposal, in January and in July 2026. The annex published for homes and the one for
+businesses repeat the EJP rules word for word; their price tables are images, and were not compared.
+Légifrance refuses automated reading, so the articles were taken from the
+[open archive of the Official Journal](https://echanges.dila.gouv.fr/OPENDATA/JORF/), and the record has their
+hashes.
 
 EDF adds that a peak day may fall on a weekend or a public holiday, and that peak days may follow
 each other ([questions on the EJP days](https://particulier.edf.fr/fr/accueil/aide-contact/faq/offre-electricite-gaz/jours-ejp.html)).
@@ -72,7 +80,7 @@ Three points are easy to get wrong:
   condition on the peak price would lose it. The history below has such a day, 31 March 2022.
 - **Only the winter needs observations.** No rule gives a value to a summer day, and a source of
   EJP days has none to give. An `EXCLUSIVE` group that tests the calendar in every element, as the
-  plans of the [MyElectricalData importer](../sources/myelectricaldata.md#ejp) do, has a gap on each
+  plans of the [MyElectricalData importer](../sources/myelectricaldata.md#ejp) do without a rule of the offer, has a gap on each
   day without an observation, summer included, and between 01:00 and 07:00.
 - **The normal price is not a default.** In the season, a day without a confirmed value is a gap
   from 07:00 to 01:00.
@@ -101,7 +109,8 @@ No open data of EDF with the days was found. Two products of Selectra were asses
 
 Selectra reads the announcements of EDF, so both are a `MIRROR`. Their licence covers the work of
 Selectra; what EDF allows is not established. The two
-files were read on 2027-01-01; the record has their hashes, and no row is copied here.
+files were read on 2027-01-01 and the daily one again the next day; the record has their hashes, and no row is
+copied here.
 
 What the history shows, seasons 2016-2017 to 2025-2026:
 
@@ -110,21 +119,24 @@ What the history shows, seasons 2016-2017 to 2025-2026:
 - Both files name the same peak days.
 - Peak days on the last day of a season (31 March 2022) and on a Saturday (14 March 2026).
 
-What a reader of these sources must do:
+The daily file has a reader, `readSelectraEjpHistory` ([selectra-ejp.md](../sources/selectra-ejp.md)). It
+gives `MIRROR` observations, which a calculation uses only when its caller accepts a mirror. Two rules
+come from what was seen in the files:
 
-- **Keep `null` unknown.** The API gives `null` for tomorrow until the announcement, usually between
-  13:00 and 15:00, at the latest at 05:00 on the day itself. That is an `UNKNOWN` observation.
 - **Not trust a 0 for a recent day.** On 2027-01-01 at 18:44 UTC the daily file had 0 for that day,
-  while the API gave `null` for it. The file writes an unknown day as a normal one, so a 0 alone does
-  not confirm a day. How long this lasts is not known: a reader can keep the last days `UNKNOWN`
-  until the API has stated them, or compare the file with a later one.
+  while the API gave `null` for it. The file writes an unknown day as a normal one, and how long this
+  lasts is not known. The caller says before which day a 0 is a normal day; later ones stay `UNKNOWN`.
 - **Not complete the short list.** The file with the peak days only does not say that the other days
-  are normal: they are gaps. The daily file has a row for each day, with the limit above.
-- **Not use an error as a value.** On 429 and 503 the reader waits for `Retry-After` and keeps the
+  are normal, so the reader refuses it.
+
+A live provider on the API is not written. It would also have to:
+
+- **keep `null` unknown.** The API gives `null` for tomorrow until the announcement. Selectra quotes EDF: the
+  days are updated between 13:00 and 15:00, at the latest at 05:00 on the day itself.
+- **not use an error as a value.** On 429 and 503 it waits for `Retry-After` and keeps the
   observations it has. Days without one stay gaps.
-- **Omit `publishedAt`.** Neither source gives the instant of each announcement. The instant of the
-  file is not it.
-- **Not change dates.** `today` of the API changes at midnight, while the day in force changes at
+- **omit `publishedAt`**, as the reader does: no source gives the instant of each announcement.
+- **not change dates.** `today` of the API changes at midnight, while the day in force changes at
   07:00.
 
 A correction is a later snapshot of the same source. The earlier one is kept, so a past schedule can
@@ -149,9 +161,11 @@ identifier, or a plan would read days of someone else:
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Can the calendar model carry EJP?             | Yes, as it is: one calendar, two values, a day that starts at 07:00.                                                                                                                       |
 | Propose the tariff to a catalogue?            | `NO_GO`: see the record.                                                                                                                                                                 |
-| Offline reader of the history, live provider? | Feasible as a mirror, not written here. It is a source of observations, apart from any import of EJP prices. It needs the files pinned by a hash and the rules above as tests.             |
+| Offline reader of the history? | Written, as a mirror: [selectra-ejp.md](../sources/selectra-ejp.md). It reads observations, apart from any import of EJP prices. |
+| Live provider? | Not written: optional for #196, and its days would also be a mirror's. |
 | Selectra's Tempo API                          | Not assessed further. It could only be a second mirror to compare with RTE, never a replacement ([#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)).                 |
 
-To move the blue tariff to `GO`: read the annex published with the ministerial decision, document
-the hour after a price change, test an import of the schedule, and confirm that its amounts may be
-adapted.
+To move the blue tariff to `GO`: carry the two facts of the meter surcharges that are text only (#138), find a
+source of EDF for the days, document the hour after a price change, test an import of the schedule, and
+confirm that its amounts may be adapted. None of this prevents a local calculation with days that its user
+accepts.

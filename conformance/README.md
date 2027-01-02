@@ -20,7 +20,7 @@ repository:
   go/no-go decision per family
   ([Source qualification](../docs/compatibility/qualification.md)). A record may
   have its own `manifest.json` of synthetic pivot cases, which any
-  implementation of the pivot can run: `edf-ejp/` does.
+  implementation of the pivot can run: `edf-ejp/` and `cre-trve/` do.
   `qualifications/capability-areas.json` groups their mechanisms into the columns
   of the [matrix of real offers](../docs/compatibility/real-offers.md).
 

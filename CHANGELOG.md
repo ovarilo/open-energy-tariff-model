@@ -107,11 +107,21 @@
 
 ### Added
 
+- Resolve a Tempo plan, a contract and a saved colour snapshot offline with `bun run tempo:schedule`.
+  The Tempo prices of 2026 are checked against the CRE schedules and the EDF grid, with six synthetic
+  cases and an opt-in test on the real prices. Tempo stays `NO_GO` for a catalogue
+  ([docs/research/edf-tempo.md](docs/research/edf-tempo.md),
+  [#287](https://github.com/ovarilo/open-energy-tariff-model/issues/287)).
+- Read the history of EDF's EJP days from a downloaded file of Selectra with `readSelectraEjpHistory`.
+  The days are those of a mirror, so they need `acceptMirror`, and the caller says from which day a 0
+  may only mean that nothing is announced yet ([docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md))
 - An example, `bun run cost:demo`, that applies measured consumption to a resolved schedule and gives the
   energy charge, exact and traced to its plan versions. It gives no total when a price or a quantity is
   unknown, refuses the days of a mirror unless asked, keeps the hashes of its inputs, and is not
   shipped in the package
-  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)).
+  ([#297](https://github.com/ovarilo/open-energy-tariff-model/issues/297)). Each line names the
+  observation behind its calendar value, and cases cover the six Tempo prices
+  ([#298](https://github.com/ovarilo/open-energy-tariff-model/issues/298)).
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
   `options`, which a revision changes (RFC §4.6, §5.3)
@@ -132,6 +142,10 @@
 - Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
   or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
   ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- Read `offer_rules` in the answers of MyElectricalData: seasons, weekends and public holidays, the
+  weekday a customer chooses, the off-peak hours an offer sets, EJP and the peak days of Enercoop's
+  FlexiWatt, which was refused. An import option that contradicts a rule is refused
+  (`OPTION_CONTRADICTS_RULE`) ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Read `missing_prices` in the rows of MyElectricalData, which names the prices of an offer that the
   catalogue leaves out: the plan is `PARTIAL`, with `MISSING_PRICES_STATED`.
 - Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
@@ -343,6 +357,15 @@
   price, dates between two versions and unused calendars. The findings are advice: they are not
   part of the specification and never make a plan invalid ([docs/lint.md](docs/lint.md),
   [#217](https://github.com/ovarilo/open-energy-tariff-model/issues/217)).
+- Import the Base and Tempo options of the French regulated tariffs from the tables that the CRE publishes:
+  `importCreTrveTariff` turns one subscribed power and one tax basis into a tariff plan with every dated
+  price, in the digits of the file, and a yearly subscription. The plan says that its prices are
+  references, names no supplier, and leaves out the customers whose surcharge the file does not hold. The
+  result is `PARTIAL`, since the hour of a price change is an assumption, and its report holds the SHA-256 of
+  the text that was read
+  ([docs/sources/cre-trve.md](docs/sources/cre-trve.md),
+  [#61](https://github.com/ovarilo/open-energy-tariff-model/issues/61),
+  [#300](https://github.com/ovarilo/open-energy-tariff-model/issues/300)).
 - Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
   `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
   tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed

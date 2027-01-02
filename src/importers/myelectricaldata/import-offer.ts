@@ -3,7 +3,6 @@ import {
   marksLoss,
   type ConversionFinding,
   type ConversionReportSource,
-  type FindingCategory,
 } from '../../domain/conversion-report.ts';
 import {
   lossless,
@@ -37,7 +36,19 @@ import type {
 } from '../../domain/tariff-plan.ts';
 import { readConventions, type StatedConventions } from './conventions.ts';
 import { offerHours } from './off-peak-hours.ts';
+import {
+  isUnverifiedFor,
+  leavesOpen,
+  type OfferRule,
+  readOfferRules,
+  mergedRuleContext,
+  ruleComposition,
+  ruleElements,
+  ruleFindings,
+  ruleOf,
+} from './offer-rules.ts';
 import { offerFamily, type OfferFamily, type RuleOptions } from './offer-types.ts';
+import { fail, MALFORMED, UnsupportedInput } from './unsupported-input.ts';
 
 /**
  * Importer for the public offer catalogue of MyElectricalData
@@ -163,22 +174,6 @@ const INCOMPLETE_OFFER = /charge['’]?\s*heures/i;
 
 const INVALID_WEEKEND_SCOPE = ['INVALID_WEEKEND_SCOPE_OPTION', 'MISSING_DATA'] as const;
 const INVALID_OFF_PEAK_HOURS = ['INVALID_OFF_PEAK_HOURS_OPTION', 'MISSING_DATA'] as const;
-const MALFORMED = ['MALFORMED_FIELD', 'UNMAPPED_FIELD'] as const;
-
-/** Input the importer cannot represent; caught and reported, never thrown to the caller. */
-class UnsupportedInput extends Error {
-  constructor(readonly finding: ConversionFinding) {
-    super(finding.detail);
-  }
-}
-
-function fail(
-  [code, category]: readonly [string, FindingCategory],
-  detail: string,
-  path?: string,
-): never {
-  throw new UnsupportedInput({ code, category, ...(path === undefined ? {} : { path }), detail });
-}
 
 /**
  * Imports one offer at one subscribed power from the parsed answer of
@@ -238,22 +233,31 @@ function importOrFail(
     );
   }
 
-  const conventions = readConventions(
-    (answer as Record<string, unknown>).conventions,
-    key.offerType === 'TEMPO',
-  );
+  const { conventions: statedConventions, offer_rules: statedRules } = answer as Record<
+    string,
+    unknown
+  >;
+  const conventions = readConventions(statedConventions, key.offerType === 'TEMPO');
   if ('code' in conventions) throw new UnsupportedInput(conventions);
 
-  const publicHolidayCalendarId = publicHolidayCalendarOf(options);
+  const rules = readOfferRules(statedRules, key, namesOf(key));
   const ruleOptions = ruleOptionsOf(options, conventions);
-  if (options.weekendScope !== undefined && family.hasWeekend === undefined) {
+  if (
+    options.weekendScope !== undefined &&
+    family.hasWeekend === undefined &&
+    !rules.some((rule) => leavesOpen(rule, 'weekendScope'))
+  ) {
     fail(
       INVALID_WEEKEND_SCOPE,
       `The import option "weekendScope" is given, and offers of type ${key.offerType} have no ` +
         'weekend price.',
     );
   }
-  if (options.offPeakHours !== undefined && family.hoursOfOffer === undefined) {
+  if (
+    options.offPeakHours !== undefined &&
+    family.hoursOfOffer === undefined &&
+    !rules.some((rule) => leavesOpen(rule, 'offPeakHours'))
+  ) {
     fail(
       INVALID_OFF_PEAK_HOURS,
       `The import option "offPeakHours" is given, and it does not apply to offers of type ${key.offerType}.`,
@@ -265,10 +269,45 @@ function importOrFail(
   const unmapped: UnmappedFeature[] = [];
   const versions: DatedPlanVersion[] = [];
   const carried: Record<string, unknown>[] = [];
+  const applied = new Set<OfferRule>();
+  const ruled: ConversionFinding[] = [];
+  const unruled: DatedPlanVersion[] = [];
   for (const row of rows) {
-    checkFields(row, family.prices);
     const effective = effectiveOf(row, warnings, unmapped);
+    const rule = effective && ruleOf(rules, row.value.name, effective);
+    // A row that never applied has no rule of its own: its fields are still those of the offer.
+    const { peakDays } =
+      rule ?? (effective ? undefined : rules.find(({ name }) => name === row.value.name)) ?? {};
+    const priceFields = [
+      ...family.prices,
+      ...(peakDays === undefined ? [] : [peakDays.priceField]),
+    ];
+    checkFields(row, priceFields);
     if (effective === undefined) continue;
+    const elements =
+      rule === undefined
+        ? energyElements(row, family, ruleOptions)
+        : ruleElements(
+            rule,
+            key,
+            Object.fromEntries(priceFields.map((field) => [field, row.value[field]])),
+            (field) => price(row, field),
+            ruleOptions,
+          );
+    if (rule !== undefined) {
+      ruled.push(...ruleFindings(rule, key, elements, ruleOptions));
+      if (isUnverifiedFor(rule, effective)) {
+        ruled.push({
+          code: 'RULE_NOT_VERIFIED_FOR_PAST_ROWS',
+          category: 'ASSUMPTION',
+          path: rule.path,
+          detail:
+            'The documents that prove the rule were read after some of these prices stopped; ' +
+            'like MyElectricalData, the plan applies the rule to them too.',
+        });
+      }
+      applied.add(rule);
+    }
     const version: DatedPlanVersion = {
       id: `${id}@${effective.from}`,
       effective,
@@ -276,8 +315,8 @@ function importOrFail(
       componentGroups: [
         {
           id: 'energy-group',
-          composition: 'EXCLUSIVE',
-          elements: energyElements(row, family, ruleOptions),
+          composition: rule === undefined ? 'EXCLUSIVE' : ruleComposition(rule),
+          elements,
         },
         {
           id: 'subscription-group',
@@ -298,6 +337,7 @@ function importOrFail(
       ],
     };
     versions.push(version);
+    if (rule === undefined) unruled.push(version);
     carried.push({ versionId: version.id, ...extensionOf(row) });
   }
   if (versions.length === 0) {
@@ -311,6 +351,15 @@ function importOrFail(
   carried.sort((a, b) => String(a.versionId).localeCompare(String(b.versionId)));
   assertNoOverlap(versions);
 
+  const ruleContext = mergedRuleContext([...applied], key);
+  const calendars = new Map(
+    [...(unruled.length === 0 ? [] : [family.calendar]), ...ruleContext.calendars].flatMap(
+      (calendar) => (calendar === undefined ? [] : [[calendar.calendarId, calendar]]),
+    ),
+  );
+  const { contractOption } = ruleContext;
+  const publicHolidayCalendarId =
+    publicHolidayCalendarOf(options) ?? ruleContext.publicHolidayCalendarId;
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,
@@ -321,8 +370,9 @@ function importOrFail(
     currency: 'EUR',
     timeZone: TIME_ZONE,
     priceBasis: 'TAX_INCLUDED',
-    calendarReferences: family.calendar === undefined ? [] : [family.calendar],
+    calendarReferences: [...calendars.values()],
     ...(publicHolidayCalendarId === undefined ? {} : { publicHolidayCalendarId }),
+    ...(contractOption === undefined ? {} : { contractOptions: [contractOption] }),
     versions,
     provenance: {
       format: MYELECTRICALDATA_OFFERS_FORMAT,
@@ -340,7 +390,12 @@ function importOrFail(
           : []),
       ],
     },
-    extensions: { [MYELECTRICALDATA_EXTENSION]: { versions: carried } },
+    extensions: {
+      [MYELECTRICALDATA_EXTENSION]: {
+        versions: carried,
+        ...(applied.size === 0 ? {} : { offerRules: [...applied].map(({ source }) => source) }),
+      },
+    },
   };
   const contract: Contract = {
     specVersion: SPEC_VERSION,
@@ -348,7 +403,7 @@ function importOrFail(
     parameters: { subscribedPowerKva: String(key.powerKva) },
   };
   const data = { plan, contract };
-  const needsContractHours = versions.some((version) =>
+  const needsContractHours = unruled.some((version) =>
     version.componentGroups.some((group) =>
       group.elements.some((e) => e.conditions?.contractTimeBand !== undefined),
     ),
@@ -356,15 +411,23 @@ function importOrFail(
   warnings.unshift(
     ...formatContext(key, options, conventions),
     ...nameFindings(answer, rows, key),
-    ...family
-      .findings(needsContractHours, ruleOptions)
-      .map((finding) => ({ ...finding, path: '/data' })),
+    ...(unruled.length === 0
+      ? []
+      : family
+          .findings(needsContractHours, ruleOptions)
+          .map((finding) => ({ ...finding, path: '/data' }))),
+    ...unique(ruled),
   );
   const isPartial = unmapped.length > 0 || warnings.some(marksLoss);
   return withClassifiedWarnings(
     (details) => (isPartial ? partial(data, unmapped, details) : lossless(data, details)),
     warnings,
   );
+}
+
+/** The findings of a rule, once: every version it applies to repeats them. */
+function unique(findings: readonly ConversionFinding[]): readonly ConversionFinding[] {
+  return [...new Map(findings.map((finding) => [JSON.stringify(finding), finding])).values()];
 }
 
 /** What the format fixes and the answer leaves unsaid (ADR 0004); none is a loss. */

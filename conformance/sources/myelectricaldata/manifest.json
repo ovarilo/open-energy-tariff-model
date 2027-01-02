@@ -31,7 +31,9 @@
           "name": "Synthetic Base",
           "offerType": "BASE",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -75,7 +77,9 @@
           "name": "Synthetic Peak",
           "offerType": "HC_HP",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -124,7 +128,9 @@
           "name": "Synthetic Tempo",
           "offerType": "TEMPO",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -174,7 +180,9 @@
           "name": "Synthetic Tempo",
           "offerType": "TEMPO",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -197,7 +205,9 @@
           "name": "Synthetic Withdrawn",
           "offerType": "BASE",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -241,7 +251,9 @@
           "name": "Synthetic Weekend",
           "offerType": "BASE_WEEKEND",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -290,7 +302,9 @@
           "name": "Synthetic Weekend",
           "offerType": "BASE_WEEKEND",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" },
+          "provider": {
+            "name": "Synthetic Supplier"
+          },
           "weekendScope": {
             "days": "SATURDAY_SUNDAY_HOLIDAYS",
             "publicHolidayCalendarId": "FR"
@@ -343,7 +357,9 @@
           "name": "Synthetic Night Weekend",
           "offerType": "HC_NUIT_WEEKEND",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" },
+          "provider": {
+            "name": "Synthetic Supplier"
+          },
           "offPeakHours": "CONTRACT"
         }
       },
@@ -403,7 +419,9 @@
           "name": "Synthetic Night Weekend",
           "offerType": "HC_NUIT_WEEKEND",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" },
+          "provider": {
+            "name": "Synthetic Supplier"
+          },
           "offPeakHours": [
             {
               "start": "23:00",
@@ -463,7 +481,9 @@
           "name": "Synthetic Seasons",
           "offerType": "SEASONAL",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -517,7 +537,9 @@
           "name": "Synthetic Flat Seasons",
           "offerType": "SEASONAL",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -566,7 +588,9 @@
           "name": "Synthetic Weekend - Option Flex",
           "offerType": "SEASONAL",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -621,7 +645,9 @@
           "name": "Synthetic EJP",
           "offerType": "EJP",
           "powerKva": 9,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -652,6 +678,117 @@
       }
     },
     {
+      "id": "conversion/rule-chosen-weekday",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "contract-options",
+        "day-of-week-conditions",
+        "public-holiday-conditions",
+        "lossless-rule"
+      ],
+      "specSections": ["4.6", "12.3"],
+      "description": "A weekend offer whose rule adds public holidays and one weekday the customer chooses: the plan declares the choice.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers-with-rules.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Weekend",
+          "offerType": "BASE_WEEKEND",
+          "powerKva": 6,
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "CONTRACT_OPTION",
+            "category": "ASSUMPTION",
+            "path": "/offer_rules/0"
+          }
+        ],
+        "output": "plans/rule-chosen-weekday-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/rule-peak-days",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "yearly-period-conditions",
+        "time-windows",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "12.3"],
+      "description": "A seasonal offer whose rule gives the seasons, the hours and peak days without a published calendar: the peak price applies to peak hours only, and never on a reduced day.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers-with-rules.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic Peak Days",
+          "offerType": "SEASONAL",
+          "powerKva": 6,
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PEAK_DAYS_NOT_PUBLISHED",
+            "category": "ASSUMPTION",
+            "path": "/offer_rules/5"
+          }
+        ],
+        "output": "plans/rule-peak-days-6kva.json"
+      }
+    },
+    {
+      "id": "conversion/rule-ejp",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "time-windows",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "12.3"],
+      "description": "An EJP offer whose rule gives the season: only the peak hours of the season read the calendar, and the hour after midnight belongs to the day before. The supplier is not EDF, so its days are a calendar of the offer.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers-with-rules.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic EJP",
+          "offerType": "EJP",
+          "powerKva": 9,
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PEAK_DAYS_NOT_PUBLISHED",
+            "category": "ASSUMPTION",
+            "path": "/offer_rules/4"
+          }
+        ],
+        "output": "plans/rule-ejp-9kva.json"
+      }
+    },
+    {
       "id": "refusal/unsupported-offer-type",
       "kind": "conversion",
       "category": "source-import",
@@ -665,7 +802,9 @@
           "name": "Synthetic Two Hours",
           "offerType": "SYNTHETIC_TYPE",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -693,7 +832,9 @@
           "name": "Synthetic Peak Days",
           "offerType": "SEASONAL",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -721,7 +862,9 @@
           "name": "Synthetic Night Weekend",
           "offerType": "HC_NUIT_WEEKEND",
           "powerKva": 6,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {
@@ -749,7 +892,9 @@
           "name": "Synthetic Base",
           "offerType": "BASE",
           "powerKva": 12,
-          "provider": { "name": "Synthetic Supplier" }
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
         }
       },
       "expect": {

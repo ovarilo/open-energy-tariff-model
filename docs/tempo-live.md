@@ -14,7 +14,8 @@ mise exec -- bun run tempo:live -- --accept-mirror   # project the last 7 confir
 JOURTEMPO_LIVE=1 mise exec -- bun run test:jourtempo  # gated live suite
 ```
 
-`bun run demo` and `bun run test` stay offline.
+`bun run demo` and `bun run test` stay offline. So does `bun run tempo:schedule`, which resolves saved
+documents without OCPI ([edf-tempo.md](research/edf-tempo.md#resolving-from-saved-files)).
 
 ## RTE setup
 
