@@ -1,0 +1,42 @@
+{
+  "description": "The night after the peak day of 28 March loses an hour, at the normal price: 01:00 to 07:00 lasts five hours. 9 x 0.55 + 2.5 x 0.11.",
+  "plan": "../../../conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json",
+  "calendars": [
+    "../../../conformance/qualifications/edf-ejp/documents/calendar-observation-snapshot-season.json"
+  ],
+  "period": {
+    "fromTariffDay": "2026-03-28",
+    "toTariffDay": "2026-03-29"
+  },
+  "measurements": [
+    {
+      "start": "2026-03-28T07:00:00+01:00",
+      "end": "2026-03-29T01:00:00+01:00",
+      "quantityKwh": "9"
+    },
+    {
+      "start": "2026-03-29T01:00:00+01:00",
+      "end": "2026-03-29T07:00:00+02:00",
+      "quantityKwh": "2.5"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_EXCLUDED",
+    "totalKwh": "11.5",
+    "total": "5.225",
+    "lines": [
+      {
+        "pricePerKwh": "0.55",
+        "amount": "4.95",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      },
+      {
+        "pricePerKwh": "0.11",
+        "amount": "0.275",
+        "versionIds": ["synthetic-ejp/9kVA@2026-02-01"]
+      }
+    ]
+  }
+}

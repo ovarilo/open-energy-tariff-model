@@ -45,6 +45,41 @@ mise exec -- bun run cost:demo -- --plan spec/examples/0.1/tariff-plan.gladys-sy
 
 The prices here are synthetic. This does not check the bill of a supplier.
 
+### EJP
+
+The `ejp-*` cases price the residential EJP option of EDF, from the synthetic plan and days of its
+[qualification record](../../docs/research/edf-ejp.md). A tariff day starts at 07:00. On a peak day, the peak
+hours run from 07:00 to 01:00 on the next day. This prices a normal day and a peak day, offline, from
+a saved snapshot of a mirror:
+
+```sh
+cases=examples/consumption-cost/cases
+node -p 'JSON.stringify(require(process.argv[1]).measurements)' "./$cases/ejp-mirror-accepted.json" > measurements.json
+mise exec -- bun run cost:demo -- --plan conformance/qualifications/edf-ejp/documents/tariff-plan-ejp.json \
+  --calendar $cases/calendars/calendar-observation-snapshot.synthetic-ejp-mirror.json --accept-mirror \
+  --from 2026-01-20 --to 2026-01-22 --measurements measurements.json
+```
+
+- **Where the days come from.** The public history of the days is a mirror: `readSelectraEjpHistory` makes a
+  snapshot of it ([selectra-ejp.md](../../docs/sources/selectra-ejp.md)). Save
+  `{ specVersion: SPEC_VERSION, ...snapshot }` as JSON and pass it with `--calendar`. Without `--accept-mirror`,
+  the hours that may be peak hours have no price. With it, the total rests on the mirror, not on a document of EDF.
+- **Which normal days to trust.** The history writes the same 0 for a normal day and for a day not announced yet.
+  `normalDaysBefore` is the caller's choice, and the safest one is the end of a past season. From that day on, a 0
+  gives no price, even with the mirror accepted.
+- **What to keep for a replay.** The downloaded file, with its hash in `sourceRevision`, the options of the reader,
+  and the snapshot. The evidence of the result holds the hash of the snapshot and the choice made, not
+  `normalDaysBefore`.
+- **A withdrawn announcement.** Each snapshot gives its own total: the earlier one replays the earlier total, the
+  later one gives the corrected total. Given both, the disputed day has no price.
+- **An assumption on the last peak hour.** When prices change at midnight after a peak day, such as on 1 February,
+  the hour from 00:00 to 01:00 has the new price, as plan versions start at 00:00. No document read so far says what
+  EDF bills for that hour.
+- **What stays open.** The plan is synthetic, and the real offer stays `NO_GO` in the qualification record. No
+  document of EDF with past days was found, the conditions of some meter surcharges are text only
+  ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)), and the right to restructure the prices
+  of the CRE is not established. A total of this example is not evidence of what EDF bills.
+
 ## Measurements
 
 ```json
