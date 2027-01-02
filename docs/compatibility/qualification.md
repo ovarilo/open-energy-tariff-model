@@ -150,6 +150,10 @@ needs evidence from two jurisdictions or two independent formats, so that the mo
 follow the rules of one country. When only one is found, the ADR or the issue of the extension
 says so, says where another was looked for, and why the extension is still justified.
 
+The two must be independent uses of the mechanism: two encodings of the same national tariff count
+as one. The evidence names the invariant that the sources share, and the differences that the
+generic model must preserve.
+
 What counts is the number of distinct mechanisms, not of countries, suppliers or offers. The list
 of mechanisms and their evidence is in [#258](https://github.com/ovarilo/open-energy-tariff-model/issues/258).
 
