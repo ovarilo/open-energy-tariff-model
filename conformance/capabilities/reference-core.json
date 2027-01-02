@@ -229,6 +229,10 @@
         "resolution/indexed-clock-goes-forward",
         "resolution/indexed-corrected-value",
         "resolution/indexed-feed-in",
+        "resolution/dk-dynamic-clock-goes-back",
+        "resolution/dk-dynamic-four-parties",
+        "resolution/dk-dynamic-missing-charges",
+        "resolution/dk-dynamic-missing-charges-planning",
         "resolution/indexed-market-price",
         "resolution/indexed-missing-values",
         "resolution/indexed-regulated-tariff",
@@ -378,6 +382,8 @@
       "evidence": [
         "resolution/composed-fr-supply-network-levies",
         "resolution/composed-dk-hourly-network",
+        "resolution/dk-dynamic-four-parties",
+        "resolution/dk-dynamic-missing-charges",
         "resolution/composed-missing-version",
         "resolution/composed-subscription-only-plan"
       ]
@@ -427,6 +433,44 @@
         "price-selection/refused-simultaneous-expiry"
       ]
     },
+    "price-source-combination": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/sources-partial-result",
+        "price-selection/sources-preferred-one-late",
+        "price-selection/sources-mirror-first",
+        "price-selection/sources-prefer-rank",
+        "price-selection/sources-conflicting-authorities",
+        "price-selection/sources-withdrawn-price",
+        "price-selection/sources-forecaster-first",
+        "price-selection/sources-confirmed-before-provisional",
+        "price-selection/sources-reopened-price",
+        "price-selection/sources-expired-one-differs",
+        "price-selection/sources-stale-forecast",
+        "price-selection/refused-source-with-two-authorities",
+        "price-selection/refused-unranked-source",
+        "resolution/indexed-sources-by-index",
+        "resolution/refused-source-ranked-for-another-index",
+        "resolution/refused-ranking-of-unfollowed-index",
+        "price-selection/refused-national-average-for-a-zone"
+      ]
+    },
+    "price-views": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "price-selection/planning-published-and-forecast",
+        "price-selection/confirmed-only-published-and-forecast",
+        "price-selection/planning-stale-forecast",
+        "price-selection/planning-expired-snapshot",
+        "price-selection/confirmed-only-provisional-correction",
+        "price-selection/planning-provisional-correction",
+        "price-selection/confirmed-only-forecast-superseded",
+        "schema/valid/resolved-schedule-forecast",
+        "schema/invalid/resolved-schedule-price-status-confirmed",
+        "price-selection/confirmed-only-expired",
+        "price-selection/confirmed-only-expired-past-hour"
+      ]
+    },
     "price-observation-revisions": {
       "status": "SUPPORTED",
       "evidence": [
@@ -471,41 +515,6 @@
         "resolution/single-plan-price-scope",
         "resolution/refused-overlapping-price-scope",
         "schema/invalid/unknown-price-scope-part"
-      ]
-    },
-    "price-source-combination": {
-      "status": "SUPPORTED",
-      "evidence": [
-        "price-selection/sources-partial-result",
-        "price-selection/sources-preferred-one-late",
-        "price-selection/sources-mirror-first",
-        "price-selection/sources-prefer-rank",
-        "price-selection/sources-conflicting-authorities",
-        "price-selection/sources-withdrawn-price",
-        "price-selection/sources-forecaster-first",
-        "price-selection/sources-confirmed-before-provisional",
-        "price-selection/sources-reopened-price",
-        "price-selection/sources-expired-one-differs",
-        "price-selection/sources-stale-forecast",
-        "price-selection/refused-source-with-two-authorities",
-        "price-selection/refused-unranked-source",
-        "price-selection/refused-national-average-for-a-zone"
-      ]
-    },
-    "price-views": {
-      "status": "SUPPORTED",
-      "evidence": [
-        "price-selection/planning-published-and-forecast",
-        "price-selection/confirmed-only-published-and-forecast",
-        "price-selection/planning-stale-forecast",
-        "price-selection/planning-expired-snapshot",
-        "price-selection/confirmed-only-provisional-correction",
-        "price-selection/planning-provisional-correction",
-        "price-selection/confirmed-only-forecast-superseded",
-        "schema/valid/resolved-schedule-forecast",
-        "schema/invalid/resolved-schedule-price-status-confirmed",
-        "price-selection/confirmed-only-expired",
-        "price-selection/confirmed-only-expired-past-hour"
       ]
     },
     "provisional-observation": {

@@ -74,7 +74,7 @@ import type {
 import type { DecimalString, LocalDate, PriceValue, TimeWindow } from '../domain/pivot-common.ts';
 import type {
   PriceIndexSnapshot,
-  PriceSourceRanking,
+  PriceIndexSources,
   PriceViewChoice,
 } from '../domain/price-index.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
@@ -89,7 +89,6 @@ import {
   type Stretch,
   weakestStatus,
 } from './index-values.ts';
-import { priceSourcesFault } from './combine-price-sources.ts';
 import { priceViewFault } from './price-view.ts';
 import { MINUTES_PER_DAY, parseTime } from './time-of-day.ts';
 
@@ -145,12 +144,12 @@ export interface PlanResolutionRequest {
    */
   readonly priceIndexView?: PriceViewChoice;
   /**
-   * The sources accepted for the indexes, in order of preference, and what to do
-   * where they confirm different prices (specification §6.5.6). One ranking serves
-   * every index. Required when an index has snapshots of several sources
-   * (ETP-SEM-063); when given, it must rank them all.
+   * How to read the sources of the indexes (§6.5.6): a ranking and a policy by
+   * default, and `byIndex` for an index that has its own. Required when an index
+   * has snapshots of several sources; every source must be ranked for its index
+   * (ETP-SEM-063).
    */
-  readonly priceIndexSources?: PriceSourceRanking;
+  readonly priceIndexSources?: PriceIndexSources;
   /**
    * Half-open range of tariff days `[from, to)`; a tariff day starts at the
    * calendar reference's `dayStartsAt`, or at 00:00 without calendar reference.
@@ -368,10 +367,6 @@ export function resolvePlan(request: PlanResolutionRequest): PlanResolutionResul
     return unsupported([`priceIndexView: ${viewFault} (specification §6.5.5).`]);
   }
   const { priceIndexSources: sources } = request;
-  const sourcesFault = sources === undefined ? undefined : priceSourcesFault(sources);
-  if (sourcesFault !== undefined) {
-    return unsupported([`priceIndexSources: ${sourcesFault} (specification §6.5.6).`]);
-  }
   const followed = indexSeries(plans, request.priceIndexSnapshots ?? [], {
     view,
     ...(usedAt === undefined ? {} : { usedAt }),

@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "network-fee",
+    "currency": "EUR",
+    "unit": "KWH",
+    "priceBasis": "TAX_EXCLUDED"
+  },
+  "source": {
+    "id": "oetm-conformance-operator",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic values"
+  },
+  "retrievedAt": "2026-01-01T12:00:00Z",
+  "observations": [
+    {
+      "start": "2026-06-01T00:00:00+02:00",
+      "end": "2026-06-02T00:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "0.0500"
+    }
+  ],
+  "findings": []
+}
