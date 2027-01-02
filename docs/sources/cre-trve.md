@@ -62,7 +62,8 @@ An import is never `LOSSLESS`. Some assumptions decide which price applies to wh
 out and, for Tempo, the six hours before the first tariff day of a price. The time zone, the currency and the price scope come from the
 notice of the files and the official schedules; they do not lower the status.
 
-A consumer that calculates a cost can accept this reference convention, as its own decision:
+A consumer that calculates a cost can accept this reference convention, as its own decision, which
+[`examples/consumption-cost/`](../../examples/consumption-cost/README.md#with-the-prices-of-the-cre) does:
 
 1. read the findings of the import, in `classifiedWarnings` or in the conversion report;
 2. refuse the plan if one of them marks a loss, such as `PRICE_NOT_STATED`, unless the period has no gap;
