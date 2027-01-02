@@ -13,6 +13,7 @@ import {
   type ConversionResult,
   type UnmappedFeature,
 } from '../../domain/conversion.ts';
+import { holdsNoConsumption } from '../../domain/applicability.ts';
 import { decimalFromJsonNumber } from '../../domain/json-number.ts';
 import { contextConflict } from '../../domain/stated-context.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
@@ -23,11 +24,14 @@ import {
   type DecimalString,
   type LocalDate,
   type PriceBasis,
+  type PriceScopePart,
   type TariffPlanProvenance,
   type YearlyPeriod,
 } from '../../domain/pivot-common.ts';
 import {
   DAYS_OF_WEEK,
+  type AnnualConsumptionRange,
+  type Criterion,
   type CalendarReference,
   type ComponentGroup,
   type ContractTimeBand,
@@ -111,6 +115,8 @@ const META_FIELDS = [
   'notes',
   'energyMixes',
   'coverage',
+  'priceScope',
+  'restrictions',
 ];
 /** Meta fields mapped to plan members; the others travel in the extension. */
 const MAPPED_META = new Set([
@@ -164,6 +170,31 @@ const TAX_BASIS: ReadonlyMap<unknown, PriceBasis> = new Map([
   ['included', 'TAX_INCLUDED'],
   ['excluded', 'TAX_EXCLUDED'],
 ]);
+/** Restrictions that a criterion type states; the others are limits or text. */
+const CRITERION_TYPE: ReadonlyMap<unknown, Criterion['type']> = new Map([
+  ['new-customer', 'NEW_CUSTOMER'],
+  ['existing-customer', 'EXISTING_CUSTOMER'],
+  ['new-connection', 'NEW_CONNECTION'],
+  ['membership', 'MEMBERSHIP'],
+  ['other-purchase', 'OTHER_PURCHASE'],
+  ['main-home', 'MAIN_HOME'],
+  ['second-home', 'SECOND_HOME'],
+  ['other', 'OTHER'],
+]);
+/** Restrictions that state a limit, which the limit itself meets. */
+const LIMITS: ReadonlyMap<
+  unknown,
+  { readonly bound: 'min' | 'max'; readonly of: 'consumption' | 'power' }
+> = new Map([
+  ['min-consumption', { bound: 'min', of: 'consumption' }],
+  ['max-consumption', { bound: 'max', of: 'consumption' }],
+  ['min-power', { bound: 'min', of: 'power' }],
+  ['max-power', { bound: 'max', of: 'power' }],
+]);
+const LIMIT_UNITS = { consumption: ['kWh/year'], power: ['kW', 'kVA'] } as const;
+/** Restrictions that upstream requires to be described. */
+const DESCRIBED = new Set<unknown>(['membership', 'other-purchase', 'equipment', 'other']);
+const RESTRICTION_FIELDS = ['type', 'value', 'unit', 'description'];
 const TARIFF_FIELDS = [
   'kind',
   'validFrom',
@@ -318,6 +349,15 @@ function importOrFail(
   const meta = entry.meta;
   const tariff = entry.tariff;
   closed(meta, META_FIELDS, '/meta');
+  // Before the members that only this kind has, which would pass for a malformed entry.
+  if (tariff.kind === 'indexed') {
+    fail(
+      ['INDEXED_PRICES', 'UNSUPPORTED_FEATURE'],
+      '/tariff/kind',
+      'The rates are formulas on a price index, which this importer does not map to a ' +
+        'priceFormula yet.',
+    );
+  }
   closed(tariff, TARIFF_FIELDS, '/tariff');
 
   if (meta.schemaVersion !== '1') {
@@ -425,6 +465,7 @@ function importOrFail(
     });
   }
 
+  const scope = priceScopeOf(meta.priceScope);
   const feedIn = feedInGroup(tariff, calendars, seasons ?? [], calendar, warnings);
   if (feedIn.group !== undefined) groups.push(feedIn.group);
 
@@ -433,6 +474,7 @@ function importOrFail(
     ...droppedFeatures(tariff),
     ...earlierPrices(entry.history, tariff.validFrom),
     ...seasonVariant(id),
+    ...scope.dropped,
   ];
   const licence = licenceOf(license, source);
   if (licence.finding !== undefined) warnings.push(licence.finding);
@@ -447,6 +489,7 @@ function importOrFail(
     currency,
     timeZone,
     priceBasis,
+    ...(scope.priceScope === undefined ? {} : { priceScope: scope.priceScope }),
     calendarReferences: calendar === undefined ? [] : [calendar.reference],
     ...(energyMixes === undefined ? {} : { energyMixes }),
     ...(applicability === undefined ? {} : { applicability }),
@@ -506,6 +549,35 @@ function priceBasisOf(
     );
   }
   return { priceBasis: supplied, fromCaller: true };
+}
+
+/**
+ * The parts of the bill the prices cover (§9.6). Network charges may leave out the
+ * transmission grid, as in Denmark, and the entry does not say which parts they
+ * cover in full, so they are reported instead of guessed.
+ */
+function priceScopeOf(value: unknown): {
+  readonly priceScope?: readonly PriceScopePart[];
+  readonly dropped: readonly UnmappedFeature[];
+} {
+  if (value === undefined) return { dropped: [] };
+  if (value === 'energy') return { priceScope: ['SUPPLY'], dropped: [] };
+  if (value !== 'network') {
+    fail(MALFORMED, '/meta/priceScope', `Unknown meta.priceScope ${JSON.stringify(value)}.`);
+  }
+  return {
+    dropped: [
+      {
+        code: 'PRICE_SCOPE',
+        category: 'UNMAPPED_FIELD',
+        source: 'meta.priceScope',
+        path: '/meta/priceScope',
+        detail:
+          'The prices are network charges only, without the energy. The plan has no priceScope: ' +
+          'the entry does not say whether they cover transmission, distribution and metering in full.',
+      },
+    ],
+  };
 }
 
 /** Upstream provider ids, `fr-edf` for `providers/FR/edf.json`. */
@@ -1814,6 +1886,18 @@ function applicabilityOf(meta: Record<string, unknown>): {
     );
   }
 
+  const restrictions = restrictionsOf(meta.restrictions);
+  const criteria: readonly Criterion[] = [
+    ...unmapped.map(({ field, value }) => ({
+      type: 'OTHER' as const,
+      description:
+        `${field === 'coverage/exclude' ? 'Outside' : 'In'} the area that the entry states ` +
+        `as meta/${field}: ${value}`,
+    })),
+    ...restrictions.requires,
+  ];
+  // The list holds each criterion once.
+  const requires = [...new Map(criteria.map((c) => [JSON.stringify(c), c])).values()];
   const applicability: Applicability = {
     ...(known === undefined
       ? {}
@@ -1829,25 +1913,127 @@ function applicabilityOf(meta: Record<string, unknown>): {
           ],
         }),
     ...(customerType === undefined ? {} : { customerTypes: [customerType] }),
-    ...(unmapped.length === 0
+    ...(restrictions.annualConsumptionKwh === undefined
       ? {}
-      : {
-          requires: unmapped.map(({ field, value }) => ({
-            type: 'OTHER' as const,
-            description:
-              `${field === 'coverage/exclude' ? 'Outside' : 'In'} the area that the entry states ` +
-              `as meta/${field}: ${value}`,
-          })),
-        }),
+      : { annualConsumptionKwh: restrictions.annualConsumptionKwh }),
+    ...(requires.length === 0 ? {} : { requires }),
   };
   return {
     ...(Object.keys(applicability).length === 0 ? {} : { applicability }),
-    findings: unmapped.map(({ field }) => ({
-      code: 'APPLICABILITY_AS_TEXT',
-      category: 'DISPLAY_FIELD',
-      path: `/meta/${field}`,
-      detail: 'No member of an area states this restriction: it is kept as an OTHER criterion.',
-    })),
+    findings: [...unmapped.map(({ field }) => `/meta/${field}`), ...restrictions.asText].map(
+      (path) => ({
+        code: 'APPLICABILITY_AS_TEXT',
+        category: 'DISPLAY_FIELD',
+        path,
+        detail:
+          'No member of applicability states this restriction in full: it is kept as an OTHER ' +
+          'criterion.',
+      }),
+    ),
+  };
+}
+
+/**
+ * Who can take the plan (§4.10). A customer must meet every restriction, so each one
+ * is a criterion of `requires` or a bound of the yearly consumption. One that no
+ * member holds is kept as an `OTHER` criterion, with a finding.
+ */
+function restrictionsOf(value: unknown): {
+  readonly annualConsumptionKwh?: AnnualConsumptionRange;
+  readonly requires: readonly Criterion[];
+  readonly asText: readonly string[];
+} {
+  const restrictions = optionalRecords(value, '/meta/restrictions');
+  if (value !== undefined && restrictions.length === 0) {
+    fail(MALFORMED, '/meta/restrictions', 'The list is empty.');
+  }
+  const requires: Criterion[] = [];
+  const asText: string[] = [];
+  const bounds: { min?: DecimalString; max?: DecimalString } = {};
+  restrictions.forEach((restriction, index) => {
+    const path = `/meta/restrictions/${index}`;
+    closed(restriction, RESTRICTION_FIELDS, path);
+    const { type } = restriction;
+    const description =
+      restriction.description === undefined && !DESCRIBED.has(type)
+        ? undefined
+        : text(restriction, 'description', path);
+    if (description?.trim() === '') {
+      fail(MALFORMED, `${path}/description`, 'The description is blank.');
+    }
+    const keepAsText = (words: string) => {
+      requires.push({ type: 'OTHER', description: words });
+      asText.push(path);
+    };
+
+    const limit = LIMITS.get(type);
+    if (limit !== undefined) {
+      const { bound, of } = limit;
+      const amount = rate(restriction.value, `${path}/value`);
+      const unit = LIMIT_UNITS[of].find((known) => known === restriction.unit);
+      if (unit === undefined) {
+        fail(
+          MALFORMED,
+          `${path}/unit`,
+          `${JSON.stringify(restriction.unit)} is not a unit of ${String(type)}.`,
+        );
+      }
+      const words = description === undefined ? '' : `: ${description}`;
+      if (of === 'power') {
+        keepAsText(
+          `Subscribed power of at ${bound === 'min' ? 'least' : 'most'} ${amount} ${unit}${words}`,
+        );
+        return;
+      }
+      // Every bound holds, so the narrowest one does.
+      const other = bounds[bound];
+      bounds[bound] =
+        other === undefined
+          ? amount
+          : Decimal[bound === 'min' ? 'max' : 'min'](other, amount).toFixed();
+      // The range has no description, and the words may narrow the limit.
+      if (description !== undefined) keepAsText(`Yearly consumption${words}`);
+      return;
+    }
+
+    for (const field of ['value', 'unit']) {
+      if (restriction[field] !== undefined) {
+        fail(MALFORMED, `${path}/${field}`, 'Only a limit has a value and a unit.');
+      }
+    }
+    if (type === 'equipment') {
+      keepAsText(`Equipment: ${description}`);
+      return;
+    }
+    const criterion = CRITERION_TYPE.get(type);
+    if (criterion === undefined) {
+      fail(MALFORMED, `${path}/type`, `Unknown restriction type ${JSON.stringify(type)}.`);
+    }
+    // A type that needs a description has one: DESCRIBED is checked above.
+    requires.push({
+      type: criterion,
+      ...(description === undefined ? {} : { description }),
+    } as Criterion);
+  });
+
+  const range: AnnualConsumptionRange = {
+    // At least zero restricts nothing (§4.10).
+    ...(bounds.min === undefined || bounds.min === '0'
+      ? {}
+      : { min: bounds.min, minIncluded: true }),
+    ...(bounds.max === undefined ? {} : { max: bounds.max, maxIncluded: true }),
+  };
+  if (holdsNoConsumption(range)) {
+    fail(
+      MALFORMED,
+      '/meta/restrictions',
+      `No yearly consumption is at least ${range.min} and at most ${range.max} kWh.`,
+    );
+  }
+  return {
+    ...(Object.keys(range).length === 0 ? {} : { annualConsumptionKwh: range }),
+    requires,
+    asText,
   };
 }
 

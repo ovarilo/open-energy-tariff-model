@@ -283,6 +283,12 @@
   (ETP-SEM-053, RFC §4.10). Until now it could only be an `OTHER` criterion, which no program can
   decide. It never selects a price. A consumer of an earlier revision refuses a plan that uses it
   ([#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
+- Import what open-energy-tariffs says of who can take a plan (`restrictions`) as its `applicability`,
+  and `priceScope: "energy"` as the `SUPPLY` scope, instead of refusing such an entry as malformed.
+  Network charges import as `PARTIAL`, because the entry does not say which parts they cover. An
+  `indexed` entry is still refused, now as `INDEXED_PRICES`
+  ([docs/sources/open-energy-tariffs.md](docs/sources/open-energy-tariffs.md#restrictions),
+  [#138](https://github.com/ovarilo/open-energy-tariff-model/issues/138)).
 - Import seasons and public holidays instead of refusing them. The tariff-core importer maps a
   seasonal usage price to `yearlyPeriods` and holidays priced as weekend days to `publicHoliday`;
   the open-energy-tariffs importer maps `seasonRates`, with the last month of a season read as

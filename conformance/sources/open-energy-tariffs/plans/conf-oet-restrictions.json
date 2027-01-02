@@ -1,0 +1,110 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-restrictions",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance restricted offer",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY"],
+  "calendarReferences": [],
+  "applicability": {
+    "annualConsumptionKwh": {
+      "min": "1000",
+      "minIncluded": true,
+      "max": "5000",
+      "maxIncluded": true
+    },
+    "requires": [
+      {
+        "type": "NEW_CUSTOMER",
+        "description": "No contract in the last twelve months"
+      },
+      {
+        "type": "MEMBERSHIP",
+        "description": "People who signed up for the group purchase"
+      },
+      {
+        "type": "OTHER",
+        "description": "Subscribed power of at most 9 kVA"
+      },
+      {
+        "type": "OTHER",
+        "description": "Equipment: Solar panels"
+      }
+    ]
+  },
+  "versions": [
+    {
+      "id": "conf-oet-restrictions@2027-01-01",
+      "effective": {
+        "from": "2027-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-restrictions",
+    "licence": "CC0-1.0",
+    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2027-01-02",
+        "priceScope": "energy",
+        "restrictions": [
+          {
+            "type": "new-customer",
+            "description": "No contract in the last twelve months"
+          },
+          {
+            "type": "membership",
+            "description": "People who signed up for the group purchase"
+          },
+          {
+            "type": "min-consumption",
+            "value": 1000,
+            "unit": "kWh/year"
+          },
+          {
+            "type": "max-consumption",
+            "value": 5000,
+            "unit": "kWh/year"
+          },
+          {
+            "type": "max-power",
+            "value": 9,
+            "unit": "kVA"
+          },
+          {
+            "type": "equipment",
+            "description": "Solar panels"
+          }
+        ]
+      }
+    }
+  }
+}

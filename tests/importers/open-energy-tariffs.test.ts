@@ -1678,6 +1678,161 @@ describe('applicability (§4.10)', () => {
   });
 });
 
+describe('restrictions (§4.10)', () => {
+  const entryWith = (restrictions: unknown): Entry =>
+    edited(danish() as Entry, (e) => {
+      delete e.meta.distributor;
+      Object.assign(e.meta, { restrictions });
+    });
+  const importRestrictions = (restrictions: unknown) => {
+    const entry = entryWith(restrictions);
+    const result = importEntry(entry);
+    const { areas: _, ...applicability } = planOf(result).applicability ?? {};
+    return { applicability, findings: checked(entry, result).findings };
+  };
+  const asText = (findings: readonly { code: string; path?: string }[]) =>
+    findings.filter((f) => f.code === 'APPLICABILITY_AS_TEXT').map((f) => f.path);
+  const kwh = (type: string, value: number) => ({ type, value, unit: 'kWh/year' });
+
+  test('each type with a counterpart becomes that criterion', () => {
+    const { applicability, findings } = importRestrictions([
+      { type: 'new-customer' },
+      { type: 'existing-customer', description: 'For two years' },
+      { type: 'new-connection' },
+      { type: 'membership', description: 'Group purchase' },
+      { type: 'other-purchase', description: 'A gas contract' },
+      { type: 'main-home' },
+      { type: 'second-home' },
+      { type: 'other', description: 'Employees only' },
+    ]);
+    expect(applicability).toEqual({
+      requires: [
+        { type: 'NEW_CUSTOMER' },
+        { type: 'EXISTING_CUSTOMER', description: 'For two years' },
+        { type: 'NEW_CONNECTION' },
+        { type: 'MEMBERSHIP', description: 'Group purchase' },
+        { type: 'OTHER_PURCHASE', description: 'A gas contract' },
+        { type: 'MAIN_HOME' },
+        { type: 'SECOND_HOME' },
+        { type: 'OTHER', description: 'Employees only' },
+      ],
+    });
+    expect(asText(findings)).toEqual([]);
+  });
+
+  test.each<[string, readonly unknown[], unknown]>([
+    [
+      'both limits, included',
+      [kwh('min-consumption', 1000), kwh('max-consumption', 5000.5)],
+      { min: '1000', minIncluded: true, max: '5000.5', maxIncluded: true },
+    ],
+    [
+      'the narrowest of several limits',
+      [
+        kwh('min-consumption', 1000),
+        kwh('min-consumption', 2000),
+        kwh('max-consumption', 9000),
+        kwh('max-consumption', 10000),
+      ],
+      { min: '2000', minIncluded: true, max: '9000', maxIncluded: true },
+    ],
+    [
+      'one exact consumption',
+      [kwh('min-consumption', 0), kwh('max-consumption', 0)],
+      { max: '0', maxIncluded: true },
+    ],
+    ['nothing from a least consumption of zero', [kwh('min-consumption', 0)], undefined],
+  ])('the yearly consumption: %s', (_, restrictions, range) => {
+    const { applicability, findings } = importRestrictions(restrictions);
+    expect(applicability).toEqual(range === undefined ? {} : { annualConsumptionKwh: range });
+    expect(asText(findings)).toEqual([]);
+  });
+
+  test('what no member holds stays as a criterion no program can decide', () => {
+    const { applicability, findings } = importRestrictions([
+      { type: 'min-power', value: 3, unit: 'kW' },
+      { type: 'max-power', value: 36, unit: 'kVA', description: 'Single-phase' },
+      { type: 'equipment', description: 'Solar panels' },
+      { ...kwh('max-consumption', 5000), description: 'At off-peak hours' },
+    ]);
+    expect(applicability).toEqual({
+      annualConsumptionKwh: { max: '5000', maxIncluded: true },
+      requires: [
+        { type: 'OTHER', description: 'Subscribed power of at least 3 kW' },
+        { type: 'OTHER', description: 'Subscribed power of at most 36 kVA: Single-phase' },
+        { type: 'OTHER', description: 'Equipment: Solar panels' },
+        { type: 'OTHER', description: 'Yearly consumption: At off-peak hours' },
+      ],
+    });
+    expect(asText(findings)).toEqual([0, 1, 2, 3].map((i) => `/meta/restrictions/${i}`));
+  });
+
+  test('joins the restrictions of the area, each criterion once', () => {
+    const entry = entryWith([{ type: 'main-home' }, { type: 'main-home' }]);
+    entry.meta.region = 'East';
+    expect(planOf(importEntry(entry)).applicability?.requires?.map((c) => c.type)).toEqual([
+      'OTHER',
+      'MAIN_HOME',
+    ]);
+  });
+
+  test.each<[string, unknown, string]>([
+    ['no list', 'new-customer', ''],
+    ['an empty list', [], ''],
+    ['an item that is no object', ['new-customer'], '/0'],
+    ['an unknown type', [{ type: 'constructor' }], '/0/type'],
+    ['a membership without words', [{ type: 'membership' }], '/0/description'],
+    ['a blank description', [{ type: 'other', description: ' ' }], '/0/description'],
+    ['a limit without a value', [{ type: 'max-power', unit: 'kW' }], '/0/value'],
+    ['a limit in another unit', [{ type: 'max-consumption', value: 1, unit: 'kW' }], '/0/unit'],
+    ['a value that limits nothing', [{ type: 'main-home', value: 1 }], '/0/value'],
+    [
+      'limits that no consumption meets',
+      [kwh('min-consumption', 5000), kwh('max-consumption', 1000)],
+      '',
+    ],
+  ])('refuses %s', (_, restrictions, path) => {
+    const entry = entryWith(restrictions);
+    const result = importEntry(entry);
+    expect(result.status).toBe('UNSUPPORTED');
+    expect(checked(entry, result).findings).toMatchObject([
+      { code: 'MALFORMED_FIELD', path: `/meta/restrictions${path}` },
+    ]);
+  });
+});
+
+describe('price scope (§9.6) and indexed prices', () => {
+  const withScope = (priceScope: unknown): Entry =>
+    edited(danish() as Entry, (e) => void Object.assign(e.meta, { priceScope }));
+
+  test("the retailer's part is the supply", () => {
+    const result = importEntry(withScope('energy'));
+    expect(result.status).toBe('LOSSLESS');
+    expect(planOf(result).priceScope).toEqual(['SUPPLY']);
+  });
+
+  test('network charges name no part: reported, not guessed', () => {
+    const entry = withScope('network');
+    const result = importEntry(entry);
+    expect(result.status).toBe('PARTIAL');
+    expect(planOf(result)).not.toHaveProperty('priceScope');
+    expect(checked(entry, result).findings).toContainEqual(
+      expect.objectContaining({ code: 'PRICE_SCOPE', path: '/meta/priceScope' }),
+    );
+  });
+
+  test('an unknown scope is refused', () => {
+    expect(codes(importEntry(withScope('taxes')))).toEqual(['UNMAPPED_FIELD:MALFORMED_FIELD']);
+  });
+
+  test('an indexed entry is refused as such', () => {
+    const entry = edited(danish() as Entry, (e) => {
+      Object.assign(e.tariff, { kind: 'indexed', indices: [] });
+    });
+    expect(codes(importEntry(entry))).toEqual(['UNSUPPORTED_FEATURE:INDEXED_PRICES']);
+  });
+});
+
 describe('fields upstream added on 2026-12-30 and 2027-01-01', () => {
   const withMeta = (meta: Record<string, unknown>): Entry =>
     edited(danish() as Entry, (e) => void Object.assign(e.meta, meta));

@@ -249,7 +249,7 @@ files; they check the SHA-256 first and transform the data in memory only.
 ### open-energy-tariffs catalogue (`bun run test:open-energy-tariffs-release`)
 
 - **Source:** a clone of https://github.com/botts7/open-energy-tariffs, last
-  run at `3db020c89f6c8fd72bd7b87846823349bdcd547e` (2027-01-01).
+  run at `3651175dc26ce08b2ea2ec7731669b351c7cc3ae` (2027-01-02).
 - **Licence:** per entry; most entries are `license: "other"` (AER CDR, CRE,
   Taipower…), so the catalogue is not redistributed.
 - **Run:**
@@ -263,8 +263,9 @@ files; they check the SHA-256 first and transform the data in memory only.
   conversion report, every plan is schema- and semantically valid, and every
   refusal is a documented one. It also checks the eight EDF Tempo entries one by
   one, prices included. It prints the status and finding counts of the run
-  and asserts those measured at the pin: 18,395 entries, 6,983 `LOSSLESS`,
-  11,377 `PARTIAL`, 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`).
+  and asserts those measured at the pin: 18,862 entries, 6,534 `LOSSLESS`,
+  12,188 `PARTIAL`, 140 `UNSUPPORTED` (86 `INDEXED_PRICES`, 35 `TIME_ZONE_NOT_STATED`, 19
+  `DEFAULT_SCHEDULE_NOT_MAPPED`).
 
 ### Boncourant household file (`bun run test:boncourant-release`)
 

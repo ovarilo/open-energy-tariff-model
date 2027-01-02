@@ -1,0 +1,54 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-network-prices",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance network tariff",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-oet-network-prices@2027-01-01",
+      "effective": {
+        "from": "2027-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-flat",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-network-prices",
+    "licence": "CC0-1.0",
+    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2027-01-02",
+        "priceScope": "network"
+      }
+    }
+  }
+}
