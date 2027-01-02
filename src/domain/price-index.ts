@@ -148,6 +148,16 @@ export interface PriceSourceRanking {
 export const PRICE_CONFLICT_SETTLEMENTS = ['AUTHORITY', 'FRESHNESS', 'RANK'] as const;
 export type PriceConflictSettlement = (typeof PRICE_CONFLICT_SETTLEMENTS)[number];
 
+/**
+ * How a resolution reads the sources of every index it follows (§6.5.6): one
+ * ranking and policy by default, and another, whole, for the indexes that
+ * `byIndex` names. Nothing of the default is kept for those.
+ */
+export interface PriceIndexSources extends PriceSourceRanking {
+  /** By `index.id`. Each one must be followed by a plan (ETP-SEM-066). */
+  readonly byIndex?: Readonly<Record<string, PriceSourceRanking>>;
+}
+
 /** An interval for which sources confirm different prices. */
 export interface PriceConflict {
   readonly start: string;

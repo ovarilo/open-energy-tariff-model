@@ -75,6 +75,8 @@
 
 ### Added
 
+- Read `missing_prices` in the rows of MyElectricalData, which names the prices of an offer that the
+  catalogue leaves out: the plan is `PARTIAL`, with `MISSING_PRICES_STATED`.
 - Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
   tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
   change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
@@ -164,7 +166,9 @@
   [#187](https://github.com/ovarilo/open-energy-tariff-model/issues/187)). Unranked sources are refused
   (ETP-SEM-063), and so is a source whose authority changes (ETP-SEM-064). The OCPI export refuses a
   price that only the ranking selects unless `acceptDisputedPrices` is set, and reports the other
-  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, and the schedule
+  disputed ones (ETP-SEM-065). `resolvePlan` takes `priceIndexSources`, with a
+  ranking and a policy by default and, in `byIndex`, those of one index
+  ([#252](https://github.com/ovarilo/open-energy-tariff-model/issues/252), ETP-SEM-066), and the schedule
   records it with every conflict of its period. `fetchPriceSnapshots` asks several providers and returns
   their failures as values.
 - Add the prices of a supplier, a network operator and the state: a contract names the

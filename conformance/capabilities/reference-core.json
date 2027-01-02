@@ -373,6 +373,9 @@
         "price-selection/sources-stale-forecast",
         "price-selection/refused-source-with-two-authorities",
         "price-selection/refused-unranked-source",
+        "resolution/indexed-sources-by-index",
+        "resolution/refused-source-ranked-for-another-index",
+        "resolution/refused-ranking-of-unfollowed-index",
         "price-selection/refused-national-average-for-a-zone"
       ]
     },

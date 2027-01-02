@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 497,
-        "passed": 497
+        "total": 500,
+        "passed": 500
       }
     }
   ],
@@ -3858,7 +3858,10 @@
             "price-selection/sources-preferred-one-late",
             "price-selection/sources-reopened-price",
             "price-selection/sources-stale-forecast",
-            "price-selection/sources-withdrawn-price"
+            "price-selection/sources-withdrawn-price",
+            "resolution/indexed-sources-by-index",
+            "resolution/refused-ranking-of-unfollowed-index",
+            "resolution/refused-source-ranked-for-another-index"
           ]
         }
       }

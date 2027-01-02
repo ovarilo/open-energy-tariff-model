@@ -1409,7 +1409,10 @@ A consumer may read one index from several sources, for instance to go on when
 one of them is down. It then ranks the sources it accepts, by `source.id`, and
 states what it does with conflicts. The ranking and that policy are its own:
 neither a plan nor a snapshot carries them, and a schedule resolved with them
-records them (Section 7.5). A snapshot whose source is not ranked MUST be
+records them (Section 7.5). A consumer that reads several indexes, such as the market price and the
+network fee of one formula, has one ranking and policy by default and MAY have others for
+an index it names. Those then hold whole: nothing of the default completes them. It MUST refuse
+a ranking for an index that no plan follows (ETP-SEM-066). A snapshot whose source is not ranked MUST be
 refused, not ignored (ETP-SEM-063).
 
 All snapshots MUST state the same `index` (ETP-SEM-060). So a price for a country
@@ -1828,7 +1831,8 @@ exactly when `priceIndexSnapshotIds` is. A schedule of the planning view has `pr
 an estimate always comes with the view, the instant and the snapshots that gave it.
 
 When the caller ranks several sources (Section 6.5.6), `priceIndexSources` gives the
-`ranking`, one for all the indexes, and the policy `onConflict`: `EXCLUDE`, which gives no price
+`ranking` and, for the indexes that have their own, `byIndex`: an object that gives the `ranking` and the
+`onConflict` of each by `index.id`. The policy `onConflict` is `EXCLUDE`, which gives no price
 where sources confirm different ones, or `PREFER_RANK`. `priceIndexConflicts` then lists the
 intervals of the period for which they do, as
 `{ indexId, start, end, retainedSourceId, settledBy, statements }`, by index then `start`, whatever the order
@@ -2483,6 +2487,7 @@ marked withdrawn.
 | ETP-SEM-063 | UNRANKED_PRICE_SOURCE              | price index snapshots combined     | use      |
 | ETP-SEM-064 | PRICE_SOURCE_AUTHORITY_CHANGED     | price index snapshots combined     | use      |
 | ETP-SEM-065 | DISPUTED_PRICE                     | resolved schedule                  | use      |
+| ETP-SEM-066 | UNFOLLOWED_RANKED_INDEX            | plans with ranked price sources    | use      |
 | ETP-SEM-070 | EMPTY_PRICE_OBSERVATION            | price index snapshot               | document |
 | ETP-SEM-071 | PRICE_OBSERVATIONS_OVERLAP         | price index snapshot               | document |
 | ETP-SEM-072 | INCOMPLETE_PRICE_MEAN              | price index snapshots              | use      |
@@ -2705,6 +2710,10 @@ marked withdrawn.
   final, MUST refuse one that rests on a conflict whose `settledBy` is `RANK` or
   absent, unless its own caller has accepted disputed prices, and MUST report every
   other conflict that a price rests on. Reported at the entry of `priceIndexConflicts`.
+- **ETP-SEM-066 UNFOLLOWED_RANKED_INDEX.** When a consumer ranks the sources of an index
+  apart (Section 6.5.6), a `priceFormula` of one of the plans MUST follow that index. The
+  consumer refuses the request otherwise, and does not fall back to its default ranking. Reported at the
+  ranking.
 - **ETP-SEM-070 EMPTY_PRICE_OBSERVATION.** In a price index snapshot, the `start`
   of every observation MUST be earlier than its `end`, as instants. Reported at the
   observation.

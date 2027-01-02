@@ -612,6 +612,33 @@ describe('importMyElectricalDataOffer', () => {
     }
   });
 
+  test('reports the prices a row says are missing, whatever the offer is called', () => {
+    for (const name of ['Synthetic Peak', "Charge'Heures"]) {
+      const row = {
+        ...answer().data.find((r) => r.name === 'Synthetic Peak')!,
+        name,
+        missing_prices: ['super_off_peak'],
+      };
+      const result = imported({ success: true, data: [row] }, { ...PEAK, name });
+      expect(result.status).toBe('PARTIAL');
+      expect(codes(result)).not.toContain('KNOWN_MISSING_PRICE');
+      expect(result.classifiedWarnings).toContainEqual(
+        expect.objectContaining({
+          code: 'MISSING_PRICES_STATED',
+          category: 'MISSING_DATA',
+          path: '/data/0/missing_prices',
+          detail: expect.stringContaining('super_off_peak'),
+        }),
+      );
+    }
+  });
+
+  test('reads an empty or null missing_prices as no statement', () => {
+    for (const missing_prices of [[], null]) {
+      expect(codes(withRow(PEAK, { missing_prices }))).toEqual(codes(withRow(PEAK, {})));
+    }
+  });
+
   test('refuses two rows that apply on the same day', () => {
     const document = answer();
     document.data[1]!.valid_to = null;
@@ -625,6 +652,8 @@ describe('importMyElectricalDataOffer', () => {
     ['an exponent', { subscription_price: '1e3' }, 'MALFORMED_FIELD'],
     ['a price of another offer type', { hc_price: '0.10000' }, 'UNEXPECTED_FIELD'],
     ['a field unknown at the pinned revision', { night_price: '0.10000' }, 'UNEXPECTED_FIELD'],
+    ['missing prices that are not a list', { missing_prices: 'super_off_peak' }, 'MALFORMED_FIELD'],
+    ['a missing price without a name', { missing_prices: [''] }, 'MALFORMED_FIELD'],
     ['off-peak hours of the offer', { hc_schedules: { monday: '22:00-06:00' } }, 'OFFER_HOURS'],
     ['no start date', { valid_from: null }, 'VALID_FROM_NOT_STATED'],
     ['a start without an offset', { valid_from: '2026-08-01T00:00:00' }, 'MALFORMED_FIELD'],

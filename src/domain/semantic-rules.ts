@@ -55,6 +55,7 @@ export const SEMANTIC_RULE_CODES = [
   'ETP-SEM-063',
   'ETP-SEM-064',
   'ETP-SEM-065',
+  'ETP-SEM-066',
   'ETP-SEM-070',
   'ETP-SEM-071',
   'ETP-SEM-072',
