@@ -104,7 +104,7 @@ The CTA is a strongly supported explanation of the gap, not a verified CRE calcu
 | 18 | 30,37 | 17,89 | 43,24 |
 | 36 | 52,60 | 17,89 | 43,24 |
 
-The HT barème and the previous EJP version are in the annexes of S7 and S8. Légifrance shows those annexes only in the authenticated JO PDF, which was not extracted. The HT barème that the CRE proposed for both dates was found later, on 2027-01-01, in annex B of its deliberations: see [edf-ejp.md](edf-ejp.md).
+The HT barème and the previous EJP version are in the annexes of S7 and S8. Légifrance shows the price tables of those annexes only in the authenticated JO PDF, which was not extracted. They are annex B of the CRE proposals, which article 1 of S7 and S8 adopts (checked on 2027-01-02): see [edf-ejp.md](edf-ejp.md).
 
 ## 3. Licences
 
@@ -119,7 +119,7 @@ The HT barème and the previous EJP version are in the annexes of S7 and S8. Lé
   - Verdict: Jour Tempo's Licence Ouverte 2.0 covers its own packaging. It does not relax RTE's upstream CGU, so the "no modification" clause and the unclear status of bulk reconstitution still apply.
   - A small, unaltered sample attributed "RTE, via Jour Tempo" fits both sets of terms.
   - The RTE CGU quotes above were checked directly with `curl https://data.rte-france.com/cgu` on 2026-11-30.
-- **EDF price grids (S4, S5), the only source for EJP prices.** The PDFs state no reuse licence. The regulated HT barème is published in the JO annex of S7 (a public regulatory text), which was not extracted. Until it is, treat the EDF TTC EJP figures as reference only, not as a redistributable fixture.
+- **EDF price grids (S4, S5), the only source for EJP prices.** The PDFs state no reuse licence. The regulated HT barème is annex B1 of the CRE proposal, which S7 adopts. Treat the EDF TTC EJP figures as reference only, not as a redistributable fixture.
 - **Légifrance art. 20 (S6).** Légifrance answers `curl` with HTTP 403. The art. 20 quotes in §1 were relayed by a fetch agent and not re-read directly. The HT/TTC step in S1a is consistent with them.
 - **api-couleur-tempo.fr (S16).** No licence was found. Use it only as a cross-check: its 730 days for 2024-2025 and 2025-2026 match S15 exactly.
 

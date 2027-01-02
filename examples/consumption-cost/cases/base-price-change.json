@@ -1,0 +1,39 @@
+{
+  "description": "Two daily readings around a price change on 1 August: 12.5 x 0.18 + 8.2 x 0.20.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+  "period": {
+    "fromTariffDay": "2026-07-31",
+    "toTariffDay": "2026-08-02"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-31T00:00:00+02:00",
+      "end": "2026-08-01T00:00:00+02:00",
+      "quantityKwh": "12.5"
+    },
+    {
+      "start": "2026-08-01T00:00:00+02:00",
+      "end": "2026-08-02T00:00:00+02:00",
+      "quantityKwh": "8.2"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "20.7",
+    "total": "3.89",
+    "lines": [
+      {
+        "pricePerKwh": "0.18",
+        "amount": "2.25",
+        "versionIds": ["synthetic-base/6kVA@2026-02-01"]
+      },
+      {
+        "pricePerKwh": "0.2",
+        "amount": "1.64",
+        "versionIds": ["synthetic-base/6kVA@2026-08-01"]
+      }
+    ]
+  }
+}

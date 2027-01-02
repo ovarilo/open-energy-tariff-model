@@ -1,0 +1,39 @@
+{
+  "description": "Nothing is rounded: 0.123456789 x 0.18 + 1000000 x 0.18. The bounds are written in UTC.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+  "period": {
+    "fromTariffDay": "2026-07-01",
+    "toTariffDay": "2026-07-02"
+  },
+  "measurements": [
+    {
+      "start": "2026-06-30T22:00:00Z",
+      "end": "2026-07-01T10:00:00Z",
+      "quantityKwh": "0.123456789"
+    },
+    {
+      "start": "2026-07-01T10:00:00Z",
+      "end": "2026-07-01T22:00:00Z",
+      "quantityKwh": "1000000"
+    }
+  ],
+  "expect": {
+    "status": "CALCULATED",
+    "currency": "EUR",
+    "priceBasis": "TAX_INCLUDED",
+    "totalKwh": "1000000.123456789",
+    "total": "180000.02222222202",
+    "lines": [
+      {
+        "pricePerKwh": "0.18",
+        "amount": "0.02222222202",
+        "versionIds": ["synthetic-base/6kVA@2026-02-01"]
+      },
+      {
+        "pricePerKwh": "0.18",
+        "amount": "180000",
+        "versionIds": ["synthetic-base/6kVA@2026-02-01"]
+      }
+    ]
+  }
+}

@@ -346,8 +346,10 @@ export {
   OPEN_ENERGY_TARIFFS_EXTENSION,
   OPEN_ENERGY_TARIFFS_V1_FORMAT,
   importOpenEnergyTariffsEntry,
+  openEnergyTariffsIndexSnapshotIssues,
   openEnergyTariffsReportSource,
   type OpenEnergyTariffsImportOptions,
+  type OpenEnergyTariffsIndexSnapshotIssue,
 } from './importers/open-energy-tariffs/index.ts';
 export {
   resolvePlan,
@@ -459,6 +461,12 @@ export {
   createRteTempoProvider,
   type RteTempoProviderOptions,
 } from './integrations/rte/tempo-provider.ts';
+export {
+  SELECTRA_EJP_SOURCE,
+  readSelectraEjpHistory,
+  type SelectraEjpHistoryOptions,
+  type SelectraEjpHistoryResult,
+} from './integrations/selectra/ejp-history.ts';
 export {
   calendarUpdatedEvent,
   canonicalJson,
