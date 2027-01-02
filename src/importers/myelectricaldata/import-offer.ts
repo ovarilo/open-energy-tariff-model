@@ -155,9 +155,9 @@ const SOURCE_FIELDS: Readonly<Record<string, readonly [(value: unknown) => boole
 const PRICE = /^\d{1,10}(?:\.\d{1,10})?$/;
 
 /**
- * Offers known to have a price the catalogue leaves out, by their name: the
- * rows look complete, so nothing else can tell. TotalEnergies' Charge'Heures
- * has a third, super off-peak price.
+ * Offers known to have a price the catalogue leaves out, by their name, for an
+ * answer whose rows do not say so in `missing_prices`. TotalEnergies'
+ * Charge'Heures has a third, super off-peak price.
  */
 const INCOMPLETE_OFFER = /charge['’]?\s*heures/i;
 
@@ -460,7 +460,22 @@ function nameFindings(
       });
     }
   }
-  if ([...namesOf(key)].some((name) => INCOMPLETE_OFFER.test(String(name)))) {
+  const incomplete = rows.filter(({ value }) => missingPricesOf(value).length > 0);
+  for (const { value, path: rowPath } of incomplete) {
+    findings.push({
+      code: 'MISSING_PRICES_STATED',
+      category: 'MISSING_DATA',
+      path: `${rowPath}/missing_prices`,
+      detail:
+        `The row says that the catalogue lacks these prices of the offer: ` +
+        `${missingPricesOf(value).join(', ')}. The plan applies the other prices at all hours. ` +
+        'Do not bill with it.',
+    });
+  }
+  if (
+    incomplete.length === 0 &&
+    [...namesOf(key)].some((name) => INCOMPLETE_OFFER.test(String(name)))
+  ) {
     findings.push({
       code: 'KNOWN_MISSING_PRICE',
       category: 'MISSING_DATA',
@@ -605,6 +620,11 @@ function namesOf(key: MyElectricalDataOfferKey): ReadonlySet<unknown> {
   return new Set([key.name, ...(key.formerNames ?? [])]);
 }
 
+/** The prices a row says the catalogue leaves out; {@link checkFields} has checked their shape. */
+function missingPricesOf({ missing_prices: names }: Record<string, unknown>): readonly string[] {
+  return Array.isArray(names) ? (names as readonly string[]) : [];
+}
+
 /** Whether a row has the supplier, type and power of `key`, whatever its name. */
 function isOfferOf(row: Record<string, unknown>, key: MyElectricalDataOfferKey): boolean {
   return (
@@ -629,6 +649,16 @@ function checkFields({ value, path }: Row, priceFields: readonly string[]): void
           MALFORMED,
           `${field} ${JSON.stringify(content)} is not ${expected}.`,
           `${path}/${field}`,
+        );
+      }
+      continue;
+    }
+    if (field === 'missing_prices') {
+      if (!Array.isArray(content) || !content.every((name) => isPriceName(name))) {
+        fail(
+          MALFORMED,
+          `missing_prices ${JSON.stringify(content)} is not a list of price names.`,
+          `${path}/missing_prices`,
         );
       }
       continue;
@@ -724,6 +754,11 @@ function parisTime(value: unknown, path: string): Temporal.ZonedDateTime {
     fail(MALFORMED, `${JSON.stringify(value)} is not an RFC 3339 date-time with an offset.`, path);
   }
   return Temporal.Instant.from(value).toZonedDateTimeISO(TIME_ZONE);
+}
+
+/** A name such as `super_off_peak`, safe to quote in a report. */
+function isPriceName(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(value);
 }
 
 function isLocalDate(value: unknown): boolean {

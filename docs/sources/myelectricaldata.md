@@ -65,6 +65,7 @@ The answer itself does not state the licence, so the importer does not assume it
 | `ejp_normal`, `ejp_peak`                                                                                                                 | elements by value of the `FR_EJP` calendar                                                       | See [EJP](#ejp).                                                                                                      |
 | `peak_day_price`                                                                                                                         | —                                                                                                | Set: refused, `PEAK_DAYS_NOT_STATED`; the rows state neither the days nor their hours.                                |
 | `hc_schedules`                                                                                                                           | —                                                                                                | Set: refused, `OFFER_HOURS`. No row set it on 2026-12-29.                                                             |
+| `missing_prices`                                                                                                                         | —                                                                                                | Reported, `MISSING_PRICES_STATED`. See [Offers known to be incomplete](#offers-known-to-be-incomplete).               |
 | `id`, `name`, `description`, `offer_url`, `price_updated_at`, `created_at`, `is_active`, `source_url`, `source_read_on`, `source_sha256` | extension `MYELECTRICALDATA_EXTENSION`, per version                                              | Verbatim, not required. `is_active` is not read: past rows carry `true` too. See [Source document](#source-document). |
 | Any other non-null field                                                                                                                 | —                                                                                                | Refused, `UNEXPECTED_FIELD`: a price of another offer type, or a field added since the pin.                           |
 
@@ -142,10 +143,17 @@ says so with `OTHER_TEMPO_NAMES`. A former name without a row is `FORMER_NAME_NO
 
 ### Offers known to be incomplete
 
-TotalEnergies' Charge'Heures has a super off-peak price that the catalogue leaves out, so its rows
-look like complete `HC_HP` rows. The importer knows the offer by its name and reports `MISSING_DATA`
-`KNOWN_MISSING_PRICE`: the plan is `PARTIAL` and must not be used for billing. Another offer with
-the same defect would not be recognised (GAP-001).
+A row can name the prices of the offer that the catalogue leaves out, as in
+`"missing_prices": ["super_off_peak"]`. The importer reports them as `MISSING_DATA`
+`MISSING_PRICES_STATED`: the plan is `PARTIAL` and must not be used for billing. Anything but a list of
+lowercase names is refused (`MALFORMED_FIELD`). The maintainer
+[proposed](https://github.com/MyElectricalData/myelectricaldata_new/issues/295#issuecomment-8292407525)
+the field for the rows of TotalEnergies' Charge'Heures; the public answer did not have it on
+2027-01-02.
+
+In an answer without the field, the importer knows Charge'Heures by its name and reports
+`KNOWN_MISSING_PRICE`, with the same effect. Another offer with the same defect is not recognised
+until its rows say so (GAP-001).
 
 ### Tempo
 
