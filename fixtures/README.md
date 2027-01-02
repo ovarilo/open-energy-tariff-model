@@ -264,8 +264,7 @@ files; they check the SHA-256 first and transform the data in memory only.
   refusal is a documented one. It also checks the eight EDF Tempo entries one by
   one, prices included. It prints the status and finding counts of the run
   and asserts those measured at the pin: 18,862 entries, 6,534 `LOSSLESS`,
-  12,188 `PARTIAL`, 140 `UNSUPPORTED` (86 `INDEXED_PRICES`, 35 `TIME_ZONE_NOT_STATED`, 19
-  `DEFAULT_SCHEDULE_NOT_MAPPED`).
+  12,293 `PARTIAL`, 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`).
 
 ### Boncourant household file (`bun run test:boncourant-release`)
 

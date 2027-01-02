@@ -337,8 +337,10 @@ export {
   OPEN_ENERGY_TARIFFS_EXTENSION,
   OPEN_ENERGY_TARIFFS_V1_FORMAT,
   importOpenEnergyTariffsEntry,
+  openEnergyTariffsIndexSnapshotIssues,
   openEnergyTariffsReportSource,
   type OpenEnergyTariffsImportOptions,
+  type OpenEnergyTariffsIndexSnapshotIssue,
 } from './importers/open-energy-tariffs/index.ts';
 export {
   resolvePlan,

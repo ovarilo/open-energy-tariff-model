@@ -44,6 +44,27 @@
           "band": "all"
         }
       ]
+    },
+    "export": {
+      "bands": [
+        {
+          "id": "all",
+          "name": "All hours",
+          "formula": {
+            "index": "market-month-mean",
+            "factor": 0.8,
+            "constant": -0.02
+          }
+        }
+      ],
+      "schedule": [
+        {
+          "days": "all",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "all"
+        }
+      ]
     }
   }
 }

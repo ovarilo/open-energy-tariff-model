@@ -1,0 +1,116 @@
+{
+  "specVersion": "0.1",
+  "id": "conf-oet-default-hours-by-day",
+  "provider": {
+    "name": "Conformance Energy"
+  },
+  "name": "Conformance default hours",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "conf-oet-default-hours-by-day@2026-09-01",
+      "effective": {
+        "from": "2026-09-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "import-peak-weekday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "contractTimeBand": "PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.25"
+                }
+              ]
+            },
+            {
+              "id": "import-offpeak-weekday",
+              "conditions": {
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "contractTimeBand": "OFF_PEAK"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18"
+                }
+              ]
+            },
+            {
+              "id": "import-offpeak-weekend",
+              "conditions": {
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "open-energy-tariffs/v1",
+    "sourceId": "conf-oet-default-hours-by-day",
+    "licence": "CC0-1.0",
+    "notes": ["Upstream marks these rates as not verified against an authoritative source."]
+  },
+  "extensions": {
+    "https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1": {
+      "meta": {
+        "unit": "kWh",
+        "license": "CC0-1.0",
+        "source": "provider",
+        "updated": "2026-08-15"
+      },
+      "importBands": [
+        {
+          "id": "peak",
+          "name": "Peak",
+          "role": "peak",
+          "rate": 0.25
+        },
+        {
+          "id": "offpeak",
+          "name": "Off-peak",
+          "role": "offpeak",
+          "rate": 0.18
+        }
+      ],
+      "defaultImportSchedule": [
+        {
+          "days": "weekday",
+          "from": "07:00",
+          "to": "22:00",
+          "band": "peak"
+        },
+        {
+          "days": "weekday",
+          "from": "22:00",
+          "to": "07:00",
+          "band": "offpeak"
+        },
+        {
+          "days": "weekend",
+          "from": "00:00",
+          "to": "24:00",
+          "band": "offpeak"
+        }
+      ]
+    }
+  }
+}

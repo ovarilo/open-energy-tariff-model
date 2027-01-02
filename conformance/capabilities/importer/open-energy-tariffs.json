@@ -21,8 +21,8 @@
       "evidence": ["conversion/tempo-daytype"]
     },
     "contract-time-bands": {
-      "status": "SUPPORTED",
-      "evidence": ["conversion/default-hours"]
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/default-hours", "conversion/default-hours-by-day"]
     },
     "conversion-report": {
       "status": "SUPPORTED",
@@ -43,6 +43,10 @@
     "decimal-values": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
+    },
+    "dynamic-price-indexes": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/indexed-prices"]
     },
     "energy-mix": {
       "status": "SUPPORTED",
@@ -78,7 +82,11 @@
     },
     "source-refusal": {
       "status": "SUPPORTED",
-      "evidence": ["refusal/no-price-basis", "refusal/no-time-zone", "refusal/indexed-prices"]
+      "evidence": [
+        "refusal/no-price-basis",
+        "refusal/no-time-zone",
+        "refusal/indexed-prices-with-taxes"
+      ]
     },
     "subscription-component": {
       "status": "SUPPORTED",

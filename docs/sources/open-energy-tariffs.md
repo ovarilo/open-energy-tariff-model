@@ -7,15 +7,15 @@ Prior survey: [docs/research/open-energy-tariffs.md](../research/open-energy-tar
 
 ## Source
 
-|                 |                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository      | https://github.com/botts7/open-energy-tariffs                                                                                                                                                                                                                                                                                                                                                     |
-| Pinned revision | `3651175dc26ce08b2ea2ec7731669b351c7cc3ae` (2027-01-02), no tag or release                                                                                                                                                                                                                                                                                                                        |
-| Input format    | One JSON entry per plan under `tariffs/<CC>/…`, canonical schema v1 `schema/v1/tariff.schema.json` (`meta.schemaVersion: "1"`). Since `2c18d5b` the schema has a third `tariff.kind`, `daytype` ([PR 95](https://github.com/botts7/open-energy-tariffs/pull/95)); `flat` and `tou` are unchanged. A fourth, `indexed`, came on 2027-01-02 and is refused (see [Indexed prices](#indexed-prices)). |
-| Size at the pin | 18,862 entries in 72 country directories, 35 currencies; 17,369 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                                                                                                                                                                                |
-| Code licence    | MIT text with an appended data note; GitHub reports `NOASSERTION` (LICENSE:23-28)                                                                                                                                                                                                                                                                                                                 |
-| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (114), `other` (18,397)                                                                                                                                                                                                                                                                                                                   |
-| Format id       | `open-energy-tariffs/v1` (`OPEN_ENERGY_TARIFFS_V1_FORMAT`)                                                                                                                                                                                                                                                                                                                                        |
+|                 |                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository      | https://github.com/botts7/open-energy-tariffs                                                                                                                                                                                                                                                                                                                                      |
+| Pinned revision | `3651175dc26ce08b2ea2ec7731669b351c7cc3ae` (2027-01-02), no tag or release                                                                                                                                                                                                                                                                                                         |
+| Input format    | One JSON entry per plan under `tariffs/<CC>/…`, canonical schema v1 `schema/v1/tariff.schema.json` (`meta.schemaVersion: "1"`). Since `2c18d5b` the schema has a third `tariff.kind`, `daytype` ([PR 95](https://github.com/botts7/open-energy-tariffs/pull/95)); `flat` and `tou` are unchanged. A fourth, `indexed`, came on 2027-01-02 (see [Indexed prices](#indexed-prices)). |
+| Size at the pin | 18,862 entries in 72 country directories, 35 currencies; 17,369 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                                                                                                                                                                 |
+| Code licence    | MIT text with an appended data note; GitHub reports `NOASSERTION` (LICENSE:23-28)                                                                                                                                                                                                                                                                                                  |
+| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (114), `other` (18,397)                                                                                                                                                                                                                                                                                                    |
+| Format id       | `open-energy-tariffs/v1` (`OPEN_ENERGY_TARIFFS_V1_FORMAT`)                                                                                                                                                                                                                                                                                                                         |
 
 The importer reads one already-parsed entry (`importOpenEnergyTariffsEntry`).
 It does no I/O, runs no upstream code and copies no catalogue data. Upstream's
@@ -58,7 +58,7 @@ the SDK (`packages/sdk-js/cost.mjs`, `daytype.mjs`, `index.mjs`).
 | `tariff.kind: flat`, `import.flatRate`                                                                                                                                                                         | group `energy-group` (EXCLUSIVE), element `import-flat`, `ENERGY`                                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `tariff.kind: tou`, `import.bands` + `import.schedule`                                                                                                                                                         | group `energy-group` (EXCLUSIVE), one element per band and day set                                | See [Schedule](#schedule).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `tariff.kind: daytype`, `calendars`, `interval.dayType`                                                                                                                                                        | `calendarReferences`, `conditions.calendarValue`                                                  | As `tou`, with one element per calendar value. See [Day calendars](#day-calendars).                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `tariff.kind: indexed`                                                                                                                                                                                         | —                                                                                                 | `UNSUPPORTED` `INDEXED_PRICES`. See [Indexed prices](#indexed-prices).                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `tariff.kind: indexed`, `indices`, `band.formula`                                                                                                                                                              | as `tou`, with a `priceFormula` in place of `price`; extension `indices`                          | See [Indexed prices](#indexed-prices).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `band.name`, `role`, `color`, an unused band                                                                                                                                                                   | extension `importBands`                                                                           | Verbatim band list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `calendars[].name`, `sourceUrl`, an unread calendar                                                                                                                                                            | extension `calendars`                                                                             | Verbatim calendar list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `band.seasonRates`, `tariff.seasons`                                                                                                                                                                           | `conditions.yearlyPeriods`                                                                        | One element per season and one with the default rate for the other months, as yearly periods from the first day of `from` to the last day of `to`: `SEASON_END_MONTH_INCLUDED` (assumption that sets a price, `PARTIAL`). Unknown season id: `UNKNOWN_SEASON`; seasons of one band that share a month: `OVERLAPPING_SEASONS`; both `UNSUPPORTED`. `seasons` also travel in the extension, checked against the closed v1 shape (string `id` and `name`, months `from`/`to` 0–11); otherwise `MALFORMED_FIELD` or `UNKNOWN_MEMBER`, `UNSUPPORTED`. |
@@ -99,16 +99,73 @@ A customer must meet every item of `meta.restrictions`, as every member of
 
 ### Indexed prices
 
-An `indexed` entry states each rate as `factor` times a price index plus a
-`constant`, and the index by name only. RFC §4.7.3 has such formulas, but this
-importer does not write them yet: the whole entry is `UNSUPPORTED`
-`INDEXED_PRICES`, and no price is made up. Mapping it needs:
+An `indexed` entry states a rate as `factor` times a price index plus a
+`constant`, and declares each index by id, name, unit and period. That is a
+`priceFormula` with one term (RFC §4.7.3): in both formats the factor has no unit
+and applies to the index brought to the unit of the price.
 
-- an index id that keeps apart two entries using one local id for two indexes,
-  and a source of values, which the catalogue does not hold;
-- the sign of the formula changed for `export`;
-- for the entries whose hours are a default (29 of the 86), the contract bands
-  below, which today need hours that are the same every day.
+- **The plan holds no index value, and the catalogue has none.** Without
+  observations, every hour that follows an index is a `MISSING_INDEX_VALUE` gap,
+  never zero (see [Values of an index](#values-of-an-index)).
+- **Index id.** `open-energy-tariffs/<index id>`, with the `ASSUMPTION`
+  `INDEX_ID_SCOPED`. Upstream gives one id to one index in the whole catalogue, so
+  the plans that follow the same index share its observations. The gated run checks
+  that each id has one definition. To price a plan, publish a price index snapshot
+  under that id, in the currency and unit of the index, with the price basis
+  `TAX_EXCLUDED`.
+- **Period.** `month`, `quarter`, `hour` or `quarter-hour`. It changes no formula,
+  since each observation has its own bounds; a month or a quarter is that of
+  `meta.timezone`. The last two are accepted ahead of the upstream schema
+  ([PR 173](https://github.com/botts7/open-energy-tariffs/pull/173)).
+- **Feed-in.** Both signs of the formula change, as for any export rate: receiving
+  `0.8 × index − 0.02` is paying `−0.8 × index + 0.02`.
+- **Taxes.** An index has the price basis of its plan (ETP-SEM-077), and upstream
+  applies a formula before taxes. An entry whose prices include them is
+  `UNSUPPORTED` `INDEXED_PRICES_WITH_TAXES`.
+- A band may keep a fixed `rate`, and an export side a `flatRate`. An undeclared
+  index is `UNKNOWN_INDEX`; an index in another currency `INDEX_CURRENCY_MISMATCH`;
+  a formula, an index or season rates where the kind has none `INCONSISTENT_KIND`
+  or `UNKNOWN_INDEX`. As upstream, an entry without any formula is `INCONSISTENT_KIND`
+  and a declared index that no formula follows `UNUSED_INDEX`. All are `UNSUPPORTED`, or the loss of the export side alone
+  when only that side has the fault.
+- The names, periods and addresses of the indices stay in the extension, as
+  `indices`.
+
+#### Which contracts have the prices
+
+The prices of a Flemish entry, formulas and fixed ones alike, are for the contracts
+signed in the month of `validFrom`. The entry says so in its notes only, and the
+schema has no member for it. **Such a plan is a quotation of the offer, not the
+verified price of an existing contract:** for a customer who signed earlier, a
+resolver returns the price of the offer all the same, since nothing in the plan
+tells that customer apart.
+
+- The result is `PARTIAL`, with an unmapped `PRICING_RESTRICTION`
+  (`UNSUPPORTED_FEATURE`) at `/tariff/validFrom`. Every `indexed` entry has it,
+  since none can say in a structured way whether its formulas also apply to earlier
+  contracts; an entry of another kind has it when its notes hold the sentence that
+  the Flemish importer writes.
+- OETM writes such a grid as a plan with its own `subscriptionPeriod` (RFC §4.10).
+  The importer does not fill it: the entry states no end, and none is guessed.
+- Choosing the plan by the date of the contract is [#303](https://github.com/ovarilo/open-energy-tariff-model/issues/303).
+
+#### Values of an index
+
+Two things are kept apart:
+
+- **The resolver** uses an observation exactly between the bounds it states, and
+  leaves a gap elsewhere. It does not know the period of the index: an OETM plan
+  names an index by id only, so a "monthly" value given for two months prices both.
+- **Whoever builds the snapshot** answers for the bounds. `month` and `quarter` are
+  calendar periods in `meta.timezone`, from local midnight to local midnight; `hour`
+  and `quarter-hour` start on a whole hour or quarter of an hour in UTC.
+
+`openEnergyTariffsIndexSnapshotIssues(plan, snapshot)` checks that a snapshot fits
+the index that the entry declares: its currency, unit and price basis, and one whole
+period per observation. Call it before resolving. A bound that is no instant with an
+offset is reported at its own path. A missing period is no issue, and the values are
+not checked. It reads the declaration in the extension of the plan, so
+it applies to this catalogue only: OETM gives no period to an index.
 
 ### Energy mix
 
@@ -178,8 +235,13 @@ number it receives.
   `offPeakWindows`. The default hours stay in the extension, as
   `defaultImportSchedule` or `defaultExportSchedule`, for display or as a first
   value the customer confirms. Only one `peak` and one `offpeak` band that share
-  every day can be written so; anything else is `DEFAULT_SCHEDULE_NOT_MAPPED`,
-  `UNSUPPORTED`, or the loss of the export side alone when the default is there.
+  their days in one way can be written so, since a contract has one list of
+  windows for every day. A day that one band prices whole, such as a weekend at the
+  night rate, keeps that price for every customer, under a `daysOfWeek` condition:
+  the entry does not say whether its days are a default too, so this is the
+  `ASSUMPTION` `DEFAULT_HOURS_WHOLE_DAYS`, which sets a price (`PARTIAL`). Anything
+  else is `DEFAULT_SCHEDULE_NOT_MAPPED`, `UNSUPPORTED`, or the loss of the export
+  side alone when the default is there.
 
 ### Day calendars
 
@@ -239,36 +301,37 @@ never lowers the status of an `other` entry.
 
 ## Feature compatibility
 
-| Feature                                                       | Status                                                                         | Entries at the pin |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------ |
-| Identity, name, provider, currency, zone                      | LOSSLESS                                                                       | all with a zone    |
-| Flat import rate                                              | LOSSLESS                                                                       | 8,091              |
-| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                       | 10,677             |
-| Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified)                       | 8                  |
-| `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)                             | 0                  |
-| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                              | 18,652             |
-| `validFrom`                                                   | LOSSLESS                                                                       | 18,511             |
-| Missing `validFrom` ("always")                                | LOSSLESS (no `effective.from`)                                                 | 351                |
-| Band labels, roles, colours, coverage keys, verification      | LOSSLESS (non-required extension)                                              | all                |
-| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                                                | 157                |
-| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)                                   | 0                  |
-| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                      | 16,182             |
-| Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                    | 10,206             |
-| Demand charges                                                | PARTIAL (dropped, reported)                                                    | 2,718              |
-| Seasonal rates                                                | PARTIAL (ASSUMPTION, `to` month included)                                      | 2                  |
-| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year)                              | 89                 |
-| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                                                    | 0                  |
-| Missing time zone                                             | UNSUPPORTED                                                                    | 35                 |
-| Tax basis                                                     | LOSSLESS, with ASSUMPTION when it is the caller's; `mixed` or none UNSUPPORTED | all                |
-| Mix of a plan                                                 | LOSSLESS                                                                       | 20                 |
-| Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                      | 18,336             |
-| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                 | 17                 |
-| Default hours that differ from day to day                     | UNSUPPORTED (`DEFAULT_SCHEDULE_NOT_MAPPED`)                                    | 19                 |
-| Formulas on a price index (`indexed`)                         | UNSUPPORTED (`INDEXED_PRICES`)                                                 | 86                 |
-| Restrictions on who can take the plan                         | LOSSLESS, some as text                                                         | 5                  |
-| Price scope `energy`                                          | LOSSLESS                                                                       | 130                |
-| Price scope `network`                                         | PARTIAL (`PRICE_SCOPE`, parts not named)                                       | 51                 |
-| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                    | 1,182              |
+| Feature                                                       | Status                                                                                  | Entries at the pin |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------ |
+| Identity, name, provider, currency, zone                      | LOSSLESS                                                                                | all with a zone    |
+| Flat import rate                                              | LOSSLESS                                                                                | 8,091              |
+| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                                | 10,677             |
+| Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified)                                | 8                  |
+| `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)                                      | 0                  |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                                       | 18,652             |
+| `validFrom`                                                   | LOSSLESS                                                                                | 18,511             |
+| Missing `validFrom` ("always")                                | LOSSLESS (no `effective.from`)                                                          | 351                |
+| Band labels, roles, colours, coverage keys, verification      | LOSSLESS (non-required extension)                                                       | all                |
+| Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                                                         | 157                |
+| Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)                                            | 0                  |
+| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                               | 16,182             |
+| Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                             | 10,206             |
+| Demand charges                                                | PARTIAL (dropped, reported)                                                             | 2,718              |
+| Seasonal rates                                                | PARTIAL (ASSUMPTION, `to` month included)                                               | 2                  |
+| One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year)                                       | 89                 |
+| Consumption tiers (reserved v1.1)                             | UNSUPPORTED                                                                             | 0                  |
+| Missing time zone                                             | UNSUPPORTED                                                                             | 35                 |
+| Tax basis                                                     | LOSSLESS, with ASSUMPTION when it is the caller's; `mixed` or none UNSUPPORTED          | all                |
+| Mix of a plan                                                 | LOSSLESS                                                                                | 20                 |
+| Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                               | 18,336             |
+| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                          | 17                 |
+| Default hours with days that one band prices whole            | PARTIAL (ASSUMPTION `DEFAULT_HOURS_WHOLE_DAYS`)                                         | 48                 |
+| Formulas on a price index (`indexed`)                         | PARTIAL: formulas exact (ASSUMPTION `INDEX_ID_SCOPED`), no values, contracts not stated | 86                 |
+| Prices of the contracts signed in one month                   | PARTIAL (`PRICING_RESTRICTION`)                                                         | 130                |
+| Restrictions on who can take the plan                         | LOSSLESS, some as text                                                                  | 5                  |
+| Price scope `energy`                                          | LOSSLESS                                                                                | 130                |
+| Price scope `network`                                         | PARTIAL (`PRICE_SCOPE`, parts not named)                                                | 51                 |
+| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                             | 1,182              |
 
 The status column describes each feature on its own. A tax basis that comes from
 the caller, like every caller-stated context, never lowers a status on its own
@@ -281,8 +344,8 @@ schema- and semantically valid and that every refusal is a documented one, and
 prints the status and finding counts of the run.
 Each entry is imported with the record of its provider.
 At the pin it asserts the measured counts: 18,862 entries, 6,534 `LOSSLESS`,
-12,188 `PARTIAL` and 140 `UNSUPPORTED`: 86 `INDEXED_PRICES`, 35
-`TIME_ZONE_NOT_STATED` and 19 `DEFAULT_SCHEDULE_NOT_MAPPED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+12,293 `PARTIAL` and 35 `UNSUPPORTED`, all `TIME_ZONE_NOT_STATED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+`DEFAULT_SCHEDULE_NOT_MAPPED`,
 `CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
 the 1e±30 range.
 
@@ -324,5 +387,6 @@ have some at the pin. They are reported, not carried (GAP-010).
   without `scheduleIsDefault` (GAP-012), kVA only in names (GAP-013), Taipower entries whose summer hours
   differ only in their notes. The one exception is a season
   token in `meta.id` (GAP-016), the only trace of a one-season entry.
-- Dynamic tariffs are not stored upstream. Tempo colours are not either: resolving
-  a Tempo plan needs calendar observations.
+- Index values and Tempo colours are not stored upstream: resolving an indexed or a
+  Tempo plan needs observations. No provider of this repository publishes the
+  indices of the catalogue.

@@ -26,7 +26,6 @@ const DOCUMENTED_REFUSALS = new Set([
   'TIME_ZONE_NOT_STATED',
   'TIME_ZONE_UNKNOWN',
   'CONSUMPTION_TIERS',
-  'INDEXED_PRICES',
   'DEFAULT_SCHEDULE_NOT_MAPPED',
 ]);
 
@@ -86,6 +85,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     const refusals: Record<string, number> = {};
     const lint: Record<string, number> = {};
     const mixes = { plan: 0, provider: 0 };
+    const indices = new Map<string, string>();
     for (const file of files) {
       const entry: unknown = JSON.parse(readFileSync(file, 'utf8'));
       const result = importOpenEnergyTariffsEntry(entry, {
@@ -110,6 +110,16 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       schemaValid('tariff-plan', result.data);
       expect(validatePivotSemantics({ plan: result.data, report }, consumer), file).toEqual([]);
       if (result.data.energyMixes !== undefined) mixes.plan += 1;
+      const { tariff, meta } = entry as {
+        tariff: { indices?: { id: string }[] };
+        meta: { timezone?: string };
+      };
+      // One id is one index in the whole catalogue, which the ids of the plans rely on.
+      for (const index of tariff.indices ?? []) {
+        const definition = JSON.stringify([index, meta.timezone]);
+        expect(indices.get(index.id) ?? definition, file).toBe(definition);
+        indices.set(index.id, definition);
+      }
       if (result.data.provider?.energyMixes !== undefined) mixes.provider += 1;
       for (const code of new Set(lintTariffPlan(result.data).map((f) => f.code))) {
         lint[code] = (lint[code] ?? 0) + 1;
@@ -120,8 +130,8 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
       entries: 18_862,
-      statuses: { LOSSLESS: 6_534, PARTIAL: 12_188, UNSUPPORTED: 140 },
-      refusals: { TIME_ZONE_NOT_STATED: 35, INDEXED_PRICES: 86, DEFAULT_SCHEDULE_NOT_MAPPED: 19 },
+      statuses: { LOSSLESS: 6_534, PARTIAL: 12_293, UNSUPPORTED: 35 },
+      refusals: { TIME_ZONE_NOT_STATED: 35 },
       // Plans per linter rule (docs/lint.md).
       lint: {},
       // Plans that carry their own mix, or that of their supplier.
