@@ -6,7 +6,7 @@
     "evidence": "annex B1 of CRE proposal 2026-147 (sha256 32b2ed68…): yearly surcharges for grid injection and for a meter that does not communicate, and a separate schedule for collective self-consumption; no column in the CSV files",
     "minimalExample": "any row of option-base.synthetic.csv (synthetic)",
     "expectedSemantics": "The amounts of the files are complete only for a customer whom none of these rules concerns.",
-    "currentOetm": "The plan requires COMMUNICATING_METER and excludes GRID_INJECTION. Collective self-consumption has no criterion type, so it is an OTHER criterion, which a program cannot decide. CUSTOMER_RULES_FROM_FORMAT is reported. applicability holds for the whole plan, so it also leaves these customers out of the versions older than the surcharges.",
+    "currentOetm": "The plan requires COMMUNICATING_METER and excludes GRID_INJECTION. Collective self-consumption has no criterion type, so it is an OTHER criterion, which a program cannot decide. CUSTOMERS_NARROWED_BY_IMPORTER is reported and the import is PARTIAL. applicability holds for the whole plan, so it also leaves these customers out of the versions older than the surcharges.",
     "proposedSpecChange": "A criterion type for collective self-consumption (#138, #257).",
     "impact": "A program cannot fully decide who may hold the plan. No price is wrong.",
     "severity": "major"
@@ -18,7 +18,7 @@
     "evidence": "DATE_DEBUT and DATE_FIN are dates; no document of the CRE or EDF that was read gives an hour (docs/research/french-tariff-data.md, Price changes)",
     "minimalExample": "DATE_FIN 31/07/2026, then DATE_DEBUT 01/08/2026 (synthetic fixture)",
     "expectedSemantics": "The price changes at some instant of the first day, or of the Tempo day that starts on it.",
-    "currentOetm": "The dates are kept, which means 00:00 in Paris (§8.1). TIME_ZONE_FROM_FORMAT says that this is an assumption.",
+    "currentOetm": "The dates are kept, which means 00:00 in Paris (§8.1). PRICE_CHANGE_ASSUMED_AT_MIDNIGHT says that this is an assumption, and the import is PARTIAL.",
     "proposedSpecChange": null,
     "impact": "None for Base beyond the hours of the change day. It matters most for Tempo between 00:00 and 06:00.",
     "severity": "minor"

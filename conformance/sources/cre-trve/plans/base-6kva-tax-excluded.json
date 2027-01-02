@@ -170,7 +170,9 @@
     "licence": "CRE legal notice: reproduction of unaltered documents, with their source, date and a link",
     "attribution": "Commission de régulation de l’énergie (CRE), Historique des tarifs réglementés de vente d’électricité pour les consommateurs résidentiels, https://www.cre.fr/documents/open-data/historique-des-tarifs-reglementes-de-vente-delectricite-pour-les-consommateurs-residentiels.html",
     "notes": [
-      "Reference prices published by the French energy regulator, not the prices that a supplier states or bills."
+      "Reference prices published by the French energy regulator, not the prices that a supplier states or bills.",
+      "Read from a file whose text has the revision sha256:16886b885e93b67288fa68a222d4bd6b12cffb7063e7d82e3c03b79e30c7b5d2.",
+      "The importer chose two things that the file does not state: a price starts at 00:00 on its first day, and the customers with a surcharge known in 2026 are left out of every version."
     ]
   }
 }

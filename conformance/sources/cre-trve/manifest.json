@@ -40,8 +40,17 @@
         }
       },
       "expect": {
-        "status": "LOSSLESS",
+        "status": "PARTIAL",
         "findings": [
+          {
+            "code": "PRICE_CHANGE_ASSUMED_AT_MIDNIGHT",
+            "category": "ASSUMPTION",
+            "path": "/0/DATE_DEBUT"
+          },
+          {
+            "code": "CUSTOMERS_NARROWED_BY_IMPORTER",
+            "category": "ASSUMPTION"
+          },
           {
             "code": "TIME_ZONE_FROM_FORMAT",
             "category": "ASSUMPTION",
@@ -56,10 +65,6 @@
             "code": "PRICE_SCOPE_FROM_FORMAT",
             "category": "ASSUMPTION",
             "path": "/0/PART_VARIABLE_HT"
-          },
-          {
-            "code": "CUSTOMER_RULES_FROM_FORMAT",
-            "category": "ASSUMPTION"
           },
           {
             "code": "ADAPTED_REUSE_NOT_ESTABLISHED",
@@ -86,8 +91,17 @@
         }
       },
       "expect": {
-        "status": "LOSSLESS",
+        "status": "PARTIAL",
         "findings": [
+          {
+            "code": "PRICE_CHANGE_ASSUMED_AT_MIDNIGHT",
+            "category": "ASSUMPTION",
+            "path": "/0/DATE_DEBUT"
+          },
+          {
+            "code": "CUSTOMERS_NARROWED_BY_IMPORTER",
+            "category": "ASSUMPTION"
+          },
           {
             "code": "TIME_ZONE_FROM_FORMAT",
             "category": "ASSUMPTION",
@@ -102,10 +116,6 @@
             "code": "PRICE_SCOPE_FROM_FORMAT",
             "category": "ASSUMPTION",
             "path": "/0/PART_VARIABLE_TTC"
-          },
-          {
-            "code": "CUSTOMER_RULES_FROM_FORMAT",
-            "category": "ASSUMPTION"
           },
           {
             "code": "ADAPTED_REUSE_NOT_ESTABLISHED",
@@ -140,6 +150,15 @@
             "path": "/5/PART_VARIABLE_HT"
           },
           {
+            "code": "PRICE_CHANGE_ASSUMED_AT_MIDNIGHT",
+            "category": "ASSUMPTION",
+            "path": "/4/DATE_DEBUT"
+          },
+          {
+            "code": "CUSTOMERS_NARROWED_BY_IMPORTER",
+            "category": "ASSUMPTION"
+          },
+          {
             "code": "TIME_ZONE_FROM_FORMAT",
             "category": "ASSUMPTION",
             "path": "/4/DATE_DEBUT"
@@ -153,10 +172,6 @@
             "code": "PRICE_SCOPE_FROM_FORMAT",
             "category": "ASSUMPTION",
             "path": "/4/PART_VARIABLE_HT"
-          },
-          {
-            "code": "CUSTOMER_RULES_FROM_FORMAT",
-            "category": "ASSUMPTION"
           },
           {
             "code": "ADAPTED_REUSE_NOT_ESTABLISHED",

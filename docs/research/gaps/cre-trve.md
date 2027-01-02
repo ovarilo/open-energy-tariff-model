@@ -18,7 +18,7 @@ are not part of it.
 
 The amounts of the files are complete only for a customer whom none of these rules concerns.
 
-Today: The plan requires COMMUNICATING_METER and excludes GRID_INJECTION. Collective self-consumption has no criterion type, so it is an OTHER criterion, which a program cannot decide. CUSTOMER_RULES_FROM_FORMAT is reported. applicability holds for the whole plan, so it also leaves these customers out of the versions older than the surcharges.
+Today: The plan requires COMMUNICATING_METER and excludes GRID_INJECTION. Collective self-consumption has no criterion type, so it is an OTHER criterion, which a program cannot decide. CUSTOMERS_NARROWED_BY_IMPORTER is reported and the import is PARTIAL. applicability holds for the whole plan, so it also leaves these customers out of the versions older than the surcharges.
 
 Impact: A program cannot fully decide who may hold the plan. No price is wrong.
 
@@ -28,7 +28,7 @@ Proposal: A criterion type for collective self-consumption (#138, #257).
 
 The price changes at some instant of the first day, or of the Tempo day that starts on it.
 
-Today: The dates are kept, which means 00:00 in Paris (§8.1). TIME_ZONE_FROM_FORMAT says that this is an assumption.
+Today: The dates are kept, which means 00:00 in Paris (§8.1). PRICE_CHANGE_ASSUMED_AT_MIDNIGHT says that this is an assumption, and the import is PARTIAL.
 
 Impact: None for Base beyond the hours of the change day. It matters most for Tempo between 00:00 and 06:00.
 

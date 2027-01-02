@@ -4,6 +4,7 @@
 //
 // The files are never vendored, and every expected price is read from them at
 // run time. cre-source.test.ts checks their sha256.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
@@ -24,14 +25,21 @@ const point = (cell: string | undefined) => (cell ? cell.replace(',', '.') : nul
 
 describe.skipIf(!dataDir)('CRE tables through the CRE importer', () => {
   const importAt = (selection: CreTrveSelection, bytes: Buffer) => {
-    const result = importCreTrveTariff(bytes.toString('utf8'), selection);
+    const csv = bytes.toString('utf8');
+    const result = importCreTrveTariff(csv, selection);
     const plan = schemaValid('tariff-plan', result.data);
     const report = schemaValid(
       'conversion-report',
-      toConversionReport(result, creTrveReportSource(selection)),
+      toConversionReport(result, creTrveReportSource(csv, selection)),
     );
     expect(validatePivotSemantics({ plan, report }, consumer)).toEqual([]);
-    return { plan, status: report.status };
+    // The revision is the sha256 of the downloaded file.
+    expect(report.source.revision).toBe(
+      `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+    );
+    expect(report.status).toBe('PARTIAL');
+    const unknown = result.classifiedWarnings!.filter(({ code }) => code === 'PRICE_NOT_STATED');
+    return { plan, unknown };
   };
 
   test.each(
@@ -44,8 +52,8 @@ describe.skipIf(!dataDir)('CRE tables through the CRE importer', () => {
     ),
   )('Base, $subscribedPowerKva kVA, $priceBasis', (selection) => {
     const bytes = readFileSync(join(dataDir!, CRE_FILES.base));
-    const { plan, status } = importAt(selection, bytes);
-    expect(status).toBe('LOSSLESS');
+    const { plan, unknown } = importAt(selection, bytes);
+    expect(unknown).toEqual([]);
     const rows = parseCreCsv(bytes).filter(
       (row) => row['P_SOUSCRITE'] === selection.subscribedPowerKva,
     );

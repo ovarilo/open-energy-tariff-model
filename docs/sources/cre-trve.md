@@ -25,7 +25,7 @@ test the model on a primary source. No row of the files is in this repository.
   - `option`: `BASE`;
   - `subscribedPowerKva`: as in the file, for example `"6"`;
   - `priceBasis`: `TAX_EXCLUDED` or `TAX_INCLUDED`. There is no default.
-- `creTrveReportSource(selection)`: the `source` of `toConversionReport`.
+- `creTrveReportSource(csv, selection)`: the `source` of `toConversionReport`, with the revision of the text.
 
 `csv` is the text of the file. The path of a finding is `/<row>/<column>`, the rows counted from 0
 after the header. Nothing is downloaded, and the clock is not read: prices that start in the future are
@@ -33,24 +33,56 @@ versions like the others.
 
 ## Mapping
 
-| CRE                                       | OETM 0.1                                                                                 | Finding                                          |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| the file, `P_SOUSCRITE`, the chosen basis | `id`, `name`, `parameters.subscribedPowerKva`                                            |                                                  |
-| `DATE_DEBUT`                              | `effective.from`                                                                         |                                                  |
-| `DATE_FIN`, the last day of the price     | `effective.to`, the day after; absent when empty                                         |                                                  |
-| `PART_FIXE_HT` or `_TTC`                  | `SUBSCRIPTION`, period `YEAR`: never divided by 12. Proration unset                      |                                                  |
-| `PART_VARIABLE_HT` or `_TTC`              | one `ENERGY` element, per kWh                                                            |                                                  |
-| `_HT`, `_TTC` in the column names         | `priceBasis`                                                                             |                                                  |
-| what the regulated schedules include      | `priceScope`: supply, transmission, distribution and metering; `LEVIES` with `_TTC` only | `PRICE_SCOPE_FROM_FORMAT` (assumption)           |
-| euros, in the notice of the files         | `EUR`                                                                                    | `CURRENCY_FROM_FORMAT` (assumption)              |
-| mainland France, in the notice            | `Europe/Paris`; a date means 00:00                                                       | `TIME_ZONE_FROM_FORMAT` (assumption)             |
-| homes on the Enedis network, in the page  | `applicability.customerTypes` and `areas`                                                |                                                  |
-| surcharges that the files leave out       | `applicability.requires` and `excludes`, see below                                       | `CUSTOMER_RULES_FROM_FORMAT` (assumption)        |
-| an empty price                            | `null`, never zero                                                                       | `PRICE_NOT_STATED` (loss): the plan is `PARTIAL` |
+| CRE                                       | OETM 0.1                                                                                 | Finding                                                      |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| the file, `P_SOUSCRITE`, the chosen basis | `id`, `name`, `parameters.subscribedPowerKva`                                            |                                                              |
+| `DATE_DEBUT`                              | `effective.from`                                                                         |                                                              |
+| `DATE_FIN`, the last day of the price     | `effective.to`, the day after; absent when empty                                         |                                                              |
+| `PART_FIXE_HT` or `_TTC`                  | `SUBSCRIPTION`, period `YEAR`: never divided by 12. Proration unset                      |                                                              |
+| `PART_VARIABLE_HT` or `_TTC`              | one `ENERGY` element, per kWh                                                            |                                                              |
+| `_HT`, `_TTC` in the column names         | `priceBasis`                                                                             |                                                              |
+| what the regulated schedules include      | `priceScope`: supply, transmission, distribution and metering; `LEVIES` with `_TTC` only | `PRICE_SCOPE_FROM_FORMAT` (assumption)                       |
+| euros, in the notice of the files         | `EUR`                                                                                    | `CURRENCY_FROM_FORMAT` (assumption)                          |
+| mainland France, in the notice            | `Europe/Paris`                                                                           | `TIME_ZONE_FROM_FORMAT` (assumption)                         |
+| no hour for a price change                | 00:00 on the first day                                                                   | `PRICE_CHANGE_ASSUMED_AT_MIDNIGHT` (assumption on the price) |
+| homes on the Enedis network, in the page  | `applicability.customerTypes` and `areas`                                                |                                                              |
+| surcharges that the files leave out       | `applicability.requires` and `excludes`, chosen by the importer, see below               | `CUSTOMERS_NARROWED_BY_IMPORTER` (assumption on the price)   |
+| an empty price                            | `null`, never zero                                                                       | `PRICE_NOT_STATED` (loss)                                    |
 
 A price keeps the digits of the file, with a decimal point instead of a comma: `0,1940` gives
 `0.1940`. Other plans hold the amounts on the other basis and at the other powers. The file has no publication
 date, and none is inferred.
+
+### Status, and accepting the convention
+
+An import is never `LOSSLESS`. Two assumptions decide which price applies to whom, so the result is
+`PARTIAL` (RFC §12.3) even when every cell is filled: the hour of a price change, and the customers left
+out. The time zone, the currency and the price scope come from the notice of the files and the official
+schedules; they do not lower the status.
+
+A consumer that calculates a cost can accept this reference convention, as its own decision:
+
+1. read the findings of the import, in `classifiedWarnings` or in the conversion report;
+2. refuse the plan if one of them marks a loss, such as `PRICE_NOT_STATED`, unless the period has no gap;
+3. accept the two codes by name, `PRICE_CHANGE_ASSUMED_AT_MIDNIGHT` and `CUSTOMERS_NARROWED_BY_IMPORTER`, after
+   checking that the customer is not one of those left out, and refuse an assumption on the price that it
+   does not know;
+4. keep the accepted codes with the result. A cost far from a price change does not depend on the first one.
+
+### Which file was read
+
+The CRE replaces its files under the same address, and the ids of the plan and of its versions do not
+depend on the prices. So:
+
+- `source.revision` of the conversion report is `sha256:` and the SHA-256 of the text given to the importer, in
+  UTF-8, and `source.sourceId` holds the selection. Together they are the receipt of the import;
+- the notes of the plan hold the same revision, for a reader who has only the plan;
+- the content hashes of the plan and of its versions ([RFC §10.1](../../spec/open-energy-tariff-model-0.1.md#101-content-identity))
+  identify the prices. A corrected price at the same date gives another hash under the same version id.
+
+The three files are ASCII, so this revision is the SHA-256 of the file. Keep a byte order mark, if one
+appears, for the two to stay equal. Keep the file too: the revision proves which one was read, and does not
+give it back.
 
 ### Rows
 
@@ -63,8 +95,10 @@ importer never keeps the last one. A price without an end, followed by a later o
 [Annex B1 of CRE proposal 2026-147](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf)
 has rules that the files leave out. The plan is narrowed to the customers whom its prices fit: it
 requires a communicating meter, and excludes grid injection and collective self-consumption, the
-latter as text since OETM has no criterion for it (#138). This narrowing holds for every version, so
-it is stricter than needed for the years before the surcharges existed.
+latter as text since OETM has no criterion for it (#138). The source does
+not state this narrowing: the importer chooses it, from rules published in 2026, and it holds for every
+version, so it is stricter than needed for the years before the surcharges existed. The notes of the plan
+say so.
 
 Two rules are only stated here, because they change no price of the plan:
 
@@ -103,5 +137,5 @@ of the page, which the file does not hold.
 
 `bun run test:cre-source` reads downloaded copies
 ([how to run it](../../fixtures/README.md#cre-regulated-tariff-history-bun-run-testcre-source)). On the
-pinned file, read on 2027-01-02, the five powers on both bases import as valid `LOSSLESS` plans of 23
-versions without a hole, and every row resolves on its first day to the digits of the file.
+pinned file, read on 2027-01-02, the five powers on both bases import as valid plans of 23 versions without
+a hole or an unknown price, and every row resolves on its first day to the digits of the file.

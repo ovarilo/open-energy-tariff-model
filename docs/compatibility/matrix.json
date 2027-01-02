@@ -206,7 +206,7 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -1825,7 +1825,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -1904,7 +1904,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -2151,7 +2151,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded",
             "conversion/base-tax-included"
@@ -2556,7 +2556,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -3352,7 +3352,7 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -3428,7 +3428,7 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -4170,7 +4170,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -4644,7 +4644,7 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded",
             "conversion/base-tax-included"
@@ -5700,7 +5700,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -5782,7 +5782,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -5865,7 +5865,7 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -6218,7 +6218,7 @@
           ]
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]
@@ -6701,7 +6701,7 @@
           "evidence": []
         },
         "importer/cre-trve": {
-          "status": "SUPPORTED",
+          "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
             "conversion/base-tax-excluded"
           ]

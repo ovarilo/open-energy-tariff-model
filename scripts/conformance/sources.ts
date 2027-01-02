@@ -189,11 +189,12 @@ const boncourant: Converter = (_document, options, source) => {
 const creTrve: Converter = (_document, options, source) => {
   const { retrievedAt, uri, ...selection } = options as unknown as CreTrveSelection &
     CreTrveImportOptions;
-  const result = importCreTrveTariff(new TextDecoder().decode(source), selection, {
+  const csv = new TextDecoder().decode(source);
+  const result = importCreTrveTariff(csv, selection, {
     ...(retrievedAt === undefined ? {} : { retrievedAt }),
     ...(uri === undefined ? {} : { uri }),
   });
-  const { status, findings } = toConversionReport(result, creTrveReportSource(selection));
+  const { status, findings } = toConversionReport(result, creTrveReportSource(csv, selection));
   return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
 };
 

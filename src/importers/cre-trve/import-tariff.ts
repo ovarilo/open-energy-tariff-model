@@ -1,11 +1,11 @@
 import type { ConversionFinding, ConversionReportSource } from '../../domain/conversion-report.ts';
 import {
-  lossless,
   partial,
   refused,
   withClassifiedWarnings,
   type ConversionResult,
 } from '../../domain/conversion.ts';
+import { sha256Hex } from '../../domain/identity.ts';
 import {
   PRICE_BASES,
   SPEC_VERSION,
@@ -90,6 +90,8 @@ const SCOPE_WITHOUT_LEVIES: readonly PriceScopePart[] = [
 /**
  * The customers who pay the amounts of the files and nothing more. The others
  * have a surcharge or a price version that the files do not hold (annex B1).
+ * The files do not say so: this importer narrows the plan from rules of 2026,
+ * and a plan has one applicability, so the older versions are narrowed too.
  */
 const APPLICABILITY: Applicability = {
   areas: [{ country: 'FR', networkOperators: [{ name: 'Enedis' }] }],
@@ -134,14 +136,24 @@ export function importCreTrveTariff(
   }
 }
 
-/** The `source` of the conversion report of an import of `selection`. */
-export function creTrveReportSource(selection: CreTrveSelection): ConversionReportSource {
+/**
+ * The `source` of the conversion report of the import of `selection` from `csv`.
+ * Its `revision` identifies the text that was read: the CRE replaces its files
+ * under the same address.
+ */
+export function creTrveReportSource(
+  csv: string,
+  selection: CreTrveSelection,
+): ConversionReportSource {
   return {
     format: CRE_TRVE_FORMAT,
     sourceId: sourceIdOf(selection),
+    ...(typeof csv === 'string' ? { revision: revisionOf(csv) } : {}),
     licence: CRE_TRVE_LICENCE,
   };
 }
+
+const revisionOf = (csv: string): string => `sha256:${sha256Hex(csv)}`;
 
 function importOption(
   csv: string,
@@ -193,12 +205,16 @@ function importOption(
     calendarReferences: [],
     applicability: APPLICABILITY,
     versions: periods.map((period) => versionOf(period, id, subscribedPowerKva, table)),
-    provenance: provenanceOf(selection, options),
+    provenance: provenanceOf(csv, selection, options),
   };
-  const unknown = unknownPriceFindings(periods, [...columns.energy, columns.subscription]);
+  // Never LOSSLESS: when a price starts and who pays it are assumptions that decide which
+  // price applies (§12.3).
   return withClassifiedWarnings(
-    (details) => (unknown.length === 0 ? lossless(plan, details) : partial(plan, [], details)),
-    [...unknown, ...assumptionsOf(rows[0]!, columns)],
+    (details) => partial(plan, [], details),
+    [
+      ...unknownPriceFindings(periods, [...columns.energy, columns.subscription]),
+      ...assumptionsOf(rows[0]!, columns),
+    ],
   );
 }
 
@@ -340,10 +356,28 @@ function assumptionsOf(
   columns: { readonly subscription: string; readonly energy: readonly string[] },
 ): readonly ConversionFinding[] {
   return [
+    {
+      code: 'PRICE_CHANGE_ASSUMED_AT_MIDNIGHT',
+      category: 'ASSUMPTION',
+      path: cellPath(first, 'DATE_DEBUT'),
+      detail:
+        'The file gives dates, and no document of the CRE or EDF that was read states the hour of ' +
+        'a price change. Each price is applied from 00:00 in Paris on its first day, so a ' +
+        'consumption near a change may have been billed at the other price.',
+    },
+    {
+      code: 'CUSTOMERS_NARROWED_BY_IMPORTER',
+      category: 'ASSUMPTION',
+      detail:
+        'The file does not say who pays its amounts. It leaves out the surcharges for grid ' +
+        'injection and for a meter that does not communicate, and the prices for collective ' +
+        'self-consumption. The importer excludes these customers, from rules published in 2026, in ' +
+        'every version: the source does not state that they were excluded before. It does not say ' +
+        'which powers are closed to new customers either.',
+    },
     contextFromFormat(
       'timeZone',
-      'The file states no time zone. Its notice covers mainland France; a date is read as 00:00 ' +
-        'in Paris, which no document of the CRE or EDF states for a price change.',
+      'The file states no time zone. Its notice covers mainland France.',
       cellPath(first, 'DATE_DEBUT'),
     ),
     contextFromFormat(
@@ -359,15 +393,6 @@ function assumptionsOf(
         'The file does not say which parts of the bill it covers. The schedules that the CRE ' +
         'proposes include the network and metering charges; the notice lists the levies that ' +
         'only the TTC columns hold.',
-    },
-    {
-      code: 'CUSTOMER_RULES_FROM_FORMAT',
-      category: 'ASSUMPTION',
-      detail:
-        'The file leaves out the surcharges for grid injection and for a meter that does not ' +
-        'communicate, and the prices for collective self-consumption: the applicability of the ' +
-        'plan excludes these customers, in every version. It does not say which powers are ' +
-        'closed to new customers either.',
     },
     {
       code: 'ADAPTED_REUSE_NOT_ESTABLISHED',
@@ -387,6 +412,7 @@ function sourceIdOf({ option, subscribedPowerKva, priceBasis }: CreTrveSelection
 }
 
 function provenanceOf(
+  csv: string,
   selection: CreTrveSelection,
   { retrievedAt, uri }: CreTrveImportOptions,
 ): TariffPlanProvenance {
@@ -402,6 +428,9 @@ function provenanceOf(
     notes: [
       'Reference prices published by the French energy regulator, not the prices that a supplier ' +
         'states or bills.',
+      `Read from a file whose text has the revision ${revisionOf(csv)}.`,
+      'The importer chose two things that the file does not state: a price starts at 00:00 on its ' +
+        'first day, and the customers with a surcharge known in 2026 are left out of every version.',
       ...(selection.priceBasis === 'TAX_INCLUDED'
         ? [
             'The yearly amounts including tax differ slightly from those of EDF, probably because ' +

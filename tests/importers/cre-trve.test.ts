@@ -1,6 +1,7 @@
 // Importer of the CRE tables of the regulated tariffs. Every row here is
 // synthetic; the real files are only read by the gated
 // tests/integration/cre-trve-source.test.ts.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vite-plus/test';
 import {
@@ -13,6 +14,7 @@ import {
   resolvePlan,
   toConversionReport,
   validatePivotSemantics,
+  versionContentHash,
   type ConversionResult,
   type TariffPlan,
 } from '../../src/index.ts';
@@ -30,12 +32,12 @@ const base: CreTrveSelection = {
 const file = (...rows: readonly string[]) => [header, ...rows, ''].join('\r\n');
 
 /** The plan of a result, after checking that it and its report are valid. */
-function planOf(result: ConversionResult<TariffPlan>, selection = base): TariffPlan {
+function planOf(result: ConversionResult<TariffPlan>, selection = base, source = csv): TariffPlan {
   if (result.data === undefined) throw new Error(`no plan: ${result.warnings.join('; ')}`);
   const plan = schemaValid('tariff-plan', result.data);
   const report = schemaValid(
     'conversion-report',
-    toConversionReport(result, creTrveReportSource(selection)),
+    toConversionReport(result, creTrveReportSource(source, selection)),
   );
   expect(validatePivotSemantics({ plan, report }, consumer)).toEqual([]);
   return plan;
@@ -83,8 +85,8 @@ describe('Base option', () => {
     const reversed = [head!, ...rows.toReversed()]
       .map((line) => line.split(';').toReversed().join(';'))
       .join('\r\n');
-    expect(planOf(importCreTrveTariff(`\uFEFF${reversed}`, base))).toEqual(
-      planOf(importCreTrveTariff(csv, base)),
+    expect(planOf(importCreTrveTariff(`\uFEFF${reversed}`, base)).versions).toEqual(
+      planOf(importCreTrveTariff(csv, base)).versions,
     );
   });
 
@@ -104,6 +106,41 @@ describe('Base option', () => {
     const [energy, subscription] = plan.versions[0]!.componentGroups;
     expect(energy!.elements[0]!.priceComponents[0]!.price).toBe('0.0000');
     expect(subscription!.elements[0]!.priceComponents[0]!.price).toBe('0');
+  });
+
+  test('is never lossless: two assumptions decide which price applies, whatever the cells', () => {
+    const result = importCreTrveTariff(file('01/02/2026;;6;1;1;0,1;0,1'), base);
+    expect(result.status).toBe('PARTIAL');
+    expect(result.classifiedWarnings!.map(({ code, category }) => [code, category])).toEqual([
+      ['PRICE_CHANGE_ASSUMED_AT_MIDNIGHT', 'ASSUMPTION'],
+      ['CUSTOMERS_NARROWED_BY_IMPORTER', 'ASSUMPTION'],
+      ['TIME_ZONE_FROM_FORMAT', 'ASSUMPTION'],
+      ['CURRENCY_FROM_FORMAT', 'ASSUMPTION'],
+      ['PRICE_SCOPE_FROM_FORMAT', 'ASSUMPTION'],
+      ['ADAPTED_REUSE_NOT_ESTABLISHED', 'LICENSING'],
+    ]);
+  });
+
+  test('tells apart two files that give different prices from the same date', () => {
+    const corrected = csv.replace('0,1215', '0,1216');
+    expect(corrected).not.toBe(csv);
+    const [before, after] = [csv, corrected].map((text) => {
+      const plan = planOf(importCreTrveTariff(text, base), base, text);
+      const { revision } = creTrveReportSource(text, base);
+      expect(revision).toBe(`sha256:${createHash('sha256').update(text).digest('hex')}`);
+      expect(plan.provenance!.notes!.some((note) => note.includes(revision!))).toBe(true);
+      return { plan, revision };
+    });
+    expect(after!.revision).not.toBe(before!.revision);
+    // The ids are stable, so they do not identify the prices; the content hashes do (§10.1).
+    const ids = ({ versions }: TariffPlan) => versions.map(({ id }) => id);
+    expect(ids(after!.plan)).toEqual(ids(before!.plan));
+    const hashes = ({ versions }: TariffPlan) => versions.map(versionContentHash);
+    expect(hashes(after!.plan).map((hash, i) => hash === hashes(before!.plan)[i])).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 
   test('carries the provenance that the caller gives, and no publication date', () => {
