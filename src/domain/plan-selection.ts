@@ -1,10 +1,11 @@
+import { isEmpty, overlap, versionRanges } from './effective-range.ts';
 import { jsonPointer } from './json-pointer.ts';
 import type { SemanticRuleCode } from './semantic-rules.ts';
-import type { TariffPlan, TariffPlanVersion } from './tariff-plan.ts';
+import type { TariffPlan } from './tariff-plan.ts';
 
 /**
  * The rules (§13) without which a resolver would choose by itself: which of
- * two versions prices a date, which calendar a condition reads, which of two
+ * two versions prices an instant, which calendar a condition reads, which of two
  * prices an element gives. Shared by the resolver and the validator.
  */
 export const SELECTION_RULES = {
@@ -23,17 +24,6 @@ export interface SelectionViolation {
   readonly detail: string;
 }
 
-const isEmptyRange = ({ effective: { from, to } }: TariffPlanVersion) =>
-  to !== undefined && Temporal.PlainDate.compare(from, to) >= 0;
-
-/** Whether the half-open date ranges of two versions share a date (§8.1). */
-const shareADate = (a: TariffPlanVersion, b: TariffPlanVersion) => {
-  if (isEmptyRange(a) || isEmptyRange(b)) return false;
-  const startsBefore = (version: TariffPlanVersion, end: string | undefined) =>
-    end === undefined || Temporal.PlainDate.compare(version.effective.from, end) < 0;
-  return startsBefore(a, b.effective.to) && startsBefore(b, a.effective.to);
-};
-
 /** ETP-SEM-004: version ids are unique within the plan. */
 export const duplicateVersionIds = ({ versions }: TariffPlan): SelectionViolation[] =>
   versions.flatMap(({ id }, i) =>
@@ -48,38 +38,40 @@ export const duplicateVersionIds = ({ versions }: TariffPlan): SelectionViolatio
       : [],
   );
 
-/** ETP-SEM-005: `effective.to`, when present, is a later date than `effective.from`. */
-export const emptyEffectiveRanges = ({ versions }: TariffPlan): SelectionViolation[] =>
-  versions.flatMap((version, i) =>
-    isEmptyRange(version)
-      ? [
-          {
-            code: 'ETP-SEM-005',
-            path: jsonPointer('versions', i, 'effective'),
-            detail: `effective range [${version.effective.from}, ${version.effective.to}) holds no date`,
-          },
-        ]
-      : [],
-  );
+/** ETP-SEM-005: an effective range holds some instant (§8.1). */
+export const emptyEffectiveRanges = (plan: TariffPlan): SelectionViolation[] =>
+  versionRanges(plan).flatMap((range, i) => {
+    if (!isEmpty(range)) return [];
+    const { from, to } = plan.versions[i]!.effective;
+    return [
+      {
+        code: 'ETP-SEM-005',
+        path: jsonPointer('versions', i, 'effective'),
+        detail: `effective range [${from}, ${to}) holds no instant`,
+      },
+    ];
+  });
 
 /**
- * ETP-SEM-006: no two versions share a date. Reported once per overlapping
+ * ETP-SEM-006: no two versions share an instant. Reported once per overlapping
  * pair, at the later of the two in document order.
  */
-export const overlappingVersions = ({ versions }: TariffPlan): SelectionViolation[] =>
-  versions.flatMap((later, j) =>
-    versions.slice(0, j).flatMap((earlier, i): SelectionViolation[] =>
-      shareADate(earlier, later)
+export const overlappingVersions = (plan: TariffPlan): SelectionViolation[] => {
+  const ranges = versionRanges(plan);
+  return plan.versions.flatMap((later, j) =>
+    plan.versions.slice(0, j).flatMap((earlier, i): SelectionViolation[] =>
+      overlap(ranges[i]!, ranges[j]!)
         ? [
             {
               code: 'ETP-SEM-006',
               path: jsonPointer('versions', j, 'effective'),
-              detail: `version ${JSON.stringify(later.id)} shares a date with version ${JSON.stringify(earlier.id)} at /versions/${i}`,
+              detail: `version ${JSON.stringify(later.id)} is effective at the same time as version ${JSON.stringify(earlier.id)} at /versions/${i}`,
             },
           ]
         : [],
     ),
   );
+};
 
 /** Every element of every version, with the reference tokens of its location. */
 export const elementsOf = ({ versions }: TariffPlan) =>
@@ -139,7 +131,7 @@ export const duplicateDimensions = (plan: TariffPlan): SelectionViolation[] =>
     ),
   );
 
-/** Every violation of {@link SELECTION_RULES} in a plan whose effective dates are valid, in code order. */
+/** Every violation of {@link SELECTION_RULES} in a plan whose effective bounds are valid, in code order. */
 export const selectionViolations = (plan: TariffPlan): SelectionViolation[] => [
   ...duplicateVersionIds(plan),
   ...emptyEffectiveRanges(plan),

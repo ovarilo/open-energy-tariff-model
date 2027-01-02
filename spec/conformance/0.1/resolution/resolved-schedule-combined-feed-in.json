@@ -82,6 +82,75 @@
       "end": "2026-03-29T00:00:00+01:00[Europe/Paris]"
     },
     {
+      "pricePerKwh": "-0.03",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.04"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-29",
+      "startTime": "00:00",
+      "endTime": "02:00",
+      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-03-29T03:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.05",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "day",
+          "price": "-0.06"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-29",
+      "startTime": "03:00",
+      "endTime": "23:00",
+      "start": "2026-03-29T03:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-29T23:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "-0.03",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "feed-in",
+          "elementId": "night",
+          "price": "-0.04"
+        },
+        {
+          "groupId": "injection",
+          "elementId": "injection",
+          "price": "0.01",
+          "tariffId": "synthetic-combined-network",
+          "versionId": "v1"
+        }
+      ],
+      "date": "2026-03-29",
+      "startTime": "23:00",
+      "endTime": "24:00",
+      "start": "2026-03-29T23:00:00+02:00[Europe/Paris]",
+      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
+    },
+    {
       "pricePerKwh": "-0.04",
       "versionId": "v2",
       "contributions": [
@@ -295,9 +364,9 @@
       "versionId": "v1",
       "groupId": "fixed",
       "elementId": "fixed",
-      "price": "5.00",
       "vatRatePercent": "20",
       "period": "MONTH",
+      "price": "5.00",
       "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
       "end": "2026-03-30T00:00:00+02:00[Europe/Paris]"
     },
@@ -305,9 +374,9 @@
       "versionId": "v2",
       "groupId": "fixed",
       "elementId": "fixed",
-      "price": "6.00",
       "vatRatePercent": "20",
       "period": "MONTH",
+      "price": "6.00",
       "start": "2026-03-30T00:00:00+02:00[Europe/Paris]",
       "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
     }
@@ -320,9 +389,9 @@
       "versionId": "v1",
       "groupId": "fixed",
       "elementId": "fixed",
-      "price": "12.00",
       "vatRatePercent": "20",
       "period": "YEAR",
+      "price": "12.00",
       "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
       "end": "2026-04-01T00:00:00+02:00[Europe/Paris]"
     },
@@ -333,9 +402,9 @@
       "versionId": "v1",
       "groupId": "fixed",
       "elementId": "peak",
-      "price": "3.00",
       "vatRatePercent": "20",
       "period": "MONTH",
+      "price": "3.00",
       "start": "2026-03-28T00:00:00+01:00[Europe/Paris]",
       "end": "2026-04-01T00:00:00+02:00[Europe/Paris]"
     },
@@ -346,9 +415,9 @@
       "versionId": "v2",
       "groupId": "fixed",
       "elementId": "fixed",
-      "price": "13.00",
       "vatRatePercent": "20",
       "period": "YEAR",
+      "price": "13.00",
       "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
       "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
     },
@@ -359,9 +428,9 @@
       "versionId": "v2",
       "groupId": "fixed",
       "elementId": "peak",
-      "price": "3.50",
       "vatRatePercent": "20",
       "period": "MONTH",
+      "price": "3.50",
       "start": "2026-04-01T00:00:00+02:00[Europe/Paris]",
       "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
     }
@@ -403,12 +472,5 @@
       "end": "2026-04-02T00:00:00+02:00[Europe/Paris]"
     }
   ],
-  "gaps": [
-    {
-      "reason": "AMBIGUOUS_LOCAL_TIME",
-      "start": "2026-03-29T00:00:00+01:00[Europe/Paris]",
-      "end": "2026-03-30T00:00:00+02:00[Europe/Paris]",
-      "detail": "Tariff day 2026-03-29: boundary at local time 2026-03-29 02:30 is nonexistent in Europe/Paris; OETM 0.1 defines no instant for it (Section 8.7), so the date is reported as a gap instead of guessed. Place window boundaries outside the DST transition."
-    }
-  ]
+  "gaps": []
 }

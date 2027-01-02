@@ -1,0 +1,67 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2027-03-14T00:00:00+01:00[Europe/Paris]",
+    "end": "2027-03-16T00:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.20",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "first-year",
+          "price": "0.20"
+        }
+      ],
+      "date": "2027-03-14",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2027-03-14T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-15T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.22",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "afterwards",
+          "price": "0.22"
+        }
+      ],
+      "date": "2027-03-15",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2027-03-15T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-16T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [
+    {
+      "versionId": "v1",
+      "groupId": "prices",
+      "elementId": "first-year",
+      "price": "10.00",
+      "period": "MONTH",
+      "start": "2027-03-14T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-15T00:00:00+01:00[Europe/Paris]"
+    },
+    {
+      "versionId": "v1",
+      "groupId": "prices",
+      "elementId": "afterwards",
+      "price": "11.00",
+      "period": "MONTH",
+      "start": "2027-03-15T00:00:00+01:00[Europe/Paris]",
+      "end": "2027-03-16T00:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

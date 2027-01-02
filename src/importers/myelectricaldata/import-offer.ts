@@ -33,7 +33,7 @@ import type {
   TariffElement,
   TariffPlan,
   TariffPlanProvider,
-  TariffPlanVersion,
+  DatedPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import { readConventions, type StatedConventions } from './conventions.ts';
 import { offerHours } from './off-peak-hours.ts';
@@ -263,13 +263,13 @@ function importOrFail(
   const id = offerId(key);
   const warnings: ConversionFinding[] = [];
   const unmapped: UnmappedFeature[] = [];
-  const versions: TariffPlanVersion[] = [];
+  const versions: DatedPlanVersion[] = [];
   const carried: Record<string, unknown>[] = [];
   for (const row of rows) {
     checkFields(row, family.prices);
     const effective = effectiveOf(row, warnings, unmapped);
     if (effective === undefined) continue;
-    const version: TariffPlanVersion = {
+    const version: DatedPlanVersion = {
       id: `${id}@${effective.from}`,
       effective,
       parameters: { subscribedPowerKva: String(key.powerKva) },
@@ -689,8 +689,8 @@ function checkFields({ value, path }: Row, priceFields: readonly string[]): void
 /**
  * The whole local days a row is effective, or `undefined` when it has none.
  * `valid_to` is the last second of the period (`23:59:59`) or, for a row
- * closed by hand, any instant. OETM versions change at local midnight only
- * (§4.3), so a day the row covers in part is left out and reported.
+ * closed by hand, any instant: that of the edit, not one at which the supplier
+ * changes its price, so a day the row covers in part is left out and reported.
  */
 function effectiveOf(
   { value, path }: Row,
@@ -741,7 +741,8 @@ function partialDay(path: string, kept: string | undefined): UnmappedFeature {
     source: 'valid_from, valid_to',
     path,
     detail:
-      'The row starts or ends within a local day, which a version cannot; ' +
+      'The row starts or ends within a local day, when it was edited rather than when its ' +
+      'price changed; ' +
       (kept === undefined
         ? 'it covers no whole day and gives no version.'
         : `only its whole days are kept (from ${kept}, end excluded).`),
@@ -814,7 +815,7 @@ function extensionOf({ value }: Row): Record<string, unknown> {
   );
 }
 
-function assertNoOverlap(versions: readonly TariffPlanVersion[]): void {
+function assertNoOverlap(versions: readonly DatedPlanVersion[]): void {
   versions.forEach((version, index) => {
     const next = versions[index + 1];
     if (next === undefined) return;

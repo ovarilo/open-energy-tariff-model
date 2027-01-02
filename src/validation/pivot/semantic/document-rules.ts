@@ -1,5 +1,11 @@
 import type { Contract } from '../../../domain/contract.ts';
-import { isImplementedSpecVersion, type TimeWindow } from '../../../domain/pivot-common.ts';
+import { contractWindowLists, overlappingWindows } from '../../../domain/contract-windows.ts';
+import {
+  isImplementedSpecVersion,
+  type TimeWindow,
+  type YearlyPeriod,
+} from '../../../domain/pivot-common.ts';
+import { isKnownTimeZone } from '../../../domain/tariff-day-range.ts';
 import type { ResolvedScheduleDocument } from '../../../domain/resolved-schedule.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
@@ -21,19 +27,6 @@ export const specVersionRule: DocumentRule<{ readonly specVersion: string }> = (
       `specVersion ${JSON.stringify(specVersion)} is not supported by a consumer implementing ${implementedSpecVersion}`,
     ),
   ];
-};
-
-/** Whether the runtime knows the zone or link of that exact name (§3.4). */
-export const isKnownTimeZone = (timeZone: string): boolean => {
-  try {
-    // A fixed instant keeps the check pure; only the zone lookup can fail.
-    // Temporal resolves names case-insensitively, but the IANA name is exact:
-    // a link keeps its own identifier, a wrong letter case does not.
-    return new Temporal.ZonedDateTime(0n, timeZone).timeZoneId === timeZone;
-  } catch (error) {
-    if (error instanceof RangeError) return false;
-    throw error;
-  }
 };
 
 /**
@@ -68,9 +61,40 @@ export const emptyTimeWindows = (windows: readonly TimeWindow[], at: Tokens): Ru
         ],
   );
 
-/** ETP-SEM-012 on a contract's off-peak windows. */
-export const contractTimeWindowRule: DocumentRule<Contract> = ({ parameters }) =>
-  emptyTimeWindows(parameters.offPeakWindows ?? [], ['parameters', 'offPeakWindows']);
+/** ETP-SEM-029: the bounds of a yearly period differ; `at` locates the list of periods. */
+export const emptyYearlyPeriods = (periods: readonly YearlyPeriod[], at: Tokens): RuleViolation[] =>
+  periods.flatMap(({ from, to }, p) =>
+    from !== to
+      ? []
+      : [
+          violation(
+            'ETP-SEM-029',
+            [...at, p],
+            `yearly period ${from} to ${to} is empty: its bounds are the same day`,
+          ),
+        ],
+  );
+
+/** ETP-SEM-012 and ETP-SEM-029 on the windows of a contract, those of its revisions included. */
+export const contractTimeWindowRule: DocumentRule<Contract> = (contract) =>
+  contractWindowLists(contract).flatMap(({ windows, at }) => [
+    ...emptyTimeWindows(windows, at),
+    ...windows.flatMap(({ yearlyPeriods = [] }, w) =>
+      emptyYearlyPeriods(yearlyPeriods, [...at, w, 'yearlyPeriods']),
+    ),
+  ]);
+
+/** ETP-SEM-093: two windows of one band never hold at once. Reported at the later one. */
+export const contractWindowOverlapRule: DocumentRule<Contract> = (contract) =>
+  contractWindowLists(contract).flatMap(({ windows, at }) =>
+    overlappingWindows(windows).map(({ window, earlier }) =>
+      violation(
+        'ETP-SEM-093',
+        [...at, window],
+        `window ${windows[window]!.start}–${windows[window]!.end} overlaps window ${earlier}`,
+      ),
+    ),
+  );
 
 /** ETP-SEM-037 on a contract or a schedule: its own plan is not one of the complementary ones. */
 const repeatedPlan = (planId: string, complementaryPlanIds: readonly string[] = []) =>

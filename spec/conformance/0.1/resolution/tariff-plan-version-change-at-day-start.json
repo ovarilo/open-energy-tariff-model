@@ -1,0 +1,172 @@
+{
+  "specVersion": "0.1",
+  "id": "example",
+  "name": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "FR_TEMPO",
+      "dayStartsAt": "06:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "versions": [
+    {
+      "id": "before",
+      "effective": {
+        "to": "2026-08-01T06:00:00+02:00"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "blue",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.10"
+                }
+              ]
+            },
+            {
+              "id": "white",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.20"
+                }
+              ]
+            },
+            {
+              "id": "red",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.50"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "10.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "after",
+      "effective": {
+        "from": "2026-08-01T06:00:00+02:00"
+      },
+      "componentGroups": [
+        {
+          "id": "prices",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "blue",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.11"
+                }
+              ]
+            },
+            {
+              "id": "white",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.21"
+                }
+              ]
+            },
+            {
+              "id": "red",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.51"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "11.00",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "example",
+    "licence": "CC0-1.0"
+  }
+}

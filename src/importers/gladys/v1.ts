@@ -18,7 +18,7 @@ import type {
   ComponentGroup,
   TariffElement,
   TariffPlan,
-  TariffPlanVersion,
+  DatedPlanVersion,
 } from '../../domain/tariff-plan.ts';
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import { contextFromFormat } from '../../domain/stated-context.ts';
@@ -266,7 +266,7 @@ function toVersion(
   contract: ContractType,
   key: string,
   kva: string,
-): TariffPlanVersion {
+): DatedPlanVersion {
   const [first] = rows;
   if (first === undefined) fail(['NO_ROWS', 'MISSING_DATA'], `"${key}" has an empty version.`);
   const from = first.start_date;
@@ -466,7 +466,7 @@ function subscriptionElement(row: GladysRow): TariffElement {
   };
 }
 
-function assertNoOverlap(versions: readonly TariffPlanVersion[], key: string): void {
+function assertNoOverlap(versions: readonly DatedPlanVersion[], key: string): void {
   versions.forEach((version, index) => {
     const next = versions[index + 1];
     if (next === undefined) return;
@@ -487,7 +487,7 @@ function assertNoOverlap(versions: readonly TariffPlanVersion[], key: string): v
 function provenance(
   key: string,
   options: GladysImportOptions,
-  versions: readonly TariffPlanVersion[],
+  versions: readonly DatedPlanVersion[],
 ): TariffPlanProvenance {
   const subscribed = versions.some((v) => v.componentGroups.length > 1);
   return {

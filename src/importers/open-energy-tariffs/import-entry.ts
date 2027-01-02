@@ -60,13 +60,6 @@ export const OPEN_ENERGY_TARIFFS_V1_FORMAT = 'open-energy-tariffs/v1';
 export const OPEN_ENERGY_TARIFFS_EXTENSION =
   'https://github.com/juherr/energy-tariff-ocpi/extensions/open-energy-tariffs/v1';
 
-/**
- * Start of the version of an entry without `validFrom`, which the upstream
- * schema reads as "always" (tariff.schema.json:83). The pivot needs a first
- * effective date; this is the earliest four-digit one.
- */
-const ALWAYS_FROM: LocalDate = '0001-01-01';
-
 export interface OpenEnergyTariffsImportOptions {
   /**
    * Whether the rates include taxes. Needed only for an entry without
@@ -382,8 +375,9 @@ function importOrFail(
     kind === 'daytype'
       ? parseCalendars(tariff.calendars, id, meta.country, timeZone)
       : new Map<string, Calendar>();
+  // The schema reads an absent validFrom as "always" (tariff.schema.json:83).
   const from =
-    tariff.validFrom === undefined ? ALWAYS_FROM : localDate(tariff.validFrom, '/tariff/validFrom');
+    tariff.validFrom === undefined ? undefined : localDate(tariff.validFrom, '/tariff/validFrom');
 
   const warnings: ConversionFinding[] = [
     ...(fromCaller
@@ -398,16 +392,6 @@ function importOrFail(
     // Every rate of the schema is a JSON number, and an entry always has an import rate.
     decimalFromJsonNumber('open-energy-tariffs', '/tariff'),
   ];
-  if (tariff.validFrom === undefined) {
-    warnings.push({
-      code: 'VALID_FROM_NOT_STATED',
-      category: 'ASSUMPTION',
-      path: '/tariff',
-      detail:
-        'The entry has no validFrom, which upstream reads as "always"; the version is ' +
-        `effective from ${ALWAYS_FROM}.`,
-    });
-  }
 
   const seasons = seasonsOf(tariff.seasons);
   const { group: energy, calendar } = energyGroup(
@@ -466,7 +450,13 @@ function importOrFail(
     calendarReferences: calendar === undefined ? [] : [calendar.reference],
     ...(energyMixes === undefined ? {} : { energyMixes }),
     ...(applicability === undefined ? {} : { applicability }),
-    versions: [{ id: `${id}@${from}`, effective: { from }, componentGroups: groups }],
+    versions: [
+      {
+        id: `${id}@${from ?? 'open'}`,
+        effective: from === undefined ? {} : { from },
+        componentGroups: groups,
+      },
+    ],
     provenance: provenance(meta, id, licence, options),
     extensions: { [OPEN_ENERGY_TARIFFS_EXTENSION]: extension(meta, tariff, seasons) },
   };

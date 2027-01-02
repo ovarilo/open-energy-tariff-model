@@ -1,0 +1,14 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "parameters": {
+    "timeBands": {
+      "local-peak": [
+        {
+          "start": "08:00",
+          "end": "08:00"
+        }
+      ]
+    }
+  }
+}

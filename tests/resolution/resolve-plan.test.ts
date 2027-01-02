@@ -438,7 +438,6 @@ describe('feed-in energy (§7.5)', () => {
       { timeWindows: [{ start: '00:00', end: '02:30' }] },
       { timeWindows: [{ start: '02:30', end: '24:00' }] },
     ];
-    const LOST = ['AMBIGUOUS_LOCAL_TIME 00:00-00:00'];
 
     test.each([
       ['ENERGY', 'FEED_IN_ENERGY', element, feedIn],
@@ -451,7 +450,10 @@ describe('feed-in energy (§7.5)', () => {
       const s = resolve(p, { period, dimension: flat });
       expect(rows(s)).toEqual(['00:00-24:00 0.1 flat/all-day=0.1']);
       expect(gaps(s)).toEqual([]);
-      expect(gaps(resolve(p, { period, dimension: cut }))).toEqual(LOST);
+      expect(rows(resolve(p, { period, dimension: cut }))).toEqual([
+        '00:00-02:00 0.2 cut/half-0=0.2',
+        '03:00-24:00 0.2 cut/half-1=0.2',
+      ]);
     });
 
     test('an element with both prices cuts both', () => {
@@ -465,7 +467,7 @@ describe('feed-in energy (§7.5)', () => {
       }));
       const p = local(group('both', 'EXCLUSIVE', ...shared));
       for (const dimension of ['ENERGY', 'FEED_IN_ENERGY'] as const)
-        expect(gaps(resolve(p, { period, dimension }))).toEqual(LOST);
+        expect(resolve(p, { period, dimension }).intervals).toHaveLength(2);
     });
 
     test('contract off-peak windows cut only the direction that reads them', () => {
@@ -484,7 +486,10 @@ describe('feed-in energy (§7.5)', () => {
         parameters: { offPeakWindows: [{ start: '00:00', end: '02:30' }] },
       };
       expect(gaps(resolve(p, { period, contract, dimension: 'FEED_IN_ENERGY' }))).toEqual([]);
-      expect(gaps(resolve(p, { period, contract }))).toEqual(LOST);
+      expect(rows(resolve(p, { period, contract }))).toEqual([
+        '00:00-02:00 0.1 bands/off-peak=0.1',
+        '03:00-24:00 0.2 bands/peak=0.2',
+      ]);
     });
 
     test('a malformed window of the other direction is still refused (§7.1)', () => {
@@ -687,7 +692,7 @@ describe('refused requests', () => {
       ['from', version('a', '2026-02-30')],
       ['to', version('a', '2026-01-01', '2026-13-01')],
     ])('an impossible effective %s is refused, not thrown', (_, v) => {
-      expect(refusal([v])).toEqual([expect.stringContaining('is not a valid local date')]);
+      expect(refusal([v])).toEqual([expect.stringContaining('is neither a local date')]);
     });
 
     test('a complementary plan is checked too', () => {
@@ -1219,7 +1224,7 @@ describe('days of the week (§4.6, §7.2)', () => {
     expect(s.gaps).toEqual([]);
   });
 
-  test('a local date whose midnight does not exist stays an AMBIGUOUS_LOCAL_TIME gap (§8.7)', () => {
+  test('a local date whose midnight does not exist starts at the clock change (§8.7)', () => {
     // America/Santiago skips 2026-09-06 00:00 (00:00 -> 01:00): the 00:00
     // boundary of Sunday, and the 24:00 boundary of Saturday, do not exist.
     expect(
@@ -1228,16 +1233,13 @@ describe('days of the week (§4.6, §7.2)', () => {
     const s = resolve(weekdayWeekend('America/Santiago'), {
       period: { fromTariffDay: '2026-09-04', toTariffDay: '2026-09-08' },
     });
-    // Friday and Monday are priced; Saturday and Sunday each have a boundary
-    // at the nonexistent 2026-09-06 00:00, so neither is guessed.
     expect(dated(s)).toEqual([
       '2026-09-04 00:00:00-04:00-00:00:00-04:00 0.2000 week',
+      '2026-09-05 00:00:00-04:00-01:00:00-03:00 0.1000 end',
+      '2026-09-06 01:00:00-03:00-00:00:00-03:00 0.1000 end',
       '2026-09-07 00:00:00-03:00-00:00:00-03:00 0.2000 week',
     ]);
-    expect(s.gaps.map((g) => `${g.reason} ${g.start.slice(0, 25)} ${g.end.slice(0, 25)}`)).toEqual([
-      'AMBIGUOUS_LOCAL_TIME 2026-09-05T00:00:00-04:00 2026-09-06T01:00:00-03:00',
-      'AMBIGUOUS_LOCAL_TIME 2026-09-06T01:00:00-03:00 2026-09-07T00:00:00-03:00',
-    ]);
+    expect(s.gaps).toEqual([]);
   });
 
   test('a calendar value is tested first: its missing input is a gap even on a day not selected', () => {

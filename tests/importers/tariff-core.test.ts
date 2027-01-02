@@ -1073,27 +1073,27 @@ describe('importTariffCorePlan: network tariffs', () => {
 describe('importTariffCoreContract', () => {
   const contract = () => fixture('contract.synthetic-two-segments.json') as Record<string, unknown>;
 
-  test('each segment is a frozen plan and a contract naming it, with the segment dates beside', () => {
+  test('each segment is a frozen plan and a contract naming it, effective over the segment', () => {
     const result = importTariffCoreContract(contract());
-    expect(result.status).toBe('PARTIAL');
-    expect(codes(result)).toEqual([
-      'VERSION_ID_DERIVED:ASSUMPTION:/segments/1/plan/id',
-      'EFFECTIVE_DATES:UNSUPPORTED_FEATURE:/segments',
-    ]);
+    expect(result.status).toBe('LOSSLESS');
+    expect(codes(result)).toEqual(['VERSION_ID_DERIVED:ASSUMPTION:/segments/1/plan/id']);
     const segments = result.data!.segments;
     expect(
-      segments.map((s) => [s.from, s.to, s.catalogueRef, s.plan.id, s.plan.versions[0]!.id]),
+      segments.map((s) => [
+        s.contract.effective,
+        s.catalogueRef,
+        s.plan.id,
+        s.plan.versions[0]!.id,
+      ]),
     ).toEqual([
       [
-        '2026-01-01',
-        '2026-04-01',
+        { from: '2026-01-01', to: '2026-04-01' },
         'gb:community:synthetic-weeknight-saver@2026-01-01#1111aaaa',
         'gb:community:synthetic-weeknight-saver',
         'gb:community:synthetic-weeknight-saver@2026-01-01#1111aaaa',
       ],
       [
-        '2026-04-01',
-        undefined,
+        { from: '2026-04-01' },
         undefined,
         'user:00000000-0000-4000-8000-000000000000',
         'user:00000000-0000-4000-8000-000000000000@2026-04-01',
@@ -1106,7 +1106,31 @@ describe('importTariffCoreContract', () => {
     }
   });
 
-  test('overrides, overlapping segments and non-midnight bounds', () => {
+  test.each([
+    // 2026-08-01 starts at 22:00 UTC the day before in Paris, and at 00:00 UTC in UTC.
+    ['a date of a zone ahead overlaps', '2026-08-01T00:00:00Z', '2026-08-01', true],
+    ['an instant is an exact boundary', '2026-07-31T22:00:00Z', '2026-08-01', false],
+    ['a date is an exact boundary', '2026-08-01', '2026-08-01T02:00:00+02:00', false],
+    ['an instant overlaps a date', '2026-08-01', '2026-08-01T01:59:00+02:00', true],
+  ])('compares segments in the zone of their own plan: %s', (_, to, from, overlaps) => {
+    const base = contract();
+    const [first, second] = base['segments'] as Record<string, unknown>[];
+    const inZone = (segment: Record<string, unknown>, timezone: string) => ({
+      ...segment,
+      plan: { ...(segment['plan'] as object), timezone },
+    });
+    const result = importTariffCoreContract({
+      ...base,
+      segments: [
+        { ...inZone(first!, 'Etc/UTC'), to },
+        { ...inZone(second!, 'Europe/Paris'), from },
+      ],
+    });
+    expect(codes(result).some((code) => code.startsWith('OVERLAPPING_SEGMENTS'))).toBe(overlaps);
+    expect(result.data === undefined).toBe(overlaps);
+  });
+
+  test('overrides, overlapping segments and bounds within a day', () => {
     const base = contract();
     const [first, second] = base['segments'] as Record<string, unknown>[];
     const patched = { ...base, segments: [{ ...first, overrides: [{ op: 'replace' }] }, second] };
@@ -1117,9 +1141,16 @@ describe('importTariffCoreContract', () => {
     expect(codes(importTariffCoreContract(open))).toEqual([
       'OVERLAPPING_SEGMENTS:UNSUPPORTED_FEATURE:/segments/0/to',
     ]);
-    const noon = { ...base, segments: [first, { ...second, from: '2026-04-01T12:00:00+01:00' }] };
-    expect(codes(importTariffCoreContract(noon))).toEqual([
-      'SEGMENT_BOUNDARY_NOT_A_DATE:UNSUPPORTED_FEATURE:/segments/1/from',
+    const from = (value: string) =>
+      importTariffCoreContract({ ...base, segments: [first, { ...second, from: value }] });
+    expect(from('2026-04-01T12:00:00+01:00').data!.segments[1]!.contract.effective).toEqual({
+      from: '2026-04-01T12:00:00+01:00',
+    });
+    expect(codes(from('2026-03-31T12:00:00+01:00'))).toEqual([
+      'OVERLAPPING_SEGMENTS:UNSUPPORTED_FEATURE:/segments/0/to',
+    ]);
+    expect(codes(from('2026-04-01T12:00:30+01:00'))).toEqual([
+      'SEGMENT_BOUND_NOT_ON_A_MINUTE:UNSUPPORTED_FEATURE:/segments/1/from',
     ]);
     expect(codes(importTariffCoreContract({ ...base, commodity: 'gas' }))).toEqual([
       'UNSUPPORTED_COMMODITY:UNSUPPORTED_FEATURE:/commodity',

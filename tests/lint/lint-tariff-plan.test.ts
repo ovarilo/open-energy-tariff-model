@@ -470,6 +470,20 @@ describe('UNREACHABLE_ELEMENT', () => {
     expect(findings[0]!.detail).toContain('at no moment of the version');
   });
 
+  test('not a subscription that follows another one at an anniversary', () => {
+    const at = (id: string, contractAge: NonNullable<TariffConditions['contractAge']>) => ({
+      ...element(id, { contractAge }),
+      priceComponents: [subscription],
+    });
+    const elements = [at('first-year', { to: 'P1Y' }), at('then', { from: 'P12M' })];
+    const withEnergy = [element('all'), ...elements];
+    expect(lintTariffPlan(planOf('FIRST_MATCH', withEnergy))).toEqual([]);
+    const masked = [...withEnergy, at('second-year', { from: 'P1Y', to: 'P2Y' })];
+    expect(located(lintTariffPlan(planOf('FIRST_MATCH', masked)))).toEqual([
+      ['UNREACHABLE_ELEMENT', '/versions/0/componentGroups/0/elements/3'],
+    ]);
+  });
+
   test('a second subscription of a FIRST_MATCH group, but not of a SUM group', () => {
     const elements = [
       element('energy'),
@@ -740,5 +754,83 @@ describe('tiers and prices of power', () => {
       ]),
     );
     expect(findings.map((f) => f.code)).toEqual(['UNREACHABLE_ELEMENT']);
+  });
+});
+
+describe('the age of the contract', () => {
+  const aged = (id: string, contractAge: NonNullable<TariffConditions['contractAge']>) =>
+    element(id, { contractAge });
+
+  test('tells consecutive terms apart', () => {
+    const elements = [aged('first-year', { to: 'P1Y' }), aged('then', { from: 'P12M' })];
+    expect(lintTariffPlan(planOf('EXCLUSIVE', elements))).toEqual([]);
+  });
+
+  test('is named in the example of an overlap and of a missing price', () => {
+    const elements = [aged('a', { to: 'P18M' }), aged('b', { from: 'P1Y', to: 'P2Y' })];
+    const [overlap, unpriced] = lintTariffPlan(planOf('EXCLUSIVE', elements));
+    expect(overlap).toMatchObject({
+      code: 'OVERLAPPING_ELEMENTS',
+      example: { contractAge: { from: 'P1Y', to: 'P18M' } },
+    });
+    expect(overlap!.detail).toContain('with a contract aged P1Y or more, less than P18M');
+    expect(unpriced).toMatchObject({
+      code: 'UNPRICED_TIME',
+      example: { contractAge: { from: 'P2Y' } },
+    });
+  });
+});
+
+describe('the named time bands', () => {
+  const banded = (id: string, namedTimeBand: string) => element(id, { namedTimeBand });
+  const declaring = (elements: TariffElement[], ...ids: string[]) =>
+    planOf('EXCLUSIVE', elements, { contractTimeBands: ids.map((id) => ({ id })) });
+
+  test('may hold together, or not at all', () => {
+    const elements = [banded('a', 'a'), banded('b', 'b')];
+    const [overlap, unpriced] = lintTariffPlan(declaring(elements, 'a', 'b'));
+    expect(overlap).toMatchObject({
+      code: 'OVERLAPPING_ELEMENTS',
+      example: { namedTimeBands: { a: true, b: true } },
+    });
+    expect(unpriced).toMatchObject({
+      code: 'UNPRICED_TIME',
+      example: { namedTimeBands: { a: false, b: false } },
+    });
+    expect(unpriced!.detail).toContain('outside band');
+  });
+
+  test('are reported when no element reads them', () => {
+    expect(located(lintTariffPlan(declaring([element('flat')], 'a')))).toEqual([
+      ['UNUSED_DECLARATION', '/contractTimeBands/0'],
+    ]);
+  });
+});
+
+describe('the options of the customer', () => {
+  const choosing = (id: string, value: string) =>
+    element(id, { contractOption: { optionId: 'hours', value } });
+  const offering = (elements: TariffElement[], ...values: string[]) =>
+    planOf('EXCLUSIVE', elements, { contractOptions: [{ id: 'hours', values }] });
+
+  test('tell the elements of two choices apart', () => {
+    const elements = [choosing('a', 'SINGLE'), choosing('b', 'NIGHT')];
+    expect(lintTariffPlan(offering(elements, 'SINGLE', 'NIGHT'))).toEqual([]);
+  });
+
+  test('give an unpriced time and an unused value when one of them has no price', () => {
+    const findings = lintTariffPlan(offering([choosing('a', 'SINGLE')], 'SINGLE', 'NIGHT'));
+    expect(located(findings)).toEqual([
+      ['UNUSED_DECLARATION', '/contractOptions/0/values/1'],
+      ['UNPRICED_TIME', GROUP],
+    ]);
+    expect(findings[1]).toMatchObject({ example: { contractOptions: { hours: 'NIGHT' } } });
+    expect(findings[1]!.detail).toContain('with option hours NIGHT');
+  });
+
+  test('are reported when no element reads them', () => {
+    expect(located(lintTariffPlan(offering([element('flat')], 'SINGLE')))).toEqual([
+      ['UNUSED_DECLARATION', '/contractOptions/0'],
+    ]);
   });
 });

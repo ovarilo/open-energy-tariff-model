@@ -507,11 +507,11 @@
           "enum": [
             "MISSING_CALENDAR_VALUE",
             "MISSING_PUBLIC_HOLIDAY_CALENDAR",
+            "NO_EFFECTIVE_CONTRACT",
             "NO_EFFECTIVE_VERSION",
             "NO_APPLICABLE_COMPONENT",
             "AMBIGUOUS_COMPONENTS",
             "MISSING_CONTRACT_PARAMETER",
-            "AMBIGUOUS_LOCAL_TIME",
             "UNKNOWN_PRICE",
             "PRICE_DEPENDS_ON_CONSUMPTION",
             "MISSING_INDEX_VALUE"

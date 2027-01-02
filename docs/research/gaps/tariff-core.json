@@ -78,8 +78,8 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/docs/schema.md#L275-L301; src/tariff_core/contract.py#L25-L52",
     "minimalExample": "fixtures/sources/tariff-core/contract.synthetic-two-segments.json",
     "expectedSemantics": "A household contract is a sequence of [from, to) segments, each pinned to a frozen plan version (and a catalogue reference), which survive catalogue withdrawal.",
-    "currentOetm": "§5: no segments, one tariffPlanId, no version or content-hash pin (open question #21). The importer returns one (plan, contract) pair per segment with the segment dates beside them, reported EFFECTIVE_DATES/UNSUPPORTED_FEATURE; the upstream segment-split test (tests/test_bill.py#L281-L318) cannot be expressed as one OETM document.",
-    "proposedSpecChange": "Contract `segments[{from, to?, tariffPlanId, versionContentHash?}]`, the version pinned by its §10.1 content identity.",
+    "currentOetm": "The importer returns one (plan, contract) pair per segment, and the contract is effective over the segment (§5.1, ADR 0012). The version is not pinned by a content hash. The upstream segment-split test (tests/test_bill.py#L281-L318) computes a bill, which OETM does not.",
+    "proposedSpecChange": null,
     "impact": "Gladys/OCPI produce single-segment contracts, unaffected. A rating engine would need to accept segmented contracts.",
     "severity": "major"
   },
@@ -186,7 +186,7 @@
     "evidence": "https://github.com/cabberley/tariff-core/blob/28e9335d6dd9eecdf7fa384ceb9141db8d6a746d/src/tariff_core/contract.py#L41-L52 (first match, no overlap check); src/tariff_core/engine/bill.py#L461-L468 (fallback to the top-level plan) and #L573 (fixed charges from the top-level plan); parse.py#L791-L801 (overrides parsed, never applied); docs/schema.md#L279 and #L296 (contract id and billing, refused by parse_contract#L738)",
     "minimalExample": "contract with an open segment followed by another (test 'overrides, overlapping segments and non-midnight bounds')",
     "expectedSemantics": "Segments are appended without rewriting history (schema.md#L30-L31), yet closing the previous segment rewrites its `to`.",
-    "currentOetm": "The importer refuses overlapping segments, reports overrides as not applied (like upstream), and refuses date-time bounds that are not a local midnight (SEGMENT_BOUNDARY_NOT_A_DATE).",
+    "currentOetm": "The importer refuses overlapping segments, reports overrides as not applied (like upstream), and keeps a date-time bound within a day as an instant.",
     "proposedSpecChange": null,
     "impact": "None.",
     "severity": "minor"

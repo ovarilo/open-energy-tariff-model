@@ -1,7 +1,7 @@
 // A resolved schedule covers its period (ETP-SEM-025): the resolver builds
 // intervals and gaps that meet end to start, from period.start to period.end,
 // on DST days, with a non-midnight dayStartsAt, and when the boundary itself
-// is a nonexistent or repeated local time. Each expectation is written by
+// is skipped or repeated by the clock. Each expectation is written by
 // hand; `uncoveredSpans` and the semantic rules are an extra oracle only.
 import { describe, expect, test } from 'vite-plus/test';
 import { resolvePlan, SPEC_VERSION } from '../../src/index.ts';
@@ -67,49 +67,49 @@ function expectCovered(s: ResolvedScheduleDocument) {
 
 const P = '[Europe/Paris]';
 
-describe('a dayStartsAt that is not a single instant (§8.7)', () => {
+describe('a dayStartsAt that the clock skips or repeats (§8.7)', () => {
   // 2026-03-29: Europe/Paris skips 02:00-03:00, so 02:30 does not exist.
-  test('nonexistent on the from date: the period and its gap start at the same instant', () => {
+  test('skipped on the from date: the period starts at the clock change', () => {
     const s = resolve(plan('02:30'), '2026-03-29', '2026-03-30');
     expect(s.period).toEqual({
-      start: `2026-03-29T03:30:00+02:00${P}`,
+      start: `2026-03-29T03:00:00+02:00${P}`,
       end: `2026-03-30T02:30:00+02:00${P}`,
     });
     expect(entries(s)).toEqual([
+      `2026-03-29T03:00:00+02:00${P} → 2026-03-30T00:00:00+02:00${P} v1 0.2000`,
       `2026-03-30T00:00:00+02:00${P} → 2026-03-30T02:30:00+02:00${P} v1 0.2000`,
-      `2026-03-29T03:30:00+02:00${P} → 2026-03-30T00:00:00+02:00${P} AMBIGUOUS_LOCAL_TIME`,
     ]);
     expectCovered(s);
   });
 
-  test('nonexistent on the to date: the gap ends where the period ends', () => {
+  test('skipped on the to date: the period ends at the clock change', () => {
     const s = resolve(plan('02:30'), '2026-03-28', '2026-03-29');
     expect(s.period).toEqual({
       start: `2026-03-28T02:30:00+01:00${P}`,
-      end: `2026-03-29T03:30:00+02:00${P}`,
+      end: `2026-03-29T03:00:00+02:00${P}`,
     });
     expect(entries(s)).toEqual([
       `2026-03-28T02:30:00+01:00${P} → 2026-03-29T00:00:00+01:00${P} v1 0.2000`,
-      `2026-03-29T00:00:00+01:00${P} → 2026-03-29T03:30:00+02:00${P} AMBIGUOUS_LOCAL_TIME`,
+      `2026-03-29T00:00:00+01:00${P} → 2026-03-29T03:00:00+02:00${P} v1 0.2000`,
     ]);
     expectCovered(s);
   });
 
   // 2026-10-25: Europe/Paris repeats 02:00-03:00, so 02:30 occurs twice.
-  test('repeated on the from date: the earlier instant bounds both the period and its gap', () => {
+  test('repeated on the from date: the period starts at the first one', () => {
     const s = resolve(plan('02:30'), '2026-10-25', '2026-10-26');
     expect(s.period).toEqual({
       start: `2026-10-25T02:30:00+02:00${P}`,
       end: `2026-10-26T02:30:00+01:00${P}`,
     });
     expect(entries(s)).toEqual([
+      `2026-10-25T02:30:00+02:00${P} → 2026-10-26T00:00:00+01:00${P} v1 0.2000`,
       `2026-10-26T00:00:00+01:00${P} → 2026-10-26T02:30:00+01:00${P} v1 0.2000`,
-      `2026-10-25T02:30:00+02:00${P} → 2026-10-26T00:00:00+01:00${P} AMBIGUOUS_LOCAL_TIME`,
     ]);
     expectCovered(s);
   });
 
-  test('repeated on the to date: the gap ends where the period ends', () => {
+  test('repeated on the to date: the period ends at the first one', () => {
     const s = resolve(plan('02:30'), '2026-10-24', '2026-10-25');
     expect(s.period).toEqual({
       start: `2026-10-24T02:30:00+02:00${P}`,
@@ -117,7 +117,7 @@ describe('a dayStartsAt that is not a single instant (§8.7)', () => {
     });
     expect(entries(s)).toEqual([
       `2026-10-24T02:30:00+02:00${P} → 2026-10-25T00:00:00+02:00${P} v1 0.2000`,
-      `2026-10-25T00:00:00+02:00${P} → 2026-10-25T02:30:00+02:00${P} AMBIGUOUS_LOCAL_TIME`,
+      `2026-10-25T00:00:00+02:00${P} → 2026-10-25T02:30:00+02:00${P} v1 0.2000`,
     ]);
     expectCovered(s);
   });

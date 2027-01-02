@@ -1,5 +1,5 @@
 import type { ConversionResult } from '../../domain/conversion.ts';
-import type { ComponentGroup, TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
+import type { ComponentGroup, TariffPlan, DatedPlanVersion } from '../../domain/tariff-plan.ts';
 import {
   BO4E_ENVELOPE_FIELDS,
   Findings,
@@ -274,7 +274,7 @@ export function importMakoProduct(
         'full price needs the plans of the other parts (RFC §7.6).',
     );
 
-    const version: TariffPlanVersion = {
+    const version: DatedPlanVersion = {
       id: `${header.id}@${effective.from}`,
       effective,
       componentGroups: groups,

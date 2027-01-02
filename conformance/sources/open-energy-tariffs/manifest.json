@@ -48,6 +48,35 @@
       }
     },
     {
+      "id": "conversion/always",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["open-effective-start", "lossless-rule"],
+      "specSections": ["8.1", "9.1"],
+      "description": "An entry without validFrom, which its schema reads as always: the version has no start, and no assumption is made.",
+      "input": {
+        "document": "documents/always.json",
+        "options": {
+          "priceBasis": "TAX_INCLUDED"
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PRICE_BASIS_FROM_CALLER",
+            "category": "ASSUMPTION"
+          },
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          }
+        ],
+        "output": "plans/conf-oet-always.json"
+      }
+    },
+    {
       "id": "conversion/feed-in",
       "kind": "conversion",
       "category": "source-import",

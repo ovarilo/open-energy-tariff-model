@@ -278,11 +278,13 @@ RFC Section 8 is normative; the implementation notes:
 - Tempo: a tariff day runs from 06:00 to 06:00 (`dayStartsAt`). Peak hours are 06:00–22:00 and
   off-peak hours 22:00–06:00, so 00:00–06:00 on date D carries the colour of D−1. Daylight saving
   time makes the 00:00–06:00 slice 5 h (spring) or 7 h (autumn).
-- A span boundary that falls in a nonexistent or repeated local time, such as a contract
-  off-peak window starting at 02:30 on a transition date, is refused: the date is an
-  `AMBIGUOUS_LOCAL_TIME` gap from that boundary on (RFC Section 8.7, #71).
-- A version takes effect at 00:00 local time on its effective date, including for the Tempo
-  00:00–06:00 slice that still carries the previous day's colour. This is an open question (#21).
+- A window holds the instants at which the local clock shows a time inside it: from 02:00 or 02:30, it
+  starts at 03:00 on the date those times are skipped, and it holds both hours on the date 02:00 to
+  03:00 is repeated (RFC Section 8.7). `src/domain/local-clock.ts` reads a date that way.
+- A version starts and stops at a local date, which means the start of that date, or at an exact
+  instant. A bound is never moved to the start of a tariff day: a version that starts on a date
+  prices the Tempo 00:00–06:00 slice that still carries the previous day's colour
+  ([ADR 0012](adr/0012-contract-lifecycle-and-effective-instants.md)).
 
 ## OCPI projection
 

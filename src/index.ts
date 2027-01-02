@@ -66,6 +66,8 @@ export {
   PRICE_SCOPE_PARTS,
   SPEC_VERSION,
   type DecimalString,
+  type EffectiveBound,
+  type EffectiveRange,
   type LocalDate,
   type LocalTime,
   type MonthDay,
@@ -90,6 +92,7 @@ export {
   type ConditionalCredit,
   type ConsumptionTier,
   type ConsumptionTiers,
+  type ContractAge,
   CONTRACT_TIME_BANDS,
   type ContractTimeBand,
   CREDIT_CONDITION_TYPES,
@@ -107,6 +110,9 @@ export {
   type DemandMeasurement,
   type DemandPriceComponent,
   ENERGY_SOURCES,
+  type ContractOption,
+  type ContractOptionValue,
+  type NamedTimeBand,
   type EnergyDimension,
   type EnergyMix,
   type EnergyPriceComponent,
@@ -152,7 +158,12 @@ export {
   type PublicHolidayCalendar,
   type PublicHolidayStatus,
 } from './domain/public-holiday-calendar.ts';
-export type { Contract, ContractTerms } from './domain/contract.ts';
+export type {
+  Contract,
+  ContractRevision,
+  ContractTerms,
+  ContractTimeWindow,
+} from './domain/contract.ts';
 export {
   OBSERVATION_FINDING_CODES,
   OBSERVATION_STATUSES,
@@ -299,6 +310,7 @@ export {
   energieIdReportSource,
   importEnergieIdContract,
   importEnergieIdTariff,
+  type EnergieIdContractImport,
   type EnergieIdContractImportOptions,
   type EnergieIdMeterType,
   type EnergieIdTariffImportOptions,

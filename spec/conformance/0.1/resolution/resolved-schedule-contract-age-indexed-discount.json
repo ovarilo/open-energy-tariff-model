@@ -1,0 +1,85 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-07-31T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.089000",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "discounted",
+          "price": "0.089000",
+          "indexValues": [
+            {
+              "indexId": "regulated-off-peak",
+              "value": "0.1000",
+              "snapshotId": "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+            }
+          ]
+        }
+      ],
+      "date": "2026-07-31",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-07-31T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1100",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "afterwards",
+          "price": "0.1100",
+          "indexValues": [
+            {
+              "indexId": "regulated-off-peak",
+              "value": "0.1100",
+              "snapshotId": "cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"
+            }
+          ]
+        }
+      ],
+      "date": "2026-08-01",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [
+    {
+      "versionId": "v1",
+      "groupId": "prices",
+      "elementId": "discounted",
+      "price": "10.00",
+      "period": "MONTH",
+      "start": "2026-07-31T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-01T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "versionId": "v1",
+      "groupId": "prices",
+      "elementId": "afterwards",
+      "price": "12.00",
+      "period": "MONTH",
+      "start": "2026-08-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "priceIndexSnapshotIds": ["cb9c7fd05c5fb397682d69f5016065aacb7ec2002f25dbf3fa3945b2e856155a"],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
+  "gaps": []
+}

@@ -23,7 +23,8 @@ import {
 import {
   LICENCE_NOT_STATED,
   SPEC_VERSION,
-  type LocalDate,
+  type EffectiveBound,
+  type EffectiveRange,
   type PriceValue,
   type TimeWindow,
 } from '../../domain/pivot-common.ts';
@@ -34,6 +35,7 @@ import {
   type TariffElement,
   type TariffPlan,
 } from '../../domain/tariff-plan.ts';
+import { effectiveBoundAt, epochRange, isEmpty } from '../../domain/effective-range.ts';
 import type { NativeOcpiTariff221 } from '../../ocpi/v221/native.ts';
 import type { Tariff221, TariffRestrictions } from '../../ocpi/v221/types.ts';
 import { DECIMAL_FROM_JSON_NUMBER, decimalFromJsonNumber } from '../../domain/json-number.ts';
@@ -85,8 +87,6 @@ const OTHER_FIELDS = [
   ['min_price', 'UNSUPPORTED_FEATURE'],
   ['max_price', 'UNSUPPORTED_FEATURE'],
 ] as const satisfies readonly (readonly [keyof Tariff221, FindingCategory])[];
-
-const OPEN_START: LocalDate = '1970-01-01';
 
 /**
  * Maps the ENERGY components of the tariff to one FIRST_MATCH energy group,
@@ -311,7 +311,7 @@ export function nativeOcpiToTariffPlan(
   }
   warnings.push(...energyMix.findings);
 
-  const effective = effectiveDates(tariff, timeZone, unmapped, warnings);
+  const effective = effectiveRange(tariff, timeZone, unmapped);
   if (elements.length === 0) {
     warnings.push({
       code: 'NO_ENERGY_COMPONENT',
@@ -319,16 +319,16 @@ export function nativeOcpiToTariffPlan(
       detail: 'No ENERGY price component could be mapped to the energy IR',
     });
   }
-  const noWholeDay = effective.to !== undefined && effective.from >= effective.to;
-  if (noWholeDay) {
+  const neverEffective = isEmpty(epochRange(effective, timeZone));
+  if (neverEffective) {
     warnings.push({
-      code: 'NO_WHOLE_LOCAL_DAY',
+      code: 'NEVER_EFFECTIVE',
       category: 'UNSUPPORTED_FEATURE',
       path: jsonPointer('end_date_time'),
-      detail: `The validity holds no whole local day in ${timeZone}, so no version can carry it`,
+      detail: 'The validity holds no whole minute, so no version can carry it',
     });
   }
-  if (elements.length === 0 || noWholeDay) {
+  if (elements.length === 0 || neverEffective) {
     return withClassifiedWarnings((details) => unsupported(details, unmapped), warnings);
   }
   // RFC §8.4 lets publishedAt be a last update, but the report must not
@@ -352,7 +352,7 @@ export function nativeOcpiToTariffPlan(
     ...(energyMix.mix === undefined ? {} : { energyMixes: [energyMix.mix] }),
     versions: [
       {
-        id: `${id}@${effective.from}`,
+        id: `${id}@${effective.from ?? 'open'}`,
         effective,
         componentGroups: [{ id: 'energy-group', composition: 'FIRST_MATCH', elements }],
       },
@@ -482,42 +482,37 @@ function candidatesOf(
 }
 
 /**
- * The whole local days, in `timeZone`, inside [start_date_time,
- * end_date_time): `from` is the date of the start when it is a local
- * midnight, else the next date; `to` is the date of the end. A boundary off
- * midnight leaves its partial day to no version (a `NO_EFFECTIVE_VERSION`
- * gap), which neither price would get right. `from >= to` means no whole day.
+ * The validity of the tariff: `[start_date_time, end_date_time)`, open where a
+ * bound is absent. A bound that is not on a minute is moved to the next one
+ * inside the validity, so that the version never holds outside it.
  */
-function effectiveDates(
+function effectiveRange(
   tariff: Tariff221,
   timeZone: string,
   unmapped: UnmappedFeature[],
-  warnings: ConversionFinding[],
-): { from: LocalDate; to?: LocalDate } {
-  const localDate = (field: 'start_date_time' | 'end_date_time'): LocalDate | undefined => {
+): EffectiveRange {
+  const bound = (field: 'start_date_time' | 'end_date_time'): EffectiveBound | undefined => {
     const value = tariff[field];
     if (value === undefined) return undefined;
-    const local = ocpiInstant(value).toZonedDateTimeISO(timeZone);
-    if (local.equals(local.startOfDay())) return local.toPlainDate().toString();
+    const instant = ocpiInstant(value);
+    const exact = effectiveBoundAt(instant, timeZone);
+    if (exact !== undefined) return exact;
     const isStart = field === 'start_date_time';
-    const date = (isStart ? local.toPlainDate().add({ days: 1 }) : local.toPlainDate()).toString();
+    const minute = effectiveBoundAt(
+      instant.round({ smallestUnit: 'minute', roundingMode: isStart ? 'ceil' : 'floor' }),
+      timeZone,
+    );
+    if (minute === undefined) throw new Error(`No minute bound for ${value} in ${timeZone}.`);
     unmapped.push({
       code: 'EFFECTIVE_DATES',
       source: field,
-      detail: `${value} is not a local midnight in ${timeZone}; the version ${isStart ? 'starts' : 'ends'} on ${date} and the day it cuts is left without a version`,
+      detail: `${value} is not on a minute; the version ${isStart ? 'starts' : 'ends'} at ${minute}`,
       category: 'PRECISION_LOSS',
       path: jsonPointer(field),
     });
-    return date;
+    return minute;
   };
-  const from = localDate('start_date_time');
-  const to = localDate('end_date_time');
-  if (from === undefined) {
-    warnings.push({
-      code: 'OPEN_START_DATE',
-      category: 'UNSUPPORTED_FEATURE',
-      detail: `start_date_time is absent, but the pivot has no open lower bound (#94): the version starts on ${OPEN_START}`,
-    });
-  }
-  return { from: from ?? OPEN_START, ...(to === undefined ? {} : { to }) };
+  const from = bound('start_date_time');
+  const to = bound('end_date_time');
+  return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
 }

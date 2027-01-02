@@ -109,11 +109,120 @@
       "status": "SUPPORTED",
       "evidence": ["schema/valid/contract-minimal", "semantic/valid-all-documents-together"]
     },
+    "contract-age-conditions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/tariff-plan-contract-age",
+        "schema/invalid/contract-age-without-bound",
+        "schema/invalid/contract-age-years-and-months",
+        "schema/invalid/contract-age-zero",
+        "semantic/etp-sem-013-subscription-condition-beside-contract-age",
+        "semantic/etp-sem-027-exclusive-subscriptions-at-one-age",
+        "semantic/etp-sem-092-empty-contract-age",
+        "semantic/valid-dated-contract",
+        "resolution/contract-age-price-step",
+        "resolution/contract-age-guaranteed-term",
+        "resolution/contract-age-end-of-month",
+        "resolution/contract-age-from-instant",
+        "resolution/contract-age-without-commencement",
+        "resolution/contract-age-standing-first-match",
+        "resolution/refused-empty-contract-age",
+        "resolution/contract-age-indexed-discount",
+        "schema/invalid/contract-age-too-long",
+        "resolution/contract-age-longest"
+      ]
+    },
+    "contract-dates": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/contract-dated",
+        "semantic/etp-sem-090-contract-without-duration",
+        "semantic/etp-sem-090-contract-before-commencement",
+        "semantic/valid-dated-contract",
+        "resolution/contract-age-price-step",
+        "resolution/contract-range-inside-period",
+        "resolution/refused-contract-before-commencement",
+        "semantic/valid-power-after-the-contract-ends"
+      ]
+    },
+    "contract-options": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/contract-option-weekday",
+        "resolution/contract-option-changes",
+        "resolution/contract-option-not-stated",
+        "resolution/contract-option-single-price",
+        "resolution/contract-option-subscription-changes",
+        "resolution/contract-option-subscription-unknown",
+        "resolution/refused-undeclared-contract-option",
+        "resolution/refused-unknown-contract-choice",
+        "semantic/etp-sem-095-contract-option-declared-twice",
+        "semantic/etp-sem-096-undeclared-contract-option",
+        "semantic/etp-sem-096-undeclared-value-of-contract-option",
+        "semantic/etp-sem-097-unknown-contract-choice",
+        "semantic/etp-sem-027-subscriptions-of-one-choice",
+        "semantic/valid-contract-options",
+        "schema/valid/tariff-plan-contract-options",
+        "schema/valid/contract-options",
+        "schema/invalid/contract-without-option",
+        "schema/invalid/tariff-plan-contract-option-without-value",
+        "schema/invalid/tariff-plan-contract-option-repeated-value",
+        "resolution/refused-contract-option-declared-twice",
+        "resolution/composed-independent-options",
+        "resolution/composed-shared-option",
+        "resolution/refused-composed-option-collision"
+      ]
+    },
+    "contract-revisions": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "schema/valid/contract-dated",
+        "schema/invalid/contract-revision-without-parameters",
+        "schema/invalid/contract-without-revision",
+        "semantic/etp-sem-091-contract-revision-at-commencement",
+        "semantic/etp-sem-091-contract-revision-after-end",
+        "semantic/etp-sem-012-empty-off-peak-window-in-revision",
+        "semantic/valid-dated-contract",
+        "resolution/contract-revision-off-peak-hours",
+        "resolution/contract-revision-inside-day",
+        "resolution/contract-revision-leaves-parameter-out",
+        "resolution/contract-revision-power-outside-period",
+        "resolution/refused-revision-power-mismatch",
+        "resolution/refused-contract-revisions-not-ordered",
+        "semantic/valid-power-revised-at-an-instant",
+        "semantic/etp-sem-016-power-revised-an-hour-late",
+        "semantic/valid-power-revised-outside-the-period",
+        "resolution/power-revised-at-an-instant",
+        "resolution/refused-power-revised-an-hour-late"
+      ]
+    },
+    "contract-seasonal-windows": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/contract-seasonal-off-peak",
+        "resolution/contract-off-peak-more-in-summer",
+        "resolution/contract-off-peak-one-season-unknown",
+        "resolution/contract-seasonal-revision",
+        "semantic/etp-sem-093-overlapping-windows-in-part-of-a-season",
+        "semantic/etp-sem-029-empty-season-of-a-contract-window",
+        "semantic/valid-contract-windows",
+        "schema/valid/contract-seasonal-and-named-windows",
+        "schema/invalid/contract-window-without-season"
+      ]
+    },
     "contract-time-bands": {
       "status": "SUPPORTED",
       "evidence": [
         "schema/invalid/contract-empty-off-peak-windows",
-        "semantic/etp-sem-012-empty-time-window"
+        "semantic/etp-sem-012-empty-time-window",
+        "resolution/contract-seasonal-off-peak",
+        "resolution/contract-off-peak-more-in-summer",
+        "resolution/contract-off-peak-one-season-unknown",
+        "resolution/contract-seasonal-revision",
+        "resolution/named-time-band",
+        "resolution/refused-overlapping-contract-windows",
+        "semantic/etp-sem-093-overlapping-off-peak-windows",
+        "semantic/valid-contract-windows"
       ]
     },
     "conversion-report": {
@@ -170,6 +279,18 @@
         "semantic/etp-sem-040-demand-in-exclusive-group"
       ]
     },
+    "dst-boundary-rule": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/boundary-in-dst-gap",
+        "resolution/repeated-local-boundary",
+        "resolution/window-from-skipped-hour",
+        "resolution/window-over-repeated-hour",
+        "resolution/window-to-repeated-time-new-york",
+        "resolution/skipped-midnight",
+        "resolution/tariff-day-start-repeated"
+      ]
+    },
     "dst-transitions": {
       "status": "SUPPORTED",
       "evidence": ["resolution/boundary-in-dst-gap", "resolution/tempo-23-hour-tariff-day"]
@@ -217,6 +338,25 @@
       "evidence": [
         "schema/invalid/local-date-february-30",
         "semantic/etp-sem-005-empty-effective-range"
+      ]
+    },
+    "effective-instants": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/version-change-inside-tariff-day",
+        "resolution/version-change-at-day-start",
+        "resolution/version-change-in-repeated-hour",
+        "semantic/etp-sem-005-empty-effective-instants",
+        "semantic/etp-sem-006-version-overlap-inside-date",
+        "schema/invalid/effective-instant-without-offset",
+        "schema/invalid/effective-instant-with-seconds",
+        "semantic/valid-power-after-the-last-tariff-day",
+        "semantic/etp-sem-016-power-in-the-last-tariff-day",
+        "semantic/valid-power-from-repeated-day-start",
+        "resolution/power-changes-at-the-end-of-the-period",
+        "resolution/refused-overlapping-instants",
+        "semantic/valid-power-from-skipped-day-start",
+        "resolution/power-changes-at-a-skipped-day-start"
       ]
     },
     "energy-mix": {
@@ -276,6 +416,26 @@
         "resolution/first-match-missing-input-before-match"
       ]
     },
+    "named-time-bands": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/named-time-band",
+        "resolution/named-time-band-without-hours",
+        "resolution/refused-undeclared-time-band",
+        "semantic/etp-sem-093-overlapping-windows-of-a-revision",
+        "semantic/etp-sem-012-empty-window-of-a-named-band",
+        "semantic/etp-sem-094-undeclared-time-band",
+        "semantic/etp-sem-095-time-band-declared-twice",
+        "semantic/etp-sem-013-subscription-in-named-band",
+        "semantic/valid-contract-windows",
+        "schema/valid/contract-seasonal-and-named-windows",
+        "schema/invalid/contract-without-named-band",
+        "schema/invalid/contract-named-band-without-window",
+        "schema/invalid/tariff-plan-empty-contract-time-bands",
+        "resolution/refused-time-band-declared-twice",
+        "resolution/composed-shared-time-band"
+      ]
+    },
     "negative-price": {
       "status": "SUPPORTED",
       "evidence": [
@@ -295,6 +455,17 @@
       "evidence": [
         "semantic/etp-sem-018-conflicting-day-observations",
         "semantic/etp-sem-019-observation-time-zone-mismatch"
+      ]
+    },
+    "open-effective-start": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/open-start",
+        "schema/valid/tariff-plan-effective-instants",
+        "semantic/etp-sem-016-power-with-open-start",
+        "semantic/valid-power-with-open-start-outside-the-period",
+        "semantic/etp-sem-006-version-overlap-with-open-start",
+        "resolution/refused-overlapping-instants"
       ]
     },
     "optional-extensions": {
