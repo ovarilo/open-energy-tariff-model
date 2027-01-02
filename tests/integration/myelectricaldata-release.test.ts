@@ -47,7 +47,13 @@ describe.skipIf(!file)('MyElectricalData catalogue', () => {
     const answer = JSON.parse(readFileSync(file!, 'utf8')) as {
       data: OfferRow[];
       conventions?: unknown;
+      offer_rules?: readonly Omit<OfferRow, 'power_kva'>[];
     };
+    const hasRule = ({ providerId, offerType, name }: MyElectricalDataOfferKey) =>
+      (answer.offer_rules ?? []).some(
+        (rule) =>
+          rule.provider_id === providerId && rule.offer_type === offerType && rule.name === name,
+      );
     const keys = new Map<string, MyElectricalDataOfferKey>();
     for (const row of answer.data) {
       const key = {
@@ -62,10 +68,10 @@ describe.skipIf(!file)('MyElectricalData catalogue', () => {
     const statuses: Record<string, number> = {};
     const codes: Record<string, number> = {};
     const lint: Record<string, number> = {};
-    // Night offers are refused without their hours: read them with those of the contract as well.
+    // Night offers without a rule are refused without their hours: read them with those of the contract as well.
     const imports = [...keys.values()].flatMap((key) => [
       { key, options: {} },
-      ...(key.offerType === 'HC_NUIT_WEEKEND'
+      ...(key.offerType === 'HC_NUIT_WEEKEND' && !hasRule(key)
         ? [{ key, options: { offPeakHours: 'CONTRACT' as const } }]
         : []),
     ]);

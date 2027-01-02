@@ -420,6 +420,263 @@ describe('importMyElectricalDataOffer', () => {
     });
   });
 
+  describe('offer_rules', () => {
+    type RuledAnswer = Answer & { offer_rules: Row[] };
+    const ruled = () =>
+      readFixture('sources', 'myelectricaldata', 'offers-with-rules.synthetic.json') as RuledAnswer;
+    /** The ruled answer after `edit` of the rule of `offer`. */
+    const withRule = (offer: MyElectricalDataOfferKey, edit: Row): RuledAnswer => {
+      const document = ruled();
+      const rule = document.offer_rules.find(({ name }) => name === offer.name)!;
+      return { ...document, offer_rules: [{ ...rule, ...edit }] };
+    };
+    const blockOf = (offer: MyElectricalDataOfferKey, block: string) =>
+      ruled().offer_rules.find(({ name }) => name === offer.name)![block] as Row;
+    const holidays = [
+      readFixture(
+        '..',
+        'spec',
+        'examples',
+        '0.1',
+        'public-holiday-calendar.fr-national-2026-2027.json',
+      ),
+    ] as PublicHolidayCalendar[];
+    const WEEKEND = key('Synthetic Weekend', 'BASE_WEEKEND');
+    const NIGHT = key('Synthetic Night Weekend', 'HC_NUIT_WEEKEND');
+    const SEASONS = key('Synthetic Seasons', 'SEASONAL');
+    const FLEX = key('Synthetic Weekend - Option Flex', 'SEASONAL');
+    const EJP = key('Synthetic EJP', 'EJP', 9);
+    const PEAK_DAYS = key('Synthetic Peak Days', 'SEASONAL');
+    const METER = [{ start: '12:00', end: '15:00' }];
+
+    test('gives the weekend price on holidays and on the weekday the customer chose', () => {
+      const result = imported(ruled(), WEEKEND);
+      expect(result.status).toBe('LOSSLESS');
+      expect(codes(result)).toEqual(['PROVIDER_NAME_NOT_STATED', 'CONTRACT_OPTION']);
+      const { plan, contract } = result.data!;
+      expect(plan.publicHolidayCalendarId).toBe('FR');
+      const on = (day: string) =>
+        prices(
+          {
+            plan,
+            contract: {
+              ...contract,
+              parameters: { ...contract.parameters, options: { REDUCED_WEEKDAY: day } },
+            } as never,
+          },
+          '2026-11-07',
+          '2026-11-14',
+          {},
+          undefined,
+          holidays,
+        );
+      // Saturday 7 November to Friday 13; Wednesday 11 is a holiday.
+      const reduced = (...days: string[]) =>
+        ['07', '08', '09', '10', '11', '12', '13'].map((day) => [
+          `11-${day}T00:00`,
+          days.includes(day) ? '0.15000' : '0.21000',
+        ]);
+      expect(on('MONDAY')).toEqual(reduced('07', '08', '09', '11'));
+      expect(on('WEDNESDAY')).toEqual(reduced('07', '08', '11'));
+    });
+
+    test('follows the meter by default and reports unknown holidays', () => {
+      const result = imported(ruled(), NIGHT);
+      expect(result.status).toBe('PARTIAL');
+      expect(codes(result)).toContain('WEEKEND_SCOPE_NOT_STATED');
+      expect(prices(result.data!, '2026-09-04', '2026-09-06', {}, METER)).toEqual([
+        ['09-04T00:00', '0.22500'],
+        ['09-04T12:00', '0.15500'],
+        ['09-04T15:00', '0.22500'],
+        ['09-05T00:00', '0.15500'],
+      ]);
+      const settled = imported(ruled(), NIGHT, {
+        weekendScope: { days: 'SATURDAY_SUNDAY' },
+        offPeakHours: [{ start: '23:00', end: '06:00' }],
+      });
+      expect(settled.status).toBe('LOSSLESS');
+      expect(codes(settled)).toContain('OFF_PEAK_HOURS_FROM_CALLER');
+    });
+
+    test('lets the caller state the hours a seasonal rule leaves open', () => {
+      const open = imported(ruled(), SEASONS);
+      expect(open.status).toBe('PARTIAL');
+      expect(codes(open)).toContain('OFF_PEAK_HOURS_NOT_STATED');
+      const settled = imported(ruled(), SEASONS, { offPeakHours: 'CONTRACT' });
+      expect(settled.status).toBe('LOSSLESS');
+      expect(settled.data!.plan.versions).toEqual(open.data!.plan.versions);
+    });
+
+    test('applies the peak price to the peak hours of an announced day, never to a reduced one', () => {
+      const result = imported(ruled(), PEAK_DAYS);
+      expect(result.status).toBe('LOSSLESS');
+      expect(codes(result)).toContain('PEAK_DAYS_NOT_PUBLISHED');
+      // Friday 4 December, then a peak day on Saturday.
+      const days = { '2026-12-03': 'NORMAL', '2026-12-04': 'PEAK', '2026-12-05': 'PEAK' };
+      expect(prices(result.data!, '2026-12-03', '2026-12-06', days, undefined, holidays)).toEqual([
+        ['12-03T00:00', '0.18500'],
+        ['12-03T07:00', '0.24500'],
+        ['12-03T13:00', '0.18500'],
+        ['12-03T16:00', '0.24500'],
+        ['12-04T00:00', '0.18500'],
+        ['12-04T07:00', '0.85000'],
+        ['12-04T13:00', '0.18500'],
+        ['12-04T16:00', '0.85000'],
+        ['12-05T00:00', '0.18500'],
+      ]);
+    });
+
+    test('ignores a corrected row of an offer with peak days', () => {
+      const document = ruled();
+      const row = document.data.find(({ name }) => name === PEAK_DAYS.name)!;
+      document.data.push({ ...row, valid_to: row.valid_from });
+      expect(codes(imported(document, PEAK_DAYS))).toContain('ROW_NEVER_EFFECTIVE');
+    });
+
+    test('reads the day types of Option Flex by name, not by their price', () => {
+      const result = imported(ruled(), FLEX);
+      expect(codes(result)).not.toContain('ZEN_FLEX_DAYS_FROM_FORMAT');
+      expect(codes(result)).toContain('BONUS_DAY_REWARD_NOT_STATED');
+      const day = { '2026-12-01': 'SOBRIETE' };
+      expect(prices(result.data!, '2026-12-01', '2026-12-02', day)).toEqual(
+        prices(imported(answer(), FLEX).data!, '2026-12-01', '2026-12-02', day),
+      );
+    });
+
+    test('reads EJP as its type, without assuming the hours', () => {
+      const result = imported(ruled(), EJP);
+      expect(codes(result)).toEqual(['PROVIDER_NAME_NOT_STATED']);
+      expect(result.data!.plan.versions).toEqual(imported(answer(), EJP).data!.plan.versions);
+    });
+
+    test('carries the rule in the extension, and the offers without one as before', () => {
+      const document = ruled();
+      const { data } = imported(document, EJP);
+      expect(data!.plan.extensions?.[MYELECTRICALDATA_EXTENSION]).toMatchObject({
+        offerRules: [document.offer_rules.find(({ name }) => name === EJP.name)],
+      });
+      const others = { ...document, offer_rules: [] };
+      expect(imported(others, EJP).data).toEqual(imported(answer(), EJP).data);
+      expect(imported({ ...document, offer_rules: null }, EJP).status).toBe('LOSSLESS');
+    });
+
+    test('says that a rule was proved after the prices of a closed row', () => {
+      const document = withRule(WEEKEND, {});
+      const row = document.data.find(({ name }) => name === WEEKEND.name)!;
+      document.data = [{ ...row, valid_to: '2026-08-31T21:59:59+00:00' }];
+      expect(codes(imported(document, WEEKEND))).toContain('RULE_NOT_VERIFIED_FOR_PAST_ROWS');
+    });
+
+    test('takes the rule whose dates hold the row, both included', () => {
+      const later = { ...withRule(WEEKEND, {}).offer_rules[0]!, valid_from: '2026-08-01' };
+      const earlier = {
+        ...later,
+        valid_from: null,
+        valid_to: '2026-07-31',
+        reduced_days: { ...blockOf(WEEKEND, 'reduced_days'), public_holidays: false },
+      };
+      const document = { ...ruled(), offer_rules: [earlier, later] };
+      expect(imported(document, WEEKEND).data!.plan.publicHolidayCalendarId).toBe('FR');
+      const cut = { ...ruled(), offer_rules: [{ ...later, valid_from: '2026-08-02' }] };
+      expect(codes(imported(cut, WEEKEND))).toEqual(['RULE_CHANGES_WITHIN_ROW']);
+      const overlap = { ...ruled(), offer_rules: [later, later] };
+      expect(codes(imported(overlap, WEEKEND))).toEqual(['RULE_CHANGES_WITHIN_ROW']);
+    });
+
+    test('reports a member it does not know as a loss, unless it states nothing', () => {
+      const result = imported(withRule(EJP, { new_block: {}, other_block: null }), EJP);
+      expect(result.status).toBe('PARTIAL');
+      expect(codes(result)).toContain('UNKNOWN_RULE_MEMBER');
+    });
+
+    test.each<[string, MyElectricalDataOfferKey, MyElectricalDataImportOptions]>([
+      ['holidays', WEEKEND, { weekendScope: { days: 'SATURDAY_SUNDAY' } }],
+      ['the hours of the meter', PEAK_DAYS, { offPeakHours: 'CONTRACT' }],
+    ])('refuses an option that contradicts the rule on %s', (_, offer, options) => {
+      expect(codes(imported(ruled(), offer, options))).toEqual(['OPTION_CONTRADICTS_RULE']);
+    });
+
+    test.each<[string, MyElectricalDataOfferKey, Row, string]>([
+      ['a date that does not exist', WEEKEND, { valid_to: '2026-02-30' }, 'MALFORMED_FIELD'],
+      ['a block that is a list', WEEKEND, { reduced_days: [] }, 'MALFORMED_FIELD'],
+      [
+        'reduced days without a price',
+        WEEKEND,
+        { reduced_days: { ...blockOf(WEEKEND, 'reduced_days'), price_fields: {} } },
+        'REDUCED_PRICE_NOT_STATED',
+      ],
+      [
+        'an unknown weekday',
+        WEEKEND,
+        { reduced_days: { ...blockOf(WEEKEND, 'reduced_days'), weekdays: ['SAMEDI'] } },
+        'MALFORMED_FIELD',
+      ],
+      ['a weekend price that no day has', WEEKEND, { reduced_days: null }, 'RULE_CONTRADICTS_ROW'],
+      ['seasonal prices without seasons', SEASONS, { seasons: null }, 'UNSUPPORTED_OFFER_RULE'],
+      [
+        'seasons that leave out a day',
+        SEASONS,
+        {
+          seasons: {
+            winter: { from: '11-01', to: '03-30' },
+            summer: { from: '04-01', to: '10-31' },
+          },
+        },
+        'MALFORMED_FIELD',
+      ],
+      ['two prices without off-peak hours', SEASONS, { off_peak: null }, 'RULE_CONTRADICTS_ROW'],
+      [
+        'an unknown source of hours',
+        SEASONS,
+        { off_peak: { hours_source: 'NETWORK' } },
+        'UNSUPPORTED_OFFER_RULE',
+      ],
+      [
+        'hours of the offer that are not given',
+        SEASONS,
+        { off_peak: { hours_source: 'OFFER' } },
+        'MALFORMED_FIELD',
+      ],
+      [
+        'other EJP hours',
+        EJP,
+        {
+          peak_days: {
+            ...blockOf(EJP, 'peak_days'),
+            hours: { start: '06:00', end: '01:00', ends_next_day: true },
+          },
+        },
+        'UNSUPPORTED_OFFER_RULE',
+      ],
+      [
+        'peak hours of an unknown kind',
+        PEAK_DAYS,
+        { peak_days: { ...blockOf(PEAK_DAYS, 'peak_days'), applies_to: 'ALL_DAY' } },
+        'UNSUPPORTED_OFFER_RULE',
+      ],
+      [
+        'an unknown day type calendar',
+        FLEX,
+        { day_types: { ...blockOf(FLEX, 'day_types'), calendar: '/api/other/days' } },
+        'UNSUPPORTED_OFFER_RULE',
+      ],
+      [
+        'a peak price without a rule for it',
+        PEAK_DAYS,
+        { peak_days: null },
+        'PEAK_DAYS_NOT_STATED',
+      ],
+    ])('refuses %s', (_, offer, edit, code) => {
+      const result = imported(withRule(offer, edit), offer);
+      expect(result.status).toBe('UNSUPPORTED');
+      expect(codes(result)).toEqual([code]);
+    });
+
+    test('refuses offer_rules that are not a list', () => {
+      expect(codes(imported({ ...ruled(), offer_rules: {} }, EJP))).toEqual(['MALFORMED_FIELD']);
+    });
+  });
+
   test('repeats the seasons every year without a new row', () => {
     const { data } = imported(answer(), key('Synthetic Flat Seasons', 'SEASONAL'));
     for (const year of [2026, 2029]) {

@@ -1,0 +1,391 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-provider/Synthetic%20Peak%20Days/SEASONAL/6kVA",
+  "provider": {
+    "id": "synthetic-provider",
+    "name": "Synthetic Supplier"
+  },
+  "name": "Synthetic Peak Days",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "calendarReferences": [
+    {
+      "calendarId": "synthetic-provider/Synthetic%20Peak%20Days/PEAK_DAYS",
+      "dayStartsAt": "00:00",
+      "values": ["NORMAL", "PEAK"]
+    }
+  ],
+  "publicHolidayCalendarId": "FR",
+  "versions": [
+    {
+      "id": "synthetic-provider/Synthetic%20Peak%20Days/SEASONAL/6kVA@2026-08-01",
+      "effective": {
+        "from": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-winter-weekday-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "07:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "16:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18500"
+                }
+              ]
+            },
+            {
+              "id": "energy-winter-weekday-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "13:00"
+                  },
+                  {
+                    "start": "16:00",
+                    "end": "24:00"
+                  }
+                ],
+                "calendarValue": {
+                  "calendarId": "synthetic-provider/Synthetic%20Peak%20Days/PEAK_DAYS",
+                  "value": "NORMAL"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.24500"
+                }
+              ]
+            },
+            {
+              "id": "energy-winter-weekday-peak-day-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "07:00",
+                    "end": "13:00"
+                  },
+                  {
+                    "start": "16:00",
+                    "end": "24:00"
+                  }
+                ],
+                "calendarValue": {
+                  "calendarId": "synthetic-provider/Synthetic%20Peak%20Days/PEAK_DAYS",
+                  "value": "PEAK"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.85000"
+                }
+              ]
+            },
+            {
+              "id": "energy-winter-weekend",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18500"
+                }
+              ]
+            },
+            {
+              "id": "energy-winter-holiday",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-weekday-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "11:00",
+                    "end": "17:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-weekday-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "11:00"
+                  },
+                  {
+                    "start": "17:00",
+                    "end": "24:00"
+                  }
+                ],
+                "calendarValue": {
+                  "calendarId": "synthetic-provider/Synthetic%20Peak%20Days/PEAK_DAYS",
+                  "value": "NORMAL"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.17500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-weekday-peak-day-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "11:00"
+                  },
+                  {
+                    "start": "17:00",
+                    "end": "24:00"
+                  }
+                ],
+                "calendarValue": {
+                  "calendarId": "synthetic-provider/Synthetic%20Peak%20Days/PEAK_DAYS",
+                  "value": "PEAK"
+                }
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.85000"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-weekend",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-holiday",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "16.40000",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "myelectricaldata/energy-offers",
+    "sourceId": "synthetic-provider/Synthetic%20Peak%20Days/SEASONAL/6kVA",
+    "licence": "No licence stated by the source; no reuse right is implied",
+    "notes": [
+      "MyElectricalData copies the prices from the price lists the suppliers publish; offer_url, when set, names the supplier page or document of a version.",
+      "The answer does not state its licence. MyElectricalData puts its catalogue under CC-BY-4.0, without covering the rights of the suppliers."
+    ]
+  },
+  "extensions": {
+    "https://github.com/ovarilo/open-energy-tariff-model/extensions/myelectricaldata/v1": {
+      "versions": [
+        {
+          "versionId": "synthetic-provider/Synthetic%20Peak%20Days/SEASONAL/6kVA@2026-08-01",
+          "id": "synthetic-offer-15",
+          "name": "Synthetic Peak Days",
+          "offer_url": "https://supplier.example/synthetic-price-list.pdf",
+          "price_updated_at": "2026-08-02T09:30:00+00:00",
+          "created_at": "2026-08-02T09:30:00+00:00",
+          "is_active": true
+        }
+      ],
+      "offerRules": [
+        {
+          "provider_id": "synthetic-provider",
+          "offer_type": "SEASONAL",
+          "name": "Synthetic Peak Days",
+          "valid_from": null,
+          "valid_to": null,
+          "seasons": {
+            "winter": {
+              "from": "11-01",
+              "to": "03-31"
+            },
+            "summer": {
+              "from": "04-01",
+              "to": "10-31"
+            }
+          },
+          "reduced_days": {
+            "weekdays": ["SATURDAY", "SUNDAY"],
+            "public_holidays": true,
+            "chosen_weekday_options": [],
+            "price_fields": {
+              "all_year": null,
+              "winter": "hc_price_winter",
+              "summer": "hc_price_summer"
+            }
+          },
+          "off_peak": {
+            "hours_source": "OFFER",
+            "all_year": null,
+            "winter": ["00:00-07:00", "13:00-16:00"],
+            "summer": ["11:00-17:00"]
+          },
+          "day_types": null,
+          "peak_days": {
+            "applies_to": "PEAK_HOURS",
+            "hours": null,
+            "price_field": "peak_day_price",
+            "period": null,
+            "max_per_year": 15,
+            "max_consecutive": 3,
+            "calendar": null
+          },
+          "sources": [
+            {
+              "source_url": "https://supplier.example/synthetic-terms.pdf",
+              "source_read_on": "2026-09-01",
+              "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

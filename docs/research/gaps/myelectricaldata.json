@@ -6,7 +6,7 @@
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/docs/server-mode/offers/totalenergies.md (the super off-peak price is left out)",
     "minimalExample": "A HC_HP row of an offer that has a third, super off-peak price",
     "expectedSemantics": "The row states every price of the offer, or says that one is missing.",
-    "currentOetm": "A row that names the price in missing_prices, a field the maintainer proposed, is PARTIAL with MISSING_PRICES_STATED. Without the field the row looks like a valid HC_HP one: the importer knows Charge'Heures by its name (PARTIAL, KNOWN_MISSING_PRICE), and another offer with the same defect would import as LOSSLESS.",
+    "currentOetm": "A row that names the price in missing_prices, as those of Charge'Heures do since 2027-01-02, is PARTIAL with MISSING_PRICES_STATED. Without the field the row looks like a valid HC_HP one: the importer knows Charge'Heures by its name (PARTIAL, KNOWN_MISSING_PRICE), and another offer with the same defect would import as LOSSLESS.",
     "proposedSpecChange": null,
     "impact": "The plan prices the super off-peak hours at the off-peak price. A consumer should not use such an offer until the source marks it.",
     "severity": "major"
@@ -42,9 +42,9 @@
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/models/energy_provider.py (price columns only)",
     "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, rows \"Synthetic Weekend\", \"Synthetic Seasons\" and \"Synthetic Peak Days\"",
     "expectedSemantics": "The row states the dates, days and hours each price applies to.",
-    "currentOetm": "Season dates and weekend days are taken from the code of MyElectricalData, EJP hours from the regulated tariff. PARTIAL when public holidays (WEEKEND_SCOPE_NOT_STATED, unless the caller states them) or the hours of a seasonal offer (SEASONAL_HOURS_NOT_STATED) are unknown; UNSUPPORTED for announced peak days (PEAK_DAYS_NOT_STATED) and for night offers whose off-peak hours the caller does not state (OFFER_HOURS_NOT_STATED).",
+    "currentOetm": "For an offer with an entry in offer_rules (since 2027-01-02), the importer applies its seasons, reduced days, hours and peak days. Without one: season dates and weekend days are taken from the code of MyElectricalData, EJP hours from the regulated tariff. PARTIAL when public holidays (WEEKEND_SCOPE_NOT_STATED, unless the caller states them) or the hours of a seasonal offer (SEASONAL_HOURS_NOT_STATED) are unknown; UNSUPPORTED for announced peak days (PEAK_DAYS_NOT_STATED) and for night offers whose off-peak hours the caller does not state (OFFER_HOURS_NOT_STATED).",
     "proposedSpecChange": "None: seasons are carried by yearlyPeriods (#131) and public holidays by publicHoliday (#135)",
-    "impact": "On 2026-12-30, 139 of 2,540 offers are PARTIAL and 106 are refused for this reason.",
+    "impact": "On 2027-01-02, the rules made 150 more of 2,739 offers LOSSLESS, and none is refused for this reason any more. OHM's \"Week-end\" says nothing of public holidays, and some seasonal offers have no rule or no hours.",
     "severity": "major"
   },
   {
@@ -90,7 +90,7 @@
     "evidence": "https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/exporters/home_assistant.py (_zen_flex_price_seasons)",
     "minimalExample": "fixtures/sources/myelectricaldata/offers.synthetic.json, row \"Synthetic Weekend - Option Flex\"",
     "expectedSemantics": "The row names the day type of each price, and what a Bonus day gives.",
-    "currentOetm": "PARTIAL. The dearer set is read as that of the Sobriété days (ZEN_FLEX_DAYS_FROM_FORMAT); the reward of a Bonus day is not carried (BONUS_DAY_REWARD_NOT_STATED).",
+    "currentOetm": "PARTIAL. The rule of the offer names the price fields of each day type; without it, the dearer set is read as that of the Sobriété days (ZEN_FLEX_DAYS_FROM_FORMAT). The discount of a Bonus day is not carried (BONUS_DAY_REWARD_NOT_STATED).",
     "proposedSpecChange": "None",
     "impact": "8 offers. A reader that trusts the season names prices them wrongly.",
     "severity": "minor"
