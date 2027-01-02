@@ -2,7 +2,7 @@ import { Decimal } from 'decimal.js';
 import type { AnnualConsumptionRange } from './tariff-plan.ts';
 
 /**
- * Whether no yearly consumption of zero or more lies in the range (§4.10,
+ * Whether the range is known to hold no yearly consumption of zero or more (§4.10,
  * ETP-SEM-053). A bound that is not said to be excluded may hold.
  */
 export function holdsNoConsumption({

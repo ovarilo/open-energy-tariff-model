@@ -127,7 +127,7 @@
           "additionalProperties": false
         },
         "annualConsumptionKwh": {
-          "description": "Yearly consumption of a customer of the plan, in kWh: at least one bound, and at least one value (ETP-SEM-053). It never selects a price.",
+          "description": "Yearly consumption of a customer of the plan, in kWh: at least one bound, and not known to be empty (ETP-SEM-053). It never selects a price.",
           "type": "object",
           "minProperties": 1,
           "properties": {

@@ -986,7 +986,7 @@ that the supplier asks for, such as at most 5,000 kWh:
 | `max`         | no   | Upper bound, written as `min`.                                             |
 | `maxIncluded` | no   | Whether a consumption equal to `max` is accepted; only present with `max`. |
 
-It has a `min`, a `max` or both, and the range holds at least one consumption
+It has a `min`, a `max` or both, and the range is not known to be empty
 (ETP-SEM-053). A consumption strictly between the bounds is accepted and one
 beyond a bound is not. At a bound, the answer is that of its `minIncluded` or
 `maxIncluded`:
@@ -998,12 +998,16 @@ beyond a bound is not. At a bound, the answer is that of its `minIncluded` or
 | "maximum 5,000 kWh" | `{ "max": "5000" }`, if the source is unclear | cannot be decided    |
 
 An absent `minIncluded` or `maxIncluded` means that the source does not say. A
-producer MUST NOT choose for it, and a consumer MUST NOT assume either answer.
+producer MUST NOT choose for it, and a consumer MUST NOT assume either answer. A
+range such as `{ "min": "5000", "max": "5000" }` is therefore valid, since it may
+hold 5,000 kWh, but it does not say that a customer at 5,000 kWh is accepted.
 
 Zero is a consumption like any other: a `max` of zero, included, is a delivery
 point that withdraws nothing, and a `min` of zero, excluded, one that withdraws
-something. A `min` of zero that is not excluded restricts nothing, so a producer
-SHOULD leave it out.
+something. A `min` of zero with `minIncluded` of `true` restricts nothing, so a
+producer SHOULD leave it out. Without `minIncluded`, a producer keeps it: whether
+the plan is open at exactly zero cannot be decided, and leaving the bound out would
+hide that.
 
 The plan does not say how the yearly consumption is established: last year's
 readings or an estimate, say. A consumer MUST NOT infer it, and cannot decide
@@ -2670,8 +2674,8 @@ marked withdrawn.
   `/applicability/subscriptionPeriod`.
 - **ETP-SEM-052 SUBDIVISION_OF_ANOTHER_COUNTRY.** Each of the `subdivisions` of
   an area MUST start with its `country`. Reported at the subdivision.
-- **ETP-SEM-053 EMPTY_CONSUMPTION_RANGE.** At least one consumption of zero or
-  more MUST lie in `annualConsumptionKwh`, its bounds compared as numbers: `min` is
+- **ETP-SEM-053 EMPTY_CONSUMPTION_RANGE.** `annualConsumptionKwh` MUST NOT be
+  known to hold no consumption of zero or more, its bounds compared as numbers: `min` is
   not greater than `max`; when they are equal, neither `minIncluded` nor
   `maxIncluded` is `false`; and a `max` of zero has no `maxIncluded` of `false`.
   Reported at
