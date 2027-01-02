@@ -327,7 +327,9 @@
 - Import the Base and Tempo options of the French regulated tariffs from the tables that the CRE publishes:
   `importCreTrveTariff` turns one subscribed power and one tax basis into a tariff plan with every dated
   price, in the digits of the file, and a yearly subscription. The plan says that its prices are
-  references, names no supplier, and leaves out the customers whose surcharge the file does not hold
+  references, names no supplier, and leaves out the customers whose surcharge the file does not hold. The
+  result is `PARTIAL`, since the hour of a price change is an assumption, and its report holds the SHA-256 of
+  the text that was read
   ([docs/sources/cre-trve.md](docs/sources/cre-trve.md),
   [#61](https://github.com/ovarilo/open-energy-tariff-model/issues/61),
   [#300](https://github.com/ovarilo/open-energy-tariff-model/issues/300)).

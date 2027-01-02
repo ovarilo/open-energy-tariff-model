@@ -9,15 +9,15 @@
   "manifest": "conformance/sources/cre-trve/manifest.json",
   "claims": {
     "applicability": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "calendar-references": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/tempo-tax-excluded"]
     },
     "calendar-value-conditions": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/tempo-tax-excluded"]
     },
     "conversion-report": {
@@ -25,23 +25,23 @@
       "evidence": ["conversion/base-tax-excluded"]
     },
     "currency": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "data-licence": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "decimal-values": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded", "conversion/base-tax-included"]
     },
     "effective-dates": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded", "conversion/tempo-tax-excluded"]
     },
     "exclusive-composition": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/tempo-tax-excluded"]
     },
     "finding-categories": {
@@ -49,19 +49,19 @@
       "evidence": ["conversion/base-tax-excluded"]
     },
     "local-dates-and-times": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "lossless-rule": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "plan-versions": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded", "conversion/tempo-tax-excluded"]
     },
     "price-scope": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": [
         "conversion/base-tax-excluded",
         "conversion/base-tax-included",
@@ -79,27 +79,27 @@
       ]
     },
     "subscribed-power": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded", "conversion/tempo-tax-excluded"]
     },
     "subscription-component": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "subscription-periods": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "tariff-day-start": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/tempo-tax-excluded"]
     },
     "tariff-plan": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     },
     "time-windows": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/tempo-tax-excluded"]
     },
     "unknown-price": {
@@ -107,7 +107,7 @@
       "evidence": ["conversion/unknown-price", "conversion/tempo-unknown-price"]
     },
     "version-change": {
-      "status": "SUPPORTED",
+      "status": "SUPPORTED_WITH_LOSS",
       "evidence": ["conversion/base-tax-excluded"]
     }
   }

@@ -4,6 +4,7 @@
 //
 // The files are never vendored, and every expected price is read from them at
 // run time. cre-source.test.ts checks their sha256.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
@@ -34,14 +35,21 @@ const point = (cell: string | undefined) => (cell ? cell.replace(',', '.') : nul
 
 describe.skipIf(!dataDir)('CRE tables through the CRE importer', () => {
   const importAt = (selection: CreTrveSelection, bytes: Buffer) => {
-    const result = importCreTrveTariff(bytes.toString('utf8'), selection);
+    const csv = bytes.toString('utf8');
+    const result = importCreTrveTariff(csv, selection);
     const plan = schemaValid('tariff-plan', result.data);
     const report = schemaValid(
       'conversion-report',
-      toConversionReport(result, creTrveReportSource(selection)),
+      toConversionReport(result, creTrveReportSource(csv, selection)),
     );
     expect(validatePivotSemantics({ plan, report }, consumer)).toEqual([]);
-    return { plan, status: report.status };
+    // The revision is the sha256 of the downloaded file.
+    expect(report.source.revision).toBe(
+      `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+    );
+    expect(report.status).toBe('PARTIAL');
+    const unknown = result.classifiedWarnings!.filter(({ code }) => code === 'PRICE_NOT_STATED');
+    return { plan, unknown };
   };
 
   const bothBases = (option: CreTrveSelection['option'], powers: readonly string[]) =>
@@ -60,12 +68,12 @@ describe.skipIf(!dataDir)('CRE tables through the CRE importer', () => {
     const rows = parseCreCsv(bytes).filter(
       (row) => row['P_SOUSCRITE'] === selection.subscribedPowerKva,
     );
-    const { plan, status } = importAt(selection, bytes);
+    const { plan, unknown } = importAt(selection, bytes);
     expect(plan.versions).toHaveLength(rows.length);
     plan.versions.slice(1).forEach((version, i) => {
       expect(plan.versions[i]!.effective.to).toBe(version.effective.from);
     });
-    return { plan, rows, status };
+    return { plan, rows, unknown };
   };
 
   /** The first day of a row, resolved with a colour when the plan needs one. */
@@ -83,8 +91,8 @@ describe.skipIf(!dataDir)('CRE tables through the CRE importer', () => {
   test.each(bothBases('BASE', ['3', '6', '9', '12', '15']))(
     'Base, $subscribedPowerKva kVA, $priceBasis',
     (selection) => {
-      const { plan, rows, status } = planAndRows(selection);
-      expect(status).toBe('LOSSLESS');
+      const { plan, rows, unknown } = planAndRows(selection);
+      expect(unknown).toEqual([]);
       const suffix = SUFFIX[selection.priceBasis];
       for (const row of rows) {
         const schedule = firstDayOf(row, plan);
@@ -101,12 +109,13 @@ describe.skipIf(!dataDir)('CRE tables through the CRE importer', () => {
   test.each(bothBases('TEMPO', ['6', '9', '12', '15', '18', '24', '30', '36']))(
     'Tempo, $subscribedPowerKva kVA, $priceBasis',
     (selection) => {
-      const { plan, rows, status } = planAndRows(selection);
+      const { plan, rows, unknown } = planAndRows(selection);
       const suffix = SUFFIX[selection.priceBasis];
       // The rows before February 2023 have no price at 6 kVA.
       const empty = rows.filter((row) => row['PART_FIXE_HT'] === '');
       expect(empty).toHaveLength(selection.subscribedPowerKva === '6' ? 12 : 0);
-      expect(status).toBe(empty.length === 0 ? 'LOSSLESS' : 'PARTIAL');
+      // The six prices and the subscription.
+      expect(unknown).toHaveLength(empty.length === 0 ? 0 : 7);
       for (const row of rows) {
         for (const [colour, name] of Object.entries(TEMPO_COLOURS)) {
           const schedule = firstDayOf(row, plan, colour);
