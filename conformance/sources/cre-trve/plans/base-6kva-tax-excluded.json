@@ -1,0 +1,176 @@
+{
+  "specVersion": "0.1",
+  "id": "cre-trve/base/6kva/tax-excluded",
+  "name": "Tarif réglementé de vente, option Base, 6 kVA (référence CRE)",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY", "TRANSMISSION", "DISTRIBUTION", "METERING"],
+  "calendarReferences": [],
+  "applicability": {
+    "areas": [
+      {
+        "country": "FR",
+        "networkOperators": [
+          {
+            "name": "Enedis"
+          }
+        ]
+      }
+    ],
+    "customerTypes": ["RESIDENTIAL"],
+    "requires": [
+      {
+        "type": "COMMUNICATING_METER"
+      }
+    ],
+    "excludes": [
+      {
+        "type": "GRID_INJECTION"
+      },
+      {
+        "type": "OTHER",
+        "description": "Takes part in collective self-consumption (article L. 315-2 of the French energy code)"
+      }
+    ]
+  },
+  "versions": [
+    {
+      "id": "cre-trve/base/6kva/tax-excluded@2026-02-01",
+      "effective": {
+        "from": "2026-02-01",
+        "to": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.11"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "120",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cre-trve/base/6kva/tax-excluded@2026-08-01",
+      "effective": {
+        "from": "2026-08-01",
+        "to": "2031-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1215"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "132.36",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cre-trve/base/6kva/tax-excluded@2031-08-01",
+      "effective": {
+        "from": "2031-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1430"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "150.24",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "cre/historique-trve-residentiels",
+    "sourceId": "base/6kva/tax-excluded",
+    "licence": "CRE legal notice: reproduction of unaltered documents, with their source, date and a link",
+    "attribution": "Commission de régulation de l’énergie (CRE), Historique des tarifs réglementés de vente d’électricité pour les consommateurs résidentiels, https://www.cre.fr/documents/open-data/historique-des-tarifs-reglementes-de-vente-delectricite-pour-les-consommateurs-residentiels.html",
+    "notes": [
+      "Reference prices published by the French energy regulator, not the prices that a supplier states or bills."
+    ]
+  }
+}

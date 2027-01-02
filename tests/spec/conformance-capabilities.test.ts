@@ -70,6 +70,7 @@ describe('capability declarations', () => {
       'exporter/ocpi-2.2.1-native',
       'importer/bo4e',
       'importer/boncourant',
+      'importer/cre-trve',
       'importer/energieid',
       'importer/gladys-contracts-v1',
       'importer/gladys-contracts-v2',

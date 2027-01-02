@@ -41,7 +41,7 @@ The CSV files were downloaded on 2026-11-30. The data.gouv.fr resource metadata 
 - Units (Notice): `DATE_DEBUT` "date de début de validité du tarif"; `PART_FIXE_*` "prix de l'abonnement annuel, en euros" (so **€/year**); `PART_VARIABLE_*` "prix du kWh consommé, en euros" (so **€/kWh**, not c€/kWh). Both HT and TTC columns are provided.
 - Taxes (Notice): "Les taxes sont la CTA, la CSPE, la TCFE et la TVA." (The Notice dates from 2024; the CSPE/TCFE are now the "accise sur l'électricité", which S4 calls "Anciennement CSPE".)
 - Subscribed powers (kVA): Base 3, 6, 9, 12, 15 (23 rows each). HPHC 6, 9, 12, 15, 18, 24, 30, 36 (23 rows each) and a single 3 kVA row. Tempo 6, 9, 12, 15, 18, 30, 36 (19 rows each) and a single 24 kVA row. Tempo 6 kVA rows from 2016 to about 2019 are empty.
-- Data quirks: some rows are duplicated (e.g. Base 23/07/2012 6 kVA), and the file is not sorted by date. Most values have 2 decimals (€/year) or 4 decimals (€/kWh), but some TTC fixed parts are unrounded (`190,8131821`, `189,9802924`).
+- Data quirks: the three pinned files hold no duplicated row and are sorted by start date (checked again on 2027-01-02; an earlier version of this note said otherwise). Nothing promises either, so a reader should not rely on it. Most values have 2 decimals (€/year) or 4 decimals (€/kWh), but some TTC fixed parts are unrounded (`190,8131821`, `189,9802924`).
 
 ### Taxes and VAT
 
