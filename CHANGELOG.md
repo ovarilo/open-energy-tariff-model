@@ -107,6 +107,9 @@
 
 ### Added
 
+- Read the history of EDF's EJP days from a downloaded file of Selectra with `readSelectraEjpHistory`.
+  The days are those of a mirror, so they need `acceptMirror`, and the caller says from which day a 0
+  may only mean that nothing is announced yet ([docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md))
 - Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
   declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
   `options`, which a revision changes (RFC §4.6, §5.3)

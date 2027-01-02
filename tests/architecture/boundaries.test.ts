@@ -74,6 +74,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: ['domain', 'integrations/http', 'integrations/jourtempo'],
     packages: [],
   },
+  'integrations/selectra': { modules: ['domain'], packages: [] },
   index: { modules: ['*'], packages: [] },
 };
 
