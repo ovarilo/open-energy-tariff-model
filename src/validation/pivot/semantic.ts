@@ -31,6 +31,7 @@ import {
   toFinding,
 } from './semantic/finding.ts';
 import {
+  annualConsumptionRule,
   calendarReferenceIdRule,
   consumptionTierRule,
   contractAgeRule,
@@ -146,6 +147,7 @@ const DOCUMENT_RULES: {
     consumptionTierRule,
     subscriptionPeriodRule,
     subdivisionCountryRule,
+    annualConsumptionRule,
     creditIdRule,
     priceFormulaRule,
     contractAgeRule,

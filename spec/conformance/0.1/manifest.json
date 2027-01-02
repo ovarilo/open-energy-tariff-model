@@ -6610,6 +6610,30 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-applicability-annual-consumption",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-annual-consumption.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/tariff-plan-applicability-maximum-consumption",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-applicability-maximum-consumption.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
       "id": "schema/invalid/applicability-empty",
       "kind": "schema",
       "category": "structural-validation",
@@ -6718,6 +6742,60 @@
       }
     },
     {
+      "id": "schema/invalid/applicability-annual-consumption-empty",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-annual-consumption-empty.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/annualConsumptionKwh",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-annual-consumption-negative",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-annual-consumption-negative.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/annualConsumptionKwh/min",
+            "keyword": "pattern"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/applicability-annual-consumption-inclusion-without-bound",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/applicability-annual-consumption-inclusion-without-bound.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/applicability/annualConsumptionKwh",
+            "keyword": "dependentRequired"
+          }
+        ]
+      }
+    },
+    {
       "id": "semantic/etp-sem-051-empty-subscription-period",
       "kind": "semantic",
       "category": "semantic-validation",
@@ -6741,6 +6819,90 @@
       },
       "expect": {
         "codes": ["ETP-SEM-052"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-053-empty-consumption-range",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "The bounds are compared as numbers: 10000 is greater than 9999.5, though it sorts before it as text.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-consumption-range.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-053"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-053-equal-bounds-one-excluded",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "Equal bounds, compared as numbers, hold nothing when one of them is excluded.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-equal-consumption-bounds-one-excluded.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-053"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-053-below-zero-consumption",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "No consumption is under zero, so an excluded maximum of zero holds nothing.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-below-zero-consumption.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-053"]
+      }
+    },
+    {
+      "id": "semantic/valid-equal-consumption-bounds",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "Equal bounds that are both included hold one consumption.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-equal-consumption-bounds.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-equal-consumption-bounds-not-stated",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "Whether the bounds are included is not stated: the range may hold one consumption, so it is not refused.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-equal-consumption-bounds-not-stated.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-zero-consumption",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["applicability"],
+      "specSections": ["4.10", "13"],
+      "description": "A delivery point that withdraws nothing: zero is a consumption.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-zero-consumption.json"
+      },
+      "expect": {
+        "codes": []
       }
     },
     {

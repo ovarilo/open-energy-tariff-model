@@ -81,6 +81,7 @@ export {
   type YearlyPeriod,
 } from './domain/pivot-common.ts';
 export {
+  type AnnualConsumptionRange,
   type Applicability,
   type ApplicationArea,
   type CalendarReference,

@@ -252,6 +252,21 @@ export interface NetworkOperator {
 }
 
 /**
+ * Yearly consumption in kWh of a customer of the plan, at least one bound
+ * (§4.10, ETP-SEM-053). It never selects a price, unlike `consumptionTiers`.
+ */
+export interface AnnualConsumptionRange {
+  /** Zero or more. */
+  readonly min?: DecimalString;
+  /** Whether `min` itself is accepted; absent when the source does not say, never to be guessed. */
+  readonly minIncluded?: boolean;
+  /** Zero or more. */
+  readonly max?: DecimalString;
+  /** Whether `max` itself is accepted; absent when the source does not say, never to be guessed. */
+  readonly maxIncluded?: boolean;
+}
+
+/**
  * Who may hold the plan, as the supplier states it (§4.10): a customer meets
  * every member present. An absent member is a restriction not stated, which
  * does not mean that there is none; one that no member can hold is an `OTHER`
@@ -263,6 +278,7 @@ export interface Applicability {
   readonly customerTypes?: readonly CustomerType[];
   /** Half-open local dates on which a contract can be subscribed (ETP-SEM-051). */
   readonly subscriptionPeriod?: { readonly from?: LocalDate; readonly to?: LocalDate };
+  readonly annualConsumptionKwh?: AnnualConsumptionRange;
   /** All of them hold. */
   readonly requires?: readonly Criterion[];
   /** None of them holds. */

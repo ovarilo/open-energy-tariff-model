@@ -160,6 +160,25 @@
           },
           "additionalProperties": false
         },
+        "annualConsumptionKwh": {
+          "description": "Yearly consumption of a customer of the plan, in kWh: at least one bound, and not known to be empty (ETP-SEM-053). It never selects a price.",
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "min": { "$ref": "common.schema.json#/$defs/nonNegativeDecimal" },
+            "minIncluded": {
+              "description": "Whether min itself is accepted. Absent when the source does not say, never to be guessed.",
+              "type": "boolean"
+            },
+            "max": { "$ref": "common.schema.json#/$defs/nonNegativeDecimal" },
+            "maxIncluded": {
+              "description": "Whether max itself is accepted. Absent when the source does not say, never to be guessed.",
+              "type": "boolean"
+            }
+          },
+          "dependentRequired": { "minIncluded": ["min"], "maxIncluded": ["max"] },
+          "additionalProperties": false
+        },
         "requires": {
           "description": "Criteria that all hold for a customer of the plan.",
           "$ref": "#/$defs/criteria"
