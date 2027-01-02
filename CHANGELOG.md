@@ -75,6 +75,8 @@
 
 ### Added
 
+- Read `missing_prices` in the rows of MyElectricalData, which names the prices of an offer that the
+  catalogue leaves out: the plan is `PARTIAL`, with `MISSING_PRICES_STATED`.
 - Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
   tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
   change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
