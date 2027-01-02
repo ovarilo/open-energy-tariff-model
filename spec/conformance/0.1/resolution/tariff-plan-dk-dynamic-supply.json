@@ -1,0 +1,116 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-dynamic-supply",
+  "name": "Synthetic Danish supply at the market price",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-dynamic-supply@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-10-02"
+      },
+      "componentGroups": [
+        {
+          "id": "supply",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "spot-and-margin",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.04",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead-dk1",
+                        "factor": "1"
+                      }
+                    ]
+                  },
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "supply-subscription",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply-subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "29.00",
+                  "vatRatePercent": "25",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic-dk-dynamic-supply@2026-10-02",
+      "effective": {
+        "from": "2026-10-02"
+      },
+      "componentGroups": [
+        {
+          "id": "supply",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "spot-and-margin",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.0525",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead-dk1",
+                        "factor": "1"
+                      }
+                    ]
+                  },
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "supply-subscription",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "supply-subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "29.00",
+                  "vatRatePercent": "25",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-dynamic-supply",
+    "licence": "CC0-1.0"
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "specVersion": "0.1",
+  "id": "synthetic-dk-dynamic-network",
+  "name": "Synthetic Danish distribution tariff, prices of 2026",
+  "currency": "DKK",
+  "timeZone": "Europe/Copenhagen",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["DISTRIBUTION", "METERING"],
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "synthetic-dk-dynamic-network@2026-01-01",
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2027-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "distribution",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "winter-low",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "10-01",
+                    "to": "04-01"
+                  }
+                ],
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0911",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "winter-high",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "10-01",
+                    "to": "04-01"
+                  }
+                ],
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "17:00"
+                  },
+                  {
+                    "start": "21:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.2733",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "winter-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "10-01",
+                    "to": "04-01"
+                  }
+                ],
+                "timeWindows": [
+                  {
+                    "start": "17:00",
+                    "end": "21:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.8199",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "summer-low",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "10-01"
+                  }
+                ],
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.0911",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "summer-high",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "10-01"
+                  }
+                ],
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "17:00"
+                  },
+                  {
+                    "start": "21:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1367",
+                  "vatRatePercent": "25"
+                }
+              ]
+            },
+            {
+              "id": "summer-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "10-01"
+                  }
+                ],
+                "timeWindows": [
+                  {
+                    "start": "17:00",
+                    "end": "21:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.3553",
+                  "vatRatePercent": "25"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "grid-subscription",
+          "composition": "SUM",
+          "elements": [
+            {
+              "id": "grid-subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "48.50",
+                  "vatRatePercent": "25",
+                  "period": "MONTH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "synthetic-dk-dynamic-network",
+    "licence": "CC0-1.0"
+  }
+}

@@ -133,21 +133,25 @@
       ]
     },
     "priceIndexSources": {
-      "description": "How several sources of the indexes were read (RFC Section 6.5.6); absent when they were not ranked.",
+      "description": "How several sources of the indexes were read (RFC Section 6.5.6); absent when they were not ranked. ranking and onConflict hold for every index that byIndex does not name.",
       "type": "object",
       "properties": {
         "ranking": {
-          "description": "Every source accepted, by source.id, the preferred one first.",
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "$ref": "common.schema.json#/$defs/nonEmptyString"
-          }
+          "$ref": "#/$defs/priceSourceRanking/properties/ranking"
         },
         "onConflict": {
-          "description": "EXCLUDE gives no price where sources confirm different ones, PREFER_RANK that of the first.",
-          "enum": ["EXCLUDE", "PREFER_RANK"]
+          "$ref": "#/$defs/priceSourceRanking/properties/onConflict"
+        },
+        "byIndex": {
+          "description": "The ranking and the policy of an index that has its own, by index.id; nothing of the default holds for it.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/priceSourceRanking"
+          }
         }
       },
       "required": ["ranking", "onConflict"],
@@ -578,6 +582,26 @@
         "retainedSourceId": ["settledBy"],
         "settledBy": ["retainedSourceId"]
       },
+      "additionalProperties": false
+    },
+    "priceSourceRanking": {
+      "type": "object",
+      "properties": {
+        "ranking": {
+          "description": "Every source accepted, by source.id, the preferred one first.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString"
+          }
+        },
+        "onConflict": {
+          "description": "EXCLUDE gives no price where sources confirm different ones, PREFER_RANK that of the first.",
+          "enum": ["EXCLUDE", "PREFER_RANK"]
+        }
+      },
+      "required": ["ranking", "onConflict"],
       "additionalProperties": false
     }
   }
