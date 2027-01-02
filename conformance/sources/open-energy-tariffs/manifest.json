@@ -375,6 +375,86 @@
       }
     },
     {
+      "id": "conversion/restrictions",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["applicability", "price-scope"],
+      "specSections": ["4.10", "9.6"],
+      "description": "Who can take the offer: the yearly consumption limits are included, and a subscribed power or an equipment, which no member holds, stays as text with a finding. The prices of the retailer's part are the supply.",
+      "input": {
+        "document": "documents/restrictions.json"
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "APPLICABILITY_AS_TEXT",
+            "category": "DISPLAY_FIELD",
+            "path": "/meta/restrictions/4"
+          },
+          {
+            "code": "APPLICABILITY_AS_TEXT",
+            "category": "DISPLAY_FIELD",
+            "path": "/meta/restrictions/5"
+          }
+        ],
+        "output": "plans/conf-oet-restrictions.json"
+      }
+    },
+    {
+      "id": "conversion/network-prices",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["price-scope", "finding-categories"],
+      "specSections": ["9.6", "12.2"],
+      "description": "Network charges whose parts the entry does not name: the plan has no price scope and the loss is reported, never guessed.",
+      "input": {
+        "document": "documents/network-prices.json"
+      },
+      "expect": {
+        "status": "PARTIAL",
+        "findings": [
+          {
+            "code": "DECIMAL_FROM_JSON_NUMBER",
+            "category": "ASSUMPTION",
+            "path": "/tariff"
+          },
+          {
+            "code": "PRICE_SCOPE",
+            "category": "UNMAPPED_FIELD",
+            "path": "/meta/priceScope"
+          }
+        ],
+        "output": "plans/conf-oet-network-prices.json"
+      }
+    },
+    {
+      "id": "refusal/indexed-prices",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": ["source-refusal"],
+      "specSections": ["12.1"],
+      "description": "Rates stated as formulas on a price index, not mapped yet: refused as such, not as a malformed entry.",
+      "input": {
+        "document": "documents/indexed-prices.json"
+      },
+      "expect": {
+        "status": "UNSUPPORTED",
+        "findings": [
+          {
+            "code": "INDEXED_PRICES",
+            "category": "UNSUPPORTED_FEATURE",
+            "path": "/tariff/kind"
+          }
+        ]
+      }
+    },
+    {
       "id": "conversion/energy-mix",
       "kind": "conversion",
       "category": "source-import",

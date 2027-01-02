@@ -10,7 +10,7 @@
   "claims": {
     "applicability": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/applicability"]
+      "evidence": ["conversion/applicability", "conversion/restrictions"]
     },
     "calendar-references": {
       "status": "SUPPORTED",
@@ -72,9 +72,13 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
     },
+    "price-scope": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/restrictions", "conversion/network-prices"]
+    },
     "source-refusal": {
       "status": "SUPPORTED",
-      "evidence": ["refusal/no-price-basis", "refusal/no-time-zone"]
+      "evidence": ["refusal/no-price-basis", "refusal/no-time-zone", "refusal/indexed-prices"]
     },
     "subscription-component": {
       "status": "SUPPORTED",

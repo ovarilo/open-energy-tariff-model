@@ -7,15 +7,15 @@ Prior survey: [docs/research/open-energy-tariffs.md](../research/open-energy-tar
 
 ## Source
 
-|                 |                                                                                                                                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository      | https://github.com/botts7/open-energy-tariffs                                                                                                                                                                                                                                                     |
-| Pinned revision | `3db020c89f6c8fd72bd7b87846823349bdcd547e` (2027-01-01), no tag or release                                                                                                                                                                                                                        |
-| Input format    | One JSON entry per plan under `tariffs/<CC>/…`, canonical schema v1 `schema/v1/tariff.schema.json` (`meta.schemaVersion: "1"`). Since `2c18d5b` the schema has a third `tariff.kind`, `daytype` ([PR 95](https://github.com/botts7/open-energy-tariffs/pull/95)); `flat` and `tou` are unchanged. |
-| Size at the pin | 18,395 entries in 72 country directories, 35 currencies; 17,369 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                                                                                |
-| Code licence    | MIT text with an appended data note; GitHub reports `NOASSERTION` (LICENSE:23-28)                                                                                                                                                                                                                 |
-| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (114), `other` (17,930)                                                                                                                                                                                                                   |
-| Format id       | `open-energy-tariffs/v1` (`OPEN_ENERGY_TARIFFS_V1_FORMAT`)                                                                                                                                                                                                                                        |
+|                 |                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository      | https://github.com/botts7/open-energy-tariffs                                                                                                                                                                                                                                                                                                                                                     |
+| Pinned revision | `3651175dc26ce08b2ea2ec7731669b351c7cc3ae` (2027-01-02), no tag or release                                                                                                                                                                                                                                                                                                                        |
+| Input format    | One JSON entry per plan under `tariffs/<CC>/…`, canonical schema v1 `schema/v1/tariff.schema.json` (`meta.schemaVersion: "1"`). Since `2c18d5b` the schema has a third `tariff.kind`, `daytype` ([PR 95](https://github.com/botts7/open-energy-tariffs/pull/95)); `flat` and `tou` are unchanged. A fourth, `indexed`, came on 2027-01-02 and is refused (see [Indexed prices](#indexed-prices)). |
+| Size at the pin | 18,862 entries in 72 country directories, 35 currencies; 17,369 AU (AER CDR), 322 US (OpenEI URDB)                                                                                                                                                                                                                                                                                                |
+| Code licence    | MIT text with an appended data note; GitHub reports `NOASSERTION` (LICENSE:23-28)                                                                                                                                                                                                                                                                                                                 |
+| Data licence    | Per entry, `meta.license`: `CC0-1.0` (351), `CC-BY-4.0` (114), `other` (18,397)                                                                                                                                                                                                                                                                                                                   |
+| Format id       | `open-energy-tariffs/v1` (`OPEN_ENERGY_TARIFFS_V1_FORMAT`)                                                                                                                                                                                                                                                                                                                                        |
 
 The importer reads one already-parsed entry (`importOpenEnergyTariffsEntry`).
 It does no I/O, runs no upstream code and copies no catalogue data. Upstream's
@@ -51,11 +51,14 @@ the SDK (`packages/sdk-js/cost.mjs`, `daytype.mjs`, `index.mjs`).
 | `meta.notes`                                                                                                                                                                                                   | `provenance.notes`                                                                                | Verbatim, with the revision and, unless `verified` is true, a "not verified" note.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `meta.country`, `region`, `regions`, `distributor`, `source`, `sourceUrl`, `sourceId`, `sourceUpdated`, `sourceSha256`, `updated`, `verified`, `verifiedAgainst`, `contributor`, `coverage`, `unit`, `license` | extension `meta`                                                                                  | Verbatim, in the non-required extension `OPEN_ENERGY_TARIFFS_EXTENSION`. `updated` is a verification date, not `publishedAt`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `meta.country`, `region`, `regions`, `distributor`, `coverage`                                                                                                                                                 | `applicability` (RFC §4.10)                                                                       | Also verbatim in the extension. State codes of AU, CA and US become subdivisions; whole postal codes of AU, CA, FR and US become `postalCodes` and `excludedPostalCodes`; `gsp` is a `GB-GSP` grid area and `utilityId` a `US-EIA` one. Anything else that restricts the area, such as a postal code prefix, a named region or the `distributor` of a plan with several `regions`, is an `OTHER` criterion with the finding `APPLICABILITY_AS_TEXT`.                                                                                             |
+| `meta.restrictions`                                                                                                                                                                                            | `applicability.requires`, `annualConsumptionKwh` (RFC §4.10)                                      | See [Restrictions](#restrictions). Also verbatim in the extension.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `meta.priceScope`                                                                                                                                                                                              | `plan.priceScope` (RFC §9.6)                                                                      | `energy`, the retailer's part, is `["SUPPLY"]`. `network` is not split into transmission, distribution and metering, which the entry does not do either: the plan has no `priceScope`, and an unmapped `PRICE_SCOPE` (`UNMAPPED_FIELD`) makes it `PARTIAL`. Absent: not stated. Also verbatim in the extension.                                                                                                                                                                                                                                  |
 | `tariff.validFrom`                                                                                                                                                                                             | `versions[0].effective.from`                                                                      | Absent ("always"): no `from`, the prices have no start (RFC §8.1). No `effective.to`: the entry is the current one.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | —                                                                                                                                                                                                              | `versions[0].id`                                                                                  | `<meta.id>@<effective.from>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `tariff.kind: flat`, `import.flatRate`                                                                                                                                                                         | group `energy-group` (EXCLUSIVE), element `import-flat`, `ENERGY`                                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `tariff.kind: tou`, `import.bands` + `import.schedule`                                                                                                                                                         | group `energy-group` (EXCLUSIVE), one element per band and day set                                | See [Schedule](#schedule).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `tariff.kind: daytype`, `calendars`, `interval.dayType`                                                                                                                                                        | `calendarReferences`, `conditions.calendarValue`                                                  | As `tou`, with one element per calendar value. See [Day calendars](#day-calendars).                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `tariff.kind: indexed`                                                                                                                                                                                         | —                                                                                                 | `UNSUPPORTED` `INDEXED_PRICES`. See [Indexed prices](#indexed-prices).                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `band.name`, `role`, `color`, an unused band                                                                                                                                                                   | extension `importBands`                                                                           | Verbatim band list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `calendars[].name`, `sourceUrl`, an unread calendar                                                                                                                                                            | extension `calendars`                                                                             | Verbatim calendar list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `band.seasonRates`, `tariff.seasons`                                                                                                                                                                           | `conditions.yearlyPeriods`                                                                        | One element per season and one with the default rate for the other months, as yearly periods from the first day of `from` to the last day of `to`: `SEASON_END_MONTH_INCLUDED` (assumption that sets a price, `PARTIAL`). Unknown season id: `UNKNOWN_SEASON`; seasons of one band that share a month: `OVERLAPPING_SEASONS`; both `UNSUPPORTED`. `seasons` also travel in the extension, checked against the closed v1 shape (string `id` and `name`, months `from`/`to` 0–11); otherwise `MALFORMED_FIELD` or `UNKNOWN_MEMBER`, `UNSUPPORTED`. |
@@ -68,6 +71,44 @@ the SDK (`packages/sdk-js/cost.mjs`, `daytype.mjs`, `index.mjs`).
 | any other member                                                                                                                                                                                               | —                                                                                                 | The v1 schema is closed: `UNKNOWN_MEMBER`, `UNSUPPORTED`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 `calendarReferences` is empty except for a `daytype` entry.
+
+### Restrictions
+
+A customer must meet every item of `meta.restrictions`, as every member of
+`applicability`.
+
+| Upstream `type`                                                                                                            | OETM                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `new-customer`, `existing-customer`, `new-connection`, `membership`, `other-purchase`, `main-home`, `second-home`, `other` | the criterion of the same name, with its `description`                                                      |
+| `min-consumption`, `max-consumption`, without `description`                                                                | `annualConsumptionKwh`, with `minIncluded` and `maxIncluded` true: upstream says that the limit is included |
+| `min-power`, `max-power`, `equipment`                                                                                      | an `OTHER` criterion in words, with the finding `APPLICABILITY_AS_TEXT`                                     |
+
+- Of several limits on one side, the narrowest is kept. A least consumption of
+  zero restricts nothing and is left out.
+- A consumption limit with a `description` is an `OTHER` criterion too, with its
+  amount and unit, and sets no bound. Upstream does not say that the words only
+  add to the yearly total: a limit on the off-peak hours, read as one on the
+  whole consumption, would exclude customers who can take the plan.
+- `LOSSLESS` says that nothing the entry states was lost, not that a program can
+  tell whether a customer is eligible: an `OTHER` criterion is for a person to
+  judge.
+- The words of `equipment` are free text, so no type such as
+  `COMMUNICATING_METER` is deduced from them.
+- An item that breaks the upstream schema, or limits that no consumption meets,
+  is `MALFORMED_FIELD`, `UNSUPPORTED`: a restriction is never dropped.
+
+### Indexed prices
+
+An `indexed` entry states each rate as `factor` times a price index plus a
+`constant`, and the index by name only. RFC §4.7.3 has such formulas, but this
+importer does not write them yet: the whole entry is `UNSUPPORTED`
+`INDEXED_PRICES`, and no price is made up. Mapping it needs:
+
+- an index id that keeps apart two entries using one local id for two indexes,
+  and a source of values, which the catalogue does not hold;
+- the sign of the formula changed for `export`;
+- for the entries whose hours are a default (29 of the 86), the contract bands
+  below, which today need hours that are the same every day.
 
 ### Energy mix
 
@@ -201,18 +242,18 @@ never lowers the status of an `other` entry.
 | Feature                                                       | Status                                                                         | Entries at the pin |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------ |
 | Identity, name, provider, currency, zone                      | LOSSLESS                                                                       | all with a zone    |
-| Flat import rate                                              | LOSSLESS                                                                       | 7,730              |
-| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                       | 10,657             |
+| Flat import rate                                              | LOSSLESS                                                                       | 8,091              |
+| Time-of-use bands and weekly schedule, midnight wrap, `24:00` | LOSSLESS                                                                       | 10,677             |
 | Day-type calendars (`daytype`: French Tempo)                  | LOSSLESS with ASSUMPTION for Tempo (calendar identified)                       | 8                  |
 | `daytype` entry with intervals that read no calendar          | PARTIAL (known prices lost on a day without value)                             | 0                  |
-| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                              | 18,185             |
-| `validFrom`                                                   | LOSSLESS                                                                       | 18,044             |
+| Daily supply charge                                           | LOSSLESS (`SUBSCRIPTION` / `DAY`)                                              | 18,652             |
+| `validFrom`                                                   | LOSSLESS                                                                       | 18,511             |
 | Missing `validFrom` ("always")                                | LOSSLESS (no `effective.from`)                                                 | 351                |
 | Band labels, roles, colours, coverage keys, verification      | LOSSLESS (non-required extension)                                              | all                |
 | Equal-bound interval                                          | PARTIAL (ASSUMPTION, whole day)                                                | 157                |
 | Schedule holes                                                | PARTIAL (`MISSING_DATA`, gaps at resolution)                                   | 0                  |
-| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                      | 16,108             |
-| Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                    | 10,162             |
+| Feed-in (`export`)                                            | LOSSLESS (`FEED_IN_ENERGY`, sign changed)                                      | 16,182             |
+| Controlled-load circuits                                      | PARTIAL (dropped, reported)                                                    | 10,206             |
 | Demand charges                                                | PARTIAL (dropped, reported)                                                    | 2,718              |
 | Seasonal rates                                                | PARTIAL (ASSUMPTION, `to` month included)                                      | 2                  |
 | One season's schedule, named only in `meta.id`                | PARTIAL (`PRICING_RESTRICTION`, applied all year)                              | 89                 |
@@ -221,8 +262,13 @@ never lowers the status of an `other` entry.
 | Tax basis                                                     | LOSSLESS, with ASSUMPTION when it is the caller's; `mixed` or none UNSUPPORTED | all                |
 | Mix of a plan                                                 | LOSSLESS                                                                       | 20                 |
 | Provider id, company and mix                                  | LOSSLESS, company and mix from the record                                      | 18,336             |
-| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                 | 8                  |
-| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                    | 0                  |
+| Default hours (`scheduleIsDefault`)                           | LOSSLESS, as contract bands (ASSUMPTION `CONTRACT_TIME_BANDS`)                 | 17                 |
+| Default hours that differ from day to day                     | UNSUPPORTED (`DEFAULT_SCHEDULE_NOT_MAPPED`)                                    | 19                 |
+| Formulas on a price index (`indexed`)                         | UNSUPPORTED (`INDEXED_PRICES`)                                                 | 86                 |
+| Restrictions on who can take the plan                         | LOSSLESS, some as text                                                         | 5                  |
+| Price scope `energy`                                          | LOSSLESS                                                                       | 130                |
+| Price scope `network`                                         | PARTIAL (`PRICE_SCOPE`, parts not named)                                       | 51                 |
+| Earlier prices (`history`)                                    | PARTIAL (dropped, reported)                                                    | 1,182              |
 
 The status column describes each feature on its own. A tax basis that comes from
 the caller, like every caller-stated context, never lowers a status on its own
@@ -234,8 +280,9 @@ local clone, with `priceBasis: TAX_INCLUDED` for the entries that state no basis
 schema- and semantically valid and that every refusal is a documented one, and
 prints the status and finding counts of the run.
 Each entry is imported with the record of its provider.
-At the pin it asserts the measured counts: 18,395 entries, 6,983 `LOSSLESS`,
-11,377 `PARTIAL` and 35 `UNSUPPORTED` (`TIME_ZONE_NOT_STATED`). No entry at the pin hits `TIME_ZONE_UNKNOWN`,
+At the pin it asserts the measured counts: 18,862 entries, 6,534 `LOSSLESS`,
+12,188 `PARTIAL` and 140 `UNSUPPORTED`: 86 `INDEXED_PRICES`, 35
+`TIME_ZONE_NOT_STATED` and 19 `DEFAULT_SCHEDULE_NOT_MAPPED`. No entry at the pin hits `TIME_ZONE_UNKNOWN`,
 `CONSUMPTION_TIERS`, `MALFORMED_FIELD`, `UNKNOWN_MEMBER` or a rate outside
 the 1e±30 range.
 
@@ -250,8 +297,8 @@ across catalogue commits. The version id is `<meta.id>@<validFrom>`, or `<meta.i
 - a re-verification that only changes `meta.updated` keeps the version hash
   and changes the plan revision hash (the extension carries `updated`).
 
-Upstream accepts earlier prices in `history[]` since 2026-12-30, and no entry has
-one at the pin. They are reported, not carried (GAP-010).
+Upstream accepts earlier prices in `history[]` since 2026-12-30, and 1,182 entries
+have some at the pin. They are reported, not carried (GAP-010).
 
 ## Tests and fixtures
 
@@ -270,7 +317,8 @@ one at the pin. They are reported, not carried (GAP-010).
 ## Limitations
 
 - Prices in the catalogue are a mix of retail, network-only (DK `nettarif`)
-  and regulated tariffs; the entry does not say which, beyond notes.
+  and regulated tariffs. Only the entries with a `priceScope`, 181 at the pin,
+  say which; the others do so in notes at most.
 - Upstream approximations are carried, not detected: URDB entries that flatten
   seasons ("used January"), French off-peak windows fixed to 22:00–06:00
   without `scheduleIsDefault` (GAP-012), kVA only in names (GAP-013), Taipower entries whose summer hours
