@@ -1,0 +1,145 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "indexed-market-and-fee",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "period": {
+    "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.1471080",
+      "versionId": "indexed-market-and-fee@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.0971080",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "85.40",
+              "snapshotId": "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "network",
+          "price": "0.0500",
+          "indexValues": [
+            {
+              "indexId": "network-fee",
+              "value": "0.0500",
+              "snapshotId": "70e58f0d56a86cfb89d8fb41efffc7c1280ff8d2c8474650c4b4b76de3438342"
+            }
+          ]
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "00:00",
+      "endTime": "18:00",
+      "start": "2026-06-01T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-01T18:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.1824000",
+      "versionId": "indexed-market-and-fee@2026-01-01",
+      "contributions": [
+        {
+          "groupId": "energy",
+          "elementId": "energy",
+          "price": "0.1324000",
+          "indexValues": [
+            {
+              "indexId": "day-ahead",
+              "value": "120.00",
+              "snapshotId": "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70"
+            }
+          ]
+        },
+        {
+          "groupId": "network",
+          "elementId": "network",
+          "price": "0.0500",
+          "indexValues": [
+            {
+              "indexId": "network-fee",
+              "value": "0.0500",
+              "snapshotId": "70e58f0d56a86cfb89d8fb41efffc7c1280ff8d2c8474650c4b4b76de3438342"
+            }
+          ]
+        }
+      ],
+      "date": "2026-06-01",
+      "startTime": "18:00",
+      "endTime": "24:00",
+      "start": "2026-06-01T18:00:00+02:00[Europe/Paris]",
+      "end": "2026-06-02T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["indexed-market-and-fee@2026-01-01"],
+  "subscriptions": [],
+  "priceIndexSnapshotIds": [
+    "00cef9ff2dc78816cd55200a08df2d293bd070a580c559529a06e182426838cf",
+    "70e58f0d56a86cfb89d8fb41efffc7c1280ff8d2c8474650c4b4b76de3438342",
+    "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70",
+    "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010"
+  ],
+  "priceIndexView": {
+    "name": "CONFIRMED_ONLY"
+  },
+  "priceIndexSources": {
+    "ranking": ["oetm-conformance", "oetm-conformance-mirror"],
+    "onConflict": "EXCLUDE",
+    "byIndex": {
+      "network-fee": {
+        "ranking": ["oetm-conformance-operator", "oetm-conformance-regulator"],
+        "onConflict": "PREFER_RANK"
+      }
+    }
+  },
+  "priceIndexConflicts": [
+    {
+      "indexId": "day-ahead",
+      "start": "2026-06-01T08:00:00Z",
+      "end": "2026-06-01T10:00:00Z",
+      "retainedSourceId": "oetm-conformance",
+      "settledBy": "AUTHORITY",
+      "statements": [
+        {
+          "sourceId": "oetm-conformance",
+          "snapshotId": "fef98a5d42628036a2bc34776b898a23f02d330fe13ad5bf6996501b5cb0e010",
+          "value": "85.40"
+        },
+        {
+          "sourceId": "oetm-conformance-mirror",
+          "snapshotId": "71b4630823e9adfda60be9d1435907f63a64241c6210587b63c781a57ea7fb70",
+          "value": "80.00"
+        }
+      ]
+    },
+    {
+      "indexId": "network-fee",
+      "start": "2026-05-31T22:00:00Z",
+      "end": "2026-06-01T22:00:00Z",
+      "retainedSourceId": "oetm-conformance-operator",
+      "settledBy": "RANK",
+      "statements": [
+        {
+          "sourceId": "oetm-conformance-operator",
+          "snapshotId": "70e58f0d56a86cfb89d8fb41efffc7c1280ff8d2c8474650c4b4b76de3438342",
+          "value": "0.0500"
+        },
+        {
+          "sourceId": "oetm-conformance-regulator",
+          "snapshotId": "00cef9ff2dc78816cd55200a08df2d293bd070a580c559529a06e182426838cf",
+          "value": "0.0520"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

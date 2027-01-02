@@ -5,6 +5,7 @@ import { formulaPrice } from '../domain/price-formula.ts';
 import type {
   PriceIndex,
   PriceIndexSnapshot,
+  PriceIndexSources,
   PriceSourceRanking,
   PriceViewChoice,
 } from '../domain/price-index.ts';
@@ -14,7 +15,11 @@ import type {
   ScheduleIndexValue,
 } from '../domain/resolved-schedule.ts';
 import type { PriceFormula, TariffPlan } from '../domain/tariff-plan.ts';
-import { combinePriceSources } from './combine-price-sources.ts';
+import {
+  combinePriceSources,
+  priceIndexSourcesFault,
+  sourcesOfIndex,
+} from './combine-price-sources.ts';
 import { priceView } from './price-view.ts';
 import { selectPriceObservations } from './select-price-observations.ts';
 
@@ -49,7 +54,7 @@ export interface FollowedIndexes {
   /** The view the values were taken through. Absent when no plan follows an index. */
   readonly view?: PriceViewChoice;
   /** How several sources of an index were read, when the caller said so. Absent likewise. */
-  readonly sources?: PriceSourceRanking;
+  readonly sources?: PriceIndexSources;
   /** Where the sources of an index confirm different prices, by index then start. */
   readonly conflicts?: readonly SchedulePriceConflict[];
 }
@@ -120,7 +125,7 @@ export function indexSeries(
   }: {
     readonly view: PriceViewChoice;
     readonly usedAt?: Temporal.Instant;
-    readonly sources?: PriceSourceRanking;
+    readonly sources?: PriceIndexSources;
   },
 ): FollowedIndexes | { readonly refusal: string } {
   const followed = new Set(
@@ -131,6 +136,14 @@ export function indexSeries(
       .flatMap((e) => e.priceComponents)
       .flatMap((c) => c.priceFormula?.terms.map((t) => t.indexId) ?? []),
   );
+  const fault = sources === undefined ? undefined : priceIndexSourcesFault(sources, followed);
+  if (fault !== undefined) {
+    return {
+      refusal: fault.startsWith('ETP-SEM-')
+        ? `${fault}.`
+        : `priceIndexSources: ${fault} (specification §6.5.6).`,
+    };
+  }
   if (followed.size === 0) return { series: new Map() };
   if (view.name === 'PLANNING' && usedAt === undefined) {
     return {
@@ -171,7 +184,7 @@ export function indexSeries(
       sources === undefined
         ? undefined
         : combinePriceSources(group, {
-            ...sources,
+            ...sourcesOfIndex(sources, id),
             ...(usedAt === undefined ? {} : { asOf: usedAt.toString() }),
             ...(view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
               ? { maxForecastAgeSeconds: view.maxForecastAgeSeconds }
@@ -231,11 +244,21 @@ export function indexSeries(
       view.name === 'PLANNING' && view.maxForecastAgeSeconds !== undefined
         ? { name: view.name, maxForecastAgeSeconds: view.maxForecastAgeSeconds }
         : { name: view.name },
-    ...(sources === undefined
-      ? {}
-      : { sources: { ranking: [...sources.ranking], onConflict: sources.onConflict }, conflicts }),
+    ...(sources === undefined ? {} : { sources: recorded(sources), conflicts }),
   };
 }
+
+/** What a schedule records: own members only, and the indexes by id. */
+const recorded = ({ byIndex, ...common }: PriceIndexSources): PriceIndexSources => {
+  const own = ({ ranking, onConflict }: PriceSourceRanking) => ({
+    ranking: [...ranking],
+    onConflict,
+  });
+  const entries = Object.entries(byIndex ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+  return entries.length === 0
+    ? own(common)
+    : { ...own(common), byIndex: Object.fromEntries(entries.map(([id, o]) => [id, own(o)])) };
+};
 
 const latestRetrieval = (snapshots: readonly PriceIndexSnapshot[]): Temporal.Instant =>
   snapshots

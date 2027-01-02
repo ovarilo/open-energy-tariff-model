@@ -169,6 +169,7 @@ export type {
   PriceView,
   PriceViewExclusionReason,
   PriceViewOptions,
+  PriceIndexSources,
   PriceSourceRanking,
   SchedulePriceConflict,
   PriceViewChoice,

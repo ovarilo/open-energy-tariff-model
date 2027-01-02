@@ -1,0 +1,72 @@
+{
+  "specVersion": "0.1",
+  "id": "indexed-market-and-fee",
+  "name": "Synthetic market price and network fee",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "calendarReferences": [],
+  "versions": [
+    {
+      "id": "indexed-market-and-fee@2026-01-01",
+      "effective": {
+        "from": "2026-01-01"
+      },
+      "componentGroups": [
+        {
+          "id": "energy",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0.01",
+                    "terms": [
+                      {
+                        "indexId": "day-ahead",
+                        "factor": "1.02"
+                      }
+                    ],
+                    "minimum": "0.00",
+                    "maximum": "0.30"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "network",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "network",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "priceFormula": {
+                    "constant": "0",
+                    "terms": [
+                      {
+                        "indexId": "network-fee",
+                        "factor": "1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "synthetic",
+    "sourceId": "oetm-conformance",
+    "licence": "CC0-1.0"
+  }
+}

@@ -192,6 +192,7 @@ export {
   type PriceConflict,
   type PriceConflictPolicy,
   type PriceConflictSettlement,
+  type PriceIndexSources,
   type PriceSourceRanking,
   PRICE_INDEX_UNITS,
   PRICE_OBSERVATION_STATUSES,
