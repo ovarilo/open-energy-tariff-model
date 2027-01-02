@@ -69,7 +69,8 @@ src/ocpi/v221/     OCPI 2.2.1 tariff types, shared by the OCPI importer and expo
 src/importers/     gladys/ (Gladys v1 or v2 -> TariffPlan + Contract), ocpi/ (native OCPI 2.2.1),
                    bo4e/ (BO4E Tarif, Tarifpreisblatt, mako product), tariff-core/
                    (tariff-core plan and contract), myelectricaldata/ (MyElectricalData offers),
-                   boncourant/ (Boncourant household CSV)
+                   boncourant/ (Boncourant household CSV), cre-trve/ (CRE tables of the French
+                   regulated tariffs)
 src/exporters/     ocpi/ (resolved schedule -> OCPI 2.2.1 tariff, native passthrough)
 src/pipeline/      compositions: plan or Gladys contract -> resolution -> OCPI, once or kept current
                    by refresh
@@ -77,11 +78,11 @@ src/calendar-sync/ observation cache, its stores (memory, JSON file) and the sta
 src/price-sync/    asks several price index providers, one snapshot each
 src/refresh/       calendar and price index diffs, refresh events, projection revisions, their state
                    stores and the archive of price index snapshots
-src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
-                   downloaded public holiday file
+src/integrations/  network code: http/, jourtempo/, rte/; and etalab/ and selectra/, which
+                   read the text of a downloaded file: public holidays, EJP days
 examples/          consumption-cost: a consumer of the public API that prices measured energy (ADR 0015)
-scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
-                   reference bindings, compatibility matrix generator)
+scripts/           demo and tempo:schedule (offline), tempo:live, tempo:refresh, and conformance/
+                   (case runner, reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components
 docs/compatibility/ generated compatibility matrix
 schemas/ocpi/      OCPI 2.2.1 tariff JSON Schema read by validation/ocpi
@@ -209,7 +210,7 @@ In outline:
   `validateOcpiTariff221`; advice on a plan: `lintTariffPlan` ([linter](lint.md));
 - importers, resolver and exporters: `importGladysContract`, `importNativeOcpiTariff221`,
   `nativeOcpiToTariffPlan`, `importBo4e`, `importTariffCorePlan`, `importTariffCoreContract`,
-  `importEnergieIdTariff`, `importEnergieIdContract`, `resolvePlan`, `exportOcpiTariff221`,
+  `importEnergieIdTariff`, `importEnergieIdContract`, `importCreTrveTariff`, `resolvePlan`, `exportOcpiTariff221`,
   `exportNativeOcpiTariff221`,
   `projectPlanToOcpi221`, `projectGladysTariffToOcpi221`;
 - calendar observations, providers (static, Jour Tempo, RTE) and the observation cache;

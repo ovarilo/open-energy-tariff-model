@@ -42,6 +42,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
   },
   'importers/bo4e': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/boncourant': { modules: [...CORE], packages: [] },
+  'importers/cre-trve': { modules: [...CORE], packages: [] },
   'importers/energieid': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/gladys': { modules: [...CORE], packages: ['decimal.js'] },
   'importers/myelectricaldata': { modules: [...CORE], packages: ['decimal.js'] },
@@ -74,6 +75,7 @@ const RULES: Readonly<Record<string, ModuleRule>> = {
     modules: ['domain', 'integrations/http', 'integrations/jourtempo'],
     packages: [],
   },
+  'integrations/selectra': { modules: ['domain'], packages: [] },
   index: { modules: ['*'], packages: [] },
 };
 

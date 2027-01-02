@@ -14,12 +14,24 @@
         "conversion/tempo",
         "conversion/option-flex",
         "conversion/ejp",
-        "conversion/stated-conventions"
+        "conversion/stated-conventions",
+        "conversion/rule-peak-days",
+        "conversion/rule-ejp"
       ]
     },
     "calendar-value-conditions": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/tempo", "conversion/option-flex", "conversion/ejp"]
+      "evidence": [
+        "conversion/tempo",
+        "conversion/option-flex",
+        "conversion/ejp",
+        "conversion/rule-peak-days",
+        "conversion/rule-ejp"
+      ]
+    },
+    "contract-options": {
+      "status": "SUPPORTED",
+      "evidence": ["conversion/rule-chosen-weekday"]
     },
     "contract-time-bands": {
       "status": "SUPPORTED",
@@ -39,7 +51,8 @@
         "conversion/weekend",
         "conversion/night-and-weekend",
         "conversion/weekend-and-public-holidays",
-        "conversion/night-hours-of-the-offer"
+        "conversion/night-hours-of-the-offer",
+        "conversion/rule-chosen-weekday"
       ]
     },
     "decimal-scale": {
@@ -75,7 +88,10 @@
         "conversion/tempo",
         "conversion/flat-seasons",
         "conversion/ejp",
-        "conversion/stated-conventions"
+        "conversion/stated-conventions",
+        "conversion/rule-chosen-weekday",
+        "conversion/rule-peak-days",
+        "conversion/rule-ejp"
       ]
     },
     "plan-versions": {
@@ -84,7 +100,7 @@
     },
     "public-holiday-conditions": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/weekend-and-public-holidays"]
+      "evidence": ["conversion/weekend-and-public-holidays", "conversion/rule-chosen-weekday"]
     },
     "source-refusal": {
       "status": "SUPPORTED",
@@ -105,7 +121,7 @@
     },
     "tariff-day-start": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/ejp"]
+      "evidence": ["conversion/ejp", "conversion/rule-ejp"]
     },
     "time-windows": {
       "status": "SUPPORTED",
@@ -114,7 +130,9 @@
         "conversion/option-flex",
         "conversion/ejp",
         "conversion/stated-conventions",
-        "conversion/night-hours-of-the-offer"
+        "conversion/night-hours-of-the-offer",
+        "conversion/rule-peak-days",
+        "conversion/rule-ejp"
       ]
     },
     "time-zones": {
@@ -123,7 +141,12 @@
     },
     "yearly-period-conditions": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/seasons-and-off-peak", "conversion/flat-seasons"]
+      "evidence": [
+        "conversion/seasons-and-off-peak",
+        "conversion/flat-seasons",
+        "conversion/rule-peak-days",
+        "conversion/rule-ejp"
+      ]
     }
   }
 }

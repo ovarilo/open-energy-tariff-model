@@ -9,6 +9,9 @@ import {
   boncourantReportSource,
   importBoncourantOffer,
   type ConversionResult,
+  creTrveReportSource,
+  type CreTrveImportOptions,
+  type CreTrveSelection,
   GLADYS_V1_FORMAT,
   GLADYS_V2_FORMAT,
   type GladysImportOptions,
@@ -19,6 +22,7 @@ import {
   type EnergieIdTariffImportOptions,
   importEnergieIdTariff,
   importBo4e,
+  importCreTrveTariff,
   importGladysContract,
   importMyElectricalDataOffer,
   type MyElectricalDataImportOptions,
@@ -177,6 +181,23 @@ const boncourant: Converter = (_document, options, source) => {
   return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
 };
 
+/**
+ * One option of the CRE tables at one power, read from the raw text of its
+ * file. Options: the selection (`option`, `subscribedPowerKva`, `priceBasis`)
+ * and the optional `retrievedAt` and `uri`.
+ */
+const creTrve: Converter = (_document, options, source) => {
+  const { retrievedAt, uri, ...selection } = options as unknown as CreTrveSelection &
+    CreTrveImportOptions;
+  const csv = new TextDecoder().decode(source);
+  const result = importCreTrveTariff(csv, selection, {
+    ...(retrievedAt === undefined ? {} : { retrievedAt }),
+    ...(uri === undefined ? {} : { uri }),
+  });
+  const { status, findings } = toConversionReport(result, creTrveReportSource(csv, selection));
+  return { status, findings, ...(result.data === undefined ? {} : { output: result.data }) };
+};
+
 /** The status and findings of `result`, and its plan when it has one. */
 function outcomeOf(result: ConversionResult<unknown>, sourceId: string): ConversionOutcome {
   const { status, findings } = toConversionReport(result, {
@@ -321,6 +342,7 @@ export const referenceConverters: Readonly<Record<string, Converter>> = {
   myelectricaldata: myElectricalData,
   bo4e,
   boncourant,
+  'cre-trve': creTrve,
   'ocpi-2.2.1': ocpi221,
 };
 

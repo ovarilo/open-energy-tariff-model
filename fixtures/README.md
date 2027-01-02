@@ -22,6 +22,7 @@ repository and transform it in memory; see
 | ----------------------------------------------------------------- | ----------------------- | ---------- | ------------------------------------------------------------------- |
 | `sources/bo4e/*.json`, `sources/bo4e/gaps/*.json`                 | synthetic               | CC0-1.0    | BO4E v202607.1.0, mako v0.53.0 shapes                               |
 | `sources/boncourant/offres-particuliers.synthetic.csv`            | synthetic               | CC0-1.0    | Boncourant household columns, October 2026                          |
+| `sources/cre-trve/*.synthetic.csv`                                | synthetic               | CC0-1.0    | CRE Base and Tempo columns, from 2026-02-01                         |
 | `sources/energieid/tariff.upstream-scheduled-example.json`        | upstream example        | MIT        | energy-cost `860a497`, from 2025-01-01                              |
 | `sources/energieid/tariff.upstream-fixed-example.json`            | upstream example        | MIT        | energy-cost `860a497`, 2024 to 2026                                 |
 | `sources/energieid/tariff.synthetic-distributor.json`             | synthetic               | CC0-1.0    | from 2026-01-01, open                                               |
@@ -192,8 +193,11 @@ files; they check the SHA-256 first and transform the data in memory only.
 
 - **What it checks:** the 6 kVA rows of 2026 are turned into the Gladys v1
   shape in memory (`tests/support/cre-source.ts`), imported, and projected
-  onto OCPI; every expected price is read from the CSV at run time. On
-  2026-11-30: 14 passed. The CRE updates these files in place: a new SHA-256
+  onto OCPI. Each hour of three Tempo periods is also resolved without OCPI and
+  compared with the CSV. The CRE importer then reads `Option_Base.csv` and `Option_Tempo.csv` at every power and
+  tax basis, and each row is found again on its first day
+  (`tests/integration/cre-trve-source.test.ts`). Every expected price is read
+  from the CSV at run time. On 2027-01-02: 45 passed. The CRE updates these files in place: a new SHA-256
   makes the test fail until the recorded value is reviewed and updated.
 
 ### Gladys energy-contracts release (`bun run test:gladys-release`)

@@ -1,0 +1,216 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "synthetic-tempo/6kVA",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-02-08T06:00:00+01:00[Europe/Paris]",
+    "end": "2026-02-11T06:00:00+01:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "date": "2026-02-08",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-02-08T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-08T22:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1500",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-blue-peak",
+          "price": "0.1500"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-08",
+        "value": "BLUE"
+      }
+    },
+    {
+      "date": "2026-02-08",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-02-08T22:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-09T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1200",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-blue-off-peak",
+          "price": "0.1200"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-08",
+        "value": "BLUE"
+      }
+    },
+    {
+      "date": "2026-02-09",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-02-09T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-09T06:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1200",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-blue-off-peak",
+          "price": "0.1200"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-08",
+        "value": "BLUE"
+      }
+    },
+    {
+      "date": "2026-02-09",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-02-09T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-09T22:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1850",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-white-peak",
+          "price": "0.1850"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-09",
+        "value": "WHITE"
+      }
+    },
+    {
+      "date": "2026-02-09",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-02-09T22:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-10T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1440",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-white-off-peak",
+          "price": "0.1440"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-09",
+        "value": "WHITE"
+      }
+    },
+    {
+      "date": "2026-02-10",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-02-10T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-10T06:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1440",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-white-off-peak",
+          "price": "0.1440"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-09",
+        "value": "WHITE"
+      }
+    },
+    {
+      "date": "2026-02-10",
+      "startTime": "06:00",
+      "endTime": "22:00",
+      "start": "2026-02-10T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-10T22:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.6000",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-red-peak",
+          "price": "0.6000"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-10",
+        "value": "RED"
+      }
+    },
+    {
+      "date": "2026-02-10",
+      "startTime": "22:00",
+      "endTime": "24:00",
+      "start": "2026-02-10T22:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-11T00:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1560",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-red-off-peak",
+          "price": "0.1560"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-10",
+        "value": "RED"
+      }
+    },
+    {
+      "date": "2026-02-11",
+      "startTime": "00:00",
+      "endTime": "06:00",
+      "start": "2026-02-11T00:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-11T06:00:00+01:00[Europe/Paris]",
+      "pricePerKwh": "0.1560",
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "contributions": [
+        {
+          "groupId": "energy-group",
+          "elementId": "energy-red-off-peak",
+          "price": "0.1560"
+        }
+      ],
+      "calendarValue": {
+        "calendar": "FR_TEMPO",
+        "calendarDay": "2026-02-10",
+        "value": "RED"
+      }
+    }
+  ],
+  "versionIds": ["synthetic-tempo/6kVA@2026-02-01"],
+  "subscriptions": [
+    {
+      "versionId": "synthetic-tempo/6kVA@2026-02-01",
+      "groupId": "subscription-group",
+      "elementId": "subscription",
+      "price": "15.3000",
+      "period": "MONTH",
+      "subscribedPowerKva": "6",
+      "start": "2026-02-08T06:00:00+01:00[Europe/Paris]",
+      "end": "2026-02-11T06:00:00+01:00[Europe/Paris]"
+    }
+  ],
+  "gaps": []
+}

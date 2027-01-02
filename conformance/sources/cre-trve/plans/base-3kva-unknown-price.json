@@ -1,0 +1,135 @@
+{
+  "specVersion": "0.1",
+  "id": "cre-trve/base/3kva/tax-excluded",
+  "name": "Tarif réglementé de vente, option Base, 3 kVA (référence CRE)",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_EXCLUDED",
+  "priceScope": ["SUPPLY", "TRANSMISSION", "DISTRIBUTION", "METERING"],
+  "calendarReferences": [],
+  "applicability": {
+    "areas": [
+      {
+        "country": "FR",
+        "networkOperators": [
+          {
+            "name": "Enedis"
+          }
+        ]
+      }
+    ],
+    "customerTypes": ["RESIDENTIAL"],
+    "requires": [
+      {
+        "type": "COMMUNICATING_METER"
+      }
+    ],
+    "excludes": [
+      {
+        "type": "GRID_INJECTION"
+      },
+      {
+        "type": "OTHER",
+        "description": "Takes part in collective self-consumption (article L. 315-2 of the French energy code)"
+      }
+    ]
+  },
+  "versions": [
+    {
+      "id": "cre-trve/base/3kva/tax-excluded@2026-02-01",
+      "effective": {
+        "from": "2026-02-01",
+        "to": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "3"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "90",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cre-trve/base/3kva/tax-excluded@2026-08-01",
+      "effective": {
+        "from": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "3"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy",
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1220"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "96.12",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "cre/historique-trve-residentiels",
+    "sourceId": "base/3kva/tax-excluded",
+    "licence": "CRE legal notice: reproduction of unaltered documents, with their source, date and a link",
+    "attribution": "Commission de régulation de l’énergie (CRE), Historique des tarifs réglementés de vente d’électricité pour les consommateurs résidentiels, https://www.cre.fr/documents/open-data/historique-des-tarifs-reglementes-de-vente-delectricite-pour-les-consommateurs-residentiels.html",
+    "notes": [
+      "Reference prices published by the French energy regulator, not the prices that a supplier states or bills.",
+      "Read from a file whose text has the revision sha256:16886b885e93b67288fa68a222d4bd6b12cffb7063e7d82e3c03b79e30c7b5d2.",
+      "The importer chose two things that the file does not state: a price starts at 00:00 on its first day, and the customers with a surcharge known in 2026 are left out of every version."
+    ]
+  }
+}

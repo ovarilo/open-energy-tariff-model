@@ -96,7 +96,7 @@ function jcsHash(value: unknown): string {
 }
 
 /** Lowercase hex SHA-256 of the UTF-8 bytes of `text`. */
-function sha256Hex(text: string): string {
+export function sha256Hex(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 

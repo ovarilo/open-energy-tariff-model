@@ -22,6 +22,29 @@ mise exec -- bun run cost:demo -- --plan plan.json --contract contract.json --ca
 one excluded: where a tariff day starts at 06:00, so does the period. `--json` prints the whole result.
 The command exits with 1 when there is no total, and with 2 and a message when a document cannot be used.
 
+### Tempo
+
+Six prices: a colour for each tariff day, from 06:00 to 06:00, and peak hours from 06:00 to 22:00. This prices
+a blue, a white and a red day, offline, from a saved snapshot of the colours:
+
+```sh
+cases=examples/consumption-cost/cases
+node -p 'JSON.stringify(require(process.argv[1]).measurements)' "./$cases/tempo-six-prices.json" > measurements.json
+mise exec -- bun run cost:demo -- --plan spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json \
+  --calendar $cases/calendars/calendar-observation-snapshot.synthetic-tempo-year.json \
+  --from 2026-02-08 --to 2026-02-11 --measurements measurements.json
+```
+
+- A reading must not cross 06:00 or 22:00 when the price changes there. Hourly readings fit.
+- The night that follows a red day is red until 06:00, and needs the colour of that day.
+- Each line names the observation behind its colour: the day, the source and when it was read.
+- To apply a correction, give the later snapshot **instead of** the earlier one. The two together disagree, and
+  the day then has no price. The earlier snapshot still gives the earlier total.
+- The colours of a [live provider](../../docs/tempo-live.md#providers), saved to a file, work the same way.
+- A price change applies at 00:00, as the plan says. Whether a supplier bills it so is an assumption.
+
+The prices here are synthetic. This does not check the bill of a supplier.
+
 ## Measurements
 
 ```json
@@ -66,5 +89,6 @@ Amounts are exact: rounding is a rule of a bill.
 ## Cases
 
 Each file of [`cases/`](cases/) holds the input and a total computed by hand, whose calculation is in its
-description. They do not depend on a language. `versionIds` are the plan versions behind each line, and the
+description. They do not depend on a language. `versionIds` are the plan versions behind each line,
+`calendarValues` the observations behind its price, and the
 bounds of a finding are compared as instants. Every document is synthetic, under CC0-1.0.
