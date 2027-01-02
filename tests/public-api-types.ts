@@ -28,6 +28,8 @@ export type {
   ContractAge,
   ContractRevision,
   ContractTerms,
+  ContractOption,
+  ContractOptionValue,
   ContractTimeBand,
   ContractTimeWindow,
   ConversionFinding,

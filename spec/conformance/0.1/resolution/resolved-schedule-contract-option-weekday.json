@@ -1,0 +1,128 @@
+{
+  "specVersion": "0.1",
+  "tariffId": "example",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "period": {
+    "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+    "end": "2026-08-10T00:00:00+02:00[Europe/Paris]"
+  },
+  "intervals": [
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "other-days",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-08-03",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-03T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-04T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "other-days",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-08-04",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-04T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-05T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "chosen-wednesday",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-08-05",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-05T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-06T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "other-days",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-08-06",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-06T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-07T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.25",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "other-days",
+          "price": "0.25"
+        }
+      ],
+      "date": "2026-08-07",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-07T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-08T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "weekend",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-08-08",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-08T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-09T00:00:00+02:00[Europe/Paris]"
+    },
+    {
+      "pricePerKwh": "0.15",
+      "versionId": "v1",
+      "contributions": [
+        {
+          "groupId": "prices",
+          "elementId": "weekend",
+          "price": "0.15"
+        }
+      ],
+      "date": "2026-08-09",
+      "startTime": "00:00",
+      "endTime": "24:00",
+      "start": "2026-08-09T00:00:00+02:00[Europe/Paris]",
+      "end": "2026-08-10T00:00:00+02:00[Europe/Paris]"
+    }
+  ],
+  "versionIds": ["v1"],
+  "subscriptions": [],
+  "gaps": []
+}

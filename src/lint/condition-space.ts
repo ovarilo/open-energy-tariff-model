@@ -11,6 +11,7 @@ import {
   type ContractTimeBand,
   type TariffConditions,
   type TariffElement,
+  type TariffPlan,
 } from '../domain/tariff-plan.ts';
 import { ageRange } from '../domain/standing-conditions.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
@@ -36,6 +37,8 @@ export interface LintMoment {
   readonly calendarValues?: Readonly<Record<string, LintCalendarValue>>;
   readonly publicHoliday?: PublicHolidayStatus;
   readonly contractTimeBand?: ContractTimeBand;
+  /** Value assumed for each option that the customer chooses, by option id. */
+  readonly contractOptions?: Readonly<Record<string, string>>;
   /** Whether the moment lies inside the windows of each named band, by id. */
   readonly namedTimeBands?: Readonly<Record<string, boolean>>;
   /** How long the contract has run, from `from` and before `to`, an absent one being open. */
@@ -67,7 +70,12 @@ export const holdsElement = (set: ElementSet, index: number): boolean =>
 /** The other inputs than the time of day, all chosen. */
 interface Context extends Pick<
   LintMoment,
-  'date' | 'publicHoliday' | 'contractTimeBand' | 'namedTimeBands' | 'contractAge'
+  | 'date'
+  | 'publicHoliday'
+  | 'contractOptions'
+  | 'contractTimeBand'
+  | 'namedTimeBands'
+  | 'contractAge'
 > {
   readonly calendarValues?: Readonly<Record<string, string>>;
 }
@@ -216,8 +224,11 @@ const crossed = <T>(
 type AddInput = (
   contexts: readonly Point<Context>[],
   elements: readonly TariffElement[],
-  calendars: readonly CalendarReference[],
+  declared: LintDeclarations,
 ) => readonly Point<Context>[];
+
+/** The inputs of a plan whose values it declares. */
+export type LintDeclarations = Pick<TariffPlan, 'calendarReferences' | 'contractOptions'>;
 
 /**
  * How each condition besides the date and time ones enters the combinations.
@@ -228,8 +239,8 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
   yearlyPeriods: 'DATE',
   daysOfWeek: 'DATE',
   timeWindows: 'TIME',
-  calendarValue: (contexts, elements, calendars) =>
-    calendars.reduce<readonly Point<Context>[]>((combined, { calendarId, values }) => {
+  calendarValue: (contexts, elements, { calendarReferences }) =>
+    calendarReferences.reduce<readonly Point<Context>[]>((combined, { calendarId, values }) => {
       const points = values.map((value) => ({
         value,
         held: holding(
@@ -243,6 +254,23 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
         calendarValues: { ...context.calendarValues, [calendarId]: value },
       }));
     }, contexts),
+  contractOption: (contexts, elements, { contractOptions = [] }) =>
+    contractOptions
+      .filter(({ id }) => elements.some((e) => conditionsOf(e).contractOption?.optionId === id))
+      .reduce<readonly Point<Context>[]>((combined, { id, values }) => {
+        const points = values.map((value) => ({
+          value,
+          held: holding(
+            elements,
+            'contractOption',
+            (condition) => condition.optionId !== id || condition.value === value,
+          ),
+        }));
+        return crossed(combined, points, (context, value) => ({
+          ...context,
+          contractOptions: { ...context.contractOptions, [id]: value },
+        }));
+      }, contexts),
   publicHoliday: (contexts, elements) =>
     elements.every((e) => conditionsOf(e).publicHoliday === undefined)
       ? contexts
@@ -316,16 +344,18 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
 export function heldSpans(
   elements: readonly TariffElement[],
   dates: LintDates,
-  calendars: readonly CalendarReference[],
+  declared: LintDeclarations,
 ): HeldSpan[] {
-  const read = calendars.filter(({ calendarId }) =>
+  const read = declared.calendarReferences.filter(({ calendarId }) =>
     elements.some((e) => conditionsOf(e).calendarValue?.calendarId === calendarId),
   );
   let contexts: readonly Point<Context>[] = datePoints(elements, dates).map(
     ({ value: date, held }) => ({ value: { date }, held }),
   );
   for (const input of Object.values(INPUTS)) {
-    if (typeof input === 'function') contexts = input(contexts, elements, read);
+    if (typeof input === 'function') {
+      contexts = input(contexts, elements, { ...declared, calendarReferences: read });
+    }
   }
   return timePoints(elements, read).flatMap(({ value: time, held }) =>
     distinct(contexts.map((context) => ({ ...context, held: context.held & held }))).map(

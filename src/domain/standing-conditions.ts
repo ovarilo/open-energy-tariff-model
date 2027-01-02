@@ -1,6 +1,6 @@
 import type { ContractAge, TariffConditions } from './tariff-plan.ts';
 
-/** The conditions that depend on how long a contract has run (§4.6). */
+/** The conditions that depend on the contract and not on the hour or the day (§4.6). */
 
 /** At most four digits, as in the schema: every anniversary of a four-digit year is then a date. */
 const AGE = /^P([1-9][0-9]{0,3})([YM])$/;
@@ -40,7 +40,7 @@ export const isEmptyAge = ({ from, to }: AgeRange): boolean => from >= to;
  * The conditions a subscription or a capacity may have (ETP-SEM-013): those
  * that change with the contract, not with the hour or the day.
  */
-const STANDING_CONDITIONS: readonly (keyof TariffConditions)[] = ['contractAge'];
+const STANDING_CONDITIONS: readonly (keyof TariffConditions)[] = ['contractOption', 'contractAge'];
 
 /** The conditions of an element that a standing charge may not have. */
 export const conditionsNotStanding = (conditions: TariffConditions = {}): string[] =>
@@ -50,6 +50,8 @@ export const conditionsNotStanding = (conditions: TariffConditions = {}): string
 
 /** Whether two standing charges can apply to one contract at once (ETP-SEM-027). */
 export function canStandTogether(a: TariffConditions = {}, b: TariffConditions = {}): boolean {
+  const [chosen, other] = [a.contractOption, b.contractOption];
+  if (chosen?.optionId === other?.optionId && chosen?.value !== other?.value) return false;
   const [x, y] = [ageRange(a.contractAge), ageRange(b.contractAge)];
   return Math.max(x.from, y.from) < Math.min(x.to, y.to);
 }

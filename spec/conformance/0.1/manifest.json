@@ -1407,6 +1407,84 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-contract-options",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.1", "4.6"],
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-contract-options.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/valid/contract-options",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3"],
+      "schema": "contract",
+      "document": "schema/valid/contract-options.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/contract-without-option",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3"],
+      "schema": "contract",
+      "document": "schema/invalid/contract-without-option.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/parameters/options",
+            "keyword": "minProperties"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tariff-plan-contract-option-without-value",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tariff-plan-contract-option-without-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/contractOptions/0/values",
+            "keyword": "minItems"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/tariff-plan-contract-option-repeated-value",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.1"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/tariff-plan-contract-option-repeated-value.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/contractOptions/0/values",
+            "keyword": "uniqueItems"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/contract-without-revision",
       "kind": "schema",
       "category": "structural-validation",
@@ -2132,6 +2210,92 @@
       },
       "expect": {
         "codes": ["ETP-SEM-095"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-095-contract-option-declared-twice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "An option that a plan declares twice.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-option-declared-twice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-095"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-096-undeclared-contract-option",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition on an option that the plan does not declare.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-contract-option.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-096"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-096-undeclared-value-of-contract-option",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition on a value that the option does not have.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-undeclared-value-of-contract-option.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-096"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-097-unknown-contract-choice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3", "13"],
+      "description": "A choice that is not one of the values of the option, in a revision.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-unknown-contract-choice.json",
+        "contract": "semantic/contract-unknown-contract-choice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-097"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-027-subscriptions-of-one-choice",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options", "resolved-subscriptions"],
+      "specSections": ["4.6", "13"],
+      "description": "Two subscriptions of an EXCLUSIVE group for one value of an option.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-subscriptions-of-one-choice.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-027"]
+      }
+    },
+    {
+      "id": "semantic/valid-contract-options",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "5.3"],
+      "description": "A subscription per value of an option, and a contract that also states an option of no plan given.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-contract-options.json",
+        "contract": "semantic/contract-contract-options.json"
+      },
+      "expect": {
+        "codes": []
       }
     },
     {
@@ -3647,6 +3811,260 @@
       },
       "expect": {
         "schedule": "resolution/resolved-schedule-named-time-band-without-hours.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-weekday",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "5.3"],
+      "description": "A weekday chosen by the customer is priced as the weekend: one week.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-weekday.json",
+        "contract": "resolution/contract-contract-option-weekday.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-10"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-weekday.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-changes",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "contract-revisions"],
+      "specSections": ["5.1", "5.3"],
+      "description": "A customer who moves the chosen weekday from Monday to Friday during a week.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-changes.json",
+        "contract": "resolution/contract-contract-option-changes.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-08"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-changes.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-not-stated",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "schedule-gaps"],
+      "specSections": ["5.3", "7.2"],
+      "description": "A contract that states no choice: the Monday, which may be the chosen day, is a gap, and the Tuesday is priced.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-not-stated.json",
+        "contract": "resolution/contract-contract-option-not-stated.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-05"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-not-stated.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-single-price",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "contract-time-bands", "resolved-subscriptions"],
+      "specSections": ["4.6", "7.2"],
+      "description": "An offer with a single price or peak and off-peak prices, as the customer chooses: with the single price, no off-peak hours are needed.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-single-price.json",
+        "contract": "resolution/contract-contract-option-single-price.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-single-price.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-subscription-changes",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "contract-revisions", "resolved-subscriptions"],
+      "specSections": ["5.3", "7.5"],
+      "description": "The energy price and the subscription change together with the customer's choice.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-subscription-changes.json",
+        "contract": "resolution/contract-contract-option-subscription-changes.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-subscription-changes.json"
+      }
+    },
+    {
+      "id": "resolution/contract-option-subscription-unknown",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "contract-options",
+        "contract-revisions",
+        "resolved-subscriptions",
+        "schedule-gaps"
+      ],
+      "specSections": ["5.3", "7.5"],
+      "description": "A revision that leaves the choice out: the energy is a gap, and the subscription is listed with an unknown price.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-contract-option-subscription-unknown.json",
+        "contract": "resolution/contract-contract-option-subscription-unknown.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-contract-option-subscription-unknown.json"
+      }
+    },
+    {
+      "id": "resolution/refused-undeclared-contract-option",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "A condition that names a value the option does not have.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-undeclared-contract-option.json",
+        "contract": "resolution/contract-refused-undeclared-contract-option.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-096"
+      }
+    },
+    {
+      "id": "resolution/refused-unknown-contract-choice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["5.3", "13"],
+      "description": "A contract that chooses a weekday which the offer does not propose.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-unknown-contract-choice.json",
+        "contract": "resolution/contract-refused-unknown-contract-choice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-03",
+          "toTariffDay": "2026-08-04"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-097"
+      }
+    },
+    {
+      "id": "resolution/refused-contract-option-declared-twice",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options"],
+      "specSections": ["4.6", "13"],
+      "description": "An option that the plan declares twice: which values the customer may choose is not known.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-contract-option-declared-twice.json",
+        "contract": "resolution/contract-refused-contract-option-declared-twice.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-095"
+      }
+    },
+    {
+      "id": "resolution/composed-independent-options",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "A supply plan and a network plan with an option each: the contract states both choices, and each plan reads its own.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-independent-options.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-independent-options-network.json"],
+        "contract": "resolution/contract-composed-independent-options.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-independent-options.json"
+      }
+    },
+    {
+      "id": "resolution/composed-shared-option",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "Two plans that declare one option read the same choice, made once.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-composed-shared-option.json",
+        "complementaryPlans": ["resolution/tariff-plan-composed-shared-option-network.json"],
+        "contract": "resolution/contract-composed-shared-option.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-composed-shared-option.json"
+      }
+    },
+    {
+      "id": "resolution/refused-composed-option-collision",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["contract-options", "plan-composition"],
+      "specSections": ["5.3", "7.6"],
+      "description": "Two plans use one id for options of their own: the choice of the first is not a value of the second, which refuses it.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-refused-composed-option-collision.json",
+        "complementaryPlans": [
+          "resolution/tariff-plan-refused-composed-option-collision-network.json"
+        ],
+        "contract": "resolution/contract-refused-composed-option-collision.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-097"
       }
     },
     {

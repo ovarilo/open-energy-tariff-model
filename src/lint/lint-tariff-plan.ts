@@ -136,30 +136,48 @@ function datesOf({ start, end }: EpochRange, timeZone: string): LintDates {
   return { first, ...(last === undefined ? {} : { last }) };
 }
 
-/** UNUSED_DECLARATION: a calendar, one of its values, a time band or a holiday calendar no condition reads. */
+/** UNUSED_DECLARATION: a calendar, an option, one of their values, a time band or a holiday calendar no condition reads. */
 function unusedDeclarations(plan: TariffPlan): LintFinding[] {
   const conditions = plan.versions.flatMap(({ componentGroups }) =>
     componentGroups.flatMap(({ elements }) => elements.map((element) => element.conditions ?? {})),
   );
   const read = conditions.flatMap(({ calendarValue }) => calendarValue ?? []);
-  const calendars = plan.calendarReferences.flatMap(({ calendarId, values }, c) => {
-    const used = new Set(read.filter((r) => r.calendarId === calendarId).map((r) => r.value));
-    const at = ['calendarReferences', c];
-    if (used.size === 0) {
-      return [warning('UNUSED_DECLARATION', at, `no element reads calendar ${quoted(calendarId)}`)];
-    }
-    return values.flatMap((value, i) =>
-      used.has(value)
-        ? []
-        : [
-            warning(
-              'UNUSED_DECLARATION',
-              [...at, 'values', i],
-              `no element reads value ${quoted(value)} of calendar ${quoted(calendarId)}`,
-            ),
-          ],
-    );
-  });
+  const chosen = conditions.flatMap(({ contractOption }) => contractOption ?? []);
+  const unread = (
+    at: readonly (string | number)[],
+    name: string,
+    values: readonly string[],
+    used: ReadonlySet<string>,
+  ) =>
+    used.size === 0
+      ? [warning('UNUSED_DECLARATION', at, `no element reads ${name}`)]
+      : values.flatMap((value, i) =>
+          used.has(value)
+            ? []
+            : [
+                warning(
+                  'UNUSED_DECLARATION',
+                  [...at, 'values', i],
+                  `no element reads value ${quoted(value)} of ${name}`,
+                ),
+              ],
+        );
+  const calendars = plan.calendarReferences.flatMap(({ calendarId, values }, c) =>
+    unread(
+      ['calendarReferences', c],
+      `calendar ${quoted(calendarId)}`,
+      values,
+      new Set(read.filter((r) => r.calendarId === calendarId).map((r) => r.value)),
+    ),
+  );
+  const options = (plan.contractOptions ?? []).flatMap(({ id, values }, o) =>
+    unread(
+      ['contractOptions', o],
+      `option ${quoted(id)}`,
+      values,
+      new Set(chosen.filter((c) => c.optionId === id).map((c) => c.value)),
+    ),
+  );
   const bands = (plan.contractTimeBands ?? []).flatMap(({ id }, i) =>
     conditions.some((c) => c.namedTimeBand === id)
       ? []
@@ -173,9 +191,10 @@ function unusedDeclarations(plan: TariffPlan): LintFinding[] {
   );
   const holidays = plan.publicHolidayCalendarId;
   return holidays === undefined || conditions.some((c) => c.publicHoliday !== undefined)
-    ? [...calendars, ...bands]
+    ? [...calendars, ...options, ...bands]
     : [
         ...calendars,
+        ...options,
         ...bands,
         warning(
           'UNUSED_DECLARATION',
@@ -209,7 +228,7 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
         spans: heldSpans(
           elements.map(({ element }) => element),
           dates,
-          plan.calendarReferences,
+          plan,
         ),
       };
     }),
@@ -227,7 +246,7 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
       const spans = heldSpans(
         groups.flatMap(({ elements }) => elements.map(({ element }) => element)),
         dates,
-        plan.calendarReferences,
+        plan,
       );
       const subject = `no group of version ${quoted(version.id)}`;
       return [...found, ...unpriced(spans, [...at, 'componentGroups'], subject, dimension)];
@@ -235,6 +254,7 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
   );
   const unreached = version.componentGroups.flatMap((_, g) =>
     unreachable(
+      plan,
       scopes.map(({ groups }) => groups[g]!),
       dates,
     ),
@@ -315,7 +335,11 @@ function unpriced(
  * masks. The resolver selects per dimension (§7.2), so an element with two
  * prices can lose only one of them: that price is reported instead.
  */
-function unreachable(scopes: readonly GroupScope[], dates: LintDates): LintFinding[] {
+function unreachable(
+  plan: TariffPlan,
+  scopes: readonly GroupScope[],
+  dates: LintDates,
+): LintFinding[] {
   const { group, at } = scopes[0]!;
   const firstMatch = group.composition === 'FIRST_MATCH';
   const held = new Set<number>();
@@ -341,7 +365,7 @@ function unreachable(scopes: readonly GroupScope[], dates: LintDates): LintFindi
     const spans = heldSpans(
       standing.map(({ element }) => element),
       dates,
-      [],
+      plan,
     );
     for (const { held: set } of spans) {
       const indexes = standing.flatMap(({ e }, i) => (holdsElement(set, i) ? [e] : []));
@@ -461,6 +485,7 @@ function described(spans: readonly HeldSpan[]): string {
     calendarValues = {},
     publicHoliday,
     contractTimeBand,
+    contractOptions = {},
     namedTimeBands = {},
     contractAge,
   } = spans[0]!.moment;
@@ -471,6 +496,7 @@ function described(spans: readonly HeldSpan[]): string {
         ? `with ${calendar} ${value}`
         : `with ${calendar} ${value} for tariff day ${tariffDay}`,
     ),
+    ...Object.entries(contractOptions).map(([id, value]) => `with option ${id} ${value}`),
     ...(publicHoliday === undefined ? [] : [`as ${publicHoliday}`]),
     ...(contractTimeBand === undefined ? [] : [`in contract band ${contractTimeBand}`]),
     ...Object.entries(namedTimeBands).map(

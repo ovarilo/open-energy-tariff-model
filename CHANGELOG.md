@@ -6,6 +6,8 @@
 
 - **Breaking:** two off-peak windows of a contract that overlap are refused (ETP-SEM-093). Write the
   hours they cover once ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
+- **Breaking:** `contractOption` joins the conditions of an element, a subscription and a capacity
+  included ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - **Breaking:** `namedTimeBand` joins the conditions of an element, and a window of a contract may hold
   in some seasons only: a consumer that reads `offPeakWindows` without `yearlyPeriods` would apply
   summer hours in winter ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).
@@ -90,6 +92,10 @@
 
 ### Added
 
+- Price what a customer chooses inside one offer, such as a weekday at the weekend price: a plan
+  declares `contractOptions`, `contractOption` reads one, and the contract states the choice in
+  `options`, which a revision changes (RFC §4.6, §5.3)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - State off-peak hours that change with the season: a window of a contract may have `yearlyPeriods`. A
   date that no window holds on is a gap, never a day of peak hours (RFC §5.2)
   ([#20](https://github.com/ovarilo/open-energy-tariff-model/issues/20)).

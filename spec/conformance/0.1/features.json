@@ -122,6 +122,14 @@
       "issues": []
     },
     {
+      "id": "contract-options",
+      "title": "Options chosen by the customer",
+      "category": "temporal-resolution",
+      "specSections": ["4.1", "4.6", "5.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "contract-revisions",
       "title": "Parameters of a contract that change over time",
       "category": "temporal-resolution",

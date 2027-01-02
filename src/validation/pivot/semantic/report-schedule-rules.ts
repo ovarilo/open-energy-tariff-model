@@ -211,8 +211,8 @@ export const scheduleCoverageRule: DocumentRule<ResolvedScheduleDocument> = ({
  * Entries that hold over part of the period: each starts before it ends, lies
  * within the period, is not sorted before the previous one and is the only
  * one with its key, or with `mayComeBack` leaves time after the previous one
- * that has it. Entries that all satisfy `mayFollow` may also follow each other
- * directly. Violations of `code` are reported at each offending entry.
+ * that has it. Two entries may also follow each other directly when one of
+ * them satisfies `mayFollow`. Violations of `code` are reported at each offending entry.
  */
 function spanEntryViolations<T extends { readonly start: string; readonly end: string }>(
   period: ResolvedScheduleDocument['period'],
@@ -243,10 +243,12 @@ function spanEntryViolations<T extends { readonly start: string; readonly end: s
     const entry = toEntry(member, item, i);
     const id = JSON.stringify(key(item));
     const same = seen.get(id);
-    const follows = mayFollow(item) && (same === undefined || same.follows);
+    const follows = mayFollow(item);
     const clashes =
       same !== undefined &&
-      (follows ? before(entry.start, same.end) : !mayComeBack || !before(same.end, entry.start));
+      (follows || same.follows
+        ? before(entry.start, same.end)
+        : !mayComeBack || !before(same.end, entry.start));
     let reason: string | undefined;
     if (!before(entry.start, entry.end)) reason = 'its start is not earlier than its end';
     else if (outside(entry, span)) reason = 'it does not lie within the period';
@@ -276,7 +278,8 @@ export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = 
     key: ({ tariffId = '', versionId, elementId }) => [tariffId, versionId, elementId],
     repeated: 'its plan, version and element are already listed',
     mayComeBack: true,
-    // A formula has one price per value of its index, unknown where there is none.
+    // A formula has one price per value of its index, unknown where there is none. A price is also
+    // unknown while the contract does not state the customer's choice.
     mayFollow: ({ price, indexValues }) => indexValues !== undefined || price === null,
   }),
   ...spanEntryViolations(period, powerCharges, {
@@ -290,6 +293,7 @@ export const scheduleSubscriptionRule: DocumentRule<ResolvedScheduleDocument> = 
     ],
     repeated: 'its plan, version, element and dimension are already listed',
     mayComeBack: true,
+    mayFollow: ({ price }) => price === null,
   }),
 ];
 

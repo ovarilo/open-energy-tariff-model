@@ -253,6 +253,7 @@ The same rules apply to `source.licence` in a calendar observation snapshot
 | `calendarReferences`      | yes  | Calendars the plan's conditions may read; may be empty.                    |
 | `publicHolidayCalendarId` | no   | Public holiday calendar its `publicHoliday` conditions read (Section 6.4). |
 | `contractTimeBands`       | no   | Bands whose hours each contract states: `[{ id, name? }]` (Section 4.6).   |
+| `contractOptions`         | no   | Options the customer chooses: `[{ id, name?, values }]` (Section 4.6).     |
 | `energyMixes`             | no   | Where the electricity of this offer comes from (Section 4.8).              |
 | `applicability`           | no   | Where, when and to whom the plan is offered (Section 4.10).                |
 | `versions`                | yes  | At least one version (Section 4.3).                                        |
@@ -375,6 +376,7 @@ separate elements.
 | `publicHoliday`    | `HOLIDAY`: the span lies on a holiday of the plan's public holiday calendar; `NOT_HOLIDAY`: on another date it covers (Section 6.4). |
 | `contractTimeBand` | `OFF_PEAK`: the span lies inside the contract's off-peak windows; `PEAK`: it lies outside them.                                      |
 | `namedTimeBand`    | The span lies inside the contract's windows of this band, one of the plan's `contractTimeBands`.                                     |
+| `contractOption`   | The contract states `value` as the customer's choice for the option `optionId`, one of the plan's `contractOptions`.                 |
 | `contractAge`      | At every instant of the span, the contract has run for at least `from` and for less than `to` (at least one of them).                |
 
 `calendarValue.calendarId` MUST name a declared calendar reference
@@ -487,6 +489,20 @@ elements that read it. Hours that the offer itself fixes are `timeWindows`, not 
 band. There is no condition for "outside a named band": an element that applies the
 rest of the time follows it in a `FIRST_MATCH` group (Section 7.2).
 
+`contractOption` prices what a customer chooses inside one offer, such as the weekday
+that gets a lower price. The plan declares each option in `contractOptions`, with its
+`id` (ETP-SEM-095), a `name` for people to read, and every one of its `values`, each
+once; a condition names one option and one value (ETP-SEM-096). The contract states
+the choice (Section 5.3). A choice gives prices only through the elements that read
+it, and nothing here prices the act of choosing. An option is for a choice that
+changes prices within one plan: offers that a supplier sells under separate names, or
+prices per subscribed power, remain separate plans. Limits that the offer puts on the
+choice, such as two changes a year, are not stated.
+
+For example, a weekend price that also applies on a weekday of the customer's choice is
+a `FIRST_MATCH` group: the weekend, then one element per weekday offered, each with a
+`daysOfWeek` and a `contractOption`, then the other days.
+
 `contractAge` prices a term that runs from the start of each customer's contract,
 such as a price fixed for two years or an increase after the first one. `from`
 and `to` are ages: `P` followed by a whole number of years (`P2Y`) or of
@@ -596,9 +612,9 @@ plan never share an instant (ETP-SEM-006). A charge proportional to the power is
 `CAPACITY` component, and one plan then covers every power.
 
 A `SUBSCRIPTION` or `CAPACITY` component MUST sit in an element whose only
-condition, if any, is `contractAge` (ETP-SEM-013): a standing charge does not
-depend on the hour, the day of the week or the calendar, but it may change on an
-anniversary of the contract.
+conditions, if any, are `contractAge` and `contractOption` (ETP-SEM-013): a standing
+charge does not depend on the hour, the day of the week or the calendar, but it may
+change on an anniversary of the contract and with a choice of the customer.
 
 Other dimensions are registered for later versions (Annex C) and are rejected
 by the 0.1 schema.
@@ -1070,6 +1086,7 @@ A contract completes a plan with the parameters of one subscription.
 | `parameters.declaredAnnualConsumptionKwh` | no   | Yearly consumption agreed with the supplier, in kWh: a decimal of zero or more, without a sign. It selects `DECLARED_ANNUAL` tiers (Section 4.7.2), and is not a measurement. |
 | `parameters.offPeakWindows`               | no   | Off-peak windows of the delivery point (Section 5.2). At least one window when present.                                                                                       |
 | `parameters.timeBands`                    | no   | Windows of the named bands of the plans: an object whose members are band `id`s, each with at least one window (Section 5.2).                                                 |
+| `parameters.options`                      | no   | What the customer chose for the options of the plans: an object whose members are option `id`s, each with the value chosen (Section 5.3).                                     |
 
 `complementaryPlanIds` names plans of other parties that bill the same delivery
 point, such as its network tariff. The parameters describe the delivery point,
@@ -1157,6 +1174,26 @@ Hours that change on a given date, once, are not a season but a revision
 > differ between the summer, from 1 April to 31 October, and the winter
 > (CRE decision 2025-78, [network-hours](../conformance/qualifications/turpe-7/qualification.json)). The operator announces the new hours
 > of a delivery point ahead, which makes a revision with seasonal windows.
+
+### 5.3 Choices of the customer
+
+`options` states the choice for the `contractOptions` of the plans (Section 4.6), and
+holds for every plan of the contract that declares the option. The choice MUST be one
+of the `values` that each of these plans declares (ETP-SEM-097); an option that no plan
+declares is not read. A change of choice is a revision (Section 5.1), from the date or the
+instant at which it takes effect, not that of the request.
+
+The plans of a contract share the ids of their options, as those of their bands
+(Section 5.2): one `id` is one choice, made once for all of them, such as the formula
+that a supplier and a network operator both price. An option that has nothing to do
+with those of other plans needs an `id` that they would not use, such as one that
+begins with the name of its author. Two plans that declare one `id` may offer different
+`values`: a choice that only one of them knows is refused, never ignored by the other.
+
+A choice that the contract leaves out is unknown. A plan MUST NOT be read as if it had a
+default: one that the offer grants to a customer who chooses nothing is a choice like
+another, and the contract states it. The choice is private, as is the rest of the
+contract; the values on offer are public.
 
 ## 6. Calendar observation snapshot
 
@@ -1692,19 +1729,21 @@ error.
 
 Each candidate is evaluated in document order. Its conditions are tested in
 the order `calendarValue`, `yearlyPeriods`, `daysOfWeek`, `timeWindows`,
-`publicHoliday`, `contractTimeBand`, `namedTimeBand`, `contractAge`; evaluation of the element stops at the first condition that
+`contractOption`, `publicHoliday`, `contractTimeBand`, `namedTimeBand`, `contractAge`; evaluation of the element stops at the first condition that
 does not hold. `yearlyPeriods`, `daysOfWeek` and `timeWindows` have no input
 that can be missing. Testing them after `calendarValue` keeps a missing
 calendar value a gap even on a day the element does not select; testing them
 before `publicHoliday`, `contractTimeBand` and `namedTimeBand` lets a day the element
 does not select stop the evaluation before a missing holiday calendar or missing
-contract windows are reached: a weekday element needs no holiday calendar
+contract windows are reached. So does `contractOption`, tested before them: a customer
+who chose a single price needs no off-peak hours. For the same reason a weekday element needs no holiday calendar
 on a Saturday. A condition whose
 input is missing does not evaluate to false: it makes the whole span a gap,
 `MISSING_CALENDAR_VALUE` for a calendar value (Section 6.3),
 `MISSING_PUBLIC_HOLIDAY_CALENDAR` for a public holiday (Section 6.4) or
 `MISSING_CONTRACT_PARAMETER` for a band without contract windows, or without one
-that holds on the date, and for a contract age without `commencement`.
+that holds on the date, for an option without a choice and for a contract age without
+`commencement`.
 
 The **matching** candidates are those whose conditions all hold. Then:
 
@@ -1948,10 +1987,11 @@ an interval: a missing calendar value leaves an energy gap, not a doubt about
 the subscription. A `FIRST_MATCH` group selects its first such component, and
 an `EXCLUSIVE` or `SUM` group all of them (an `EXCLUSIVE` group has at most
 one at a time, ETP-SEM-027). Only the time during which the contract holds counts
-(Section 5.1). A component whose element has a `contractAge` is listed over the time
-during which the contract has that age, and not at all when that time is outside
-the period. When the contract does not state its `commencement`, whether such a
-component applies is unknown: the resolver lists it with a `null` price, and in an
+(Section 5.1). A component whose element has a `contractAge` or a `contractOption` is
+listed over the time during which the contract has that age and states that choice, and
+not at all when that time is outside
+the period; a revision that changes neither does not cut it. When the contract does not
+state its `commencement`, or its choice, whether such a component applies is unknown: the resolver lists it with a `null` price, and in an
 `EXCLUSIVE` or `FIRST_MATCH` group only the first one, in place of those after it. The two schedules of a plan list the same charges: a
 consumer that reads both counts each `tariffId`, `versionId`, `elementId` and `start` once. Each
 entry gives:
@@ -2612,6 +2652,8 @@ marked withdrawn.
 | ETP-SEM-093 | OVERLAPPING_CONTRACT_WINDOWS       | contract                           | document |
 | ETP-SEM-094 | UNDECLARED_TIME_BAND               | tariff plan                        | document |
 | ETP-SEM-095 | DUPLICATE_CONTRACT_DECLARATION     | tariff plan                        | document |
+| ETP-SEM-096 | UNDECLARED_CONTRACT_OPTION         | tariff plan                        | document |
+| ETP-SEM-097 | UNKNOWN_CONTRACT_CHOICE            | contract with plan                 | use      |
 
 - **ETP-SEM-001 UNSUPPORTED_SPEC_VERSION.** Let _M.m_ be a document's
   `specVersion` and _M.n_ the newest version of major _M_ the consumer
@@ -2657,7 +2699,7 @@ marked withdrawn.
   dimension `SUBSCRIPTION` or `CAPACITY` MUST NOT have a `calendarValue`, `yearlyPeriods`,
   `daysOfWeek`, `timeWindows`, `publicHoliday`, `contractTimeBand` or
   `namedTimeBand` condition. It MAY
-  have a `contractAge`. Reported at the element's
+  have a `contractAge` and a `contractOption`. Reported at the element's
   `conditions`.
 - **ETP-SEM-014 DUPLICATE_DIMENSION_IN_ELEMENT.** No two components of one
   element have the same `dimension`. Reported at the second component.
@@ -2726,9 +2768,9 @@ marked withdrawn.
   it.
 - **ETP-SEM-027 SEVERAL_EXCLUSIVE_SUBSCRIPTIONS.** An `EXCLUSIVE` group MUST NOT
   hold two elements with a component of dimension `SUBSCRIPTION`, nor two with a
-  component of dimension `CAPACITY`, that can apply at one age of a contract: an
-  element without `contractAge` applies at every age, and no other condition is
-  allowed there (ETP-SEM-013).
+  component of dimension `CAPACITY`, that can apply to one contract at once: an
+  element without `contractAge` applies at every age, one without `contractOption`
+  whatever the choice, and two with other values of one option never together.
   Charges that add up go in a `SUM` group or in separate groups. Reported at
   each such element that meets an earlier one.
 - **ETP-SEM-028 SCHEDULE_SUBSCRIPTIONS.** In a resolved schedule, each entry of
@@ -2736,10 +2778,10 @@ marked withdrawn.
   within `period`; the entries of each list are sorted by `start`; and no two of
   them have the same `tariffId`, `versionId`, `elementId` and, in `powerCharges`,
   `dimension`, whatever their `groupId`, since an element id is unique
-  within a version (ETP-SEM-008). Entries of `subscriptions` that follow an
-  index, which have `indexValues` or a `null` price, MAY share these members
-  when they do not overlap, and any two entries MAY when some time lies between them:
-  a charge whose `contractAge` condition stops holding may be replaced and come back. Reported at each offending entry.
+  within a version (ETP-SEM-008). Two entries MAY share these
+  members when they do not overlap and some time lies between them, since a charge whose
+  condition stops holding may be replaced and come back, or when one of them has a `null`
+  price or, in `subscriptions`, `indexValues`. Reported at each offending entry.
 - **ETP-SEM-029 EMPTY_YEARLY_PERIOD.** In every entry of
   `conditions.yearlyPeriods` and of the `yearlyPeriods` of a contract's window, `from`
   MUST differ from `to`. Equal bounds could
@@ -2890,7 +2932,14 @@ marked withdrawn.
 - **ETP-SEM-094 UNDECLARED_TIME_BAND.** Every `conditions.namedTimeBand` MUST equal the
   `id` of an entry of `contractTimeBands`. Reported at the condition.
 - **ETP-SEM-095 DUPLICATE_CONTRACT_DECLARATION.** No two entries of `contractTimeBands`
-  have the same `id`. Reported at the `id` of each later entry.
+  have the same `id`, nor two of `contractOptions`. Reported at the `id` of each later entry.
+- **ETP-SEM-096 UNDECLARED_CONTRACT_OPTION.** Every `conditions.contractOption` MUST name
+  the `id` of an entry of `contractOptions` as its `optionId`, and one of the `values` of
+  that entry as its `value`. Reported at the condition.
+- **ETP-SEM-097 UNKNOWN_CONTRACT_CHOICE.** When a contract is used with a plan, each member
+  of its `options`, in `parameters` and in every revision, whose name is the `id` of an entry
+  of the plan's `contractOptions` MUST be one of the `values` of that entry. Reported at the
+  member.
 
 ## 14. Security and privacy considerations
 

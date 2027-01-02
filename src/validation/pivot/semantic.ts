@@ -35,6 +35,7 @@ import {
   consumptionTierRule,
   contractAgeRule,
   contractDeclarationRule,
+  contractOptionRule,
   demandGroupRule,
   creditIdRule,
   elementIdRule,
@@ -52,6 +53,7 @@ import {
   subscriptionPeriodRule,
 } from './semantic/plan-rules.ts';
 import {
+  contractChoiceRule,
   contractDateRule,
   contractPlanRule,
   observationTimeZoneRule,
@@ -149,6 +151,7 @@ const DOCUMENT_RULES: {
     contractAgeRule,
     namedTimeBandRule,
     contractDeclarationRule,
+    contractOptionRule,
   ],
   contract: [
     specVersionRule,
@@ -188,6 +191,7 @@ const CROSS_DOCUMENT_RULES: readonly CrossDocumentRule[] = [
             ...contractPlanRule(input.contract, input.plan),
             ...subscribedPowerRule(input.contract, input.plan, versionsUsed(input)[0]!),
             ...contractDateRule(input.contract, input.plan),
+            ...contractChoiceRule(input.contract, input.plan),
           ]
         : [],
   },
@@ -212,9 +216,10 @@ const compositionFindings = (input: PivotSemanticInput): SemanticFinding[] => {
     ...complementaryVersions.flatMap((versions, i) =>
       contract === undefined
         ? []
-        : subscribedPowerRule(contract, complementaryPlans[i]!, versions).map((v) =>
-            toFinding('contract', v),
-          ),
+        : [
+            ...subscribedPowerRule(contract, complementaryPlans[i]!, versions),
+            ...contractChoiceRule(contract, complementaryPlans[i]!),
+          ].map((v) => toFinding('contract', v)),
     ),
     ...compositionViolations(plan, complementaryPlans, contract).map(({ document, ...violation }) =>
       toFinding(document, violation),

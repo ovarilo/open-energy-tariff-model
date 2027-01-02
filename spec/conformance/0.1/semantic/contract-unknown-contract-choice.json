@@ -1,0 +1,19 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "revisions": [
+    {
+      "from": "2026-08-05",
+      "parameters": {
+        "options": {
+          "weekday": "TUESDAY"
+        }
+      }
+    }
+  ],
+  "parameters": {
+    "options": {
+      "weekday": "MONDAY"
+    }
+  }
+}

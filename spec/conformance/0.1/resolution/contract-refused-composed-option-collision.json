@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.1",
+  "tariffPlanId": "example",
+  "complementaryPlanIds": ["network"],
+  "parameters": {
+    "options": {
+      "formula": "NIGHT"
+    }
+  }
+}

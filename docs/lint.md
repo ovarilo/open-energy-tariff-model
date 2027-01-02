@@ -33,7 +33,7 @@ findings on another plan mean nothing.
 | `NEAR_ZERO_PRICE`      | A price per kWh that is not zero but closer to it than 0.0001 per kWh. The sign does not count: `-0.05` is not reported, `-0.00000001` is. Zero and unknown (`null`) prices are not reported | The price                              |
 | `CHARGED_FEED_IN`      | A version whose feed-in prices charge the customer and never pay them. A price is what the customer pays (RFC Section 9.4), so a remuneration is negative                                    | The first positive price               |
 | `VERSION_GAP`          | Dates between two versions that neither covers. ETP-SEM-006 allows them                                                                                                                      | `effective.from` of the later version  |
-| `UNUSED_DECLARATION`   | A calendar, a calendar value, a contract time band or a public holiday calendar no element reads                                                                                             | The declaration                        |
+| `UNUSED_DECLARATION`   | A calendar or an option of the contract, one of their values, a contract time band or a public holiday calendar no element reads                                                             | The declaration                        |
 
 `ENERGY` and `FEED_IN_ENERGY` prices are checked apart: a consumption price and a feed-in price for the
 same moment do not overlap, and each dimension that a version prices has to cover every moment. A
