@@ -41,7 +41,8 @@ import {
   leavesOpen,
   type OfferRule,
   readOfferRules,
-  ruleContext,
+  mergedRuleContext,
+  ruleComposition,
   ruleElements,
   ruleFindings,
   ruleOf,
@@ -314,7 +315,7 @@ function importOrFail(
       componentGroups: [
         {
           id: 'energy-group',
-          composition: 'EXCLUSIVE',
+          composition: rule === undefined ? 'EXCLUSIVE' : ruleComposition(rule),
           elements,
         },
         {
@@ -350,17 +351,15 @@ function importOrFail(
   carried.sort((a, b) => String(a.versionId).localeCompare(String(b.versionId)));
   assertNoOverlap(versions);
 
-  const contexts = [...applied].map((rule) => ruleContext(rule, key));
+  const ruleContext = mergedRuleContext([...applied], key);
   const calendars = new Map(
-    [
-      ...(unruled.length === 0 ? [] : [family.calendar]),
-      ...contexts.map(({ calendar }) => calendar),
-    ].flatMap((calendar) => (calendar === undefined ? [] : [[calendar.calendarId, calendar]])),
+    [...(unruled.length === 0 ? [] : [family.calendar]), ...ruleContext.calendars].flatMap(
+      (calendar) => (calendar === undefined ? [] : [[calendar.calendarId, calendar]]),
+    ),
   );
-  const contractOption = contexts.find((context) => context.contractOption)?.contractOption;
+  const { contractOption } = ruleContext;
   const publicHolidayCalendarId =
-    publicHolidayCalendarOf(options) ??
-    contexts.find((context) => context.publicHolidayCalendarId)?.publicHolidayCalendarId;
+    publicHolidayCalendarOf(options) ?? ruleContext.publicHolidayCalendarId;
   const plan: TariffPlan = {
     specVersion: SPEC_VERSION,
     id,

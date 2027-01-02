@@ -751,6 +751,44 @@
       }
     },
     {
+      "id": "conversion/rule-ejp",
+      "kind": "conversion",
+      "category": "source-import",
+      "features": [
+        "calendar-references",
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "yearly-period-conditions",
+        "time-windows",
+        "lossless-rule"
+      ],
+      "specSections": ["4.2", "4.6", "12.3"],
+      "description": "An EJP offer whose rule gives the season: only the peak hours of the season read the calendar, and the hour after midnight belongs to the day before. The supplier is not EDF, so its days are a calendar of the offer.",
+      "input": {
+        "document": "../../../fixtures/sources/myelectricaldata/offers-with-rules.synthetic.json",
+        "options": {
+          "providerId": "synthetic-provider",
+          "name": "Synthetic EJP",
+          "offerType": "EJP",
+          "powerKva": 9,
+          "provider": {
+            "name": "Synthetic Supplier"
+          }
+        }
+      },
+      "expect": {
+        "status": "LOSSLESS",
+        "findings": [
+          {
+            "code": "PEAK_DAYS_NOT_PUBLISHED",
+            "category": "ASSUMPTION",
+            "path": "/offer_rules/4"
+          }
+        ],
+        "output": "plans/rule-ejp-9kva.json"
+      }
+    },
+    {
       "id": "refusal/unsupported-offer-type",
       "kind": "conversion",
       "category": "source-import",

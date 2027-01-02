@@ -80,7 +80,7 @@ Three points are easy to get wrong:
   condition on the peak price would lose it. The history below has such a day, 31 March 2022.
 - **Only the winter needs observations.** No rule gives a value to a summer day, and a source of
   EJP days has none to give. An `EXCLUSIVE` group that tests the calendar in every element, as the
-  plans of the [MyElectricalData importer](../sources/myelectricaldata.md#ejp) do, has a gap on each
+  plans of the [MyElectricalData importer](../sources/myelectricaldata.md#ejp) do without a rule of the offer, has a gap on each
   day without an observation, summer included, and between 01:00 and 07:00.
 - **The normal price is not a default.** In the season, a day without a confirmed value is a gap
   from 07:00 to 01:00.

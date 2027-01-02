@@ -526,6 +526,24 @@ describe('importMyElectricalDataOffer', () => {
       ]);
     });
 
+    test('leaves only the peak hours of an unannounced day without a price', () => {
+      const { plan, contract } = imported(ruled(), PEAK_DAYS).data!;
+      const period = { fromTariffDay: '2026-12-04', toTariffDay: '2026-12-06' };
+      const { data } = resolvePlan({
+        plan,
+        contract,
+        observations: [],
+        publicHolidayCalendars: holidays,
+        period,
+      });
+      expect(data!.gaps.map(({ start, end }) => [start, end].map((t) => t.slice(5, 16)))).toEqual([
+        ['12-04T07:00', '12-04T13:00'],
+        ['12-04T16:00', '12-05T00:00'],
+      ]);
+      // The weekend is reduced all day, and needs no announcement.
+      expect(data!.intervals.at(-1)!.start).toContain('2026-12-05T00:00');
+    });
+
     test('ignores a corrected row of an offer with peak days', () => {
       const document = ruled();
       const row = document.data.find(({ name }) => name === PEAK_DAYS.name)!;
@@ -543,10 +561,69 @@ describe('importMyElectricalDataOffer', () => {
       );
     });
 
-    test('reads EJP as its type, without assuming the hours', () => {
-      const result = imported(ruled(), EJP);
-      expect(codes(result)).toEqual(['PROVIDER_NAME_NOT_STATED']);
-      expect(result.data!.plan.versions).toEqual(imported(answer(), EJP).data!.plan.versions);
+    describe('EJP', () => {
+      const EDF = 'fd926bfd-23f1-474b-ac97-4572d94a9e68';
+      /** The ruled answer as if EDF sold the offers, which the calendar of its days needs. */
+      const sold = (providerId: string) => {
+        const document = ruled();
+        for (const row of [...document.data, ...document.offer_rules]) row.provider_id = providerId;
+        return imported(document, { ...EJP, providerId });
+      };
+      const calendarIds = (result: ConversionResult<MyElectricalDataImport>) =>
+        result.data!.plan.calendarReferences.map(({ calendarId }) => calendarId);
+
+      test('reads the days of EDF, and assumes nothing', () => {
+        const result = sold(EDF);
+        expect(result.status).toBe('LOSSLESS');
+        expect(codes(result)).toEqual(['PROVIDER_NAME_NOT_STATED']);
+        expect(calendarIds(result)).toEqual(['FR_EJP']);
+      });
+
+      test('gives another supplier a calendar of its own, even for the same list', () => {
+        const result = imported(ruled(), EJP);
+        expect(calendarIds(result)).toEqual(['synthetic-provider/Synthetic%20EJP/PEAK_DAYS']);
+        expect(codes(result)).toContain('PEAK_DAYS_NOT_PUBLISHED');
+      });
+
+      test('gives an EDF rule that points to another list a calendar of its own', () => {
+        const document = withRule(EJP, {
+          provider_id: EDF,
+          peak_days: { ...blockOf(EJP, 'peak_days'), calendar: '/api/other/days' },
+        });
+        for (const row of document.data) row.provider_id = EDF;
+        const result = imported(document, { ...EJP, providerId: EDF });
+        expect(calendarIds(result)).toEqual([`${EDF}/Synthetic%20EJP/PEAK_DAYS`]);
+      });
+
+      test('ends the peak of 31 March on 1 April at 01:00, then needs no observation', () => {
+        const days = { '2027-03-31': 'PEAK' };
+        expect(prices(sold(EDF).data!, '2027-03-31', '2027-04-02', days)).toEqual([
+          ['03-31T07:00', '0.90000'],
+          ['04-01T00:00', '0.90000'],
+          ['04-01T01:00', '0.16500'],
+          ['04-01T07:00', '0.16500'],
+          ['04-02T00:00', '0.16500'],
+          ['04-02T01:00', '0.16500'],
+        ]);
+      });
+
+      test('never applies the peak price out of season, whatever the calendar says', () => {
+        for (const days of [{}, { '2026-10-31': 'PEAK', '2026-08-03': 'PEAK' }]) {
+          for (const day of ['2026-10-31', '2026-08-03']) {
+            const next = Temporal.PlainDate.from(day).add({ days: 1 }).toString();
+            const found = prices(sold(EDF).data!, day, next, days);
+            expect(new Set(found.map(([, price]) => price))).toEqual(new Set(['0.16500']));
+          }
+        }
+      });
+
+      test('leaves a winter day without an observation as a gap, except at night', () => {
+        const { plan, contract } = sold(EDF).data!;
+        const period = { fromTariffDay: '2026-12-01', toTariffDay: '2026-12-02' };
+        const { data } = resolvePlan({ plan, contract, observations: [], period });
+        expect(data!.gaps.length).toBeGreaterThan(0);
+        expect(data!.intervals.map((i) => i.start.slice(5, 16))).toEqual(['12-02T01:00']);
+      });
     });
 
     test('carries the rule in the extension, and the offers without one as before', () => {
@@ -581,6 +658,36 @@ describe('importMyElectricalDataOffer', () => {
       expect(codes(imported(cut, WEEKEND))).toEqual(['RULE_CHANGES_WITHIN_ROW']);
       const overlap = { ...ruled(), offer_rules: [later, later] };
       expect(codes(imported(overlap, WEEKEND))).toEqual(['RULE_CHANGES_WITHIN_ROW']);
+    });
+
+    test('refuses two rules whose customer choices differ, as one plan declares one list', () => {
+      const [rule] = withRule(WEEKEND, {}).offer_rules;
+      const document = ruled();
+      const row = document.data.find(({ name }) => name === WEEKEND.name)!;
+      document.data = [
+        { ...row, valid_to: '2026-10-31T22:59:59+00:00' },
+        { ...row, valid_from: '2026-10-31T23:00:00+00:00' },
+      ];
+      const choosing = (...chosen: string[]) => [
+        { ...rule!, valid_to: '2026-10-31' },
+        {
+          ...rule!,
+          valid_from: '2026-11-01',
+          reduced_days: { ...blockOf(WEEKEND, 'reduced_days'), chosen_weekday_options: chosen },
+        },
+      ];
+      const different = imported({ ...document, offer_rules: choosing('FRIDAY') }, WEEKEND);
+      expect(different.status).toBe('UNSUPPORTED');
+      expect(codes(different)).toEqual(['INCOMPATIBLE_RULES']);
+      // The same list, or no choice at all in one version, is one plan.
+      for (const chosen of [['MONDAY', 'WEDNESDAY'], []]) {
+        const result = imported({ ...document, offer_rules: choosing(...chosen) }, WEEKEND);
+        expect(result.status).toBe('LOSSLESS');
+        expect(result.data!.plan.versions).toHaveLength(2);
+        expect(result.data!.plan.contractOptions?.map(({ values }) => values)).toEqual([
+          ['MONDAY', 'WEDNESDAY'],
+        ]);
+      }
     });
 
     test('reports a member it does not know as a loss, unless it states nothing', () => {
@@ -644,6 +751,23 @@ describe('importMyElectricalDataOffer', () => {
           peak_days: {
             ...blockOf(EJP, 'peak_days'),
             hours: { start: '06:00', end: '01:00', ends_next_day: true },
+          },
+        },
+        'UNSUPPORTED_OFFER_RULE',
+      ],
+      [
+        'EJP without a season',
+        EJP,
+        { peak_days: { ...blockOf(EJP, 'peak_days'), period: null } },
+        'UNSUPPORTED_OFFER_RULE',
+      ],
+      [
+        'peak hours limited to a part of the year',
+        PEAK_DAYS,
+        {
+          peak_days: {
+            ...blockOf(PEAK_DAYS, 'peak_days'),
+            period: { from: '11-01', to: '03-31' },
           },
         },
         'UNSUPPORTED_OFFER_RULE',

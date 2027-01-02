@@ -14,7 +14,6 @@ import {
   CONTRACT_HOURS,
   EJP,
   element,
-  offerFamily,
   type RuleFinding,
   type RuleOptions,
   ZEN_FLEX,
@@ -43,12 +42,19 @@ const DAYS: readonly DayOfWeek[] = [
   'SATURDAY',
   'SUNDAY',
 ];
+/**
+ * `FR_EJP` names the days of EDF on the mainland (docs/research/edf-ejp.md): only the offers of this
+ * supplier follow it, and only where the rule points to the list upstream publishes of them.
+ */
+const EDF = 'fd926bfd-23f1-474b-ac97-4572d94a9e68';
+const EDF_EJP_DAYS = '/api/ejp/days';
 /** The 11 national holidays, as upstream defines `public_holidays: true`. */
 const NATIONAL_HOLIDAYS = 'FR';
 const CHOSEN_DAY = 'REDUCED_WEEKDAY';
 
 const UNSUPPORTED = ['UNSUPPORTED_OFFER_RULE', 'UNSUPPORTED_FEATURE'] as const;
 const CONTRADICTED = ['OPTION_CONTRADICTS_RULE', 'MISSING_DATA'] as const;
+const INCOMPATIBLE = ['INCOMPATIBLE_RULES', 'UNSUPPORTED_FEATURE'] as const;
 const INCONSISTENT = ['RULE_CONTRADICTS_ROW', 'UNSUPPORTED_FEATURE'] as const;
 
 interface ReducedDays {
@@ -62,7 +68,10 @@ interface ReducedDays {
 interface PeakDays {
   readonly appliesTo: 'PEAK_HOURS' | 'TIME_RANGE';
   readonly priceField: string;
-  readonly hasPublishedCalendar: boolean;
+  /** Where upstream publishes the days; `undefined` when it knows no list. */
+  readonly calendar: string | undefined;
+  /** When in the year a day can be a peak day, by the day it starts on; `undefined` all year. */
+  readonly period: YearlyPeriod | undefined;
 }
 
 /** One entry of `offer_rules`, checked. A block that is `undefined` is a mechanism the offer lacks. */
@@ -152,16 +161,53 @@ export interface RuleContext {
   readonly publicHolidayCalendarId?: string;
 }
 
-export function ruleContext(rule: OfferRule, { providerId }: OfferIdentity): RuleContext {
+/**
+ * What the rules of every version add to the plan. The plan declares a calendar or an option once,
+ * for all its versions: two rules that define one differently cannot share a plan.
+ */
+export function mergedRuleContext(
+  rules: readonly OfferRule[],
+  offer: OfferIdentity,
+): RuleContext & { readonly calendars: readonly CalendarReference[] } {
+  const calendars = new Map<string, CalendarReference>();
+  let merged: RuleContext = {};
+  for (const rule of rules) {
+    const context = ruleContext(rule, offer);
+    const { calendar, contractOption } = context;
+    const known = calendar && calendars.get(calendar.calendarId);
+    if (known !== undefined && !isSame(known, calendar)) {
+      fail(INCOMPATIBLE, 'Two rules of the offer define its peak days differently.', rule.path);
+    }
+    if (
+      contractOption !== undefined &&
+      merged.contractOption !== undefined &&
+      !isSame(contractOption, merged.contractOption)
+    ) {
+      fail(
+        INCOMPATIBLE,
+        'Two rules of the offer let the customer choose between different weekdays; one plan ' +
+          'declares one list for all its versions.',
+        `${rule.path}/reduced_days/chosen_weekday_options`,
+      );
+    }
+    if (calendar !== undefined) calendars.set(calendar.calendarId, calendar);
+    merged = { ...merged, ...context };
+  }
+  return { ...merged, calendars: [...calendars.values()] };
+}
+
+function isSame(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function ruleContext(rule: OfferRule, { providerId }: OfferIdentity): RuleContext {
   const { dayTypes, peakDays, reducedDays } = rule;
   const calendar =
     dayTypes !== undefined
       ? ZEN_FLEX
-      : peakDays?.appliesTo === 'TIME_RANGE'
-        ? EJP
-        : peakDays === undefined
-          ? undefined
-          : peakDayCalendar(rule, providerId);
+      : peakDays === undefined
+        ? undefined
+        : peakDayCalendar(rule, peakDays, providerId);
   return {
     ...(calendar === undefined ? {} : { calendar }),
     ...(reducedDays?.publicHolidays === true ? { publicHolidayCalendarId: NATIONAL_HOLIDAYS } : {}),
@@ -177,13 +223,34 @@ export function ruleContext(rule: OfferRule, { providerId }: OfferIdentity): Rul
   };
 }
 
-/** The peak days of one offer: a calendar of its own, whose id names the supplier and the offer. */
-function peakDayCalendar({ name }: OfferRule, providerId: string): CalendarReference {
+/**
+ * The calendar of the peak days: that of EDF for its EJP, or one of the offer's own, whose id names
+ * the supplier and the offer. Another supplier picks other days, even for a tariff named EJP.
+ */
+function peakDayCalendar(
+  { name }: OfferRule,
+  { appliesTo, calendar }: PeakDays,
+  providerId: string,
+): CalendarReference {
+  const isRange = appliesTo === 'TIME_RANGE';
+  if (isRange && providerId === EDF && calendar === EDF_EJP_DAYS) return EJP;
   const id = [providerId, name, 'PEAK_DAYS'].map((part) => encodeURIComponent(part.toWellFormed()));
-  return { calendarId: id.join('/'), dayStartsAt: '00:00', values: ['NORMAL', 'PEAK'] };
+  return {
+    calendarId: id.join('/'),
+    dayStartsAt: isRange ? EJP.dayStartsAt : '00:00',
+    values: EJP.values,
+  };
 }
 
-/** The energy elements of a row, in the order upstream applies the blocks of a rule. */
+/**
+ * How the elements of a rule combine. With peak days the first match wins: the elements that read no
+ * calendar come first, so that a day without an observation is a gap in its peak hours only.
+ */
+export function ruleComposition({ peakDays }: OfferRule): 'EXCLUSIVE' | 'FIRST_MATCH' {
+  return peakDays === undefined ? 'EXCLUSIVE' : 'FIRST_MATCH';
+}
+
+/** The energy elements of a row; their conditions never overlap, whatever the composition. */
 export function ruleElements(
   rule: OfferRule,
   offer: OfferIdentity,
@@ -201,7 +268,7 @@ export function ruleElements(
     rule.dayTypes !== undefined
       ? dayTypeElements(rule, rule.dayTypes, price)
       : offer.offerType === 'EJP'
-        ? ejpElements(rule, price, options)
+        ? ejpElements(rule, offer, price)
         : hourlyElements(rule, offer, price, options);
   // The reduced price is filed twice, as off-peak and peak: only one of the two fields is read.
   const reduced = Object.values(rule.reducedDays?.priceFields ?? {}).flatMap(
@@ -218,7 +285,13 @@ export function ruleElements(
       );
     }
   }
-  return elements;
+  const readsCalendar = ({ conditions }: TariffElement) => conditions?.calendarValue !== undefined;
+  return ruleComposition(rule) === 'EXCLUSIVE'
+    ? elements
+    : [
+        ...elements.filter((candidate) => !readsCalendar(candidate)),
+        ...elements.filter(readsCalendar),
+      ];
 }
 
 function hourlyElements(
@@ -313,7 +386,7 @@ function ordinaryDays(
   if (peakDays === undefined) {
     return (id, conditions) => byHours(id, offPeak, peak, conditions, hours);
   }
-  const { calendarId } = peakDayCalendar(rule, providerId);
+  const { calendarId } = peakDayCalendar(rule, peakDays, providerId);
   const during = (band: 'OFF_PEAK' | 'PEAK'): TariffConditions =>
     hours === 'CONTRACT'
       ? { contractTimeBand: band }
@@ -394,29 +467,60 @@ function dayTypeElements(
   });
 }
 
-/** EJP: the rule must state the hours this importer applies to the type. */
-function ejpElements(
-  rule: OfferRule,
-  price: PriceReader,
-  options: RuleOptions,
-): readonly TariffElement[] {
+/**
+ * EJP: a peak price from 07:00 to 01:00 the next day, on announced days of the season. Only those
+ * hours of the season read the calendar: no list names a summer day. The hour after midnight belongs
+ * to the day before, so its season is one day late (docs/research/edf-ejp.md).
+ */
+function ejpElements(rule: OfferRule, offer: OfferIdentity, price: PriceReader): TariffElement[] {
+  const { peakDays } = rule;
   const { hours } = (rule.source.peak_days ?? {}) as Json;
   const { start, end, ends_next_day: endsNextDay } = isRecord(hours) ? hours : {};
-  const isEjp =
-    rule.peakDays?.appliesTo === 'TIME_RANGE' &&
-    rule.peakDays.priceField === 'ejp_peak' &&
-    start === '07:00' &&
-    end === '01:00' &&
-    endsNextDay === true;
-  const elements = offerFamily('EJP', rule.name)!.elements(price, options);
-  if (!isEjp || (rule.seasons ?? rule.reducedDays ?? rule.offPeak) || 'refusal' in elements) {
+  if (
+    peakDays?.appliesTo !== 'TIME_RANGE' ||
+    peakDays.priceField !== 'ejp_peak' ||
+    peakDays.period === undefined ||
+    start !== '07:00' ||
+    end !== '01:00' ||
+    endsNextDay !== true ||
+    (rule.seasons ?? rule.reducedDays ?? rule.offPeak) !== undefined
+  ) {
     fail(
       UNSUPPORTED,
-      'The rule is not that of EJP: a peak price from 07:00 to 01:00 the next day.',
+      'The rule is not that of EJP: a peak price from 07:00 to 01:00 the next day, in a season.',
       rule.path,
     );
   }
-  return elements;
+  const { calendarId } = peakDayCalendar(rule, peakDays, offer.providerId);
+  const { from, to } = peakDays.period;
+  const normal = price('ejp_normal');
+  const peak = price(peakDays.priceField);
+  const parts = [
+    { name: 'day', window: { start: '07:00', end: '24:00' }, season: { from, to } },
+    {
+      name: 'after-midnight',
+      window: { start: '00:00', end: '01:00' },
+      season: { from: dayAfter(from), to: dayAfter(to) },
+    },
+  ];
+  return [
+    element('energy-night', normal, { timeWindows: [{ start: '01:00', end: '07:00' }] }),
+    ...parts.flatMap(({ name, window, season }) => {
+      const on = (value: string) => ({
+        calendarValue: { calendarId, value },
+        yearlyPeriods: [season],
+        timeWindows: [window],
+      });
+      return [
+        element(`energy-off-season-${name}`, normal, {
+          yearlyPeriods: [{ from: season.to, to: season.from }],
+          timeWindows: [window],
+        }),
+        element(`energy-normal-day-${name}`, normal, on('NORMAL')),
+        element(`energy-peak-day-${name}`, peak, on('PEAK')),
+      ];
+    }),
+  ];
 }
 
 /** What a rule leaves unsaid, once its elements are built, and what the caller settled. */
@@ -497,13 +601,13 @@ export function ruleFindings(
       detail: 'The rule prices a "Bonus" day as an "Éco" day, and does not state its discount.',
     });
   }
-  if (rule.peakDays?.hasPublishedCalendar === false) {
+  if (rule.peakDays !== undefined && !calendarIsKnown(rule.peakDays, offer)) {
     findings.push({
       code: 'PEAK_DAYS_NOT_PUBLISHED',
       category: 'ASSUMPTION',
       detail:
-        'The source knows no published list of the peak days; supply them as observations of the ' +
-        `calendar ${peakDayCalendar(rule, offer.providerId).calendarId}. A day without one has no peak price.`,
+        'This importer knows no published list of the peak days; supply them as observations of the ' +
+        `calendar ${peakDayCalendar(rule, rule.peakDays, offer.providerId).calendarId}. A day without one is a gap.`,
     });
   }
   return [
@@ -516,6 +620,10 @@ export function ruleFindings(
         'The rule has a member this importer does not read; it may change when a price applies.',
     })),
   ];
+}
+
+function calendarIsKnown({ calendar }: PeakDays, { providerId }: OfferIdentity): boolean {
+  return providerId === EDF && calendar === EDF_EJP_DAYS;
 }
 
 /** Whether the documents of a rule were all read after a version stopped: nobody checked it then. */
@@ -599,15 +707,23 @@ function readRule(rule: Json, path: string): OfferRule {
 
 /** The two seasons, which must share the year: a day in none or in both would have no single price. */
 function readSeasons(seasons: Json, path: string): Readonly<Record<Season, YearlyPeriod>> {
-  const [winter, summer] = SEASONS.map((season): YearlyPeriod => {
-    const { from, to } = isRecord(seasons[season]) ? seasons[season] : {};
-    const [first, last] = [from, to].map((day) => dateOf(`2024-${String(day)}`, path)!);
-    return { from: monthDay(first!), to: monthDay(last!.add({ days: 1 })) };
-  });
+  const [winter, summer] = SEASONS.map((season) => readPeriod(seasons[season], path));
   if (winter!.from !== summer!.to || winter!.to !== summer!.from) {
     fail(MALFORMED, 'The seasons leave out or repeat some days of the year.', path);
   }
   return { winter: winter!, summer: summer! };
+}
+
+/** A period whose last day is included upstream, and excluded here. */
+function readPeriod(period: unknown, path: string): YearlyPeriod {
+  const { from, to } = isRecord(period) ? period : {};
+  const [first, last] = [from, to].map((day) => dateOf(`2024-${String(day)}`, path)!);
+  return { from: monthDay(first!), to: monthDay(last!.add({ days: 1 })) };
+}
+
+/** The day after a day of the year, in a leap year. */
+function dayAfter(day: string): string {
+  return monthDay(Temporal.PlainDate.from(`2024-${day}`).add({ days: 1 }));
 }
 
 function monthDay(date: Temporal.PlainDate): string {
@@ -646,7 +762,16 @@ function readPeakDays(value: Json, path: string): PeakDays {
   ) {
     fail(UNSUPPORTED, 'The hours of the peak days are not known.', path);
   }
-  return { appliesTo, priceField, hasPublishedCalendar: isStated(calendar) };
+  // No rule limits these days to a part of the year yet, and pricing them all year would be wrong.
+  if (appliesTo === 'PEAK_HOURS' && isStated(value.period)) {
+    fail(UNSUPPORTED, 'Peak days limited to a part of the year are not read.', `${path}/period`);
+  }
+  return {
+    appliesTo,
+    priceField,
+    calendar: isStated(calendar) ? String(calendar) : undefined,
+    period: isStated(value.period) ? readPeriod(value.period, `${path}/period`) : undefined,
+  };
 }
 
 function readWindow(window: unknown): unknown {

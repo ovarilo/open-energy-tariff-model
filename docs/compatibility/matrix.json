@@ -121,8 +121,8 @@
       },
       "manifest": "conformance/sources/myelectricaldata/manifest.json",
       "cases": {
-        "total": 19,
-        "passed": 19
+        "total": 20,
+        "passed": 20
       }
     },
     {
@@ -474,6 +474,7 @@
           "evidence": [
             "conversion/ejp",
             "conversion/option-flex",
+            "conversion/rule-ejp",
             "conversion/rule-peak-days",
             "conversion/stated-conventions",
             "conversion/tempo"
@@ -556,6 +557,7 @@
           "evidence": [
             "conversion/ejp",
             "conversion/option-flex",
+            "conversion/rule-ejp",
             "conversion/rule-peak-days",
             "conversion/tempo"
           ]
@@ -3475,6 +3477,7 @@
             "conversion/flat-seasons",
             "conversion/peak-off-peak",
             "conversion/rule-chosen-weekday",
+            "conversion/rule-ejp",
             "conversion/rule-peak-days",
             "conversion/stated-conventions",
             "conversion/tempo"
@@ -6126,7 +6129,8 @@
         "importer/myelectricaldata": {
           "status": "SUPPORTED",
           "evidence": [
-            "conversion/ejp"
+            "conversion/ejp",
+            "conversion/rule-ejp"
           ]
         },
         "importer/ocpi-2.2.1": {
@@ -6504,6 +6508,7 @@
             "conversion/ejp",
             "conversion/night-hours-of-the-offer",
             "conversion/option-flex",
+            "conversion/rule-ejp",
             "conversion/rule-peak-days",
             "conversion/stated-conventions",
             "conversion/tempo"
@@ -6824,6 +6829,7 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/flat-seasons",
+            "conversion/rule-ejp",
             "conversion/rule-peak-days",
             "conversion/seasons-and-off-peak"
           ]

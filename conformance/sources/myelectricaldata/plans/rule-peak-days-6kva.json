@@ -29,7 +29,7 @@
       "componentGroups": [
         {
           "id": "energy-group",
-          "composition": "EXCLUSIVE",
+          "composition": "FIRST_MATCH",
           "elements": [
             {
               "id": "energy-winter-weekday-off-peak",
@@ -57,6 +57,105 @@
                 {
                   "dimension": "ENERGY",
                   "price": "0.18500"
+                }
+              ]
+            },
+            {
+              "id": "energy-winter-weekend",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18500"
+                }
+              ]
+            },
+            {
+              "id": "energy-winter-holiday",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "11-01",
+                    "to": "04-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.18500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-weekday-off-peak",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "NOT_HOLIDAY",
+                "timeWindows": [
+                  {
+                    "start": "11:00",
+                    "end": "17:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-weekend",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["SATURDAY", "SUNDAY"]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12500"
+                }
+              ]
+            },
+            {
+              "id": "energy-summer-holiday",
+              "conditions": {
+                "yearlyPeriods": [
+                  {
+                    "from": "04-01",
+                    "to": "11-01"
+                  }
+                ],
+                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+                "publicHoliday": "HOLIDAY"
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.12500"
                 }
               ]
             },
@@ -127,68 +226,6 @@
               ]
             },
             {
-              "id": "energy-winter-weekend",
-              "conditions": {
-                "yearlyPeriods": [
-                  {
-                    "from": "11-01",
-                    "to": "04-01"
-                  }
-                ],
-                "daysOfWeek": ["SATURDAY", "SUNDAY"]
-              },
-              "priceComponents": [
-                {
-                  "dimension": "ENERGY",
-                  "price": "0.18500"
-                }
-              ]
-            },
-            {
-              "id": "energy-winter-holiday",
-              "conditions": {
-                "yearlyPeriods": [
-                  {
-                    "from": "11-01",
-                    "to": "04-01"
-                  }
-                ],
-                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
-                "publicHoliday": "HOLIDAY"
-              },
-              "priceComponents": [
-                {
-                  "dimension": "ENERGY",
-                  "price": "0.18500"
-                }
-              ]
-            },
-            {
-              "id": "energy-summer-weekday-off-peak",
-              "conditions": {
-                "yearlyPeriods": [
-                  {
-                    "from": "04-01",
-                    "to": "11-01"
-                  }
-                ],
-                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
-                "publicHoliday": "NOT_HOLIDAY",
-                "timeWindows": [
-                  {
-                    "start": "11:00",
-                    "end": "17:00"
-                  }
-                ]
-              },
-              "priceComponents": [
-                {
-                  "dimension": "ENERGY",
-                  "price": "0.12500"
-                }
-              ]
-            },
-            {
               "id": "energy-summer-weekday-peak",
               "conditions": {
                 "yearlyPeriods": [
@@ -251,43 +288,6 @@
                 {
                   "dimension": "ENERGY",
                   "price": "0.85000"
-                }
-              ]
-            },
-            {
-              "id": "energy-summer-weekend",
-              "conditions": {
-                "yearlyPeriods": [
-                  {
-                    "from": "04-01",
-                    "to": "11-01"
-                  }
-                ],
-                "daysOfWeek": ["SATURDAY", "SUNDAY"]
-              },
-              "priceComponents": [
-                {
-                  "dimension": "ENERGY",
-                  "price": "0.12500"
-                }
-              ]
-            },
-            {
-              "id": "energy-summer-holiday",
-              "conditions": {
-                "yearlyPeriods": [
-                  {
-                    "from": "04-01",
-                    "to": "11-01"
-                  }
-                ],
-                "daysOfWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
-                "publicHoliday": "HOLIDAY"
-              },
-              "priceComponents": [
-                {
-                  "dimension": "ENERGY",
-                  "price": "0.12500"
                 }
               ]
             }

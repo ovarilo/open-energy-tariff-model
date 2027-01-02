@@ -166,7 +166,9 @@ states is no longer an assumption. Three cases are reported:
   `UNSUPPORTED_OFFER_RULE`, `REDUCED_PRICE_NOT_STATED`, or `RULE_CONTRADICTS_ROW`, for a price of the
   row that the rule never applies, for instance.
 
-An option that contradicts the rule is refused too, `OPTION_CONTRADICTS_RULE`.
+An option that contradicts the rule is refused too, `OPTION_CONTRADICTS_RULE`. So are two rules of one
+offer that let the customer choose between different weekdays, or define its peak days differently:
+a plan declares these once for all its versions (`INCOMPATIBLE_RULES`).
 
 ### Peak days
 
@@ -177,8 +179,11 @@ weekend or a public holiday stays at the reduced price.
 The supplier publishes no list of these days, which the rule says with `calendar: null`. The plan
 refers to a calendar of the offer, `<provider_id>/<name>/PEAK_DAYS`, with the values `NORMAL` and
 `PEAK` and days that start at midnight: `ASSUMPTION` `PEAK_DAYS_NOT_PUBLISHED`. The caller supplies the
-days as calendar observations. A day without one is a gap in its peak hours, never a normal day. The
-limits the rule gives, 15 days a year and 3 in a row, are in the extension and change no price.
+days as calendar observations. A day without one is a gap in its peak hours, never a normal day: the
+group is `FIRST_MATCH`, with the elements that read no calendar first. The
+limits the rule gives, 15 days a year and 3 in a row, are in the extension and change no price. A rule
+that limits such days to a part of the year (`period`) is refused, `UNSUPPORTED_OFFER_RULE`: none does
+yet, and the peak price would apply all year.
 
 ### Renamed offers
 
@@ -287,8 +292,17 @@ calendar observations.
 sets them: the peak price holds on 22 days, from 07:00 to 01:00 the next day
 ([CRE, deliberation 2026-147, annex B](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE_Annexe_B.pdf)).
 The plan uses the calendar `FR_EJP`, whose day starts at 07:00, with the values `NORMAL` and `PEAK`:
-`ASSUMPTION` `EJP_HOURS_FROM_REGULATED_TARIFF`, unless a rule states these hours. Other hours are
-refused. This is the one place where the importer does not
+`ASSUMPTION` `EJP_HOURS_FROM_REGULATED_TARIFF`.
+
+With a rule, the plan also has the season, from 1 November to 31 March, and follows
+[edf-ejp.md](../research/edf-ejp.md#writing-the-plan): only 07:00 to 01:00 in the season reads the
+calendar, and the hour after midnight belongs to the day before, so the peak of 31 March ends on 1 April
+at 01:00. Other hours, or a rule without a season, are refused (`UNSUPPORTED_OFFER_RULE`). `FR_EJP` names
+the days of EDF: it is used when the supplier is EDF and the rule points to upstream's list of them
+(`/api/ejp/days`). Any other rule gets a calendar of the offer, `<provider_id>/<name>/PEAK_DAYS`, with
+`PEAK_DAYS_NOT_PUBLISHED`. Without a rule, the season is not known: each day needs an observation.
+
+This is the one place where the importer does not
 follow MyElectricalData, whose simulator applies the peak price from midnight to midnight
 ([`ejp.py`](https://github.com/MyElectricalData/myelectricaldata_new/blob/79eeddfab30b2e38928af9718ffa6d99f64cddaa/apps/api/src/services/offers/ejp.py)).
 
