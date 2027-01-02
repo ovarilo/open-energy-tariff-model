@@ -3,7 +3,7 @@
   "id": "edf-ejp",
   "title": "French regulated tariffs, EJP option",
   "specVersion": "0.1",
-  "assessedOn": "2027-01-01",
+  "assessedOn": "2027-01-02",
   "issues": [195, 196],
   "manifest": "conformance/qualifications/edf-ejp/manifest.json",
   "source": {
@@ -121,6 +121,15 @@
       "uri": "https://selectra.info/energie/fournisseurs/edf/ejp/api",
       "revision": "as read on 2027-01-01",
       "retrievedOn": "2027-01-01"
+    },
+    {
+      "id": "edf-terms",
+      "kind": "PRIMARY",
+      "title": "EDF, general terms of the regulated tariffs for households",
+      "uri": "https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/CGV_tarif_bleu.pdf",
+      "revision": "June 2025",
+      "sha256": "6ee004cc152e331cdf379c976d98f0c1951aa696af7ca78339bea66b305da127",
+      "retrievedOn": "2027-01-02"
     }
   ],
   "families": [
@@ -399,7 +408,12 @@
           "id": "dated-versions",
           "description": "Price schedules in force from a date, twice in 2026: 1 February, inside the season, and 1 August",
           "material": true,
-          "evidence": ["cre-schedule-2026-08", "cre-schedule-2026-02", "decision-2026-07-29"],
+          "evidence": [
+            "cre-schedule-2026-08",
+            "cre-schedule-2026-02",
+            "decision-2026-07-29",
+            "edf-terms"
+          ],
           "evidenceGaps": [
             "no document says whether the last peak hour, from 00:00 to 01:00, has the old or the new price when prices change after a peak day",
             "the schedules read are those the CRE proposed; the annex published with the decision was not read"

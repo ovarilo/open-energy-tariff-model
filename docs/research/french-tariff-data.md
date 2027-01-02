@@ -26,6 +26,7 @@ Research date: 2026-11-30. Facts only; each value or rule cites its source. Not 
 | S14 | EDF, option EJP details and FAQ | https://particulier.edf.fr/fr/accueil/gestion-contrat/options/ejp/details.html ; https://particulier.edf.fr/fr/accueil/aide-contact/faq/offre-electricite-gaz/jours-ejp.html | |
 | S15 | data.gouv.fr, "Historique des couleurs Tempo depuis 2014" (publisher: Jour Tempo, licence `lov2` = Licence Ouverte 2.0) | https://www.data.gouv.fr/datasets/historique-des-couleurs-tempo-depuis-2014-jours-bleus-blancs-et-rouges | `tempo-historique.csv` from https://jourtempo.fr/api/v1/tempo-historique.csv: `df6de665cb715514a186fc930f4ae0259bd9fee8b2874d8fd4eb6f579c3df414` |
 | S16 | api-couleur-tempo.fr (cross-check only, licence not established) | https://www.api-couleur-tempo.fr/api/joursTempo?periode=2025-2026 | |
+| S17 | EDF, general terms of the regulated tariffs for households, June 2025 (read on 2027-01-02) | https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/CGV_tarif_bleu.pdf | `6ee004cc152e331cdf379c976d98f0c1951aa696af7ca78339bea66b305da127` |
 
 The CSV files were downloaded on 2026-11-30. The data.gouv.fr resource metadata gives them a last-modified date of 2026-08-26 (Notice: 2024-03-14).
 
@@ -158,6 +159,31 @@ Observed counts in S15 match 22/43/300 (2023-2024: 22/43/301, a leap season). Tw
 | Closed to new subscribers | "en extinction et n'est plus disponible à la souscription" | S5 |
 
 The date EJP closed to new subscribers was not found in the sources read.
+
+### Price changes
+
+| Rule | Quote | Source |
+|---|---|---|
+| A change applies to contracts in progress | "Les modifications de tarifs sont applicables en cours d'exécution du Contrat" | S17, article 6-3 |
+| A change between two bills is split by time | "Le montant facturé est alors calculé selon une répartition prorata temporis." | S17, article 6-3 |
+| Real hours may differ from the stated ones | "Les heures réelles de début et de fin des périodes tarifaires peuvent s'écarter de quelques minutes des horaires indiqués sur les factures." | S17, article 4-1 |
+
+**No document read states the hour of a price change.** The price grid (S4) gives a date, and the
+general terms (S17) and the two price proposals of the CRE for 2026 (deliberations 2026-06 and
+2026-147, annex B) give no hour. The decision itself (S7) could not be opened again on 2027-01-02.
+OETM keeps the date, which means 00:00 in Paris (RFC §8.1). For this tariff that is an
+**assumption**, the usual reading of a date, not a rule that a source confirms.
+
+It matters for Tempo on the date of a change, such as 1 February. From 00:00 to 06:00 the colour is
+still that of the day before, and under this assumption the prices are already the new ones
+(`resolution/tempo-day-start-and-version-change`). If EDF changed its prices at 06:00 with the
+Tempo day, the producer would write that instant instead, and those six hours would keep the old
+prices (`resolution/version-change-at-day-start`). A bill that covers such a night, with the
+consumption of each period, or a written answer from EDF would settle it.
+
+The split by time also means that a schedule is not a bill: it says which price applies at each
+instant, while EDF may share a consumption between two prices by duration when no reading was taken
+at the change.
 
 ## 5. RTE Tempo API (S11)
 

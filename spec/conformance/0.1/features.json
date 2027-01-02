@@ -321,7 +321,7 @@
       "category": "monetary-semantics",
       "specSections": ["4.7", "E"],
       "specStatus": "NOT_SPECIFIED",
-      "issues": [21]
+      "issues": [283]
     },
     {
       "id": "local-dates-and-times",

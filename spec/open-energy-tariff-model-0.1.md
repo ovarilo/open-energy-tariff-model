@@ -3163,7 +3163,7 @@ again from the plan and these snapshots.
 
 | #    | Question                                                                                                                                                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #21  | At which hour does a price of a French regulated tariff change? How is a price stated that is set again from an index on each anniversary of a contract?    |
+| #283 | How is a price stated that is set again from an index on each anniversary of a contract?                                                                    |
 | #281 | From which source does a consumer obtain the off-peak windows of a delivery point?                                                                          |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |
 | #238 | How are several subscribed powers, one per time class, priced?                                                                                              |
