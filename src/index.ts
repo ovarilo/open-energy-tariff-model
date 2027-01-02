@@ -325,6 +325,15 @@ export {
   type BoncourantOfferSelection,
 } from './importers/boncourant/index.ts';
 export {
+  CRE_TRVE_FORMAT,
+  CRE_TRVE_LICENCE,
+  creTrveReportSource,
+  importCreTrveTariff,
+  type CreTrveImportOptions,
+  type CreTrveOption,
+  type CreTrveSelection,
+} from './importers/cre-trve/index.ts';
+export {
   MYELECTRICALDATA_EXTENSION,
   MYELECTRICALDATA_OFFERS_FORMAT,
   importMyElectricalDataOffer,

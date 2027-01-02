@@ -107,6 +107,11 @@
 
 ### Added
 
+- Resolve a Tempo plan, a contract and a saved colour snapshot offline with `bun run tempo:schedule`.
+  The Tempo prices of 2026 are checked against the CRE schedules and the EDF grid, with six synthetic
+  cases and an opt-in test on the real prices. Tempo stays `NO_GO` for a catalogue
+  ([docs/research/edf-tempo.md](docs/research/edf-tempo.md),
+  [#287](https://github.com/ovarilo/open-energy-tariff-model/issues/287)).
 - Read the history of EDF's EJP days from a downloaded file of Selectra with `readSelectraEjpHistory`.
   The days are those of a mirror, so they need `acceptMirror`, and the caller says from which day a 0
   may only mean that nothing is announced yet ([docs/sources/selectra-ejp.md](docs/sources/selectra-ejp.md))
@@ -351,6 +356,15 @@
   price, dates between two versions and unused calendars. The findings are advice: they are not
   part of the specification and never make a plan invalid ([docs/lint.md](docs/lint.md),
   [#217](https://github.com/ovarilo/open-energy-tariff-model/issues/217)).
+- Import the Base and Tempo options of the French regulated tariffs from the tables that the CRE publishes:
+  `importCreTrveTariff` turns one subscribed power and one tax basis into a tariff plan with every dated
+  price, in the digits of the file, and a yearly subscription. The plan says that its prices are
+  references, names no supplier, and leaves out the customers whose surcharge the file does not hold. The
+  result is `PARTIAL`, since the hour of a price change is an assumption, and its report holds the SHA-256 of
+  the text that was read
+  ([docs/sources/cre-trve.md](docs/sources/cre-trve.md),
+  [#61](https://github.com/ovarilo/open-energy-tariff-model/issues/61),
+  [#300](https://github.com/ovarilo/open-energy-tariff-model/issues/300)).
 - Import an offer of the Boncourant household survey, a weekly reading of the French supply offers:
   `listBoncourantOffers` names the offers of the file and `importBoncourantOffer` turns one into a
   tariff plan. The file dates its readings, not its prices, so the days around a price change or a missed

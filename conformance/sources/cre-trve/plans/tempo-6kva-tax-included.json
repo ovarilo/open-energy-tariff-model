@@ -1,0 +1,572 @@
+{
+  "specVersion": "0.1",
+  "id": "cre-trve/tempo/6kva/tax-included",
+  "name": "Tarif réglementé de vente, option Tempo, 6 kVA (référence CRE)",
+  "currency": "EUR",
+  "timeZone": "Europe/Paris",
+  "priceBasis": "TAX_INCLUDED",
+  "priceScope": ["SUPPLY", "TRANSMISSION", "DISTRIBUTION", "METERING", "LEVIES"],
+  "calendarReferences": [
+    {
+      "calendarId": "FR_TEMPO",
+      "dayStartsAt": "06:00",
+      "values": ["BLUE", "WHITE", "RED"]
+    }
+  ],
+  "applicability": {
+    "areas": [
+      {
+        "country": "FR",
+        "networkOperators": [
+          {
+            "name": "Enedis"
+          }
+        ]
+      }
+    ],
+    "customerTypes": ["RESIDENTIAL"],
+    "requires": [
+      {
+        "type": "COMMUNICATING_METER"
+      }
+    ],
+    "excludes": [
+      {
+        "type": "GRID_INJECTION"
+      },
+      {
+        "type": "OTHER",
+        "description": "Takes part in collective self-consumption (article L. 315-2 of the French energy code)"
+      }
+    ]
+  },
+  "versions": [
+    {
+      "id": "cre-trve/tempo/6kva/tax-included@2026-02-01",
+      "effective": {
+        "from": "2026-02-01",
+        "to": "2026-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-blue-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1210"
+                }
+              ]
+            },
+            {
+              "id": "energy-blue-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1450"
+                }
+              ]
+            },
+            {
+              "id": "energy-white-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1390"
+                }
+              ]
+            },
+            {
+              "id": "energy-white-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1750"
+                }
+              ]
+            },
+            {
+              "id": "energy-red-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1510"
+                }
+              ]
+            },
+            {
+              "id": "energy-red-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.6500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "172.5",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cre-trve/tempo/6kva/tax-included@2026-08-01",
+      "effective": {
+        "from": "2026-08-01",
+        "to": "2031-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-blue-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1240"
+                }
+              ]
+            },
+            {
+              "id": "energy-blue-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1490"
+                }
+              ]
+            },
+            {
+              "id": "energy-white-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1425"
+                }
+              ]
+            },
+            {
+              "id": "energy-white-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1800"
+                }
+              ]
+            },
+            {
+              "id": "energy-red-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1550"
+                }
+              ]
+            },
+            {
+              "id": "energy-red-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.6700"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "188.16",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cre-trve/tempo/6kva/tax-included@2031-08-01",
+      "effective": {
+        "from": "2031-08-01"
+      },
+      "parameters": {
+        "subscribedPowerKva": "6"
+      },
+      "componentGroups": [
+        {
+          "id": "energy-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "energy-blue-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1340"
+                }
+              ]
+            },
+            {
+              "id": "energy-blue-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "BLUE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1590"
+                }
+              ]
+            },
+            {
+              "id": "energy-white-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1520"
+                }
+              ]
+            },
+            {
+              "id": "energy-white-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "WHITE"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1895"
+                }
+              ]
+            },
+            {
+              "id": "energy-red-off-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "00:00",
+                    "end": "06:00"
+                  },
+                  {
+                    "start": "22:00",
+                    "end": "24:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.1650"
+                }
+              ]
+            },
+            {
+              "id": "energy-red-peak",
+              "conditions": {
+                "calendarValue": {
+                  "calendarId": "FR_TEMPO",
+                  "value": "RED"
+                },
+                "timeWindows": [
+                  {
+                    "start": "06:00",
+                    "end": "22:00"
+                  }
+                ]
+              },
+              "priceComponents": [
+                {
+                  "dimension": "ENERGY",
+                  "price": "0.7100"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "subscription-group",
+          "composition": "EXCLUSIVE",
+          "elements": [
+            {
+              "id": "subscription",
+              "priceComponents": [
+                {
+                  "dimension": "SUBSCRIPTION",
+                  "price": "210.7654321",
+                  "period": "YEAR"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "format": "cre/historique-trve-residentiels",
+    "sourceId": "tempo/6kva/tax-included",
+    "licence": "CRE legal notice: reproduction of unaltered documents, with their source, date and a link",
+    "attribution": "Commission de régulation de l’énergie (CRE), Historique des tarifs réglementés de vente d’électricité pour les consommateurs résidentiels, https://www.cre.fr/documents/open-data/historique-des-tarifs-reglementes-de-vente-delectricite-pour-les-consommateurs-residentiels.html",
+    "notes": [
+      "Reference prices published by the French energy regulator, not the prices that a supplier states or bills.",
+      "Read from a file whose text has the revision sha256:33ef9a61188a0cfbabf2711a4b577c992c83c77356d86d0bd3323280b86e01e7.",
+      "The importer chose two things that the file does not state: a price starts at 00:00 on its first day, and the customers with a surcharge known in 2026 are left out of every version.",
+      "The yearly amounts including tax differ slightly from those of EDF, probably because the levy on the network part depends on the network option."
+    ]
+  }
+}

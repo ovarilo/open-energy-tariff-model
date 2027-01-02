@@ -1,0 +1,40 @@
+{
+  "specVersion": "0.1",
+  "calendar": "FR_TEMPO",
+  "timeZone": "Europe/Paris",
+  "source": {
+    "id": "synthetic-tempo-days",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "synthetic"
+  },
+  "retrievedAt": "2026-02-17T09:00:00+01:00",
+  "days": [
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-17",
+      "status": "CONFIRMED",
+      "value": "WHITE",
+      "source": {
+        "id": "synthetic-tempo-days",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-02-17T09:00:00+01:00"
+    },
+    {
+      "calendar": "FR_TEMPO",
+      "tariffDay": "2026-02-18",
+      "status": "UNKNOWN",
+      "source": {
+        "id": "synthetic-tempo-days",
+        "authority": "AUTHORITATIVE",
+        "licence": "CC0-1.0",
+        "attribution": "synthetic"
+      },
+      "retrievedAt": "2026-02-17T09:00:00+01:00"
+    }
+  ],
+  "findings": []
+}

@@ -1,0 +1,139 @@
+{
+  "manifestVersion": "1.1.0",
+  "specVersion": "0.1",
+  "scope": {
+    "kind": "pivot"
+  },
+  "cases": [
+    {
+      "id": "resolution/six-price-bands",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "calendar-value-conditions",
+        "tariff-day-start",
+        "time-windows",
+        "subscribed-power"
+      ],
+      "specSections": ["7.2", "8.3"],
+      "description": "A blue Sunday, a white Monday and a red Tuesday: the six prices, which change at 06:00 and 22:00. Midnight changes nothing.",
+      "input": {
+        "tariffPlan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "contract": "documents/contract-tempo.json",
+        "observations": ["documents/calendar-observation-snapshot-february.json"],
+        "period": {
+          "fromTariffDay": "2026-02-08",
+          "toTariffDay": "2026-02-11"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/six-price-bands.json"
+      }
+    },
+    {
+      "id": "resolution/night-after-a-red-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "tariff-day-start", "time-windows"],
+      "specSections": ["8.2", "8.3"],
+      "description": "A red Friday before a white Saturday: Saturday from 00:00 to 06:00 has the red off-peak price, and the white day starts at 06:00.",
+      "input": {
+        "tariffPlan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "contract": "documents/contract-tempo.json",
+        "observations": ["documents/calendar-observation-snapshot-february.json"],
+        "period": {
+          "fromTariffDay": "2026-02-13",
+          "toTariffDay": "2026-02-15"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/night-after-a-red-day.json"
+      }
+    },
+    {
+      "id": "resolution/contract-starts-after-a-red-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "contract-dates",
+        "schedule-gaps",
+        "tariff-day-start",
+        "calendar-value-conditions"
+      ],
+      "specSections": ["5.1", "7.5", "8.3"],
+      "description": "A contract that starts on the Saturday at 00:00: nothing is priced before, and its first six hours need the colour of the Friday, a day outside the contract.",
+      "input": {
+        "tariffPlan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "contract": "documents/contract-tempo-from-2026-02-14.json",
+        "observations": ["documents/calendar-observation-snapshot-february.json"],
+        "period": {
+          "fromTariffDay": "2026-02-13",
+          "toTariffDay": "2026-02-15"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/contract-starts-after-a-red-day.json"
+      }
+    },
+    {
+      "id": "resolution/before-the-announcement",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["missing-observation", "schedule-gaps", "calendar-value-conditions"],
+      "specSections": ["6.3", "8.5"],
+      "description": "The colour of the next day is not published yet: its 24 hours are gaps, never the blue price. The night before 06:00 is priced, with the colour of the current day.",
+      "input": {
+        "tariffPlan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "contract": "documents/contract-tempo.json",
+        "observations": ["documents/calendar-observation-snapshot-before-announcement.json"],
+        "period": {
+          "fromTariffDay": "2026-02-17",
+          "toTariffDay": "2026-02-19"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/before-the-announcement.json"
+      }
+    },
+    {
+      "id": "resolution/after-the-announcement",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "corrected-observation", "calendar-references"],
+      "specSections": ["8.2", "8.5"],
+      "description": "The same plan, contract and period with the snapshot read after the announcement: the gaps have the red prices. Resolved again with the earlier snapshot, the schedule is the earlier one.",
+      "input": {
+        "tariffPlan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "contract": "documents/contract-tempo.json",
+        "observations": ["documents/calendar-observation-snapshot-after-announcement.json"],
+        "period": {
+          "fromTariffDay": "2026-02-17",
+          "toTariffDay": "2026-02-19"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/after-the-announcement.json"
+      }
+    },
+    {
+      "id": "resolution/colour-corrected",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["calendar-value-conditions", "corrected-observation", "calendar-references"],
+      "specSections": ["8.2", "8.5"],
+      "description": "The source corrects the day from red to white before it starts: the same plan, contract and period have the white prices.",
+      "input": {
+        "tariffPlan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-tempo-6kva.json",
+        "contract": "documents/contract-tempo.json",
+        "observations": ["documents/calendar-observation-snapshot-corrected.json"],
+        "period": {
+          "fromTariffDay": "2026-02-17",
+          "toTariffDay": "2026-02-19"
+        }
+      },
+      "expect": {
+        "schedule": "schedules/colour-corrected.json"
+      }
+    }
+  ]
+}
