@@ -24,4 +24,5 @@ not say which offers use it.
 
 GAP-001 is the one to know before using the plans: a row that leaves a price out looks complete, so
 its import is `LOSSLESS` with respect to the row while the offer has one more price. The
-importer reports it (`KNOWN_MISSING_PRICE`) for Charge'Heures only, the one known case.
+importer reports it when the row says so in `missing_prices` (`MISSING_PRICES_STATED`), and otherwise
+for Charge'Heures only, the one known case (`KNOWN_MISSING_PRICE`).
