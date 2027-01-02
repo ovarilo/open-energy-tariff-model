@@ -2,7 +2,8 @@ import type { CalendarObservationSnapshotDocument } from '../../../domain/calend
 import type { TariffDayRange } from '../../../domain/calendar-observation-provider.ts';
 import type { Contract } from '../../../domain/contract.ts';
 import { decimalStringsEqual } from '../../../domain/decimal-string.ts';
-import type { TariffPlan, TariffPlanVersion } from '../../../domain/tariff-plan.ts';
+import type { UsedVersion } from '../../../domain/effective-versions.ts';
+import type { TariffPlan } from '../../../domain/tariff-plan.ts';
 import type { RuleViolation } from './finding.ts';
 import { isUsed, violation } from './helpers.ts';
 
@@ -29,13 +30,13 @@ export const contractPlanRule: PairRule<Contract, TariffPlan> = (contract, plan)
  * each of the versions it is used with that declares one; each mismatching
  * version gives one finding.
  */
-export const subscribedPowerRule: PairRule<Contract, readonly TariffPlanVersion[]> = (
+export const subscribedPowerRule: PairRule<Contract, readonly UsedVersion[]> = (
   contract,
   versions,
 ) => {
   const power = contract.parameters.subscribedPowerKva;
   if (power === undefined) return [];
-  return versions.flatMap(({ id, parameters }) => {
+  return versions.flatMap(({ version: { id, parameters } }) => {
     const declared = parameters?.subscribedPowerKva;
     return declared === undefined || decimalStringsEqual(declared, power)
       ? []

@@ -4,6 +4,12 @@
 
 ### Changed
 
+- **Breaking:** `effective.from` of a plan version may be absent, which means that its prices have no
+  start, and `effective.from` and `effective.to` may be instants instead of dates (RFC §3.3, §8.1).
+  The type of `effective` is now `EffectiveRange`. A consumer that compares the bounds as dates must
+  convert them first. Existing documents stay valid and resolve to the same prices
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21),
+  [#94](https://github.com/ovarilo/open-energy-tariff-model/issues/94)).
 - **Breaking:** the experimental `PriceIndexObservation` type has a `status` and no longer names its
   index or its retrieval, which the snapshot states once. `PriceIndexProvider`, which returns a
   snapshot, replaces `PriceIndexObservationProvider`
@@ -75,13 +81,15 @@
 
 ### Added
 
+- Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
+  or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
+  ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
 - Read `missing_prices` in the rows of MyElectricalData, which names the prices of an offer that the
   catalogue leaves out: the plan is `PARTIAL`, with `MISSING_PRICES_STATED`.
 - Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network
   tariff by hour and season, a transmission price and a duty, each in a plan of its own. They need no
   change of the specification ([docs/research/danish-dynamic-tariffs.md](docs/research/danish-dynamic-tariffs.md),
   [#189](https://github.com/ovarilo/open-energy-tariff-model/issues/189)).
-
 - Validate documents for the days they are used: `validatePivotSemantics` takes a `usagePeriod` and then
   checks the subscribed power against the versions effective during it only, with the rule of
   `resolvePlan`, and ignores the conflicting or undeclared observations of other days. Without a period

@@ -166,6 +166,11 @@ defined by the owner of each namespace, and they may hold numbers.
   `to` runs over the end of the year: `11-01` to `04-01` holds every date from
   1 November to 31 March.
 - An **instant** is an RFC 3339 date-time with an offset.
+- An **effective bound** says when terms start or stop to apply. It is either a
+  local date, which means the start of that date in the plan's zone, or an
+  instant to the minute, for example `2026-08-01T10:00:00+02:00`. Its seconds
+  are `00` and have no fraction. A bound is a term that the source states; the
+  date on which someone saw a price is not one (Section 8.1).
 - A **zoned date-time** is an RFC 3339 date-time with its offset followed by
   the IANA zone name in brackets, for example
   `2026-08-01T06:00:00+02:00[Europe/Paris]`. It is used where a reader needs
@@ -315,17 +320,18 @@ name only.
 
 ### 4.3 Plan version
 
-| Field                | Req. | Meaning                                                                    |
-| -------------------- | ---- | -------------------------------------------------------------------------- |
-| `id`                 | yes  | Identifier of the version, unique within the plan (ETP-SEM-004).           |
-| `effective.from`     | yes  | First local date on which the version applies.                             |
-| `effective.to`       | no   | First local date on which it no longer applies; absent means open-ended.   |
-| `parameters`         | no   | `{ subscribedPowerKva? }`: the subscribed power the version is priced for. |
-| `componentGroups`    | yes  | At least one group (Section 4.4).                                          |
-| `conditionalCredits` | no   | Amounts a customer may be credited later (Section 4.9).                    |
+| Field                | Req. | Meaning                                                                                                         |
+| -------------------- | ---- | --------------------------------------------------------------------------------------------------------------- |
+| `id`                 | yes  | Identifier of the version, unique within the plan (ETP-SEM-004).                                                |
+| `effective.from`     | no   | Effective bound (Section 3.3) at which the version starts to apply; absent means that its prices have no start. |
+| `effective.to`       | no   | Effective bound at which it no longer applies; absent means open-ended.                                         |
+| `parameters`         | no   | `{ subscribedPowerKva? }`: the subscribed power the version is priced for.                                      |
+| `componentGroups`    | yes  | At least one group (Section 4.4).                                                                               |
+| `conditionalCredits` | no   | Amounts a customer may be credited later (Section 4.9).                                                         |
 
-Effective ranges are half-open and expressed in the plan's zone (Section 8.1).
-Two versions of one plan MUST NOT share a local date (ETP-SEM-006).
+Effective ranges are half-open and read in the plan's zone (Section 8.1).
+Two versions of one plan MUST NOT share an instant (ETP-SEM-006); they may share
+a local date when one replaces the other during it.
 
 `parameters.subscribedPowerKva` is the subscribed (apparent) power in
 kilovolt-amperes for which the version's prices hold, as a positive decimal
@@ -380,8 +386,8 @@ rule in a common year: a period from `02-29` starts on 1 March, and a period
 to `02-29` ends after 28 February in every year. The local date is that of the
 instant being priced, in the plan's `timeZone`, as for `daysOfWeek` below, and
 never the tariff day (Section 8.3); it is never missing. A version's
-`effective` dates still bound the condition: a season is priced only on the
-dates its version covers. Two seasons that share the year are written as two
+`effective` range still bounds the condition: a season is priced only where
+its version applies. Two seasons that share the year are written as two
 elements whose periods meet, for example `11-01` to `04-01` and `04-01` to
 `11-01`; OETM gives them no name, so a plan says nothing of which one is a
 winter.
@@ -551,7 +557,7 @@ own. The element `id` tells them apart. A charge that depends on the subscribed
 power without being proportional to it, such as a price list with one amount per
 power, gives one plan per power, each version declaring its
 `parameters.subscribedPowerKva`: a version has one power, and two versions of a
-plan never share a date (ETP-SEM-006). A charge proportional to the power is a
+plan never share an instant (ETP-SEM-006). A charge proportional to the power is a
 `CAPACITY` component, and one plan then covers every power.
 
 A `SUBSCRIPTION` or `CAPACITY` component MUST sit in an element without
@@ -1510,7 +1516,8 @@ calendar: a resolver MUST refuse to resolve a plan that declares more than one
 calendar reference (ETP-SEM-026), since the period start below and the
 `calendarValue` of an interval (Section 7.5) are defined for one calendar
 only. A resolver divides the period into spans: it cuts each local date at
-00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, at
+00:00, at 24:00, at the `dayStartsAt` of the plan's calendar reference, where
+one version replaces another or stops (Section 8.1), at
 every boundary of every time window of the effective version's elements that
 price the resolved energy dimension (Section 7.5) and, when one of them has a
 `contractTimeBand`, at every boundary of the contract's off-peak windows. Every
@@ -1521,7 +1528,8 @@ daylight saving date (Section 8.7) is no gap here.
 A span whose selected prices have a `priceFormula` is cut again wherever one of their
 indexes changes value or stops having one. These cuts are instants, given with their
 offset by the observations, so they are never nonexistent or repeated local times and
-Section 8.7 does not apply to them.
+Section 8.7 does not apply to them. The same holds for a cut at an effective bound that
+is an instant.
 
 The period is a half-open range of tariff days `[from, to)` (Section 8.3). It
 starts on local date `from` at the `dayStartsAt` of the plan's calendar
@@ -1531,7 +1539,7 @@ as its `period` (Section 7.5).
 
 For each span, the resolver determines:
 
-1. the version effective on the span's local date (Section 8.1); none gives a
+1. the version effective over the span (Section 8.1); none gives a
    `NO_EFFECTIVE_VERSION` gap;
 2. for each dimension, the contribution of each group (Section 7.2);
 3. the price of the span for that dimension: the sum of the groups'
@@ -1547,8 +1555,8 @@ not a decimal refuses the request even in a version the period never reaches.
 A resolver need not repeat every such check; full validity is established by
 validating the documents (Section 13), which a consumer does before use.
 It MUST however run the checks without which it would choose by itself, and refuse the
-request when one fails: that the versions of each plan have distinct ids and do not share a
-date, and that none is empty (ETP-SEM-004 to ETP-SEM-006); that each `calendarValue`
+request when one fails: that the versions of each plan have distinct ids and do not share an
+instant, and that none is empty (ETP-SEM-004 to ETP-SEM-006); that each `calendarValue`
 condition names a declared calendar and one of its values (ETP-SEM-010, ETP-SEM-011); that
 no element has two prices for one dimension (ETP-SEM-014); and that each snapshot holds
 days of its own calendar only (ETP-SEM-017).
@@ -1670,8 +1678,7 @@ nearest power.
 
 Which versions are checked depends on what the check knows. A resolver applies
 ETP-SEM-016, a **use** rule, to the versions effective during the requested
-period only, that is effective on a local date that the period covers, even in
-part, whether or not they price an interval: for this rule, a version outside the period neither prices nor
+period only, that is at one instant of the period at least, whether or not they price an interval: for this rule, a version outside the period neither prices nor
 refuses the request. A structural or **document** fault in that version still
 refuses it (Section 7.1).
 
@@ -1968,16 +1975,29 @@ the contract knows it.
 
 ### 8.1 Effective dates
 
-A version with `effective { from, to }` applies to every local date _d_ of the
-plan's zone with `from ≤ d < to`; without `to`, to every _d_ with `from ≤ d`.
-A version takes effect at 00:00 local time on `from` and stops at 00:00 local
-time on `to`, for its energy prices and its subscriptions alike.
+A version applies to every instant from `effective.from` on and before
+`effective.to`, for its energy prices, its subscriptions and its prices of power
+alike. Without `to` it has no end, and without `from` its prices have no start:
+the version applies to any earlier instant.
 
-This holds even for a calendar whose tariff day starts later: for Tempo, the
-slice 00:00–06:00 of the first effective date belongs to the previous tariff
-day but is priced by the new version. This is the current rule of 0.1, kept
-from the reference implementation; whether a version should instead start at
-the calendar's day start is open question #21 (Annex E).
+Each bound is an effective bound (Section 3.3). A local date means the start of
+that date in the plan's zone, 00:00 on most dates. An instant means itself,
+whatever its offset: `2026-08-01T08:00:00Z` and `2026-08-01T10:00:00+02:00` are
+the same bound, and a bound in the hour that a clock change repeats needs no
+further rule.
+
+A consumer MUST NOT move a bound to the start of a tariff day. For a calendar
+whose tariff day starts later, such as Tempo, a version that starts on a local
+date prices the slice 00:00–06:00 of that date, which still has the calendar
+value of the previous tariff day. When the source says that the prices change
+with the tariff day, or at any other hour, the producer writes the instant.
+Where the source gives a date and no hour, the producer writes the date.
+
+A producer MUST NOT write as an effective bound a date that only says when a
+document was published, retrieved or seen (Section 8.4). It omits `from` only
+when the source gives prices that it does not limit in the past. When prices
+have a start that the source does not give, the producer reports the loss
+(Section 12.2).
 
 `from` MUST precede `to` (ETP-SEM-005).
 
@@ -2472,10 +2492,12 @@ marked withdrawn.
   same `id`. Reported at `/versions/<j>/id` for every entry after the first
   holding that `id`.
 - **ETP-SEM-005 EMPTY_EFFECTIVE_RANGE.** When `effective.to` is present, it MUST
-  be a later date than `effective.from`. Reported at `/versions/<i>/effective`.
+  be later than `effective.from`, when that is present too. The two are compared
+  as instants in the plan's zone (Section 8.1). Reported at
+  `/versions/<i>/effective`.
 - **ETP-SEM-006 VERSION_OVERLAP.** For any two versions _a_ and _b_, the ranges
-  `[a.from, a.to)` and `[b.from, b.to)`, where an absent `to` is unbounded, MUST
-  NOT share a date. Gaps between versions are allowed. Reported at
+  `[a.from, a.to)` and `[b.from, b.to)`, where an absent bound is unbounded, MUST
+  NOT share an instant. Gaps between versions are allowed. Reported at
   `/versions/<j>/effective` for the later of the two in document order.
 - **ETP-SEM-007 DUPLICATE_GROUP_ID.** Within one version, no two groups have the
   same `id`. Reported at `/versions/<i>/componentGroups/<j>/id`.
@@ -2833,7 +2855,7 @@ again from the plan and these snapshots.
 
 | #    | Question                                                                                                                                                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #21  | Should a version take effect at 00:00 local or at the calendar's day start? How are contract changes (segments) dated?                                      |
+| #21  | How are contract changes (segments) dated?                                                                                                                  |
 | #20  | How are off-peak windows sourced, dated and validated per delivery point?                                                                                   |
 | #71  | Which deterministic rule resolves nonexistent and repeated local boundaries instead of refusing them?                                                       |
 | #84  | How is a levy set as a percentage of another charge represented, such as the French CTA on the fixed network charge? In 0.1 a plan carries its amount only. |

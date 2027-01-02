@@ -11,7 +11,15 @@ import {
   type TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import { energyPrices } from '../domain/consumption-tiers.ts';
-import { heldSpans, holdsElement, type HeldSpan, type LintMoment } from './condition-space.ts';
+import { type EpochRange, isEmpty, versionRanges } from '../domain/effective-range.ts';
+import { isKnownTimeZone } from '../domain/tariff-day-range.ts';
+import {
+  heldSpans,
+  holdsElement,
+  type HeldSpan,
+  type LintDates,
+  type LintMoment,
+} from './condition-space.ts';
 
 export type { LintCalendarValue, LintMoment } from './condition-space.ts';
 
@@ -89,15 +97,16 @@ export function lintTariffPlan(plan: TariffPlan): LintFinding[] {
 }
 
 /** VERSION_GAP: dates between two versions that none covers, reported at the later one. */
-function versionGaps({ versions }: TariffPlan): LintFinding[] {
-  const ordered = versions
-    .map((version, v) => ({ version, v }))
-    .sort((a, b) => Temporal.PlainDate.compare(a.version.effective.from, b.version.effective.from));
-  return ordered.slice(1).flatMap(({ version, v }, i) => {
-    const previous = ordered[i]!.version;
+function versionGaps(plan: TariffPlan): LintFinding[] {
+  const ranges = versionRanges(plan);
+  const ordered = plan.versions
+    .map((version, v) => ({ version, v, range: ranges[v]! }))
+    .sort((a, b) => (a.range.start < b.range.start ? -1 : a.range.start > b.range.start ? 1 : 0));
+  return ordered.slice(1).flatMap(({ version, v, range }, i) => {
+    const { version: previous, range: before } = ordered[i]!;
     const { to } = previous.effective;
     const { from } = version.effective;
-    if (to === undefined || Temporal.PlainDate.compare(to, from) >= 0) return [];
+    if (before.end >= range.start) return [];
     return [
       warning(
         'VERSION_GAP',
@@ -106,6 +115,24 @@ function versionGaps({ versions }: TariffPlan): LintFinding[] {
       ),
     ];
   });
+}
+
+/**
+ * The local dates a range of instants reaches, for the lint to look at. One
+ * without a start is read over its last 28 years, in which every day of the year
+ * falls on every weekday; one without bounds, from 2000.
+ */
+function datesOf({ start, end }: EpochRange, timeZone: string): LintDates {
+  const zone = isKnownTimeZone(timeZone) ? timeZone : 'UTC';
+  const local = (instant: number) =>
+    Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(zone);
+  // The last instant is the one before the end.
+  const last = end === Infinity ? undefined : local(end - 1).toPlainDate();
+  const first =
+    start === -Infinity
+      ? (last?.subtract({ years: 28 }) ?? Temporal.PlainDate.from('2000-01-01'))
+      : local(start).toPlainDate();
+  return { first, ...(last === undefined ? {} : { last }) };
 }
 
 /** UNUSED_DECLARATION: a calendar, one of its values or a holiday calendar no condition reads. */
@@ -150,8 +177,9 @@ const prices = (element: TariffElement, dimension: PriceDimension): boolean =>
 
 function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): LintFinding[] {
   // No date, no price: ETP-SEM-005 reports the empty range.
-  const { from, to } = version.effective;
-  if (to !== undefined && Temporal.PlainDate.compare(from, to) >= 0) return [];
+  const range = versionRanges({ ...plan, versions: [version] })[0]!;
+  if (isEmpty(range)) return [];
+  const dates = datesOf(range, plan.timeZone);
 
   // Each energy dimension on its own, as the resolver selects it (§7.2).
   const scopes = ENERGY_DIMENSIONS.map((dimension) => ({
@@ -167,7 +195,7 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
         elements,
         spans: heldSpans(
           elements.map(({ element }) => element),
-          version,
+          dates,
           plan.calendarReferences,
         ),
       };
@@ -185,7 +213,7 @@ function lintVersion(plan: TariffPlan, version: TariffPlanVersion, at: Tokens): 
         return found;
       const spans = heldSpans(
         groups.flatMap(({ elements }) => elements.map(({ element }) => element)),
-        version,
+        dates,
         plan.calendarReferences,
       );
       const subject = `no group of version ${quoted(version.id)}`;

@@ -158,8 +158,8 @@
       },
       "manifest": "spec/conformance/0.1/manifest.json",
       "cases": {
-        "total": 489,
-        "passed": 489
+        "total": 507,
+        "passed": 507
       }
     }
   ],
@@ -2113,6 +2113,80 @@
       }
     },
     {
+      "id": "effective-instants",
+      "title": "Effective bounds stated as instants",
+      "category": "temporal-resolution",
+      "specSections": [
+        "3.3",
+        "8.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/power-changes-at-the-end-of-the-period",
+            "resolution/refused-overlapping-instants",
+            "resolution/version-change-at-day-start",
+            "resolution/version-change-in-repeated-hour",
+            "resolution/version-change-inside-tariff-day",
+            "schema/invalid/effective-instant-with-seconds",
+            "schema/invalid/effective-instant-without-offset",
+            "semantic/etp-sem-005-empty-effective-instants",
+            "semantic/etp-sem-006-version-overlap-inside-date",
+            "semantic/etp-sem-016-power-in-the-last-tariff-day",
+            "semantic/valid-power-after-the-last-tariff-day",
+            "semantic/valid-power-from-repeated-day-start"
+          ]
+        }
+      }
+    },
+    {
       "id": "energy-mix",
       "title": "Energy mix of an offer or a supplier",
       "category": "structural-validation",
@@ -3125,6 +3199,74 @@
           "evidence": [
             "semantic/etp-sem-018-conflicting-day-observations",
             "semantic/etp-sem-019-observation-time-zone-mismatch"
+          ]
+        }
+      }
+    },
+    {
+      "id": "open-effective-start",
+      "title": "Versions whose prices have no start",
+      "category": "temporal-resolution",
+      "specSections": [
+        "4.3",
+        "8.1"
+      ],
+      "specStatus": "SPECIFIED",
+      "issues": [],
+      "support": {
+        "exporter/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "exporter/ocpi-2.2.1-native": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/bo4e": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/boncourant": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/energieid": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/gladys-contracts-v2": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/myelectricaldata": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/ocpi-2.2.1": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/open-energy-tariffs": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "importer/tariff-core": {
+          "status": "NOT_EVALUATED",
+          "evidence": []
+        },
+        "reference-core": {
+          "status": "SUPPORTED",
+          "evidence": [
+            "resolution/open-start",
+            "resolution/refused-overlapping-instants",
+            "schema/valid/tariff-plan-effective-instants",
+            "semantic/etp-sem-006-version-overlap-with-open-start",
+            "semantic/etp-sem-016-power-with-open-start",
+            "semantic/valid-power-with-open-start-outside-the-period"
           ]
         }
       }

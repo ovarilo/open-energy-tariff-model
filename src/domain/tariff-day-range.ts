@@ -49,3 +49,16 @@ export function tariffDaysOf(range: TariffDayRange): LocalDate[] | undefined {
 export function nextDay(day: LocalDate): LocalDate {
   return Temporal.PlainDate.from(day).add({ days: 1 }).toString();
 }
+
+/** Whether `timeZone` is a zone or a link of the IANA database of this runtime, written as it is there (§3.4). */
+export const isKnownTimeZone = (timeZone: string): boolean => {
+  try {
+    // A fixed instant keeps the check pure; only the zone lookup can fail.
+    // Temporal resolves names case-insensitively, but the IANA name is exact:
+    // a link keeps its own identifier, a wrong letter case does not.
+    return new Temporal.ZonedDateTime(0n, timeZone).timeZoneId === timeZone;
+  } catch (error) {
+    if (error instanceof RangeError) return false;
+    throw error;
+  }
+};

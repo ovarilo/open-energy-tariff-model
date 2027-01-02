@@ -131,6 +131,17 @@ describe('pivot v0.1 resolution conformance manifest', () => {
       const schedule = load('resolved-schedule', c.expect.schedule);
       expect(judged.actual).toEqual(schedule);
       expect(validatePivotSemantics({ schedule }, consumer)).toEqual([]);
+      // What the resolver accepts for a period, the validator accepts for the same use.
+      const { tariffPlan, contract, complementaryPlans, period } = c.input;
+      const use = {
+        plan: load('tariff-plan', tariffPlan),
+        ...(contract === undefined ? {} : { contract: load('contract', contract) }),
+        ...(complementaryPlans === undefined
+          ? {}
+          : { complementaryPlans: complementaryPlans.map((p) => load('tariff-plan', p)) }),
+        usagePeriod: period,
+      };
+      expect(validatePivotSemantics(use, consumer)).toEqual([]);
     }
   });
 });

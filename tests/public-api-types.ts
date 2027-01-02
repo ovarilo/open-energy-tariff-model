@@ -69,6 +69,8 @@ export type {
   LintMoment,
   LintRuleCode,
   EtalabPublicHolidaysOptions,
+  EffectiveBound,
+  EffectiveRange,
   LocalDate,
   LocalTime,
   MeteringPeriod,

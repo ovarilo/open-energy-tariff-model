@@ -1,5 +1,5 @@
 import type { ConversionResult } from '../../domain/conversion.ts';
-import type { TariffPlan, TariffPlanVersion } from '../../domain/tariff-plan.ts';
+import type { TariffPlan, DatedPlanVersion } from '../../domain/tariff-plan.ts';
 import {
   BO4E_ENVELOPE_FIELDS,
   BO4E_SCHEMAS_REVISION,
@@ -103,7 +103,7 @@ export function importBo4eTarifpreisblatt(
     }
     reportUnread(sheet, READ, '', findings, RESTRICTIONS);
 
-    const version: TariffPlanVersion = {
+    const version: DatedPlanVersion = {
       id: `${header.id}@${effective.from}`,
       effective,
       componentGroups: groups,

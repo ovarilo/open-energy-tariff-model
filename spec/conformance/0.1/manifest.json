@@ -1160,6 +1160,55 @@
       }
     },
     {
+      "id": "schema/valid/tariff-plan-effective-instants",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["effective-instants", "open-effective-start"],
+      "specSections": ["3.3", "4.3", "8.1"],
+      "description": "A first version without a start, then two that start at an instant and on a date.",
+      "schema": "tariff-plan",
+      "document": "schema/valid/tariff-plan-effective-instants.json",
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "schema/invalid/effective-instant-without-offset",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["effective-instants"],
+      "specSections": ["3.3"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/effective-instant-without-offset.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/effective/from",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema/invalid/effective-instant-with-seconds",
+      "kind": "schema",
+      "category": "structural-validation",
+      "features": ["effective-instants"],
+      "specSections": ["3.3"],
+      "schema": "tariff-plan",
+      "document": "schema/invalid/effective-instant-with-seconds.json",
+      "expect": {
+        "valid": false,
+        "errors": [
+          {
+            "instancePath": "/versions/0/effective/from",
+            "keyword": "anyOf"
+          }
+        ]
+      }
+    },
+    {
       "id": "schema/invalid/instant-without-offset",
       "kind": "schema",
       "category": "structural-validation",
@@ -1628,6 +1677,48 @@
       }
     },
     {
+      "id": "semantic/etp-sem-005-empty-effective-instants",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-instants", "effective-dates"],
+      "specSections": ["8.1", "13"],
+      "description": "Two instants written with different offsets that are the same one.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-empty-effective-instants.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-005"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-006-version-overlap-inside-date",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-instants", "plan-versions"],
+      "specSections": ["8.1", "13"],
+      "description": "A version that ends on a date overlaps one that starts at 10:00 the day before.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-version-overlap-inside-date.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-006"]
+      }
+    },
+    {
+      "id": "semantic/valid-effective-instants",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["effective-instants", "open-effective-start"],
+      "specSections": ["8.1", "13"],
+      "description": "Two versions that share a date and no instant.",
+      "documents": {
+        "tariff-plan": "schema/valid/tariff-plan-effective-instants.json"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
       "id": "semantic/etp-sem-007-duplicate-group-id",
       "kind": "semantic",
       "category": "semantic-validation",
@@ -1868,6 +1959,125 @@
       },
       "expect": {
         "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-power-after-the-last-tariff-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "The last tariff day ends at 06:00 on 1 September, the instant at which a version with another power starts: no instant of the period has it.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-after-the-last-tariff-day.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-01"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-in-the-last-tariff-day",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "The other power starts one minute before the last tariff day ends.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-in-the-last-tariff-day.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-15",
+        "toTariffDay": "2026-09-01"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/etp-sem-016-power-with-open-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": [
+        "plan-versions",
+        "subscribed-power",
+        "effective-instants",
+        "open-effective-start"
+      ],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "A version without a start has another power until 1 August: it is effective on any earlier day.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-with-open-start.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "1969-07-20",
+        "toTariffDay": "1969-07-21"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-016"]
+      }
+    },
+    {
+      "id": "semantic/valid-power-with-open-start-outside-the-period",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": [
+        "plan-versions",
+        "subscribed-power",
+        "effective-instants",
+        "open-effective-start"
+      ],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "The same versions, used from the day the second one starts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-with-open-start-outside-the-period.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-08-01",
+        "toTariffDay": "2026-08-02"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/valid-power-from-repeated-day-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "subscribed-power", "effective-instants"],
+      "specSections": ["7.4", "8.1", "13"],
+      "description": "Tariff days start at 02:30, which the clock shows twice on 25 October. The day before ends at the first one, so a version that starts at the second one is not used.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-power-from-repeated-day-start.json",
+        "contract": "schema/valid/contract-minimal.json"
+      },
+      "usagePeriod": {
+        "fromTariffDay": "2026-10-24",
+        "toTariffDay": "2026-10-25"
+      },
+      "expect": {
+        "codes": []
+      }
+    },
+    {
+      "id": "semantic/etp-sem-006-version-overlap-with-open-start",
+      "kind": "semantic",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "effective-instants", "open-effective-start"],
+      "specSections": ["8.1", "13"],
+      "description": "A version without a start ends an hour after the next one starts.",
+      "documents": {
+        "tariff-plan": "semantic/tariff-plan-version-overlap-with-open-start.json"
+      },
+      "expect": {
+        "codes": ["ETP-SEM-006"]
       }
     },
     {
@@ -2437,6 +2647,98 @@
       }
     },
     {
+      "id": "resolution/version-change-inside-tariff-day",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "effective-instants",
+        "open-effective-start",
+        "version-change",
+        "tariff-day-start",
+        "calendar-value-conditions",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["4.3", "7.1", "7.5", "8.1"],
+      "description": "Prices that change at 10:00 inside a Tempo day: the colour of the day does not change, the energy price and the subscription do.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-change-inside-tariff-day.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-change-inside-tariff-day.json"
+      }
+    },
+    {
+      "id": "resolution/version-change-at-day-start",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "effective-instants",
+        "version-change",
+        "tariff-day-start",
+        "calendar-value-conditions"
+      ],
+      "specSections": ["7.1", "8.1", "8.3"],
+      "description": "Prices whose source states that they change at 06:00, with the Tempo day: 00:00 to 06:00 keeps the old price and the colour of the day before.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-change-at-day-start.json",
+        "observations": [
+          "../../examples/0.1/calendar-observation-snapshot.synthetic-fr-tempo-version-change-2026-08.json"
+        ],
+        "period": {
+          "fromTariffDay": "2026-07-31",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-change-at-day-start.json"
+      }
+    },
+    {
+      "id": "resolution/version-change-in-repeated-hour",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["effective-instants", "version-change", "dst-transitions"],
+      "specSections": ["7.5", "8.1", "8.7"],
+      "description": "A version that starts at the second 02:30 of the day the clock goes back: an instant needs no rule for a repeated local time.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-version-change-in-repeated-hour.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-10-25",
+          "toTariffDay": "2026-10-26"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-version-change-in-repeated-hour.json"
+      }
+    },
+    {
+      "id": "resolution/open-start",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": ["open-effective-start", "effective-dates", "schedule-gaps"],
+      "specSections": ["4.3", "8.1"],
+      "description": "A version without a start prices any date before its end, and nothing from that end on.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-open-start.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-03"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-open-start.json"
+      }
+    },
+    {
       "id": "resolution/missing-observation",
       "kind": "resolution",
       "category": "temporal-resolution",
@@ -2653,6 +2955,51 @@
       "expect": {
         "refused": true,
         "rule": "ETP-SEM-016"
+      }
+    },
+    {
+      "id": "resolution/refused-overlapping-instants",
+      "kind": "resolution",
+      "category": "semantic-validation",
+      "features": ["plan-versions", "effective-instants", "open-effective-start"],
+      "specSections": ["7.1", "8.1", "13"],
+      "description": "Two versions share one hour of a day, and the first has no start: a resolver does not choose one.",
+      "input": {
+        "tariffPlan": "semantic/tariff-plan-version-overlap-with-open-start.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "refused": true,
+        "rule": "ETP-SEM-006"
+      }
+    },
+    {
+      "id": "resolution/power-changes-at-the-end-of-the-period",
+      "kind": "resolution",
+      "category": "temporal-resolution",
+      "features": [
+        "plan-versions",
+        "subscribed-power",
+        "effective-instants",
+        "resolved-subscriptions"
+      ],
+      "specSections": ["7.4", "8.1"],
+      "description": "The tariff day ends at 06:00, when a version for another power starts: it is not effective in the period, and the contract is accepted.",
+      "input": {
+        "tariffPlan": "resolution/tariff-plan-power-changes-at-the-end-of-the-period.json",
+        "contract": "schema/valid/contract-minimal.json",
+        "observations": [],
+        "period": {
+          "fromTariffDay": "2026-08-01",
+          "toTariffDay": "2026-08-02"
+        }
+      },
+      "expect": {
+        "schedule": "resolution/resolved-schedule-power-changes-at-the-end-of-the-period.json"
       }
     },
     {

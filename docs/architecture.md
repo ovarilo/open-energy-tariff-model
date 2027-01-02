@@ -281,8 +281,10 @@ RFC Section 8 is normative; the implementation notes:
 - A span boundary that falls in a nonexistent or repeated local time, such as a contract
   off-peak window starting at 02:30 on a transition date, is refused: the date is an
   `AMBIGUOUS_LOCAL_TIME` gap from that boundary on (RFC Section 8.7, #71).
-- A version takes effect at 00:00 local time on its effective date, including for the Tempo
-  00:00–06:00 slice that still carries the previous day's colour. This is an open question (#21).
+- A version starts and stops at a local date, which means the start of that date, or at an exact
+  instant. A bound is never moved to the start of a tariff day: a version that starts on a date
+  prices the Tempo 00:00–06:00 slice that still carries the previous day's colour
+  ([ADR 0012](adr/0012-contract-lifecycle-and-effective-instants.md)).
 
 ## OCPI projection
 

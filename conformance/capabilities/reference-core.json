@@ -208,6 +208,23 @@
         "semantic/etp-sem-005-empty-effective-range"
       ]
     },
+    "effective-instants": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/version-change-inside-tariff-day",
+        "resolution/version-change-at-day-start",
+        "resolution/version-change-in-repeated-hour",
+        "semantic/etp-sem-005-empty-effective-instants",
+        "semantic/etp-sem-006-version-overlap-inside-date",
+        "schema/invalid/effective-instant-without-offset",
+        "schema/invalid/effective-instant-with-seconds",
+        "semantic/valid-power-after-the-last-tariff-day",
+        "semantic/etp-sem-016-power-in-the-last-tariff-day",
+        "semantic/valid-power-from-repeated-day-start",
+        "resolution/power-changes-at-the-end-of-the-period",
+        "resolution/refused-overlapping-instants"
+      ]
+    },
     "energy-mix": {
       "status": "SUPPORTED",
       "evidence": [
@@ -284,6 +301,17 @@
       "evidence": [
         "semantic/etp-sem-018-conflicting-day-observations",
         "semantic/etp-sem-019-observation-time-zone-mismatch"
+      ]
+    },
+    "open-effective-start": {
+      "status": "SUPPORTED",
+      "evidence": [
+        "resolution/open-start",
+        "schema/valid/tariff-plan-effective-instants",
+        "semantic/etp-sem-016-power-with-open-start",
+        "semantic/valid-power-with-open-start-outside-the-period",
+        "semantic/etp-sem-006-version-overlap-with-open-start",
+        "resolution/refused-overlapping-instants"
       ]
     },
     "optional-extensions": {

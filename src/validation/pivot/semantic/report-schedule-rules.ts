@@ -9,7 +9,7 @@ import type {
 } from '../../../domain/resolved-schedule.ts';
 import { isNonEmptyPeriod, uncoveredSpans } from '../../../domain/schedule-coverage.ts';
 import type { SemanticRuleCode } from '../../../domain/semantic-rules.ts';
-import { isKnownTimeZone } from './document-rules.ts';
+import { isKnownTimeZone } from '../../../domain/tariff-day-range.ts';
 import type { DocumentRule, RuleViolation } from './finding.ts';
 import { minutesOf, type Tokens, violation } from './helpers.ts';
 

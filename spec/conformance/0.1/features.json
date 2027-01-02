@@ -219,6 +219,14 @@
       "issues": []
     },
     {
+      "id": "effective-instants",
+      "title": "Effective bounds stated as instants",
+      "category": "temporal-resolution",
+      "specSections": ["3.3", "8.1"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
       "id": "energy-mix",
       "title": "Energy mix of an offer or a supplier",
       "category": "structural-validation",
@@ -328,6 +336,14 @@
       "title": "Use of observations in resolution",
       "category": "temporal-resolution",
       "specSections": ["6.3"],
+      "specStatus": "SPECIFIED",
+      "issues": []
+    },
+    {
+      "id": "open-effective-start",
+      "title": "Versions whose prices have no start",
+      "category": "temporal-resolution",
+      "specSections": ["4.3", "8.1"],
       "specStatus": "SPECIFIED",
       "issues": []
     },

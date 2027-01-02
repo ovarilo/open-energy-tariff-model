@@ -44,6 +44,18 @@ export function isImplementedSpecVersion(specVersion: unknown, implemented: stri
 export type DecimalString = string;
 /** ISO 8601 local date, `YYYY-MM-DD`. */
 export type LocalDate = string;
+/**
+ * A bound of an effective range (§3.3): a local date, which means the start of
+ * that date, or an instant to the minute with its offset. Never read one with
+ * `Temporal.PlainDate.from`, which drops the time of an instant without a word:
+ * use `boundInstant`.
+ */
+export type EffectiveBound = LocalDate | string;
+/** Half-open range `[from, to)`; an absent bound is open. */
+export interface EffectiveRange {
+  readonly from?: EffectiveBound;
+  readonly to?: EffectiveBound;
+}
 /** Local wall-clock time `HH:MM`. */
 export type LocalTime = string;
 

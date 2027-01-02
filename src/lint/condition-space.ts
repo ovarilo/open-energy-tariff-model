@@ -10,7 +10,6 @@ import {
   type ContractTimeBand,
   type TariffConditions,
   type TariffElement,
-  type TariffPlanVersion,
 } from '../domain/tariff-plan.ts';
 import { yearlyPeriodHolds } from '../domain/yearly-period.ts';
 
@@ -69,6 +68,12 @@ interface TimeSpan {
   readonly endTime: LocalTime;
 }
 
+/** The local dates of a version: from `first` to `last`, both included, or without end. */
+export interface LintDates {
+  readonly first: Temporal.PlainDate;
+  readonly last?: Temporal.PlainDate;
+}
+
 /** One choice of the input an axis stands for. */
 interface Point<T> {
   readonly value: T;
@@ -118,7 +123,7 @@ const daysOfLeapYear = (): Temporal.PlainDate[] => {
  */
 function datePoints(
   elements: readonly TariffElement[],
-  { effective }: TariffPlanVersion,
+  { first, last }: LintDates,
 ): Point<LocalDate>[] {
   const weekdays = DAYS_OF_WEEK.map((day) =>
     holding(elements, 'daysOfWeek', (days) => days.includes(day)),
@@ -140,11 +145,11 @@ function datePoints(
     ),
   );
 
-  const end = effective.to === undefined ? undefined : Temporal.PlainDate.from(effective.to);
   const points = new Map<ElementSet, Point<LocalDate>>();
   for (
-    let date = Temporal.PlainDate.from(effective.from);
-    points.size < possible.size && (end === undefined || Temporal.PlainDate.compare(date, end) < 0);
+    let date = first;
+    points.size < possible.size &&
+    (last === undefined || Temporal.PlainDate.compare(date, last) <= 0);
     date = date.add({ days: 1 })
   ) {
     const held =
@@ -260,13 +265,13 @@ const INPUTS: Readonly<Record<keyof TariffConditions, AddInput | 'DATE' | 'TIME'
  */
 export function heldSpans(
   elements: readonly TariffElement[],
-  version: TariffPlanVersion,
+  dates: LintDates,
   calendars: readonly CalendarReference[],
 ): HeldSpan[] {
   const read = calendars.filter(({ calendarId }) =>
     elements.some((e) => conditionsOf(e).calendarValue?.calendarId === calendarId),
   );
-  let contexts: readonly Point<Context>[] = datePoints(elements, version).map(
+  let contexts: readonly Point<Context>[] = datePoints(elements, dates).map(
     ({ value: date, held }) => ({ value: { date }, held }),
   );
   for (const input of Object.values(INPUTS)) {

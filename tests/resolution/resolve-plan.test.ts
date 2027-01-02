@@ -687,7 +687,7 @@ describe('refused requests', () => {
       ['from', version('a', '2026-02-30')],
       ['to', version('a', '2026-01-01', '2026-13-01')],
     ])('an impossible effective %s is refused, not thrown', (_, v) => {
-      expect(refusal([v])).toEqual([expect.stringContaining('is not a valid local date')]);
+      expect(refusal([v])).toEqual([expect.stringContaining('is neither a local date')]);
     });
 
     test('a complementary plan is checked too', () => {
