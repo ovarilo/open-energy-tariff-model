@@ -7,6 +7,7 @@
 // "other". Only the importer's outcome is checked: every entry gives a valid
 // report, every plan is schema- and semantically valid, and every refusal is
 // one the mapping documents (docs/sources/open-energy-tariffs.md).
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vite-plus/test';
@@ -20,6 +21,9 @@ import {
 import { consumer, schemaValid } from '../validation/pivot-semantic-fixtures.ts';
 
 const checkout = process.env.OPEN_ENERGY_TARIFFS_DIR;
+
+/** Revision the counts below are measured at (docs/sources/open-energy-tariffs.md). */
+const PINNED_REVISION = 'c10e49107b6306892910919bbe4552df1d748a49';
 
 /** Refusals the mapping documents, and nothing else. */
 const DOCUMENTED_REFUSALS = new Set([
@@ -77,6 +81,13 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
   // The body of a skipped describe still runs while tests are collected.
   const files = checkout === undefined ? [] : entries(join(checkout, 'tariffs'));
 
+  test('the checkout is at the pinned revision, without local changes', () => {
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', checkout!, ...args], { encoding: 'utf8' }).trim();
+    expect(git('rev-parse', 'HEAD')).toBe(PINNED_REVISION);
+    expect(git('status', '--porcelain', '--', 'tariffs', 'providers')).toBe('');
+  });
+
   test('every entry imports to a valid plan or a documented refusal', () => {
     expect(files.length).toBeGreaterThan(0);
     const statuses: Record<string, number> = {};
@@ -125,8 +136,7 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       }
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint, mixes }));
-    // Measured at the pinned revision c10e49107b6306892910919bbe4552df1d748a49
-    // (docs/sources/open-energy-tariffs.md); another checkout changes them.
+    // Measured at PINNED_REVISION; another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
       entries: 19_081,
       statuses: { LOSSLESS: 6_699, PARTIAL: 12_347, UNSUPPORTED: 35 },
