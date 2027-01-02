@@ -80,13 +80,18 @@ A customer must meet every item of `meta.restrictions`, as every member of
 | Upstream `type`                                                                                                            | OETM                                                                                                        |
 | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `new-customer`, `existing-customer`, `new-connection`, `membership`, `other-purchase`, `main-home`, `second-home`, `other` | the criterion of the same name, with its `description`                                                      |
-| `min-consumption`, `max-consumption`                                                                                       | `annualConsumptionKwh`, with `minIncluded` and `maxIncluded` true: upstream says that the limit is included |
+| `min-consumption`, `max-consumption`, without `description`                                                                | `annualConsumptionKwh`, with `minIncluded` and `maxIncluded` true: upstream says that the limit is included |
 | `min-power`, `max-power`, `equipment`                                                                                      | an `OTHER` criterion in words, with the finding `APPLICABILITY_AS_TEXT`                                     |
 
 - Of several limits on one side, the narrowest is kept. A least consumption of
   zero restricts nothing and is left out.
-- The range has no description, so the words of a consumption limit go in an
-  `OTHER` criterion beside it, with the same finding: they may narrow it.
+- A consumption limit with a `description` is an `OTHER` criterion too, with its
+  amount and unit, and sets no bound. Upstream does not say that the words only
+  add to the yearly total: a limit on the off-peak hours, read as one on the
+  whole consumption, would exclude customers who can take the plan.
+- `LOSSLESS` says that nothing the entry states was lost, not that a program can
+  tell whether a customer is eligible: an `OTHER` criterion is for a person to
+  judge.
 - The words of `equipment` are free text, so no type such as
   `COMMUNICATING_METER` is deduced from them.
 - An item that breaks the upstream schema, or limits that no consumption meets,

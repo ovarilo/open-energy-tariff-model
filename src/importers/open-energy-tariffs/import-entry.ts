@@ -1979,9 +1979,12 @@ function restrictionsOf(value: unknown): {
         );
       }
       const words = description === undefined ? '' : `: ${description}`;
-      if (of === 'power') {
+      // The words may change what the limit counts, such as the off-peak hours only, so
+      // a described consumption is not a bound on the whole year's.
+      if (of === 'power' || description !== undefined) {
+        const quantity = of === 'power' ? 'Subscribed power' : 'Consumption';
         keepAsText(
-          `Subscribed power of at ${bound === 'min' ? 'least' : 'most'} ${amount} ${unit}${words}`,
+          `${quantity} of at ${bound === 'min' ? 'least' : 'most'} ${amount} ${unit}${words}`,
         );
         return;
       }
@@ -1991,8 +1994,6 @@ function restrictionsOf(value: unknown): {
         other === undefined
           ? amount
           : Decimal[bound === 'min' ? 'max' : 'min'](other, amount).toFixed();
-      // The range has no description, and the words may narrow the limit.
-      if (description !== undefined) keepAsText(`Yearly consumption${words}`);
       return;
     }
 
