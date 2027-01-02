@@ -126,11 +126,11 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       }
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint, mixes }));
-    // Measured at the pinned revision 3651175dc26ce08b2ea2ec7731669b351c7cc3ae
+    // Measured at the pinned revision 568df3c01105ef6edeb7e1c4d999a96d54fb7367
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
-      entries: 18_862,
-      statuses: { LOSSLESS: 6_534, PARTIAL: 12_293, UNSUPPORTED: 35 },
+      entries: 18_906,
+      statuses: { LOSSLESS: 6_534, PARTIAL: 12_337, UNSUPPORTED: 35 },
       refusals: { TIME_ZONE_NOT_STATED: 35 },
       // Plans per linter rule (docs/lint.md).
       lint: {},

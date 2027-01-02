@@ -215,8 +215,7 @@ const FORMULA_FIELDS = ['index', 'factor', 'constant'];
 const INDEX_FIELDS = ['id', 'name', 'unit', 'period', 'sourceUrl'];
 /**
  * How long one value of an index holds. It changes no formula: the observations
- * carry their own bounds. The last two are accepted upstream but not in its
- * schema yet (https://github.com/botts7/open-energy-tariffs/pull/173).
+ * carry their own bounds.
  */
 const INDEX_PERIODS = ['month', 'quarter', 'hour', 'quarter-hour'];
 const INTERVAL_FIELDS = ['days', 'from', 'to', 'band', 'dayType'];
