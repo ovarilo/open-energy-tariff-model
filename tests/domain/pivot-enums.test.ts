@@ -83,6 +83,11 @@ const ALIGNED: Readonly<Record<string, readonly string[]>> = {
   'common.schema.json#/$defs/licence/not': REFUSED_LICENCE_KEYWORDS,
   'tariff-plan.schema.json#/$defs/applicability/properties/customerTypes/items': CUSTOMER_TYPES,
   'tariff-plan.schema.json#/$defs/criteria/items/properties/type': CRITERION_TYPES,
+  'tariff-plan.schema.json#/$defs/criteria/items/if/properties/type': [
+    'MEMBERSHIP',
+    'OTHER_PURCHASE',
+    'OTHER',
+  ],
   'tariff-plan.schema.json#/$defs/componentGroup/properties/composition': COMPOSITIONS,
   'tariff-plan.schema.json#/$defs/conditions/properties/contractTimeBand': CONTRACT_TIME_BANDS,
   'tariff-plan.schema.json#/$defs/conditions/properties/publicHoliday': PUBLIC_HOLIDAY_STATUSES,
