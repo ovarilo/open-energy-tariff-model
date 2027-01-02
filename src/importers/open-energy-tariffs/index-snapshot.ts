@@ -1,5 +1,6 @@
 import { jsonPointer } from '../../domain/json-pointer.ts';
 import type { PriceIndexSnapshot } from '../../domain/price-index.ts';
+import { isInstant } from '../../domain/provenance-options.ts';
 import type { TariffPlan } from '../../domain/tariff-plan.ts';
 import { catalogueIndexId, OPEN_ENERGY_TARIFFS_EXTENSION } from './import-entry.ts';
 
@@ -44,7 +45,8 @@ const PERIOD_END: ReadonlyMap<unknown, PeriodEnd> = new Map([
  *
  * A resolver cannot tell: an OETM plan names an index by id only, and a value holds
  * for the bounds its observation states. A missing period is no issue, since it
- * leaves a gap. The values themselves are not checked.
+ * leaves a gap. A bound that is no instant is an issue of its own. The values
+ * themselves are not checked.
  */
 export function openEnergyTariffsIndexSnapshotIssues(
   plan: TariffPlan,
@@ -72,6 +74,18 @@ export function openEnergyTariffsIndexSnapshotIssues(
     }
   }
   snapshot.observations.forEach((observation, position) => {
+    const unreadable = (['start', 'end'] as const).filter(
+      (bound) => !isInstant(observation[bound]),
+    );
+    if (unreadable.length > 0) {
+      for (const bound of unreadable) {
+        issues.push({
+          path: `/observations/${position}/${bound}`,
+          detail: `${String(observation[bound])} is not an instant with an offset.`,
+        });
+      }
+      return;
+    }
     const at = (instant: string) =>
       Temporal.Instant.from(instant).toZonedDateTimeISO(plan.timeZone);
     const end = periodEnd(at(observation.start));

@@ -2167,6 +2167,26 @@ describe('indexed prices (§4.7.3)', () => {
       expect(issues(period, [[start, end, '1']])).toEqual(['/observations/0']),
     );
 
+    test('a bound that is no instant is reported, and the next observations are still checked', () => {
+      const good = { start: '2027-01-01T00:00:00Z', end: '2027-01-01T01:00:00Z' };
+      const [observation] = snapshot('market-month', 'MWH', [
+        [good.start, good.end, '1'],
+      ]).observations;
+      const paths = (...bounds: readonly Partial<typeof good>[]) =>
+        openEnergyTariffsIndexSnapshotIssues(planWith('hour'), {
+          ...snapshot('market-month', 'MWH', []),
+          observations: bounds.map((b) => ({ ...observation!, ...b })),
+        }).map((i) => i.path);
+      expect(paths({ start: '2026-02-30T00:00:00Z' })).toEqual(['/observations/0/start']);
+      // The start is on no whole hour, and the end is still read.
+      expect(paths({ start: '2027-01-01T00:30:00Z', end: '2027-01-01T01:00:00' })).toEqual([
+        '/observations/0/end',
+      ]);
+      expect(
+        paths({ start: '2027-01-01T00:00:00', end: 'soon' }, {}, { end: '2027-01-01T02:00:00Z' }),
+      ).toEqual(['/observations/0/start', '/observations/0/end', '/observations/2']);
+    });
+
     test('so are its unit, its taxes and its id', () => {
       const plan = planWith('month');
       const good = snapshot('market-month', 'MWH', []);

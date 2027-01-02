@@ -157,8 +157,9 @@ Two things are kept apart:
 
 `openEnergyTariffsIndexSnapshotIssues(plan, snapshot)` checks that a snapshot fits
 the index that the entry declares: its currency, unit and price basis, and one whole
-period per observation. Call it before resolving. A missing period is no issue, and
-the values are not checked. It reads the declaration in the extension of the plan, so
+period per observation. Call it before resolving. A bound that is no instant with an
+offset is reported at its own path. A missing period is no issue, and the values are
+not checked. It reads the declaration in the extension of the plan, so
 it applies to this catalogue only: OETM gives no period to an index.
 
 ### Energy mix
