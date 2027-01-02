@@ -6,7 +6,7 @@ import type {
   ScheduleSubscription,
 } from './resolved-schedule.ts';
 import type { PriceBasis, PriceScopePart } from './pivot-common.ts';
-import type { PriceSourceRanking, PriceViewChoice } from './price-index.ts';
+import type { PriceIndexSources, PriceViewChoice } from './price-index.ts';
 
 /**
  * Energy prices and subscription charges of a tariff resolved over a bounded period: the output of
@@ -52,7 +52,7 @@ export interface ResolvedSchedule {
   /** The view the index prices were taken through (§6.5.5). */
   readonly priceIndexView?: PriceViewChoice;
   /** How the sources of the indexes were ranked (§6.5.6); absent when the caller did not rank any. */
-  readonly priceIndexSources?: PriceSourceRanking;
+  readonly priceIndexSources?: PriceIndexSources;
   /**
    * Where those sources confirm different prices inside the period, by index then
    * start; absent when they agree. Reported whether or not a price was retained.

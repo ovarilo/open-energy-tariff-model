@@ -432,6 +432,57 @@ describe('several sources of an index (§6.5.6)', () => {
     expect(() => viewPriceObservations(snapshots, view, sources)).toThrow(RangeError);
   });
 
+  test.each([
+    { byIndex: { spot: { ranking: ['a', 'b'] } } },
+    { byIndex: { spot: { ranking: [], onConflict: 'EXCLUDE' } } },
+    { byIndex: { spot: { ...both, byIndex: {} } } },
+    { byIndex: [] },
+    { byIndex: null },
+    { byIndex: { Spot: both } },
+  ])('refuses %j: an index never falls back to the default unseen', (untyped) => {
+    const sources = { ...both, ...untyped } as unknown as PriceSourceRanking;
+    expect(ranked([from('a', '1')], sources).data).toBeUndefined();
+    // A function that reads one index takes its ranking alone.
+    expect(() => combinePriceSources([from('a', '1')], sources)).toThrow(RangeError);
+  });
+
+  test('a ranking by index is recorded in one order, and applies to that index alone', () => {
+    const own = { ranking: ['b', 'a'], onConflict: 'PREFER_RANK' } as const;
+    const two = plan([
+      energy({ constant: '0', terms: [...formula('spot').terms, ...formula('fee').terms] }),
+    ]);
+    const all2 = (id: string) => ({
+      ...snapshot('fee', 'MWH', [[...DAY, '5']]),
+      source: from(id, '5').source,
+    });
+    const schedules = [
+      { spot: own, fee: both },
+      { fee: both, spot: own },
+    ].map(
+      (byIndex) =>
+        resolvePlan({
+          plan: two,
+          observations: [],
+          priceIndexSnapshots: [from('a', '1'), from('b', '2'), all2('a')],
+          priceIndexSources: { ...both, byIndex },
+          period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+        }).data,
+    );
+    expect(schedules[0]?.priceIndexConflicts).toMatchObject([
+      { indexId: 'spot', retainedSourceId: 'b', settledBy: 'RANK' },
+    ]);
+    expect(JSON.stringify(schedules[1])).toBe(JSON.stringify(schedules[0]));
+    // Resolved again with what it records.
+    const again = resolvePlan({
+      plan: two,
+      observations: [],
+      priceIndexSnapshots: [all2('a'), from('b', '2'), from('a', '1')],
+      priceIndexSources: schedules[0]!.priceIndexSources!,
+      period: { fromTariffDay: '2026-06-01', toTariffDay: '2026-06-02' },
+    });
+    expect(again.data).toEqual(schedules[0]);
+  });
+
   const OPTIONS = {
     countryCode: 'FR',
     partyId: 'EXA',

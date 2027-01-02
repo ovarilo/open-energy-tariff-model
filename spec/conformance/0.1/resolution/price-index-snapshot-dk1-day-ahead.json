@@ -1,0 +1,119 @@
+{
+  "specVersion": "0.1",
+  "index": {
+    "id": "day-ahead-dk1",
+    "currency": "DKK",
+    "unit": "MWH",
+    "priceBasis": "TAX_EXCLUDED",
+    "zone": {
+      "scheme": "EIC",
+      "code": "10YDK-1--------W"
+    }
+  },
+  "source": {
+    "id": "oetm-conformance",
+    "authority": "AUTHORITATIVE",
+    "licence": "CC0-1.0",
+    "attribution": "Synthetic values"
+  },
+  "retrievedAt": "2026-10-02T12:00:00Z",
+  "observations": [
+    {
+      "start": "2026-09-30T00:00:00+02:00",
+      "end": "2026-10-01T00:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "412.35"
+    },
+    {
+      "start": "2026-10-01T00:00:00+02:00",
+      "end": "2026-10-01T16:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "380.10"
+    },
+    {
+      "start": "2026-10-01T16:00:00+02:00",
+      "end": "2026-10-01T16:15:00+02:00",
+      "status": "CONFIRMED",
+      "value": "520.00"
+    },
+    {
+      "start": "2026-10-01T16:15:00+02:00",
+      "end": "2026-10-01T16:30:00+02:00",
+      "status": "CONFIRMED",
+      "value": "610.40"
+    },
+    {
+      "start": "2026-10-01T16:30:00+02:00",
+      "end": "2026-10-01T16:45:00+02:00",
+      "status": "CONFIRMED",
+      "value": "702.85"
+    },
+    {
+      "start": "2026-10-01T16:45:00+02:00",
+      "end": "2026-10-01T17:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "815.00"
+    },
+    {
+      "start": "2026-10-01T17:00:00+02:00",
+      "end": "2026-10-01T17:15:00+02:00",
+      "status": "CONFIRMED",
+      "value": "1204.67"
+    },
+    {
+      "start": "2026-10-01T17:15:00+02:00",
+      "end": "2026-10-01T17:30:00+02:00",
+      "status": "CONFIRMED",
+      "value": "1190.02"
+    },
+    {
+      "start": "2026-10-01T17:30:00+02:00",
+      "end": "2026-10-01T17:45:00+02:00",
+      "status": "CONFIRMED",
+      "value": "980.50"
+    },
+    {
+      "start": "2026-10-01T17:45:00+02:00",
+      "end": "2026-10-01T18:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "975.25"
+    },
+    {
+      "start": "2026-10-01T18:00:00+02:00",
+      "end": "2026-10-02T00:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "450.00"
+    },
+    {
+      "start": "2026-10-02T00:00:00+02:00",
+      "end": "2026-10-02T12:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "95.40"
+    },
+    {
+      "start": "2026-10-02T12:00:00+02:00",
+      "end": "2026-10-02T12:15:00+02:00",
+      "status": "CONFIRMED",
+      "value": "0"
+    },
+    {
+      "start": "2026-10-02T12:15:00+02:00",
+      "end": "2026-10-02T12:30:00+02:00",
+      "status": "CONFIRMED",
+      "value": "-250.40"
+    },
+    {
+      "start": "2026-10-02T12:30:00+02:00",
+      "end": "2026-10-03T00:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "120.00"
+    },
+    {
+      "start": "2026-10-03T00:00:00+02:00",
+      "end": "2026-10-04T00:00:00+02:00",
+      "status": "CONFIRMED",
+      "value": "300.00"
+    }
+  ],
+  "findings": []
+}
