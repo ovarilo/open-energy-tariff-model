@@ -79,6 +79,7 @@ src/refresh/       calendar and price index diffs, refresh events, projection re
                    stores and the archive of price index snapshots
 src/integrations/  network code: http/, jourtempo/, rte/; and etalab/, which reads the text of a
                    downloaded public holiday file
+examples/          consumption-cost: a consumer of the public API that prices measured energy (ADR 0015)
 scripts/           demo (offline), tempo:live, tempo:refresh, and conformance/ (case runner,
                    reference bindings, compatibility matrix generator)
 conformance/       source manifests and capability declarations of this repository's components

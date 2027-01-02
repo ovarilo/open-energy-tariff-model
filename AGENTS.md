@@ -11,6 +11,7 @@ mise exec -- bun install --frozen-lockfile
 mise exec -- bun run check
 mise exec -- bun run test
 mise exec -- bun run fmt    # before committing; `check` fails on unformatted files
+mise exec -- bun run cost:demo   # measured consumption x resolved prices, offline (examples/consumption-cost)
 mise exec -- bun run demo   # Gladys -> Tempo -> OCPI projection, prints the conversion report
 mise exec -- bun run schemas:site  # the GitHub Pages site serving each schema at its $id (ADR 0007)
 mise exec -- bun run package:smoke # pack @ovarilo/oetm, check its files, install and import it (docs/package.md)
