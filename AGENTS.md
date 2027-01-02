@@ -11,6 +11,7 @@ mise exec -- bun install --frozen-lockfile
 mise exec -- bun run check
 mise exec -- bun run test
 mise exec -- bun run fmt    # before committing; `check` fails on unformatted files
+mise exec -- bun run cost:demo   # measured consumption x resolved prices, offline (examples/consumption-cost)
 mise exec -- bun run demo   # Gladys -> Tempo -> OCPI projection, prints the conversion report
 mise exec -- bun run schemas:site  # the GitHub Pages site serving each schema at its $id (ADR 0007)
 mise exec -- bun run package:smoke # pack @ovarilo/oetm, check its files, install and import it (docs/package.md)
@@ -60,8 +61,10 @@ condition of a tariff element does not compile until `src/lint/condition-space.t
 into events and new projection revisions; network code lives only in
 `integrations` (`http`, `jourtempo`, `rte`).
 
-- Do not implement rating or billing: amounts are computed outside this
-  repository, by OCPI rating engines such as those built on `ocpi-tariffs`.
+- Do not implement rating or billing: nothing in `src/` or `spec/` computes an amount.
+  Consumers do, such as OCPI rating engines built on `ocpi-tariffs`. The one exception is the
+  reference example in `examples/consumption-cost/`, which computes the energy charge only and is
+  not shipped in the package (ADR 0015).
 - Do not grow a tariff catalogue: fixtures exist for tests and conformance only.
 - Qualify a real tariff source with a record (docs/compatibility/qualification.md)
   before proposing it to an external catalogue; a record quotes no price.
