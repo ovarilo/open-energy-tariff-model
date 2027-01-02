@@ -1,0 +1,25 @@
+{
+  "description": "One reading spans the price change of 1 August: nobody knows how much was consumed at each price.",
+  "plan": "../../../spec/examples/0.1/tariff-plan.gladys-synthetic-base-6kva.json",
+  "period": {
+    "fromTariffDay": "2026-07-31",
+    "toTariffDay": "2026-08-02"
+  },
+  "measurements": [
+    {
+      "start": "2026-07-31T00:00:00+02:00",
+      "end": "2026-08-02T00:00:00+02:00",
+      "quantityKwh": "20.7"
+    }
+  ],
+  "expect": {
+    "status": "REFUSED",
+    "findings": [
+      {
+        "code": "PRICE_CHANGES_INSIDE_MEASUREMENT",
+        "start": "2026-07-31T00:00:00+02:00",
+        "end": "2026-08-02T00:00:00+02:00"
+      }
+    ]
+  }
+}

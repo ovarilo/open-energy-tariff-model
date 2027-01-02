@@ -50,6 +50,8 @@ calendar value or price is a gap, never a default.
 
 - **No rating or billing engine.** Amounts are computed by consumers of the exported tariffs,
   for example OCPI rating libraries such as [`ocpi-tariffs`](https://crates.io/crates/ocpi-tariffs).
+  [`examples/consumption-cost/`](examples/consumption-cost/README.md) is a small one, for the energy
+  charge of measured consumption.
 - **No tariff catalogue.** Catalogues stay with their maintainers; the fixtures here exist for
   tests and conformance only.
 - **No private customer data.** Contracts are private by definition and never published.
