@@ -134,8 +134,8 @@
       },
       "manifest": "conformance/sources/open-energy-tariffs/manifest.json",
       "cases": {
-        "total": 20,
-        "passed": 20
+        "total": 23,
+        "passed": 23
       }
     },
     {
@@ -216,6 +216,7 @@
           "status": "SUPPORTED",
           "evidence": [
             "conversion/applicability",
+            "conversion/full-prices",
             "conversion/restrictions"
           ]
         },
@@ -6029,8 +6030,10 @@
           "evidence": []
         },
         "importer/open-energy-tariffs": {
-          "status": "NOT_EVALUATED",
-          "evidence": []
+          "status": "SUPPORTED_WITH_LOSS",
+          "evidence": [
+            "conversion/full-prices"
+          ]
         },
         "importer/tariff-core": {
           "status": "NOT_EVALUATED",
@@ -6411,6 +6414,7 @@
         "importer/open-energy-tariffs": {
           "status": "SUPPORTED_WITH_LOSS",
           "evidence": [
+            "conversion/full-prices",
             "conversion/season-rates"
           ]
         },

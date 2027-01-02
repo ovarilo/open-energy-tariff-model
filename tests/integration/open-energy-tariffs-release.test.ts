@@ -25,7 +25,6 @@ const checkout = process.env.OPEN_ENERGY_TARIFFS_DIR;
 const DOCUMENTED_REFUSALS = new Set([
   'TIME_ZONE_NOT_STATED',
   'TIME_ZONE_UNKNOWN',
-  'CONSUMPTION_TIERS',
   'DEFAULT_SCHEDULE_NOT_MAPPED',
 ]);
 
@@ -126,11 +125,11 @@ describe.skipIf(!checkout)('open-energy-tariffs checkout', () => {
       }
     }
     console.info(JSON.stringify({ entries: files.length, statuses, codes, refusals, lint, mixes }));
-    // Measured at the pinned revision 568df3c01105ef6edeb7e1c4d999a96d54fb7367
+    // Measured at the pinned revision c10e49107b6306892910919bbe4552df1d748a49
     // (docs/sources/open-energy-tariffs.md); another checkout changes them.
     expect({ entries: files.length, statuses, refusals, lint, mixes }).toEqual({
-      entries: 18_906,
-      statuses: { LOSSLESS: 6_534, PARTIAL: 12_337, UNSUPPORTED: 35 },
+      entries: 19_081,
+      statuses: { LOSSLESS: 6_699, PARTIAL: 12_347, UNSUPPORTED: 35 },
       refusals: { TIME_ZONE_NOT_STATED: 35 },
       // Plans per linter rule (docs/lint.md).
       lint: {},

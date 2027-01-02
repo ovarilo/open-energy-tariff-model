@@ -10,7 +10,7 @@
   "claims": {
     "applicability": {
       "status": "SUPPORTED",
-      "evidence": ["conversion/applicability", "conversion/restrictions"]
+      "evidence": ["conversion/applicability", "conversion/restrictions", "conversion/full-prices"]
     },
     "calendar-references": {
       "status": "SUPPORTED",
@@ -96,6 +96,10 @@
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
     },
+    "tiered-pricing": {
+      "status": "SUPPORTED_WITH_LOSS",
+      "evidence": ["conversion/full-prices"]
+    },
     "time-windows": {
       "status": "SUPPORTED",
       "evidence": ["conversion/weekday-tou"]
@@ -106,7 +110,7 @@
     },
     "yearly-period-conditions": {
       "status": "SUPPORTED_WITH_LOSS",
-      "evidence": ["conversion/season-rates"]
+      "evidence": ["conversion/season-rates", "conversion/full-prices"]
     }
   }
 }
