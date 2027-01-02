@@ -142,6 +142,10 @@
 - Start or stop the prices of a plan version at an exact instant, for a price that changes at 06:00
   or 10:00. The energy prices, subscriptions and prices of power all change at that instant (RFC §8.1)
   ([#21](https://github.com/ovarilo/open-energy-tariff-model/issues/21)).
+- Read `offer_rules` in the answers of MyElectricalData: seasons, weekends and public holidays, the
+  weekday a customer chooses, the off-peak hours an offer sets, EJP and the peak days of Enercoop's
+  FlexiWatt, which was refused. An import option that contradicts a rule is refused
+  (`OPTION_CONTRADICTS_RULE`) ([docs/sources/myelectricaldata.md](docs/sources/myelectricaldata.md)).
 - Read `missing_prices` in the rows of MyElectricalData, which names the prices of an offer that the
   catalogue leaves out: the plan is `PARTIAL`, with `MISSING_PRICES_STATED`.
 - Conformance cases of a Danish-like dynamic tariff: a market price per quarter of an hour, a network

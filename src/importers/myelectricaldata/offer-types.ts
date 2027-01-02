@@ -11,8 +11,8 @@ import type {
 import type { OfferHours } from './off-peak-hours.ts';
 
 /**
- * When each price of a MyElectricalData row applies. The rows hold prices
- * only: the days, seasons and hours below come from the code and documents
+ * When each price of a MyElectricalData row applies, for an offer without an
+ * entry in `offer_rules` (offer-rules.ts). The rows hold prices only: the days, seasons and hours below come from the code and documents
  * of MyElectricalData or from the regulated tariff the offer type names, and
  * every one of them is reported. See docs/sources/myelectricaldata.md.
  */
@@ -50,7 +50,7 @@ export interface RuleOptions {
   readonly tempoHoursStated?: boolean;
 }
 
-type RuleFinding = Pick<ConversionFinding, 'code' | 'category' | 'detail'>;
+export type RuleFinding = Pick<ConversionFinding, 'code' | 'category' | 'detail'>;
 
 const NIGHT_AND_EVENING = (morning: string, evening: string): readonly TimeWindow[] => [
   { start: '00:00', end: morning },
@@ -70,18 +70,18 @@ const TEMPO: CalendarReference = {
   dayStartsAt: '06:00',
   values: ['BLUE', 'WHITE', 'RED'],
 };
-const EJP: CalendarReference = {
+export const EJP: CalendarReference = {
   calendarId: 'FR_EJP',
   dayStartsAt: '07:00',
   values: ['NORMAL', 'PEAK'],
 };
-const ZEN_FLEX: CalendarReference = {
+export const ZEN_FLEX: CalendarReference = {
   calendarId: 'FR_ZEN_FLEX',
   dayStartsAt: '00:00',
   values: ['ECO', 'SOBRIETE', 'BONUS'],
 };
 
-const CONTRACT_HOURS: RuleFinding = {
+export const CONTRACT_HOURS: RuleFinding = {
   code: 'CONTRACT_TIME_BANDS',
   category: 'ASSUMPTION',
   detail:
@@ -135,7 +135,11 @@ const weekdayAndWeekend = (
     : []),
 ];
 
-function element(id: string, price: DecimalString, conditions?: TariffConditions): TariffElement {
+export function element(
+  id: string,
+  price: DecimalString,
+  conditions?: TariffConditions,
+): TariffElement {
   return {
     id,
     ...(conditions === undefined ? {} : { conditions }),
@@ -144,7 +148,7 @@ function element(id: string, price: DecimalString, conditions?: TariffConditions
 }
 
 /** Off-peak and peak elements; a single one when both prices are the same. */
-function byHours(
+export function byHours(
   id: string,
   offPeak: DecimalString,
   peak: DecimalString,
